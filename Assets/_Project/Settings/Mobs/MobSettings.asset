@@ -17,6 +17,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 42e4453a547a26540852ca148a36bb52, type: 2}
   - {fileID: 11400000, guid: 0dcb876c712f8954f916bb3a99762514, type: 2}
   - {fileID: 11400000, guid: 02df7044470874141860f2c4fa5417ee, type: 2}
+  - {fileID: 11400000, guid: 6852f326b1407fb4e9bd5626c5a8684d, type: 2}
   _factions:
   - _faction: 1
     _withinFactionRelation: 0
@@ -47,6 +48,8 @@ MonoBehaviour:
       _weight: 1
     - _species: {fileID: 11400000, guid: 0dcb876c712f8954f916bb3a99762514, type: 2}
       _weight: 1
+    - _species: {fileID: 11400000, guid: 6852f326b1407fb4e9bd5626c5a8684d, type: 2}
+      _weight: 1
     _mobSpacing: 3
     _respawnTicks: 27000
     _wandererChance: 0.0078125
@@ -61,5 +64,6 @@ MonoBehaviour:
   _attackStartMargin: 0.5
   _attackCancelMargin: 1.5
   _debugSpawnDistance: 6
+  _debugGoblinSpecies: {fileID: 11400000, guid: 6852f326b1407fb4e9bd5626c5a8684d, type: 2}
   _debugLargeSpecies: {fileID: 11400000, guid: 02df7044470874141860f2c4fa5417ee, type: 2}
   _debugCamp: {fileID: 11400000, guid: dc53fd2812868234fa7fe3f1a70f04a9, type: 2}

@@ -185,7 +185,10 @@ namespace _Project.Code.Shared.Combat.Effects
     public enum KnockbackDirectionSource : byte
     {
         AwayFromSource,
-        AlongAim
+        AlongAim,
+
+        /// <summary>Назад от прицела: отдача себе, когда удар упёрся во врага.</summary>
+        AgainstAim
     }
 
     [Serializable]
@@ -194,7 +197,7 @@ namespace _Project.Code.Shared.Combat.Effects
         [Tooltip("Push strength in meters per second.")]
         [Min(0f)] [SerializeField] private float _force;
 
-        [Tooltip("Where the push points: away from whoever dealt it, or along the aim of the caster.")]
+        [Tooltip("Where the push points: away from whoever dealt it, along the aim of the caster, or back against that aim, like recoil.")]
         [SerializeField] private KnockbackDirectionSource _direction;
 
         [Tooltip("How much of the push goes upward, relative to its horizontal part. Zero keeps the target on the ground; a leap needs about half.")]

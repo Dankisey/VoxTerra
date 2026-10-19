@@ -30,7 +30,7 @@ namespace _Project.Code.Tests.AI
             GameEntity player = scene.SpawnPlayer(new float3(4.5f, MobTestScene.GROUND, 0.5f));
             float stopDistance = TargetStopDistance(bat, player);
             bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
-            bat.AddMobMoveGoal(player.position.Value, 1f, stopDistance);
+            bat.AddMobMoveGoal(player.position.Value, 1f, stopDistance, false);
 
             RunSafe(scene, bat, TRAVEL_TICKS, out _);
 
@@ -48,7 +48,7 @@ namespace _Project.Code.Tests.AI
             scene.World.PlaceBlocksInBox(new int3(4, MobTestScene.GROUND, -4), new int3(8, MobTestScene.GROUND + 3, 4), BlockType.Stone);
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             float3 goal = new float3(12.5f, MobTestScene.GROUND, 0.5f);
-            bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE);
+            bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE, false);
 
             RunSafe(scene, bat, TRAVEL_TICKS, out float highest);
 
@@ -65,7 +65,7 @@ namespace _Project.Code.Tests.AI
             scene.World.AddAirLayerAbove();
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND + HIGH_ABOVE_GROUND, 0.5f));
             float3 goal = new float3(FAR_GOAL_X, MobTestScene.GROUND, 0.5f);
-            bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE);
+            bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE, false);
             int descentOnTheMoveTicks = 0;
 
             for (int tick = 0; tick < TRAVEL_TICKS && bat.isMobArrived == false; tick++)
@@ -90,7 +90,7 @@ namespace _Project.Code.Tests.AI
             scene.World.PlaceBlocksInBox(new int3(-3, MobTestScene.GROUND + 3, -4), new int3(16, MobTestScene.GROUND + 3, 4), BlockType.Stone);
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             float3 goal = new float3(12.5f, MobTestScene.GROUND, 0.5f);
-            bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE);
+            bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE, false);
 
             RunSafe(scene, bat, TRAVEL_TICKS, out float highest);
 
@@ -109,7 +109,7 @@ namespace _Project.Code.Tests.AI
             scene.World.PlaceBlocksInBox(new int3(4, MobTestScene.GROUND, -2), new int3(4, MobTestScene.GROUND + 2, 2), BlockType.Stone);
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             float3 goal = new float3(14.5f, MobTestScene.GROUND, 0.5f);
-            bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE);
+            bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE, false);
 
             RunSafe(scene, bat, TRAVEL_TICKS, out float highest);
 
@@ -127,7 +127,7 @@ namespace _Project.Code.Tests.AI
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             GameEntity player = scene.SpawnPlayer(bat.position.Value + new float3(0f, 15f, 0f));
             bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
-            bat.AddMobMoveGoal(player.position.Value, 1f, TargetStopDistance(bat, player));
+            bat.AddMobMoveGoal(player.position.Value, 1f, TargetStopDistance(bat, player), false);
 
             RunSafe(scene, bat, TRAVEL_TICKS, out _);
 
@@ -143,7 +143,7 @@ namespace _Project.Code.Tests.AI
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND + 14f, 0.5f));
             float3 home = new float3(0.5f, MobTestScene.GROUND + 1.5f, 0.5f);
             bat.ReplaceMobHome(home);
-            bat.AddMobMoveGoal(home, 1f, STOP_DISTANCE);
+            bat.AddMobMoveGoal(home, 1f, STOP_DISTANCE, false);
             bool hasReachedPartialEnd = false;
             uint firstPartialTick = 0;
 
@@ -184,14 +184,14 @@ namespace _Project.Code.Tests.AI
             GameEntity player = scene.SpawnPlayer(new float3(4.5f, MobTestScene.GROUND, 0.5f));
             float stopDistance = TargetStopDistance(bat, player);
             bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
-            bat.AddMobMoveGoal(player.position.Value, 1f, stopDistance);
+            bat.AddMobMoveGoal(player.position.Value, 1f, stopDistance, false);
             RunSafe(scene, bat, 180, out _);
             float before = bat.position.Value.y;
             player.ReplacePosition(player.position.Value + new float3(0f, 4f, 0f));
 
             // Решение пишет цель и запомненную точку врага из одного снимка; по ним рулёжка узнаёт цель у тела врага.
             bat.ReplaceMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
-            bat.ReplaceMobMoveGoal(player.position.Value, 1f, stopDistance);
+            bat.ReplaceMobMoveGoal(player.position.Value, 1f, stopDistance, false);
 
             RunSafe(scene, bat, 180, out _);
 
@@ -208,7 +208,7 @@ namespace _Project.Code.Tests.AI
             GameEntity player = scene.SpawnPlayer(new float3(4.5f, MobTestScene.GROUND + 1f, 0.5f));
             float stopDistance = TargetStopDistance(bat, player);
             bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
-            bat.AddMobMoveGoal(player.position.Value, 1f, stopDistance);
+            bat.AddMobMoveGoal(player.position.Value, 1f, stopDistance, false);
 
             RunSafe(scene, bat, TRAVEL_TICKS, out _);
 

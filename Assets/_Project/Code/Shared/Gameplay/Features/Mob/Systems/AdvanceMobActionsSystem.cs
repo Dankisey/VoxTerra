@@ -1,6 +1,7 @@
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Triggers;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
@@ -13,6 +14,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
     /// не предсказывает, и состояние лежит в компоненте. Атака, которая копит заряд, у существа
     /// кончается сразу: держать кнопку некому. Замах, который следит за целью, система же и отменяет,
     /// если строка таблицы атак проверяет досягаемость, а враг ушёл из объёма удара до фиксации курса.
+    /// Попадание в активной фазе переводит в ответное действие (<see cref="CombatActionDefinition.HitFollowUp"/>)
+    /// новым запуском: его фазы считаются от своего начала, и клиент видит, чем кончился удар.
     /// </remarks>
     public sealed class AdvanceMobActionsSystem : IteratingSystem
     {
@@ -50,6 +53,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 
             CombatActionDefinition definition = _definitions.ActionById(action.DefinitionId);
 
+            if (HasLandedHitBeforeFollowUp(entity, action, definition))
+            {
+                CombatActionState followUp = CombatActionStateMachine.StartedAction(action, CombatActionId.CreatureAttack, definition.HitFollowUp, tick);
+                entity.ReplaceCombatActionState(followUp.WithLockedYaw(action.LockedYaw));
+
+                return;
+            }
+
             // Пока замах следит за целью, курс удара едет за доворотом корпуса; после фиксации замирает.
             if (entity.hasRotation && WindupTracking.IsTracking(action, definition, tick))
             {
@@ -64,6 +75,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
             }
 
             entity.ReplaceCombatActionState(CombatActionStateMachine.AdvanceAction(action, tick, definition));
+        }
+
+        private static bool HasLandedHitBeforeFollowUp(GameEntity mob, CombatActionState action, CombatActionDefinition definition)
+        {
+            bool hasFollowUp = definition != null && definition.HitFollowUp != null;
+            bool isActive = action.PhaseIndex == (byte)CombatActionPhase.Active;
+
+            if (hasFollowUp == false || isActive == false)
+                return false;
+
+            return ActionEventRules.HasHappened(ActionEvent.HitTarget, ActionEventRecorder.MemoryOf(mob));
         }
 
         /// <remarks>Врага не стало — бить некого; отменяет только строка, которая проверяет досягаемость.</remarks>

@@ -23,6 +23,7 @@ namespace _Project.Code.Tests.Net
             { "Health", "0000a03f00001040" },
             { "LastDamagedTick", "01000000" },
             { "MobAimPoint", "00001040000050400000884005000000" },
+            { "MobAlert", "" },
             { "MobFaction", "0102000000000000000300000000000000" },
             { "MobSpeciesId", "0100" },
             { "Mob", "" },

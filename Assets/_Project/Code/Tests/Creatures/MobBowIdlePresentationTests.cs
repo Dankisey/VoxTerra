@@ -221,7 +221,7 @@ namespace _Project.Code.Tests.Creatures
             {
                 _body.Root.transform.position += Vector3.up * 2f * SimulationTime.TICK_DELTA;
                 float3 aim = (float3)_body.Root.transform.position + new float3(0f, 1f, 10f);
-                MobPoseFrame pose = new MobPoseFrame { AimPoint = aim, LookPoint = aim, Shape = shape, Climb = climb };
+                MobPoseFrame pose = new MobPoseFrame { AimPoint = aim, LookPoint = aim, Shape = shape, Climb = climb, IsAlert = true };
                 climbing.Drive(pose, Clock(FIRST_SHOT_TICK + (uint)frame));
 
                 if (frame < 30)
@@ -240,7 +240,7 @@ namespace _Project.Code.Tests.Creatures
             _body.Root.transform.position += Vector3.forward * SPEED * SimulationTime.TICK_DELTA;
             MovementBody shape = new MovementBody { Radius = 0.28f, Height = 1.32f };
             float3 aim = (float3)_body.Root.transform.position + new float3(0f, 1f, 10f);
-            MobPoseFrame frame = new MobPoseFrame { Action = action, AimPoint = aim, LookPoint = aim, Shape = shape, IsSwimming = true };
+            MobPoseFrame frame = new MobPoseFrame { Action = action, AimPoint = aim, LookPoint = aim, Shape = shape, IsSwimming = true, IsAlert = true };
             _pose.Drive(frame, Clock(tick));
         }
 
@@ -289,7 +289,8 @@ namespace _Project.Code.Tests.Creatures
                 AimPoint = aimPoint,
                 LookPoint = lookPoint,
                 Shape = shape,
-                IsGrounded = true
+                IsGrounded = true,
+                IsAlert = true
             };
             _pose.Drive(frame, Clock(tick));
         }

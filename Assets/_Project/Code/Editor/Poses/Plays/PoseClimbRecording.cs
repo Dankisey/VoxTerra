@@ -120,7 +120,7 @@ namespace _Project.Code.Editor.Poses.Plays
             mob.AddCapsuleShape(Shape.Radius, Shape.Height);
             mob.AddDirection(math.forward());
             mob.AddPathAgent(species.ToPathAgent());
-            mob.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
+            mob.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE, false);
             mob.AddMobSteering(FULL_SPEED, 1, 0u, 0u, start, 0u);
             mob.AddPath(new[] { new PathWaypoint { Feet = start }, new PathWaypoint { Feet = goal, Move = PathMove.Climb } }, goal, true, PathFailure.None, 0, 0u);
             bool sawMantle = false;

@@ -38,6 +38,16 @@ namespace _Project.Code.Shared.AI.Activities
                 return;
             }
 
+            bool runsAlongCourse = situation.ChaseSpeedShare > 0f && math.lengthsq(situation.ChaseCourse) > 0f;
+
+            if (runsAlongCourse)
+            {
+                // Рывок не доворачивает и не ищет обход: курс замер в замахе, и шаг вбок от него спасает.
+                decision.RunStraight(situation.Position, situation.ChaseCourse, situation.ChaseSpeedShare);
+
+                return;
+            }
+
             if (situation.ChaseSpeedShare > 0f)
             {
                 // Идёт за врагом не глядя на него: курс крутит само действие, а скорость не режется разворотом.

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
@@ -63,6 +64,8 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             string title = "Кусок " + weaponName + "/" + pieceName;
             bool isNeverVisible = piece.Held.IsVisible == false && piece.Holstered.IsVisible == false;
             bool followsStringUnseen = piece.IsOnBowString && piece.Held.IsVisible == false;
+            bool isPutAwayInHand = piece.Holstered.Bone == CreatureBone.LeftHand || piece.Holstered.Bone == CreatureBone.RightHand;
+            bool holdsCalmlyOffHand = piece.HasCalmHand && isPutAwayInHand == false;
 
             if (hasName == false)
                 errors.Add(title + ": пустое имя");
@@ -75,6 +78,9 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
             if (followsStringUnseen)
                 errors.Add(title + ": следует за тетивой, но не виден в руке");
+
+            if (holdsCalmlyOffHand)
+                errors.Add(title + ": точка спокойной кисти задана, но убранным кусок не в кисти");
         }
     }
 }

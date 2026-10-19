@@ -177,7 +177,7 @@ namespace _Project.Code.Tests.Creatures
         private static void AimAt(MobPoseStand stand, Vector3 velocity, float3 aimPoint, float3 lookPoint, ref MobStandFrame frame)
         {
             MoveRoot(stand, velocity);
-            frame = default(MobStandFrame);
+            frame = MobStandFrame.Ready;
             frame.IsGrounded = true;
             frame.AimPoint = aimPoint;
             frame.LookPoint = lookPoint;
@@ -187,7 +187,7 @@ namespace _Project.Code.Tests.Creatures
         private static void StandAiming(MobPoseStand stand, ref MobStandFrame frame)
         {
             float3 ahead = (float3)stand.Root.position + new float3(0f, 1f, 0f) + (float3)stand.Root.forward * FAR_AIM;
-            frame = default(MobStandFrame);
+            frame = MobStandFrame.Ready;
             frame.IsGrounded = true;
             frame.AimPoint = ahead;
             frame.LookPoint = ahead;

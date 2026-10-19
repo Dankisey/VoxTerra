@@ -372,6 +372,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 IsDead = mob.isDead,
                 StepUpDirection = mob.hasSteppingUp ? mob.steppingUp.Direction : float3.zero,
                 IsSwimming = mob.isSwimming,
+                IsAlert = mob.isMobAlert,
                 Climb = mob.hasClimb ? mob.climb.Value : default(ClimbState)
             };
             PoseClock clock = new PoseClock(tick, alpha, deltaTime, Time.unscaledTime);

@@ -291,7 +291,7 @@ namespace _Project.Code.Tests.AI
             goblin.ReplaceMobBehaviourState(_goblin.Behaviour.IndexOfKey(ATTACK_STATE_KEY), _tick, _tick);
             goblin.AddMobTarget(player.networkId.Value, player.position.Value, _tick, false);
             goblin.AddMobSight(player.networkId.Value, player.position.Value);
-            goblin.AddMobMoveGoal(retreatGoal, FLEE_SPEED_SHARE, 0.5f);
+            goblin.AddMobMoveGoal(retreatGoal, FLEE_SPEED_SHARE, 0.5f, false);
             goblin.AddPath(new[] { new PathWaypoint { Feet = feet, Move = PathMove.Walk } }, retreatGoal + new float3(oldGoalOffset, 0f, 0f), false, failure, 1, _tick);
             goblin.isMobArrived = true;
             _world.Game.ReplaceSimulationTick((int)_tick);

@@ -115,14 +115,21 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             return _weapon != null && _weapon.TryGetGuard(_actions.Strike.IsReleasing, out localPosition, out holdingBone);
         }
 
+        /// <summary>На сколько тело стоит повёрнутым к стороне оружия, пока оно в руке, — и в стойке, и в ударе.</summary>
+        /// <remarks>Удары с таким оружием авторятся от повёрнутой стойки: иначе тело разворачивалось бы на каждом замахе.</remarks>
+        public float GuardStanceDegreesOf()
+        {
+            return IsHoldingWeapon ? _weapon.GuardStanceDegrees : 0f;
+        }
+
         public bool IsTwoHandedGrip(in HumanoidActionInput action)
         {
             if (_weapon == null || _weapon.IsStowed)
                 return false;
 
-            // Действия нет — клинок уже в ножнах, и вторая кисть лежит на них.
+            // Действия нет — клинок уже в ножнах, и вторая кисть лежит на них; копьё наготове держат двумя руками.
             if (action.HasVisibleAction == false)
-                return false;
+                return _weapon.IsTwoHandedInGuard;
 
             if (TryFindStrike(action, out StrikeAnimation strike) == false)
                 return true;

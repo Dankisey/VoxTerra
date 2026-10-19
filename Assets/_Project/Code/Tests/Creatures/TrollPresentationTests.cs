@@ -377,6 +377,43 @@ namespace _Project.Code.Tests.Creatures
         }
 
         [Test]
+        public void WithoutAnEnemy_HoldsTheClubOnTheShoulder_AsInTheGuard()
+        {
+            const float SPEED = 4f;
+            const int WALK_TICKS = 40;
+            const float GRIP_TOLERANCE = 0.25f;
+            Transform club = PartOf(CLUB_PIECE).transform;
+
+            RunStanding(SETTLE_TICKS, 0f);
+            Vector3 guardGrip = _stand.Root.InverseTransformPoint(club.position);
+
+            for (int tick = 0; tick < WALK_TICKS; tick++)
+            {
+                _stand.RunTicks(
+                    1,
+                    (uint frameTick, ref MobStandFrame frame) =>
+                    {
+                        Stand(SPEED, ref frame);
+                        frame.IsAlert = false;
+                    },
+                    null
+                );
+
+                if (tick < SETTLE_TICKS)
+                    continue;
+
+                Vector3 calmGrip = _stand.Root.InverseTransformPoint(club.position);
+                Assert.That(Vector3.Distance(calmGrip, guardGrip), Is.LessThan(GRIP_TOLERANCE), "кулак с дубиной ушёл с плеча на тике " + tick);
+            }
+
+            Bounds head = PartOf(HEAD_PART).bounds;
+            Vector3 shoulder = _stand.Body.Rig.BoneOf(CreatureBone.RightUpperArm).position;
+            Vector3 end = ClubEnd();
+            Assert.That(_stand.Root.InverseTransformPoint(end).z, Is.LessThan(_stand.Root.InverseTransformPoint(shoulder).z), "конец дубины за плечом");
+            Assert.That(end.y, Is.GreaterThan(head.min.y), "дубина лежит на плече, а не висит");
+        }
+
+        [Test]
         public void Walking_BouncesTheBelly_AndStandingLetsItSettle()
         {
             const float SPEED = 4f;
@@ -448,7 +485,7 @@ namespace _Project.Code.Tests.Creatures
             const float FAR_AIM = 16f;
             _stand.Root.position += _stand.Root.forward * speed / 30f;
             float3 ahead = (float3)_stand.Root.position + (float3)_stand.Root.forward * FAR_AIM;
-            frame = default(MobStandFrame);
+            frame = MobStandFrame.Ready;
             frame.IsGrounded = true;
             frame.AimPoint = ahead;
             frame.LookPoint = ahead;

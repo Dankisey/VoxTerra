@@ -8,8 +8,8 @@ namespace _Project.Code.Shared.Net.Messages
         SpawnFlyingInFront = 1,
         SpawnPackInFront = 2,
         SpawnFlyingPackInFront = 3,
-        SpawnRangedInFront = 4,
-        SpawnRangedPackInFront = 5,
+        SpawnGoblinInFront = 4,
+        SpawnGoblinPackInFront = 5,
         SpawnLargeInFront = 6,
         SpawnCampInFront = 7
     }

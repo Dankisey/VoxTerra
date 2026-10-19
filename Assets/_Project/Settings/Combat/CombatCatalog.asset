@@ -42,6 +42,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8e1b29132cea4fe1b11a317a700d2b0b, type: 2}
     - {fileID: 11400000, guid: f15cf9f6be314f25b4371a165577f1db, type: 2}
     - {fileID: 11400000, guid: 86472fe600f84791a6c5666505d59637, type: 2}
+    - {fileID: 11400000, guid: 2f28f77618cca51409311b9429b8bec6, type: 2}
+    - {fileID: 11400000, guid: 348edf1ee8c56ba41a77fdbaefc1f9b9, type: 2}
+    - {fileID: 11400000, guid: 831c377670c637942b63d50a774a07d5, type: 2}
     _statuses:
     - {fileID: 11400000, guid: 5763dd205962f4045bcf3a327aa4cd90, type: 2}
     - {fileID: 11400000, guid: 19737f40f5525eb40aa4ae3a779944c6, type: 2}
@@ -68,6 +71,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: d164b6dbd7b8fff46b28d94530e53de1, type: 2}
     - {fileID: 11400000, guid: 76362bf529516fb4d8fc4cafaa635044, type: 2}
     - {fileID: 11400000, guid: 4e4926bd7dd8b0947a6aa8d8592cb3eb, type: 2}
+    - {fileID: 11400000, guid: 19ec1a76a131d4d4397ebcc4d11580bd, type: 2}
     _projectiles:
     - {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
     - {fileID: 11400000, guid: 865d15873d0949efa9a72c7bfe855d97, type: 2}

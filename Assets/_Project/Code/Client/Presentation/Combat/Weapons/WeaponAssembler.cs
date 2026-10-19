@@ -53,7 +53,8 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
                 pieces.Add(new WeaponPieceObject(pieceObject, piece));
             }
 
-            return new WeaponAssembly(view, pieces, _material, weapon.IsStowedInGuard, renderParts);
+            return new WeaponAssembly(view, pieces, _material, weapon.IsStowedInGuard, renderParts)
+                .WithGuard(weapon.IsTwoHandedInGuard, weapon.GuardStanceDegrees);
         }
 
         private GameObject CreatePieceObject(WeaponVisualPiece piece)

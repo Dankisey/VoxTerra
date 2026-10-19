@@ -97,7 +97,7 @@ namespace _Project.Code.Tests.AI
             _world.PlaceBlocksInBox(new int3(4, GROUND, -6), new int3(4, GROUND + 2, 6), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
             float3 goal = new float3(9.5f, GROUND, 0.5f);
-            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
+            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE, false);
 
             RunTicks(WALK_TICKS);
 
@@ -118,7 +118,7 @@ namespace _Project.Code.Tests.AI
             _world.PlaceBlocksInBox(new int3(takeoffX + 1, SURFACE - 4, -32), new int3(landingX - 1, SURFACE, 63), BlockType.Air);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
             float3 goal = new float3(landingX + 4.5f, GROUND, 0.5f);
-            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
+            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE, false);
             float highest = wolf.position.Value.y;
 
             for (int index = 0; index < WALK_TICKS; index++)
@@ -138,7 +138,7 @@ namespace _Project.Code.Tests.AI
         {
             _world.PlaceBlocksInBox(new int3(3, SURFACE - 4, -32), new int3(8, SURFACE, 63), BlockType.Air);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
-            wolf.AddMobMoveGoal(new float3(12.5f, GROUND, 0.5f), FULL_SPEED, STOP_DISTANCE);
+            wolf.AddMobMoveGoal(new float3(12.5f, GROUND, 0.5f), FULL_SPEED, STOP_DISTANCE, false);
 
             RunTicks(60);
             uint firstFoundAtTick = wolf.path.FoundAtTick;
@@ -159,7 +159,7 @@ namespace _Project.Code.Tests.AI
         {
             _world.AddAirLayerAbove();
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
-            wolf.AddMobMoveGoal(new float3(6.5f, GROUND + 5f, 0.5f), FULL_SPEED, STOP_DISTANCE);
+            wolf.AddMobMoveGoal(new float3(6.5f, GROUND + 5f, 0.5f), FULL_SPEED, STOP_DISTANCE, false);
 
             RunTicks(WALK_TICKS);
 
@@ -174,7 +174,7 @@ namespace _Project.Code.Tests.AI
             _world.PlaceBlocksInBox(new int3(4, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
             float3 goal = new float3(7.5f, GROUND + 2, 0.5f);
-            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
+            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE, false);
 
             RunTicks(WALK_TICKS);
 
@@ -194,7 +194,7 @@ namespace _Project.Code.Tests.AI
         {
             _world.PlaceBlocksInBox(new int3(4, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
-            wolf.AddMobMoveGoal(new float3(targetX, GROUND + 2, 0.5f), FULL_SPEED, stopDistance);
+            wolf.AddMobMoveGoal(new float3(targetX, GROUND + 2, 0.5f), FULL_SPEED, stopDistance, false);
             // На подъёме ступни на тик касаются верха уступа и снова отрываются — это тот же прыжок, а не новый.
             float takeoffSpeed = _wolf.JumpSpeed * 0.5f;
             int jumps = 0;
@@ -227,7 +227,7 @@ namespace _Project.Code.Tests.AI
             _world.PlaceBlocksInBox(new int3(4, GROUND, 0), new int3(5, GROUND + 2, 8), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(3.5f, GROUND, startZ));
             float3 goal = new float3(8.5f, GROUND, targetZ);
-            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
+            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE, false);
             RunTicks(5);
             Assert.That(wolf.hasPath, Is.True, "начальный путь не найден");
             uint firstFoundAtTick = wolf.path.FoundAtTick;
@@ -247,7 +247,7 @@ namespace _Project.Code.Tests.AI
         {
             _world.PlaceBlocksInBox(new int3(3, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(1.5f, GROUND, 0.5f));
-            wolf.AddMobMoveGoal(new float3(3.5f, GROUND + 2, 0.5f), FULL_SPEED, CHASE_STOP_DISTANCE);
+            wolf.AddMobMoveGoal(new float3(3.5f, GROUND + 2, 0.5f), FULL_SPEED, CHASE_STOP_DISTANCE, false);
             RunTicks(WALK_TICKS);
 
             Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f), "стоит под целью или подлетает вместо прыжка на уступ");
@@ -266,7 +266,7 @@ namespace _Project.Code.Tests.AI
             GameEntity flyer = _mobs.Create(bat, MobSpawn.At(new float3(0.5f, GROUND, 0.5f), 0f));
             RunTicks(2);
             float3 goal = new float3(9.5f, GROUND - 4, 0.5f);
-            flyer.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
+            flyer.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE, false);
 
             RunTicks(WALK_TICKS);
 
@@ -279,7 +279,7 @@ namespace _Project.Code.Tests.AI
         {
             _world.PlaceBlocksInBox(new int3(4, GROUND, -32), new int3(12, GROUND + 2, 63), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
-            wolf.AddMobMoveGoal(new float3(7.5f, GROUND + 3, 0.5f), FULL_SPEED, STOP_DISTANCE);
+            wolf.AddMobMoveGoal(new float3(7.5f, GROUND + 3, 0.5f), FULL_SPEED, STOP_DISTANCE, false);
 
             RunTicks(WALK_TICKS);
 
@@ -309,7 +309,7 @@ namespace _Project.Code.Tests.AI
             const int ticks = 360;
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
             float3 target = new float3(3.5f, GROUND, 0.5f);
-            wolf.AddMobMoveGoal(target, FULL_SPEED, CHASE_STOP_DISTANCE);
+            wolf.AddMobMoveGoal(target, FULL_SPEED, CHASE_STOP_DISTANCE, false);
             float maxShareChange = _wolf.Acceleration / _wolf.MoveSpeed * SimulationTime.TICK_DELTA + 0.0001f;
             float previousShare = 0f;
             bool wasMoving = false;
@@ -318,7 +318,7 @@ namespace _Project.Code.Tests.AI
             for (int index = 0; index < ticks; index++)
             {
                 target.z += targetSpeed * SimulationTime.TICK_DELTA;
-                wolf.ReplaceMobMoveGoal(target, FULL_SPEED, CHASE_STOP_DISTANCE);
+                wolf.ReplaceMobMoveGoal(target, FULL_SPEED, CHASE_STOP_DISTANCE, false);
                 RunTicks(1);
 
                 float share = wolf.mobSteering.SpeedShare;
@@ -346,12 +346,12 @@ namespace _Project.Code.Tests.AI
             const int RUN_TICKS = 30;
             const int RETREAT_TICKS = 90;
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
-            wolf.AddMobMoveGoal(wolf.position.Value + new float3(0f, 0f, FAR_DISTANCE), FULL_SPEED, STOP_DISTANCE);
+            wolf.AddMobMoveGoal(wolf.position.Value + new float3(0f, 0f, FAR_DISTANCE), FULL_SPEED, STOP_DISTANCE, false);
             RunTicks(RUN_TICKS);
             Assert.That(math.length(wolf.direction.Value), Is.GreaterThan(FULL_SPEED - TOLERANCE), "до отхода волк действительно бежал");
             float3 enemy = wolf.position.Value + new float3(0f, 0f, ENEMY_DISTANCE);
             wolf.AddMobLookGoal(enemy, true);
-            wolf.ReplaceMobMoveGoal(wolf.position.Value - new float3(0f, 0f, FAR_DISTANCE), RETREAT_SHARE, STOP_DISTANCE);
+            wolf.ReplaceMobMoveGoal(wolf.position.Value - new float3(0f, 0f, FAR_DISTANCE), RETREAT_SHARE, STOP_DISTANCE, false);
             int retreatTicks = 0;
 
             for (int tick = 0; tick < RETREAT_TICKS; tick++)
@@ -384,7 +384,7 @@ namespace _Project.Code.Tests.AI
             _world.PlaceBlocksInBox(new int3(6, GROUND, -4), new int3(8, GROUND + 4, 6), BlockType.Stone);
             GameEntity troll = _mobs.Create(trollSpecies, MobSpawn.At(new float3(1.5f, GROUND, startZ), 0f));
             RunTicks(2);
-            troll.AddMobMoveGoal(new float3(14.5f, GROUND, targetZ), FULL_SPEED, STOP_DISTANCE);
+            troll.AddMobMoveGoal(new float3(14.5f, GROUND, targetZ), FULL_SPEED, STOP_DISTANCE, false);
             float previousYaw = MovementStepYaw(troll);
             float previousTurn = 0f;
             int reversals = 0;
@@ -437,7 +437,7 @@ namespace _Project.Code.Tests.AI
                 float3 center = troll.position.Value;
                 float3 target = center + new float3(math.sin(angle) * radius, 0f, math.cos(angle) * radius);
                 target.y = GROUND;
-                troll.ReplaceMobMoveGoal(target, FULL_SPEED, CHASE_STOP);
+                troll.ReplaceMobMoveGoal(target, FULL_SPEED, CHASE_STOP, false);
 
                 if (troll.hasMobLookGoal)
                     troll.ReplaceMobLookGoal(target, false);

@@ -73,6 +73,18 @@ MonoBehaviour:
     _pose: {fileID: 11400000, guid: c90194c129f8497b83d329a0783a4625, type: 2}
     _visuals: []
     _showsStrikeMarker: 0
+  - _action: {fileID: 11400000, guid: 348edf1ee8c56ba41a77fdbaefc1f9b9, type: 2}
+    _pose: {fileID: 11400000, guid: 8b14ee39be8b0a749aa962eba08fdcaf, type: 2}
+    _visuals: []
+    _showsStrikeMarker: 0
+  - _action: {fileID: 11400000, guid: 831c377670c637942b63d50a774a07d5, type: 2}
+    _pose: {fileID: 11400000, guid: 1bd2d6d2ac4c105489379a2da582ed4f, type: 2}
+    _visuals: []
+    _showsStrikeMarker: 0
+  - _action: {fileID: 11400000, guid: 2f28f77618cca51409311b9429b8bec6, type: 2}
+    _pose: {fileID: 11400000, guid: 7c5fdb0617cc5104195219359e973ec2, type: 2}
+    _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 82e07bdb91005e34d8197c6e67e05490, type: 2}
     _pose: {fileID: 11400000, guid: 7520fc31c087d614f9c35ed8dc6d64df, type: 2}
     _visuals:

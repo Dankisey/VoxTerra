@@ -8,6 +8,9 @@ namespace _Project.Code.Shared.AI
         /// <summary>Остановиться и забыть точку.</summary>
         Stop = 1,
 
-        GoTo = 2
+        GoTo = 2,
+
+        /// <summary>Бежать прямо к точке сразу полной долей: без пути, разгона и торможения.</summary>
+        RunStraight = 3
     }
 }

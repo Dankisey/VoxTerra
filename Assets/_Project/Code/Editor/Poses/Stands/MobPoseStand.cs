@@ -35,7 +35,14 @@ namespace _Project.Code.Editor.Poses.Stands
         public bool IsStaggered;
         public float3 StepUpDirection;
         public bool IsSwimming;
+
+        /// <summary>У моба есть враг: оружие наготове. Стенд показывает боевые позы, поэтому по умолчанию наготове.</summary>
+        public bool IsAlert;
+
         public ClimbState Climb;
+
+        /// <summary>Пустой кадр моба наготове — с него начинаются сценарии боевых поз.</summary>
+        public static MobStandFrame Ready => new MobStandFrame { IsAlert = true };
     }
 
     /// <summary>Настоящий гуманоидный моб из каталога, которого кадр за кадром ведёт отображение моба.</summary>
@@ -61,7 +68,7 @@ namespace _Project.Code.Editor.Poses.Stands
         private readonly CharacterAnimationSettings _animation;
         private readonly MovementBody _shape;
 
-        private MobStandFrame _frame;
+        private MobStandFrame _frame = MobStandFrame.Ready;
         private uint _tick = START_TICK;
         private int _frameIndex;
         private float _now = START_TIME;
@@ -151,6 +158,7 @@ namespace _Project.Code.Editor.Poses.Stands
                 IsStaggered = _frame.IsStaggered,
                 StepUpDirection = _frame.StepUpDirection,
                 IsSwimming = _frame.IsSwimming,
+                IsAlert = _frame.IsAlert,
                 Climb = _frame.Climb
             };
 

@@ -24,6 +24,12 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         [Tooltip("Whether the weapon stays put away while the character stands in the combat guard. True for a katana, which waits in its sheath; false for a bow, which has no sheath at all.")]
         [FormerlySerializedAs("_stowsInGuard")] [SerializeField] private bool _isStowedInGuard;
 
+        [Tooltip("Whether the second hand grips the weapon in the combat guard as well, not only in two-handed strikes. True for a spear held ready.")]
+        [SerializeField] private bool _isTwoHandedInGuard;
+
+        [Tooltip("How far the body turns toward the weapon side while standing in the combat guard, in degrees: plus to the right. Brings a weapon held at one side closer to the middle of the body. Zero: the body faces straight.")]
+        [SerializeField] private float _guardStanceDegrees;
+
         [Tooltip("Separate pieces the weapon is drawn from: blade, sheath, quiver, arrow.")]
         [SerializeField] private List<WeaponVisualPiece> _pieces = new List<WeaponVisualPiece>();
 
@@ -45,7 +51,17 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         public string Name => _name;
 
         public bool IsStowedInGuard => _isStowedInGuard;
+        public bool IsTwoHandedInGuard => _isTwoHandedInGuard;
+        public float GuardStanceDegrees => _guardStanceDegrees;
 
         public IReadOnlyList<WeaponVisualPiece> Pieces => _pieces;
+
+        public WeaponVisual WithTwoHandedGuard(float stanceDegrees)
+        {
+            _isTwoHandedInGuard = true;
+            _guardStanceDegrees = stanceDegrees;
+
+            return this;
+        }
     }
 }

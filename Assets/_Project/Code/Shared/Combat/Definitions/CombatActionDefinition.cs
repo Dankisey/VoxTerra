@@ -57,6 +57,18 @@ namespace _Project.Code.Shared.Combat.Definitions
         [Tooltip("Share of its usual speed the creature walks after its target in the chase phases. Above one it runs faster than it walks.")]
         [Min(0f)] [SerializeField] private float _chaseSpeedShare;
 
+        [Tooltip("Whether the chase phases run straight along the locked course instead of after the target: no turning and no way around walls, like a charge.")]
+        [SerializeField] private bool _chasesAlongCourse;
+
+        [Tooltip("Phases in which the creature keeps running, but its speed fades evenly to a stop by the end of the phase, like skidding after a charge.")]
+        [SerializeField] private CombatActionPhaseMask _chaseSlowdownPhases;
+
+        [Tooltip("Ticks a creature that runs along its course stays stunned after running into a wall. Zero: a wall just stops it.")]
+        [Min(0)] [SerializeField] private int _wallStaggerTicks;
+
+        [Tooltip("Action the creature switches to as soon as a hit of the active phase lands, like stopping dead after a charge. Empty: the action goes on as usual.")]
+        [SerializeField] private CombatActionDefinition _hitFollowUp;
+
         [Tooltip("Phases in which the creature spins around on the spot. Only creatures read it.")]
         [SerializeField] private CombatActionPhaseMask _spinPhases;
 
@@ -113,6 +125,9 @@ namespace _Project.Code.Shared.Combat.Definitions
         public CombatActionPhaseMask RootedPhases => _rootedPhases;
         public CombatActionPhaseMask ChasePhases => _chasePhases;
         public float ChaseSpeedShare => _chaseSpeedShare;
+        public bool ChasesAlongCourse => _chasesAlongCourse;
+        public int WallStaggerTicks => _wallStaggerTicks;
+        public CombatActionDefinition HitFollowUp => _hitFollowUp;
         public CombatActionPhaseMask SpinPhases => _spinPhases;
         public float SpinDegreesPerSecond => _spinDegreesPerSecond;
         public CombatActionPhaseMask SpinSlowdownPhases => _spinSlowdownPhases;
@@ -132,10 +147,18 @@ namespace _Project.Code.Shared.Combat.Definitions
             return CombatActionPhases.Contains(_rootedPhases, phase);
         }
 
-        /// <summary>Идёт ли существо за целью в этой фазе; ноль доли значит «нет».</summary>
+        /// <summary>Идёт ли существо в этой фазе: полным ходом или замедляясь; ноль доли значит «нет».</summary>
         public bool ChasesIn(CombatActionPhase phase)
         {
-            return _chaseSpeedShare > 0f && CombatActionPhases.Contains(_chasePhases, phase);
+            bool isChasePhase = CombatActionPhases.Contains(_chasePhases, phase) || SlowsChaseIn(phase);
+
+            return _chaseSpeedShare > 0f && isChasePhase;
+        }
+
+        /// <summary>Гаснет ли ход к концу этой фазы.</summary>
+        public bool SlowsChaseIn(CombatActionPhase phase)
+        {
+            return CombatActionPhases.Contains(_chaseSlowdownPhases, phase);
         }
 
         /// <summary>Крутится ли существо в этой фазе: полным ходом или замедляясь.</summary>
@@ -241,6 +264,18 @@ namespace _Project.Code.Shared.Combat.Definitions
         {
             _chasePhases = phases;
             _chaseSpeedShare = speedShare;
+        }
+
+        internal void SetChaseAlongCourse(CombatActionPhaseMask slowdownPhases, int wallStaggerTicks)
+        {
+            _chasesAlongCourse = true;
+            _chaseSlowdownPhases = slowdownPhases;
+            _wallStaggerTicks = wallStaggerTicks;
+        }
+
+        internal void SetHitFollowUp(CombatActionDefinition followUp)
+        {
+            _hitFollowUp = followUp;
         }
 
         internal void SetSpin(CombatActionPhaseMask phases, float degreesPerSecond)

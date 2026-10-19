@@ -15,8 +15,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 
         public static float3 Find(GameContext game, in CombatEffectContext context, KnockbackCombatEffectData knockback, uint targetNetworkId)
         {
-            bool isAlongAim = knockback.Direction == KnockbackDirectionSource.AlongAim;
-            float3 horizontal = isAlongAim ? HorizontalAim(context) : AwayFromSource(game, context, targetNetworkId);
+            float3 horizontal = HorizontalOf(game, context, knockback.Direction, targetNetworkId);
 
             if (knockback.LiftShare <= 0f)
                 return horizontal;
@@ -24,6 +23,21 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             float3 lift = new(0f, knockback.LiftShare, 0f);
 
             return math.normalize(horizontal + lift);
+        }
+
+        private static float3 HorizontalOf(GameContext game, in CombatEffectContext context, KnockbackDirectionSource source, uint targetNetworkId)
+        {
+            switch (source)
+            {
+                case KnockbackDirectionSource.AlongAim:
+                    return HorizontalAim(context);
+
+                case KnockbackDirectionSource.AgainstAim:
+                    return -HorizontalAim(context);
+
+                default:
+                    return AwayFromSource(game, context, targetNetworkId);
+            }
         }
 
         private static float3 HorizontalAim(in CombatEffectContext context)

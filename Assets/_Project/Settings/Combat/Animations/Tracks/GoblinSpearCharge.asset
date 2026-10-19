@@ -1,0 +1,1094 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74c2314cf2704fa3ace408631d022962, type: 3}
+  m_Name: GoblinSpearCharge
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.Poses.PoseTrack
+  _phases:
+  - _name: Windup
+    _ease: 1
+    _holdShare: 0
+    _parts:
+    - _part: 0
+      _space: 0
+      _from:
+        _point: {x: 0, y: 0.42, z: -0.05}
+        _leanDegrees: 20
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0.42, z: -0.05}
+        _leanDegrees: 20
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles:
+      - _clock: 0
+        _wave: 0
+        _frequency: 12
+        _offset: 0
+        _pulseShare: 1
+        _positiveAmplitude: {x: 0, y: 0.04, z: 0}
+        _negativeAmplitude: {x: 0, y: 0.04, z: 0}
+        _inWorldAxes: 0
+        _weight: 0
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 1
+      _space: 0
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 2
+      _space: 3
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -20
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -20
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 5
+      _space: 0
+      _from:
+        _point: {x: 0.2, y: 0.75, z: 0.35}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 0.04993762, z: 0.99875236}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0.2, y: 0.75, z: 0.35}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 0.04993762, z: 0.99875236}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 7
+      _space: 2
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles:
+      - _clock: 0
+        _wave: 0
+        _frequency: 6
+        _offset: 0
+        _pulseShare: 1
+        _positiveAmplitude: {x: 0, y: 0, z: 0.28}
+        _negativeAmplitude: {x: 0, y: 0, z: 0.28}
+        _inWorldAxes: 0
+        _weight: 0
+      - _clock: 0
+        _wave: 1
+        _frequency: 6
+        _offset: 0
+        _pulseShare: 1
+        _positiveAmplitude: {x: 0, y: 0.25, z: 0}
+        _negativeAmplitude: {x: 0, y: 0, z: 0}
+        _inWorldAxes: 0
+        _weight: 0
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 8
+      _space: 2
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles:
+      - _clock: 0
+        _wave: 0
+        _frequency: 6
+        _offset: 0.5
+        _pulseShare: 1
+        _positiveAmplitude: {x: 0, y: 0, z: 0.28}
+        _negativeAmplitude: {x: 0, y: 0, z: 0.28}
+        _inWorldAxes: 0
+        _weight: 0
+      - _clock: 0
+        _wave: 1
+        _frequency: 6
+        _offset: 0.5
+        _pulseShare: 1
+        _positiveAmplitude: {x: 0, y: 0.25, z: 0}
+        _negativeAmplitude: {x: 0, y: 0, z: 0}
+        _inWorldAxes: 0
+        _weight: 0
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    _isCycle: 0
+  - _name: Active
+    _ease: 1
+    _holdShare: 0
+    _parts:
+    - _part: 0
+      _space: 0
+      _from:
+        _point: {x: 0, y: 0.42, z: -0.05}
+        _leanDegrees: 20
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0.45, z: 0.05}
+        _leanDegrees: 30
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles:
+      - _clock: 0
+        _wave: 0
+        _frequency: 10
+        _offset: 0
+        _pulseShare: 1
+        _positiveAmplitude: {x: 0, y: 0.04, z: 0}
+        _negativeAmplitude: {x: 0, y: 0.04, z: 0}
+        _inWorldAxes: 0
+        _weight: 0
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 1
+      _space: 0
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 2
+      _space: 3
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -20
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -30
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 5
+      _space: 0
+      _from:
+        _point: {x: 0.2, y: 0.75, z: 0.35}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 0.04993762, z: 0.99875236}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0.2, y: 0.8, z: 0.55}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 0.04993762, z: 0.99875236}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 7
+      _space: 2
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles:
+      - _clock: 0
+        _wave: 0
+        _frequency: 5
+        _offset: 0
+        _pulseShare: 1
+        _positiveAmplitude: {x: 0, y: 0, z: 0.42}
+        _negativeAmplitude: {x: 0, y: 0, z: 0.42}
+        _inWorldAxes: 0
+        _weight: 0
+      - _clock: 0
+        _wave: 1
+        _frequency: 5
+        _offset: 0
+        _pulseShare: 1
+        _positiveAmplitude: {x: 0, y: 0.25, z: 0}
+        _negativeAmplitude: {x: 0, y: 0, z: 0}
+        _inWorldAxes: 0
+        _weight: 0
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 8
+      _space: 2
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles:
+      - _clock: 0
+        _wave: 0
+        _frequency: 5
+        _offset: 0.5
+        _pulseShare: 1
+        _positiveAmplitude: {x: 0, y: 0, z: 0.42}
+        _negativeAmplitude: {x: 0, y: 0, z: 0.42}
+        _inWorldAxes: 0
+        _weight: 0
+      - _clock: 0
+        _wave: 1
+        _frequency: 5
+        _offset: 0.5
+        _pulseShare: 1
+        _positiveAmplitude: {x: 0, y: 0.25, z: 0}
+        _negativeAmplitude: {x: 0, y: 0, z: 0}
+        _inWorldAxes: 0
+        _weight: 0
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    _isCycle: 0
+  - _name: Recovery
+    _ease: 1
+    _holdShare: 0
+    _parts:
+    - _part: 0
+      _space: 0
+      _from:
+        _point: {x: 0, y: 0.4, z: -0.15}
+        _leanDegrees: -25
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0.5, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles:
+      - _clock: 0
+        _wave: 0
+        _frequency: 8
+        _offset: 0
+        _pulseShare: 1
+        _positiveAmplitude: {x: 0.02, y: 0.01, z: 0}
+        _negativeAmplitude: {x: 0.02, y: 0.01, z: 0}
+        _inWorldAxes: 0
+        _weight: 0
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _angleProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 1
+      _space: 0
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -10
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _angleProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 2
+      _space: 3
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -10
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _angleProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 5
+      _space: 0
+      _from:
+        _point: {x: 0.25, y: 1, z: 0.25}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 0.6, z: 0.8}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0.25, y: 0.85, z: 0.45}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0.048450157, y: 0.24225079, z: 0.96900314}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _angleProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 8
+      _space: 2
+      _from:
+        _point: {x: 0, y: 0, z: 0.4}
+        _leanDegrees: -30
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _angleProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 7
+      _space: 2
+      _from:
+        _point: {x: 0, y: 0.05, z: 0.05}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _angleProgress:
+        _source: 0
+        _start: 0.7
+        _end: 1
+        _curve: 2
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    _isCycle: 0
+  - _name: Finish
+    _ease: 1
+    _holdShare: 0
+    _parts:
+    - _part: 0
+      _space: 0
+      _from:
+        _point: {x: 0, y: 0.5, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0.5, z: 0}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    - _part: 5
+      _space: 0
+      _from:
+        _point: {x: 0.25, y: 0.85, z: 0.45}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0.048450157, y: 0.24225079, z: 0.96900314}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0.25, y: 0.85, z: 0.45}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0.048450157, y: 0.24225079, z: 0.96900314}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+      _pointCycles: []
+      _angleCycles: []
+      _anchor: 0
+      _pointFrame: 0
+      _rotationFrame: 0
+      _pointScale: 0
+      _reachMode: 0
+      _pivot: 0
+      _leanInputShare: 0
+      _axisY: {x: 0, y: -1, z: 0}
+      _gravityY: 0
+      _ankleBack: 0
+      _reachDistance: 0
+      _pointProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _angleProgress:
+        _source: 0
+        _start: 0
+        _end: 1
+        _curve: 0
+      _hasToAnchor: 0
+      _toAnchor: 0
+      _fromFallback: 0
+      _headMode: 0
+      _yieldsToWalking: 0
+    _isCycle: 0

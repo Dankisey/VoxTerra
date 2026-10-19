@@ -99,11 +99,17 @@ namespace _Project.Code.Server.Features.Mobs
                 return;
             }
 
-            bool needsPack = message.Request == MobDebugRequest.SpawnPackInFront
-                || message.Request == MobDebugRequest.SpawnFlyingPackInFront
-                || message.Request == MobDebugRequest.SpawnRangedPackInFront;
-            bool needsRanged = message.Request == MobDebugRequest.SpawnRangedInFront || message.Request == MobDebugRequest.SpawnRangedPackInFront;
-            bool isKnownRequest = needsPack || needsRanged || message.Request == MobDebugRequest.SpawnInFront || message.Request == MobDebugRequest.SpawnFlyingInFront;
+            bool isGoblinRequest = message.Request == MobDebugRequest.SpawnGoblinInFront || message.Request == MobDebugRequest.SpawnGoblinPackInFront;
+
+            if (isGoblinRequest)
+            {
+                SpawnGoblinsInFrontOf(player, message.Request == MobDebugRequest.SpawnGoblinPackInFront);
+
+                return;
+            }
+
+            bool needsPack = message.Request == MobDebugRequest.SpawnPackInFront || message.Request == MobDebugRequest.SpawnFlyingPackInFront;
+            bool isKnownRequest = needsPack || message.Request == MobDebugRequest.SpawnInFront || message.Request == MobDebugRequest.SpawnFlyingInFront;
 
             if (isKnownRequest == false)
                 return;
@@ -112,7 +118,7 @@ namespace _Project.Code.Server.Features.Mobs
 
             foreach (MobSpeciesDefinition candidate in species)
             {
-                bool isWantedSpecies = candidate != null && candidate.IsFlying == needsFlight && HasRangedAttack(candidate) == needsRanged;
+                bool isWantedSpecies = candidate != null && candidate.IsFlying == needsFlight && HasRangedAttack(candidate) == false;
 
                 if (isWantedSpecies == false)
                     continue;
@@ -124,6 +130,19 @@ namespace _Project.Code.Server.Features.Mobs
 
                 return;
             }
+        }
+
+        private void SpawnGoblinsInFrontOf(GameEntity player, bool needsPack)
+        {
+            MobSpeciesDefinition goblin = _settings.DebugGoblinSpecies;
+
+            if (goblin == null)
+                return;
+
+            if (needsPack)
+                SpawnPackInFrontOf(player, goblin);
+            else
+                SpawnInFrontOf(player, goblin);
         }
 
         private void SpawnLargeInFrontOf(GameEntity player)

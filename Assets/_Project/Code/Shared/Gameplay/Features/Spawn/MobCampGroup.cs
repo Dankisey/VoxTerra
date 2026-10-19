@@ -32,5 +32,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
 
             return group;
         }
+
+        /// <remarks>Вид, который уже есть в строке, не добавляется второй раз: вес остаётся подобранным.</remarks>
+        public void AddSpeciesIfMissingForAuthoring(MobSpeciesChance chance)
+        {
+            foreach (MobSpeciesChance existing in _species)
+            {
+                if (existing != null && existing.Species == chance.Species)
+                    return;
+            }
+
+            _species.Add(chance);
+        }
     }
 }

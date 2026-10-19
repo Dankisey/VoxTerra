@@ -53,7 +53,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 TargetPosition = targetPosition,
                 StrikeLead = seesTarget ? StrikeLeadOf(mob, species, tick) : float3.zero,
                 IsActing = mob.hasCombatActionState && mob.combatActionState.Value.ActionId != (ushort)CombatActionId.None,
-                ChaseSpeedShare = ChaseSpeedShareOf(mob, species, tick),
+                ChaseSpeedShare = ChaseSpeedShareOf(mob, species, tick, out float3 chaseCourse),
+                ChaseCourse = chaseCourse,
                 TargetNetworkId = hasTarget ? mob.mobTarget.NetworkId : 0u,
                 TargetReach = hasTarget ? ReachOf(mob, targetPosition) : MobTargetReach.Unknown,
                 StateEnteredAtTick = mob.mobBehaviourState.EnteredAtTick,
@@ -114,9 +115,13 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             return _strikeLead.LeadOf(mob, species, target, tick);
         }
 
-        /// <remarks>Машина фаз пишет следующую фазу заранее: ход начинается с самой фазы.</remarks>
-        private static float ChaseSpeedShareOf(GameEntity mob, MobSpeciesDefinition species, uint tick)
+        /// <remarks>
+        /// Машина фаз пишет следующую фазу заранее: ход начинается с самой фазы. В фазе торможения доля
+        /// гаснет ровно к концу фазы; ход по курсу идёт по зафиксированному курсу удара.
+        /// </remarks>
+        private static float ChaseSpeedShareOf(GameEntity mob, MobSpeciesDefinition species, uint tick, out float3 course)
         {
+            course = float3.zero;
             bool hasAction = mob.hasCombatActionState && mob.combatActionState.Value.ActionId != (ushort)CombatActionId.None;
 
             if (hasAction == false)
@@ -129,8 +134,21 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 return 0f;
 
             CombatActionDefinition definition = attack.Action;
+            CombatActionPhase phase = (CombatActionPhase)action.PhaseIndex;
 
-            return definition.ChasesIn((CombatActionPhase)action.PhaseIndex) ? definition.ChaseSpeedShare : 0f;
+            if (definition.ChasesIn(phase) == false)
+                return 0f;
+
+            if (definition.ChasesAlongCourse)
+                course = math.mul(quaternion.RotateY(action.LockedYaw), new float3(0f, 0f, 1f));
+
+            if (definition.SlowsChaseIn(phase) == false)
+                return definition.ChaseSpeedShare;
+
+            float phaseTicks = math.max(1f, action.PhaseEndsAtTick - action.PhaseStartedAtTick);
+            float remainingShare = math.saturate((action.PhaseEndsAtTick - tick) / phaseTicks);
+
+            return definition.ChaseSpeedShare * remainingShare;
         }
 
         private static bool IsDrawingShot(GameEntity mob, uint tick)

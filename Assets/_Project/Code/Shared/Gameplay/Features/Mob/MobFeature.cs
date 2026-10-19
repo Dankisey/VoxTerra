@@ -15,6 +15,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             Add(systems.Get<RequestMobStatusesAndHealsSystem>());
             Add(systems.Get<AdvanceMobActionsSystem>());
             Add(systems.Get<LaunchMobLeapsSystem>());
+            Add(systems.Get<StaggerMobsRunningIntoWallsSystem>());
         }
     }
 }

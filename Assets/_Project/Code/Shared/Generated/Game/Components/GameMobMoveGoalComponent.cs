@@ -11,21 +11,23 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.MobBehaviour.MobMoveGoalComponent mobMoveGoal { get { return (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobMoveGoalComponent)GetComponent(GameComponentsLookup.MobMoveGoal); } }
     public bool hasMobMoveGoal { get { return HasComponent(GameComponentsLookup.MobMoveGoal); } }
 
-    public void AddMobMoveGoal(Unity.Mathematics.float3 newPoint, float newSpeedShare, float newStopDistance) {
+    public void AddMobMoveGoal(Unity.Mathematics.float3 newPoint, float newSpeedShare, float newStopDistance, bool newIsStraight) {
         var index = GameComponentsLookup.MobMoveGoal;
         var component = (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobMoveGoalComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobMoveGoalComponent));
         component.Point = newPoint;
         component.SpeedShare = newSpeedShare;
         component.StopDistance = newStopDistance;
+        component.IsStraight = newIsStraight;
         AddComponent(index, component);
     }
 
-    public void ReplaceMobMoveGoal(Unity.Mathematics.float3 newPoint, float newSpeedShare, float newStopDistance) {
+    public void ReplaceMobMoveGoal(Unity.Mathematics.float3 newPoint, float newSpeedShare, float newStopDistance, bool newIsStraight) {
         var index = GameComponentsLookup.MobMoveGoal;
         var component = (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobMoveGoalComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobMoveGoalComponent));
         component.Point = newPoint;
         component.SpeedShare = newSpeedShare;
         component.StopDistance = newStopDistance;
+        component.IsStraight = newIsStraight;
         ReplaceComponent(index, component);
     }
 

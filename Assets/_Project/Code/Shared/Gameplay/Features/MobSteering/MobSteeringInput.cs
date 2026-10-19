@@ -20,6 +20,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
         public readonly float3 GoalPoint;
         public readonly float GoalSpeedShare;
         public readonly float GoalStopDistance;
+        public readonly bool IsGoalStraight;
         public readonly bool HasFlight;
         public readonly float FlightTargetHeight;
         public readonly float FlightVerticalSpeed;
@@ -53,6 +54,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             GoalPoint = HasGoal ? mob.mobMoveGoal.Point : float3.zero;
             GoalSpeedShare = HasGoal ? mob.mobMoveGoal.SpeedShare : 0f;
             GoalStopDistance = HasGoal ? mob.mobMoveGoal.StopDistance : 0f;
+            IsGoalStraight = HasGoal && mob.mobMoveGoal.IsStraight;
             HasFlight = mob.hasFlight;
             FlightTargetHeight = HasFlight ? mob.flight.TargetHeight : 0f;
             FlightVerticalSpeed = HasFlight ? mob.flight.VerticalSpeed : 0f;

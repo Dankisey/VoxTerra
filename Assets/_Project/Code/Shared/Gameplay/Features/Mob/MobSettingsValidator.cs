@@ -63,6 +63,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             ValidateChances(spawning.Wanderers, "Бродячие", settings, errors);
 
+            if (settings.DebugGoblinSpecies != null && IsListed(settings.DebugGoblinSpecies, settings) == false)
+                errors.Add("Отладка мобов: гоблин " + settings.DebugGoblinSpecies.name + " не входит в список видов");
+
             if (settings.DebugLargeSpecies != null && IsListed(settings.DebugLargeSpecies, settings) == false)
                 errors.Add("Отладка мобов: крупный вид " + settings.DebugLargeSpecies.name + " не входит в список видов");
 
@@ -316,6 +319,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
                 if (isAttackKnown == false)
                     errors.Add(row + " (" + option.Action.Id + ") нет в боевом каталоге");
+
+                CombatActionDefinition followUp = option.Action.HitFollowUp;
+                bool isFollowUpKnown = followUp == null || (definitions != null && definitions.ActionById(followUp.Id) == followUp);
+
+                if (isFollowUpKnown == false)
+                    errors.Add(row + ": ответного действия при попадании (" + followUp.Id + ") нет в боевом каталоге");
 
                 bool hasValidBand = IsPositiveFinite(option.MaxDistance) && option.MinDistance <= option.MaxDistance;
 

@@ -35,6 +35,7 @@ namespace _Project.Code.Tests.AI
         private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
         private const string TROLL_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
         private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
+        private const string SPEARMAN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinSpearman.asset";
         private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const uint FIRST_TICK = 1000u;
         private const float PLAYER_RADIUS = 0.4f;
@@ -105,6 +106,11 @@ namespace _Project.Code.Tests.AI
         public GameEntity SpawnGoblin(float3 feet, float yaw)
         {
             return _mobs.Create(ProjectSpecies(GOBLIN_PATH), MobSpawn.At(feet, yaw).WithHome());
+        }
+
+        public GameEntity SpawnSpearman(float3 feet, float yaw)
+        {
+            return _mobs.Create(ProjectSpecies(SPEARMAN_PATH), MobSpawn.At(feet, yaw).WithHome());
         }
 
         public MobTestScene WithPathSearchLimit(int maxVisitedNodes)

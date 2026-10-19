@@ -113,6 +113,7 @@ namespace _Project.Code.Editor.Mobs
             wolf.ApplyBehaviourForAuthoring(wolfBehaviour);
             bat.ApplyBehaviourForAuthoring(wolfBehaviour);
             GoblinGameplayContentBuilder.Create(settings, visuals, wolf.PathSettings);
+            GoblinSpearmanContentBuilder.Create(settings, visuals);
             TrollGameplayContentBuilder.Create(settings, visuals);
             MobCampContentBuilder.Create(settings);
 

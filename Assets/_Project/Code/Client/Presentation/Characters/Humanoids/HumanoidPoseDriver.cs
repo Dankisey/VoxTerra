@@ -78,7 +78,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             pose.GlidePose.Advance(input.Glide, input.IsDead, deltaTime, _settings.Body.GlidePose);
             pose.RefreshWeapon(input.Action);
 
-            float stanceYaw = math.radians(_settings.Pose.AimStanceDegrees) * pose.AdvanceAimStance(bow.HasBow, deltaTime);
+            float guardDegrees = pose.AdvanceGuardStance(pose.Equipment.GuardStanceDegreesOf(), deltaTime);
+            float stanceYaw = math.radians(_settings.Pose.AimStanceDegrees) * pose.AdvanceAimStance(bow.HasBow, deltaTime) + math.radians(guardDegrees);
             Quaternion stanceRotation = rigTransform.rotation * Quaternion.Euler(0f, math.degrees(stanceYaw), 0f);
 
             pose.StepperLayer.Advance(input, rigTransform.position, stanceRotation, body, _world);

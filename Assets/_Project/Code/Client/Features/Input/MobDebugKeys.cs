@@ -35,14 +35,14 @@ namespace _Project.Code.Client.Features.Input
 
             bool isPackPressed = keyboard.f1Key.wasPressedThisFrame && isCtrlHeld == false;
             bool isSoloPressed = keyboard.f2Key.wasPressedThisFrame;
-            bool isRangedPressed = keyboard.f1Key.wasPressedThisFrame && isCtrlHeld;
-            bool hasSpawnRequest = isPackPressed || isSoloPressed || isRangedPressed;
+            bool isGoblinPressed = keyboard.f1Key.wasPressedThisFrame && isCtrlHeld;
+            bool hasSpawnRequest = isPackPressed || isSoloPressed || isGoblinPressed;
 
             if (hasSpawnRequest == false)
                 return;
 
             bool isAltHeld = keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed;
-            bool isOtherShortcut = (isCtrlHeld && isRangedPressed == false) || isAltHeld;
+            bool isOtherShortcut = (isCtrlHeld && isGoblinPressed == false) || isAltHeld;
 
             if (isOtherShortcut)
                 return;
@@ -52,8 +52,8 @@ namespace _Project.Code.Client.Features.Input
             if (isPackPressed)
                 request = isShiftHeld ? MobDebugRequest.SpawnFlyingPackInFront : MobDebugRequest.SpawnPackInFront;
 
-            if (isRangedPressed)
-                request = isShiftHeld ? MobDebugRequest.SpawnRangedPackInFront : MobDebugRequest.SpawnRangedInFront;
+            if (isGoblinPressed)
+                request = isShiftHeld ? MobDebugRequest.SpawnGoblinPackInFront : MobDebugRequest.SpawnGoblinInFront;
 
             _network.ClientManager.Broadcast(new MobDebugRequestMessage(request));
         }

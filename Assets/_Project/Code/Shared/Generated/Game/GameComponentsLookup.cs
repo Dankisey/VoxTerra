@@ -74,70 +74,71 @@ public static class GameComponentsLookup {
     public const int MobPackId = 63;
     public const int MobSpeciesId = 64;
     public const int MobAimPoint = 65;
-    public const int MobArrived = 66;
-    public const int MobAttackCooldowns = 67;
-    public const int MobAttackedBy = 68;
-    public const int MobAttackers = 69;
-    public const int MobAttackSelfRequest = 70;
-    public const int MobBehaviourState = 71;
-    public const int MobFullHealSelfRequest = 72;
-    public const int MobIgnoredTarget = 73;
-    public const int MobLookGoal = 74;
-    public const int MobMoveGoal = 75;
-    public const int MobShotBlocked = 76;
-    public const int MobSight = 77;
-    public const int MobStatusSelfRequest = 78;
-    public const int MobTarget = 79;
-    public const int MobSteering = 80;
-    public const int CapsuleShape = 81;
-    public const int Climb = 82;
-    public const int Direction = 83;
-    public const int Flight = 84;
-    public const int Glide = 85;
-    public const int Grounded = 86;
-    public const int JumpSelfRequest = 87;
-    public const int JumpSpeed = 88;
-    public const int PersonalSpace = 89;
-    public const int SteppingUp = 90;
-    public const int StepUp = 91;
-    public const int Swimmer = 92;
-    public const int Swimming = 93;
-    public const int TurnSpeedLimit = 94;
-    public const int Velocity = 95;
-    public const int FindPathSelfRequest = 96;
-    public const int PathAgent = 97;
-    public const int Path = 98;
-    public const int FixedPack = 99;
-    public const int MobPackChangedEvent = 100;
-    public const int PackAttackCursor = 101;
-    public const int PackAttackPermission = 102;
-    public const int PackId = 103;
-    public const int PackLeader = 104;
-    public const int PackTarget = 105;
-    public const int Projectile = 106;
-    public const int ProjectileImpact = 107;
-    public const int ProjectileParriedEvent = 108;
-    public const int ProjectileReflected = 109;
-    public const int ProjectileResting = 110;
-    public const int SimulationTick = 111;
-    public const int DefeatedMobSpawnKey = 112;
-    public const int MobRespawnCountdown = 113;
-    public const int MobSpawnBounds = 114;
-    public const int MobSpawnDeathRecorded = 115;
-    public const int MobSpawnGroupKey = 116;
-    public const int MobSpawnKey = 117;
-    public const int CombatStatModifiers = 118;
-    public const int CombatStats = 119;
-    public const int CombatStatsDirty = 120;
-    public const int MoveSpeed = 121;
-    public const int SwimSpeedShare = 122;
-    public const int CombatStatuses = 123;
-    public const int StatusApplyRequest = 124;
-    public const int StatusDispelRequest = 125;
-    public const int Zone = 126;
-    public const int ZoneSpawnRequest = 127;
+    public const int MobAlert = 66;
+    public const int MobArrived = 67;
+    public const int MobAttackCooldowns = 68;
+    public const int MobAttackedBy = 69;
+    public const int MobAttackers = 70;
+    public const int MobAttackSelfRequest = 71;
+    public const int MobBehaviourState = 72;
+    public const int MobFullHealSelfRequest = 73;
+    public const int MobIgnoredTarget = 74;
+    public const int MobLookGoal = 75;
+    public const int MobMoveGoal = 76;
+    public const int MobShotBlocked = 77;
+    public const int MobSight = 78;
+    public const int MobStatusSelfRequest = 79;
+    public const int MobTarget = 80;
+    public const int MobSteering = 81;
+    public const int CapsuleShape = 82;
+    public const int Climb = 83;
+    public const int Direction = 84;
+    public const int Flight = 85;
+    public const int Glide = 86;
+    public const int Grounded = 87;
+    public const int JumpSelfRequest = 88;
+    public const int JumpSpeed = 89;
+    public const int PersonalSpace = 90;
+    public const int SteppingUp = 91;
+    public const int StepUp = 92;
+    public const int Swimmer = 93;
+    public const int Swimming = 94;
+    public const int TurnSpeedLimit = 95;
+    public const int Velocity = 96;
+    public const int FindPathSelfRequest = 97;
+    public const int PathAgent = 98;
+    public const int Path = 99;
+    public const int FixedPack = 100;
+    public const int MobPackChangedEvent = 101;
+    public const int PackAttackCursor = 102;
+    public const int PackAttackPermission = 103;
+    public const int PackId = 104;
+    public const int PackLeader = 105;
+    public const int PackTarget = 106;
+    public const int Projectile = 107;
+    public const int ProjectileImpact = 108;
+    public const int ProjectileParriedEvent = 109;
+    public const int ProjectileReflected = 110;
+    public const int ProjectileResting = 111;
+    public const int SimulationTick = 112;
+    public const int DefeatedMobSpawnKey = 113;
+    public const int MobRespawnCountdown = 114;
+    public const int MobSpawnBounds = 115;
+    public const int MobSpawnDeathRecorded = 116;
+    public const int MobSpawnGroupKey = 117;
+    public const int MobSpawnKey = 118;
+    public const int CombatStatModifiers = 119;
+    public const int CombatStats = 120;
+    public const int CombatStatsDirty = 121;
+    public const int MoveSpeed = 122;
+    public const int SwimSpeedShare = 123;
+    public const int CombatStatuses = 124;
+    public const int StatusApplyRequest = 125;
+    public const int StatusDispelRequest = 126;
+    public const int Zone = 127;
+    public const int ZoneSpawnRequest = 128;
 
-    public const int TotalComponents = 128;
+    public const int TotalComponents = 129;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -206,6 +207,7 @@ public static class GameComponentsLookup {
         "MobPackId",
         "MobSpeciesId",
         "MobAimPoint",
+        "MobAlert",
         "MobArrived",
         "MobAttackCooldowns",
         "MobAttackedBy",
@@ -337,6 +339,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobPackIdComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobSpeciesIdComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAimPointComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAlertComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobArrivedComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackCooldownsComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackedByComponent),

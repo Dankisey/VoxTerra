@@ -31,6 +31,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Ticks after the start of this attack before it can be picked again. Zero: right after the action ends.")]
         [Min(0)] [SerializeField] private int _cooldownTicks;
 
+        [Tooltip("Ticks after the start of any attack of this creature before this one can be picked: an opener like a charge, which waits while the creature keeps fighting up close. Zero: other attacks do not hold it back.")]
+        [Min(0)] [SerializeField] private int _ticksAfterAnyAttack;
+
         [Tooltip("The attack starts only when the enemy's body is inside the volume the strike searches, and a windup that follows the enemy is called off once the enemy has clearly left it. Margins are in the mob settings.")]
         [SerializeField] private bool _isReachChecked;
 
@@ -45,6 +48,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float MaxDistance => _maxDistance;
         public int Weight => _weight;
         public int CooldownTicks => _cooldownTicks;
+        public int TicksAfterAnyAttack => _ticksAfterAnyAttack;
         public bool IsReachChecked => _isReachChecked;
         public float LeadShare => _leadShare;
         public int MaxLeadTicks => _maxLeadTicks;
@@ -75,6 +79,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public MobAttackOption WithCooldownTicks(int ticks)
         {
             _cooldownTicks = ticks;
+
+            return this;
+        }
+
+        public MobAttackOption WithTicksAfterAnyAttack(int ticks)
+        {
+            _ticksAfterAnyAttack = ticks;
 
             return this;
         }

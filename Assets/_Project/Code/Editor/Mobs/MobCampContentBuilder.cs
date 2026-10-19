@@ -9,7 +9,8 @@ namespace _Project.Code.Editor.Mobs
     /// <summary>Собирает составы лагерей и список бродячих из уже созданных видов.</summary>
     /// <remarks>
     /// Числа ставятся только новому ассету; подобранные в инспекторе потом не переписываются.
-    /// Бродячие заполняются, только пока их список пуст; отладочные ссылки — только пустые.
+    /// Бродячие заполняются, только пока их список пуст; отладочные ссылки — только пустые. Копейщик дописывается
+    /// в строки гоблинов и в бродячих, если его там нет: строки гоблинов — лучники и копейщики поровну.
     /// </remarks>
     public static class MobCampContentBuilder
     {
@@ -21,6 +22,7 @@ namespace _Project.Code.Editor.Mobs
         private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
         private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
         private const string GOBLIN_ARCHER_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
+        private const string GOBLIN_SPEARMAN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinSpearman.asset";
         private const string TROLL_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
         private const string CAMP_DEPENDENCY = "вид для составов лагерей; сначала его сборщик";
 
@@ -45,6 +47,7 @@ namespace _Project.Code.Editor.Mobs
             MobSpeciesDefinition wolf = ContentAssetStore.LoadRequired<MobSpeciesDefinition>(WOLF_PATH, CAMP_DEPENDENCY);
             MobSpeciesDefinition bat = ContentAssetStore.LoadRequired<MobSpeciesDefinition>(BAT_PATH, CAMP_DEPENDENCY);
             MobSpeciesDefinition archer = ContentAssetStore.LoadRequired<MobSpeciesDefinition>(GOBLIN_ARCHER_PATH, CAMP_DEPENDENCY);
+            MobSpeciesDefinition spearman = ContentAssetStore.LoadRequired<MobSpeciesDefinition>(GOBLIN_SPEARMAN_PATH, CAMP_DEPENDENCY);
             MobSpeciesDefinition troll = ContentAssetStore.LoadRequired<MobSpeciesDefinition>(TROLL_PATH, CAMP_DEPENDENCY);
             ContentAssetStore.EnsureFolder(CAMPS_FOLDER);
 
@@ -70,6 +73,8 @@ namespace _Project.Code.Editor.Mobs
                 .WithLeader(troll, GANG_LEADER_CHANCE)
             );
 
+            AddToGoblinLines(goblins, spearman);
+            AddToGoblinLines(gang, spearman);
             MobSpawnSettings spawning = settings.Spawning;
             spawning.AddCampForAuthoring(wolves);
             spawning.AddCampForAuthoring(bats);
@@ -79,11 +84,22 @@ namespace _Project.Code.Editor.Mobs
             if (spawning.Wanderers.Count == 0)
                 spawning.WithWanderers(MobSpeciesChance.Create(wolf), MobSpeciesChance.Create(bat), MobSpeciesChance.Create(archer));
 
+            spawning.AddWandererIfMissingForAuthoring(MobSpeciesChance.Create(spearman));
             MobSpeciesDefinition largeSpecies = settings.DebugLargeSpecies != null ? settings.DebugLargeSpecies : troll;
             MobCampDefinition debugCamp = settings.DebugCamp != null ? settings.DebugCamp : gang;
-            settings.SetDebugSpawnsForAuthoring(largeSpecies, debugCamp);
+            MobSpeciesDefinition debugGoblin = settings.DebugGoblinSpecies != null ? settings.DebugGoblinSpecies : spearman;
+            settings.SetDebugSpawnsForAuthoring(debugGoblin, largeSpecies, debugCamp);
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssetIfDirty(settings);
+        }
+
+        private static void AddToGoblinLines(MobCampDefinition camp, MobSpeciesDefinition spearman)
+        {
+            foreach (MobCampGroup group in camp.Groups)
+                group?.AddSpeciesIfMissingForAuthoring(MobSpeciesChance.Create(spearman));
+
+            EditorUtility.SetDirty(camp);
+            AssetDatabase.SaveAssetIfDirty(camp);
         }
 
         private static MobCampDefinition LoadOrCreate(string path, Func<MobCampDefinition> create)

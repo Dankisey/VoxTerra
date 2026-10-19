@@ -107,11 +107,11 @@ namespace _Project.Code.Tests.AI
             GameEntity player = scene.SpawnPlayer(new float3(CENTER, MobTestScene.GROUND, CENTER + WAIT_DISTANCE));
             float3 waitPoint = new float3(CENTER + WAIT_DISTANCE, MobTestScene.GROUND + 2f, CENTER + WAIT_DISTANCE);
             bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
-            bat.AddMobMoveGoal(waitPoint, 1f, 0.3f);
+            bat.AddMobMoveGoal(waitPoint, 1f, 0.3f, false);
 
             for (int tick = 0; tick < DRIVEN_GOAL_TICKS; tick++)
             {
-                bat.ReplaceMobMoveGoal(new float3(waitPoint.x, bat.position.Value.y, waitPoint.z), 1f, 0.3f);
+                bat.ReplaceMobMoveGoal(new float3(waitPoint.x, bat.position.Value.y, waitPoint.z), 1f, 0.3f, false);
                 scene.RunTicks(1);
             }
 
@@ -165,7 +165,7 @@ namespace _Project.Code.Tests.AI
             float3 enemyFeet = new float3(ENEMY_ON_LEDGE_X, MobTestScene.GROUND + LEDGE_HEIGHT, CENTER);
             GameEntity player = scene.SpawnPlayer(enemyFeet);
             bat.AddMobTarget(player.networkId.Value, enemyFeet, scene.Tick, false);
-            bat.AddMobMoveGoal(enemyFeet, 1f, 1.2f);
+            bat.AddMobMoveGoal(enemyFeet, 1f, 1.2f, false);
             float farthest = bat.position.Value.x;
 
             for (int tick = 0; tick < LEDGE_TICKS; tick++)
@@ -175,7 +175,7 @@ namespace _Project.Code.Tests.AI
                 float3 feet = enemyFeet + new float3(0f, 0f, isShifted ? TARGET_SHIFT : -TARGET_SHIFT);
                 player.ReplacePosition(feet);
                 bat.ReplaceMobTarget(player.networkId.Value, feet, scene.Tick, false);
-                bat.ReplaceMobMoveGoal(feet, 1f, 1.2f);
+                bat.ReplaceMobMoveGoal(feet, 1f, 1.2f, false);
                 scene.RunTicks(1);
                 farthest = math.max(farthest, bat.position.Value.x);
             }
@@ -317,13 +317,13 @@ namespace _Project.Code.Tests.AI
             GameEntity player = scene.SpawnPlayer(new float3(CENTER, MobTestScene.GROUND, CENTER + FAR_ENEMY_DISTANCE));
             bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
             float3 finalPoint = bat.position.Value + new float3(FINAL_POINT_OFFSET, 0f, 0f);
-            bat.AddMobMoveGoal(finalPoint, 1f, ARRIVAL_STOP_DISTANCE);
+            bat.AddMobMoveGoal(finalPoint, 1f, ARRIVAL_STOP_DISTANCE, false);
             scene.RunTicks(ARRIVAL_TICKS);
             Assert.That(bat.isMobArrived, Is.True, "Мышь сначала доходит до своей точки");
 
             // Новая точка выше и чуть в стороне; путь будто только что запрошен — следующий придёт через период.
             float3 raisedPoint = finalPoint + new float3(0f, HEIGHT_CHANGE, -FINAL_POINT_OFFSET);
-            bat.ReplaceMobMoveGoal(raisedPoint, 1f, RAISED_STOP_DISTANCE);
+            bat.ReplaceMobMoveGoal(raisedPoint, 1f, RAISED_STOP_DISTANCE, false);
             MobSteeringComponent steering = bat.mobSteering;
             bat.ReplaceMobSteering(steering.SpeedShare, steering.WaypointIndex, steering.PathFoundAtTick, scene.Tick, steering.ProgressPosition, steering.ProgressTick);
             float previousYaw = MovementStep.YawOf(bat.rotation.Value);
@@ -358,7 +358,7 @@ namespace _Project.Code.Tests.AI
             activity.Act(situation, ref decision);
 
             if (decision.Move == MobMoveOrder.GoTo)
-                bat.ReplaceMobMoveGoal(decision.Goal, decision.SpeedShare, decision.StopDistance);
+                bat.ReplaceMobMoveGoal(decision.Goal, decision.SpeedShare, decision.StopDistance, false);
             else if (decision.Move == MobMoveOrder.Stop && bat.hasMobMoveGoal)
                 bat.RemoveMobMoveGoal();
 

@@ -38,6 +38,9 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         [Tooltip("Where the hand holds this piece while the character stands in the combat guard, in character space from the feet.")]
         [SerializeField] private Vector3 _guardHandLocalPosition;
 
+        [Tooltip("Where the hand holds this piece while it is put away but stays in the hand, in character space from the feet. Zero means the arm swings freely.")]
+        [SerializeField] private Vector3 _calmHandLocalPosition;
+
         // Точкой, а не трансформом ножен: держаться надо за устье, а начало модели у другого конца.
         [Tooltip("Where the second hand rests on this piece when it is not on the grip, in character space from the feet.")]
         [SerializeField] private Vector3 _offHandRestLocalPosition;
@@ -81,6 +84,11 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
         public bool HasGuard => _guardHandLocalPosition != Vector3.zero;
 
+        /// <summary>В осях персонажа от ступней; кисть держит убранное оружие, которое не уходит из руки.</summary>
+        public Vector3 CalmHandLocalPosition => _calmHandLocalPosition;
+
+        public bool HasCalmHand => _calmHandLocalPosition != Vector3.zero;
+
         /// <summary>В осях персонажа; у катаны это ножны.</summary>
         public Vector3 OffHandRestLocalPosition => _offHandRestLocalPosition;
 
@@ -108,6 +116,13 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         public WeaponVisualPiece WithGuardHandLocalPosition(Vector3 position)
         {
             _guardHandLocalPosition = position;
+
+            return this;
+        }
+
+        public WeaponVisualPiece WithCalmHandLocalPosition(Vector3 position)
+        {
+            _calmHandLocalPosition = position;
 
             return this;
         }

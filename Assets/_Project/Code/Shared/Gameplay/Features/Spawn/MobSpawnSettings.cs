@@ -90,6 +90,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return this;
         }
 
+        /// <remarks>Вид, который уже есть в списке, не добавляется второй раз.</remarks>
+        public void AddWandererIfMissingForAuthoring(MobSpeciesChance chance)
+        {
+            foreach (MobSpeciesChance existing in _wanderers)
+            {
+                if (existing != null && existing.Species == chance.Species)
+                    return;
+            }
+
+            _wanderers.Add(chance);
+        }
+
         public void AddCampForAuthoring(MobCampDefinition camp)
         {
             if (camp != null && _camps.Contains(camp) == false)

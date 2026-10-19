@@ -2,6 +2,7 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Pack;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
@@ -52,7 +53,30 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 return;
 
             mob.ReplaceCombatActionTarget(target.networkId.Value);
-            mob.ReplaceMobAttackCooldowns(cooldowns.WithReadyAtTick(index, tick + (uint)option.CooldownTicks));
+            mob.ReplaceMobAttackCooldowns(CooldownsAfterStart(species, cooldowns, index, tick));
+        }
+
+        /// <remarks>
+        /// Строка, ждущая после любой атаки (рывок), откладывается каждым стартом: откат и ожидание лежат в одном
+        /// тике готовности, и выбор строки ничего не знает о том, почему она не готова.
+        /// </remarks>
+        private static MobAttackCooldownBuffer CooldownsAfterStart(MobSpeciesDefinition species, MobAttackCooldownBuffer cooldowns, int startedIndex, uint tick)
+        {
+            int rows = math.min(species.Attacks.Count, MobSpeciesDefinition.MAX_ATTACKS);
+
+            for (int index = 0; index < rows; index++)
+            {
+                MobAttackOption option = species.Attacks[index];
+
+                if (option == null)
+                    continue;
+
+                int waitTicks = index == startedIndex ? math.max(option.CooldownTicks, option.TicksAfterAnyAttack) : option.TicksAfterAnyAttack;
+                uint readyAtTick = math.max(cooldowns.ReadyAtTickOf(index), tick + (uint)waitTicks);
+                cooldowns = cooldowns.WithReadyAtTick(index, readyAtTick);
+            }
+
+            return cooldowns;
         }
     }
 }

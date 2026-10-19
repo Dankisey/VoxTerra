@@ -65,6 +65,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("How far in front of the player the debug key puts a new creature, in meters.")]
         [Min(1f)] [SerializeField] private float _debugSpawnDistance = DEFAULT_DEBUG_SPAWN_DISTANCE;
 
+        [Tooltip("Goblin the goblin debug key puts in front of the player, alone or as a pack of independent ones. Swap it to test another goblin.")]
+        [SerializeField] private MobSpeciesDefinition _debugGoblinSpecies;
+
         [Tooltip("Kind the large creature debug key puts in front of the player, on its own and without a camp group.")]
         [SerializeField] private MobSpeciesDefinition _debugLargeSpecies;
 
@@ -81,6 +84,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public MobSpawnSettings Spawning => _spawning;
 
         public float DebugSpawnDistance => _debugSpawnDistance;
+        public MobSpeciesDefinition DebugGoblinSpecies => _debugGoblinSpecies;
         public MobSpeciesDefinition DebugLargeSpecies => _debugLargeSpecies;
         public MobCampDefinition DebugCamp => _debugCamp;
         public float RepathDistance => _repathDistance;
@@ -149,8 +153,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return null;
         }
 
-        public void SetDebugSpawnsForAuthoring(MobSpeciesDefinition largeSpecies, MobCampDefinition camp)
+        public void SetDebugSpawnsForAuthoring(MobSpeciesDefinition goblin, MobSpeciesDefinition largeSpecies, MobCampDefinition camp)
         {
+            _debugGoblinSpecies = goblin;
             _debugLargeSpecies = largeSpecies;
             _debugCamp = camp;
         }

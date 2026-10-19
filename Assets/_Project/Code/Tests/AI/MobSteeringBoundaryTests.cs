@@ -47,7 +47,7 @@ namespace _Project.Code.Tests.AI
             _mob.AddMoveSpeed(_species.MoveSpeed);
             _mob.AddMobSteering(0f, 1, FOUND_TICK, START_TICK, _origin, START_TICK);
             _mob.AddPathAgent(default(PathAgent));
-            _mob.AddMobMoveGoal(_goal, 1f, STOP_DISTANCE);
+            _mob.AddMobMoveGoal(_goal, 1f, STOP_DISTANCE, false);
             _mob.AddPath(new[] { Waypoint(_origin), Waypoint(_goal) }, _goal, true, PathFailure.None, 2, FOUND_TICK);
             _mob.isGrounded = true;
             _system = new SteerMobsAlongPathsSystem(_contexts, _world, _settings);

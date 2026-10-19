@@ -333,7 +333,7 @@ namespace _Project.Code.Tests.AI
         {
             int chase = _behaviour.IndexOfKey(MobBehaviourDefaults.CHASE);
             mob.ReplaceMobBehaviourState(chase, START_TICK, START_TICK);
-            mob.ReplaceMobMoveGoal(RememberedPoint(mob), MOVE_SPEED_SHARE, STOP_DISTANCE);
+            mob.ReplaceMobMoveGoal(RememberedPoint(mob), MOVE_SPEED_SHARE, STOP_DISTANCE, false);
         }
 
         private void RememberFrom(TargetSource source, GameEntity mob, GameEntity player, GameEntity pack)

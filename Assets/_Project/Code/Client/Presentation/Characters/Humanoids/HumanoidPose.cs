@@ -34,6 +34,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private readonly List<IPoseLayer> _orderedLayers = new List<IPoseLayer>();
 
         private float _aimStance;
+        private float _guardStanceDegrees;
 
         public HumanoidPose(
             CreatureRigView rig,
@@ -158,6 +159,14 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             _aimStance = FootStepper.SmoothedScalar(_aimStance, target, deltaTime, _settings.Pose.AimStanceTimeConstant);
 
             return _aimStance;
+        }
+
+        /// <summary>Поворот тела к оружию в стойке, градусы; сглажен тем же сроком, что разворот к прицелу.</summary>
+        public float AdvanceGuardStance(float targetDegrees, float deltaTime)
+        {
+            _guardStanceDegrees = FootStepper.SmoothedScalar(_guardStanceDegrees, targetDegrees, deltaTime, _settings.Pose.AimStanceTimeConstant);
+
+            return _guardStanceDegrees;
         }
 
         public void RefreshWeapon(in HumanoidActionInput action)

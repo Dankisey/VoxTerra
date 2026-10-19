@@ -9,6 +9,9 @@ namespace _Project.Code.Shared.AI
     /// </remarks>
     public struct MobDecision
     {
+        /// <summary>Точка прямого бега — далеко за любым рывком: до неё не добегают, курс от неё не плывёт.</summary>
+        private const float STRAIGHT_GOAL_DISTANCE = 100f;
+
         public int StateIndex;
         public uint EnteredAtTick;
         public uint NextDecisionTick;
@@ -57,6 +60,15 @@ namespace _Project.Code.Shared.AI
             Goal = goal;
             SpeedShare = speedShare;
             StopDistance = stopDistance;
+        }
+
+        /// <remarks>Курс берётся по горизонтали; точка далеко впереди, чтобы бег не кончался «приходом».</remarks>
+        public void RunStraight(float3 position, float3 course, float speedShare)
+        {
+            Move = MobMoveOrder.RunStraight;
+            Goal = position + math.normalizesafe(new float3(course.x, 0f, course.z)) * STRAIGHT_GOAL_DISTANCE;
+            SpeedShare = speedShare;
+            StopDistance = 0f;
         }
 
         public void Stop()

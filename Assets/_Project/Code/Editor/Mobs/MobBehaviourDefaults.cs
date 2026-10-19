@@ -59,6 +59,11 @@ namespace _Project.Code.Editor.Mobs
         private const float BRUTE_CLOSE_IN_DISTANCE = 3.5f;
         private const float BRUTE_LEAVE_ATTACK_DISTANCE = 9.75f;
 
+        /// <summary>Копейщик входит в бой с дальнего края рывка: ближе вход — и рывок на подходе не выпадал бы.</summary>
+        private const float SPEARMAN_REACH = 8f;
+        private const float SPEARMAN_CLOSE_IN_DISTANCE = 1.2f;
+        private const float SPEARMAN_LEAVE_ATTACK_DISTANCE = 10f;
+
         /// <summary>Статус-щит дороги домой из боевого каталога или <c>null</c>, если каталог собран без него.</summary>
         public static StatusDefinition FindReturnHomeShield(CombatCatalogData definitions)
         {
@@ -80,6 +85,15 @@ namespace _Project.Code.Editor.Mobs
         public static MobBehaviourDefinition CreateBrute(StatusDefinition returnHomeShield)
         {
             return CreateMelee(returnHomeShield, BRUTE_REACH, BRUTE_CLOSE_IN_DISTANCE, BRUTE_LEAVE_ATTACK_DISTANCE);
+        }
+
+        /// <summary>
+        /// Гоблин-копейщик: тот же патруль, погоня, поиск пути и возврат, что у волколака; в бой входит издали, откуда
+        /// уже достаёт рывком, а вблизи колет тычком.
+        /// </summary>
+        public static MobBehaviourDefinition CreateSpearman(StatusDefinition returnHomeShield)
+        {
+            return CreateMelee(returnHomeShield, SPEARMAN_REACH, SPEARMAN_CLOSE_IN_DISTANCE, SPEARMAN_LEAVE_ATTACK_DISTANCE);
         }
 
         /// <param name="reach">С какой дистанции между ступнями погоня переходит в атаку.</param>

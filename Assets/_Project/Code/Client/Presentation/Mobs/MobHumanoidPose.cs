@@ -36,6 +36,9 @@ namespace _Project.Code.Client.Presentation.Mobs
         public bool IsStaggered;
         public bool IsDead;
         public float3 StepUpDirection;
+
+        /// <summary>У существа есть враг: оружие наготове.</summary>
+        public bool IsAlert;
         public bool IsSwimming;
         public ClimbState Climb;
     }
@@ -71,7 +74,8 @@ namespace _Project.Code.Client.Presentation.Mobs
             _weaponId = visual.Weapon.Id;
             _isBow = visual.IsBow;
 
-            // Оружие собирается сразу: иначе в кадр появления существо было бы без него.
+            // Оружие собирается сразу: иначе в кадр появления существо было бы без него. Собирается в руке, как всегда;
+            // в спокойную носку его переложит первый кадр.
             _pose.RefreshWeapon(ActionInputOf(CombatActionStateMachine.Idle, _weaponId, _isBow));
         }
 
@@ -104,7 +108,8 @@ namespace _Project.Code.Client.Presentation.Mobs
         /// У выстрела существа нет своих фаз лука: замах показывается натяжением, активная фаза — выпуском. Границы
         /// фаз известны из состояния, поэтому движение идёт от них, как у владельца.
         /// </remarks>
-        public static HumanoidActionInput ActionInputOf(in CombatActionState state, ushort weaponId, bool isBow)
+        /// <param name="isCombatMode">Оружие наготове; иначе — в спокойной носке, в своём «убранном» месте.</param>
+        public static HumanoidActionInput ActionInputOf(in CombatActionState state, ushort weaponId, bool isBow, bool isCombatMode = true)
         {
             CombatActionPhase phase = (CombatActionPhase)state.PhaseIndex;
             CombatActionPhase shownPhase = isBow ? BowPhaseOf(phase) : phase;
@@ -125,7 +130,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                     state.PhaseEndsAtTick
                 ),
                 State = shown,
-                IsCombatMode = true,
+                IsCombatMode = isCombatMode,
                 DodgeYaw = state.LockedYaw,
                 EquippedWeaponId = weaponId
             };
@@ -176,6 +181,17 @@ namespace _Project.Code.Client.Presentation.Mobs
         }
 
         /// <remarks>
+        /// Без врага оружие в спокойной носке — в своём «убранном» месте, у всех гуманоидов одинаково. Атака всегда
+        /// наготове: сервер начинает её и без памяти о враге у зрителя.
+        /// </remarks>
+        private static bool IsReady(in MobPoseFrame frame)
+        {
+            bool isActing = frame.Action.ActionId != (ushort)CombatActionId.None;
+
+            return frame.IsAlert || isActing;
+        }
+
+        /// <remarks>
         /// Плывущему на стене плавание не показывается: признак плавания у моба может пережить хват за стену, а
         /// гребок и хват заняли бы одни и те же руки.
         /// </remarks>
@@ -190,7 +206,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             return new HumanoidPoseInput
             {
                 Clock = clock,
-                Action = ActionInputOf(frame.Action, _weaponId, _isBow),
+                Action = ActionInputOf(frame.Action, _weaponId, _isBow, IsReady(frame)),
                 RootPosition = rig.position,
                 RootRotation = rig.rotation,
                 NeedsOwnSmoothing = false,

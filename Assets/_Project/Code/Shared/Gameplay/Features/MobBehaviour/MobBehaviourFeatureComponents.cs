@@ -91,13 +91,17 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         public float3 StepAside;
     }
 
-    /// <remarks>Нет компонента — стоит.</remarks>
+    /// <remarks>
+    /// Нет компонента — стоит. <c>IsStraight</c> — бег прямо на точку сразу полной долей, без пути, разгона
+    /// и торможения (рывок действия): стена его останавливает, а не уводит в обход.
+    /// </remarks>
     [Game]
     public sealed class MobMoveGoalComponent : IComponent
     {
         public float3 Point;
         public float SpeedShare;
         public float StopDistance;
+        public bool IsStraight;
     }
 
     /// <summary>Куда существо смотрит независимо от направления своего шага.</summary>
@@ -111,6 +115,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     /// <summary>Существо дошло до точки, куда шло, или ближе подойти нельзя.</summary>
     [Game]
     public sealed class MobArrivedComponent : IComponent
+    {
+    }
+
+    /// <summary>У существа есть враг: зрители показывают оружие наготове, а не в спокойной носке.</summary>
+    [Game, Replicated]
+    public sealed class MobAlertComponent : IComponent
     {
     }
 

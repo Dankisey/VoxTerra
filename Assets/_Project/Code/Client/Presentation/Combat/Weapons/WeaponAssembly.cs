@@ -19,6 +19,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         private static readonly Func<WeaponVisualPiece, bool> IsTwoHanded = piece => piece.IsTwoHanded;
         private static readonly Func<WeaponVisualPiece, bool> IsPosed = piece => piece.IsPosed;
         private static readonly Func<WeaponVisualPiece, bool> HasGuard = piece => piece.HasGuard;
+        private static readonly Func<WeaponVisualPiece, bool> HasCalmHand = piece => piece.HasCalmHand;
 
         private readonly CombatantRenderParts _renderParts;
         private readonly CreatureRigView _view;
@@ -26,6 +27,8 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         private readonly bool _isStowedInGuard;
         private readonly BowStringVisual _bowString;
 
+        private bool _isTwoHandedInGuard;
+        private float _guardStanceDegrees;
         private bool _isDrawn;
         private bool _isStowed;
         private CombatActionPhase _phase;
@@ -58,7 +61,21 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
         public bool IsStowed => _isStowed;
 
+        /// <summary>Держит ли вторая кисть оружие и в стойке, а не только в двуручном ударе.</summary>
+        public bool IsTwoHandedInGuard => _isTwoHandedInGuard;
+
+        /// <summary>Поворот тела к стороне оружия в стойке, градусы; плюс — вправо.</summary>
+        public float GuardStanceDegrees => _guardStanceDegrees;
+
         public CombatActionPhase Phase => _phase;
+
+        public WeaponAssembly WithGuard(bool isTwoHanded, float stanceDegrees)
+        {
+            _isTwoHandedInGuard = isTwoHanded;
+            _guardStanceDegrees = stanceDegrees;
+
+            return this;
+        }
 
         /// <remarks>
         /// «Вооружён» решает стойку, хват и чью кость ведёт удар, «в ножнах» — куда повешен клинок: замах первого
@@ -175,7 +192,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             holdingBone = CreatureBone.RightHand;
 
             if (_isDrawn == false)
-                return false;
+                return TryGetCalmGrip(out localPosition, out holdingBone);
 
             bool wantsStowedGrip = _isStowed || (preferStowed && _isStowedInGuard);
 
@@ -187,6 +204,21 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
             localPosition = piece.Piece.GuardHandLocalPosition;
             holdingBone = piece.Piece.Held.Bone;
+
+            return true;
+        }
+
+        /// <remarks>Убранное оружие без ножен остаётся в кисти, и кисть держит его в своей точке, как дубину на плече.</remarks>
+        private bool TryGetCalmGrip(out Vector3 localPosition, out CreatureBone holdingBone)
+        {
+            localPosition = Vector3.zero;
+            holdingBone = CreatureBone.RightHand;
+
+            if (TryFindShownPiece(HasCalmHand, out WeaponPieceObject piece) == false)
+                return false;
+
+            localPosition = piece.Piece.CalmHandLocalPosition;
+            holdingBone = piece.Piece.Holstered.Bone;
 
             return true;
         }

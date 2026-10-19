@@ -20,5 +20,7 @@ MonoBehaviour:
     _species:
     - _species: {fileID: 11400000, guid: 0dcb876c712f8954f916bb3a99762514, type: 2}
       _weight: 1
+    - _species: {fileID: 11400000, guid: 6852f326b1407fb4e9bd5626c5a8684d, type: 2}
+      _weight: 1
   _leader: {fileID: 11400000, guid: 02df7044470874141860f2c4fa5417ee, type: 2}
   _leaderChance: 1

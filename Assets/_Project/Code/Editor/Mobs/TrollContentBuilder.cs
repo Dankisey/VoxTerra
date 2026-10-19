@@ -376,8 +376,8 @@ namespace _Project.Code.Editor.Mobs
         }
 
         /// <remarks>
-        /// Тролль всегда в бою, поэтому место «в руке» и есть стойка: дубина лежит на плече. Убранной дубины не бывает,
-        /// но место для неё обязано быть — пусть совпадает. Поворот задан в осях тела: модель смотрит вверх по оси Y.
+        /// Ножен у дубины нет: и без врага она в кисти с тем же поворотом, а кисть держит её на плече в точке стойки.
+        /// Поворот задан в осях тела: модель смотрит вверх по оси Y.
         /// </remarks>
         private static WeaponVisual ClubModelOf(CreatureWeaponDefinition club)
         {
@@ -388,7 +388,8 @@ namespace _Project.Code.Editor.Mobs
             WeaponVisualPiece trunk = new WeaponVisualPiece("Club", mesh, inHand, putAway)
                 .WithIsPosed()
                 .WithOffHandGripDistance(CLUB_OFF_HAND_GRIP)
-                .WithGuardHandLocalPosition(_clubGuardHand);
+                .WithGuardHandLocalPosition(_clubGuardHand)
+                .WithCalmHandLocalPosition(_clubGuardHand);
 
             return new WeaponVisual(club, "Troll club", trunk);
         }

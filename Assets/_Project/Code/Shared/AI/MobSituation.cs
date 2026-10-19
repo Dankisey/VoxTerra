@@ -39,6 +39,9 @@ namespace _Project.Code.Shared.AI
         /// <summary>Доля скорости, с которой идущее действие ведёт за врагом (торнадо); ноль — действие на месте или его нет.</summary>
         public float ChaseSpeedShare;
 
+        /// <summary>Курс, которым действие ведёт прямо, без поворотов и обхода (рывок); ноль — ход за врагом.</summary>
+        public float3 ChaseCourse;
+
         public uint TargetNetworkId;
 
         /// <summary>Доходит ли до врага последний путь, найденный к нему.</summary>

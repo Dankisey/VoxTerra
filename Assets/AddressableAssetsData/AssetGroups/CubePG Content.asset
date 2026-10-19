@@ -93,6 +93,18 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 19ec1a76a131d4d4397ebcc4d11580bd
+    m_Address: Assets/_Project/Settings/Combat/Weapons/GoblinSpear.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1bd2d6d2ac4c105489379a2da582ed4f
+    m_Address: Assets/_Project/Settings/Combat/Animations/GoblinSpearCharge.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1bd393062777b9b479b2149160088b62
     m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/SmokeScreen.asset
     m_ReadOnly: 0
@@ -165,6 +177,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2870f1eb2277db749b5ca733c5ba2aca
+    m_Address: Assets/_Project/Settings/Creatures/Goblin/GoblinSpearVisual.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2ccae6572bc27604a851164fb915c753
     m_Address: Assets/_Project/Settings/Mobs/MobSettings.asset
     m_ReadOnly: 0
@@ -189,6 +207,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2f28f77618cca51409311b9429b8bec6
+    m_Address: Assets/_Project/Settings/Combat/Actions/GoblinSpearBounce.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2f3224af3ab94912a93a04495e486dab
     m_Address: Assets/_Project/Settings/Combat/Animations/KatanaSecondStrike.asset
     m_ReadOnly: 0
@@ -209,6 +233,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 307783267bc1d9543b7a245310f64ca1
     m_Address: Assets/_Project/Settings/Creatures/Winged/WingedLegAnimationSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 348edf1ee8c56ba41a77fdbaefc1f9b9
+    m_Address: Assets/_Project/Settings/Combat/Actions/GoblinSpearThrust.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -393,6 +423,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6852f326b1407fb4e9bd5626c5a8684d
+    m_Address: Assets/_Project/Settings/Mobs/Species/GoblinSpearman.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6b1a3402873a424d8999498d3578f2d7
     m_Address: Assets/_Project/Settings/Players/SpawnSettings.asset
     m_ReadOnly: 0
@@ -447,6 +483,18 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7bb67a08ca773c5439134dbb21593337
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/GoblinSpearBounce.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c5fdb0617cc5104195219359e973ec2
+    m_Address: Assets/_Project/Settings/Combat/Animations/GoblinSpearBounce.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7f2d476d3cb74544add1d2594594a1ea
     m_Address: Assets/_Project/Settings/Characters/Animation/LegAnimationSettings.asset
     m_ReadOnly: 0
@@ -467,6 +515,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 82e07bdb91005e34d8197c6e67e05490
     m_Address: Assets/_Project/Settings/Combat/Actions/TrollOverheadStrike.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 831c377670c637942b63d50a774a07d5
+    m_Address: Assets/_Project/Settings/Combat/Actions/GoblinSpearCharge.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -513,8 +567,20 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8b14ee39be8b0a749aa962eba08fdcaf
+    m_Address: Assets/_Project/Settings/Combat/Animations/GoblinSpearThrust.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8c75bb7dfb5eb3e49b402a4cdd8aebd2
     m_Address: Assets/_Project/Settings/Combat/Zones/Smoke.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8d7ce15f056e726479468721006271ed
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/GoblinSpearThrust.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -663,6 +729,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b1b174875bdb99244b8f5059e1baee48
+    m_Address: Assets/_Project/Settings/Mobs/Behaviours/GoblinSpearmanBehaviour.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b2e94227baee5a243bff9515217a4eb9
     m_Address: Assets/_Project/Settings/Movement/GlideSettings.asset
     m_ReadOnly: 0
@@ -677,6 +749,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b3877719402c3224289aab2015c1a40a
     m_Address: Assets/_Project/Settings/Creatures/Goblin/GoblinBowVisual.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b4c5e0b87191db949824f4c2d02346dd
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/GoblinSpearCharge.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

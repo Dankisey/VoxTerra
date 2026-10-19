@@ -28,10 +28,30 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 
         public MobSteeringResult Calculate(in MobSteeringInput input, MobSteeringResult result)
         {
+            if (input.IsGoalStraight)
+            {
+                RunStraight(input, ref result);
+
+                return result;
+            }
+
             Steer(input, ref result, out float3 heading, out float wantedShare, out float maxShare);
             _speed.Apply(input, heading, wantedShare, maxShare, ref result);
 
             return result;
+        }
+
+        /// <remarks>
+        /// Рывок: доля сразу полная, без разгона и торможения у точки, и без пути — стена тело останавливает,
+        /// а не уводит в обход. Отметка продвижения сбрасывается, чтобы после рывка застревание не считалось с его начала.
+        /// </remarks>
+        private void RunStraight(in MobSteeringInput input, ref MobSteeringResult result)
+        {
+            result.IsArrived = false;
+            _progress.ResetProgress(input, ref result);
+            float3 heading = math.normalizesafe(MobPathMath.Flat(input.GoalPoint - input.Position));
+            result.SpeedShare = input.GoalSpeedShare;
+            result.Direction = heading * input.GoalSpeedShare;
         }
 
         private void Steer(

@@ -190,7 +190,7 @@ namespace _Project.Code.Tests.Movement
             const float CLOSE_STOP_DISTANCE = 1.4f;
             PlaceBlocksInBox(WALL_HEIGHT);
             GameEntity goblin = CreateGoblin(WALL_HEIGHT);
-            goblin.ReplaceMobMoveGoal(new float3(WALL_X + 0.5f, GROUND + WALL_HEIGHT, 0.5f), FULL_SPEED, CLOSE_STOP_DISTANCE);
+            goblin.ReplaceMobMoveGoal(new float3(WALL_X + 0.5f, GROUND + WALL_HEIGHT, 0.5f), FULL_SPEED, CLOSE_STOP_DISTANCE, false);
 
             RunTicks(WALK_TICKS);
 
@@ -434,7 +434,7 @@ namespace _Project.Code.Tests.Movement
             GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(new float3(0.5f, GROUND, 0.5f), math.PI * 0.5f));
             Assert.That(goblin.hasPathAgent, Is.True);
             Assert.That(goblin.pathAgent.Value.CanClimb, Is.True, "у гоблина должны быть отдельные настройки лазания");
-            goblin.AddMobMoveGoal(new float3(7.5f, GROUND + wallHeight, 0.5f), FULL_SPEED, STOP_DISTANCE);
+            goblin.AddMobMoveGoal(new float3(7.5f, GROUND + wallHeight, 0.5f), FULL_SPEED, STOP_DISTANCE, false);
 
             return goblin;
         }

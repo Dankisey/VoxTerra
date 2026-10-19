@@ -8,6 +8,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
     /// <remarks>
     /// Решения существ друг от друга не зависят, поэтому порядок обхода не важен.
     /// Система — единственный владелец памяти о враге, состояния и намерений: выбор и снимок только читают.
+    /// Признак «настороже» для зрителей — та же память о враге, поэтому его пишет тоже она, каждый тик.
     /// </remarks>
     public sealed class DecideMobBehaviourSystem : IteratingSystem
     {
@@ -37,6 +38,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         }
 
         protected override void Execute(GameEntity mob)
+        {
+            DecideIfDue(mob);
+            mob.isMobAlert = mob.hasMobTarget;
+        }
+
+        private void DecideIfDue(GameEntity mob)
         {
             uint tick = (uint)_game.simulationTick.Value;
             MobBehaviourStateComponent state = mob.mobBehaviourState;
@@ -125,7 +132,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                     break;
 
                 case MobMoveOrder.GoTo:
-                    mob.ReplaceMobMoveGoal(decision.Goal, decision.SpeedShare, decision.StopDistance);
+                    mob.ReplaceMobMoveGoal(decision.Goal, decision.SpeedShare, decision.StopDistance, false);
+
+                    break;
+
+                case MobMoveOrder.RunStraight:
+                    mob.ReplaceMobMoveGoal(decision.Goal, decision.SpeedShare, decision.StopDistance, true);
 
                     break;
             }

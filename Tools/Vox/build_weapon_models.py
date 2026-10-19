@@ -1,5 +1,5 @@
 # Генерирует модели оружия и метательных предметов в формате .vox — катану, ножны, лук,
-# колчан, стрелу, кинжал, корпус ловушки и дубину тролля.
+# колчан, стрелу, кинжал, корпус ловушки, дубину тролля и копьё гоблина.
 #
 # Запуск из корня репозитория:  python Tools/Vox/build_weapon_models.py
 #
@@ -246,6 +246,43 @@ def club():
     return (width + 2, width + 2, length), shifted
 
 
+def spear():
+    # Копьё гоблина: 72 вокселя = 2.25 м в размере арматуры гоблина, которая стоит в мире в 0.72 —
+    # в руке это около 1.6 м. Грубое: кривое древко 2 × 2, кожаные обмотки под хватами, тёмная тряпка
+    # под листовидным наконечником, чуть смещённым вбок — кузнец гоблинский. Цвета — из общей палитры:
+    # новый цвет переписал бы файлы всех моделей.
+    #
+    # Начало модели — торец древка. Пивот хвата ведущей (передней) кисти задан в .vox.meta,
+    # его ставит GoblinSpearmanContentBuilder; задняя кисть держит древко ближе к торцу.
+    shaft_length = 58
+    head_length = 14
+    width = 6
+    shaft_low = 2
+    voxels = {}
+
+    for z in range(shaft_length):
+        bend = 1 if 20 <= z < 38 else 0
+        wrapped = 14 <= z < 18 or 34 <= z < 38
+
+        for x in range(shaft_low, shaft_low + 2):
+            for y in range(shaft_low + bend, shaft_low + bend + 2):
+                voxels[(x, y, z)] = LEATHER if wrapped else WOOD
+
+    for z in range(shaft_length - 4, shaft_length):
+        fill(voxels, range(shaft_low - 1, shaft_low + 3), range(shaft_low - 1, shaft_low + 3), range(z, z + 1), DARK)
+
+    # Лист наконечника: шире у основания, сужается к острию, ребро по середине.
+    for step in range(head_length):
+        z = shaft_length + step
+        half = 0 if step >= head_length - 3 else (1 if step >= head_length - 7 else 2)
+        tilt = 1 if step >= head_length - 5 else 0
+
+        for x in range(shaft_low - half + tilt, shaft_low + 2 + half + tilt):
+            fill(voxels, range(x, x + 1), range(shaft_low, shaft_low + 2), range(z, z + 1), STEEL)
+
+    return (width, width, shaft_length + head_length), voxels
+
+
 # Размер вокселя каждой модели обязан совпадать с кратностью _detail в её .vox.meta.
 FINE_VOXEL = 0.015625
 
@@ -258,6 +295,7 @@ MODELS = {
     "Dagger": (dagger, VOXEL),
     "Trap": (trap, VOXEL),
     "Club": (club, VOXEL),
+    "Spear": (spear, VOXEL),
 }
 
 
