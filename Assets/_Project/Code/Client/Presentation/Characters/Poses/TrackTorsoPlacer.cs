@@ -9,7 +9,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     /// Корпус наклоняется от таза: поворот таза уносит позвоночник и грудь, а их наклон и скрутка ложатся сверху
     /// с долями <see cref="TorsoTurn"/>. Шея берёт середину между грудью и головой, когда голову ставит дорожка:
     /// голова, оставленная ровно над откинутым корпусом, иначе ломалась бы на одном суставе. Голову, которая
-    /// следит за взглядом, дорожка не ставит вовсе, и шея тогда не трогается.
+    /// следит за взглядом, дорожка не ставит вовсе, и шея тогда не трогается. Таз с якорем в самом тазу
+    /// (<see cref="PoseAnchor.Hips"/>) остаётся, где его поставила поза под ним, — с покачиванием, приседом и наклоном
+    /// шагателя, — и только доворачивается: так боковой удар крутит тело, не отбирая его у ходьбы.
     /// </remarks>
     public sealed class TrackTorsoPlacer
     {
@@ -66,11 +68,31 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (hips.IsPosed == false)
                 return false;
 
+            if (hips.Geometry.Anchor == PoseAnchor.Hips)
+            {
+                target = HipsTurnOverPoseBeneath(frame);
+
+                return true;
+            }
+
             Vector3 point = _points.PointOf(hips, HIPS_SIDE, frame);
             Quaternion rotation = PartTurn.InBody(frame, _track.HipsTurn, CreatureBone.Hips);
             target = BoneTarget.Place(point, rotation, _track.Weight);
 
             return true;
+        }
+
+        /// <remarks>
+        /// Добавка, а не цель от нынешнего поворота кости: цели собираются до того, как кость встанет в покой,
+        /// и поворот от неё прибавлял бы скрутку к скрутке прошлого кадра — таз крутился бы волчком.
+        /// </remarks>
+        private BoneTarget HipsTurnOverPoseBeneath(in PoseFrame frame)
+        {
+            Quaternion body = frame.RigTransform.rotation;
+            Quaternion turnInWorld = body * _track.HipsTurn * Quaternion.Inverse(body);
+            Quaternion weightedTurn = Quaternion.Slerp(Quaternion.identity, turnInWorld, _track.Weight);
+
+            return BoneTarget.AddTurn(weightedTurn);
         }
 
         private bool TryGetSpineTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)

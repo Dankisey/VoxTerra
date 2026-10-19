@@ -34,8 +34,8 @@ MonoBehaviour:
     _fadeInSeconds: 0.12
     _fadeOutSeconds: 0.2
   _staggerPose:
-    _seat: {fileID: 11400000, guid: 0a804b82c0044b94a6b573e5c576ffc7, type: 2}
-    _sitDownSeconds: 0.18
+    _seat: {fileID: 11400000, guid: 84f4db63823407f4c8d30c5f22c64808, type: 2}
+    _sitDownSeconds: 0.4
     _standUpSeconds: 0.24
   _climbPose:
     _track: {fileID: 11400000, guid: 948f50e498c3702459c58d370b7a9f2d, type: 2}

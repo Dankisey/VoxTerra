@@ -33,6 +33,12 @@ namespace _Project.Code.Shared.AI
         /// <summary>Сдвиг взгляда от врага в замахе удара: упреждение строки атаки — туда, где враг будет к удару. Ноль — на врага.</summary>
         public float3 StrikeLead;
 
+        /// <summary>Идёт ли своё боевое действие: замах, удар или отход.</summary>
+        public bool IsActing;
+
+        /// <summary>Доля скорости, с которой идущее действие ведёт за врагом (торнадо); ноль — действие на месте или его нет.</summary>
+        public float ChaseSpeedShare;
+
         public uint TargetNetworkId;
 
         /// <summary>Доходит ли до врага последний путь, найденный к нему.</summary>

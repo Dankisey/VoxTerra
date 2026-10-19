@@ -61,6 +61,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             if (side == CombatTargetSide.Everyone)
                 return true;
 
+            if (side == CombatTargetSide.SameFaction)
+                return MobFactionRules.AreSameFaction(source, candidate);
+
             return side == CombatTargetSide.Allies ? AreAllies(source, candidate) : AreEnemies(source, candidate);
         }
     }

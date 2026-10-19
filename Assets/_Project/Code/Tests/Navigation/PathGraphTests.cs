@@ -138,8 +138,8 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(_result.ReachesGoal, Is.True);
 
             _pathfinder.Find(Query(Wide(), Feet(5, 0), Feet(5, 20), WHOLE_WORLD_NODES), _result);
-            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.NoRoute), "тело в три блока в проход в блок не проходит");
-            Assert.That(_result.ReachesGoal, Is.False);
+            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.Unknown), "широкому телу граф узкого эталона «пути нет» не доказывает");
+            Assert.That(_result.ReachesGoal, Is.False, "тело в три блока в проход в блок не проходит — это доказал подробный поиск");
         }
 
         [Test]

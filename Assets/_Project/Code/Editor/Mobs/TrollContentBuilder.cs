@@ -12,19 +12,21 @@ using _Project.Code.Editor.Content;
 using _Project.Code.Editor.Creatures;
 using _Project.Code.Editor.Vox;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Собирает арт тролля: арматуру, части, тяжёлую походку, дубину в руке и позу удара сверху.</summary>
+    /// <summary>Собирает арт тролля: арматуру, части, тяжёлую походку, посадку оглушённого, дубину в руке и позу удара сверху.</summary>
     /// <remarks>
     /// Перед сборкой запускаются генераторы <c>Tools/Blender/build_troll_rig.py</c> и <c>Tools/Vox/build_weapon_models.py</c>.
-    /// Геометрия и кости переписываются при каждом запуске; походка, настройки анимации, модель дубины в каталоге
-    /// и поза удара создаются один раз, дальше их подбирают в инспекторе.
+    /// Геометрия и кости переписываются при каждом запуске; походка, настройки анимации, посадка, модель дубины в каталоге
+    /// и позы ударов создаются один раз, дальше их подбирают в инспекторе.
     /// </remarks>
     public static class TrollContentBuilder
     {
@@ -45,10 +47,15 @@ namespace _Project.Code.Editor.Mobs
         private const string LEGS_PATH = SETTINGS_FOLDER + "/TrollLegAnimationSettings.asset";
         private const string ARMS_PATH = SETTINGS_FOLDER + "/TrollArmAnimationSettings.asset";
         private const string BODY_PATH = SETTINGS_FOLDER + "/TrollBodyAnimationSettings.asset";
+        private const string MOVEMENT_PATH = "Assets/_Project/Settings/Movement/MovementSettings.asset";
+        private const string STAGGER_SEAT_PATH = SETTINGS_FOLDER + "/TrollStaggerSeat.asset";
         private const string CLUB_MODEL_PATH = "Assets/_Project/Art/Weapons/Club.vox";
         private const string WEAPONS_PATH = "Assets/_Project/Settings/Combat/WeaponModels/WeaponVisualCatalog.asset";
         private const string STRIKE_POSE_PATH = "Assets/_Project/Settings/Combat/Animations/TrollOverheadStrike.asset";
         private const string STRIKE_TRACK_PATH = "Assets/_Project/Settings/Combat/Animations/Tracks/TrollOverheadStrike.asset";
+        private const string ANIMATIONS_FOLDER = "Assets/_Project/Settings/Combat/Animations/";
+        private const string TRACKS_FOLDER = ANIMATIONS_FOLDER + "Tracks/";
+        private const string ASSET_EXTENSION = ".asset";
         private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
         private const string TROLL_DEPENDENCY = "зависимость арта тролля";
 
@@ -78,7 +85,7 @@ namespace _Project.Code.Editor.Mobs
         private const float SLAM_DEBRIS_SPREAD_SECONDS = 0.6f;
 
         /// <summary>От кулака до конца дубины в момент касания земли, м мира в осях тролля.</summary>
-        private static readonly Vector3 _slamDebrisOffset = new Vector3(0f, -0.6f, 2.2f);
+        private static readonly Vector3 _slamDebrisOffset = new Vector3(0f, -1.1f, 3.3f);
 
         // Дубина в стойке лежит на правом плече: кулак перед грудью, ствол через плечо назад и вверх. Точки — в обычном росте.
         private static readonly Vector3 _clubGuardHand = new Vector3(0.55f, 1.3f, 0.55f);
@@ -90,11 +97,14 @@ namespace _Project.Code.Editor.Mobs
         /// <summary>Дуга подхода: вперёд и наружу, мимо толстого корпуса и пуза.</summary>
         private static readonly Vector3 _gripReachArc = new Vector3(-0.6f, 0.25f, 0.9f);
 
+        /// <summary>Подход второй кисти к рукояти на раскрутке торнадо: она идёт слева, из замаха, перед пузом.</summary>
+        private static readonly Vector3 _tornadoGripReachArc = new Vector3(0f, 0.35f, 1.2f);
+
         /// <summary>Вторая кисть берётся за рукоять ниже первой: кулаки по кубу каждый, вплотную.</summary>
         private const float CLUB_OFF_HAND_GRIP = 0.3f;
 
         /// <summary>Хват ведущей кисти на рукояти, в вокселях модели: над второй кистью, у низа рукояти.</summary>
-        private static readonly Vector3 _clubGripVoxels = new Vector3(5f, 11f, 5f);
+        private static readonly Vector3 _clubGripVoxels = new Vector3(7f, 16f, 7f);
 
         public static CreatureSpecies Create()
         {
@@ -131,8 +141,27 @@ namespace _Project.Code.Editor.Mobs
             species.ApplyBodyForAuthoring(SPECIES_NAME, rig, model, parts, BODY_FRONT, BODY_BACK, BODY_HALF_WIDTH);
             EditorUtility.SetDirty(species);
             AssetDatabase.SaveAssetIfDirty(species);
+            UseOwnStaggerSeat(species.Animation.Body);
 
             return species;
+        }
+
+        /// <summary>Своя посадка оглушённого вместо общей: общая роняет повязку и пузо в землю. Создаётся один раз.</summary>
+        private static void UseOwnStaggerSeat(BodyAnimationSettings body)
+        {
+            PoseTrack seat = AssetDatabase.LoadAssetAtPath<PoseTrack>(STAGGER_SEAT_PATH);
+
+            if (seat == null)
+            {
+                seat = TrollMoveTracks.StaggerSeat();
+                AssetDatabase.CreateAsset(seat, STAGGER_SEAT_PATH);
+            }
+
+            SerializedObject settings = new SerializedObject(body);
+            settings.FindProperty("_staggerPose._seat").objectReferenceValue = seat;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(body);
+            AssetDatabase.SaveAssetIfDirty(body);
         }
 
         /// <summary>Модель дубины в общем каталоге оружия и ссылка на неё для руки тролля.</summary>
@@ -177,6 +206,63 @@ namespace _Project.Code.Editor.Mobs
 
             EditorUtility.SetDirty(presentation);
             AssetDatabase.SaveAssetIfDirty(presentation);
+        }
+
+        /// <summary>Позы ближнего набора в каталоге отображения действий; уже подобранные не переписывает.</summary>
+        /// <remarks>
+        /// Размах — двумя руками, как удар сверху; плюх одной рукой, торнадо одной рукой, кроме раскрутки.
+        /// Метка на земле — только у плюха: его круг не виден по позе, пока тролль не упал.
+        /// </remarks>
+        public static void CreateMovePoses(CombatActionDefinition sweep, CombatActionDefinition flop, CombatActionDefinition tornado, CombatActionDefinition longTornado)
+        {
+            ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_PATH, TROLL_DEPENDENCY);
+            presentation.ApplyPoseForAuthoring(sweep, LoadOrCreatePose(sweep, TrollMoveTracks.Sweep, true));
+            presentation.ApplyPoseForAuthoring(flop, LoadOrCreatePose(flop, () => TrollMoveTracks.BellyFlop(LaunchShareOf(flop)), false));
+            presentation.ApplyStrikeMarkerForAuthoring(flop);
+            presentation.ApplyPoseForAuthoring(tornado, TornadoGrip(LoadOrCreatePose(tornado, () => TrollMoveTracks.Tornado(true), true)));
+            presentation.ApplyPoseForAuthoring(longTornado, TornadoGrip(LoadOrCreatePose(longTornado, () => TrollMoveTracks.Tornado(false), true)));
+            EditorUtility.SetDirty(presentation);
+            AssetDatabase.SaveAssetIfDirty(presentation);
+        }
+
+        /// <summary>Доля замаха, в которую тело отрывается от земли: поза приседает до неё и летит после.</summary>
+        private static float LaunchShareOf(CombatActionDefinition flop)
+        {
+            MovementSettings movement = ContentAssetStore.LoadRequired<MovementSettings>(MOVEMENT_PATH, TROLL_DEPENDENCY);
+            uint launchTick = ActionLeap.LaunchTickOf(0u, flop, movement.Gravity);
+
+            return launchTick / (float)flop.WindupTicks;
+        }
+
+        /// <summary>Торнадо замахивается одной рукой, а раскручивается двумя.</summary>
+        /// <remarks>Вторая кисть приходит к рукояти слева из замаха — дугой вперёд и вверх, мимо пуза.</remarks>
+        private static StrikeAnimation TornadoGrip(StrikeAnimation pose)
+        {
+            pose.WithOneHandedPhases(TrollMoveTracks.TornadoOneHandedPhases).WithGripReach(GRIP_REACH_SECONDS, _tornadoGripReachArc);
+            EditorUtility.SetDirty(pose);
+            AssetDatabase.SaveAssetIfDirty(pose);
+
+            return pose;
+        }
+
+        private static StrikeAnimation LoadOrCreatePose(CombatActionDefinition action, Func<PoseTrack> recipe, bool isTwoHanded)
+        {
+            string posePath = ANIMATIONS_FOLDER + action.name + ASSET_EXTENSION;
+            StrikeAnimation pose = AssetDatabase.LoadAssetAtPath<StrikeAnimation>(posePath);
+
+            if (pose != null)
+                return pose;
+
+            PoseTrack track = recipe();
+            AssetDatabase.CreateAsset(track, TRACKS_FOLDER + action.name + ASSET_EXTENSION);
+            pose = StrikeAnimation.Create(track);
+
+            if (isTwoHanded)
+                pose = pose.WithIsTwoHandedGrip().WithGripReach(GRIP_REACH_SECONDS, _gripReachArc);
+
+            AssetDatabase.CreateAsset(pose, posePath);
+
+            return pose;
         }
 
         /// <summary>Разлёт вокселей земли от конца дубины, когда она входит в землю, — в начале отхода; цвет — блока под ней.</summary>

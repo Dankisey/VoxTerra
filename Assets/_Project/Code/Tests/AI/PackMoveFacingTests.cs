@@ -85,7 +85,7 @@ namespace _Project.Code.Tests.AI
             _move = new ApplyMoveDirectionSystem(_contexts);
             _collision = new MoveWithVoxelCollisionSystem(_contexts, _world, _movementSettings);
             _grounded = new MarkGroundedSystem(_contexts, _world);
-            _rotate = new RotateTowardsMoveDirectionSystem(_contexts, _movementSettings);
+            _rotate = new RotateTowardsMoveDirectionSystem(_contexts, _movementSettings, _catalog);
             _decide = new DecideMobBehaviourSystem(_contexts, _settings, new MobBrain(), new WorldSeed());
             _steer = new SteerMobsAlongPathsSystem(_contexts, _world, _settings);
             _tick = START_TICK;

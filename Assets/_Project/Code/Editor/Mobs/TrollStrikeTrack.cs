@@ -6,6 +6,8 @@ namespace _Project.Code.Editor.Mobs
     /// <summary>
     /// Стартовая дорожка удара сверху: дубина медленно поднимается с плеча над голову, обрушивается перед собой
     /// и уходит концом в землю — тролль, согнувшись, дёргает её раз слабо и раз сильно и из второго рывка выдёргивает.
+    /// Вес дубины: поднятая, она откидывает корпус назад, левая нога отрывается от земли и на ударе топает вперёд —
+    /// только стоя: на ходу стопы ведёт шагатель, и тело не едет на одной ноге.
     /// </summary>
     /// <remarks>
     /// Точки в обычном росте и в осях тела от ступней: X вправо, Y вверх, Z вперёд; арматура тролля увеличивает их сама.
@@ -20,7 +22,8 @@ namespace _Project.Code.Editor.Mobs
         private const float ACTIVE_EASE = 0.6f;
         private const float FINISH_EASE = 0.7f;
 
-        private const float LEAN_BACK = -10f;
+        private const float LEAN_BACK = -14f;
+        private const float FOOT_LIFT_START_SHARE = 0.45f;
         private const float BENT_LEAN = 50f;
         private const float TORSO_CURL = 6f;
         private const float HEAD_UP = -6f;
@@ -41,20 +44,18 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _lastTugPull = new Vector3(0f, 0.07f, -0.14f);
         private static readonly Vector3 _lastTugHips = new Vector3(0f, 0f, -0.06f);
 
-        private static readonly Vector3 _hipsRest = new Vector3(0f, 0.375f, 0f);
         private static readonly Vector3 _hipsBack = new Vector3(0f, 0.375f, -0.03f);
+        private static readonly Vector3 _liftedFoot = new Vector3(0f, 0.14f, 0.05f);
+        private static readonly Vector3 _stompFoot = new Vector3(0f, 0f, 0.18f);
         private static readonly Vector3 _hipsBent = new Vector3(0f, 0.25f, -0.05f);
 
-        private static readonly Vector3 _guardHand = new Vector3(0.55f, 1.3f, 0.55f);
-        private static readonly Vector3 _guardClub = new Vector3(0.14f, 0.42f, -0.9f);
         private static readonly Vector3 _raisedHand = new Vector3(0.3f, 1.95f, 0f);
         private static readonly Vector3 _raisedClub = new Vector3(0f, 0.45f, -0.89f);
         private static readonly Vector3 _slammedHand = new Vector3(0.2f, 0.4f, 1.55f);
-        private static readonly Vector3 _slammedClub = new Vector3(0f, -0.48f, 0.88f);
+        private static readonly Vector3 _slammedClub = new Vector3(0f, -0.314f, 0.949f);
 
         // К рукояти вторую кисть ведёт хват (время подхода — в позе удара), а с рукояти она уходит своей дугой:
         // мгновенный уход — прыжок кулака через всё тело. Точки — где хват держит её на застрявшей дубине и где она висит.
-        private static readonly Vector3 _freeHandRest = new Vector3(-0.85f, 0.56f, 0f);
         private static readonly Vector3 _freeHandOnSlammedClub = new Vector3(0.2f, 0.544f, 1.287f);
         private static readonly Vector3 _freeHandLetGoArc = new Vector3(-0.65f, 0.2f, 0.6f);
 
@@ -74,13 +75,15 @@ namespace _Project.Code.Editor.Mobs
         private static PoseTrackPhase Windup()
         {
             PoseProgress raise = PoseProgress.From(PoseProgressSource.Phase).WithRange(0f, RAISE_END_SHARE).WithCurve(PoseProgressCurve.SmoothStep);
+            PoseProgress footLift = PoseProgress.From(PoseProgressSource.Phase).WithRange(FOOT_LIFT_START_SHARE, RAISE_END_SHARE).WithCurve(PoseProgressCurve.SmoothStep);
 
             return PoseTrackPhase.Create(
                 "Windup",
-                Paced(Hips(_hipsRest, _hipsBack, 0f, LEAN_BACK), raise),
-                Paced(Torso(0f, 0f), raise),
-                Paced(Head(0f, HEAD_UP), raise),
-                Paced(Club(_guardHand, _guardClub, _raisedHand, _raisedClub, _raiseHandArc, _raiseTipArc), raise)
+                TrollPoseParts.Paced(TrollPoseParts.Hips(TrollPoseParts.HipsRest, _hipsBack, 0f, LEAN_BACK), raise),
+                TrollPoseParts.Paced(TrollPoseParts.Torso(TrollPoseParts.Lean(0f), TrollPoseParts.Lean(0f)), raise),
+                TrollPoseParts.Paced(TrollPoseParts.Head(0f, HEAD_UP), raise),
+                TrollPoseParts.Paced(TrollPoseParts.Club(TrollPoseParts.GuardHand, TrollPoseParts.GuardClub, _raisedHand, _raisedClub, _raiseHandArc, _raiseTipArc), raise),
+                TrollPoseParts.Paced(TrollPoseParts.Foot(PosePart.LeftFoot, Vector3.zero, _liftedFoot), footLift).YieldingToWalking()
             );
         }
 
@@ -88,10 +91,11 @@ namespace _Project.Code.Editor.Mobs
         {
             return PoseTrackPhase.Create(
                     "Active",
-                    Hips(_hipsBack, _hipsBent, LEAN_BACK, BENT_LEAN),
-                    Torso(0f, TORSO_CURL),
-                    Head(HEAD_UP, HEAD_FORWARD),
-                    Club(_raisedHand, _raisedClub, _slammedHand, _slammedClub, _slamHandArc, _slamTipArc)
+                    TrollPoseParts.Hips(_hipsBack, _hipsBent, LEAN_BACK, BENT_LEAN),
+                    TrollPoseParts.Torso(TrollPoseParts.Lean(0f), TrollPoseParts.Lean(TORSO_CURL)),
+                    TrollPoseParts.Head(HEAD_UP, HEAD_FORWARD),
+                    TrollPoseParts.Club(_raisedHand, _raisedClub, _slammedHand, _slammedClub, _slamHandArc, _slamTipArc),
+                    TrollPoseParts.Foot(PosePart.LeftFoot, _liftedFoot, _stompFoot).YieldingToWalking()
                 )
                 .WithEase(ACTIVE_EASE);
         }
@@ -101,13 +105,14 @@ namespace _Project.Code.Editor.Mobs
         {
             return PoseTrackPhase.Create(
                 "Recovery",
-                Hips(_hipsBent, _hipsBent, BENT_LEAN, BENT_LEAN)
+                TrollPoseParts.Hips(_hipsBent, _hipsBent, BENT_LEAN, BENT_LEAN)
                     .WithPointCycles(FirstTug(_firstTugHips), LastTug(_lastTugHips))
                     .WithAngleCycles(FirstTugLean(), LastTugLean()),
-                Torso(TORSO_CURL, TORSO_CURL),
-                Head(HEAD_FORWARD, HEAD_FORWARD),
-                Club(_slammedHand, _slammedClub, _slammedHand, _slammedClub, Vector3.zero, Vector3.zero)
-                    .WithPointCycles(FirstTug(_firstTugPull), LastTug(_lastTugPull))
+                TrollPoseParts.Torso(TrollPoseParts.Lean(TORSO_CURL), TrollPoseParts.Lean(TORSO_CURL)),
+                TrollPoseParts.Head(HEAD_FORWARD, HEAD_FORWARD),
+                TrollPoseParts.Club(_slammedHand, _slammedClub, _slammedHand, _slammedClub, Vector3.zero, Vector3.zero)
+                    .WithPointCycles(FirstTug(_firstTugPull), LastTug(_lastTugPull)),
+                TrollPoseParts.Foot(PosePart.LeftFoot, _stompFoot, _stompFoot).YieldingToWalking()
             );
         }
 
@@ -115,11 +120,12 @@ namespace _Project.Code.Editor.Mobs
         {
             return PoseTrackPhase.Create(
                     "Finish",
-                    Hips(_hipsBent, _hipsRest, BENT_LEAN, 0f),
-                    Torso(TORSO_CURL, 0f),
-                    Head(HEAD_FORWARD, 0f),
-                    Club(_slammedHand, _slammedClub, _guardHand, _guardClub, _yankHandArc, _yankTipArc),
-                    FreeHand(_freeHandOnSlammedClub, _freeHandRest, _freeHandLetGoArc)
+                    TrollPoseParts.Hips(_hipsBent, TrollPoseParts.HipsRest, BENT_LEAN, 0f),
+                    TrollPoseParts.Torso(TrollPoseParts.Lean(TORSO_CURL), TrollPoseParts.Lean(0f)),
+                    TrollPoseParts.Head(HEAD_FORWARD, 0f),
+                    TrollPoseParts.Club(_slammedHand, _slammedClub, TrollPoseParts.GuardHand, TrollPoseParts.GuardClub, _yankHandArc, _yankTipArc),
+                    TrollPoseParts.FreeHand(_freeHandOnSlammedClub, TrollPoseParts.FreeHandRest, _freeHandLetGoArc),
+                    TrollPoseParts.Foot(PosePart.LeftFoot, _stompFoot, Vector3.zero).YieldingToWalking()
                 )
                 .WithEase(FINISH_EASE);
         }
@@ -160,51 +166,6 @@ namespace _Project.Code.Editor.Mobs
                 .WithNegativeAmplitude(0f)
                 .WithPulse(LAST_TUG_SHARE)
                 .WithOffset(-LAST_TUG_START);
-        }
-
-        private static PosePartMotion Paced(PosePartMotion motion, PoseProgress progress)
-        {
-            return motion.WithPointProgress(progress).WithAngleProgress(progress);
-        }
-
-        private static PosePartMotion Hips(Vector3 from, Vector3 to, float fromLean, float toLean)
-        {
-            return PosePartMotion.Between(PosePart.Hips, PosePartKey.At(from).WithLean(fromLean), PosePartKey.At(to).WithLean(toLean));
-        }
-
-        private static PosePartMotion Torso(float fromLean, float toLean)
-        {
-            return PosePartMotion.Between(
-                PosePart.Torso,
-                PosePartKey.At(Vector3.zero).WithLean(fromLean),
-                PosePartKey.At(Vector3.zero).WithLean(toLean)
-            );
-        }
-
-        private static PosePartMotion Head(float fromLean, float toLean)
-        {
-            return PosePartMotion.Between(
-                    PosePart.Head,
-                    PosePartKey.At(Vector3.zero).WithLean(fromLean),
-                    PosePartKey.At(Vector3.zero).WithLean(toLean)
-                )
-                .WithSpace(PoseSpace.Look);
-        }
-
-        private static PosePartMotion FreeHand(Vector3 from, Vector3 to, Vector3 arc)
-        {
-            return PosePartMotion.Between(PosePart.FreeHand, PosePartKey.At(from), PosePartKey.At(to)).WithArc(arc);
-        }
-
-        private static PosePartMotion Club(Vector3 fromHand, Vector3 fromClub, Vector3 toHand, Vector3 toClub, Vector3 handArc, Vector3 tipArc)
-        {
-            return PosePartMotion.Between(
-                    PosePart.WeaponHand,
-                    PosePartKey.At(fromHand).WithWeapon(fromClub.normalized, 0f),
-                    PosePartKey.At(toHand).WithWeapon(toClub.normalized, 0f)
-                )
-                .WithArc(handArc)
-                .WithTipArc(tipArc);
         }
     }
 }

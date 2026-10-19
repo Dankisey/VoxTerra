@@ -43,9 +43,10 @@ namespace _Project.Code.Tests.Combat
         private const float ENEMY_RADIUS = 0.3f;
         private const float ENEMY_HEIGHT = 1.9f;
         private const float CLOSE = 3f;
-        private const float FAR = 9f;
+        private const float FAR = 11.5f;
         private const float LEAD_SHARE = 0.7f;
         private const int MAX_LEAD_TICKS = 15;
+        private const int STRIKE_ROW = 0;
         private static readonly float3 _enemyVelocity = new float3(6f, 5f, -2f);
 
         /// <summary>Враг сзади слева: удар ставится курсом на врага, а не по нынешнему курсу тролля.</summary>
@@ -101,8 +102,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_troll.Radius * 2f, Is.LessThan(3f), "тело проходит в проём шириной три блока");
             Assert.That(_troll.Height, Is.LessThan(4f), "тело проходит под потолком в четыре блока");
             Assert.That(_troll.Hitbox.HeadDamageMultiplier, Is.EqualTo(WEAK_SPOT).Within(TOLERANCE));
-            Assert.That(_troll.Attacks.Count, Is.EqualTo(1));
-            Assert.That(_troll.Attacks[0].Action, Is.SameAs(_strike));
+            Assert.That(_troll.Attacks[0].Action, Is.SameAs(_strike), "строки ближнего набора — TrollMoveSetTests");
             Assert.That(_troll.Attacks[0].IsReachChecked, Is.True, "начинает и отменяет удар по досягаемости");
             Assert.That(_troll.Attacks[0].LeadShare, Is.EqualTo(LEAD_SHARE).Within(TOLERANCE));
             Assert.That(_troll.Attacks[0].MaxLeadTicks, Is.EqualTo(MAX_LEAD_TICKS));
@@ -118,7 +118,7 @@ namespace _Project.Code.Tests.Combat
 
             TargetsInVolumeCombatTargetingData targeting = (TargetsInVolumeCombatTargetingData)_strike.Instructions[0].Targeting;
             Assert.That(targeting.Volume.Type, Is.EqualTo(CombatHitShapeType.YawBox));
-            Assert.That((float3)targeting.Volume.BoxSize, Is.EqualTo(new float3(1.5f, 2.5f, 5f)));
+            Assert.That((float3)targeting.Volume.BoxSize, Is.EqualTo(new float3(1.5f, 2.5f, 7.5f)), "полоса удлинилась с дубиной");
             DamageCombatEffectData damage = (DamageCombatEffectData)_strike.Instructions[0].Effects[0];
             KnockbackCombatEffectData push = (KnockbackCombatEffectData)_strike.Instructions[0].Effects[1];
             Assert.That(damage.Amount, Is.EqualTo(30f));
@@ -237,8 +237,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         [TestCase(0f, 1f, 3f, true)]
-        [TestCase(0f, 1f, 5.6f, true)]
-        [TestCase(0f, 1f, 6.5f, false)]
+        [TestCase(0f, 1f, 8.1f, true)]
+        [TestCase(0f, 1f, 9f, false)]
         [TestCase(1.3f, 1f, 3f, false)]
         [TestCase(-1.3f, 1f, 3f, false)]
         [TestCase(0f, 1f, -1f, false)]
@@ -265,7 +265,7 @@ namespace _Project.Code.Tests.Combat
             troll.AddMobLookGoal(enemyFeet, false);
             ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog);
             AdvanceMobActionsSystem advance = new AdvanceMobActionsSystem(_contexts, _catalog, _settings);
-            RotateTowardsMoveDirectionSystem rotate = new RotateTowardsMoveDirectionSystem(_contexts, movement);
+            RotateTowardsMoveDirectionSystem rotate = new RotateTowardsMoveDirectionSystem(_contexts, movement, _catalog);
             troll.isGrounded = true;
             capabilities.Execute();
             Assert.That(MobAttackStarter.TryStart(troll, _strike, START_TICK, math.radians(90f)), Is.True);
@@ -299,8 +299,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         [TestCase(CLOSE, 0f, true)]
-        [TestCase(5.8f, 0f, true)]
-        [TestCase(6.6f, 0f, false)]
+        [TestCase(8.3f, 0f, true)]
+        [TestCase(9.1f, 0f, false)]
         [TestCase(CLOSE, -2f, false)]
         [TestCase(CLOSE, 1.2f, true)]
         public void StartReach_NeedsTheEnemyInsideTheStrikeVolume_WithASidewaysMargin(float distance, float height, bool expected)
@@ -313,8 +313,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(isInReach, Is.EqualTo(expected));
         }
 
-        [TestCase(7f, 0f, true)]
-        [TestCase(7.6f, 0f, false)]
+        [TestCase(9.5f, 0f, true)]
+        [TestCase(10.1f, 0f, false)]
         [TestCase(CLOSE, -2f, false)]
         public void CancelReach_IsWiderThanTheStartReach(float distance, float height, bool expected)
         {
@@ -326,7 +326,7 @@ namespace _Project.Code.Tests.Combat
         }
 
         [TestCase(CLOSE, 0f, true)]
-        [TestCase(6.6f, 0f, false)]
+        [TestCase(9.1f, 0f, false)]
         [TestCase(CLOSE, -2f, false)]
         public void Situation_OffersTheStrike_OnlyWithTheEnemyInReach(float distance, float height, bool expected)
         {
@@ -337,8 +337,7 @@ namespace _Project.Code.Tests.Combat
 
             MobSituation situation = reader.Read(troll, _troll, START_TICK);
 
-            Assert.That(situation.ReadyAttacks != 0u, Is.EqualTo(expected));
-            Assert.That(situation.CanStartAttack, Is.EqualTo(expected));
+            Assert.That(MobAttackChooser.IsReady(situation, STRIKE_ROW), Is.EqualTo(expected));
         }
 
         /// <remarks>Предел тиков держит взгляд у врага в начале долгого замаха; к удару упреждение — по оставшемуся времени.</remarks>
@@ -426,7 +425,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(troll.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.None));
         }
 
-        [TestCase(6.6f)]
+        [TestCase(9.1f)]
         [TestCase(FAR)]
         public void Windup_KeepsGoing_WhenTheEnemyStepsBackALittleOrLeavesAfterTheCourseLocks(float leaveDistance)
         {

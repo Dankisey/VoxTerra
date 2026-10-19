@@ -142,6 +142,28 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             return true;
         }
 
+        /// <summary>Висит ли кусок с позой сейчас на кисти — в руке или убранный в неё, как дубина существа без ножен.</summary>
+        public bool TryGetPosedPieceOnHand(out CreatureBone bone, out Quaternion placementRotation)
+        {
+            bone = CreatureBone.RightHand;
+            placementRotation = Quaternion.identity;
+
+            if (TryFindShownPiece(IsPosed, out WeaponPieceObject piece) == false)
+                return false;
+
+            bool isInHand = _isDrawn && _isStowed == false;
+            WeaponVisualPlacement placement = piece.Piece.PlacementOf(isInHand);
+            bool isOnHand = placement.Bone == CreatureBone.LeftHand || placement.Bone == CreatureBone.RightHand;
+
+            if (isOnHand == false)
+                return false;
+
+            bone = placement.Bone;
+            placementRotation = Quaternion.Euler(placement.Rotation);
+
+            return true;
+        }
+
         /// <param name="preferStowed">
         /// Считать стойкой хват убранного оружия, даже если клинок ещё в руке: кисть едет сразу
         /// к ножнам, а не через центр тела. Только у оружия, которое в стойке убрано: остальное в стойке в руке.

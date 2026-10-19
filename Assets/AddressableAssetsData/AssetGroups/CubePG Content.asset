@@ -45,6 +45,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 09e0b41424d2fba48a9f685ec8cb023c
+    m_Address: Assets/_Project/Settings/Combat/Animations/TrollSweep.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0a804b82c0044b94a6b573e5c576ffc7
     m_Address: Assets/_Project/Settings/Characters/Animation/StaggerSeat.asset
     m_ReadOnly: 0
@@ -267,6 +273,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 46d1adf7f2e1ee84c8ffe0cdbc0d700d
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/TrollSweep.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4919a3eaff8b3984db8c6ead11655158
     m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/KatanaSecondStrike.asset
     m_ReadOnly: 0
@@ -429,6 +441,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 80cc65f24419cb34abc1dc8d25d8e2ef
+    m_Address: Assets/_Project/Settings/Combat/Animations/TrollTornado.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 823f5c6005096774a91998a493d0efbb
     m_Address: Assets/_Project/Settings/Creatures/Troll/TrollBodyAnimationSettings.asset
     m_ReadOnly: 0
@@ -447,8 +465,20 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 84f4db63823407f4c8d30c5f22c64808
+    m_Address: Assets/_Project/Settings/Creatures/Troll/TrollStaggerSeat.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8640dceda31c8ee46a72554af6c2e985
     m_Address: Assets/_Project/Settings/Mobs/MobVisualCatalog.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 86472fe600f84791a6c5666505d59637
+    m_Address: Assets/_Project/Settings/Combat/Actions/TrollLongTornado.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -473,6 +503,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8c75bb7dfb5eb3e49b402a4cdd8aebd2
     m_Address: Assets/_Project/Settings/Combat/Zones/Smoke.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8e1b29132cea4fe1b11a317a700d2b0b
+    m_Address: Assets/_Project/Settings/Combat/Actions/TrollBellyFlop.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -531,8 +567,20 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9ed329cbf5dca0940be378f4c7ed0dbe
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/TrollBellyFlop.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9f1705b8836045b6ba816d1b91f33279
     m_Address: Assets/_Project/Settings/Combat/Abilities/Kick.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9f3f2cb37284ddc4b8df25e72043a36d
+    m_Address: Assets/_Project/Settings/Combat/Animations/TrollLongTornado.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -591,6 +639,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ae12f39052dcaf341973ccec7bdb4b68
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/TrollLongTornado.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b0112516d5af2f24580c4080bad06697
     m_Address: Assets/_Project/Settings/Characters/Rigs/WerewolfRig.asset
     m_ReadOnly: 0
@@ -629,6 +683,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b8a32fc02e4172e4390ece90ea1966f1
     m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/Parry.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b918ad9256c945b46bf4dd68db85015a
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/TrollTornado.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -681,6 +741,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c4dc764519bfa52449f24a1ad9e495ab
+    m_Address: Assets/_Project/Settings/Combat/Animations/TrollBellyFlop.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c5a23892a2e34513818738d9123e11b9
     m_Address: Assets/_Project/Settings/Combat/Animations/KatanaThirdStrike.asset
     m_ReadOnly: 0
@@ -695,6 +761,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c90194c129f8497b83d329a0783a4625
     m_Address: Assets/_Project/Settings/Combat/Animations/BowDraw.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c980fe4a09d84e5683a62e098ed397d2
+    m_Address: Assets/_Project/Settings/Combat/Actions/TrollSweep.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -809,6 +881,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f0e47dbe8e814f4084cb6e306e1c145d
     m_Address: Assets/_Project/Settings/Combat/Animations/KnifeThrow.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f15cf9f6be314f25b4371a165577f1db
+    m_Address: Assets/_Project/Settings/Combat/Actions/TrollTornado.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

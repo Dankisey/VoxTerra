@@ -42,6 +42,12 @@ namespace _Project.Code.Shared.AI
             return true;
         }
 
+        /// <summary>Есть ли готовая строка, которой подходит эта дистанция.</summary>
+        public static bool HasReadyFitting(in MobSituation situation, float distance)
+        {
+            return TotalWeightOfFitting(situation, distance) > 0;
+        }
+
         public static bool IsReady(in MobSituation situation, int index)
         {
             uint bit = 1u << index;

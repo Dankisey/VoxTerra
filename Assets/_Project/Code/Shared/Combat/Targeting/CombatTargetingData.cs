@@ -11,7 +11,10 @@ namespace _Project.Code.Shared.Combat.Targeting
     {
         Enemies,
         Allies,
-        Everyone
+        Everyone,
+
+        /// <summary>Другие существа той же фракции, что и источник, — даже нейтральные друг к другу, как гоблины и тролль.</summary>
+        SameFaction
     }
 
     /// <summary>Куда универсальная система направляет эффект способности.</summary>

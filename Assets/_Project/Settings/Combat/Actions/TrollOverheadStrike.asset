@@ -25,6 +25,13 @@ MonoBehaviour:
   _tracksTargetInWindup: 1
   _courseLockTicks: 12
   _rootedPhases: 1032
+  _chasePhases: 0
+  _chaseSpeedShare: 0
+  _spinPhases: 0
+  _spinDegreesPerSecond: 0
+  _spinSlowdownPhases: 0
+  _interruptiblePhases: 0
+  _isUnparryable: 1
   _phaseHitboxes:
   - _phase: 3
     _torso:
@@ -69,10 +76,10 @@ MonoBehaviour:
       data:
         _volume:
           _type: 3
-          _localPosition: {x: 0, y: 1.25, z: 3}
+          _localPosition: {x: 0, y: 1.25, z: 4.25}
           _radius: 0
           _height: 0
-          _boxSize: {x: 1.5, y: 2.5, z: 5}
+          _boxSize: {x: 1.5, y: 2.5, z: 7.5}
           _halfAngleDegrees: 0
           _zoneIndex: 0
           _damageMultiplier: 1

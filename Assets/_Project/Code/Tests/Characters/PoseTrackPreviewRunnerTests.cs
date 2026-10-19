@@ -160,7 +160,7 @@ namespace _Project.Code.Tests.Characters
                 bow,
                 CreateBowPlay(true),
                 new PlayerSeatPlay("Player stagger", CombatContentIds.Weapons.BOW),
-                new GoblinSeatPlay("Goblin stagger"),
+                new MobSeatPlay("Goblin stagger", MobStandBody.Goblin),
                 swimmingWithBow
             };
             bool[] expected = { true, true, false, false, false };

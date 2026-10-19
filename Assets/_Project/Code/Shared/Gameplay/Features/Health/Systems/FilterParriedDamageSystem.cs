@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.World;
@@ -19,6 +20,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         private const int INITIAL_BUFFER_CAPACITY = 16;
 
         private readonly GameContext _game;
+        private readonly CombatCatalogData _definitions;
         private readonly ParryGuard _guard;
         private readonly ProjectileParry _projectileParry;
         private readonly IGroup<GameEntity> _damage;
@@ -30,6 +32,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         public FilterParriedDamageSystem(Contexts contexts, IWorld world, CombatCatalog catalog)
         {
             _game = contexts.game;
+            _definitions = catalog.Definitions;
             _guard = new ParryGuard(catalog.Definitions);
             _projectileParry = new ProjectileParry(_game, world, catalog);
             _damage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted).NoneOf(GameMatcher.DamageParried));
@@ -53,6 +56,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             DamageRequestComponent request = entity.damageRequest;
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
             GameEntity attacker = request.SourceNetworkId == NO_SOURCE ? null : _game.GetEntityWithNetworkId(request.SourceNetworkId);
+
+            if (IsUnparryable(request, attacker))
+                return;
+
             uint tick = (uint)_game.simulationTick.Value;
             uint judgedTick = ParryWindowRules.JudgedTickOf(request, attacker, tick);
 
@@ -77,6 +84,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
             if (attacker != null && isMeleeAttack && hasReply)
                 DeferReply(target, attacker, replyEffectSetId);
+        }
+
+        /// <remarks>
+        /// Запрос удара несёт вид действия, а не его определение: определение — у нынешнего действия атакующего,
+        /// который бьёт в этот же тик. Окно не тратится: следующий парируемый удар оно ещё поймает.
+        /// </remarks>
+        private bool IsUnparryable(DamageRequestComponent request, GameEntity attacker)
+        {
+            bool isStrike = request.SourceKind == CombatSourceKind.Action && attacker != null && attacker.hasCombatActionState;
+            CombatActionDefinition action = isStrike ? _definitions.ActionById(attacker.combatActionState.Value.DefinitionId) : null;
+
+            return action != null && action.IsUnparryable;
         }
 
         private void ParryProjectileBatch(DamageRequestComponent caught)

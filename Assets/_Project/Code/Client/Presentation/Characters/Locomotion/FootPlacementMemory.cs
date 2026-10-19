@@ -25,6 +25,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float GaitPhase;
         public float StepPhaseProgress;
         public float3 BodyVelocity;
+        public float WalkingShare;
         public quaternion Rotation = quaternion.identity;
         public int NextLeg;
         public int LastLeg = NO_LEG;

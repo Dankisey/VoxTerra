@@ -28,7 +28,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
             if (isAliveTarget == false)
                 return;
 
-            float3 impulse = request.Direction * request.Force;
+            // Свой толчок — прыжок действия: тяжесть тела в него уже заложена.
+            bool isOwnPush = request.SourceNetworkId == request.TargetNetworkId;
+            float share = target.hasKnockbackShare && isOwnPush == false ? target.knockbackShare.Value : 1f;
+            float3 impulse = request.Direction * (request.Force * share);
             float3 pending = target.hasPendingImpulse ? target.pendingImpulse.Value : float3.zero;
 
             target.ReplacePendingImpulse(pending + impulse);

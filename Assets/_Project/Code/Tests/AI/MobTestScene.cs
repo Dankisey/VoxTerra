@@ -33,6 +33,9 @@ namespace _Project.Code.Tests.AI
 
         private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
         private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
+        private const string TROLL_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
+        private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
+        private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const uint FIRST_TICK = 1000u;
         private const float PLAYER_RADIUS = 0.4f;
         private const float PLAYER_HEIGHT = 1.9375f;
@@ -43,19 +46,32 @@ namespace _Project.Code.Tests.AI
         private const int SEARCHES_PER_TICK = 8;
 
         private readonly MovementTestWorld _world = new MovementTestWorld();
-        private readonly CombatCatalog _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+        private readonly CombatCatalog _catalog;
         private readonly MobSettings _settings = ScriptableObject.CreateInstance<MobSettings>();
         private readonly PathSearchSettings _pathSearch = ScriptableObject.CreateInstance<PathSearchSettings>();
         private readonly MobSpeciesDefinition _wolf;
         private readonly MobSpeciesDefinition _bat;
+        private readonly List<MobSpeciesDefinition> _projectSpecies = new List<MobSpeciesDefinition>();
         private readonly NetworkIdAllocator _networkIds;
         private readonly MobEntityFactory _mobs;
         private readonly ParallelPathfinder _pathfinder;
         private readonly SimulationTestHost _simulation;
 
         public MobTestScene(int seed)
+            : this(seed, false)
         {
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+        }
+
+        /// <remarks>Копия настоящего каталога: виды проекта (тролль, гоблин) ссылаются на его действия.</remarks>
+        private MobTestScene(int seed, bool usesProjectCombat)
+        {
+            _catalog = usesProjectCombat
+                ? Object.Instantiate(AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH))
+                : ScriptableObject.CreateInstance<CombatCatalog>();
+
+            if (usesProjectCombat == false)
+                _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+
             _wolf = TestSpeciesFrom(WOLF_PATH);
             _bat = TestSpeciesFrom(BAT_PATH);
             _settings.AddSpeciesForAuthoring(_wolf);
@@ -74,6 +90,22 @@ namespace _Project.Code.Tests.AI
         public MobBehaviourDefinition Behaviour => _wolf.Behaviour;
         public uint Tick => (uint)_world.Game.simulationTick.Value;
         public SimulationTestHost Simulation => _simulation;
+
+        /// <summary>Сцена с настоящим боевым каталогом — для тролля и гоблина проекта.</summary>
+        public static MobTestScene WithProjectCombat(int seed)
+        {
+            return new MobTestScene(seed, true);
+        }
+
+        public GameEntity SpawnTroll(float3 feet, float yaw)
+        {
+            return _mobs.Create(ProjectSpecies(TROLL_PATH), MobSpawn.At(feet, yaw).WithHome());
+        }
+
+        public GameEntity SpawnGoblin(float3 feet, float yaw)
+        {
+            return _mobs.Create(ProjectSpecies(GOBLIN_PATH), MobSpawn.At(feet, yaw).WithHome());
+        }
 
         public MobTestScene WithPathSearchLimit(int maxVisitedNodes)
         {
@@ -195,6 +227,27 @@ namespace _Project.Code.Tests.AI
             Object.DestroyImmediate(_catalog);
             Object.DestroyImmediate(_wolf);
             Object.DestroyImmediate(_bat);
+
+            foreach (MobSpeciesDefinition species in _projectSpecies)
+                Object.DestroyImmediate(species);
+        }
+
+        /// <remarks>Одна копия вида на сцену: свой вид по пути ищется среди уже добавленных.</remarks>
+        private MobSpeciesDefinition ProjectSpecies(string path)
+        {
+            MobSpeciesDefinition asset = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(path);
+
+            foreach (MobSpeciesDefinition species in _projectSpecies)
+            {
+                if (species.Id == asset.Id)
+                    return species;
+            }
+
+            MobSpeciesDefinition copy = TestSpeciesFrom(path);
+            _settings.AddSpeciesForAuthoring(copy);
+            _projectSpecies.Add(copy);
+
+            return copy;
         }
 
         private static MobSpeciesDefinition TestSpeciesFrom(string path)

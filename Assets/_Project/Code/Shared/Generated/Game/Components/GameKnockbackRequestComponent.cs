@@ -11,19 +11,21 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.CombatEffects.KnockbackRequestComponent knockbackRequest { get { return (_Project.Code.Shared.Gameplay.Features.CombatEffects.KnockbackRequestComponent)GetComponent(GameComponentsLookup.KnockbackRequest); } }
     public bool hasKnockbackRequest { get { return HasComponent(GameComponentsLookup.KnockbackRequest); } }
 
-    public void AddKnockbackRequest(uint newTargetNetworkId, Unity.Mathematics.float3 newDirection, float newForce) {
+    public void AddKnockbackRequest(uint newTargetNetworkId, uint newSourceNetworkId, Unity.Mathematics.float3 newDirection, float newForce) {
         var index = GameComponentsLookup.KnockbackRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.CombatEffects.KnockbackRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.CombatEffects.KnockbackRequestComponent));
         component.TargetNetworkId = newTargetNetworkId;
+        component.SourceNetworkId = newSourceNetworkId;
         component.Direction = newDirection;
         component.Force = newForce;
         AddComponent(index, component);
     }
 
-    public void ReplaceKnockbackRequest(uint newTargetNetworkId, Unity.Mathematics.float3 newDirection, float newForce) {
+    public void ReplaceKnockbackRequest(uint newTargetNetworkId, uint newSourceNetworkId, Unity.Mathematics.float3 newDirection, float newForce) {
         var index = GameComponentsLookup.KnockbackRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.CombatEffects.KnockbackRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.CombatEffects.KnockbackRequestComponent));
         component.TargetNetworkId = newTargetNetworkId;
+        component.SourceNetworkId = newSourceNetworkId;
         component.Direction = newDirection;
         component.Force = newForce;
         ReplaceComponent(index, component);

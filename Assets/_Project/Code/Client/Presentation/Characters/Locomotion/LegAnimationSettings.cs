@@ -108,6 +108,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("How long a turn has to last before a body with several pairs of legs plans its steps for it, in seconds. A course correction of one frame is not a turn. A biped ignores it.")]
         [SerializeField, Min(0.01f)] private float _steadyTurnTimeConstant = 0.1f;
 
+        [Tooltip("Body speed at which a foot that a strike pose lifts only for weight is given back to the walker whole, in meters per second.")]
+        [SerializeField, Min(0.01f)] private float _walkingFootSpeed = 0.6f;
+
+        [Tooltip("How quickly such a foot is given to the walker or taken back as the body starts or stops, in seconds.")]
+        [SerializeField, Min(0.01f)] private float _walkingFootTimeConstant = 0.12f;
+
         [Header("Walking up a step")]
         [Tooltip("How long the leading foot takes to step onto a ledge while the body walks up onto it, in seconds. About as long as the body rises.")]
         [SerializeField, Min(0.02f)] private float _stepUpSwingSeconds = 0.15f;
@@ -201,6 +207,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float HopChaseTimeConstant => _hopChaseTimeConstant;
 
         public float SteadyTurnTimeConstant => _steadyTurnTimeConstant;
+
+        public float WalkingFootSpeed => _walkingFootSpeed;
+        public float WalkingFootTimeConstant => _walkingFootTimeConstant;
 
         public float StepUpSwingSeconds => _stepUpSwingSeconds;
 

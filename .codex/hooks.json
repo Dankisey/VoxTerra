@@ -25,6 +25,18 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "^(Bash|apply_patch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/animation-reminder.py\" 2>/dev/null || true",
+            "commandWindows": "powershell -NoProfile -Command \"$r=(git rev-parse --show-toplevel).Trim(); $p=Join-Path $env:USERPROFILE '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'; & $p (Join-Path $r '.codex/hooks/animation-reminder.py'); exit 0\"",
+            "statusMessage": "Checking animation principles guidance",
+            "timeout": 5
+          }
+        ]
       }
     ]
   }

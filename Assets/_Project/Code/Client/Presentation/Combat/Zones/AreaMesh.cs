@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Zones
 {
-    /// <summary>Меш боевой области из кубиков: облако дыма и кольцо ловушки.</summary>
+    /// <summary>Меш боевой области из кубиков: облако дыма, кольцо ловушки и плиточный круг метки удара.</summary>
     /// <remarks>
     /// Кубики, а не мягкий цилиндр: в воксельном мире он читается эффектом из другой игры.
     /// В вершинах только разброс яркости — цвет и прозрачность приходят оттенком материала,
@@ -19,6 +19,9 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
         private const uint RING_SEED = 1u;
 
         private const float RING_LIFT_SHARE_OF_CUBE = 0.08f;
+        private const float TILE_THICKNESS_SHARE = 0.1f;
+        private const float TILE_FILL_SHARE = 0.85f;
+        private const uint DISC_SEED = 2u;
 
         private const int ANGLE_CHANNEL = 1;
         private const int DISTANCE_CHANNEL = 2;
@@ -79,6 +82,33 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
             }
 
             return builder.Build("AreaRing");
+        }
+
+        /// <summary>Плоский круг из плиток на земле: заливка метки удара. Середина круга — начало меша.</summary>
+        /// <remarks>Плитка с зазором, а не сплошной диск: так заливка остаётся воксельной, как кольцо по её краю.</remarks>
+        public static Mesh Disc(float radius, float tileSize)
+        {
+            int tilesAcross = Mathf.Max(1, Mathf.FloorToInt(radius * 2f / tileSize));
+            float start = -tilesAcross * tileSize * HALF + tileSize * HALF;
+            float thickness = tileSize * TILE_THICKNESS_SHARE;
+            Vector3 tile = new Vector3(tileSize * TILE_FILL_SHARE, thickness, tileSize * TILE_FILL_SHARE);
+            CubeMeshBuilder builder = new CubeMeshBuilder(tilesAcross * tilesAcross);
+            int index = 0;
+
+            for (int row = 0; row < tilesAcross; row++)
+            {
+                for (int column = 0; column < tilesAcross; column++)
+                {
+                    Vector3 center = new Vector3(start + column * tileSize, thickness * HALF, start + row * tileSize);
+                    Vector2 farCorner = new Vector2(Mathf.Abs(center.x), Mathf.Abs(center.z)) + Vector2.one * (tile.x * HALF);
+                    bool isInside = farCorner.magnitude <= radius;
+
+                    if (isInside)
+                        builder.AddBox(center, tile, ShadeOf(DISC_SEED, index++));
+                }
+            }
+
+            return builder.Build("AreaDisc");
         }
 
         private static Color ShadeOf(uint seed, int index)

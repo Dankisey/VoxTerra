@@ -38,6 +38,15 @@ namespace _Project.Code.Shared.AI.Activities
                 return;
             }
 
+            if (situation.ChaseSpeedShare > 0f)
+            {
+                // Идёт за врагом не глядя на него: курс крутит само действие, а скорость не режется разворотом.
+                decision.LookAt(situation.TargetPosition);
+                decision.GoTo(situation.TargetPosition, situation.ChaseSpeedShare, _stopDistance);
+
+                return;
+            }
+
             decision.LookAtWhenStopped(situation.TargetPosition + situation.StrikeLead);
             float3 towardsTarget = situation.TargetPosition - situation.Position;
             float distance = math.length(towardsTarget);
@@ -52,7 +61,11 @@ namespace _Project.Code.Shared.AI.Activities
                 return;
             }
 
-            if (isInReach == false)
+            // Готовой строки на эту дистанцию нет — остальные на откате: подходит ближе, к атакам покороче.
+            bool hasReadyAttack = MobAttackChooser.HasReadyFitting(situation, distance);
+            bool closesIn = isInReach == false || (situation.IsActing == false && hasReadyAttack == false);
+
+            if (closesIn)
                 decision.GoTo(situation.TargetPosition, CLOSE_IN_SPEED_SHARE, _stopDistance);
         }
     }

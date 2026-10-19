@@ -219,4 +219,8 @@ Default сериализуемого mutable-класса всегда созд�
 
 ## После сборки сервера игра в редакторе не стартует
 
-2026-10-17: Play mode грузил сцену без ошибок, но H/J ничего не делали — в контейнере сцены не было клиентских привязок. `BuildPipeline.BuildPlayer` с подцелью Server оставляет редактор на `standaloneBuildSubtarget = Server`, а с ним действует `UNITY_SERVER`, и `GameplayInstaller` пропускает `ClientGameplayInstaller`. Исправление: `PlayerBuild` возвращает прежнюю подцель в `finally` и запрашивает пересборку скриптов. Проверка: `EditorUserBuildSettings.standaloneBuildSubtarget` == Player после сборки сервера.
+2026-10-17: Play mode грузил сцену без ошибок, но H/J ничего не делали — в контейнере сцены не было клиентских привязок. `BuildPipeline.BuildPlayer` с подцелью Server оставляет редактор на `standaloneBuildSubtarget = Server`, а с ним действует `UNITY_SERVER`, и `GameplayInstaller` пропускает `ClientGameplayInstaller`. Исправление: `PlayerBuild` возвращает прежнюю подцель в `finally` и запрашивает пересборку скриптов. Проверка: `EditorUserBuildSettings.standaloneBuildSubtarget` == Player после сборки сервера. Собирать только через `PlayerBuild` (меню `_Project > Build Windows Dedicated Server` или `PlayerBuild.BuildWindowsServer()` в `eval_file --detach`): прямой `BuildPipeline.BuildPlayer` из своего скрипта подцель не возвращает — 2026-10-18 так снова сломался Play.
+
+## Сборка «Succeeded» с проваленной проверкой каталога
+
+2026-10-18: в отчёте сборки было `Exception InvalidOperationException: Combat catalog validation failed`, а итог — Succeeded. Unity прерывает сборку из `IPreprocessBuildWithReport` только по `BuildFailedException`; другое исключение он пишет в отчёт и собирает дальше. `CombatCatalogBuildCheck` переводит отказ валидатора в `BuildFailedException`. Новые проверки перед сборкой — так же. Смотри в отчёте `errors`, а не только `result`.

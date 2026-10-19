@@ -96,6 +96,12 @@ MonoBehaviour:
     _trailSeconds: 0.25
     _trailWidth: 0.025
     _trailOpacity: 0.7
+  _strikeMarker:
+    _ringColor: {r: 1, g: 0.35, b: 0.15, a: 0.85}
+    _fillColor: {r: 1, g: 0.25, b: 0.1, a: 0.3}
+    _cubeSize: 0.25
+    _ringCubesPerMeter: 2.5
+    _lift: 0.03
   _deathShatter:
     _cubeSize: 0.1
     _maxBodyScale: 2.5

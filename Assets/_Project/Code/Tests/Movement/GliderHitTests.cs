@@ -86,7 +86,7 @@ namespace _Project.Code.Tests.Movement
         {
             _contexts.game.ReplaceSimulationTick((int)HIT_TICK + 1);
             new EmitGliderHitRepliesSystem(_contexts, _catalog, _movement).Execute();
-            new ApplyStaggerRequestsSystem(_contexts).Execute();
+            new ApplyStaggerRequestsSystem(_contexts, _catalog).Execute();
         }
 
         private void Hit(bool isIndirect)

@@ -205,25 +205,28 @@ def trap():
 
 
 def club():
-    # Дубина тролля из ствола дерева: 48 вокселей = 1.5 м в размере арматуры тролля, которая
-    # стоит в мире вдвое крупнее, — в руке тролля это 3 м. Рукоять тоньше, к концу ствол толще,
+    # Дубина тролля из ствола дерева: 72 вокселя = 2.25 м в размере арматуры тролля, которая
+    # стоит в мире вдвое крупнее, — в руке тролля это 4.5 м. Рукоять тоньше, к концу ствол толще,
     # кора в бороздах, обрубки сучьев светлым срезом наружу, торец — светлое кольцо.
     #
-    # Сечение растёт ступенями от 4 у рукояти до 8 у конца. Начало модели — низ рукояти:
-    # пивот хвата задан в .vox.meta у середины кулака.
-    length = 48
-    width = 8
+    # Сечение растёт ступенями от 6 у рукояти до 12 у конца. Начало модели — низ рукояти:
+    # пивот хвата задан в .vox.meta у середины кулака (его ставит TrollContentBuilder).
+    length = 72
+    width = 12
+    handle_side = 6
+    handle_length = 21
+    step_length = 7
     voxels = {}
 
     for z in range(length):
-        side = 4 if z < 14 else min(width, 4 + (z - 14) // 7 + 1)
+        side = handle_side if z < handle_length else min(width, handle_side + (z - handle_length) // step_length + 1)
         low = (width - side) // 2
 
         for x in range(low, low + side):
             for y in range(low, low + side):
                 corner = (x in (low, low + side - 1)) and (y in (low, low + side - 1))
 
-                if corner and side > 4:
+                if corner and side > handle_side:
                     continue
 
                 groove = (x + y * 3 + z) % 5 == 0
@@ -235,7 +238,7 @@ def club():
             voxels[(x, y, z)] = CUT_WOOD
 
     # Обрубки сучьев торчат из ствола в разные стороны.
-    for x, y, z in ((width, 3, 24), (-1, 4, 31), (3, width, 38), (4, -1, 43)):
+    for x, y, z in ((width, 4, 36), (-1, 6, 46), (4, width, 57), (6, -1, 64)):
         voxels[(x, y, z)] = CUT_WOOD
 
     shifted = {(x + 1, y + 1, z): color for (x, y, z), color in voxels.items()}

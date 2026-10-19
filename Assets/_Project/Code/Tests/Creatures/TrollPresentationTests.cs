@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Editor.Poses.Plays;
@@ -28,7 +29,8 @@ namespace _Project.Code.Tests.Creatures
     {
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
-        private const string STRIKE_PATH = "Assets/_Project/Settings/Combat/Actions/TrollOverheadStrike.asset";
+        private const string ACTIONS_PATH = "Assets/_Project/Settings/Combat/Actions/";
+        private const string STRIKE_NAME = "TrollOverheadStrike";
         private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
         private const string ANIMATION_PATH = "Assets/_Project/Settings/Creatures/Troll/TrollAnimationSettings.asset";
         private const ushort CLUB_WEAPON_ID = 3;
@@ -50,6 +52,23 @@ namespace _Project.Code.Tests.Creatures
         private const int SETTLE_TICKS = 20;
         private const int TICKS_AFTER_STRIKE = 15;
 
+        /// <summary>«Ласточка» встаёт на одну ногу за первую треть отхода, а коробка фазы меняется сразу.</summary>
+        private const int BRAKE_SETTLE_TICKS = 12;
+
+        /// <summary>Посадка оглушённого набирает вес за доли секунды; дальше тролль сидит.</summary>
+        private const int SEAT_SETTLE_TICKS = 15;
+
+        private const int SEAT_CHECK_TICKS = 30;
+
+        /// <summary>Лёжа пузо прижато к земле: немного уходит в неё.</summary>
+        private const float BELLY_SQUASH = 0.15f;
+
+        /// <summary>Дубина лежит на земле вплотную; удар сверху загоняет её в землю нарочно и проверяется отдельно.</summary>
+        private const float CLUB_ON_GROUND = 0.1f;
+
+        /// <summary>Выше этого конец дубины в посадке оглушённого уже торчит: она лежит концом на земле.</summary>
+        private const float CLUB_LYING_HEIGHT = 0.15f;
+
         private MobPoseStand _stand;
         private TrollStrikePlay _play;
         private CombatActionDefinition _strike;
@@ -59,10 +78,8 @@ namespace _Project.Code.Tests.Creatures
         public void SetUp()
         {
             CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
-            _strike = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(STRIKE_PATH);
             Assert.That(combat, Is.Not.Null);
-            Assert.That(_strike, Is.Not.Null);
-            _play = new TrollStrikePlay("test", combat, _strike.Id);
+            Play(STRIKE_NAME);
             _stand = new MobPoseStand(new PoseStandGround(), MobStandBody.Troll);
             _startTick = 0u;
         }
@@ -144,6 +161,107 @@ namespace _Project.Code.Tests.Creatures
             }
 
             Assert.That(WeightAt(sampler, calledOff, cancelTick + (uint)cancelTicks), Is.EqualTo(0f), "к концу отмены тролль в стойке");
+        }
+
+        [TestCase("TrollBellyFlop", 1)]
+        [TestCase("TrollTornado", BRAKE_SETTLE_TICKS)]
+        public void LyingOrBraking_TheVisibleHeadSitsInThePhaseHitbox(string action, int settleTicks)
+        {
+            Play(action);
+            Assert.That(_strike.TryGetPhaseHitbox(CombatActionPhase.Recovery, out ActionPhaseHitbox lowered), Is.True);
+            int recoveryStart = _strike.WindupTicks + _strike.ActiveTicks;
+
+            RunStrikeTicks(recoveryStart + settleTicks);
+
+            for (int tick = settleTicks; tick < _strike.RecoveryTicks; tick++)
+            {
+                AssertInside(PartOf(HEAD_PART).bounds.center, lowered.Head, action + ": голова, тик отхода " + tick);
+                RunStrikeTicks(1);
+            }
+        }
+
+        [TestCase("TrollSweep")]
+        [TestCase("TrollBellyFlop")]
+        [TestCase("TrollTornado")]
+        [TestCase("TrollLongTornado")]
+        public void ThroughEveryMove_HandsStayOutOfTheBody_AndTheBodyStaysAboveTheGround(string action)
+        {
+            Play(action);
+            int ticks = _strike.WindupTicks + _strike.ActiveTicks + _strike.RecoveryTicks + _strike.FinishTicks + TICKS_AFTER_STRIKE;
+            Renderer[] body = { PartOf(TORSO_PART), PartOf(BELLY_PART) };
+            Renderer[] hands = { PartOf(LEFT_HAND_PART), PartOf(RIGHT_HAND_PART) };
+
+            RunStrikeTicks(0);
+
+            for (int tick = 0; tick < ticks; tick++)
+            {
+                foreach (Renderer hand in hands)
+                {
+                    foreach (Renderer part in body)
+                        Assert.That(PenetrationOf(hand, part), Is.LessThanOrEqualTo(TOUCH_TOLERANCE), action + ": " + hand.name + " в " + part.name + ", тик " + tick);
+                }
+
+                AssertAboveTheGround(action + ", тик " + tick);
+                RunStrikeTicks(1);
+            }
+        }
+
+        /// <remarks>Упреждение: замах закручивает корпус против будущего вращения; дубину обе руки держат только на раскрутке.</remarks>
+        [TestCase("TrollTornado")]
+        [TestCase("TrollLongTornado")]
+        public void Tornado_WindsUpAgainstTheSpin_AndHoldsTheClubWithBothHandsOnlyWhileSpinning(string action)
+        {
+            Play(action);
+            Assert.That(_stand.Presentation.TryGetPresentation(_strike, out ActionPresentation presentation), Is.True);
+            StrikeAnimation pose = (StrikeAnimation)presentation.Pose;
+            Assert.That(pose.Track.TryGetPhase(0, out PoseTrackPhase windup), Is.True);
+            float windupTwist = 0f;
+
+            foreach (PosePartMotion part in windup.Parts)
+            {
+                if (part.Part == PosePart.Torso)
+                    windupTwist = part.To.TwistDegrees;
+            }
+
+            Assert.That(_strike.SpinDegreesPerSecond, Is.LessThan(0f), "крутится против часовой стрелки, вслед за дубиной");
+            Assert.That(windupTwist, Is.GreaterThan(0f), "а замахом закручен по часовой — против вращения");
+            Assert.That(pose.IsTwoHandedIn(CombatActionPhase.Windup), Is.False, "замах одной рукой");
+            Assert.That(pose.IsTwoHandedIn(CombatActionPhase.Active), Is.True, "раскрутка двумя");
+            Assert.That(pose.IsTwoHandedIn(CombatActionPhase.Recovery), Is.False);
+        }
+
+        [Test]
+        public void Staggered_SitsLeaningBack_WithTheVisibleHeadInTheStaggerHitbox()
+        {
+            BodyHitbox staggered = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH).StaggerHitbox;
+            MobSeatPlay seat = new MobSeatPlay("test", MobStandBody.Troll);
+            uint startTick = _stand.Tick + (uint)SETTLE_TICKS;
+
+            _stand.RunTicks(SETTLE_TICKS + SEAT_SETTLE_TICKS, (uint tick, ref MobStandFrame frame) => seat.Write(tick, startTick, _stand.Root, ref frame), null);
+
+            for (int tick = 0; tick < SEAT_CHECK_TICKS; tick++)
+            {
+                AssertInside(PartOf(HEAD_PART).bounds.center, staggered.Head, "голова оглушённого, тик " + tick);
+                AssertAboveTheGround("оглушённый, тик " + tick);
+                _stand.RunTicks(1, (uint frameTick, ref MobStandFrame frame) => seat.Write(frameTick, startTick, _stand.Root, ref frame), null);
+            }
+        }
+
+        [Test]
+        public void Staggered_LaysTheClubOnTheGround_InFrontAndOutward()
+        {
+            MobSeatPlay seat = new MobSeatPlay("test", MobStandBody.Troll);
+            uint startTick = _stand.Tick + (uint)SETTLE_TICKS;
+
+            _stand.RunTicks(SETTLE_TICKS + SEAT_SETTLE_TICKS, (uint tick, ref MobStandFrame frame) => seat.Write(tick, startTick, _stand.Root, ref frame), null);
+
+            Vector3 clubEnd = _stand.Root.InverseTransformPoint(ClubEnd());
+            Vector3 hand = _stand.Root.InverseTransformPoint(PartOf(CLUB_PIECE).transform.position);
+
+            Assert.That(clubEnd.y, Is.LessThan(CLUB_LYING_HEIGHT), "дубина лежит, а не торчит концом вверх: " + clubEnd);
+            Assert.That(clubEnd.y, Is.GreaterThan(-CLUB_ON_GROUND), "и не уходит в землю: " + clubEnd);
+            Assert.That(clubEnd.z, Is.GreaterThan(hand.z), "лежит перед телом: " + clubEnd);
+            Assert.That(clubEnd.x, Is.GreaterThan(hand.x), "и чуть наружу: " + clubEnd);
         }
 
         private static float WeightAt(ActionPoseSampler sampler, in CombatActionState state, uint tick)
@@ -285,6 +403,23 @@ namespace _Project.Code.Tests.Creatures
             RunStanding(STAND_TICKS, 0f);
 
             Assert.That(spine.TransformVector(belly.localPosition - rest).magnitude, Is.LessThan(0.005f), "стоя пузо успокаивается");
+        }
+
+        private void Play(string action)
+        {
+            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
+            _strike = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + action + ".asset");
+            Assert.That(_strike, Is.Not.Null, action);
+            _play = new TrollStrikePlay("test", combat, _strike.Id);
+        }
+
+        /// <summary>Тело, голова и дубина не уходят в землю; кисти и стопы опираются о неё и не проверяются.</summary>
+        private void AssertAboveTheGround(string when)
+        {
+            Assert.That(PartOf(TORSO_PART).bounds.min.y, Is.GreaterThan(-TOUCH_TOLERANCE), "торс в земле: " + when);
+            Assert.That(PartOf(BELLY_PART).bounds.min.y, Is.GreaterThan(-BELLY_SQUASH), "пузо в земле: " + when);
+            Assert.That(PartOf(HEAD_PART).bounds.min.y, Is.GreaterThan(-TOUCH_TOLERANCE), "голова в земле: " + when);
+            Assert.That(ClubEnd().y, Is.GreaterThan(-CLUB_ON_GROUND), "дубина в земле: " + when);
         }
 
         /// <param name="ticks">Минус — только постоять до удара.</param>

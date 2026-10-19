@@ -99,7 +99,7 @@ namespace _Project.Code.Tests.Movement
 
         private void Kick(GameEntity target, float3 direction)
         {
-            _world.Game.CreateEntity().AddKnockbackRequest(target.networkId.Value, direction, KICK_SPEED);
+            _world.Game.CreateEntity().AddKnockbackRequest(target.networkId.Value, 0u, direction, KICK_SPEED);
         }
 
         private void RunTicks(int ticks)

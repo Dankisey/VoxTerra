@@ -55,9 +55,9 @@ namespace _Project.Code.Editor.Mobs
         private const float LEAVE_ATTACK_DISTANCE = 3f;
 
         /// <summary>Удар сверху крупного монстра достаёт перед телом шире блока: досягаемость совпадает со строкой таблицы атак.</summary>
-        private const float BRUTE_REACH = 4.5f;
+        private const float BRUTE_REACH = 6.75f;
         private const float BRUTE_CLOSE_IN_DISTANCE = 3.5f;
-        private const float BRUTE_LEAVE_ATTACK_DISTANCE = 6.5f;
+        private const float BRUTE_LEAVE_ATTACK_DISTANCE = 9.75f;
 
         /// <summary>Статус-щит дороги домой из боевого каталога или <c>null</c>, если каталог собран без него.</summary>
         public static StatusDefinition FindReturnHomeShield(CombatCatalogData definitions)

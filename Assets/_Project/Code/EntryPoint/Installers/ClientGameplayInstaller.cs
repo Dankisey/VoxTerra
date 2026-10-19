@@ -46,6 +46,7 @@ namespace _Project.Code.EntryPoint.Installers
         private const int DEATH_SHATTER_ORDER = 68;
         private const int RESTING_PROJECTILES_ORDER = 69;
         private const int ACTION_VISUALS_ORDER = 70;
+        private const int STRIKE_MARKERS_ORDER = 71;
         private const int CAMERA_ORDER = 100;
         private const int STAGGER_STARS_ORDER = 110;
         private const int CHUNK_BOUNDARIES_ORDER = 120;
@@ -161,6 +162,10 @@ namespace _Project.Code.EntryPoint.Installers
                 .AsSingle()
                 .WithArguments(_assets.AreaMaterial, _assets.CharacterMaterial);
             Container.BindExecutionOrder<ActionVisualPresentationService>(ACTION_VISUALS_ORDER);
+            Container.BindInterfacesAndSelfTo<StrikeMarkerPresentationService>()
+                .AsSingle()
+                .WithArguments(_assets.ActionPresentationCatalog, _assets.CombatVisualCatalog, _assets.AreaMaterial);
+            Container.BindExecutionOrder<StrikeMarkerPresentationService>(STRIKE_MARKERS_ORDER);
         }
 
         private void BindCreatures()

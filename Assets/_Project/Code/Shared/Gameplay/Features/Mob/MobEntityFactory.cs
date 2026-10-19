@@ -71,6 +71,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 entity.AddTurnSpeedLimit(species.MaxTurnSpeed);
 
             entity.AddBodyHitbox(species.Hitbox);
+
+            if (species.KnockbackShare < 1f)
+                entity.AddKnockbackShare(species.KnockbackShare);
+
+            if (species.IsStaggeredOnlyInWindows)
+                entity.AddStaggeredOnlyInWindows(species.WindowStaggerTicks);
+
             entity.AddStepUp(species.StepHeight, species.StepSpeed);
 
             if (species.CanJump)

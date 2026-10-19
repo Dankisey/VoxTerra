@@ -16,48 +16,63 @@ MonoBehaviour:
   - _action: {fileID: 11400000, guid: b31d145d53f137142a0f5a10dfe19b61, type: 2}
     _pose: {fileID: 11400000, guid: 65e81f142dd845478ef35a03197d79ec, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 9e915e178f182ad499888adecab59569, type: 2}
     _pose: {fileID: 11400000, guid: 2f3224af3ab94912a93a04495e486dab, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: c1142ceecd872c34baa0bf7c4a0348b4, type: 2}
     _pose: {fileID: 11400000, guid: c5a23892a2e34513818738d9123e11b9, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 99894cd2feb9a0a4d9f02773a8c647fb, type: 2}
     _pose: {fileID: 11400000, guid: c90194c129f8497b83d329a0783a4625, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 9f1705b8836045b6ba816d1b91f33279, type: 2}
     _pose: {fileID: 11400000, guid: c8a1a7ddb48543af8e5369d8e7d0428b, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 5a6e982e80594aee96d06bd63d44da97, type: 2}
     _pose: {fileID: 11400000, guid: f0e47dbe8e814f4084cb6e306e1c145d, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 3f66c9c0d7d7415e85bc9ede98cd05d1, type: 2}
     _pose: {fileID: 11400000, guid: f8fe94d41bf14c8aa07846187cd85eb9, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 775f9d4a4af149a5b33e184d17ab37ef, type: 2}
     _pose: {fileID: 11400000, guid: 128b3a60c5764324b23f6a7b2a91c08e, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 2f94751f85854c5580b088e1c9a6112c, type: 2}
     _pose: {fileID: 11400000, guid: 582da807d157417782ff7a6bf2a7912c, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: ce3e6a94131543d2b388e5524ab1da0c, type: 2}
     _pose: {fileID: 11400000, guid: ef8c72b9eb904385bff5d1b879bd4726, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 9f6fce53dac6483aa5cd2c054a1f6bc0, type: 2}
     _pose: {fileID: 11400000, guid: ae06a75a8639421fb92e6513c92dc782, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: c1647d084f714fdfaade676b3a5e9352, type: 2}
     _pose: {fileID: 11400000, guid: c3dc64116e8a434ea2890d4ede8c91a1, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 1c626e476635422d808d45e82da1214c, type: 2}
     _pose: {fileID: 11400000, guid: c2c8287fe65b4c9ba4ba6eece68b8c10, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
     _pose: {fileID: 11400000, guid: 41eeeb459c541bf419fa42e0fcd29516, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: ca2e6e0d28a02094fa3f4358d75826a1, type: 2}
     _pose: {fileID: 11400000, guid: c90194c129f8497b83d329a0783a4625, type: 2}
     _visuals: []
+    _showsStrikeMarker: 0
   - _action: {fileID: 11400000, guid: 82e07bdb91005e34d8197c6e67e05490, type: 2}
     _pose: {fileID: 11400000, guid: 7520fc31c087d614f9c35ed8dc6d64df, type: 2}
     _visuals:
@@ -65,6 +80,23 @@ MonoBehaviour:
         rid: 7081369846399369348
       _visual:
         rid: 7081369846399369349
+    _showsStrikeMarker: 0
+  - _action: {fileID: 11400000, guid: c980fe4a09d84e5683a62e098ed397d2, type: 2}
+    _pose: {fileID: 11400000, guid: 09e0b41424d2fba48a9f685ec8cb023c, type: 2}
+    _visuals: []
+    _showsStrikeMarker: 0
+  - _action: {fileID: 11400000, guid: 8e1b29132cea4fe1b11a317a700d2b0b, type: 2}
+    _pose: {fileID: 11400000, guid: c4dc764519bfa52449f24a1ad9e495ab, type: 2}
+    _visuals: []
+    _showsStrikeMarker: 1
+  - _action: {fileID: 11400000, guid: f15cf9f6be314f25b4371a165577f1db, type: 2}
+    _pose: {fileID: 11400000, guid: 80cc65f24419cb34abc1dc8d25d8e2ef, type: 2}
+    _visuals: []
+    _showsStrikeMarker: 0
+  - _action: {fileID: 11400000, guid: 86472fe600f84791a6c5666505d59637, type: 2}
+    _pose: {fileID: 11400000, guid: 9f3f2cb37284ddc4b8df25e72043a36d, type: 2}
+    _visuals: []
+    _showsStrikeMarker: 0
   _feedback:
     _hitStopSeconds: 0.05
     _cameraKickDegrees: 1.75
@@ -102,7 +134,7 @@ MonoBehaviour:
       data:
         _point:
           _bone: 14
-          _offset: {x: 0, y: -0.6, z: 2.2}
+          _offset: {x: 0, y: -1.1, z: 3.3}
         _searchBlocks: 3
         _count: 36
         _cubeSize: 0.15

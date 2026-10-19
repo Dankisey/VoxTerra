@@ -34,6 +34,7 @@ namespace _Project.Code.Tests.Combat
         private const ushort SMOKE_INVULNERABILITY_STATUS_ID = 5;
         private const ushort INVISIBILITY_STATUS_ID = 6;
         private const ushort PARRY_STATUS_ID = 7;
+        private const ushort UNPARRYABLE_ACTION_ID = 77;
         private const ushort DODGE_IFRAMES_STATUS_ID = 9;
         private const ushort SPAWN_PROTECTION_STATUS_ID = 10;
         private const ushort SHORT_INVISIBILITY_STATUS_ID = 11;
@@ -46,6 +47,7 @@ namespace _Project.Code.Tests.Combat
         private StatusDefinition _shortInvisibility;
         private StatusDefinition _parryWindow;
         private StatusDefinition _dodgeIframes;
+        private CombatActionDefinition _unparryableBlow;
         private StatusDefinition _spawnProtection;
 
         private CombatCatalogData Definitions => _catalog.Definitions;
@@ -73,6 +75,7 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             Object.DestroyImmediate(_catalog);
+            Object.DestroyImmediate(_unparryableBlow);
         }
 
         [TestCase(true, true, 1, 2, 80f)]
@@ -447,6 +450,27 @@ namespace _Project.Code.Tests.Combat
             Assert.That(isFirstTickParriedWithoutWindow, Is.False, "«не ловило» не должно совпасть с нулевым тиком удара");
         }
 
+        /// <remarks>Окно не тратится на непарируемый удар: следующий обычный оно ещё поймает.</remarks>
+        [Test]
+        public void Parry_LetsAnUnparryableStrikeThrough_AndKeepsTheWindowOpen()
+        {
+            GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
+            GameEntity defender = CreateCombatant(2u, 100f, 2, true);
+            Systems parry = CreateParryPipeline();
+            CombatActionState heavyBlow = CombatActionStateMachine.Idle;
+            heavyBlow.ActionId = (ushort)CombatActionId.CreatureAttack;
+            heavyBlow.DefinitionId = UNPARRYABLE_ACTION_ID;
+            heavyBlow.PhaseIndex = (byte)CombatActionPhase.Active;
+
+            OpenParryWindow(parry, defender, PARRY_OPENED_AT_TICK);
+            attacker.ReplaceCombatActionState(heavyBlow);
+            StrikeWithKatana(parry, attacker, defender, claimedTick: 20u, arrivalTick: 20u);
+
+            Assert.That(defender.health.Current, Is.EqualTo(80f), "непарируемый удар проходит сквозь окно");
+            Assert.That(ParryWindowRules.UntilTick(defender, Definitions), Is.GreaterThan(0u), "окно не потрачено");
+            parry.TearDown();
+        }
+
         private Systems CreateParryPipeline()
         {
             Systems systems = new Systems();
@@ -511,6 +535,8 @@ namespace _Project.Code.Tests.Combat
             _parryWindow = Lasting(PARRY_STATUS_ID, PARRY_DURATION_TICKS, new ParryWindowLastingEffectData(null));
             _dodgeIframes = Lasting(DODGE_IFRAMES_STATUS_ID, DODGE_IFRAME_TICKS, new InvulnerabilityLastingEffectData(false));
             _spawnProtection = Lasting(SPAWN_PROTECTION_STATUS_ID, SPAWN_PROTECTION_TICKS, new InvulnerabilityLastingEffectData(false));
+            _unparryableBlow = CombatActionDefinition.Create(UNPARRYABLE_ACTION_ID);
+            _unparryableBlow.SetUnparryable(true);
 
             return new CombatCatalogData(
                 new AbilityDefinition[0],
@@ -520,7 +546,8 @@ namespace _Project.Code.Tests.Combat
                 new WeaponDefinition[0],
                 new ProjectileDefinition[0],
                 health: new HealthDefinition().WithSpawnProtectionStatus(_spawnProtection)
-            );
+            )
+                .WithActions(_unparryableBlow);
         }
 
         private static StatusDefinition Lasting(ushort id, int durationTicks, LastingEffectData effect)

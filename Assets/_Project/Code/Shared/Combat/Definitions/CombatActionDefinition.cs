@@ -51,6 +51,34 @@ namespace _Project.Code.Shared.Combat.Definitions
         [Tooltip("Phases in which the performer stands still: no walking and no turning, as with a club stuck in the ground. A push still moves it. Only creatures read it.")]
         [SerializeField] private CombatActionPhaseMask _rootedPhases;
 
+        [Tooltip("Phases in which the creature keeps walking after its target while acting, like a spinning tornado. Only creatures read it.")]
+        [SerializeField] private CombatActionPhaseMask _chasePhases;
+
+        [Tooltip("Share of its usual speed the creature walks after its target in the chase phases. Above one it runs faster than it walks.")]
+        [Min(0f)] [SerializeField] private float _chaseSpeedShare;
+
+        [Tooltip("Phases in which the creature spins around on the spot. Only creatures read it.")]
+        [SerializeField] private CombatActionPhaseMask _spinPhases;
+
+        [Tooltip("How fast it spins in the spin phases, in degrees per second. Plus turns clockwise seen from above, minus anticlockwise.")]
+        [SerializeField] private float _spinDegreesPerSecond;
+
+        [Tooltip("Phases in which the spin slows down evenly from full speed to a stop by the end of the phase, like a tornado braking.")]
+        [SerializeField] private CombatActionPhaseMask _spinSlowdownPhases;
+
+        [Tooltip("How far the creature leaps forward along its course during the windup, in meters; it lands as the active phase begins. Zero does not leap. Only creatures read it.")]
+        [Min(0f)] [SerializeField] private float _leapDistance;
+
+        [Tooltip("How high the leap goes, in meters. The higher, the longer the flight and the earlier the push off.")]
+        [Min(0f)] [SerializeField] private float _leapHeight;
+
+        [Tooltip("Phases in which a stagger can interrupt a creature that is staggered only in windows. Elsewhere such a creature shrugs off a kick, a parry reply or a stunning effect.")]
+        [SerializeField] private CombatActionPhaseMask _interruptiblePhases;
+
+        [Header("Defence")]
+        [Tooltip("A parry window does not catch the hits of this action: they land as usual, and nothing replies.")]
+        [SerializeField] private bool _isUnparryable;
+
         [Header("Body")]
         [Tooltip("Hit boxes the creature uses instead of its usual ones during a phase of this action, like a head lowered after a heavy blow. Only creatures read them.")]
         [SerializeField] private List<ActionPhaseHitbox> _phaseHitboxes = new List<ActionPhaseHitbox>();
@@ -83,11 +111,51 @@ namespace _Project.Code.Shared.Combat.Definitions
         /// <summary>За сколько тиков до активной фазы курс удара фиксируется.</summary>
         public int CourseLockTicks => _courseLockTicks;
         public CombatActionPhaseMask RootedPhases => _rootedPhases;
+        public CombatActionPhaseMask ChasePhases => _chasePhases;
+        public float ChaseSpeedShare => _chaseSpeedShare;
+        public CombatActionPhaseMask SpinPhases => _spinPhases;
+        public float SpinDegreesPerSecond => _spinDegreesPerSecond;
+        public CombatActionPhaseMask SpinSlowdownPhases => _spinSlowdownPhases;
+        public CombatActionPhaseMask InterruptiblePhases => _interruptiblePhases;
+        public float LeapDistance => _leapDistance;
+        public float LeapHeight => _leapHeight;
+
+        /// <summary>Прыгает ли существо в замахе к месту удара.</summary>
+        public bool HasLeap => _leapDistance > 0f && _leapHeight > 0f;
+
+        /// <summary>Не ловится окном парирования.</summary>
+        public bool IsUnparryable => _isUnparryable;
 
         /// <summary>Держит ли действие исполнителя на месте в этой фазе.</summary>
         public bool IsRootedIn(CombatActionPhase phase)
         {
             return CombatActionPhases.Contains(_rootedPhases, phase);
+        }
+
+        /// <summary>Идёт ли существо за целью в этой фазе; ноль доли значит «нет».</summary>
+        public bool ChasesIn(CombatActionPhase phase)
+        {
+            return _chaseSpeedShare > 0f && CombatActionPhases.Contains(_chasePhases, phase);
+        }
+
+        /// <summary>Крутится ли существо в этой фазе: полным ходом или замедляясь.</summary>
+        public bool SpinsIn(CombatActionPhase phase)
+        {
+            bool isSpinPhase = CombatActionPhases.Contains(_spinPhases, phase) || SlowsSpinIn(phase);
+
+            return _spinDegreesPerSecond != 0f && isSpinPhase;
+        }
+
+        /// <summary>Гаснет ли вращение к концу этой фазы.</summary>
+        public bool SlowsSpinIn(CombatActionPhase phase)
+        {
+            return CombatActionPhases.Contains(_spinSlowdownPhases, phase);
+        }
+
+        /// <summary>Окно прерывания: в этой фазе оглушение достаёт и того, кто прерывается только в окнах.</summary>
+        public bool IsInterruptibleIn(CombatActionPhase phase)
+        {
+            return CombatActionPhases.Contains(_interruptiblePhases, phase);
         }
 
         public bool TryGetPhaseHitbox(CombatActionPhase phase, out ActionPhaseHitbox hitbox)
@@ -167,6 +235,39 @@ namespace _Project.Code.Shared.Combat.Definitions
         internal void SetRootedPhases(CombatActionPhaseMask phases)
         {
             _rootedPhases = phases;
+        }
+
+        internal void SetChase(CombatActionPhaseMask phases, float speedShare)
+        {
+            _chasePhases = phases;
+            _chaseSpeedShare = speedShare;
+        }
+
+        internal void SetSpin(CombatActionPhaseMask phases, float degreesPerSecond)
+        {
+            _spinPhases = phases;
+            _spinDegreesPerSecond = degreesPerSecond;
+        }
+
+        internal void SetSpinSlowdownPhases(CombatActionPhaseMask phases)
+        {
+            _spinSlowdownPhases = phases;
+        }
+
+        internal void SetLeap(float distance, float height)
+        {
+            _leapDistance = distance;
+            _leapHeight = height;
+        }
+
+        internal void SetInterruptiblePhases(CombatActionPhaseMask phases)
+        {
+            _interruptiblePhases = phases;
+        }
+
+        internal void SetUnparryable(bool isUnparryable)
+        {
+            _isUnparryable = isUnparryable;
         }
 
         internal void SetPhaseHitboxes(IEnumerable<ActionPhaseHitbox> hitboxes)

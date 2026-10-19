@@ -38,6 +38,10 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
     - {fileID: 11400000, guid: ca2e6e0d28a02094fa3f4358d75826a1, type: 2}
     - {fileID: 11400000, guid: 82e07bdb91005e34d8197c6e67e05490, type: 2}
+    - {fileID: 11400000, guid: c980fe4a09d84e5683a62e098ed397d2, type: 2}
+    - {fileID: 11400000, guid: 8e1b29132cea4fe1b11a317a700d2b0b, type: 2}
+    - {fileID: 11400000, guid: f15cf9f6be314f25b4371a165577f1db, type: 2}
+    - {fileID: 11400000, guid: 86472fe600f84791a6c5666505d59637, type: 2}
     _statuses:
     - {fileID: 11400000, guid: 5763dd205962f4045bcf3a327aa4cd90, type: 2}
     - {fileID: 11400000, guid: 19737f40f5525eb40aa4ae3a779944c6, type: 2}

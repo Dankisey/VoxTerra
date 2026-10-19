@@ -7,7 +7,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
     public sealed class MobSteeringCalculator
     {
         private const float ARRIVAL_MIN_SHARE = 0.15f;
-        private const float FULL_SPEED_SHARE = 1f;
+        /// <summary>Без предела сверху: долю задаёт поведение, торнадо гонится быстрее обычной ходьбы.</summary>
+        private const float NO_SPEED_SHARE_LIMIT = float.PositiveInfinity;
         private readonly MobFlightGeometry _flightGeometry;
         private readonly MobPathProgress _progress;
         private readonly MobPathRequests _requests;
@@ -43,7 +44,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
         {
             heading = float3.zero;
             wantedShare = 0f;
-            maxShare = FULL_SPEED_SHARE;
+            maxShare = NO_SPEED_SHARE_LIMIT;
 
             if (input.HasGoal == false)
             {

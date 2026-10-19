@@ -57,7 +57,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             StrikeLayer strike = pose.StrikeLayer;
             BowLayer bow = pose.BowLayer;
 
-            strike.SampleAt(input.Action, clock.Tick, clock.Alpha);
+            bool isStaggeredAlive = input.IsStaggered && input.IsDead == false;
+            strike.SampleAt(input.Action, clock.Tick, clock.Alpha, isStaggeredAlive, deltaTime, _settings.Body.StaggerPose.SitDownSeconds);
             bow.SampleAt(input, strike.HasStrike, rigTransform, _world);
 
             float actionWeight = input.Action.IsDodging ? PROCEDURAL : math.max(strike.Weight, bow.Weight);
@@ -103,15 +104,21 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             pose.Equipment.RefreshGliderWing(pose.GlidePose);
         }
 
-        /// <remarks>Посадка называет кисти сторонами и оружие не держит: оно убрано, пока руки на земле.</remarks>
+        /// <remarks>
+        /// Оружие с ножнами убрано, пока руки на земле, и кисти пусты. Оружие без ножен остаётся в кисти — дубина
+        /// тролля, — и посадка кладёт его своим направлением: иначе оно сохраняло бы угол стойки и торчало вверх.
+        /// </remarks>
         private void ShowStaggerSeat(HumanoidPose pose)
         {
+            bool holdsWeapon = pose.Equipment.TryGetPosedPieceOnHand(out CreatureBone holdBone, out Quaternion placement);
+            PoseTrackHands hands = holdsWeapon ? PoseTrackHands.HoldingBlade(holdBone, placement) : PoseTrackHands.Empty;
+
             pose.StaggerSeatLayer.ShowAt(
                 _settings.Body.StaggerPose.Seat,
                 CharacterStaggerPoseSettings.SEAT_PHASE,
                 CharacterStaggerPoseSettings.SEAT_PHASE_SHARE,
                 pose.StaggerSeat.Weight,
-                PoseTrackHands.Empty
+                hands
             );
         }
 

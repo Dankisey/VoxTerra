@@ -39,7 +39,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
             entity.isAlive = capabilities.IsAlive;
         }
 
-        /// <remarks>Читает только существо: шаг владельца игрока каталога не знает, и предсказание разошлось бы с сервером.</remarks>
+        /// <remarks>
+        /// Читает только существо: шаг владельца игрока каталога не знает, и предсказание разошлось бы с сервером.
+        /// Оторвавшееся в замахе прыжка тело держится: курс полёта задан толчком, и ходьба его не перебивает.
+        /// </remarks>
         private bool IsRooted(GameEntity entity, CombatActionState action)
         {
             bool hasCreatureAction = entity.isMob && action.ActionId != (ushort)CombatActionId.None;
@@ -49,7 +52,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
 
             CombatActionDefinition definition = _catalog.Definitions.ActionById(action.DefinitionId);
 
-            return definition != null && definition.IsRootedIn((CombatActionPhase)action.PhaseIndex);
+            if (definition == null)
+                return false;
+
+            bool isLeaping = definition.HasLeap && action.PhaseIndex == (byte)CombatActionPhase.Windup && entity.isGrounded == false;
+
+            return isLeaping || definition.IsRootedIn((CombatActionPhase)action.PhaseIndex);
         }
 
         /// <remarks>Замах существа, который ещё следит за целью, разрешает доворот, как натянутый лук с прицелом.</remarks>

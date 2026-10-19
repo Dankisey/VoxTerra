@@ -31,7 +31,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
             Unity.Mathematics.float3 direction = KnockbackDirectionFinder.Find(game, context, effect, targetNetworkId);
             float force = effect.Force * context.Potency;
 
-            game.CreateEntity().AddKnockbackRequest(targetNetworkId, direction, force);
+            game.CreateEntity().AddKnockbackRequest(targetNetworkId, context.SourceNetworkId, direction, force);
         }
     }
 }

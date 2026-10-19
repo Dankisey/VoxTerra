@@ -200,7 +200,7 @@ MonoBehaviour:
       type: {class: TargetWithinConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
         _isInverted: 0
-        _distance: 4.5
+        _distance: 6.75
     - rid: 7081369836866240611
       type: {class: TargetOutOfReachConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
@@ -227,7 +227,7 @@ MonoBehaviour:
       type: {class: TargetWithinConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
         _isInverted: 1
-        _distance: 6.5
+        _distance: 9.75
     - rid: 7081369836866240617
       type: {class: FindWayActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
       data:
@@ -252,7 +252,7 @@ MonoBehaviour:
       type: {class: TargetWithinConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
         _isInverted: 0
-        _distance: 4.5
+        _distance: 6.75
     - rid: 7081369836866240622
       type: {class: TargetInReachConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:

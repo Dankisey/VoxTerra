@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Client.Presentation.Combat.Death;
 using _Project.Code.Client.Presentation.Combat.Feedback;
 using _Project.Code.Client.Presentation.Combat.Projectiles;
@@ -37,6 +38,9 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("Orbiting gold cubes and their trails above a staggered combatant.")]
         [SerializeField] private StaggerStarsVisual _staggerStars = new StaggerStarsVisual();
 
+        [Tooltip("Ring and growing fill on the ground under a long telegraphed strike.")]
+        [SerializeField] private StrikeMarkerVisual _strikeMarker = new StrikeMarkerVisual();
+
         [Tooltip("Small cubes a dead combatant bursts into.")]
         [SerializeField] private DeathShatterVisual _deathShatter = new DeathShatterVisual();
 
@@ -51,6 +55,8 @@ namespace _Project.Code.Client.Presentation.Combat
         public SparkVisual ParrySparks => _parrySparks;
 
         public StaggerStarsVisual StaggerStars => _staggerStars;
+
+        public StrikeMarkerVisual StrikeMarker => _strikeMarker;
 
         public DeathShatterVisual DeathShatter => _deathShatter;
 

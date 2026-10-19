@@ -11,18 +11,20 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.CombatEffects.StaggerRequestComponent staggerRequest { get { return (_Project.Code.Shared.Gameplay.Features.CombatEffects.StaggerRequestComponent)GetComponent(GameComponentsLookup.StaggerRequest); } }
     public bool hasStaggerRequest { get { return HasComponent(GameComponentsLookup.StaggerRequest); } }
 
-    public void AddStaggerRequest(uint newTargetNetworkId, int newDurationTicks) {
+    public void AddStaggerRequest(uint newTargetNetworkId, uint newSourceNetworkId, int newDurationTicks) {
         var index = GameComponentsLookup.StaggerRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.CombatEffects.StaggerRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.CombatEffects.StaggerRequestComponent));
         component.TargetNetworkId = newTargetNetworkId;
+        component.SourceNetworkId = newSourceNetworkId;
         component.DurationTicks = newDurationTicks;
         AddComponent(index, component);
     }
 
-    public void ReplaceStaggerRequest(uint newTargetNetworkId, int newDurationTicks) {
+    public void ReplaceStaggerRequest(uint newTargetNetworkId, uint newSourceNetworkId, int newDurationTicks) {
         var index = GameComponentsLookup.StaggerRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.CombatEffects.StaggerRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.CombatEffects.StaggerRequestComponent));
         component.TargetNetworkId = newTargetNetworkId;
+        component.SourceNetworkId = newSourceNetworkId;
         component.DurationTicks = newDurationTicks;
         ReplaceComponent(index, component);
     }

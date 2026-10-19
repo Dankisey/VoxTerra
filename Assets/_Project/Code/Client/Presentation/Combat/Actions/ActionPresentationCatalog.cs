@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Feedback;
 using _Project.Code.Shared.Combat.Definitions;
@@ -85,7 +86,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             _actions = actions == null ? new List<ActionPresentation>() : new List<ActionPresentation>(actions);
         }
 
-        /// <remarks>Визуальные инструкции прежней записи остаются.</remarks>
+        /// <remarks>Визуальные инструкции и метка удара прежней записи остаются.</remarks>
         public void ApplyPoseForAuthoring(CombatActionDefinition action, ActionAnimation pose)
         {
             ActionPresentation entry = ActionPresentation.Create(action, pose);
@@ -98,10 +99,23 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
                     visuals[index] = previous.Visuals[index];
 
                 entry.WithVisuals(visuals);
+
+                if (previous.ShowsStrikeMarker)
+                    entry.WithStrikeMarker();
+
                 _actions.Remove(previous);
             }
 
             _actions.Add(entry);
+        }
+
+        /// <summary>Включает метку удара у записи действия, уже лежащей в каталоге.</summary>
+        public void ApplyStrikeMarkerForAuthoring(CombatActionDefinition action)
+        {
+            if (TryGetPresentation(action, out ActionPresentation entry) == false)
+                throw new InvalidOperationException("Add the pose of " + action.name + " before its strike marker.");
+
+            entry.WithStrikeMarker();
         }
     }
 }

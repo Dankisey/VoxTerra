@@ -4,12 +4,12 @@ using _Project.Code.Shared.Combat.Actions;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Гоблина оглушает на земле: он садится, сидит и встаёт.</summary>
-    public sealed class GoblinSeatPlay : MobTrackPlay
+    /// <summary>Гуманоида-моба оглушает на земле: он садится, сидит и встаёт.</summary>
+    public sealed class MobSeatPlay : MobTrackPlay
     {
         private const int STAGGER_TICKS = 60;
 
-        public GoblinSeatPlay(string label) : base(label, MobStandBody.Goblin)
+        public MobSeatPlay(string label, MobStandBody body) : base(label, body)
         {
             AddPhase(CombatActionPhase.Stagger, STAGGER_TICKS);
         }

@@ -396,7 +396,7 @@ namespace _Project.Code.Tests.Movement
             systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
             systems.Add(new MarkSwimmingSystem(_world.Contexts, _world, _world.MovementSettings));
             systems.Add(new DecayPendingImpulsesSystem(_world.Contexts, _world.MovementSettings));
-            systems.Add(new RotateTowardsMoveDirectionSystem(_world.Contexts, _world.MovementSettings));
+            systems.Add(new RotateTowardsMoveDirectionSystem(_world.Contexts, _world.MovementSettings, _catalog));
             systems.Add(capabilities);
 
             if (withBehaviour)

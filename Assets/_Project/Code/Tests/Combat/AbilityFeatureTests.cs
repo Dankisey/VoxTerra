@@ -838,7 +838,7 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new RebuildStatModifiersSystem(_contexts, _catalog));
             systems.Add(new ResolveCombatStatsSystem(_contexts));
             systems.Add(new ApplyKnockbackRequestsSystem(_contexts));
-            systems.Add(new ApplyStaggerRequestsSystem(_contexts));
+            systems.Add(new ApplyStaggerRequestsSystem(_contexts, _catalog));
             systems.Add(new CleanupCombatEffectRequestsSystem(_contexts));
             systems.Add(new ValidateDamageRequestsSystem(_contexts));
             systems.Add(new FilterDamageByPvPSystem(_contexts));

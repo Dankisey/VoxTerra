@@ -23,7 +23,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 
         protected override void EmitRequest(GameContext game, StaggerCombatEffectData effect, in CombatEffectContext context, ushort effectId, uint targetNetworkId)
         {
-            game.CreateEntity().AddStaggerRequest(targetNetworkId, effect.DurationTicks);
+            game.CreateEntity().AddStaggerRequest(targetNetworkId, context.SourceNetworkId, effect.DurationTicks);
         }
     }
 }

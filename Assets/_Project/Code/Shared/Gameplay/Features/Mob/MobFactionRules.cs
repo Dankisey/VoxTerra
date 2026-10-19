@@ -14,6 +14,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return entity.hasMobFaction ? entity.mobFaction.Value : MobFaction.None;
         }
 
+        /// <summary>Другое существо той же известной фракции; игроки и сам источник сюда не входят.</summary>
+        public static bool AreSameFaction(GameEntity source, GameEntity candidate)
+        {
+            bool areOtherCreatures = source != null && candidate != null && source != candidate
+                && source.isPlayer == false && candidate.isPlayer == false;
+
+            if (areOtherCreatures == false)
+                return false;
+
+            MobFaction faction = FactionOf(source);
+
+            return IsKnown(faction) && FactionOf(candidate) == faction;
+        }
+
         public static MobFactionRelation GetRelation(GameEntity source, GameEntity target)
         {
             return TryGetRelation(source, target, out MobFactionRelation relation) ? relation : MobFactionRelation.Hostile;

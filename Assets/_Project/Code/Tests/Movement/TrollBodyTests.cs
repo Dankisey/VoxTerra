@@ -28,6 +28,7 @@ namespace _Project.Code.Tests.Movement
         private const int STEP_X = 3;
         private const int PLATEAU_LENGTH = 14;
         private const int TERRACE_X = 3;
+        private const int WALL_Z = 6;
         private const int TERRACE_LENGTH = 6;
         private const int WALK_TICKS = 90;
         private const float TOLERANCE = 0.0001f;
@@ -89,6 +90,31 @@ namespace _Project.Code.Tests.Movement
             string state = "ступни " + troll.position.Value + ", скорость " + troll.velocity.Value + ", опора " + troll.isGrounded + ", подъём " + troll.hasSteppingUp;
             Assert.That(troll.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + 2f).Within(TOLERANCE), state);
             Assert.That(troll.position.Value.x, Is.GreaterThan(STEP_X + 0.5f), state);
+        }
+
+        [Test]
+        public void Troll_WalksDownATwoBlockStep()
+        {
+            PlaceStep(2);
+            float3 onTheStep = new float3(STEP_X + PLATEAU_LENGTH * 0.5f, SURFACE + 3f, 0.5f);
+            GameEntity troll = _mobs.Create(_troll, MobSpawn.At(onTheStep, 0f));
+            troll.ReplaceDirection(-TowardTheStep);
+
+            RunTicks(WALK_TICKS * 2);
+
+            string state = "ступни " + troll.position.Value + ", скорость " + troll.velocity.Value + ", опора " + troll.isGrounded + ", подъём " + troll.hasSteppingUp;
+            Assert.That(troll.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE), state);
+            Assert.That(troll.position.Value.x, Is.LessThan(STEP_X - _troll.Radius), state);
+        }
+
+        [Test]
+        public void TrollPath_LeadsDownATwoBlockStep()
+        {
+            PlaceStep(2);
+
+            Find(_troll.ToPathAgent(), Feet(STEP_X + PLATEAU_LENGTH / 2, 0, GROUND + 2), Feet(-8, 0, GROUND));
+
+            Assert.That(_result.ReachesGoal, Is.True, "с уступа вниз");
         }
 
         [TestCase(1)]
@@ -220,6 +246,31 @@ namespace _Project.Code.Tests.Movement
             Find(_troll.ToPathAgent(), Feet(5, 0, GROUND), Feet(5, 20, GROUND));
 
             Assert.That(_result.ReachesGoal, Is.False);
+        }
+
+        /// <remarks>
+        /// Граф размечен для тела в блок шириной: «пути нет» он доказывает только для такого тела. Широкий тролль стоит
+        /// на краях, где узкое тело опоры не находит, и ходит там, где граф перехода не видит. Здесь граф нарочно
+        /// устарел — стену убрали после постройки, — и честно отвечает «пути нет».
+        /// </remarks>
+        [Test]
+        public void TrollPath_DoesNotTrustTheNarrowGraphsNoRoute_ButANarrowBodyDoes()
+        {
+            _world.PlaceBlocksInBox(new int3(WORLD_MIN, GROUND, WALL_Z), new int3(WORLD_MAX, GROUND + 5, WALL_Z), BlockType.Stone);
+            _world.BuildPathGraph();
+            _world.PlaceBlocksInBox(new int3(WORLD_MIN, GROUND, WALL_Z), new int3(WORLD_MAX, GROUND + 5, WALL_Z), BlockType.Air);
+            float3 start = Feet(5, 0, GROUND);
+            float3 goal = Feet(5, WALL_Z * 2, GROUND);
+
+            Find(PathGraphLimits.BodyOfSize(1, 2), start, goal);
+
+            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.NoRoute), "граф устарел и не видит пути");
+            Assert.That(_result.ReachesGoal, Is.False, "узкому телу граф по-прежнему отвечает сразу");
+
+            Find(_troll.ToPathAgent(), start, goal);
+
+            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.Unknown), "широкому телу «пути нет» узкого графа не доказательство");
+            Assert.That(_result.ReachesGoal, Is.True, "и подробный поиск находит путь");
         }
 
         [Test]

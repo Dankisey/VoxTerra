@@ -1,0 +1,972 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbd70e2d7c011264097c37e4dd67cdbb, type: 3}
+  m_Name: TrollLongTornado
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.CombatActionDefinition
+  _id: 14
+  _windupTicks: 60
+  _activeTicks: 180
+  _recoveryTicks: 1
+  _finishTicks: 0
+  _pressRules:
+  - rid: 7081369900000000068
+  _holdRules: []
+  _releaseRules: []
+  _isUsableInWater: 1
+  _tracksTargetInWindup: 0
+  _courseLockTicks: 0
+  _rootedPhases: 10
+  _chasePhases: 4
+  _chaseSpeedShare: 1.2
+  _spinPhases: 4
+  _spinDegreesPerSecond: -1080
+  _spinSlowdownPhases: 0
+  _interruptiblePhases: 0
+  _isUnparryable: 1
+  _phaseHitboxes: []
+  _instructions:
+  - _trigger:
+      rid: 7081369900000000072
+    _targeting:
+      rid: 7081369900000000069
+    _effects:
+    - rid: 7081369900000000070
+    - rid: 7081369900000000071
+  - _trigger:
+      rid: 7081369900000000076
+    _targeting:
+      rid: 7081369900000000073
+    _effects:
+    - rid: 7081369900000000074
+    - rid: 7081369900000000075
+  - _trigger:
+      rid: 7081369900000000080
+    _targeting:
+      rid: 7081369900000000077
+    _effects:
+    - rid: 7081369900000000078
+    - rid: 7081369900000000079
+  - _trigger:
+      rid: 7081369900000000084
+    _targeting:
+      rid: 7081369900000000081
+    _effects:
+    - rid: 7081369900000000082
+    - rid: 7081369900000000083
+  - _trigger:
+      rid: 7081369900000000088
+    _targeting:
+      rid: 7081369900000000085
+    _effects:
+    - rid: 7081369900000000086
+    - rid: 7081369900000000087
+  - _trigger:
+      rid: 7081369900000000092
+    _targeting:
+      rid: 7081369900000000089
+    _effects:
+    - rid: 7081369900000000090
+    - rid: 7081369900000000091
+  - _trigger:
+      rid: 7081369900000000096
+    _targeting:
+      rid: 7081369900000000093
+    _effects:
+    - rid: 7081369900000000094
+    - rid: 7081369900000000095
+  - _trigger:
+      rid: 7081369900000000100
+    _targeting:
+      rid: 7081369900000000097
+    _effects:
+    - rid: 7081369900000000098
+    - rid: 7081369900000000099
+  - _trigger:
+      rid: 7081369900000000104
+    _targeting:
+      rid: 7081369900000000101
+    _effects:
+    - rid: 7081369900000000102
+    - rid: 7081369900000000103
+  - _trigger:
+      rid: 7081369900000000108
+    _targeting:
+      rid: 7081369900000000105
+    _effects:
+    - rid: 7081369900000000106
+    - rid: 7081369900000000107
+  - _trigger:
+      rid: 7081369900000000112
+    _targeting:
+      rid: 7081369900000000109
+    _effects:
+    - rid: 7081369900000000110
+    - rid: 7081369900000000111
+  - _trigger:
+      rid: 7081369900000000116
+    _targeting:
+      rid: 7081369900000000113
+    _effects:
+    - rid: 7081369900000000114
+    - rid: 7081369900000000115
+  - _trigger:
+      rid: 7081369900000000120
+    _targeting:
+      rid: 7081369900000000117
+    _effects:
+    - rid: 7081369900000000118
+    - rid: 7081369900000000119
+  - _trigger:
+      rid: 7081369900000000124
+    _targeting:
+      rid: 7081369900000000121
+    _effects:
+    - rid: 7081369900000000122
+    - rid: 7081369900000000123
+  - _trigger:
+      rid: 7081369900000000128
+    _targeting:
+      rid: 7081369900000000125
+    _effects:
+    - rid: 7081369900000000126
+    - rid: 7081369900000000127
+  - _trigger:
+      rid: 7081369900000000132
+    _targeting:
+      rid: 7081369900000000129
+    _effects:
+    - rid: 7081369900000000130
+    - rid: 7081369900000000131
+  - _trigger:
+      rid: 7081369900000000136
+    _targeting:
+      rid: 7081369900000000133
+    _effects:
+    - rid: 7081369900000000134
+    - rid: 7081369900000000135
+  - _trigger:
+      rid: 7081369900000000140
+    _targeting:
+      rid: 7081369900000000137
+    _effects:
+    - rid: 7081369900000000138
+    - rid: 7081369900000000139
+  - _trigger:
+      rid: 7081369900000000144
+    _targeting:
+      rid: 7081369900000000141
+    _effects:
+    - rid: 7081369900000000142
+    - rid: 7081369900000000143
+  - _trigger:
+      rid: 7081369900000000148
+    _targeting:
+      rid: 7081369900000000145
+    _effects:
+    - rid: 7081369900000000146
+    - rid: 7081369900000000147
+  - _trigger:
+      rid: 7081369900000000152
+    _targeting:
+      rid: 7081369900000000149
+    _effects:
+    - rid: 7081369900000000150
+    - rid: 7081369900000000151
+  - _trigger:
+      rid: 7081369900000000156
+    _targeting:
+      rid: 7081369900000000153
+    _effects:
+    - rid: 7081369900000000154
+    - rid: 7081369900000000155
+  - _trigger:
+      rid: 7081369900000000160
+    _targeting:
+      rid: 7081369900000000157
+    _effects:
+    - rid: 7081369900000000158
+    - rid: 7081369900000000159
+  - _trigger:
+      rid: 7081369900000000164
+    _targeting:
+      rid: 7081369900000000161
+    _effects:
+    - rid: 7081369900000000162
+    - rid: 7081369900000000163
+  - _trigger:
+      rid: 7081369900000000167
+    _targeting:
+      rid: 7081369900000000166
+    _effects:
+    - rid: 7081369900000000165
+  references:
+    version: 2
+    RefIds:
+    - rid: 7081369900000000068
+      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat.InputRules, asm: _Project.Shared}
+      data: 
+    - rid: 7081369900000000069
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000070
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000071
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000072
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 7081369900000000073
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000074
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000075
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000076
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 7081369900000000077
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000078
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000079
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000080
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 15
+    - rid: 7081369900000000081
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000082
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000083
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000084
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 15
+    - rid: 7081369900000000085
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000086
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000087
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000088
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 30
+    - rid: 7081369900000000089
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000090
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000091
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000092
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 30
+    - rid: 7081369900000000093
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000094
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000095
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000096
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 45
+    - rid: 7081369900000000097
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000098
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000099
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000100
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 45
+    - rid: 7081369900000000101
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000102
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000103
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000104
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 60
+    - rid: 7081369900000000105
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000106
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000107
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000108
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 60
+    - rid: 7081369900000000109
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000110
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000111
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000112
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 75
+    - rid: 7081369900000000113
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000114
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000115
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000116
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 75
+    - rid: 7081369900000000117
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000118
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000119
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000120
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 90
+    - rid: 7081369900000000121
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000122
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000123
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000124
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 90
+    - rid: 7081369900000000125
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000126
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000127
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000128
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 105
+    - rid: 7081369900000000129
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000130
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000131
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000132
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 105
+    - rid: 7081369900000000133
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000134
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000135
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000136
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 120
+    - rid: 7081369900000000137
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000138
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000139
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000140
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 120
+    - rid: 7081369900000000141
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000142
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000143
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000144
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 135
+    - rid: 7081369900000000145
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000146
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000147
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000148
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 135
+    - rid: 7081369900000000149
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000150
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000151
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000152
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 150
+    - rid: 7081369900000000153
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000154
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000155
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000156
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 150
+    - rid: 7081369900000000157
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369900000000158
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 8
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369900000000159
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000160
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 165
+    - rid: 7081369900000000161
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 1
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 5.25
+          _height: 2.5
+          _boxSize: {x: 0, y: 0, z: 0}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 8
+        _side: 3
+        _includesSelf: 0
+    - rid: 7081369900000000162
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 10
+        _direction: 0
+        _liftShare: 0.2
+    - rid: 7081369900000000163
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 20
+    - rid: 7081369900000000164
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 165
+    - rid: 7081369900000000165
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 90
+    - rid: 7081369900000000166
+      type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data: 
+    - rid: 7081369900000000167
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 179

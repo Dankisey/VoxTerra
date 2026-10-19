@@ -7,7 +7,7 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
-    /// <summary>Выбирает форму попадания моба на тик: форма вида, коробки фазы действия или опрокинутое тело пловца.</summary>
+    /// <summary>Выбирает форму попадания моба на тик: форма вида, коробки фазы действия, оглушения или опрокинутое тело пловца.</summary>
     public sealed class ResolveMobHitboxesSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -42,6 +42,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 
             if (hasAction)
                 return ActionHitboxOf(mob.combatActionState.Value, species);
+
+            bool isStaggered = mob.hasCombatActionState && CombatActionStateMachine.IsStaggered(mob.combatActionState.Value);
+
+            if (isStaggered && species.HasStaggerHitbox)
+                return species.StaggerHitbox;
 
             bool isLying = mob.isSwimming && species.SwimmingHitboxPivotHeight > 0f;
 

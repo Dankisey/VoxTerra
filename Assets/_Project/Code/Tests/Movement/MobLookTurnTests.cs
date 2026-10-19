@@ -23,6 +23,7 @@ namespace _Project.Code.Tests.Movement
 
         private Contexts _contexts;
         private MovementSettings _settings;
+        private CombatCatalog _catalog;
         private Systems _systems;
 
         [SetUp]
@@ -31,8 +32,9 @@ namespace _Project.Code.Tests.Movement
             _contexts = new Contexts();
             _settings = ScriptableObject.CreateInstance<MovementSettings>();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, ScriptableObject.CreateInstance<CombatCatalog>()));
-            _systems.Add(new RotateTowardsMoveDirectionSystem(_contexts, _settings));
+            _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
+            _systems.Add(new RotateTowardsMoveDirectionSystem(_contexts, _settings, _catalog));
             _systems.Initialize();
         }
 
@@ -42,6 +44,7 @@ namespace _Project.Code.Tests.Movement
             _systems.TearDown();
             _contexts.game.Reset();
             Object.DestroyImmediate(_settings);
+            Object.DestroyImmediate(_catalog);
         }
 
         [Test]

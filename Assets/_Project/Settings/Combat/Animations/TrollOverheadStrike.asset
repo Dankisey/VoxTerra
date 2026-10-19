@@ -15,6 +15,7 @@ MonoBehaviour:
   _track: {fileID: 11400000, guid: 832826a73602822478f3b961d9abf3f1, type: 2}
   _drawsFromSheath: 0
   _isTwoHandedGrip: 1
+  _oneHandedPhases: 0
   _gripReachSeconds: 0.3
   _gripReachArc: {x: -0.6, y: 0.25, z: 0.9}
   _sheathesOnFinish: 0

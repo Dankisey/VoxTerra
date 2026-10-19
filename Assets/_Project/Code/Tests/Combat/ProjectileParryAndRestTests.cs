@@ -487,7 +487,7 @@ namespace _Project.Code.Tests.Combat
             SetTick(START_TICK + 1u);
 
             new EmitParryRepliesSystem(_contexts, _catalog).Execute();
-            new ApplyStaggerRequestsSystem(_contexts).Execute();
+            new ApplyStaggerRequestsSystem(_contexts, _catalog).Execute();
 
             Assert.That(_shooter.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger));
             Assert.That(_shooter.combatActionState.Value.PhaseEndsAtTick, Is.EqualTo(START_TICK + 1u + STAGGER_TICKS));

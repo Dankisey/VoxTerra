@@ -1,5 +1,6 @@
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Pack;
@@ -51,6 +52,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 SeesTarget = seesTarget,
                 TargetPosition = targetPosition,
                 StrikeLead = seesTarget ? StrikeLeadOf(mob, species, tick) : float3.zero,
+                IsActing = mob.hasCombatActionState && mob.combatActionState.Value.ActionId != (ushort)CombatActionId.None,
+                ChaseSpeedShare = ChaseSpeedShareOf(mob, species, tick),
                 TargetNetworkId = hasTarget ? mob.mobTarget.NetworkId : 0u,
                 TargetReach = hasTarget ? ReachOf(mob, targetPosition) : MobTargetReach.Unknown,
                 StateEnteredAtTick = mob.mobBehaviourState.EnteredAtTick,
@@ -109,6 +112,25 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             GameEntity target = LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId);
 
             return _strikeLead.LeadOf(mob, species, target, tick);
+        }
+
+        /// <remarks>Машина фаз пишет следующую фазу заранее: ход начинается с самой фазы.</remarks>
+        private static float ChaseSpeedShareOf(GameEntity mob, MobSpeciesDefinition species, uint tick)
+        {
+            bool hasAction = mob.hasCombatActionState && mob.combatActionState.Value.ActionId != (ushort)CombatActionId.None;
+
+            if (hasAction == false)
+                return 0f;
+
+            CombatActionState action = mob.combatActionState.Value;
+            bool hasStartedPhase = tick >= action.PhaseStartedAtTick;
+
+            if (hasStartedPhase == false || species.TryGetAttackOf(action.DefinitionId, out MobAttackOption attack) == false)
+                return 0f;
+
+            CombatActionDefinition definition = attack.Action;
+
+            return definition.ChasesIn((CombatActionPhase)action.PhaseIndex) ? definition.ChaseSpeedShare : 0f;
         }
 
         private static bool IsDrawingShot(GameEntity mob, uint tick)

@@ -57,6 +57,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         [SerializeField] private PosePointFallback _fromFallback;
         [SerializeField] private PoseHeadMode _headMode;
 
+        [Tooltip("The foot is lifted only to show weight: while the body walks, the walker keeps it. Leave off for a kick, which has to land while walking.")]
+        [SerializeField] private bool _yieldsToWalking;
+
         public PosePointCycle[] PointCycles => _pointCycles ?? Array.Empty<PosePointCycle>();
         public PoseAngleCycle[] AngleCycles => _angleCycles ?? Array.Empty<PoseAngleCycle>();
         public PoseAnchor Anchor => _anchor;
@@ -76,6 +79,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public PoseAnchor ToAnchor => _hasToAnchor ? _toAnchor : _anchor;
         public PosePointFallback FromFallback => _fromFallback;
         public PoseHeadMode HeadMode => _headMode;
+        public bool YieldsToWalking => _yieldsToWalking;
 
         public PosePart Part => _part;
 
@@ -234,6 +238,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public PosePartMotion WithHeadOnly()
         {
             _headMode = PoseHeadMode.HeadOnly;
+
+            return this;
+        }
+
+        public PosePartMotion YieldingToWalking()
+        {
+            _yieldsToWalking = true;
 
             return this;
         }

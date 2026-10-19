@@ -4,6 +4,7 @@ using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Editor.Poses.Preview;
+using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
@@ -18,7 +19,6 @@ namespace _Project.Code.Editor.Poses.Plays
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
         private const string PLAYER_ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
-        private const string GOBLIN_PATH = "Assets/_Project/Settings/Creatures/Goblin/Goblin.asset";
         private const ushort NO_ABILITY = 0;
         private const ushort NO_WEAPON = 0;
         private const ushort PREVIEW_ABILITY_ID = 1;
@@ -79,7 +79,7 @@ namespace _Project.Code.Editor.Poses.Plays
         private void AddMotionPlays(PoseTrack track, List<PoseTrackPlay> plays)
         {
             CharacterAnimationSettings player = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(PLAYER_ANIMATION_PATH);
-            CreatureSpecies goblin = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(GOBLIN_PATH);
+            CreatureSpecies goblin = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(MobStandBody.Goblin.SpeciesPath);
 
             if (player != null && player.Body != null)
             {
@@ -239,7 +239,6 @@ namespace _Project.Code.Editor.Poses.Plays
         private void AddSeatPlays(PoseTrack track, List<PoseTrackPlay> plays)
         {
             CharacterAnimationSettings player = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(PLAYER_ANIMATION_PATH);
-            CreatureSpecies goblin = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(GOBLIN_PATH);
 
             if (SeatOf(player) == track)
             {
@@ -252,8 +251,16 @@ namespace _Project.Code.Editor.Poses.Plays
                 }
             }
 
-            if (goblin != null && SeatOf(goblin.Animation) == track)
-                plays.Add(new GoblinSeatPlay("Goblin: stagger seat"));
+            AddMobSeatPlay(track, MobStandBody.Goblin, "Goblin: stagger seat", plays);
+            AddMobSeatPlay(track, MobStandBody.Troll, "Troll: stagger seat", plays);
+        }
+
+        private static void AddMobSeatPlay(PoseTrack track, MobStandBody body, string label, List<PoseTrackPlay> plays)
+        {
+            CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(body.SpeciesPath);
+
+            if (species != null && SeatOf(species.Animation) == track)
+                plays.Add(new MobSeatPlay(label, body));
         }
 
         private static PoseTrack SeatOf(CharacterAnimationSettings animation)

@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Shared.Combat.Actions;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
@@ -16,6 +17,9 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         [Tooltip("Whether the second hand joins the grip on this strike. The first two katana strikes are one handed; only the third is not.")]
         [SerializeField] private bool _isTwoHandedGrip;
 
+        [Tooltip("Phases of a two handed strike in which the second hand lets go of the grip, like a one handed windup before both hands take the club.")]
+        [SerializeField] private CombatActionPhaseMask _oneHandedPhases;
+
         [Tooltip("How long the second hand takes to reach the grip, in seconds. Zero puts it there at once. A long arm crossing a wide body needs the time, or the hand jumps.")]
         [SerializeField, Min(0f)] private float _gripReachSeconds;
 
@@ -30,6 +34,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         public override bool HasMotion => _track != null;
         public bool DrawsFromSheath => _drawsFromSheath;
         public bool IsTwoHandedGrip => _isTwoHandedGrip;
+        public CombatActionPhaseMask OneHandedPhases => _oneHandedPhases;
         public float GripReachSeconds => _gripReachSeconds;
         public Vector3 GripReachArc => _gripReachArc;
         public bool SheathesOnFinish => _sheathesOnFinish;
@@ -45,6 +50,19 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         public StrikeAnimation WithIsTwoHandedGrip(bool isTwoHanded = true)
         {
             _isTwoHandedGrip = isTwoHanded;
+
+            return this;
+        }
+
+        /// <summary>Держит ли вторая кисть рукоять в этой фазе.</summary>
+        public bool IsTwoHandedIn(CombatActionPhase phase)
+        {
+            return _isTwoHandedGrip && CombatActionPhases.Contains(_oneHandedPhases, phase) == false;
+        }
+
+        public StrikeAnimation WithOneHandedPhases(CombatActionPhaseMask phases)
+        {
+            _oneHandedPhases = phases;
 
             return this;
         }

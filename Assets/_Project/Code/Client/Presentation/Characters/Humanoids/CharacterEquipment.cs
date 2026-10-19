@@ -95,6 +95,14 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             return _weapon != null && _weapon.TryGetHeldPiece(out bone, out placementRotation);
         }
 
+        public bool TryGetPosedPieceOnHand(out CreatureBone bone, out Quaternion placementRotation)
+        {
+            bone = CreatureBone.RightHand;
+            placementRotation = Quaternion.identity;
+
+            return _weapon != null && _weapon.TryGetPosedPieceOnHand(out bone, out placementRotation);
+        }
+
         /// <remarks>
         /// На возврате из финальной позы стойкой считается хват убранного оружия: иначе кисть едет
         /// через центр тела, и клинок мелькает посреди него.
@@ -121,7 +129,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
             // Кисть сходит с рукояти ровно тогда, когда клинок поехал в ножны: отпущенный раньше хват выглядит
             // брошенным, а по одной фазе кисть прыгает с ножен на рукоять и обратно.
-            return strike.IsTwoHandedGrip && IsCarryingToSheath(action, strike) == false;
+            return strike.IsTwoHandedIn(action.VisiblePhase) && IsCarryingToSheath(action, strike) == false;
         }
 
         /// <summary>Поза удара видимого действия: из неё хват берёт, как вторая кисть идёт к рукояти.</summary>

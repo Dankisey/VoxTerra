@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Стопы по дорожке: от тела, от стойки или в шаге, как у пинка.</summary>
+    /// <summary>Стопы по дорожке: от тела, от стойки или в шаге, как у пинка; поднятая ради веса — только стоя.</summary>
     /// <remarks>
     /// Стопа в шаге меряется от тазовой точки шагателя, а не от кости таза, и сохраняет его курс: пинок идёт из
     /// стойки, у которой своя высота без проседания и покачивания тела, и разворот носка.
@@ -58,9 +58,16 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (sample.HasReachLimit && TryGetLegRoot(sample, frame, out Vector3 legRoot))
                 point = (Vector3)FootStepper.WithinJointReach(point, legRoot, frame.Body.LegReach);
 
-            target = BoneTarget.Place(point, FootRotationOf(bone, sample, frame), _track.Weight);
+            target = BoneTarget.Place(point, FootRotationOf(bone, sample, frame), WeightOf(sample));
 
             return true;
+        }
+
+        private float WeightOf(in PosePartSample sample)
+        {
+            float walkerShare = sample.Geometry.YieldsToWalking ? _walker.WalkingShare : 0f;
+
+            return _track.Weight * (1f - walkerShare);
         }
 
         private bool TryGetLegRoot(in PosePartSample sample, in PoseFrame frame, out Vector3 legRoot)

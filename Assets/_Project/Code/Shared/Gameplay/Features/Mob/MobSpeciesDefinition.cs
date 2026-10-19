@@ -32,6 +32,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         private const float DEFAULT_TURNING_SPEED_SHARE = 0.1f;
         private const float DEFAULT_PERSONAL_SPACE_RADIUS = 0.8f;
         private const ushort NO_ID = 0;
+        private const int DEFAULT_WINDOW_STAGGER_TICKS = 90;
 
         /// <summary>Больше строк таблицы атак не помещает буфер откатов существа.</summary>
         public const int MAX_ATTACKS = MobAttackCooldownBuffer.CAPACITY;
@@ -122,9 +123,27 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Height of the pivot that tips the torso and head forward while swimming, in meters from the feet. Match the swimming body pose. Zero keeps the rest hitbox; an active combat action keeps it upright.")]
         [Min(0f)] [SerializeField] private float _swimmingHitboxPivotHeight;
 
+        [Tooltip("Whether the creature uses other boxes while staggered, like a head that hangs low while it is stunned.")]
+        [SerializeField] private bool _hasStaggerHitbox;
+
+        [Tooltip("Box around the torso while staggered, from the feet in body axes.")]
+        [SerializeField] private BodyBox _staggerTorsoBox;
+
+        [Tooltip("Box around the head while staggered, from the feet in body axes.")]
+        [SerializeField] private BodyBox _staggerHeadBox;
+
         [Header("Combat")]
         [Tooltip("Health of a freshly spawned creature.")]
         [Min(1f)] [SerializeField] private float _maxHealth = 60f;
+
+        [Tooltip("Share of a push the body takes, from 0 to 1. A heavy creature barely moves under a kick.")]
+        [Range(0f, 1f)] [SerializeField] private float _knockbackShare = 1f;
+
+        [Tooltip("Whether others stagger the creature only in the interruptible phases of its actions. Elsewhere a kick, a parry reply or a stunning effect does not interrupt it.")]
+        [SerializeField] private bool _isStaggeredOnlyInWindows;
+
+        [Tooltip("Ticks a stagger in an interrupt window holds the creature. Only creatures staggered in windows read it.")]
+        [Min(1)] [SerializeField] private int _windowStaggerTicks = DEFAULT_WINDOW_STAGGER_TICKS;
 
         [Tooltip("Attacks this creature picks from: action, distance band, weight and cooldown. When to attack is up to the behaviour; which row, up to the distance and a weighted roll.")]
         [SerializeField] private List<MobAttackOption> _attacks = new List<MobAttackOption>();
@@ -178,6 +197,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public MobPathSettings PathSettings => _pathSettings;
 
         public BodyHitbox Hitbox => new BodyHitbox(_torsoBox, _headBox).WithHeadExtraDamageShare(_headDamageMultiplier - 1f);
+        public bool HasStaggerHitbox => _hasStaggerHitbox;
+
+        /// <summary>Коробки оглушения; множитель слабого места — от обычной формы.</summary>
+        public BodyHitbox StaggerHitbox => Hitbox.WithBoxes(_staggerTorsoBox, _staggerHeadBox);
+        public float KnockbackShare => _knockbackShare;
+        public bool IsStaggeredOnlyInWindows => _isStaggeredOnlyInWindows;
+        public int WindowStaggerTicks => _windowStaggerTicks;
 
         /// <summary>Высота опрокидывания формы в воде; ноль сохраняет форму покоя.</summary>
         public float SwimmingHitboxPivotHeight => _swimmingHitboxPivotHeight;
@@ -344,6 +370,28 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         {
             _torsoBox = torso;
             _headBox = head;
+        }
+
+        public void ApplyStaggerHitboxForAuthoring(BodyBox torso, BodyBox head)
+        {
+            _hasStaggerHitbox = true;
+            _staggerTorsoBox = torso;
+            _staggerHeadBox = head;
+        }
+
+        public MobSpeciesDefinition WithKnockbackShare(float share)
+        {
+            _knockbackShare = share;
+
+            return this;
+        }
+
+        public MobSpeciesDefinition WithStaggerOnlyInWindows(int staggerTicks)
+        {
+            _isStaggeredOnlyInWindows = true;
+            _windowStaggerTicks = staggerTicks;
+
+            return this;
         }
 
         public MobSpeciesDefinition WithHeadDamageMultiplier(float multiplier)

@@ -114,7 +114,7 @@ namespace _Project.Code.Tests.Navigation
             AssertEveryCellStandable(wide);
 
             if (hasGraph)
-                Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.NoRoute));
+                Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.Unknown), "широкому телу граф «пути нет» не доказывает: щель проверил подробный поиск");
 
             foreach (int3 cell in _result.Cells)
                 Assert.That(cell.x, Is.LessThan(35), "частичный путь остаётся по доступную сторону стены");

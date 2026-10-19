@@ -23,6 +23,10 @@ namespace _Project.Code.Editor.Mobs
         private const ushort SPECIES_ID = 4;
         private const string SPECIES_NAME = "Troll";
         private const string STRIKE_PATH = "Assets/_Project/Settings/Combat/Actions/TrollOverheadStrike.asset";
+        private const string SWEEP_PATH = "Assets/_Project/Settings/Combat/Actions/TrollSweep.asset";
+        private const string FLOP_PATH = "Assets/_Project/Settings/Combat/Actions/TrollBellyFlop.asset";
+        private const string TORNADO_PATH = "Assets/_Project/Settings/Combat/Actions/TrollTornado.asset";
+        private const string LONG_TORNADO_PATH = "Assets/_Project/Settings/Combat/Actions/TrollLongTornado.asset";
         private const string CLUB_PATH = "Assets/_Project/Settings/Combat/Weapons/TrollClub.asset";
         private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
         private const string BEHAVIOUR_PATH = "Assets/_Project/Settings/Mobs/Behaviours/TrollBehaviour.asset";
@@ -47,7 +51,22 @@ namespace _Project.Code.Editor.Mobs
         private const float MAX_HEALTH = 2000f;
         private const float HEAD_DAMAGE_MULTIPLIER = 1.5f;
         private const int PACK_ATTACK_LIMIT = 1;
-        private const float STRIKE_REACH = 4.5f;
+        private const float STRIKE_MIN_DISTANCE = 3.75f;
+        private const float STRIKE_REACH = 6.75f;
+        private const int STRIKE_WEIGHT = 3;
+        private const float SWEEP_REACH = 5.25f;
+        private const int SWEEP_WEIGHT = 3;
+        private const int SWEEP_COOLDOWN_TICKS = 90;
+        private const float FLOP_MIN_DISTANCE = 2f;
+        private const float FLOP_REACH = 7f;
+        private const int FLOP_WEIGHT = 2;
+        private const int FLOP_COOLDOWN_TICKS = 240;
+        private const float TORNADO_MIN_DISTANCE = 4.5f;
+        private const float TORNADO_REACH = 15f;
+        private const int TORNADO_WEIGHT = 1;
+        private const int TORNADO_COOLDOWN_TICKS = 600;
+        private const float KNOCKBACK_SHARE = 0.2f;
+        private const int WINDOW_STAGGER_TICKS = 90;
         private const float STRIKE_LEAD_SHARE = 0.7f;
         private const int STRIKE_MAX_LEAD_TICKS = 15;
         private const int FALL_BLOCKS = 3;
@@ -56,9 +75,13 @@ namespace _Project.Code.Editor.Mobs
         private static readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 1.95f, 0.05f), new float3(2.5f, 2.4f, 2f));
         private static readonly BodyBox _headBox = new BodyBox(new float3(0f, 3.5f, 0.35f), new float3(0.8f, 0.8f, 0.8f));
 
+        // Оглушённый, он сидит, сильно откинувшись назад и запрокинув голову: голова ниже и позади тела. Сняты с модели в посадке тролля.
+        private static readonly BodyBox _staggerTorsoBox = new BodyBox(new float3(0f, 1.3f, -0.9f), new float3(2.5f, 2.6f, 3f));
+        private static readonly BodyBox _staggerHeadBox = new BodyBox(new float3(0f, 2.5f, -2.1f), new float3(0.8f, 0.8f, 0.8f));
+
         public static void Create(MobSettings settings, MobVisualCatalog visuals)
         {
-            CombatActionDefinition strike = RequireStrike();
+            CombatActionDefinition strike = RequireAction(STRIKE_PATH);
             CreatureWeaponDefinition club = RequireClub();
             CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, TROLL_DEPENDENCY);
             MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH);
@@ -70,7 +93,9 @@ namespace _Project.Code.Editor.Mobs
                     .WithFaction(MobFaction.Creatures)
                     .WithPackAttackLimit(PACK_ATTACK_LIMIT)
                     .WithMaxTurnDegreesPerSecond(MAX_TURN_DEGREES_PER_SECOND)
-                    .WithHeadDamageMultiplier(HEAD_DAMAGE_MULTIPLIER);
+                    .WithHeadDamageMultiplier(HEAD_DAMAGE_MULTIPLIER)
+                    .WithKnockbackShare(KNOCKBACK_SHARE)
+                    .WithStaggerOnlyInWindows(WINDOW_STAGGER_TICKS);
                 species.ApplyBodyForAuthoring(MOVEMENT_RADIUS, MOVEMENT_HEIGHT);
                 species.ApplyMovementForAuthoring(MOVE_SPEED, STEP_HEIGHT);
                 species.ApplyJumpSpeedForAuthoring(NO_JUMP);
@@ -78,10 +103,8 @@ namespace _Project.Code.Editor.Mobs
                 species.ApplyPersonalSpaceForAuthoring(PERSONAL_SPACE_RADIUS);
                 species.ApplyMaxHealthForAuthoring(MAX_HEALTH);
                 species.ApplyHitboxForAuthoring(_torsoBox, _headBox);
-                MobAttackOption attack = MobAttackOption.Create(strike, STRIKE_REACH)
-                    .WithIsReachChecked()
-                    .WithLead(STRIKE_LEAD_SHARE, STRIKE_MAX_LEAD_TICKS);
-                species.ApplyAttacksForAuthoring(attack);
+                species.ApplyStaggerHitboxForAuthoring(_staggerTorsoBox, _staggerHeadBox);
+                species.ApplyAttacksForAuthoring(Attacks(strike));
                 AssetDatabase.CreateAsset(species, SPECIES_PATH);
             }
 
@@ -101,6 +124,12 @@ namespace _Project.Code.Editor.Mobs
             CreatureSpecies body = TrollContentBuilder.Create();
             MobWeaponVisual clubVisual = TrollContentBuilder.CreateClubVisual(club);
             TrollContentBuilder.CreateStrikePose(strike);
+            TrollContentBuilder.CreateMovePoses(
+                RequireAction(SWEEP_PATH),
+                RequireAction(FLOP_PATH),
+                RequireAction(TORNADO_PATH),
+                RequireAction(LONG_TORNADO_PATH)
+            );
             visuals.ApplyVisualForAuthoring(species, body, clubVisual).ApplyHealthBarForAuthoring(TrollContentBuilder.HealthBar);
 
             EditorUtility.SetDirty(species);
@@ -111,15 +140,47 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssetIfDirty(visuals);
         }
 
-        private static CombatActionDefinition RequireStrike()
+        /// <remarks>
+        /// Удар сверху — издали, размах — вплотную, плюх — на ближнем подходе, оба торнадо — на подходе; до фаз боя торнадо выпадают редко.
+        /// Удары дубиной начинаются, только если объём достаёт врага: с уступа над ним тролль не машет, а спускается.
+        /// Плюх прыгает к месту удара, а торнадо идёт к цели само — их досягаемость от места старта не проверяется.
+        /// </remarks>
+        private static MobAttackOption[] Attacks(CombatActionDefinition strike)
         {
-            CombatActionDefinition strike = ContentAssetStore.LoadRequired<CombatActionDefinition>(STRIKE_PATH, TROLL_DEPENDENCY);
+            return new[]
+            {
+                MobAttackOption.Create(strike, STRIKE_REACH)
+                    .WithMinDistance(STRIKE_MIN_DISTANCE)
+                    .WithWeight(STRIKE_WEIGHT)
+                    .WithIsReachChecked()
+                    .WithLead(STRIKE_LEAD_SHARE, STRIKE_MAX_LEAD_TICKS),
+                MobAttackOption.Create(RequireAction(SWEEP_PATH), SWEEP_REACH).WithWeight(SWEEP_WEIGHT).WithCooldownTicks(SWEEP_COOLDOWN_TICKS).WithIsReachChecked(),
+                MobAttackOption.Create(RequireAction(FLOP_PATH), FLOP_REACH)
+                    .WithMinDistance(FLOP_MIN_DISTANCE)
+                    .WithWeight(FLOP_WEIGHT)
+                    .WithCooldownTicks(FLOP_COOLDOWN_TICKS),
+                Tornado(RequireAction(TORNADO_PATH)),
+                Tornado(RequireAction(LONG_TORNADO_PATH))
+            };
+        }
+
+        private static MobAttackOption Tornado(CombatActionDefinition tornado)
+        {
+            return MobAttackOption.Create(tornado, TORNADO_REACH)
+                .WithMinDistance(TORNADO_MIN_DISTANCE)
+                .WithWeight(TORNADO_WEIGHT)
+                .WithCooldownTicks(TORNADO_COOLDOWN_TICKS);
+        }
+
+        private static CombatActionDefinition RequireAction(string path)
+        {
+            CombatActionDefinition action = ContentAssetStore.LoadRequired<CombatActionDefinition>(path, TROLL_DEPENDENCY);
             CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, TROLL_DEPENDENCY);
 
-            if (catalog.Definitions.ActionById(strike.Id) != strike)
-                throw new InvalidOperationException("Add TrollOverheadStrike to the combat catalog before creating the troll.");
+            if (catalog.Definitions.ActionById(action.Id) != action)
+                throw new InvalidOperationException("Add " + action.name + " to the combat catalog before creating the troll.");
 
-            return strike;
+            return action;
         }
 
         private static CreatureWeaponDefinition RequireClub()

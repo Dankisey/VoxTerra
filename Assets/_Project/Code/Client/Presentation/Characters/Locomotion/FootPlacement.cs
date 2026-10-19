@@ -87,6 +87,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         /// <summary>Скорость видимого тела по смещению корня за кадр: вторичное движение отвечает экрану, а не симуляции.</summary>
         public float3 BodyVelocity => _memory.BodyVelocity;
 
+        /// <summary>Насколько тело идёт: 0 — стоит, 1 — идёт; сглажено, чтобы стопа позы не дёргалась на каждом шаге.</summary>
+        public float WalkingShare => _memory.WalkingShare;
+
         public bool IsAirborne => _memory.WasAirborne;
 
         public bool IsStepping => _memory.CountStepping() > 0;
@@ -246,6 +249,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             float bodySpeed = math.length(new float3(velocity.x, 0f, velocity.z));
             float previousBodySpeed = math.length(new float3(previousVelocity.x, 0f, previousVelocity.z));
+            float walkingTarget = math.saturate(bodySpeed / settings.Legs.WalkingFootSpeed);
+            _memory.WalkingShare = FootStepper.SmoothedScalar(_memory.WalkingShare, walkingTarget, deltaTime, settings.Legs.WalkingFootTimeConstant);
 
             _scheduler.SelectGait(bodySpeed);
 
@@ -320,6 +325,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _memory.WasAirborne = false;
             _memory.LeadingLedgeLeg = NO_LEG;
             _memory.GaitIndex = 0;
+            _memory.WalkingShare = 0f;
             _memory.SteadyTurn.Reset();
 
             for (int leg = 0; leg < _memory.LegCount; leg++)

@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Mob;
@@ -26,6 +27,7 @@ namespace _Project.Code.Tests.Movement
 
         private Contexts _contexts;
         private MovementSettings _settings;
+        private CombatCatalog _catalog;
         private RotateTowardsMoveDirectionSystem _turn;
 
         [SetUp]
@@ -33,7 +35,8 @@ namespace _Project.Code.Tests.Movement
         {
             _contexts = new Contexts();
             _settings = ScriptableObject.CreateInstance<MovementSettings>();
-            _turn = new RotateTowardsMoveDirectionSystem(_contexts, _settings);
+            _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            _turn = new RotateTowardsMoveDirectionSystem(_contexts, _settings, _catalog);
         }
 
         [TearDown]
@@ -41,6 +44,7 @@ namespace _Project.Code.Tests.Movement
         {
             _contexts.game.Reset();
             Object.DestroyImmediate(_settings);
+            Object.DestroyImmediate(_catalog);
         }
 
         [TestCase(FALL_SPEED, false)]

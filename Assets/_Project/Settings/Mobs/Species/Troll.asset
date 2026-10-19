@@ -62,16 +62,70 @@ MonoBehaviour:
       z: 0.8
   _headDamageMultiplier: 1.5
   _swimmingHitboxPivotHeight: 0
+  _hasStaggerHitbox: 1
+  _staggerTorsoBox:
+    Center:
+      x: 0
+      y: 1.3
+      z: -0.9
+    Size:
+      x: 2.5
+      y: 2.6
+      z: 3
+  _staggerHeadBox:
+    Center:
+      x: 0
+      y: 2.5
+      z: -2.1
+    Size:
+      x: 0.8
+      y: 0.8
+      z: 0.8
   _maxHealth: 2000
+  _knockbackShare: 0.2
+  _isStaggeredOnlyInWindows: 1
+  _windowStaggerTicks: 90
   _attacks:
   - _action: {fileID: 11400000, guid: 82e07bdb91005e34d8197c6e67e05490, type: 2}
-    _minDistance: 0
-    _maxDistance: 4.5
-    _weight: 1
+    _minDistance: 3.75
+    _maxDistance: 6.75
+    _weight: 3
     _cooldownTicks: 0
     _isReachChecked: 1
     _leadShare: 0.7
     _maxLeadTicks: 15
+  - _action: {fileID: 11400000, guid: c980fe4a09d84e5683a62e098ed397d2, type: 2}
+    _minDistance: 0
+    _maxDistance: 5.25
+    _weight: 3
+    _cooldownTicks: 90
+    _isReachChecked: 1
+    _leadShare: 0
+    _maxLeadTicks: 0
+  - _action: {fileID: 11400000, guid: 8e1b29132cea4fe1b11a317a700d2b0b, type: 2}
+    _minDistance: 2
+    _maxDistance: 7
+    _weight: 2
+    _cooldownTicks: 240
+    _isReachChecked: 0
+    _leadShare: 0
+    _maxLeadTicks: 0
+  - _action: {fileID: 11400000, guid: f15cf9f6be314f25b4371a165577f1db, type: 2}
+    _minDistance: 4.5
+    _maxDistance: 15
+    _weight: 1
+    _cooldownTicks: 600
+    _isReachChecked: 0
+    _leadShare: 0
+    _maxLeadTicks: 0
+  - _action: {fileID: 11400000, guid: 86472fe600f84791a6c5666505d59637, type: 2}
+    _minDistance: 4.5
+    _maxDistance: 15
+    _weight: 1
+    _cooldownTicks: 600
+    _isReachChecked: 0
+    _leadShare: 0
+    _maxLeadTicks: 0
   _behaviour: {fileID: 11400000, guid: ecf88650238b5dd4cb936a14a33771e9, type: 2}
   _packAttackLimit: 1
   _attackWaitDistance: 4

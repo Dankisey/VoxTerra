@@ -70,6 +70,15 @@ namespace _Project.Code.Shared.Navigation
             PathSmoother.Smooth(_blocks, _query.Agent, core.Cells, core.Moves, _waypoints);
         }
 
+        /// <remarks>
+        /// Граф размечен для тела в блок шириной, и «пути нет» доказано только для такого. Широкое тело стоит на краях,
+        /// где узкое опоры не находит, и проходит там, где граф перехода не видит: ему решает подробный поиск.
+        /// </remarks>
+        private bool CanTrustNoRoute()
+        {
+            return _query.Agent.Width <= PathGraphLimits.RegionBody().Width;
+        }
+
         public bool TrySpendVisit()
         {
             return true;
@@ -129,6 +138,9 @@ namespace _Project.Code.Shared.Navigation
                 out float corridorLength,
                 out int visitedRegions
             );
+
+            if (answer == PathGraphAnswer.NoRoute && CanTrustNoRoute() == false)
+                answer = PathGraphAnswer.Unknown;
 
             summary.GraphAnswer = answer;
             summary.VisitedRegions = visitedRegions;
