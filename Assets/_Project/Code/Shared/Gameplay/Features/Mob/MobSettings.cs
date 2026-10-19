@@ -19,9 +19,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Every kind of creature that exists this session. A kind missing from the list does not exist for the game.")]
         [SerializeField] private List<MobSpeciesDefinition> _species = new List<MobSpeciesDefinition>();
 
-        [Tooltip("Kinds of creature the world never spawns on its own. They exist for the game, and the large creature debug key puts the first of them in front of the player.")]
-        [SerializeField] private List<MobSpeciesDefinition> _debugOnlySpecies = new List<MobSpeciesDefinition>();
-
         [Header("Mob factions")]
         [Tooltip("Faction membership is separate from player PvP teams. Players share the Players faction for all mob relations.")]
         [SerializeField] private List<MobFactionSettings> _factions = new List<MobFactionSettings>
@@ -68,11 +65,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("How far in front of the player the debug key puts a new creature, in meters.")]
         [Min(1f)] [SerializeField] private float _debugSpawnDistance = DEFAULT_DEBUG_SPAWN_DISTANCE;
 
-        /// <summary>Виды, которые мир выбирает для лагерей и бродячих.</summary>
-        public IReadOnlyList<MobSpeciesDefinition> Species => _species;
+        [Tooltip("Kind the large creature debug key puts in front of the player, on its own and without a camp group.")]
+        [SerializeField] private MobSpeciesDefinition _debugLargeSpecies;
 
-        /// <summary>Виды, которые появляются только по отладочной клавише.</summary>
-        public IReadOnlyList<MobSpeciesDefinition> DebugOnlySpecies => _debugOnlySpecies;
+        [Tooltip("Camp the camp debug key puts in front of the player, as one group with its leader roll and attack budget.")]
+        [SerializeField] private MobCampDefinition _debugCamp;
+
+        /// <summary>Все виды сессии; кого и где ставит мир, решают составы лагерей и список бродячих.</summary>
+        public IReadOnlyList<MobSpeciesDefinition> Species => _species;
         public IReadOnlyList<MobFactionSettings> Factions => _factions;
         public IReadOnlyList<MobFactionPair> FactionRelations => _factionRelations;
 
@@ -81,6 +81,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public MobSpawnSettings Spawning => _spawning;
 
         public float DebugSpawnDistance => _debugSpawnDistance;
+        public MobSpeciesDefinition DebugLargeSpecies => _debugLargeSpecies;
+        public MobCampDefinition DebugCamp => _debugCamp;
         public float RepathDistance => _repathDistance;
         public int RepathTicks => _repathTicks;
         public int StuckTicks => _stuckTicks;
@@ -138,15 +140,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         public MobSpeciesDefinition SpeciesById(ushort id)
         {
-            MobSpeciesDefinition species = FindById(_species, id);
+            foreach (MobSpeciesDefinition species in _species)
+            {
+                if (species != null && species.Id == id)
+                    return species;
+            }
 
-            return species != null ? species : FindById(_debugOnlySpecies, id);
+            return null;
         }
 
-        public void AddDebugOnlySpeciesForAuthoring(MobSpeciesDefinition species)
+        public void SetDebugSpawnsForAuthoring(MobSpeciesDefinition largeSpecies, MobCampDefinition camp)
         {
-            if (species != null && _debugOnlySpecies.Contains(species) == false)
-                _debugOnlySpecies.Add(species);
+            _debugLargeSpecies = largeSpecies;
+            _debugCamp = camp;
         }
 
         public void AddSpeciesForAuthoring(MobSpeciesDefinition species)
@@ -163,17 +169,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public void SetSpawningForAuthoring(MobSpawnSettings spawning)
         {
             _spawning = spawning;
-        }
-
-        private static MobSpeciesDefinition FindById(List<MobSpeciesDefinition> list, ushort id)
-        {
-            foreach (MobSpeciesDefinition species in list)
-            {
-                if (species != null && species.Id == id)
-                    return species;
-            }
-
-            return null;
         }
 
         private ulong MaskOf(MobFaction faction, MobFactionRelation relation)

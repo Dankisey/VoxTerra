@@ -15,8 +15,12 @@ namespace _Project.Code.Tests.AI
         private const int OTHER_WORLD_SEED = 78;
         private const int SAMPLE_WIDTH = 64;
         private const int SPECIES_SAMPLE_COUNT = 128;
-        private const int MIN_CAMP_MOBS = 6;
-        private const int MAX_CAMP_MOBS = 8;
+        private const int SINGLE_MIN = 6;
+        private const int SINGLE_MAX = 8;
+        private const int SINGLE_WEIGHT = 3;
+        private const int MIXED_MIN = 4;
+        private const int MIXED_MAX = 6;
+        private const int MIXED_WEIGHT = 1;
         private const int RESPAWN_TICKS = 27000;
         private const float MIN_SPACING_TOLERANCE = 0.0001f;
 
@@ -24,8 +28,9 @@ namespace _Project.Code.Tests.AI
         private MobSpawnSettings _settings;
         private MobSpeciesDefinition _firstSpecies;
         private MobSpeciesDefinition _secondSpecies;
-        private MobSpeciesDefinition _thirdSpecies;
-        private List<MobSpeciesDefinition> _species;
+        private MobSpeciesDefinition _leaderSpecies;
+        private MobCampDefinition _single;
+        private MobCampDefinition _mixed;
         private List<string> _errors;
 
         [SetUp]
@@ -35,8 +40,16 @@ namespace _Project.Code.Tests.AI
             _settings = _mobSettings.Spawning;
             _firstSpecies = MobSpeciesDefinition.Create(9, null);
             _secondSpecies = MobSpeciesDefinition.Create(2, null);
-            _thirdSpecies = MobSpeciesDefinition.Create(5, null);
-            _species = new List<MobSpeciesDefinition> { _firstSpecies, _secondSpecies, _thirdSpecies };
+            _leaderSpecies = MobSpeciesDefinition.Create(5, null);
+            _single = MobCampDefinition.Create(MobCampGroup.Create(SINGLE_MIN, SINGLE_MAX, MobSpeciesChance.Create(_firstSpecies)))
+                .WithWeight(SINGLE_WEIGHT);
+            _mixed = MobCampDefinition.Create(
+                    MobCampGroup.Create(MIXED_MIN, MIXED_MAX, MobSpeciesChance.Create(_firstSpecies), MobSpeciesChance.Create(_secondSpecies))
+                )
+                .WithWeight(MIXED_WEIGHT)
+                .WithLeader(_leaderSpecies, 1f);
+            _settings.WithCamps(_single, _mixed)
+                .WithWanderers(MobSpeciesChance.Create(_firstSpecies), MobSpeciesChance.Create(_secondSpecies));
             _errors = new List<string>();
         }
 
@@ -46,16 +59,17 @@ namespace _Project.Code.Tests.AI
             Object.DestroyImmediate(_mobSettings);
             Object.DestroyImmediate(_firstSpecies);
             Object.DestroyImmediate(_secondSpecies);
-            Object.DestroyImmediate(_thirdSpecies);
+            Object.DestroyImmediate(_leaderSpecies);
+            Object.DestroyImmediate(_single);
+            Object.DestroyImmediate(_mixed);
         }
 
         [Test]
-        public void Defaults_UseAcceptedCampSizeAndFifteenMinuteRespawn()
+        public void Defaults_UseFifteenMinuteRespawn()
         {
             Assert.That(_settings.IsEnabled, Is.True);
-            Assert.That(_settings.MinCampMobs, Is.EqualTo(MIN_CAMP_MOBS));
-            Assert.That(_settings.MaxCampMobs, Is.EqualTo(MAX_CAMP_MOBS));
             Assert.That(_settings.RespawnTicks, Is.EqualTo(RESPAWN_TICKS));
+            WithoutPopulation();
             Assert.That(Validate(), Is.True, string.Join("\n", _errors));
         }
 
@@ -63,33 +77,38 @@ namespace _Project.Code.Tests.AI
         public void SameSeedAndColumn_RepeatLayoutRegardlessOfQueryOrder()
         {
             const int COLUMN_COUNT = 128;
+            const ushort CHECKED_SLOT = 1;
             bool[] camps = new bool[COLUMN_COUNT];
             bool[] wanderers = new bool[COLUMN_COUNT];
+            MobCampDefinition[] compositions = new MobCampDefinition[COLUMN_COUNT];
             int[] sizes = new int[COLUMN_COUNT];
             float2[] positions = new float2[COLUMN_COUNT];
-            ushort[] species = new ushort[COLUMN_COUNT];
+            MobSpeciesDefinition[] species = new MobSpeciesDefinition[COLUMN_COUNT];
 
             for (int index = 0; index < COLUMN_COUNT; index++)
             {
                 int2 column = new int2(index - COLUMN_COUNT, index);
-                MobSpawnKey key = new MobSpawnKey(WORLD_SEED, column, MobSpawnKind.Camp, 0);
+                MobSpawnKey key = new MobSpawnKey(WORLD_SEED, column, MobSpawnKind.Camp, CHECKED_SLOT);
                 camps[index] = MobSpawnLayout.HasCamp(WORLD_SEED, column, _settings);
                 wanderers[index] = MobSpawnLayout.HasWanderer(WORLD_SEED, column, _settings);
-                sizes[index] = MobSpawnLayout.CampSize(WORLD_SEED, column, _settings);
+                compositions[index] = MobSpawnLayout.CampOf(WORLD_SEED, column, _settings);
+                sizes[index] = MobSpawnLayout.CampSize(WORLD_SEED, column, compositions[index]);
                 positions[index] = MobSpawnLayout.ColumnOf(key, _settings);
-                species[index] = MobSpawnLayout.SpeciesIdOf(key, _species);
+                species[index] = MobSpawnLayout.SlotOf(key, compositions[index]).Species;
             }
 
             for (int index = COLUMN_COUNT - 1; index >= 0; index--)
             {
                 int2 column = new int2(index - COLUMN_COUNT, index);
-                MobSpawnKey key = new MobSpawnKey(WORLD_SEED, column, MobSpawnKind.Camp, 0);
+                MobSpawnKey key = new MobSpawnKey(WORLD_SEED, column, MobSpawnKind.Camp, CHECKED_SLOT);
+                MobCampDefinition camp = MobSpawnLayout.CampOf(WORLD_SEED, column, _settings);
 
                 Assert.That(MobSpawnLayout.HasCamp(WORLD_SEED, column, _settings), Is.EqualTo(camps[index]));
                 Assert.That(MobSpawnLayout.HasWanderer(WORLD_SEED, column, _settings), Is.EqualTo(wanderers[index]));
-                Assert.That(MobSpawnLayout.CampSize(WORLD_SEED, column, _settings), Is.EqualTo(sizes[index]));
+                Assert.That(camp, Is.SameAs(compositions[index]));
+                Assert.That(MobSpawnLayout.CampSize(WORLD_SEED, column, camp), Is.EqualTo(sizes[index]));
                 Assert.That(MobSpawnLayout.ColumnOf(key, _settings), Is.EqualTo(positions[index]));
-                Assert.That(MobSpawnLayout.SpeciesIdOf(key, _species), Is.EqualTo(species[index]));
+                Assert.That(MobSpawnLayout.SlotOf(key, camp).Species, Is.SameAs(species[index]));
             }
         }
 
@@ -150,7 +169,7 @@ namespace _Project.Code.Tests.AI
         {
             int2 column = new int2(chunkX, chunkZ);
             float2 origin = new float2(chunkX, chunkZ) * WorldConstants.CHUNK_SIZE;
-            int count = MobSpawnLayout.CampSize(WORLD_SEED, column, _settings);
+            int count = MobSpawnLayout.CampSize(WORLD_SEED, column, MobSpawnLayout.CampOf(WORLD_SEED, column, _settings));
             List<float2> positions = new List<float2>();
 
             for (ushort slot = 0; slot < count; slot++)
@@ -171,78 +190,132 @@ namespace _Project.Code.Tests.AI
         }
 
         [Test]
-        public void CampSize_UsesBothInclusiveConfiguredBounds()
+        public void CampSize_UsesBothInclusiveBoundsOfItsLine()
         {
             HashSet<int> sizes = new HashSet<int>();
 
             for (int index = 0; index < SPECIES_SAMPLE_COUNT; index++)
             {
-                int count = MobSpawnLayout.CampSize(WORLD_SEED, new int2(index, -index), _settings);
+                int count = MobSpawnLayout.CampSize(WORLD_SEED, new int2(index, -index), _single);
 
-                Assert.That(count, Is.InRange(MIN_CAMP_MOBS, MAX_CAMP_MOBS));
+                Assert.That(count, Is.InRange(SINGLE_MIN, SINGLE_MAX));
                 sizes.Add(count);
             }
 
-            Assert.That(sizes, Does.Contain(MIN_CAMP_MOBS));
-            Assert.That(sizes, Does.Contain(MAX_CAMP_MOBS));
+            Assert.That(sizes, Does.Contain(SINGLE_MIN));
+            Assert.That(sizes, Does.Contain(SINGLE_MAX));
         }
 
         [Test]
         public void LargestCampCount_FitsSlotsWithoutOverflow()
         {
-            _settings.WithCampMobs(ushort.MaxValue, ushort.MaxValue);
+            MobCampDefinition huge = MobCampDefinition.Create(MobCampGroup.Create(ushort.MaxValue, ushort.MaxValue, MobSpeciesChance.Create(_firstSpecies)));
+            _settings.WithCamps(huge);
             int2 column = new int2(-1, 2);
             MobSpawnKey key = new MobSpawnKey(WORLD_SEED, column, MobSpawnKind.Camp, ushort.MaxValue - 1);
 
-            Assert.That(MobSpawnLayout.CampSize(WORLD_SEED, column, _settings), Is.EqualTo(ushort.MaxValue));
+            Assert.That(MobSpawnLayout.CampSize(WORLD_SEED, column, huge), Is.EqualTo(ushort.MaxValue));
             Assert.That(math.all(math.isfinite(MobSpawnLayout.ColumnOf(key, _settings))), Is.True);
-            Assert.That(Validate(), Is.True, string.Join("\n", _errors));
+            Object.DestroyImmediate(huge);
         }
 
         [Test]
-        public void CatalogOrder_DoesNotChangeSpeciesOrMutateTheList()
+        public void CampWeights_PickCompositionsInProportion()
         {
-            MobSpeciesDefinition[] before = _species.ToArray();
-            List<MobSpeciesDefinition> reversed = new List<MobSpeciesDefinition>(_species);
-            reversed.Reverse();
-            HashSet<ushort> chosen = new HashSet<ushort>();
+            const int SAMPLE_COUNT = 4000;
+            const int MIN_MIXED = 850;
+            const int MAX_MIXED = 1150;
+            int mixed = 0;
+
+            for (int index = 0; index < SAMPLE_COUNT; index++)
+            {
+                MobCampDefinition camp = MobSpawnLayout.CampOf(WORLD_SEED, new int2(index, index * 7), _settings);
+
+                Assert.That(camp, Is.Not.Null);
+
+                if (camp == _mixed)
+                    mixed++;
+            }
+
+            Assert.That(mixed, Is.InRange(MIN_MIXED, MAX_MIXED), "вес 1 против 3 — около четверти лагерей");
+        }
+
+        [Test]
+        public void MixedCamp_PutsTheLeaderFirstAndMembersFromTheirLine()
+        {
+            HashSet<MobSpeciesDefinition> members = new HashSet<MobSpeciesDefinition>();
 
             for (int index = 0; index < SPECIES_SAMPLE_COUNT; index++)
             {
-                MobSpawnKey key = new MobSpawnKey(WORLD_SEED, new int2(index, -index), MobSpawnKind.Camp, 0);
-                ushort id = MobSpawnLayout.SpeciesIdOf(key, _species);
-                chosen.Add(id);
+                int2 column = new int2(-index, index);
+                int count = MobSpawnLayout.CampSize(WORLD_SEED, column, _mixed);
+                MobCampSlot leader = MobSpawnLayout.SlotOf(new MobSpawnKey(WORLD_SEED, column, MobSpawnKind.Camp, 0), _mixed);
 
-                Assert.That(MobSpawnLayout.SpeciesIdOf(key, reversed), Is.EqualTo(id));
+                Assert.That(count, Is.InRange(MIXED_MIN + 1, MIXED_MAX + 1), "вожак — лишнее место сверх строки");
+                Assert.That(leader.IsLeader, Is.True);
+                Assert.That(leader.Species, Is.SameAs(_leaderSpecies));
+
+                for (ushort slot = 1; slot < count; slot++)
+                {
+                    MobCampSlot place = MobSpawnLayout.SlotOf(new MobSpawnKey(WORLD_SEED, column, MobSpawnKind.Camp, slot), _mixed);
+
+                    Assert.That(place.IsLeader, Is.False);
+                    Assert.That(place.Species, Is.SameAs(_firstSpecies).Or.SameAs(_secondSpecies));
+                    members.Add(place.Species);
+                }
             }
 
-            CollectionAssert.AreEqual(before, _species);
-            Assert.That(chosen.Count, Is.EqualTo(_species.Count));
+            Assert.That(members.Count, Is.EqualTo(2), "каждое место выбирает вид само");
         }
 
         [Test]
-        public void EverySlotOfOneCamp_UsesOneSpecies()
+        public void LeaderChance_DecidesWhetherTheCampHasALeader()
         {
-            int2 column = new int2(-7, 9);
-            MobSpawnKey first = new MobSpawnKey(WORLD_SEED, column, MobSpawnKind.Camp, 0);
-            ushort species = MobSpawnLayout.SpeciesIdOf(first, _species);
-            int count = MobSpawnLayout.CampSize(WORLD_SEED, column, _settings);
+            int withLeader = 0;
+            _mixed.WithLeader(_leaderSpecies, 0.5f);
 
-            for (ushort slot = 1; slot < count; slot++)
+            for (int index = 0; index < SPECIES_SAMPLE_COUNT; index++)
             {
-                MobSpawnKey key = new MobSpawnKey(WORLD_SEED, column, MobSpawnKind.Camp, slot);
+                MobSpawnKey first = new MobSpawnKey(WORLD_SEED, new int2(index, 3 * index), MobSpawnKind.Camp, 0);
 
-                Assert.That(MobSpawnLayout.SpeciesIdOf(key, _species), Is.EqualTo(species));
+                if (MobSpawnLayout.SlotOf(first, _mixed).IsLeader)
+                    withLeader++;
+            }
+
+            Assert.That(withLeader, Is.InRange(1, SPECIES_SAMPLE_COUNT - 1));
+            _mixed.WithLeader(_leaderSpecies, 0f);
+
+            for (int index = 0; index < SPECIES_SAMPLE_COUNT; index++)
+            {
+                MobSpawnKey first = new MobSpawnKey(WORLD_SEED, new int2(index, 0), MobSpawnKind.Camp, 0);
+
+                Assert.That(MobSpawnLayout.SlotOf(first, _mixed).IsLeader, Is.False);
             }
         }
 
         [Test]
-        public void EmptyCatalog_ReturnsNoSpecies()
+        public void Wanderers_PickOnlyFromTheirListAndNeverTheLeader()
         {
-            MobSpawnKey key = new MobSpawnKey(WORLD_SEED, int2.zero, MobSpawnKind.Camp, 0);
+            HashSet<MobSpeciesDefinition> chosen = new HashSet<MobSpeciesDefinition>();
 
-            Assert.That(MobSpawnLayout.SpeciesIdOf(key, null), Is.Zero);
-            Assert.That(MobSpawnLayout.SpeciesIdOf(key, new List<MobSpeciesDefinition>()), Is.Zero);
+            for (int index = 0; index < SPECIES_SAMPLE_COUNT; index++)
+            {
+                MobSpawnKey key = new MobSpawnKey(WORLD_SEED, new int2(index, -index), MobSpawnKind.Wanderer, 0);
+                chosen.Add(MobSpawnLayout.WandererOf(key, _settings));
+            }
+
+            CollectionAssert.AreEquivalent(new[] { _firstSpecies, _secondSpecies }, chosen);
+        }
+
+        [Test]
+        public void EmptyLists_ChooseNoCampAndNoWanderer()
+        {
+            _settings.WithCamps().WithWanderers();
+            MobSpawnKey key = new MobSpawnKey(WORLD_SEED, int2.zero, MobSpawnKind.Wanderer, 0);
+
+            Assert.That(MobSpawnLayout.CampOf(WORLD_SEED, int2.zero, _settings), Is.Null);
+            Assert.That(MobSpawnLayout.WandererOf(key, _settings), Is.Null);
+            Assert.That(Validate(), Is.True, string.Join("\n", _errors));
         }
 
         [TestCase(0f, false)]
@@ -264,6 +337,7 @@ namespace _Project.Code.Tests.AI
         public void DisabledSpawning_ChoosesNoCampOrWanderer()
         {
             _settings.WithEnabled(false).WithCampChance(1f).WithWandererChance(1f);
+            WithoutPopulation();
 
             Assert.That(MobSpawnLayout.HasCamp(WORLD_SEED, int2.zero, _settings), Is.False);
             Assert.That(MobSpawnLayout.HasWanderer(WORLD_SEED, int2.zero, _settings), Is.False);
@@ -387,16 +461,25 @@ namespace _Project.Code.Tests.AI
             Assert.That(_errors, Is.Not.Empty);
         }
 
-        [TestCase(0, 8)]
-        [TestCase(-1, 8)]
         [TestCase(6, 5)]
-        [TestCase(1, 65536)]
-        public void InvalidCampCount_IsRejected(int minimum, int maximum)
+        [TestCase(-1, 8)]
+        public void InvalidLineCount_IsRejected(int minimum, int maximum)
         {
-            _settings.WithCampMobs(minimum, maximum);
+            _single = Replace(_single, MobCampDefinition.Create(MobCampGroup.Create(minimum, maximum, MobSpeciesChance.Create(_firstSpecies))));
+            _settings.WithCamps(_single);
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains("размера лагеря"));
+            Assert.That(_errors, Has.Some.Contains("границы числа мест"));
+        }
+
+        [Test]
+        public void CampWithoutPlaces_IsRejected()
+        {
+            _single = Replace(_single, MobCampDefinition.Create(MobCampGroup.Create(0, 0, MobSpeciesChance.Create(_firstSpecies))));
+            _settings.WithCamps(_single);
+
+            Assert.That(Validate(), Is.False);
+            Assert.That(_errors, Has.Some.Contains("в лагере от 1"));
         }
 
         [TestCase(0, 1, 1)]
@@ -417,9 +500,10 @@ namespace _Project.Code.Tests.AI
         [TestCase(360f)]
         public void ValidLimits_AcceptInclusiveProbabilitiesAnglesAndZeroMinimumDistance(float angle)
         {
-            _settings.WithCampChance(0f).WithWandererChance(1f).WithCampMobs(1, ushort.MaxValue)
+            _settings.WithCampChance(0f).WithWandererChance(1f)
                 .WithMinWandererDistance(0f).WithViewAngleDegrees(angle).WithRespawnTicks(1)
                 .WithCheckIntervalTicks(1).WithMaxSpawnsPerCheck(1);
+            WithoutPopulation();
 
             Assert.That(Validate(), Is.True, string.Join("\n", _errors));
         }
@@ -431,6 +515,19 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(Validate(), Is.False);
             Assert.That(_errors, Has.Some.Contains("появления мобов"));
+        }
+
+        /// <summary>Виды теста неполные для проверки настроек; проверяемые здесь числа от составов не зависят.</summary>
+        private void WithoutPopulation()
+        {
+            _settings.WithCamps().WithWanderers();
+        }
+
+        private static MobCampDefinition Replace(MobCampDefinition old, MobCampDefinition camp)
+        {
+            Object.DestroyImmediate(old);
+
+            return camp;
         }
 
         private bool Validate()

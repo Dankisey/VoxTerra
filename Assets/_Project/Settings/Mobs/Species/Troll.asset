@@ -15,7 +15,6 @@ MonoBehaviour:
   _id: 4
   _speciesName: Troll
   _faction: 2
-  _typicalBox: {x: 3, y: 4}
   _radius: 1.45
   _height: 3.9375
   _personalSpaceRadius: 1.8
@@ -128,6 +127,7 @@ MonoBehaviour:
     _maxLeadTicks: 0
   _behaviour: {fileID: 11400000, guid: ecf88650238b5dd4cb936a14a33771e9, type: 2}
   _packAttackLimit: 1
+  _packTurnCost: 2
   _attackWaitDistance: 4
   _attackApproachDistance: 6
   _attackTurnTicks: 90

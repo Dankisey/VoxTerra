@@ -82,7 +82,7 @@ namespace _Project.Code.Tests.Combat
             _troll = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(TROLL_PATH);
             _catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
-            _settings.AddDebugOnlySpeciesForAuthoring(_troll);
+            _settings.AddSpeciesForAuthoring(_troll);
             _factory = new MobEntityFactory(_contexts, new NetworkIdAllocator(_contexts), _catalog, _settings);
         }
 
@@ -448,7 +448,7 @@ namespace _Project.Code.Tests.Combat
         public void OwnFaction_IsTheGoblinNextToTheTroll_NotThePlayerOrTheTrollItself()
         {
             MobSpeciesDefinition goblin = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_PATH);
-            _settings.AddDebugOnlySpeciesForAuthoring(goblin);
+            _settings.AddSpeciesForAuthoring(goblin);
             GameEntity troll = ReadyTroll();
             GameEntity archer = _factory.Create(goblin, MobSpawn.At(_feet + new float3(2f, 0f, 0f), 0f));
             GameEntity player = CreateEnemy(_feet + new float3(-2f, 0f, 0f));

@@ -12,8 +12,15 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 {
     /// <summary>Удерживает места до конца действия и передаёт их следующему кругу по NetworkId.</summary>
+    /// <remarks>
+    /// Участник занимает столько мест, сколько стоит его вид. Вожак получает место первым, забирая ещё не начатые
+    /// чужие; пока он ждёт, остальным новых мест нет. Место дороже всего бюджета выдаётся, только когда мест никто не держит.
+    /// </remarks>
     public sealed class AssignPackAttackPermissionsSystem : IExecuteSystem, ICleanupSystem
     {
+        private const int NO_PLACES = 0;
+        private const int DEFAULT_TURN_COST = 1;
+
         private readonly List<GameEntity> _mobBuffer = new List<GameEntity>();
         private readonly List<GameEntity> _packBuffer = new List<GameEntity>();
         private readonly List<GameEntity> _queueBuffer = new List<GameEntity>();
@@ -109,8 +116,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                 if (queue.isEnabled == false)
                     continue;
 
-                List<GameEntity> members = _members.Of(queue.packAttackCursor.PackId);
-                int limit = LimitOf(members);
+                uint packId = queue.packAttackCursor.PackId;
+                List<GameEntity> members = _members.Of(packId);
+                int limit = LimitOf(_game.GetEntityWithPackId(packId), members);
                 TrimWaitingTurns(members, limit);
                 Assign(queue, limit, members, tick);
             }
@@ -159,13 +167,42 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                 mob.RemovePackAttackPermission();
         }
 
-        /// <remarks>Выданное место занимает свободный и не атакующий участник, поэтому счёт мест растёт ровно на одно.</remarks>
+        /// <remarks>Выданное место занимает свободный и не атакующий участник, поэтому занятые места растут ровно на его цену.</remarks>
         private void Assign(GameEntity queue, int limit, List<GameEntity> members, uint tick)
+        {
+            int usedPlaces = UsedPlacesOf(members);
+            bool isLeaderWaiting = false;
+
+            foreach (GameEntity mob in members)
+            {
+                bool wantsLeaderTurn = mob.isPackLeader && mob.hasPackAttackPermission == false && CanTakeTurn(mob, tick);
+
+                if (wantsLeaderTurn == false)
+                    continue;
+
+                int cost = TurnCostOf(mob);
+                usedPlaces = TakeWaitingTurnsFor(members, cost, usedPlaces, limit);
+
+                if (Fits(cost, usedPlaces, limit))
+                {
+                    Grant(mob, tick);
+                    usedPlaces += cost;
+                }
+                else
+                {
+                    isLeaderWaiting = true;
+                }
+            }
+
+            if (isLeaderWaiting == false)
+                AssignInTurn(queue, limit, members, usedPlaces, tick);
+        }
+
+        private void AssignInTurn(GameEntity queue, int limit, List<GameEntity> members, int usedPlaces, uint tick)
         {
             PackAttackCursorComponent order = queue.packAttackCursor;
             uint cursor = order.Value;
             uint nextCursor = cursor;
-            int takenTurns = CountTurns(members);
 
             for (int pass = 0; pass < 2; pass++)
             {
@@ -173,26 +210,71 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                 {
                     bool isAfterCursor = mob.networkId.Value > cursor;
                     bool belongsToPass = pass == 0 ? isAfterCursor : isAfterCursor == false;
-                    bool needsTurn = mob.hasPackAttackPermission == false;
+                    bool needsTurn = mob.hasPackAttackPermission == false && mob.isPackLeader == false;
 
                     if (belongsToPass == false || needsTurn == false)
                         continue;
 
-                    MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
-                    bool canTake = species != null && CanTakeTurn(mob, species, tick, out _);
+                    int cost = TurnCostOf(mob);
 
-                    if (canTake == false || takenTurns >= limit)
+                    if (Fits(cost, usedPlaces, limit) == false || CanTakeTurn(mob, tick) == false)
                         continue;
 
-                    TryFindTarget(mob, tick, out uint targetId, out _);
-                    mob.ReplacePackAttackPermission(targetId, tick, false);
-                    takenTurns++;
+                    Grant(mob, tick);
+                    usedPlaces += cost;
                     nextCursor = mob.networkId.Value;
                 }
             }
 
             if (nextCursor != cursor)
                 queue.ReplacePackAttackCursor(nextCursor, order.PackId);
+        }
+
+        private void Grant(GameEntity mob, uint tick)
+        {
+            TryFindTarget(mob, tick, out uint targetId, out _);
+            mob.ReplacePackAttackPermission(targetId, tick, false);
+        }
+
+        /// <summary>Снимает у не-вожаков ещё не начатые места, с последних выданных, пока цене не хватает мест.</summary>
+        /// <returns>Занятые места после снятия.</returns>
+        private int TakeWaitingTurnsFor(List<GameEntity> members, int cost, int usedPlaces, int limit)
+        {
+            if (Fits(cost, usedPlaces, limit))
+                return usedPlaces;
+
+            _heldBuffer.Clear();
+
+            foreach (GameEntity mob in members)
+            {
+                bool holdsWaitingTurn = mob.hasPackAttackPermission && mob.isPackLeader == false && IsAttacking(mob) == false;
+
+                if (holdsWaitingTurn && LivingEntityFinder.IsLiving(mob))
+                    _heldBuffer.Add(mob);
+            }
+
+            _heldBuffer.Sort(_byGrant);
+
+            for (int index = _heldBuffer.Count - 1; index >= 0 && Fits(cost, usedPlaces, limit) == false; index--)
+            {
+                GameEntity mob = _heldBuffer[index];
+                usedPlaces -= TurnCostOf(mob);
+                mob.RemovePackAttackPermission();
+            }
+
+            return usedPlaces;
+        }
+
+        private static bool Fits(int cost, int usedPlaces, int limit)
+        {
+            return usedPlaces == NO_PLACES || usedPlaces + cost <= limit;
+        }
+
+        private int TurnCostOf(GameEntity mob)
+        {
+            MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
+
+            return species != null ? species.PackTurnCost : DEFAULT_TURN_COST;
         }
 
         private void ReadCursors(List<GameEntity> queues)
@@ -241,8 +323,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return cursor;
         }
 
-        private int LimitOf(List<GameEntity> members)
+        /// <remarks>У группы лагеря свой бюджет; бродячая стая берёт наименьший предел участников.</remarks>
+        private int LimitOf(GameEntity pack, List<GameEntity> members)
         {
+            if (pack != null && pack.hasFixedPack)
+                return pack.fixedPack.AttackBudget;
+
             int limit = int.MaxValue;
 
             foreach (GameEntity mob in members)
@@ -264,7 +350,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
         private void TrimWaitingTurns(List<GameEntity> members, int limit)
         {
             _heldBuffer.Clear();
-            int active = 0;
+            int usedPlaces = NO_PLACES;
 
             foreach (GameEntity mob in members)
             {
@@ -272,16 +358,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                     continue;
 
                 if (IsAttacking(mob))
-                    active++;
+                    usedPlaces += TurnCostOf(mob);
                 else if (mob.hasPackAttackPermission)
                     _heldBuffer.Add(mob);
             }
 
             _heldBuffer.Sort(_byGrant);
-            int waitingPlaces = math.max(0, limit - active);
 
-            for (int index = waitingPlaces; index < _heldBuffer.Count; index++)
-                _heldBuffer[index].RemovePackAttackPermission();
+            foreach (GameEntity mob in _heldBuffer)
+            {
+                int cost = TurnCostOf(mob);
+
+                if (Fits(cost, usedPlaces, limit))
+                    usedPlaces += cost;
+                else
+                    mob.RemovePackAttackPermission();
+            }
         }
 
         private static bool HasQueue(uint packId, List<GameEntity> queues)
@@ -306,6 +398,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             }
 
             return false;
+        }
+
+        private bool CanTakeTurn(GameEntity mob, uint tick)
+        {
+            MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
+
+            return species != null && CanTakeTurn(mob, species, tick, out _);
         }
 
         private bool CanTakeTurn(GameEntity mob, MobSpeciesDefinition species, uint tick, out uint targetId)
@@ -370,19 +469,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return isIgnored == false && isHostile && isInChaseRange;
         }
 
-        private static int CountTurns(List<GameEntity> members)
+        private int UsedPlacesOf(List<GameEntity> members)
         {
-            int count = 0;
+            int usedPlaces = NO_PLACES;
 
             foreach (GameEntity mob in members)
             {
                 bool holdsTurn = mob.hasPackAttackPermission || IsAttacking(mob);
 
                 if (holdsTurn && LivingEntityFinder.IsLiving(mob))
-                    count++;
+                    usedPlaces += TurnCostOf(mob);
             }
 
-            return count;
+            return usedPlaces;
         }
 
         private static bool IsAttacking(GameEntity mob)

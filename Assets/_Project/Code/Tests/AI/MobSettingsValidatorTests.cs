@@ -4,6 +4,7 @@ using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.Spawn;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -15,8 +16,9 @@ namespace _Project.Code.Tests.AI
         private const ushort SPECIES_ID = 1;
         private const ushort ATTACK_ID = 301;
         private const string IDLE_STATE = "Idle";
-        private const string INVALID_TEMPLATE = "типовая коробка";
-        private const string BODY_OUTSIDE_TEMPLATE = "не помещается в типовую коробку";
+        private const ushort OTHER_SPECIES_ID = 2;
+        private const string NOT_LISTED = "не входит в список видов";
+        private const string TURN_COST = "цена места";
 
         private CombatActionDefinition _attack;
         private CombatCatalogData _definitions;
@@ -51,42 +53,49 @@ namespace _Project.Code.Tests.AI
             Object.DestroyImmediate(_attack);
         }
 
-        [TestCase(0.45f, 1.25f, 1, 2)]
-        [TestCase(0.35f, 0.75f, 1, 1)]
-        [TestCase(0.5f, 1f, 1, 1)]
-        public void BodyInsideTypicalBox_ValidatesWithoutChangingThePhysicalShape(float radius, float height, int widthBlocks, int heightBlocks)
+        [Test]
+        public void CampOfListedSpecies_Validates()
         {
-            _species.ApplyBodyForAuthoring(radius, height);
-            _species.WithTypicalBox(widthBlocks, heightBlocks);
+            MobCampDefinition camp = MobCampDefinition.Create(MobCampGroup.Create(2, 3, MobSpeciesChance.Create(_species))).WithLeader(_species, 1f);
+            _settings.Spawning.WithCamps(camp).WithWanderers(MobSpeciesChance.Create(_species));
 
             Assert.That(Validate(), Is.True, string.Join("\n", _errors));
-            Assert.That(_errors, Is.Empty);
-            Assert.That(_species.TypicalBox, Is.EqualTo(new Vector2Int(widthBlocks, heightBlocks)));
-            Assert.That(_species.Radius, Is.EqualTo(radius));
-            Assert.That(_species.Height, Is.EqualTo(height));
+            Object.DestroyImmediate(camp);
         }
 
-        [TestCase(0.55f, 0.75f)]
-        [TestCase(0.35f, 1.01f)]
-        public void BodyOutsideTypicalBox_RejectsTheSpecies(float radius, float height)
+        [Test]
+        public void CampMemberOutsideTheSpeciesList_RejectsTheSettings()
         {
-            _species.ApplyBodyForAuthoring(radius, height);
-            _species.WithTypicalBox(1, 1);
+            MobSpeciesDefinition stranger = MobSpeciesDefinition.Create(OTHER_SPECIES_ID, _attack);
+            MobCampDefinition camp = MobCampDefinition.Create(MobCampGroup.Create(1, 1, MobSpeciesChance.Create(stranger)));
+            _settings.Spawning.WithCamps(camp);
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains(BODY_OUTSIDE_TEMPLATE));
+            Assert.That(_errors, Has.Some.Contains(NOT_LISTED));
+            Object.DestroyImmediate(camp);
+            Object.DestroyImmediate(stranger);
         }
 
-        [TestCase(0, 1)]
-        [TestCase(1, 0)]
-        [TestCase(-1, 2)]
-        [TestCase(1, -1)]
-        public void NonPositiveTypicalBox_RejectsTheSpecies(int widthBlocks, int heightBlocks)
+        [Test]
+        public void LeaderOrWandererOutsideTheSpeciesList_RejectsTheSettings()
         {
-            _species.WithTypicalBox(widthBlocks, heightBlocks);
+            MobSpeciesDefinition stranger = MobSpeciesDefinition.Create(OTHER_SPECIES_ID, _attack);
+            MobCampDefinition camp = MobCampDefinition.Create(MobCampGroup.Create(1, 1, MobSpeciesChance.Create(_species))).WithLeader(stranger, 1f);
+            _settings.Spawning.WithCamps(camp).WithWanderers(MobSpeciesChance.Create(stranger));
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains(INVALID_TEMPLATE));
+            Assert.That(_errors.FindAll(error => error.Contains(NOT_LISTED)), Has.Count.EqualTo(2));
+            Object.DestroyImmediate(camp);
+            Object.DestroyImmediate(stranger);
+        }
+
+        [Test]
+        public void ZeroTurnCost_RejectsTheSpecies()
+        {
+            _species.WithPackTurnCost(0);
+
+            Assert.That(Validate(), Is.False);
+            Assert.That(_errors, Has.Some.Contains(TURN_COST));
         }
 
         private bool Validate()

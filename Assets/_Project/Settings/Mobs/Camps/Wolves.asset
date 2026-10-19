@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04201021304bd9e4299b21522a035c94, type: 3}
+  m_Name: Wolves
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Spawn.MobCampDefinition
+  _weight: 3
+  _attackBudget: 3
+  _groups:
+  - _minCount: 6
+    _maxCount: 8
+    _species:
+    - _species: {fileID: 11400000, guid: be00056c6556fb047b74012b0aa68226, type: 2}
+      _weight: 1
+  _leader: {fileID: 0}
+  _leaderChance: 1

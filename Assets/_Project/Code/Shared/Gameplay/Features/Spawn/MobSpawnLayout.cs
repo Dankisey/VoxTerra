@@ -11,13 +11,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
     public static class MobSpawnLayout
     {
         private const ushort FIRST_SLOT = 0;
-        private const ushort NO_SPECIES = 0;
+        private const int NO_WEIGHT = 0;
+        private const int LEADER_PLACES = 1;
+        private const int SINGLE_PLACE = 1;
         private const uint LAYOUT_TICK = 0u;
         private const int PRESENCE_ROLL = 0;
-        private const int SIZE_ROLL = 1;
+        private const int CAMP_ROLL = 1;
         private const int CENTER_X_ROLL = 2;
         private const int CENTER_Z_ROLL = 3;
         private const int SPECIES_ROLL = 4;
+        private const int LEADER_ROLL = 5;
+        private const int FIRST_GROUP_COUNT_ROLL = 16;
         private const int CAMP_MARGIN = WorldConstants.CHUNK_SIZE / 4;
         private const float BLOCK_CENTER = 0.5f;
 
@@ -37,11 +41,72 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return settings.IsEnabled && isChosen;
         }
 
-        public static int CampSize(int seed, int2 column, MobSpawnSettings settings)
+        /// <summary>Состав лагеря колонки по весам; без составов с весом лагеря нет.</summary>
+        public static MobCampDefinition CampOf(int seed, int2 column, MobSpawnSettings settings)
         {
-            MobSpawnKey key = new MobSpawnKey(seed, column, MobSpawnKind.Camp, FIRST_SLOT);
+            int totalWeight = TotalWeightOf(settings.Camps);
 
-            return DeterministicRandom.Range(RandomKeyOf(key, SIZE_ROLL), settings.MinCampMobs, settings.MaxCampMobs + 1);
+            if (totalWeight == NO_WEIGHT)
+                return null;
+
+            MobSpawnKey key = new MobSpawnKey(seed, column, MobSpawnKind.Camp, FIRST_SLOT);
+            int roll = DeterministicRandom.Range(RandomKeyOf(key, CAMP_ROLL), 0, totalWeight);
+            int passed = NO_WEIGHT;
+
+            foreach (MobCampDefinition camp in settings.Camps)
+            {
+                if (camp == null || camp.Weight <= NO_WEIGHT)
+                    continue;
+
+                passed += camp.Weight;
+
+                if (roll < passed)
+                    return camp;
+            }
+
+            return null;
+        }
+
+        /// <summary>Число мест лагеря: вожак, если выпал, и все строки.</summary>
+        public static int CampSize(int seed, int2 column, MobCampDefinition camp)
+        {
+            int count = HasLeader(seed, column, camp) ? LEADER_PLACES : 0;
+
+            for (int index = 0; index < camp.Groups.Count; index++)
+                count += GroupCountOf(seed, column, camp, index);
+
+            return count;
+        }
+
+        /// <summary>Кто стоит на месте лагеря: первое место — вожак, если он выпал, дальше строки по порядку.</summary>
+        public static MobCampSlot SlotOf(MobSpawnKey key, MobCampDefinition camp)
+        {
+            int place = key.Slot;
+
+            if (HasLeader(key.Seed, key.Column, camp))
+            {
+                if (place == FIRST_SLOT)
+                    return MobCampSlot.LeaderOf(camp.Leader);
+
+                place -= LEADER_PLACES;
+            }
+
+            for (int index = 0; index < camp.Groups.Count; index++)
+            {
+                int count = GroupCountOf(key.Seed, key.Column, camp, index);
+
+                if (place < count)
+                    return MobCampSlot.MemberOf(SpeciesOf(key, camp.Groups[index].Species));
+
+                place -= count;
+            }
+
+            return MobCampSlot.MemberOf(null);
+        }
+
+        public static MobSpeciesDefinition WandererOf(MobSpawnKey key, MobSpawnSettings settings)
+        {
+            return SpeciesOf(key, settings.Wanderers);
         }
 
         public static float2 ColumnOf(MobSpawnKey key, MobSpawnSettings settings)
@@ -53,76 +118,69 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
 
             MobSpawnKey firstSlot = new MobSpawnKey(key.Seed, key.Column, key.Kind, FIRST_SLOT);
             float2 center = CenterOf(firstSlot, CAMP_MARGIN, WorldConstants.CHUNK_SIZE - CAMP_MARGIN);
-            int count = CampSize(key.Seed, key.Column, settings);
+            MobCampDefinition camp = CampOf(key.Seed, key.Column, settings);
+            int count = camp == null ? SINGLE_PLACE : CampSize(key.Seed, key.Column, camp);
+
+            return chunkOrigin + center + GridOffsetOf(key.Slot, count, settings.MobSpacing);
+        }
+
+        /// <summary>Сдвиг места в квадратной сетке лагеря от её середины.</summary>
+        public static float2 GridOffsetOf(int slot, int count, float spacing)
+        {
             int width = GridWidthOf(count);
             int height = (count + width - 1) / width;
-            float gridX = key.Slot % width - (width - 1) * BLOCK_CENTER;
-            float gridZ = key.Slot / width - (height - 1) * BLOCK_CENTER;
-            float2 gridOffset = new float2(gridX, gridZ) * settings.MobSpacing;
+            float gridX = slot % width - (width - 1) * BLOCK_CENTER;
+            float gridZ = slot / width - (height - 1) * BLOCK_CENTER;
 
-            return chunkOrigin + center + gridOffset;
+            return new float2(gridX, gridZ) * spacing;
         }
 
-        public static ushort SpeciesIdOf(MobSpawnKey key, IReadOnlyList<MobSpeciesDefinition> species)
+        private static bool HasLeader(int seed, int2 column, MobCampDefinition camp)
         {
-            if (species == null)
-                return NO_SPECIES;
+            if (camp.CanHaveLeader == false)
+                return false;
 
-            int count = CountSpecies(species);
+            MobSpawnKey key = new MobSpawnKey(seed, column, MobSpawnKind.Camp, FIRST_SLOT);
 
-            if (count == 0)
-                return NO_SPECIES;
-
-            MobSpawnKey speciesKey = key.Kind == MobSpawnKind.Camp
-                ? new MobSpawnKey(key.Seed, key.Column, key.Kind, FIRST_SLOT)
-                : key;
-            int rank = DeterministicRandom.Range(RandomKeyOf(speciesKey, SPECIES_ROLL), 0, count);
-
-            return SpeciesIdAtRank(species, rank);
+            return DeterministicRandom.Chance(RandomKeyOf(key, LEADER_ROLL), camp.LeaderChance);
         }
 
-        private static int CountSpecies(IReadOnlyList<MobSpeciesDefinition> species)
+        private static int GroupCountOf(int seed, int2 column, MobCampDefinition camp, int index)
         {
-            int count = 0;
+            MobCampGroup group = camp.Groups[index];
 
-            for (int index = 0; index < species.Count; index++)
+            if (group == null)
+                return 0;
+
+            MobSpawnKey key = new MobSpawnKey(seed, column, MobSpawnKind.Camp, FIRST_SLOT);
+            int maxCount = math.max(group.MinCount, group.MaxCount);
+
+            return DeterministicRandom.Range(RandomKeyOf(key, FIRST_GROUP_COUNT_ROLL + index), group.MinCount, maxCount + 1);
+        }
+
+        private static MobSpeciesDefinition SpeciesOf(MobSpawnKey key, IReadOnlyList<MobSpeciesChance> chances)
+        {
+            int totalWeight = MobSpeciesChance.TotalWeightOf(chances);
+
+            if (totalWeight == NO_WEIGHT)
+                return null;
+
+            int roll = DeterministicRandom.Range(RandomKeyOf(key, SPECIES_ROLL), 0, totalWeight);
+
+            return MobSpeciesChance.PickBy(chances, roll);
+        }
+
+        private static int TotalWeightOf(IReadOnlyList<MobCampDefinition> camps)
+        {
+            int total = NO_WEIGHT;
+
+            foreach (MobCampDefinition camp in camps)
             {
-                MobSpeciesDefinition definition = species[index];
-                bool hasSpecies = definition != null && definition.Id != NO_SPECIES;
-
-                if (hasSpecies)
-                    count++;
+                if (camp != null && camp.Weight > NO_WEIGHT)
+                    total += camp.Weight;
             }
 
-            return count;
-        }
-
-        private static ushort SpeciesIdAtRank(IReadOnlyList<MobSpeciesDefinition> species, int rank)
-        {
-            for (int index = 0; index < species.Count; index++)
-            {
-                MobSpeciesDefinition candidate = species[index];
-                bool hasSpecies = candidate != null && candidate.Id != NO_SPECIES;
-
-                if (hasSpecies == false)
-                    continue;
-
-                int smallerIds = 0;
-
-                for (int otherIndex = 0; otherIndex < species.Count; otherIndex++)
-                {
-                    MobSpeciesDefinition other = species[otherIndex];
-                    bool isBefore = other != null && other.Id != NO_SPECIES && other.Id < candidate.Id;
-
-                    if (isBefore)
-                        smallerIds++;
-                }
-
-                if (smallerIds == rank)
-                    return candidate.Id;
-            }
-
-            return NO_SPECIES;
+            return total;
         }
 
         private static float2 CenterOf(MobSpawnKey key, int minBlock, int maxBlock)

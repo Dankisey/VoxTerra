@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
@@ -8,8 +9,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
     public sealed class MobSpawnSettings
     {
         private const float DEFAULT_CAMP_CHANCE = 1f / 16f;
-        private const int DEFAULT_MIN_CAMP_MOBS = 6;
-        private const int DEFAULT_MAX_CAMP_MOBS = 8;
         private const float DEFAULT_MOB_SPACING = 3f;
         private const int DEFAULT_RESPAWN_TICKS = 27000;
         private const float DEFAULT_WANDERER_CHANCE = 1f / 128f;
@@ -24,11 +23,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
         [Tooltip("Chance of one camp in each horizontal chunk column. The seed chooses its presence once, independently from load order.")]
         [Range(0f, 1f)] [SerializeField] private float _campChance = DEFAULT_CAMP_CHANCE;
 
-        [Tooltip("Fewest creatures in a camp. All slots of one camp use the same species.")]
-        [Min(1)] [SerializeField] private int _minCampMobs = DEFAULT_MIN_CAMP_MOBS;
+        [Tooltip("Camps the world picks from by their weight. Each camp keeps its creatures as one group with its own attack queue.")]
+        [SerializeField] private List<MobCampDefinition> _camps = new List<MobCampDefinition>();
 
-        [Tooltip("Most creatures in a camp, inclusive.")]
-        [Min(1)] [SerializeField] private int _maxCampMobs = DEFAULT_MAX_CAMP_MOBS;
+        [Tooltip("Kinds a rare wanderer picks from by weight. Keep leaders out: they belong to camps.")]
+        [SerializeField] private List<MobSpeciesChance> _wanderers = new List<MobSpeciesChance>();
 
         [Tooltip("Distance between neighboring camp slots, in meters. A free supported volume is still required.")]
         [Min(0.1f)] [SerializeField] private float _mobSpacing = DEFAULT_MOB_SPACING;
@@ -53,8 +52,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
 
         public bool IsEnabled => _enabled;
         public float CampChance => _campChance;
-        public int MinCampMobs => _minCampMobs;
-        public int MaxCampMobs => _maxCampMobs;
+        public IReadOnlyList<MobCampDefinition> Camps => _camps;
+        public IReadOnlyList<MobSpeciesChance> Wanderers => _wanderers;
         public float MobSpacing => _mobSpacing;
         public int RespawnTicks => _respawnTicks;
         public float WandererChance => _wandererChance;
@@ -77,12 +76,24 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return this;
         }
 
-        public MobSpawnSettings WithCampMobs(int minCampMobs, int maxCampMobs)
+        public MobSpawnSettings WithCamps(params MobCampDefinition[] camps)
         {
-            _minCampMobs = minCampMobs;
-            _maxCampMobs = maxCampMobs;
+            _camps = new List<MobCampDefinition>(camps);
 
             return this;
+        }
+
+        public MobSpawnSettings WithWanderers(params MobSpeciesChance[] wanderers)
+        {
+            _wanderers = new List<MobSpeciesChance>(wanderers);
+
+            return this;
+        }
+
+        public void AddCampForAuthoring(MobCampDefinition camp)
+        {
+            if (camp != null && _camps.Contains(camp) == false)
+                _camps.Add(camp);
         }
 
         public MobSpawnSettings WithMobSpacing(float mobSpacing)

@@ -21,5 +21,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack
 
             return pack;
         }
+
+        /// <summary>Группа лагеря: её состав держит спавн, а не соседство.</summary>
+        public GameEntity CreateFixed(int attackBudget)
+        {
+            GameEntity pack = Create();
+            pack.AddFixedPack(attackBudget);
+
+            return pack;
+        }
     }
 }

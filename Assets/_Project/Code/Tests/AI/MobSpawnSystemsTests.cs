@@ -180,7 +180,8 @@ namespace _Project.Code.Tests.AI
         {
             using (MobSpawnTestScene scene = new MobSpawnTestScene())
             {
-                scene.Settings.Spawning.WithCampMobs(6, 6).WithMaxSpawnsPerCheck(2).WithRespawnTicks(3);
+                scene.UseCampSize(6);
+                scene.Settings.Spawning.WithMaxSpawnsPerCheck(2).WithRespawnTicks(3);
                 GameEntity player = scene.AddPlayer(Feet(0f, 0f));
                 scene.Step(10u);
                 List<GameEntity> camp = scene.Mobs();
@@ -208,7 +209,7 @@ namespace _Project.Code.Tests.AI
         {
             using (MobSpawnTestScene scene = new MobSpawnTestScene())
             {
-                scene.Settings.Spawning.WithCampMobs(6, 6);
+                scene.UseCampSize(6);
                 scene.AddPlayer(Feet(0f, 0f));
                 int2 column = new int2(-1, -1);
                 MobSpawnKey key = KeyOf(scene, column, 5);

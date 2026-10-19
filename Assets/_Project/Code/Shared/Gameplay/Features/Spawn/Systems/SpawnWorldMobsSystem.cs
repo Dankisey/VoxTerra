@@ -4,6 +4,7 @@ using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Randomness;
 using _Project.Code.Shared.World;
 using Entitas;
@@ -27,6 +28,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
         private readonly Comparison<int2> _byColumn = (first, second) => first.x == second.x ? first.y.CompareTo(second.y) : first.x.CompareTo(second.x);
         private readonly GameContext _game;
         private readonly IMobSpawnFactory _factory;
+        private readonly PackEntityFactory _packs;
         private readonly MobSettings _settings;
         private readonly WorldSettings _worldSettings;
         private readonly WorldSeed _seed;
@@ -35,10 +37,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
         private readonly IGroup<GameEntity> _players;
         private readonly IGroup<GameEntity> _bodies;
 
-        public SpawnWorldMobsSystem(Contexts contexts, IMobSpawnFactory factory, MobSettings settings, WorldSettings worldSettings, WorldSeed seed, IWorld world, CombatCatalog catalog)
+        public SpawnWorldMobsSystem(
+            Contexts contexts,
+            IMobSpawnFactory factory,
+            PackEntityFactory packs,
+            MobSettings settings,
+            WorldSettings worldSettings,
+            WorldSeed seed,
+            IWorld world,
+            CombatCatalog catalog
+        )
         {
             _game = contexts.game;
             _factory = factory;
+            _packs = packs;
             _settings = settings;
             _worldSettings = worldSettings;
             _seed = seed;
@@ -117,7 +129,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             if (_game.GetEntityWithMobSpawnGroupKey(groupKey) != null)
                 return false;
 
-            if (TryPrepareGroup(groupKey, out MobSpawnBounds bounds) == false || _prepared.Count == 0)
+            if (TryPrepareGroup(groupKey, out MobSpawnBounds bounds, out MobCampDefinition camp, out int count) == false || _prepared.Count == 0)
                 return false;
 
             bool exceedsRemainingBudget = spawnedSoFar > 0 && _prepared.Count > _settings.Spawning.MaxSpawnsPerCheck - spawnedSoFar;
@@ -125,28 +137,49 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             if (exceedsRemainingBudget)
                 return false;
 
+            uint packId = camp == null ? Mob.MobSpawn.NO_PACK : CampPackIdOf(groupKey, count, camp);
+
             // Первый целый лагерь допускается поверх малого бюджета, иначе он никогда не восстановится одновременно.
             foreach (PreparedSpawn spawn in _prepared)
-                CreateMob(spawn, bounds);
+                CreateMob(spawn, bounds, packId);
 
             groupSize = _prepared.Count;
 
             return true;
         }
 
-        private bool TryPrepareGroup(MobSpawnKey groupKey, out MobSpawnBounds bounds)
+        /// <summary>Номер группы живых участников лагеря; лагерь без живых получает новую группу.</summary>
+        private uint CampPackIdOf(MobSpawnKey groupKey, int count, MobCampDefinition camp)
+        {
+            for (int slot = FIRST_SLOT; slot < count; slot++)
+            {
+                MobSpawnKey key = new MobSpawnKey(groupKey.Seed, groupKey.Column, groupKey.Kind, (ushort)slot);
+                GameEntity occupant = _game.GetEntityWithMobSpawnKey(key);
+                GameEntity pack = occupant == null ? null : _game.GetEntityWithPackId(occupant.mobPackId.Value);
+                bool isLivingCampMember = occupant != null && occupant.isDead == false && pack != null && pack.hasFixedPack;
+
+                if (isLivingCampMember)
+                    return pack.packId.Value;
+            }
+
+            return _packs.CreateFixed(camp.AttackBudget).packId.Value;
+        }
+
+        private bool TryPrepareGroup(MobSpawnKey groupKey, out MobSpawnBounds bounds, out MobCampDefinition camp, out int count)
         {
             _prepared.Clear();
             bounds = default;
-            int count = groupKey.Kind == MobSpawnKind.Camp ? MobSpawnLayout.CampSize(groupKey.Seed, groupKey.Column, _settings.Spawning) : 1;
-            ushort speciesId = MobSpawnLayout.SpeciesIdOf(groupKey, _settings.Species);
-            MobSpeciesDefinition species = _settings.SpeciesById(speciesId);
+            camp = null;
+            count = 1;
 
-            if (species == null)
+            if (groupKey.Kind == MobSpawnKind.Camp)
             {
-                Debug.LogError($"Вида моба {speciesId} нет в настройках мобов");
+                camp = MobSpawnLayout.CampOf(groupKey.Seed, groupKey.Column, _settings.Spawning);
 
-                return false;
+                if (camp == null)
+                    return false;
+
+                count = MobSpawnLayout.CampSize(groupKey.Seed, groupKey.Column, camp);
             }
 
             if (TryReadExistingBounds(groupKey, count, out bounds, out bool hasFixedBounds) == false)
@@ -161,7 +194,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
                 if (_game.GetEntityWithMobSpawnKey(key) != null)
                     continue;
 
-                if (TryPrepare(key, species, out PreparedSpawn spawn) == false)
+                MobCampSlot place = camp == null
+                    ? MobCampSlot.MemberOf(MobSpawnLayout.WandererOf(key, _settings.Spawning))
+                    : MobSpawnLayout.SlotOf(key, camp);
+
+                if (place.Species == null)
+                {
+                    Debug.LogError($"Месту {key.Slot} группы {key.Kind} в колонке {key.Column} не выпал вид: проверь составы и бродячих в настройках мобов");
+
+                    return false;
+                }
+
+                if (TryPrepare(key, place, out PreparedSpawn spawn) == false)
                     return false;
 
                 MobSpawnBounds bodyBounds = MobSpawnBounds.OfBody(spawn.ActualFeet, spawn.Body);
@@ -218,9 +262,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             return true;
         }
 
-        private bool TryPrepare(MobSpawnKey key, MobSpeciesDefinition species, out PreparedSpawn spawn)
+        private bool TryPrepare(MobSpawnKey key, MobCampSlot place, out PreparedSpawn spawn)
         {
             spawn = default;
+            MobSpeciesDefinition species = place.Species;
 
             if (_game.GetEntityWithDefeatedMobSpawnKey(key) != null)
                 return false;
@@ -238,7 +283,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             if (isInside == false || hasRoom == false || CanAppear(key, actualFeet, body) == false)
                 return false;
 
-            spawn = new PreparedSpawn(key, species, groundFeet, actualFeet, body);
+            spawn = new PreparedSpawn(key, place, groundFeet, actualFeet, body);
 
             return true;
         }
@@ -264,7 +309,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             return MobSpawnVisibility.IsAllowed(feet, body, _playerBuffer, _world, _aim, spawning.MinWandererDistance, spawning.ViewAngleDegrees);
         }
 
-        private void CreateMob(PreparedSpawn prepared, MobSpawnBounds bounds)
+        private void CreateMob(PreparedSpawn prepared, MobSpawnBounds bounds, uint packId)
         {
             MobSpawnKey key = prepared.Key;
             RandomKey facingKey = RandomKey.Of(RandomStream.Spawn, key.Seed).WithSubject((uint)key.GetHashCode()).WithRoll(FACING_ROLL);
@@ -272,9 +317,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             Mob.MobSpawn spawn = Mob.MobSpawn.At(prepared.GroundFeet, yaw);
 
             if (key.Kind == MobSpawnKind.Camp)
-                spawn = spawn.WithHome();
+                spawn = spawn.WithHome().WithPack(packId);
 
-            GameEntity mob = _factory.Create(prepared.Species, spawn);
+            if (prepared.Place.IsLeader)
+                spawn = spawn.WithLeader();
+
+            GameEntity mob = _factory.Create(prepared.Place.Species, spawn);
             mob.AddMobSpawnKey(key);
             mob.AddMobSpawnBounds(bounds);
             _bodyBuffer.Add(mob);
@@ -283,15 +331,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
         private readonly struct PreparedSpawn
         {
             public readonly MobSpawnKey Key;
-            public readonly MobSpeciesDefinition Species;
+            public readonly MobCampSlot Place;
             public readonly float3 GroundFeet;
             public readonly float3 ActualFeet;
             public readonly MovementBody Body;
 
-            public PreparedSpawn(MobSpawnKey key, MobSpeciesDefinition species, float3 groundFeet, float3 actualFeet, MovementBody body)
+            public PreparedSpawn(MobSpawnKey key, MobCampSlot place, float3 groundFeet, float3 actualFeet, MovementBody body)
             {
                 Key = key;
-                Species = species;
+                Place = place;
                 GroundFeet = groundFeet;
                 ActualFeet = actualFeet;
                 Body = body;

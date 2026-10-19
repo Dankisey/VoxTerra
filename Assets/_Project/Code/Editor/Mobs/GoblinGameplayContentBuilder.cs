@@ -27,8 +27,6 @@ namespace _Project.Code.Editor.Mobs
         private const ushort SPECIES_ID = 3;
         private const ushort SHOT_ID = 302;
         private const ushort BOW_ID = 2;
-        private const int TYPICAL_WIDTH = 1;
-        private const int TYPICAL_HEIGHT = 2;
         private const int PACK_ATTACK_LIMIT = 2;
         private const float MOVEMENT_RADIUS = 0.28f;
         private const float MOVEMENT_HEIGHT = 1.32f;
@@ -59,7 +57,7 @@ namespace _Project.Code.Editor.Mobs
             if (species == null)
             {
                 species = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
-                species.WithTypicalBox(TYPICAL_WIDTH, TYPICAL_HEIGHT).WithFaction(MobFaction.Creatures).WithPackAttackLimit(PACK_ATTACK_LIMIT);
+                species.WithFaction(MobFaction.Creatures).WithPackAttackLimit(PACK_ATTACK_LIMIT);
                 species.ApplyBodyForAuthoring(MOVEMENT_RADIUS, MOVEMENT_HEIGHT);
                 species.ApplyHitboxForAuthoring(_torsoBox, _headBox);
                 species.ApplyAttackDistancesForAuthoring(ATTACK_WAIT_DISTANCE, ATTACK_APPROACH_DISTANCE);

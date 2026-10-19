@@ -51,11 +51,8 @@ namespace _Project.Code.Tests.AI
         public enum Difference
         {
             Locomotion,
-            TypicalWidth,
-            TypicalHeight,
             AttackRange,
-            Swimming,
-            Faction
+            Swimming
         }
 
         [SetUp]
@@ -180,22 +177,26 @@ namespace _Project.Code.Tests.AI
         }
 
         [TestCase(Difference.Locomotion)]
-        [TestCase(Difference.TypicalWidth)]
-        [TestCase(Difference.TypicalHeight)]
         [TestCase(Difference.AttackRange)]
         [TestCase(Difference.Swimming)]
-        [TestCase(Difference.Faction)]
-        public void IncompatibleCreatures_DoNotJoinEvenWhenTouching(Difference difference)
+        public void DifferentMovementOrReach_StillJoinOneRoamingPack(Difference difference)
         {
             GameEntity first = CreateMob(10u, _firstSpecies, float3.zero);
             ApplyDifference(difference);
             GameEntity second = CreateMob(20u, _secondSpecies, new float3(1f, 0f, 0f));
 
-            if (difference == Difference.Faction)
-            {
-                first.ReplaceMobFaction(MobFaction.Creatures, 0UL, HOSTILE_PLAYERS | HOSTILE_WILDLIFE);
-                second.ReplaceMobFaction(MobFaction.Wildlife, 0UL, HOSTILE_PLAYERS | CREATURES_BIT);
-            }
+            UpdateMembership();
+
+            AssertTogether(first, second);
+        }
+
+        [Test]
+        public void HostileFactions_DoNotJoinEvenWhenTouching()
+        {
+            GameEntity first = CreateMob(10u, _firstSpecies, float3.zero);
+            GameEntity second = CreateMob(20u, _secondSpecies, new float3(1f, 0f, 0f));
+            first.ReplaceMobFaction(MobFaction.Creatures, 0UL, HOSTILE_PLAYERS | HOSTILE_WILDLIFE);
+            second.ReplaceMobFaction(MobFaction.Wildlife, 0UL, HOSTILE_PLAYERS | CREATURES_BIT);
 
             UpdateMembership();
 
@@ -513,7 +514,6 @@ namespace _Project.Code.Tests.AI
         private MobSpeciesDefinition CreateSpecies(ushort id)
         {
             MobSpeciesDefinition species = Keep(MobSpeciesDefinition.Create(id, null));
-            species.WithTypicalBox(1, 2);
             species.ApplyBehaviourForAuthoring(_behaviour);
 
             return species;
@@ -554,14 +554,6 @@ namespace _Project.Code.Tests.AI
             {
                 case Difference.Locomotion:
                     _secondSpecies.ApplyFlightForAuthoring(1.5f, 3f, 12f);
-                    break;
-
-                case Difference.TypicalWidth:
-                    _secondSpecies.WithTypicalBox(2, 2);
-                    break;
-
-                case Difference.TypicalHeight:
-                    _secondSpecies.WithTypicalBox(1, 3);
                     break;
 
                 case Difference.AttackRange:

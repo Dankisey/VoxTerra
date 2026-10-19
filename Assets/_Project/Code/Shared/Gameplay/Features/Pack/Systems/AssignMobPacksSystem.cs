@@ -7,6 +7,7 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 {
     /// <remarks>
+    /// Группы лагерей (<see cref="FixedPackComponent"/>) система не трогает: их состав держит спавн.
     /// Старые сущности стаи остаются до Cleanup: RegisterPackTargetsSystem ещё читает их исходную память.
     /// Каждая группа держит список своих участников: проверка слияния перебирает пары только двух групп.
     /// </remarks>
@@ -17,12 +18,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
         private const int FIRST_MEMBER = 0;
         private const int SINGLE_MEMBER = 1;
         private const int NOT_A_MEMBER = -1;
+        private const int FIXED_MEMBER = -2;
 
         private readonly List<GameEntity> _mobBuffer = new List<GameEntity>();
         private readonly List<GameEntity> _packBuffer = new List<GameEntity>();
         private readonly List<GameEntity> _changedBuffer = new List<GameEntity>();
         private readonly List<GameEntity> _members = new List<GameEntity>();
-        private readonly List<MobSpeciesDefinition> _species = new List<MobSpeciesDefinition>();
         private readonly List<uint> _oldPackIds = new List<uint>();
         private readonly List<int> _parents = new List<int>();
         private readonly List<List<int>> _groupMembers = new List<List<int>>();
@@ -62,6 +63,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             {
                 GameEntity mob = mobs[mobIndex];
                 int memberIndex = _memberIndexByMob[mobIndex];
+
+                if (memberIndex == FIXED_MEMBER)
+                    continue;
+
                 uint packId = memberIndex == NOT_A_MEMBER ? MobSpawn.NO_PACK : _groupPackIds[RootOf(memberIndex)];
 
                 if (mob.mobPackId.Value == packId)
@@ -89,7 +94,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
         private void ReadMembers(List<GameEntity> mobs)
         {
             _members.Clear();
-            _species.Clear();
             _oldPackIds.Clear();
             _parents.Clear();
             _groupPackIds.Clear();
@@ -98,6 +102,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 
             foreach (GameEntity mob in mobs)
             {
+                if (IsInFixedPack(mob))
+                {
+                    _memberIndexByMob.Add(FIXED_MEMBER);
+
+                    continue;
+                }
+
                 MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
                 bool canJoin = species != null && species.Behaviour != null;
 
@@ -117,7 +128,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                 _memberIndexByMob.Add(memberIndex);
                 _parents.Add(memberIndex);
                 _members.Add(mob);
-                _species.Add(species);
                 _oldPackIds.Add(oldPackId);
                 _groupPackIds.Add(MobSpawn.NO_PACK);
                 StartGroupOf(memberIndex);
@@ -148,7 +158,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                     if (leftRoot == rightRoot)
                         continue;
 
-                    // Расстояние дешевле сравнения видов: дальние пары отсеиваются первыми.
+                    // Расстояние дешевле сравнения сторон: дальние пары отсеиваются первыми.
                     bool wasSamePack = _oldPackIds[left] != MobSpawn.NO_PACK && _oldPackIds[left] == _oldPackIds[right];
                     float range = wasSamePack ? LEAVE_DISTANCE : JOIN_DISTANCE;
                     float distanceSquared = math.distancesq(_members[left].position.Value, _members[right].position.Value);
@@ -156,10 +166,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                     if (distanceSquared > range * range)
                         continue;
 
-                    bool canMerge = PackCompatibility.AreCompatible(_species[left], _species[right])
-                        && CanMergeGroups(leftRoot, rightRoot);
-
-                    if (canMerge == false)
+                    if (CanMergeGroups(leftRoot, rightRoot) == false)
                         continue;
 
                     MergeGroups(math.min(leftRoot, rightRoot), math.max(leftRoot, rightRoot));
@@ -240,6 +247,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             }
 
             return root;
+        }
+
+        private bool IsInFixedPack(GameEntity mob)
+        {
+            GameEntity pack = _game.GetEntityWithPackId(mob.mobPackId.Value);
+
+            return pack != null && pack.hasFixedPack;
         }
 
         private static bool HasMembers(uint packId, List<GameEntity> mobs)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Gameplay.Features.Spawn;
 using _Project.Code.Shared.Gameplay.Features.Spawn.Systems;
 using _Project.Code.Shared.Net.Input;
@@ -19,7 +20,10 @@ namespace _Project.Code.Tests.AI
     public sealed class MobSpawnTestScene : IDisposable, IMobSpawnFactory
     {
         private readonly CombatCatalog _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+        private const int DEFAULT_CAMP_SIZE = 2;
+
         private readonly MobSpeciesDefinition _species = MobSpeciesDefinition.Create(1, null);
+        private readonly List<Object> _camps = new List<Object>();
         private readonly MobEntityFactory _entities;
         private readonly NetworkIdAllocator _ids;
         private readonly UpdateMobSpawnMemorySystem _memory;
@@ -39,7 +43,6 @@ namespace _Project.Code.Tests.AI
             settingsObject.ApplyModifiedPropertiesWithoutUndo();
             Settings.SetSpawningForAuthoring(new MobSpawnSettings()
                 .WithCampChance(1f)
-                .WithCampMobs(2, 2)
                 .WithWandererChance(0f)
                 .WithCheckIntervalTicks(1)
                 .WithMaxSpawnsPerCheck(1000)
@@ -47,12 +50,14 @@ namespace _Project.Code.Tests.AI
             );
             Settings.SetCorpseTicksForAuthoring(2);
             Settings.AddSpeciesForAuthoring(_species);
+            Settings.Spawning.WithWanderers(MobSpeciesChance.Create(_species));
+            UseCampSize(DEFAULT_CAMP_SIZE);
             _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _ids = new NetworkIdAllocator(Contexts);
             _entities = new MobEntityFactory(Contexts, _ids, _catalog, Settings);
             _memory = new UpdateMobSpawnMemorySystem(Contexts, Settings);
             _despawn = new DespawnMobsSystem(Contexts, this, Settings, WorldSettings, World);
-            _spawn = new SpawnWorldMobsSystem(Contexts, this, Settings, WorldSettings, Seed, World, _catalog);
+            _spawn = new SpawnWorldMobsSystem(Contexts, this, new PackEntityFactory(Contexts, _ids), Settings, WorldSettings, Seed, World, _catalog);
         }
 
         public Contexts Contexts { get; }
@@ -85,6 +90,18 @@ namespace _Project.Code.Tests.AI
             return player;
         }
 
+        /// <summary>Единственный лагерь мира — строка из ровно этого числа мобов вида сцены.</summary>
+        public void UseCampSize(int count)
+        {
+            UseCamp(MobCampDefinition.Create(MobCampGroup.Create(count, count, MobSpeciesChance.Create(_species))));
+        }
+
+        public void UseCamp(MobCampDefinition camp)
+        {
+            _camps.Add(camp);
+            Settings.Spawning.WithCamps(camp);
+        }
+
         public void Step(uint tick)
         {
             Game.ReplaceSimulationTick((int)tick);
@@ -104,6 +121,9 @@ namespace _Project.Code.Tests.AI
 
         public void Dispose()
         {
+            foreach (Object camp in _camps)
+                Object.DestroyImmediate(camp);
+
             Object.DestroyImmediate(_species);
             Object.DestroyImmediate(_catalog);
             Object.DestroyImmediate(Settings);

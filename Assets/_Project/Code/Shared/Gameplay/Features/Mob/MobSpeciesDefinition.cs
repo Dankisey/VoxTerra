@@ -24,8 +24,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         /// <summary>Скорость прыжка волколака: поднимает ступни с запасом на уступ, на который подтягивается игрок.</summary>
         public const float DEFAULT_JUMP_SPEED = 10.5f;
 
-        private const int DEFAULT_TYPICAL_BOX_WIDTH = 1;
-        private const int DEFAULT_TYPICAL_BOX_HEIGHT = 2;
         private const float DEFAULT_ACCELERATION = 8f;
         private const float DEFAULT_BRAKING_DISTANCE = 2f;
         private const float DEFAULT_RESTART_MARGIN = 0.75f;
@@ -47,9 +45,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [SerializeField] private MobFaction _faction = MobFaction.Creatures;
 
         [Header("Body")]
-        [Tooltip("Whole-block box class used for pack compatibility. X is width and depth, Y is height. The physical body must fit inside it.")]
-        [SerializeField] private Vector2Int _typicalBox = new Vector2Int(DEFAULT_TYPICAL_BOX_WIDTH, DEFAULT_TYPICAL_BOX_HEIGHT);
-
         [Tooltip("Radius of the body, in meters. It is also half the width of the box that collides with blocks: keep it under 0.5 for the creature to fit through a gap one block wide.")]
         [Min(0.05f)] [SerializeField] private float _radius = DEFAULT_RADIUS;
 
@@ -153,8 +148,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [SerializeField] private MobBehaviourDefinition _behaviour;
 
         [Header("Pack")]
-        [Tooltip("How many compatible members in one pack can approach and attack at once. The shared pack uses the lowest limit among its members.")]
+        [Tooltip("How many members of a roaming pack can approach and attack at once. The pack uses the lowest limit among its members. Camps use their own attack budget instead.")]
         [Min(1)] [SerializeField] private int _packAttackLimit = 3;
+
+        [Tooltip("Places of the attack queue this creature takes while it approaches and attacks. A big creature costs more, so fewer others attack beside it. A turn dearer than the whole budget is still given when nobody else holds one.")]
+        [Min(1)] [SerializeField] private int _packTurnCost = 1;
 
         [Tooltip("Distance from the enemy while waiting for a turn, in meters.")]
         [Min(0.1f)] [SerializeField] private float _attackWaitDistance = 4f;
@@ -169,8 +167,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public string SpeciesName => _speciesName;
         public MobFaction Faction => _faction;
 
-        /// <summary>Типовая коробка в целых блоках: ширина/глубина по X, высота по Y; реальное тело отдельно.</summary>
-        public Vector2Int TypicalBox => _typicalBox;
         public float Radius => _radius;
         public float Height => _height;
         public float PersonalSpaceRadius => _personalSpaceRadius;
@@ -228,16 +224,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         }
         public MobBehaviourDefinition Behaviour => _behaviour;
         public int PackAttackLimit => _packAttackLimit;
+        public int PackTurnCost => _packTurnCost;
         public float AttackWaitDistance => _attackWaitDistance;
         public float AttackApproachDistance => _attackApproachDistance;
         public int AttackTurnTicks => _attackTurnTicks;
-
-        public MobSpeciesDefinition WithTypicalBox(int width, int height)
-        {
-            _typicalBox = new Vector2Int(width, height);
-
-            return this;
-        }
 
         public MobSpeciesDefinition WithMaxTurnDegreesPerSecond(float degrees)
         {
@@ -256,6 +246,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public MobSpeciesDefinition WithPackAttackLimit(int limit)
         {
             _packAttackLimit = limit;
+
+            return this;
+        }
+
+        public MobSpeciesDefinition WithPackTurnCost(int cost)
+        {
+            _packTurnCost = cost;
 
             return this;
         }

@@ -107,35 +107,37 @@ public static class GameComponentsLookup {
     public const int FindPathSelfRequest = 96;
     public const int PathAgent = 97;
     public const int Path = 98;
-    public const int MobPackChangedEvent = 99;
-    public const int PackAttackCursor = 100;
-    public const int PackAttackPermission = 101;
-    public const int PackId = 102;
-    public const int PackTarget = 103;
-    public const int Projectile = 104;
-    public const int ProjectileImpact = 105;
-    public const int ProjectileParriedEvent = 106;
-    public const int ProjectileReflected = 107;
-    public const int ProjectileResting = 108;
-    public const int SimulationTick = 109;
-    public const int DefeatedMobSpawnKey = 110;
-    public const int MobRespawnCountdown = 111;
-    public const int MobSpawnBounds = 112;
-    public const int MobSpawnDeathRecorded = 113;
-    public const int MobSpawnGroupKey = 114;
-    public const int MobSpawnKey = 115;
-    public const int CombatStatModifiers = 116;
-    public const int CombatStats = 117;
-    public const int CombatStatsDirty = 118;
-    public const int MoveSpeed = 119;
-    public const int SwimSpeedShare = 120;
-    public const int CombatStatuses = 121;
-    public const int StatusApplyRequest = 122;
-    public const int StatusDispelRequest = 123;
-    public const int Zone = 124;
-    public const int ZoneSpawnRequest = 125;
+    public const int FixedPack = 99;
+    public const int MobPackChangedEvent = 100;
+    public const int PackAttackCursor = 101;
+    public const int PackAttackPermission = 102;
+    public const int PackId = 103;
+    public const int PackLeader = 104;
+    public const int PackTarget = 105;
+    public const int Projectile = 106;
+    public const int ProjectileImpact = 107;
+    public const int ProjectileParriedEvent = 108;
+    public const int ProjectileReflected = 109;
+    public const int ProjectileResting = 110;
+    public const int SimulationTick = 111;
+    public const int DefeatedMobSpawnKey = 112;
+    public const int MobRespawnCountdown = 113;
+    public const int MobSpawnBounds = 114;
+    public const int MobSpawnDeathRecorded = 115;
+    public const int MobSpawnGroupKey = 116;
+    public const int MobSpawnKey = 117;
+    public const int CombatStatModifiers = 118;
+    public const int CombatStats = 119;
+    public const int CombatStatsDirty = 120;
+    public const int MoveSpeed = 121;
+    public const int SwimSpeedShare = 122;
+    public const int CombatStatuses = 123;
+    public const int StatusApplyRequest = 124;
+    public const int StatusDispelRequest = 125;
+    public const int Zone = 126;
+    public const int ZoneSpawnRequest = 127;
 
-    public const int TotalComponents = 126;
+    public const int TotalComponents = 128;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -237,10 +239,12 @@ public static class GameComponentsLookup {
         "FindPathSelfRequest",
         "PathAgent",
         "Path",
+        "FixedPack",
         "MobPackChangedEvent",
         "PackAttackCursor",
         "PackAttackPermission",
         "PackId",
+        "PackLeader",
         "PackTarget",
         "Projectile",
         "ProjectileImpact",
@@ -366,10 +370,12 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Navigation.FindPathSelfRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Navigation.PathAgentComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Navigation.PathComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Pack.FixedPackComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Pack.MobPackChangedEventComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Pack.PackAttackCursorComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Pack.PackAttackPermissionComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Pack.PackIdComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Pack.PackLeaderComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Pack.PackTargetComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileImpactComponent),

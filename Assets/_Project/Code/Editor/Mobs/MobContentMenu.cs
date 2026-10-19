@@ -60,10 +60,6 @@ namespace _Project.Code.Editor.Mobs
         private const string BAT_NAME = "Bat";
         private const ushort WOLF_SPECIES_ID = 1;
         private const ushort BAT_SPECIES_ID = 2;
-        private const int WOLF_TYPICAL_BOX_WIDTH = 1;
-        private const int WOLF_TYPICAL_BOX_HEIGHT = 2;
-        private const int BAT_TYPICAL_BOX_WIDTH = 1;
-        private const int BAT_TYPICAL_BOX_HEIGHT = 1;
         private const float BAT_RADIUS = 0.35f;
         private const float BAT_HEIGHT = 0.75f;
         private const float BAT_PERSONAL_SPACE_RADIUS = 0.6f;
@@ -118,6 +114,7 @@ namespace _Project.Code.Editor.Mobs
             bat.ApplyBehaviourForAuthoring(wolfBehaviour);
             GoblinGameplayContentBuilder.Create(settings, visuals, wolf.PathSettings);
             TrollGameplayContentBuilder.Create(settings, visuals);
+            MobCampContentBuilder.Create(settings);
 
             // Создание ассета поведения сохраняет изменённые ассеты: виды надо пометить заново, иначе ссылка не запишется.
             EditorUtility.SetDirty(wolf);
@@ -156,7 +153,6 @@ namespace _Project.Code.Editor.Mobs
             {
                 wolf = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
                 wolf.WithFaction(MobFaction.Creatures);
-                wolf.WithTypicalBox(WOLF_TYPICAL_BOX_WIDTH, WOLF_TYPICAL_BOX_HEIGHT);
                 AssetDatabase.CreateAsset(wolf, WOLF_PATH);
             }
 
@@ -176,7 +172,6 @@ namespace _Project.Code.Editor.Mobs
             {
                 bat = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
                 bat.WithFaction(MobFaction.Creatures);
-                bat.WithTypicalBox(BAT_TYPICAL_BOX_WIDTH, BAT_TYPICAL_BOX_HEIGHT);
                 bat.ApplyBodyForAuthoring(BAT_RADIUS, BAT_HEIGHT);
                 bat.ApplyPersonalSpaceForAuthoring(BAT_PERSONAL_SPACE_RADIUS);
                 bat.ApplyFlightForAuthoring(BAT_HOVER_HEIGHT, BAT_VERTICAL_SPEED, BAT_VERTICAL_ACCELERATION);

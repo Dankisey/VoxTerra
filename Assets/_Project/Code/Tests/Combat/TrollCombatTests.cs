@@ -76,7 +76,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_troll, Is.Not.Null);
             Assert.That(_catalog.Definitions.ActionById(_strike.Id), Is.SameAs(_strike), "удар в боевом каталоге");
             _settings = ScriptableObject.CreateInstance<MobSettings>();
-            _settings.AddDebugOnlySpeciesForAuthoring(_troll);
+            _settings.AddSpeciesForAuthoring(_troll);
             _factory = new MobEntityFactory(_contexts, new NetworkIdAllocator(_contexts), _catalog, _settings);
             _resolve = new ResolveMobHitboxesSystem(_contexts, _settings, _catalog);
             _history = new CombatHistory();

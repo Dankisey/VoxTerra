@@ -369,6 +369,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 62adb93331b83364eac2b8611b4d1b2a
+    m_Address: Assets/_Project/Settings/Mobs/Camps/Bats.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6427ec4e8c09d0f429c46fe1d131d8b8
     m_Address: Assets/_Project/Settings/Combat/Stats/Stamina.asset
     m_ReadOnly: 0
@@ -377,6 +383,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 65e81f142dd845478ef35a03197d79ec
     m_Address: Assets/_Project/Settings/Combat/Animations/KatanaFirstStrike.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6736a282860300d469abcc78a38c0acb
+    m_Address: Assets/_Project/Settings/Mobs/Camps/Wolves.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -807,6 +819,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cfb2b20d3bfd79142b92b1cf3a03f69b
+    m_Address: Assets/_Project/Settings/Mobs/Camps/Goblins.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d09172bbf9061f7408b9224bd0c17170
     m_Address: Assets/_Project/Settings/Creatures/Troll/TrollClubVisual.asset
     m_ReadOnly: 0
@@ -827,6 +845,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d4dc31f4fffd2e04186f3a838ed5ee87
     m_Address: Assets/_Project/Settings/Mobs/PathSearchSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dc53fd2812868234fa7fe3f1a70f04a9
+    m_Address: Assets/_Project/Settings/Mobs/Camps/GoblinGang.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

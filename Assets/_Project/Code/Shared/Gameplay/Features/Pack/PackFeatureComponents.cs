@@ -11,6 +11,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack
         [PrimaryEntityIndex] public uint Value;
     }
 
+    /// <summary>Группа лагеря: состав задаёт спавн, соседи по месту её не меняют.</summary>
+    /// <remarks><c>AttackBudget</c> — сколько мест очереди группа делит между участниками по их цене.</remarks>
+    [Game]
+    public sealed class FixedPackComponent : IComponent
+    {
+        public int AttackBudget;
+    }
+
+    /// <summary>Вожак группы: берёт место в очереди раньше остальных и забирает ещё не начатые.</summary>
+    [Game]
+    public sealed class PackLeaderComponent : IComponent
+    {
+    }
+
     /// <summary>Последнее настоящее наблюдение врага участником стаи.</summary>
     /// <remarks><c>IsProvoked</c> — враг не по фракции: он ударил участника, и стая мстит ему вся.</remarks>
     [Game]

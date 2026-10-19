@@ -17,7 +17,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
     public static class MobSettingsValidator
     {
         private const ushort NO_ID = 0;
-        private const float DIAMETER_PER_RADIUS = 2f;
 
         public static bool TryValidate(MobSettings settings, CombatCatalogData definitions, List<string> errors)
         {
@@ -38,10 +37,108 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             foreach (MobSpeciesDefinition species in settings.Species)
                 Validate(species, settings, definitions, ids, errors);
 
-            foreach (MobSpeciesDefinition species in settings.DebugOnlySpecies)
-                Validate(species, settings, definitions, ids, errors);
+            ValidatePopulation(settings, errors);
 
             return errors.Count == errorCountBefore;
+        }
+
+        /// <remarks>
+        /// Вид из состава или отладки, которого нет в общем списке, не найдётся по номеру у клиента и в системах.
+        /// Пустые списки законны: без составов мир не ставит лагерей, без бродячих — бродячих.
+        /// </remarks>
+        private static void ValidatePopulation(MobSettings settings, List<string> errors)
+        {
+            MobSpawnSettings spawning = settings.Spawning;
+
+            if (spawning == null)
+                return;
+
+            foreach (MobCampDefinition camp in spawning.Camps)
+            {
+                if (camp == null)
+                    errors.Add("Спавн мобов: пустая ссылка в списке лагерей");
+                else
+                    ValidateCamp(camp, settings, errors);
+            }
+
+            ValidateChances(spawning.Wanderers, "Бродячие", settings, errors);
+
+            if (settings.DebugLargeSpecies != null && IsListed(settings.DebugLargeSpecies, settings) == false)
+                errors.Add("Отладка мобов: крупный вид " + settings.DebugLargeSpecies.name + " не входит в список видов");
+
+            if (settings.DebugCamp != null)
+                ValidateCamp(settings.DebugCamp, settings, errors);
+        }
+
+        private static void ValidateCamp(MobCampDefinition camp, MobSettings settings, List<string> errors)
+        {
+            string owner = "Лагерь " + camp.name;
+
+            if (camp.Weight < 0 || camp.AttackBudget < 1)
+                errors.Add(owner + ": вес не отрицательный, бюджет очереди положительный");
+
+            int maxCount = camp.CanHaveLeader ? 1 : 0;
+
+            foreach (MobCampGroup group in camp.Groups)
+            {
+                if (group == null)
+                {
+                    errors.Add(owner + ": пустая строка состава");
+
+                    continue;
+                }
+
+                bool hasValidCount = group.MinCount >= 0 && group.MaxCount >= group.MinCount;
+
+                if (hasValidCount == false)
+                    errors.Add(owner + ": границы числа мест в строке идут по возрастанию от 0");
+
+                maxCount += group.MaxCount;
+                ValidateChances(group.Species, owner, settings, errors);
+                bool canFillPlaces = group.MaxCount == 0 || MobSpeciesChance.TotalWeightOf(group.Species) > 0;
+
+                if (canFillPlaces == false)
+                    errors.Add(owner + ": в строке с местами нет вида с положительным весом");
+            }
+
+            if (maxCount < 1 || maxCount > ushort.MaxValue)
+                errors.Add(owner + ": в лагере от 1 до " + ushort.MaxValue + " мест");
+
+            if (camp.Leader != null && IsListed(camp.Leader, settings) == false)
+                errors.Add(owner + ": вожак " + camp.Leader.name + " не входит в список видов");
+
+            if (IsInFiniteRange(camp.LeaderChance, 0f, 1f) == false)
+                errors.Add(owner + ": шанс вожака — конечное число от 0 до 1");
+        }
+
+        private static void ValidateChances(IReadOnlyList<MobSpeciesChance> chances, string owner, MobSettings settings, List<string> errors)
+        {
+            foreach (MobSpeciesChance chance in chances)
+            {
+                if (chance == null || chance.Species == null)
+                {
+                    errors.Add(owner + ": строка вида без вида");
+
+                    continue;
+                }
+
+                if (chance.Weight < 0)
+                    errors.Add(owner + ": вес вида " + chance.Species.name + " отрицательный");
+
+                if (IsListed(chance.Species, settings) == false)
+                    errors.Add(owner + ": вид " + chance.Species.name + " не входит в список видов");
+            }
+        }
+
+        private static bool IsListed(MobSpeciesDefinition species, MobSettings settings)
+        {
+            foreach (MobSpeciesDefinition listed in settings.Species)
+            {
+                if (listed == species)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <remarks>Запас отмены не меньше запаса старта: иначе удар, начатый у края, отменялся бы на следующем тике.</remarks>
@@ -68,13 +165,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             if (hasValidChances == false)
                 errors.Add("Спавн мобов: вероятности должны быть конечными числами от 0 до 1");
-
-            bool hasValidCampSize = spawning.MinCampMobs >= 1
-                && spawning.MaxCampMobs >= spawning.MinCampMobs
-                && spawning.MaxCampMobs <= ushort.MaxValue;
-
-            if (hasValidCampSize == false)
-                errors.Add("Спавн мобов: границы размера лагеря должны идти по возрастанию от 1 до " + ushort.MaxValue);
 
             bool hasValidDistances = IsPositiveFinite(spawning.MobSpacing)
                 && IsInFiniteRange(spawning.MinWandererDistance, 0f, float.MaxValue);
@@ -270,8 +360,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         private static void ValidatePack(MobSpeciesDefinition species, string owner, List<string> errors)
         {
-            if (species.PackAttackLimit < 1 || species.AttackTurnTicks < 1)
-                errors.Add(owner + ": размер очереди и срок подхода должны быть положительными");
+            if (species.PackAttackLimit < 1 || species.PackTurnCost < 1 || species.AttackTurnTicks < 1)
+                errors.Add(owner + ": размер очереди, цена места и срок подхода должны быть положительными");
 
             bool hasValidDistances = IsPositiveFinite(species.AttackWaitDistance)
                 && IsPositiveFinite(species.AttackApproachDistance)
@@ -283,25 +373,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         private static void ValidateBody(MobSpeciesDefinition species, string owner, List<string> errors)
         {
-            bool hasTypicalBox = species.TypicalBox.x > 0 && species.TypicalBox.y > 0;
-
-            if (hasTypicalBox == false)
-                errors.Add(owner + ": типовая коробка должна иметь положительные ширину и высоту в целых блоках");
-
             bool hasValidBody = IsPositiveFinite(species.Radius) && IsPositiveFinite(species.Height);
 
             if (hasValidBody == false)
-            {
                 errors.Add(owner + ": реальные радиус и высота должны быть положительными конечными числами");
-
-                return;
-            }
-
-            bool fitsTypicalBox = species.Radius * DIAMETER_PER_RADIUS <= species.TypicalBox.x
-                && species.Height <= species.TypicalBox.y;
-
-            if (hasTypicalBox && fitsTypicalBox == false)
-                errors.Add(owner + ": реальное тело не помещается в типовую коробку");
         }
 
         private static void ValidateHitbox(MobSpeciesDefinition species, string owner, List<string> errors)

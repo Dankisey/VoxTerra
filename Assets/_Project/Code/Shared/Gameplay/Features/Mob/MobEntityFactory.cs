@@ -44,6 +44,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddMobSpeciesId(species.Id);
             entity.AddMobFaction(species.Faction, _settings.FriendlyMaskOf(species.Faction), _settings.HostileMaskOf(species.Faction));
             entity.AddMobPackId(spawn.PackId);
+            entity.isPackLeader = spawn.IsLeader;
 
             if (spawn.HasHome)
                 entity.AddMobHome(spawnFeet);

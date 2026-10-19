@@ -15,7 +15,6 @@ MonoBehaviour:
   _id: 2
   _speciesName: Bat
   _faction: 3
-  _typicalBox: {x: 1, y: 1}
   _radius: 0.35
   _height: 0.75
   _personalSpaceRadius: 0.6
@@ -40,6 +39,7 @@ MonoBehaviour:
   _brakingDistance: 2
   _restartMargin: 0.75
   _turningSpeedShare: 0.1
+  _maxTurnDegreesPerSecond: 0
   _pathSettings: {fileID: 11400000, guid: 2f3b91fa5b9451d42b3dddd157475f27, type: 2}
   _torsoBox:
     Center:
@@ -59,16 +59,43 @@ MonoBehaviour:
       x: 0.34375
       y: 0.3125
       z: 0.28125
+  _headDamageMultiplier: 1
   _swimmingHitboxPivotHeight: 0
+  _hasStaggerHitbox: 0
+  _staggerTorsoBox:
+    Center:
+      x: 0
+      y: 0
+      z: 0
+    Size:
+      x: 0
+      y: 0
+      z: 0
+  _staggerHeadBox:
+    Center:
+      x: 0
+      y: 0
+      z: 0
+    Size:
+      x: 0
+      y: 0
+      z: 0
   _maxHealth: 60
+  _knockbackShare: 1
+  _isStaggeredOnlyInWindows: 0
+  _windowStaggerTicks: 90
   _attacks:
   - _action: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
     _minDistance: 0
     _maxDistance: 1.8
     _weight: 1
     _cooldownTicks: 0
+    _isReachChecked: 0
+    _leadShare: 0
+    _maxLeadTicks: 0
   _behaviour: {fileID: 11400000, guid: f39831193ad10de4d8324825908c7bec, type: 2}
   _packAttackLimit: 5
+  _packTurnCost: 1
   _attackWaitDistance: 4
   _attackApproachDistance: 6
   _attackTurnTicks: 90

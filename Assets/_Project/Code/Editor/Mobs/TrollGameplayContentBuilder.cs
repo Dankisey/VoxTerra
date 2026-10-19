@@ -16,7 +16,7 @@ namespace _Project.Code.Editor.Mobs
     /// <summary>Собирает игровую часть крупного монстра: вид, путь, поведение, удар сверху из боевого каталога и его отображение.</summary>
     /// <remarks>
     /// Числа ставятся только новому ассету; подобранные в инспекторе потом не переписываются.
-    /// Мир такой вид сам не ставит: он в списке видов только для отладочной клавиши.
+    /// Мир ставит тролля только вожаком лагеря (<see cref="MobCampContentBuilder"/>); отдельно — отладочная клавиша.
     /// </remarks>
     public static class TrollGameplayContentBuilder
     {
@@ -34,9 +34,6 @@ namespace _Project.Code.Editor.Mobs
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string TROLL_DEPENDENCY = "зависимость контента тролля";
 
-        private const int TYPICAL_WIDTH = 3;
-        private const int TYPICAL_HEIGHT = 4;
-
         /// <summary>Чуть уже трёх блоков: тело проходит в проём шириной три блока.</summary>
         private const float MOVEMENT_RADIUS = 1.45f;
 
@@ -51,6 +48,9 @@ namespace _Project.Code.Editor.Mobs
         private const float MAX_HEALTH = 2000f;
         private const float HEAD_DAMAGE_MULTIPLIER = 1.5f;
         private const int PACK_ATTACK_LIMIT = 1;
+
+        /// <summary>Тролль занимает два места очереди: пока он бьёт, рядом атакует меньше гоблинов.</summary>
+        private const int PACK_TURN_COST = 2;
         private const float STRIKE_MIN_DISTANCE = 3.75f;
         private const float STRIKE_REACH = 6.75f;
         private const int STRIKE_WEIGHT = 3;
@@ -89,9 +89,9 @@ namespace _Project.Code.Editor.Mobs
             if (species == null)
             {
                 species = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
-                species.WithTypicalBox(TYPICAL_WIDTH, TYPICAL_HEIGHT)
-                    .WithFaction(MobFaction.Creatures)
+                species.WithFaction(MobFaction.Creatures)
                     .WithPackAttackLimit(PACK_ATTACK_LIMIT)
+                    .WithPackTurnCost(PACK_TURN_COST)
                     .WithMaxTurnDegreesPerSecond(MAX_TURN_DEGREES_PER_SECOND)
                     .WithHeadDamageMultiplier(HEAD_DAMAGE_MULTIPLIER)
                     .WithKnockbackShare(KNOCKBACK_SHARE)
@@ -119,7 +119,7 @@ namespace _Project.Code.Editor.Mobs
             species.ApplyForAuthoring(SPECIES_ID, SPECIES_NAME);
             species.ApplyBehaviourForAuthoring(behaviour);
             species.ApplyPathSettingsForAuthoring(LoadOrCreatePaths());
-            settings.AddDebugOnlySpeciesForAuthoring(species);
+            settings.AddSpeciesForAuthoring(species);
 
             CreatureSpecies body = TrollContentBuilder.Create();
             MobWeaponVisual clubVisual = TrollContentBuilder.CreateClubVisual(club);

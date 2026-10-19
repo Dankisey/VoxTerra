@@ -16,6 +16,7 @@ namespace _Project.Code.Tests.AI
         private const int TICKS_TO_ATTACK = 90;
         private const int TICKS_TO_FORGET = 60;
         private const float FAR_AWAY = 200f;
+        private const float OUTSIDER_DISTANCE = 30f;
 
         [Test]
         public void HitByAPackMate_IsADuelAndThePackStaysTogether()
@@ -67,7 +68,9 @@ namespace _Project.Code.Tests.AI
                 GameEntity victim = scene.SpawnWolf(Ground(0f, 0f), 0f);
                 GameEntity second = scene.SpawnWolf(Ground(2f, 0f), 0f);
                 GameEntity third = scene.SpawnWolf(Ground(-2f, 0f), 0f);
-                GameEntity bat = scene.SpawnBat(Ground(0f, 8f), math.PI);
+
+                // Дальше входа в бродячую стаю: невраждебный сосед ближе вошёл бы в неё и стал бы своим.
+                GameEntity bat = scene.SpawnBat(Ground(0f, OUTSIDER_DISTANCE), math.PI);
                 scene.RunTicks(2);
                 Assert.That(bat.mobPackId.Value, Is.Not.EqualTo(victim.mobPackId.Value), "мышь в одной стае с волками");
 

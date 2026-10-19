@@ -7,6 +7,8 @@ using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Pack;
+using _Project.Code.Shared.Gameplay.Features.Spawn;
 using _Project.Code.Shared.Net.Messages;
 using _Project.Code.Shared.World;
 using FishNet.Connection;
@@ -17,9 +19,10 @@ using Zenject;
 
 namespace _Project.Code.Server.Features.Mobs
 {
-    /// <summary>Ставит существо или стаю в нескольких метрах перед игроком по его отладочному запросу.</summary>
+    /// <summary>Ставит существо, стаю или лагерь в нескольких метрах перед игроком по его отладочному запросу.</summary>
     /// <remarks>
     /// Нужен, чтобы проверить отдельный тип моба вне естественного лагеря. Дом — место появления каждого.
+    /// Стая — независимые мобы, их соберёт динамическая стая; лагерь — одна группа с бюджетом и вожаком, как в мире.
     /// </remarks>
     public sealed class MobDebugSpawner : IInitializable, IDisposable
     {
@@ -28,18 +31,25 @@ namespace _Project.Code.Server.Features.Mobs
         private const int PACK_ROWS = 3;
         private const float PACK_SPACING = 2f;
         private const float CENTER_SHARE = 0.5f;
+        private const ushort FIRST_SLOT = 0;
+
+        /// <summary>Лагерь шире стаи: его середина дальше, чтобы крайние места не встали вплотную к игроку.</summary>
+        private const float CAMP_EXTRA_DISTANCE = 4f;
 
         private readonly NetworkManager _network;
         private readonly GameContext _game;
         private readonly MobFactory _mobs;
+        private readonly PackEntityFactory _packs;
         private readonly MobSettings _settings;
         private readonly SpawnPointFinder _surface;
         private readonly IWorld _world;
+        private readonly WorldSeed _seed;
 
         public MobDebugSpawner(
             NetworkManager network,
             Contexts contexts,
             MobFactory mobs,
+            PackEntityFactory packs,
             MobSettings settings,
             WorldSeed seed,
             SpawnSettings spawn,
@@ -49,6 +59,8 @@ namespace _Project.Code.Server.Features.Mobs
             _network = network;
             _game = contexts.game;
             _mobs = mobs;
+            _packs = packs;
+            _seed = seed;
             _settings = settings;
             _surface = new SpawnPointFinder(seed, spawn);
             _world = world;
@@ -75,7 +87,14 @@ namespace _Project.Code.Server.Features.Mobs
 
             if (message.Request == MobDebugRequest.SpawnLargeInFront)
             {
-                SpawnFirstDebugOnlyInFrontOf(player);
+                SpawnLargeInFrontOf(player);
+
+                return;
+            }
+
+            if (message.Request == MobDebugRequest.SpawnCampInFront)
+            {
+                SpawnCampInFrontOf(player);
 
                 return;
             }
@@ -107,16 +126,38 @@ namespace _Project.Code.Server.Features.Mobs
             }
         }
 
-        private void SpawnFirstDebugOnlyInFrontOf(GameEntity player)
+        private void SpawnLargeInFrontOf(GameEntity player)
         {
-            foreach (MobSpeciesDefinition candidate in _settings.DebugOnlySpecies)
-            {
-                if (candidate == null)
-                    continue;
+            if (_settings.DebugLargeSpecies != null)
+                SpawnInFrontOf(player, _settings.DebugLargeSpecies);
+        }
 
-                SpawnInFrontOf(player, candidate);
+        /// <remarks>Состав выпадает так же, как выпал бы лагерю в колонке игрока: тот же сид — тот же лагерь.</remarks>
+        private void SpawnCampInFrontOf(GameEntity player)
+        {
+            MobCampDefinition camp = _settings.DebugCamp;
 
+            if (camp == null)
                 return;
+
+            float yaw = player.hasInput ? player.input.Value.Yaw : 0f;
+            float3 forward = LookDirection.Of(yaw, LEVEL_PITCH);
+            float3 center = player.position.Value + forward * (_settings.DebugSpawnDistance + CAMP_EXTRA_DISTANCE);
+            int2 column = MobSpawnArea.ColumnAt(player.position.Value);
+            MobSpawnKey groupKey = new MobSpawnKey(_seed.Value, column, MobSpawnKind.Camp, FIRST_SLOT);
+            int count = MobSpawnLayout.CampSize(groupKey.Seed, groupKey.Column, camp);
+            uint packId = _packs.CreateFixed(camp.AttackBudget).packId.Value;
+            float yawTowardsPlayer = yaw + math.PI;
+
+            for (int slot = FIRST_SLOT; slot < count; slot++)
+            {
+                MobSpawnKey key = new MobSpawnKey(groupKey.Seed, groupKey.Column, groupKey.Kind, (ushort)slot);
+                MobCampSlot place = MobSpawnLayout.SlotOf(key, camp);
+                float2 offset = MobSpawnLayout.GridOffsetOf(slot, count, _settings.Spawning.MobSpacing);
+                float3 spot = center + new float3(offset.x, 0f, offset.y);
+
+                if (place.Species != null)
+                    TryCreateAt(place.Species, spot, yawTowardsPlayer, packId, place.IsLeader);
             }
         }
 
@@ -141,7 +182,7 @@ namespace _Project.Code.Server.Features.Mobs
             float3 spot = player.position.Value + forward * _settings.DebugSpawnDistance;
             float yawTowardsPlayer = yaw + math.PI;
 
-            TryCreateAt(species, spot, yawTowardsPlayer);
+            TryCreateAt(species, spot, yawTowardsPlayer, MobSpawn.NO_PACK, false);
         }
 
         private void SpawnPackInFrontOf(GameEntity player, MobSpeciesDefinition species)
@@ -158,12 +199,12 @@ namespace _Project.Code.Server.Features.Mobs
                 for (int column = 0; column < PACK_COLUMNS; column++)
                 {
                     float3 spot = first + forward * (row * PACK_SPACING) + right * (column * PACK_SPACING);
-                    TryCreateAt(species, spot, yawTowardsPlayer);
+                    TryCreateAt(species, spot, yawTowardsPlayer, MobSpawn.NO_PACK, false);
                 }
             }
         }
 
-        private bool TryCreateAt(MobSpeciesDefinition species, float3 spot, float yaw)
+        private bool TryCreateAt(MobSpeciesDefinition species, float3 spot, float yaw, uint packId, bool isLeader)
         {
             float3 feet = _surface.FeetOnSurfaceAt(spot.xz);
             MovementBody body = new() { Radius = species.Radius, Height = species.Height };
@@ -171,7 +212,10 @@ namespace _Project.Code.Server.Features.Mobs
             if (GroundSpawnPlacement.TryAt(_world, feet, body, out float3 safeFeet) == false)
                 return false;
 
-            MobSpawn spawn = MobSpawn.At(safeFeet, yaw).WithHome();
+            MobSpawn spawn = MobSpawn.At(safeFeet, yaw).WithHome().WithPack(packId);
+
+            if (isLeader)
+                spawn = spawn.WithLeader();
 
             _mobs.Create(species, spawn);
 
