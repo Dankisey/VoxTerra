@@ -19,12 +19,6 @@ MonoBehaviour:
     _healthBar:
       _scale: 1
       _staysWhileWounded: 0
-  - _species: {fileID: 11400000, guid: 6852f326b1407fb4e9bd5626c5a8684d, type: 2}
-    _body: {fileID: 11400000, guid: 4f43bded89e9de647a07206ebdad2ff3, type: 2}
-    _weapon: {fileID: 11400000, guid: 2870f1eb2277db749b5ca733c5ba2aca, type: 2}
-    _healthBar:
-      _scale: 1
-      _staysWhileWounded: 0
   - _species: {fileID: 11400000, guid: 02df7044470874141860f2c4fa5417ee, type: 2}
     _body: {fileID: 11400000, guid: a9c77f80140ad25478c8acaaad827b62, type: 2}
     _weapon: {fileID: 11400000, guid: d09172bbf9061f7408b9224bd0c17170, type: 2}
@@ -40,6 +34,12 @@ MonoBehaviour:
   - _species: {fileID: 11400000, guid: 42e4453a547a26540852ca148a36bb52, type: 2}
     _body: {fileID: 11400000, guid: 2e9437bf66efbd04e9fd9a50b636a4dd, type: 2}
     _weapon: {fileID: 0}
+    _healthBar:
+      _scale: 1
+      _staysWhileWounded: 0
+  - _species: {fileID: 11400000, guid: 6852f326b1407fb4e9bd5626c5a8684d, type: 2}
+    _body: {fileID: 11400000, guid: 3fbe06dfd17cc6a478e288f3c9bd9547, type: 2}
+    _weapon: {fileID: 11400000, guid: 2870f1eb2277db749b5ca733c5ba2aca, type: 2}
     _healthBar:
       _scale: 1
       _staysWhileWounded: 0

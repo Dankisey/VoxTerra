@@ -92,8 +92,29 @@ namespace _Project.Code.Client.Presentation.Mobs
             uint tick = _network.TimeManager.Tick;
             float alpha = (float)_network.TimeManager.GetTickPercentAsDouble();
 
+            // До поз: кисть держащего тянется к телу в руке ещё в своей позе.
+            foreach (MobView view in _views.Items)
+            {
+                if (TryGetHolderOf(view, out MobView holder))
+                    holder.ReachFor(view);
+            }
+
             foreach (MobView view in _views.Items)
                 view.Update(deltaTime, tick, alpha);
+
+            // После поз всех: кисть держащего должна уже стоять в этом кадре.
+            foreach (MobView view in _views.Items)
+            {
+                TryGetHolderOf(view, out MobView holder);
+                view.HangOnHolderHand(holder, tick, deltaTime);
+            }
+        }
+
+        private bool TryGetHolderOf(MobView view, out MobView holder)
+        {
+            holder = null;
+
+            return view.TryGetHolderNetworkId(out uint holderNetworkId) && TryGetByNetworkId(holderNetworkId, out holder);
         }
 
         private bool TryCreate(NetworkObject networkObject, out MobView view)

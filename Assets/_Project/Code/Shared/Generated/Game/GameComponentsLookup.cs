@@ -23,122 +23,128 @@ public static class GameComponentsLookup {
     public const int AbilityCharges = 12;
     public const int AbilityCooldowns = 13;
     public const int AbilityLoadout = 14;
-    public const int Breath = 15;
-    public const int Alive = 16;
-    public const int CanJump = 17;
-    public const int CanMove = 18;
-    public const int CanPerformCombatActions = 19;
-    public const int CanPerformLandOnlyActions = 20;
-    public const int CanTurnToLookGoal = 21;
-    public const int ActionEventMemory = 22;
-    public const int ActionHitRecord = 23;
-    public const int BodyHitbox = 24;
-    public const int CombatActionState = 25;
-    public const int CombatActionTarget = 26;
-    public const int CombatInputBuffer = 27;
-    public const int EquippedWeaponId = 28;
-    public const int CleanseRequest = 29;
-    public const int KnockbackRequest = 30;
-    public const int KnockbackShare = 31;
-    public const int NextEffectBatchId = 32;
-    public const int PendingImpulse = 33;
-    public const int ProjectileSpawnRequest = 34;
-    public const int StaggeredOnlyInWindows = 35;
-    public const int StaggerRequest = 36;
-    public const int CombatModeUntilTick = 37;
-    public const int Stamina = 38;
-    public const int StaminaRegenBlockedUntilTick = 39;
-    public const int DamageAllowed = 40;
-    public const int DamageApplied = 41;
-    public const int DamageAtWeakSpot = 42;
-    public const int DamageHistoricalStateValidated = 43;
-    public const int DamageParried = 44;
-    public const int DamagePvPAccepted = 45;
-    public const int DamageRequest = 46;
-    public const int DamageValidated = 47;
-    public const int Dead = 48;
-    public const int DeathTick = 49;
-    public const int GliderHitReplyRequest = 50;
-    public const int HealRequest = 51;
-    public const int Health = 52;
-    public const int LastDamagedTick = 53;
-    public const int ParryCaughtAtTick = 54;
-    public const int ParryReplyRequest = 55;
-    public const int PvPEnabled = 56;
-    public const int RespawnAtTick = 57;
-    public const int SpawnPosition = 58;
-    public const int TeamId = 59;
-    public const int Mob = 60;
-    public const int MobFaction = 61;
-    public const int MobHome = 62;
-    public const int MobPackId = 63;
-    public const int MobSpeciesId = 64;
-    public const int MobAimPoint = 65;
-    public const int MobAlert = 66;
-    public const int MobArrived = 67;
-    public const int MobAttackCooldowns = 68;
-    public const int MobAttackedBy = 69;
-    public const int MobAttackers = 70;
-    public const int MobAttackSelfRequest = 71;
-    public const int MobBehaviourState = 72;
-    public const int MobFullHealSelfRequest = 73;
-    public const int MobIgnoredTarget = 74;
-    public const int MobLookGoal = 75;
-    public const int MobMoveGoal = 76;
-    public const int MobShotBlocked = 77;
-    public const int MobSight = 78;
-    public const int MobStatusSelfRequest = 79;
-    public const int MobTarget = 80;
-    public const int MobSteering = 81;
-    public const int CapsuleShape = 82;
-    public const int Climb = 83;
-    public const int Direction = 84;
-    public const int Flight = 85;
-    public const int Glide = 86;
-    public const int Grounded = 87;
-    public const int JumpSelfRequest = 88;
-    public const int JumpSpeed = 89;
-    public const int PersonalSpace = 90;
-    public const int SteppingUp = 91;
-    public const int StepUp = 92;
-    public const int Swimmer = 93;
-    public const int Swimming = 94;
-    public const int TurnSpeedLimit = 95;
-    public const int Velocity = 96;
-    public const int FindPathSelfRequest = 97;
-    public const int PathAgent = 98;
-    public const int Path = 99;
-    public const int FixedPack = 100;
-    public const int MobPackChangedEvent = 101;
-    public const int PackAttackCursor = 102;
-    public const int PackAttackPermission = 103;
-    public const int PackId = 104;
-    public const int PackLeader = 105;
-    public const int PackTarget = 106;
-    public const int Projectile = 107;
-    public const int ProjectileImpact = 108;
-    public const int ProjectileParriedEvent = 109;
-    public const int ProjectileReflected = 110;
-    public const int ProjectileResting = 111;
-    public const int SimulationTick = 112;
-    public const int DefeatedMobSpawnKey = 113;
-    public const int MobRespawnCountdown = 114;
-    public const int MobSpawnBounds = 115;
-    public const int MobSpawnDeathRecorded = 116;
-    public const int MobSpawnGroupKey = 117;
-    public const int MobSpawnKey = 118;
-    public const int CombatStatModifiers = 119;
-    public const int CombatStats = 120;
-    public const int CombatStatsDirty = 121;
-    public const int MoveSpeed = 122;
-    public const int SwimSpeedShare = 123;
-    public const int CombatStatuses = 124;
-    public const int StatusApplyRequest = 125;
-    public const int StatusDispelRequest = 126;
-    public const int Zone = 127;
-    public const int ZoneSpawnRequest = 128;
+    public const int GrabBodyRequest = 15;
+    public const int HeldBody = 16;
+    public const int HoldingBody = 17;
+    public const int Throwable = 18;
+    public const int ThrowHeldBodyRequest = 19;
+    public const int ThrownBody = 20;
+    public const int Breath = 21;
+    public const int Alive = 22;
+    public const int CanJump = 23;
+    public const int CanMove = 24;
+    public const int CanPerformCombatActions = 25;
+    public const int CanPerformLandOnlyActions = 26;
+    public const int CanTurnToLookGoal = 27;
+    public const int ActionEventMemory = 28;
+    public const int ActionHitRecord = 29;
+    public const int BodyHitbox = 30;
+    public const int CombatActionState = 31;
+    public const int CombatActionTarget = 32;
+    public const int CombatInputBuffer = 33;
+    public const int EquippedWeaponId = 34;
+    public const int CleanseRequest = 35;
+    public const int KnockbackRequest = 36;
+    public const int KnockbackShare = 37;
+    public const int NextEffectBatchId = 38;
+    public const int PendingImpulse = 39;
+    public const int ProjectileSpawnRequest = 40;
+    public const int StaggeredOnlyInWindows = 41;
+    public const int StaggerRequest = 42;
+    public const int CombatModeUntilTick = 43;
+    public const int Stamina = 44;
+    public const int StaminaRegenBlockedUntilTick = 45;
+    public const int DamageAllowed = 46;
+    public const int DamageApplied = 47;
+    public const int DamageAtWeakSpot = 48;
+    public const int DamageHistoricalStateValidated = 49;
+    public const int DamageParried = 50;
+    public const int DamagePvPAccepted = 51;
+    public const int DamageRequest = 52;
+    public const int DamageValidated = 53;
+    public const int Dead = 54;
+    public const int DeathTick = 55;
+    public const int GliderHitReplyRequest = 56;
+    public const int HealRequest = 57;
+    public const int Health = 58;
+    public const int LastDamagedTick = 59;
+    public const int ParryCaughtAtTick = 60;
+    public const int ParryReplyRequest = 61;
+    public const int PvPEnabled = 62;
+    public const int RespawnAtTick = 63;
+    public const int SpawnPosition = 64;
+    public const int TeamId = 65;
+    public const int Mob = 66;
+    public const int MobFaction = 67;
+    public const int MobHome = 68;
+    public const int MobPackId = 69;
+    public const int MobSpeciesId = 70;
+    public const int MobAimPoint = 71;
+    public const int MobAlert = 72;
+    public const int MobArrived = 73;
+    public const int MobAttackCooldowns = 74;
+    public const int MobAttackedBy = 75;
+    public const int MobAttackers = 76;
+    public const int MobAttackSelfRequest = 77;
+    public const int MobBehaviourState = 78;
+    public const int MobFullHealSelfRequest = 79;
+    public const int MobIgnoredTarget = 80;
+    public const int MobLookGoal = 81;
+    public const int MobMoveGoal = 82;
+    public const int MobShotBlocked = 83;
+    public const int MobSight = 84;
+    public const int MobStatusSelfRequest = 85;
+    public const int MobTarget = 86;
+    public const int MobSteering = 87;
+    public const int CapsuleShape = 88;
+    public const int Climb = 89;
+    public const int Direction = 90;
+    public const int Flight = 91;
+    public const int Glide = 92;
+    public const int Grounded = 93;
+    public const int JumpSelfRequest = 94;
+    public const int JumpSpeed = 95;
+    public const int PersonalSpace = 96;
+    public const int SteppingUp = 97;
+    public const int StepUp = 98;
+    public const int Swimmer = 99;
+    public const int Swimming = 100;
+    public const int TurnSpeedLimit = 101;
+    public const int Velocity = 102;
+    public const int FindPathSelfRequest = 103;
+    public const int PathAgent = 104;
+    public const int Path = 105;
+    public const int FixedPack = 106;
+    public const int MobPackChangedEvent = 107;
+    public const int PackAttackCursor = 108;
+    public const int PackAttackPermission = 109;
+    public const int PackId = 110;
+    public const int PackLeader = 111;
+    public const int PackTarget = 112;
+    public const int Projectile = 113;
+    public const int ProjectileImpact = 114;
+    public const int ProjectileParriedEvent = 115;
+    public const int ProjectileReflected = 116;
+    public const int ProjectileResting = 117;
+    public const int SimulationTick = 118;
+    public const int DefeatedMobSpawnKey = 119;
+    public const int MobRespawnCountdown = 120;
+    public const int MobSpawnBounds = 121;
+    public const int MobSpawnDeathRecorded = 122;
+    public const int MobSpawnGroupKey = 123;
+    public const int MobSpawnKey = 124;
+    public const int CombatStatModifiers = 125;
+    public const int CombatStats = 126;
+    public const int CombatStatsDirty = 127;
+    public const int MoveSpeed = 128;
+    public const int SwimSpeedShare = 129;
+    public const int CombatStatuses = 130;
+    public const int StatusApplyRequest = 131;
+    public const int StatusDispelRequest = 132;
+    public const int Zone = 133;
+    public const int ZoneSpawnRequest = 134;
 
-    public const int TotalComponents = 129;
+    public const int TotalComponents = 135;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -156,6 +162,12 @@ public static class GameComponentsLookup {
         "AbilityCharges",
         "AbilityCooldowns",
         "AbilityLoadout",
+        "GrabBodyRequest",
+        "HeldBody",
+        "HoldingBody",
+        "Throwable",
+        "ThrowHeldBodyRequest",
+        "ThrownBody",
         "Breath",
         "Alive",
         "CanJump",
@@ -288,6 +300,12 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityChargesComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityCooldownsComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityLoadoutComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.BodyThrow.GrabBodyRequestComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.BodyThrow.HeldBodyComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.BodyThrow.HoldingBodyComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.BodyThrow.ThrowableComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.BodyThrow.ThrowHeldBodyRequestComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.BodyThrow.ThrownBodyComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Breath.BreathComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CharacterCapabilities.AliveComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CharacterCapabilities.CanJumpComponent),

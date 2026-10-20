@@ -46,6 +46,7 @@ DodgeFeature
 AbilityFeature
 CombatActionFeature
 ProjectileFeature
+BodyThrowFeature
 ZoneFeature
 BreathFeature
 StatusFeature
@@ -123,7 +124,8 @@ NetworkSyncFeature</code></pre>
       <tr><td>8</td><td><code>MarkGroundedSystem</code></td><td>Position, CapsuleShape, Alive, IWorld</td><td>Grounded</td></tr>
       <tr><td>9</td><td><code>MarkSwimmingSystem</code></td><td>Position, CapsuleShape, Swimmer, Alive, IWorld</td><td>Swimming</td></tr>
       <tr><td>10</td><td><code>DecayPendingImpulsesSystem</code></td><td>PendingImpulse, Grounded, Swimming</td><td>толчок мобов гаснет на земле и в воде, вертикаль — за тик; у игрока то же делает шаг</td></tr>
-      <tr><td>11</td><td><code>RotateTowardsMoveDirectionSystem</code></td><td>Position, Direction, Rotation, MobLookGoal, CanMove, CanTurnToLookGoal, Grounded, SteppingUp, Swimming, Flight, Climb, settings</td><td>Плавный поворот по взгляду или движению под прежними разрешениями. MobTurnRules сохраняет курс наземного моба в прыжке и падении до опоры; полёт, вода, ступень и лазание разрешают поворот</td></tr>
+      <tr><td>11</td><td><code>RotateTowardsMoveDirectionSystem</code></td><td>Position, Direction, Rotation, MobLookGoal, CanMove, CanTurnToLookGoal, Grounded, SteppingUp, Swimming, Flight, Climb, HoldingBody, HeldBody, settings</td><td>Плавный поворот по взгляду или движению под прежними разрешениями; пока рука тянется к выбранному телу, курс ставит его под руку (<code>GrabHeadingFinder</code>). MobTurnRules сохраняет курс наземного моба в прыжке и падении до опоры; полёт, вода, ступень и лазание разрешают поворот</td></tr>
+      <tr><td>12</td><td><code>CarryHeldBodiesSystem</code></td><td>HeldBody, Position, CapsuleShape; Position и поворот держащего, IWorld</td><td>Position, Velocity = 0, Rotation, BodyYaw: тело в руке поднимается от места захвата к точке держания за <code>LiftTicks</code> и висит там, проходя воксели своей коробкой. Остальное движение и расталкивание тело в руке пропускает; брошенное летит обычным движением, но не расталкивается</td></tr>
     </tbody></table></div>
 
     <h3 id="personal-space">Мягкая личная дистанция</h3>
@@ -192,6 +194,9 @@ NetworkSyncFeature</code></pre>
       <tr><td>2</td><td><code>SpawnRequestedProjectilesSystem</code></td><td>ProjectileSpawnRequest от эффекта боевого действия</td><td>Projectile-entity; снаряд игрока рождается в заявленном тике и догоняет историю</td></tr>
       <tr><td>3</td><td><code>AdvanceProjectilesSystem</code></td><td>Projectile, Position, Velocity, цели, IWorld</td><td>общий шаг воды, гравитации и потоков; раннее отражение либо эффекты контакта и ProjectileResting</td></tr>
     </tbody></table></div>
+
+    <h3 id="body-throw">BodyThrowFeature</h3>
+    <p>Бросок своего (у тролля — гоблин шайки). Стоит после выпуска инструкций действий: их эффекты захвата и броска оставляют запросы, а толчок и эффекты попадания исполняются ниже в этом же тике. <code>HoldAndThrowBodiesSystem</code> — единственный владелец хватки: отпускает тело, если у держащего сменился запуск действия, он прерван или умер; по <code>GrabBodyRequest</code> берёт ближайшее к точке руки свободное бросаемое тело своей шайки (<code>ThrowableBodyFinder</code>, равенство — меньший NetworkId), ставит держащему <code>HoldingBody</code>, телу — реплицируемый <code>HeldBody</code>; по <code>ThrowHeldBodyRequest</code> отпускает тело и просит толчок в него: навес под заданным углом в середину торса цели на линии зафиксированного курса с упреждением. <code>FlyThrownBodiesSystem</code> по порядку NetworkId судит путь тика шаром середины тела через <code>ProjectileTargetFinder</code>: первому врагу бросившего — набор эффектов попадания с источником <code>ThrownBody</code> (не парируется), тело гасит ход по земле; на земле или в воде — набор приземления себе. Тело в руке ведёт <code>CarryHeldBodiesSystem</code> в <a href="#movement">MovementFeature</a>.</p>
 
     <h3>ZoneFeature</h3>
     <p><code>SpawnRequestedZonesSystem</code> создаёт зону. <code>EmitZoneEnterEffectsSystem</code> проверяет вход каждый тик, затем <code>EmitZoneStayEffectsSystem</code> выпускает эффекты пребывания по периоду. <code>DestroyExpiredZonesSystem</code> убирает истёкшие зоны; запросы появления снимает Cleanup. Зона использует текущие позы, а не исторический откат.</p>

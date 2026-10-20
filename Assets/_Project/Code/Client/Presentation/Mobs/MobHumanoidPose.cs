@@ -41,6 +41,11 @@ namespace _Project.Code.Client.Presentation.Mobs
         public bool IsAlert;
         public bool IsSwimming;
         public ClimbState Climb;
+        public bool IsHeld;
+        public bool IsThrown;
+
+        /// <summary>Куда тянется свободная кисть: к телу, которое существо хватает и поднимает.</summary>
+        public HandReach FreeHandReach;
     }
 
     /// <summary>Гуманоидный моб на общем исполнителе позы: вход кадра собирается из данных существа.</summary>
@@ -92,6 +97,9 @@ namespace _Project.Code.Client.Presentation.Mobs
                 return (left.position + right.position) * HALF;
             }
         }
+
+        /// <summary>Кисть без оружия: ею существо хватает своих.</summary>
+        public Transform FreeHand => _body.Rig.BoneOf(_pose.FreeHand);
 
         public void Drive(in MobPoseFrame frame, in PoseClock clock)
         {
@@ -215,6 +223,9 @@ namespace _Project.Code.Client.Presentation.Mobs
                 IsSwimming = frame.IsSwimming && isClimbing == false,
                 StepUpDirection = frame.StepUpDirection,
                 Climb = frame.Climb,
+                IsHeld = frame.IsHeld,
+                IsThrown = frame.IsThrown,
+                FreeHandReach = frame.FreeHandReach,
                 Shape = frame.Shape,
                 IsStaggered = frame.IsStaggered,
                 IsDead = frame.IsDead,

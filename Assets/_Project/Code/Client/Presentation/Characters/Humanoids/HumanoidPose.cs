@@ -59,6 +59,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             ClimbLayer = new OverlayPoseLayer(PoseLayerKind.Climb, ClimbPose);
             SwimLayer = new OverlayPoseLayer(PoseLayerKind.Swim, SwimPose);
             GlideLayer = new OverlayPoseLayer(PoseLayerKind.Glide, GlidePose);
+            CarriedLayer = new OverlayPoseLayer(PoseLayerKind.Carried, CarriedPose);
+            HandReachLayer = new HandReachLayer();
             StaggerSeatLayer = new PoseTrackLayer(PoseLayerKind.StaggerSeat, _feet);
             StaggerHeadLayer = new StaggerHeadLayer(HeadStagger);
             BellyLayer = new BellyLayer(Belly);
@@ -86,6 +88,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public CharacterGlidePose GlidePose { get; } = new CharacterGlidePose();
 
+        public CharacterCarriedPose CarriedPose { get; } = new CharacterCarriedPose();
+
         public StepperLayer StepperLayer { get; }
 
         public BodyMotionLayer BodyMotionLayer { get; }
@@ -106,6 +110,10 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public OverlayPoseLayer GlideLayer { get; }
 
+        public OverlayPoseLayer CarriedLayer { get; }
+
+        public HandReachLayer HandReachLayer { get; }
+
         public PoseTrackLayer StaggerSeatLayer { get; }
 
         public StaggerHeadLayer StaggerHeadLayer { get; }
@@ -122,6 +130,18 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                     OrderLayers();
 
                 return _orderedLayers;
+            }
+        }
+
+        /// <summary>Кисть без оружия: ею существо хватает и держит.</summary>
+        public CreatureBone FreeHand
+        {
+            get
+            {
+                bool holdsWeapon = Equipment.TryGetPosedPieceOnHand(out CreatureBone weaponHand, out Quaternion _);
+                bool isFreeLeft = holdsWeapon == false || weaponHand == CreatureBone.RightHand;
+
+                return isFreeLeft ? CreatureBone.LeftHand : CreatureBone.RightHand;
             }
         }
 
@@ -175,7 +195,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 && StaggerSeat.IsSupportingGround == false
                 && ClimbPose.IsHoldingWall == false
                 && SwimPose.IsStroking == false
-                && GlidePose.IsHoldingBar == false;
+                && GlidePose.IsHoldingBar == false
+                && CarriedPose.IsFlailing == false;
 
             Equipment.RefreshWeapon(action, isArmed);
         }
@@ -215,6 +236,10 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 PoseLayerKind.Swim => SwimLayer,
 
                 PoseLayerKind.Glide => GlideLayer,
+
+                PoseLayerKind.Carried => CarriedLayer,
+
+                PoseLayerKind.HandReach => HandReachLayer,
 
                 PoseLayerKind.StaggerSeat => StaggerSeatLayer,
 

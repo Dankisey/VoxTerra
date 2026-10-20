@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Client.Presentation.Combat.Actions;
@@ -12,6 +13,7 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
@@ -44,6 +46,10 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly IWorld _world;
         private readonly MobNetworkBridge _bridge;
         private readonly RigSmoothing _smoothing = new RigSmoothing();
+        private readonly HeldBodyPlacement _heldPlacement = new HeldBodyPlacement();
+
+        /// <summary>Тело, которое рука этого существа хватает или держит в нынешнем кадре.</summary>
+        private MobView _bodyInHand;
         private readonly CharacterHitReaction _hitReaction = new CharacterHitReaction();
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
         private readonly List<string> _errors = new List<string>();
@@ -100,6 +106,9 @@ namespace _Project.Code.Client.Presentation.Mobs
         }
 
         public Transform HeadBone => _body?.Rig.BoneOf(CreatureBone.Head);
+
+        /// <summary>Кисть без оружия, которой существо хватает своих; у не-гуманоида её нет.</summary>
+        public Transform FreeHand => _humanoid?.FreeHand;
 
         public Transform TorsoBone => _body != null ? CombatantTorsoBone.Of(_body.Rig) : null;
 
@@ -209,6 +218,8 @@ namespace _Project.Code.Client.Presentation.Mobs
         /// <param name="tick">Тик сети и доля <paramref name="alpha"/> внутри него — для сглаживания на хосте.</param>
         public void Update(float deltaTime, uint tick, float alpha)
         {
+            MobView bodyInHand = _bodyInHand;
+            _bodyInHand = null;
             GameEntity mob = ExistsInScene ? Entity : null;
 
             if (mob == null)
@@ -222,7 +233,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             // Мёртвое тело замирает: его прячет и рассыпает на кубики DeathShatterPresentationService.
             if (_humanoid != null)
             {
-                AnimateHumanoid(mob, deltaTime, tick, alpha);
+                AnimateHumanoid(mob, bodyInHand, deltaTime, tick, alpha);
             }
             else if (mob.isDead)
             {
@@ -237,8 +248,50 @@ namespace _Project.Code.Client.Presentation.Mobs
             ApplyFlash(Time.unscaledTime);
         }
 
+        /// <summary>Номер того, чья рука выбрала или держит это существо.</summary>
+        public bool TryGetHolderNetworkId(out uint holderNetworkId)
+        {
+            GameEntity mob = ExistsInScene ? Entity : null;
+            bool isHeld = mob != null && mob.hasHeldBody;
+            holderNetworkId = isHeld ? mob.heldBody.HolderNetworkId : NO_NETWORK_ID;
+
+            return isHeld;
+        }
+
+        /// <summary>Рука этого существа хватает или держит <paramref name="body"/> в нынешнем кадре: кисть потянется к нему.</summary>
+        /// <remarks>Задаётся до позы кадра и забывается в ней.</remarks>
+        public void ReachFor(MobView body)
+        {
+            _bodyInHand = body;
+        }
+
+        /// <summary>Тело в руке показывается на кисти держащего; без держащего возвращается на своё место.</summary>
+        /// <remarks>Зовётся после поз всех существ кадра: кисть держащего уже стоит там, где её видно.</remarks>
+        public void HangOnHolderHand(MobView holder, uint tick, float deltaTime)
+        {
+            GameEntity mob = ExistsInScene ? Entity : null;
+
+            if (mob == null || _body == null || _humanoid == null)
+                return;
+
+            CharacterCarriedPoseSettings settings = _body.Species.Animation.Body.CarriedPose;
+            Transform root = _body.Root.transform;
+            Transform hand = holder?.FreeHand;
+            bool isOnHand = mob.hasHeldBody && mob.isDead == false && hand != null && IsGrabbedAt(mob.heldBody, tick);
+
+            if (isOnHand == false)
+            {
+                _heldPlacement.LeaveHand(root, deltaTime, settings);
+
+                return;
+            }
+
+            _heldPlacement.HangOnHand(root, hand, holder.VisibleBody.rotation, _body.Rig.ArmatureScale, settings);
+        }
+
         public void Destroy()
         {
+            _heldPlacement.Reset();
             _humanoid?.Destroy();
             _humanoid = null;
             _body?.Destroy();
@@ -341,7 +394,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         /// Гуманоида ведёт общий исполнитель позы, как игрока; мёртвого — тоже, чтобы слои сбросились, а сглаживание
         /// корня тела остаётся общим путём мобов.
         /// </remarks>
-        private void AnimateHumanoid(GameEntity mob, float deltaTime, uint tick, float alpha)
+        private void AnimateHumanoid(GameEntity mob, MobView bodyInHand, float deltaTime, uint tick, float alpha)
         {
             CombatActionState action = mob.hasCombatActionState
                 ? mob.combatActionState.Value
@@ -373,12 +426,45 @@ namespace _Project.Code.Client.Presentation.Mobs
                 StepUpDirection = mob.hasSteppingUp ? mob.steppingUp.Direction : float3.zero,
                 IsSwimming = mob.isSwimming,
                 IsAlert = mob.isMobAlert,
-                Climb = mob.hasClimb ? mob.climb.Value : default(ClimbState)
+                Climb = mob.hasClimb ? mob.climb.Value : default(ClimbState),
+                IsHeld = mob.hasHeldBody && IsGrabbedAt(mob.heldBody, tick),
+                IsThrown = mob.hasThrownBody,
+                FreeHandReach = FreeHandReachOf(mob, bodyInHand, action, tick, alpha)
             };
             PoseClock clock = new PoseClock(tick, alpha, deltaTime, Time.unscaledTime);
 
             _humanoid.Drive(frame, clock);
             _body.FitTorso();
+        }
+
+        /// <summary>Кисть тянется к шкирке тела в руке: в тик захвата она на ней, где бы тело ни стояло.</summary>
+        /// <remarks>
+        /// Шкирка берётся от места, где сервер держит тело до захвата, а не от его показа: место не меняется, и кисть
+        /// в тик захвата приходит туда же, откуда тело поднимается.
+        /// </remarks>
+        private HandReach FreeHandReachOf(GameEntity mob, MobView bodyInHand, in CombatActionState action, uint tick, float alpha)
+        {
+            GameEntity body = bodyInHand != null && bodyInHand.ExistsInScene ? bodyInHand.Entity : null;
+            bool canReach = mob.isDead == false && body != null && body.hasHeldBody && body.isDead == false && bodyInHand._body != null;
+
+            if (canReach == false)
+                return HandReach.None;
+
+            HeldBodyComponent held = body.heldBody;
+            CharacterCarriedPoseSettings settings = bodyInHand._body.Species.Animation.Body.CarriedPose;
+            float bodyScale = bodyInHand._body.Rig.ArmatureScale;
+            Vector3 scruff = HeldBodyPlacement.ScruffOf(held.GrabbedFrom, VisibleBody.rotation, bodyScale, settings);
+            float share = HeldBodyPlacement.ReachShareOf(held, action.ActionStartedAtTick, tick, alpha);
+
+            return new HandReach(scruff, share);
+        }
+
+        /// <remarks>До тика захвата выбранное тело ещё стоит и ждёт руку.</remarks>
+        private static bool IsGrabbedAt(HeldBodyComponent held, uint tick)
+        {
+            int ticksSinceGrab = (int)(tick - held.GrabbedAtTick);
+
+            return ticksSinceGrab >= 0;
         }
 
         private float3 AimPointOf(GameEntity mob)

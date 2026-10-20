@@ -27,6 +27,8 @@ namespace _Project.Code.Editor.Mobs
         private const string FLOP_PATH = "Assets/_Project/Settings/Combat/Actions/TrollBellyFlop.asset";
         private const string TORNADO_PATH = "Assets/_Project/Settings/Combat/Actions/TrollTornado.asset";
         private const string LONG_TORNADO_PATH = "Assets/_Project/Settings/Combat/Actions/TrollLongTornado.asset";
+        private const string THROW_PATH = "Assets/_Project/Settings/Combat/Actions/TrollGoblinThrow.asset";
+        private const string EMPTY_HAND_PATH = "Assets/_Project/Settings/Combat/Actions/TrollEmptyHand.asset";
         private const string CLUB_PATH = "Assets/_Project/Settings/Combat/Weapons/TrollClub.asset";
         private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
         private const string BEHAVIOUR_PATH = "Assets/_Project/Settings/Mobs/Behaviours/TrollBehaviour.asset";
@@ -62,7 +64,7 @@ namespace _Project.Code.Editor.Mobs
         private const int FLOP_WEIGHT = 2;
         private const int FLOP_COOLDOWN_TICKS = 240;
         private const float TORNADO_MIN_DISTANCE = 4.5f;
-        private const float TORNADO_REACH = 15f;
+        private const float TORNADO_REACH = 9.75f;
         private const int TORNADO_WEIGHT = 1;
         private const int TORNADO_COOLDOWN_TICKS = 600;
         private const float KNOCKBACK_SHARE = 0.2f;
@@ -70,6 +72,16 @@ namespace _Project.Code.Editor.Mobs
         private const float STRIKE_LEAD_SHARE = 0.7f;
         private const int STRIKE_MAX_LEAD_TICKS = 15;
         private const int FALL_BLOCKS = 3;
+        private const float THROW_MIN_DISTANCE = 7f;
+        private const float THROW_REACH = 18f;
+        private const int THROW_WEIGHT = 4;
+        private const int THROW_COOLDOWN_TICKS = 180;
+        private const float THROW_LEAD_SHARE = 0.7f;
+        private const int THROW_MAX_LEAD_TICKS = 30;
+
+        /// <summary>Ждёт очереди вплотную, а место берёт издали: бросок своего начинается с 18 м.</summary>
+        private const float ATTACK_WAIT_DISTANCE = 4f;
+        private const float ATTACK_APPROACH_DISTANCE = 18f;
 
         // Коробки в позе покоя: толстый корпус над короткими ногами и маленькая голова над ним.
         private static readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 1.95f, 0.05f), new float3(2.5f, 2.4f, 2f));
@@ -104,6 +116,7 @@ namespace _Project.Code.Editor.Mobs
                 species.ApplyMaxHealthForAuthoring(MAX_HEALTH);
                 species.ApplyHitboxForAuthoring(_torsoBox, _headBox);
                 species.ApplyStaggerHitboxForAuthoring(_staggerTorsoBox, _staggerHeadBox);
+                species.ApplyAttackDistancesForAuthoring(ATTACK_WAIT_DISTANCE, ATTACK_APPROACH_DISTANCE);
                 species.ApplyAttacksForAuthoring(Attacks(strike));
                 AssetDatabase.CreateAsset(species, SPECIES_PATH);
             }
@@ -130,6 +143,7 @@ namespace _Project.Code.Editor.Mobs
                 RequireAction(TORNADO_PATH),
                 RequireAction(LONG_TORNADO_PATH)
             );
+            TrollContentBuilder.CreateThrowPoses(RequireAction(THROW_PATH), RequireAction(EMPTY_HAND_PATH));
             visuals.ApplyVisualForAuthoring(species, body, clubVisual).ApplyHealthBarForAuthoring(TrollContentBuilder.HealthBar);
 
             EditorUtility.SetDirty(species);
@@ -144,6 +158,7 @@ namespace _Project.Code.Editor.Mobs
         /// Удар сверху — издали, размах — вплотную, плюх — на ближнем подходе, оба торнадо — на подходе; до фаз боя торнадо выпадают редко.
         /// Удары дубиной начинаются, только если объём достаёт врага: с уступа над ним тролль не машет, а спускается.
         /// Плюх прыгает к месту удара, а торнадо идёт к цели само — их досягаемость от места старта не проверяется.
+        /// Бросок своего — дальше любого удара, и только когда под рукой есть гоблин шайки.
         /// </remarks>
         private static MobAttackOption[] Attacks(CombatActionDefinition strike)
         {
@@ -160,7 +175,12 @@ namespace _Project.Code.Editor.Mobs
                     .WithWeight(FLOP_WEIGHT)
                     .WithCooldownTicks(FLOP_COOLDOWN_TICKS),
                 Tornado(RequireAction(TORNADO_PATH)),
-                Tornado(RequireAction(LONG_TORNADO_PATH))
+                Tornado(RequireAction(LONG_TORNADO_PATH)),
+                MobAttackOption.Create(RequireAction(THROW_PATH), THROW_REACH)
+                    .WithMinDistance(THROW_MIN_DISTANCE)
+                    .WithWeight(THROW_WEIGHT)
+                    .WithCooldownTicks(THROW_COOLDOWN_TICKS)
+                    .WithLead(THROW_LEAD_SHARE, THROW_MAX_LEAD_TICKS)
             };
         }
 

@@ -41,6 +41,15 @@ namespace _Project.Code.Editor.Content
             return asset;
         }
 
+        /// <summary>Копия ассета по новому пути: свои настройки вида, начатые с общих.</summary>
+        public static T CopyOf<T>(T source, string path) where T : Object
+        {
+            if (AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(source), path) == false)
+                throw new InvalidOperationException("Не удалось скопировать " + source.name + " в " + path + ".");
+
+            return AssetDatabase.LoadAssetAtPath<T>(path);
+        }
+
         public static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path))

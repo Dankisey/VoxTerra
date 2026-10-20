@@ -15,6 +15,9 @@ namespace _Project.Code.Shared.Combat.Effects
         EffectSet = 6,
 
         /// <summary>Мир, а не боец: утопление; источника у такого урона нет.</summary>
-        Environment = 7
+        Environment = 7,
+
+        /// <summary>Тело, которое бросило существо: <c>DefinitionId</c> — набор эффектов попадания. Не парируется.</summary>
+        ThrownBody = 8
     }
 }

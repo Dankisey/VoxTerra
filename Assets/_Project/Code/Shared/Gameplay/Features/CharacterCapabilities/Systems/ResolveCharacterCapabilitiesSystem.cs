@@ -27,8 +27,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
             ClimbState climb = entity.hasClimb ? entity.climb.Value : default(ClimbState);
             bool isGliding = entity.hasGlide && entity.glide.Value.IsOpen;
             bool hasTrackedAim = entity.hasMobAimPoint || IsTrackingInWindup(entity, action);
+            bool isHeldOrThrown = entity.hasHeldBody || entity.hasThrownBody;
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(
-                entity.isDead, action, climb, entity.isSwimming, isGliding, hasTrackedAim, IsRooted(entity, action)
+                entity.isDead, action, climb, entity.isSwimming, isGliding, hasTrackedAim, IsRooted(entity, action), isHeldOrThrown
             );
 
             entity.isCanMove = capabilities.CanMove;

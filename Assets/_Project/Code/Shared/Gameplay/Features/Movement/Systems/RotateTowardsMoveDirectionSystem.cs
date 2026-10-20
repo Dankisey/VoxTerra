@@ -2,6 +2,7 @@ using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using Unity.Mathematics;
 
@@ -11,12 +12,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
     /// <remarks>
     /// Игроки поворачиваются по взгляду внутри предсказываемого шага, эта система их не касается.
     /// Вращение торнадо — серверный курс: тело, его сглаживание и шагатель следуют за ним без отдельной косметики.
+    /// Пока рука тянется к выбранному телу, курс ставит тело под руку вместо цели взгляда.
     /// </remarks>
     public sealed class RotateTowardsMoveDirectionSystem : IteratingSystem
     {
         private readonly GameContext _game;
         private readonly MovementSettings _settings;
         private readonly CombatCatalogData _definitions;
+        private readonly GrabHeadingFinder _grabHeadings;
 
         public RotateTowardsMoveDirectionSystem(Contexts contexts, MovementSettings settings, CombatCatalog catalog)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Position, GameMatcher.Direction, GameMatcher.Rotation)
@@ -26,6 +29,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             _game = contexts.game;
             _settings = settings;
             _definitions = catalog.Definitions;
+            _grabHeadings = new GrabHeadingFinder(_game, _definitions);
         }
 
         protected override void Execute(GameEntity entity)
@@ -57,10 +61,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 return;
 
             float3 direction = entity.direction.Value;
+            float3 grabHeading = float3.zero;
+            bool turnsToGrab = entity.isCanTurnToLookGoal && _grabHeadings.TryGetHeading(entity, out grabHeading);
             bool followsLookGoal = entity.hasMobLookGoal && entity.isCanTurnToLookGoal
                 && (entity.mobLookGoal.WhileMoving || MovementStep.HasMoveDirection(direction) == false);
 
-            if (followsLookGoal)
+            if (turnsToGrab)
+            {
+                direction = grabHeading;
+            }
+            else if (followsLookGoal)
             {
                 direction = entity.mobLookGoal.Point - entity.position.Value;
                 direction.y = 0f;

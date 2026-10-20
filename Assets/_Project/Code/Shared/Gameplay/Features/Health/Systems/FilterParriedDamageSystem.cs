@@ -89,9 +89,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         /// <remarks>
         /// Запрос удара несёт вид действия, а не его определение: определение — у нынешнего действия атакующего,
         /// который бьёт в этот же тик. Окно не тратится: следующий парируемый удар оно ещё поймает.
+        /// Брошенное тело не парируется никогда: бросивший к этому тику уже занят другим.
         /// </remarks>
         private bool IsUnparryable(DamageRequestComponent request, GameEntity attacker)
         {
+            if (request.SourceKind == CombatSourceKind.ThrownBody)
+                return true;
+
             bool isStrike = request.SourceKind == CombatSourceKind.Action && attacker != null && attacker.hasCombatActionState;
             CombatActionDefinition action = isStrike ? _definitions.ActionById(attacker.combatActionState.Value.DefinitionId) : null;
 

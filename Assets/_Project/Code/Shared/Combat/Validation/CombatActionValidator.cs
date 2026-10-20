@@ -27,7 +27,10 @@ namespace _Project.Code.Shared.Combat.Validation
 
             ActionInputRulesValidator.Validate(action, owner, errors);
 
-            if (action.Instructions.Count == 0)
+            // Действие, которое нажатие не начинает, существо включает само: пустое оно — пауза, как растерянность с пустой рукой.
+            bool isStartedByPress = action.PressRules.Count > 0;
+
+            if (action.Instructions.Count == 0 && isStartedByPress)
                 errors.Add(owner + ": нет ни одной инструкции");
 
             for (int index = 0; index < action.Instructions.Count; index++)

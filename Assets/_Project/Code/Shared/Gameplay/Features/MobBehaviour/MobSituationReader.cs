@@ -1,6 +1,8 @@
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Effects;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Pack;
@@ -18,12 +20,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         private readonly WorldSeed _seed;
         private readonly MobStrikeReachJudge _reach = new MobStrikeReachJudge();
         private readonly MobStrikeLeadFinder _strikeLead = new MobStrikeLeadFinder();
+        private readonly ThrowableBodyFinder _throwableBodies;
 
         public MobSituationReader(GameContext game, MobSettings settings, WorldSeed seed)
         {
             _game = game;
             _settings = settings;
             _seed = seed;
+            _throwableBodies = new ThrowableBodyFinder(game);
         }
 
         public MobSituation Read(GameEntity mob, MobSpeciesDefinition species, uint tick)
@@ -75,7 +79,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
 
         /// <summary>
         /// Строки таблицы, которые можно начать сейчас: не на откате, действие стартует в нынешнем положении,
-        /// а строка с проверкой досягаемости ещё и видит врага в объёме удара.
+        /// а строка с проверкой досягаемости ещё и видит врага в объёме удара. Бросок своего готов, только если его есть кого схватить.
         /// </summary>
         private uint ReadyAttacksOf(GameEntity mob, MobSpeciesDefinition species, uint tick)
         {
@@ -89,7 +93,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 bool isReady = option != null
                     && cooldowns.IsReadyAt(index, tick)
                     && MobAttackStarter.CanStart(mob, option.Action)
-                    && IsInReachIfChecked(mob, option);
+                    && IsInReachIfChecked(mob, option)
+                    && HasBodyToGrabIfNeeded(mob, option);
 
                 if (isReady)
                     ready |= 1u << index;
@@ -106,6 +111,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             GameEntity target = mob.hasMobTarget ? LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
 
             return target != null && _reach.IsInReach(mob, target, option.Action, _settings.AttackStartMargin);
+        }
+
+        private bool HasBodyToGrabIfNeeded(GameEntity mob, MobAttackOption option)
+        {
+            if (ThrowableBodyFinder.TryGetGrab(option.Action, out GrabPackMemberCombatEffectData grab) == false)
+                return true;
+
+            return _throwableBodies.TryFind(mob, grab.HandPoint, grab.Reach, out _);
         }
 
         private float3 StrikeLeadOf(GameEntity mob, MobSpeciesDefinition species, uint tick)

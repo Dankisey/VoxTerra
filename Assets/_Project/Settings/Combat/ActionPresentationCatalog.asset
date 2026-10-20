@@ -109,6 +109,14 @@ MonoBehaviour:
     _pose: {fileID: 11400000, guid: 9f3f2cb37284ddc4b8df25e72043a36d, type: 2}
     _visuals: []
     _showsStrikeMarker: 0
+  - _action: {fileID: 11400000, guid: b743a412312790b48a9e40c2062cb032, type: 2}
+    _pose: {fileID: 11400000, guid: f7672843f504cc742b9a3bb5bdff0e16, type: 2}
+    _visuals: []
+    _showsStrikeMarker: 0
+  - _action: {fileID: 11400000, guid: 4af06198cb21eda40ba09f4cefe7543f, type: 2}
+    _pose: {fileID: 11400000, guid: 6e99225b22644ad4c8692a7a72ae5b1a, type: 2}
+    _visuals: []
+    _showsStrikeMarker: 0
   _feedback:
     _hitStopSeconds: 0.05
     _cameraKickDegrees: 1.75

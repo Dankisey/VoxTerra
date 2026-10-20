@@ -1,4 +1,6 @@
 using System;
+using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Client.Presentation.Combat.Weapons;
@@ -19,7 +21,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Гоблин-копейщик: тело лучника, копьё, ближнее поведение, тычок и рывок с разбега из боевого каталога.</summary>
+    /// <summary>Гоблин-копейщик: тело лучника со своей походкой, копьё, ближнее поведение, тычок и рывок с разбега из боевого каталога.</summary>
     /// <remarks>
     /// Числа ставятся только новому ассету; подобранные в инспекторе потом не переписываются. Действия и копьё —
     /// готовые ассеты каталога: здесь они только связываются с видом и позами.
@@ -40,6 +42,9 @@ namespace _Project.Code.Editor.Mobs
         private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
         private const string SPEAR_MODEL_PATH = "Assets/_Project/Art/Weapons/Spear.vox";
         private const string SPEAR_VISUAL_PATH = "Assets/_Project/Settings/Creatures/Goblin/GoblinSpearVisual.asset";
+        private const string BODY_PATH = "Assets/_Project/Settings/Creatures/Goblin/GoblinSpearman.asset";
+        private const string ANIMATION_PATH = "Assets/_Project/Settings/Creatures/Goblin/GoblinSpearmanAnimationSettings.asset";
+        private const string BODY_ANIMATION_PATH = "Assets/_Project/Settings/Creatures/Goblin/GoblinSpearmanBodyAnimationSettings.asset";
         private const string ANIMATIONS_FOLDER = "Assets/_Project/Settings/Combat/Animations/";
         private const string TRACKS_FOLDER = ANIMATIONS_FOLDER + "Tracks/";
         private const string ASSET_EXTENSION = ".asset";
@@ -97,7 +102,7 @@ namespace _Project.Code.Editor.Mobs
             if (species == null)
             {
                 species = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
-                species.WithFaction(MobFaction.Creatures).WithPackAttackLimit(PACK_ATTACK_LIMIT);
+                species.WithFaction(MobFaction.Creatures).WithPackAttackLimit(PACK_ATTACK_LIMIT).WithCanBeThrown();
                 species.ApplyBodyForAuthoring(MOVEMENT_RADIUS, MOVEMENT_HEIGHT);
                 species.ApplyHitboxForAuthoring(_torsoBox, _headBox);
                 species.ApplySwimmingHitboxForAuthoring(SWIMMING_HITBOX_PIVOT_HEIGHT);
@@ -122,8 +127,7 @@ namespace _Project.Code.Editor.Mobs
             species.ApplyPathSettingsForAuthoring(ContentAssetStore.LoadRequired<MobPathSettings>(PATHS_PATH, "пути гоблина: сначала сборщик лучника"));
             settings.AddSpeciesForAuthoring(species);
 
-            CreatureSpecies body = GoblinContentBuilder.Create();
-            visuals.ApplyVisualForAuthoring(species, body, CreateSpearVisual(spear));
+            ApplyOwnBody(species, visuals, spear);
             CreatePoses(thrust, charge, bounce);
 
             EditorUtility.SetDirty(species);
@@ -131,6 +135,15 @@ namespace _Project.Code.Editor.Mobs
             EditorUtility.SetDirty(visuals);
             AssetDatabase.SaveAssetIfDirty(species);
             AssetDatabase.SaveAssetIfDirty(settings);
+            AssetDatabase.SaveAssetIfDirty(visuals);
+        }
+
+        /// <summary>Тело гоблина со своей живой походкой и копьём в руке.</summary>
+        public static void ApplyOwnBody(MobSpeciesDefinition species, MobVisualCatalog visuals, CreatureWeaponDefinition spear)
+        {
+            CreatureSpecies body = GoblinContentBuilder.CreateWith(BODY_PATH, LoadOrCreateAnimation());
+            visuals.ApplyVisualForAuthoring(species, body, CreateSpearVisual(spear));
+            EditorUtility.SetDirty(visuals);
             AssetDatabase.SaveAssetIfDirty(visuals);
         }
 
@@ -142,6 +155,29 @@ namespace _Project.Code.Editor.Mobs
                 throw new InvalidOperationException("Нет действия " + id + " в боевом каталоге: сначала создай ассеты действий копейщика.");
 
             return action;
+        }
+
+        /// <summary>Свои настройки анимации копейщика: копия общих гуманоидных, у которой своя только походка корпуса.</summary>
+        /// <remarks>Создаются один раз; ноги, руки и боевые позы остаются общими ссылками.</remarks>
+        private static CharacterAnimationSettings LoadOrCreateAnimation()
+        {
+            CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
+
+            if (animation != null)
+                return animation;
+
+            CharacterAnimationSettings shared = ContentAssetStore.LoadRequired<CharacterAnimationSettings>(GoblinContentBuilder.ANIMATION_PATH, SPEARMAN_DEPENDENCY);
+            animation = ContentAssetStore.CopyOf(shared, ANIMATION_PATH);
+            BodyAnimationSettings body = ContentAssetStore.CopyOf(shared.Body, BODY_ANIMATION_PATH);
+            GoblinSpearmanGaitSettings.ApplyLivelyWalk(body);
+
+            SerializedObject serialized = new SerializedObject(animation);
+            serialized.FindProperty("_body").objectReferenceValue = body;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(animation);
+            AssetDatabase.SaveAssetIfDirty(animation);
+
+            return animation;
         }
 
         private static MobWeaponVisual CreateSpearVisual(CreatureWeaponDefinition spear)

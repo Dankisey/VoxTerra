@@ -71,6 +71,21 @@ MonoBehaviour:
     _bodyPivotHeight: 1.3
     _wingAbovePivot: 0.95
     _swaySeconds: 1.6
+  _carriedPose:
+    _track: {fileID: 11400000, guid: f8be7f661997b9a4d8d30a1cc8b09901, type: 2}
+    _enterSeconds: 0.1
+    _exitSeconds: 0.25
+    _tumbleBlendSeconds: 0.1
+    _flailSeconds: 0.45
+    _hangPivotHeight: 1.45
+    _hangSwingDegrees: 12
+    _tumblePivotHeight: 1
+    _tumbleDegreesPerSecond: 720
+  _belly:
+    _swingsPerSecond: 3
+    _damping: 0.2
+    _maxOffset: 0.06
+    _teleportDistance: 1
   _maxCrouch: 0.1422
   _landingCrouchPerFallSpeed: 0.0166
   _crouchRecoverySeconds: 0.28

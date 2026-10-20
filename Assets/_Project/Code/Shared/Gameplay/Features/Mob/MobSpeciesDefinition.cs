@@ -140,6 +140,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Ticks a stagger in an interrupt window holds the creature. Only creatures staggered in windows read it.")]
         [Min(1)] [SerializeField] private int _windowStaggerTicks = DEFAULT_WINDOW_STAGGER_TICKS;
 
+        [Tooltip("Whether a leader of its pack may grab this creature and throw it at an enemy, like a goblin under a troll.")]
+        [SerializeField] private bool _canBeThrown;
+
         [Tooltip("Attacks this creature picks from: action, distance band, weight and cooldown. When to attack is up to the behaviour; which row, up to the distance and a weighted roll.")]
         [SerializeField] private List<MobAttackOption> _attacks = new List<MobAttackOption>();
 
@@ -200,6 +203,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float KnockbackShare => _knockbackShare;
         public bool IsStaggeredOnlyInWindows => _isStaggeredOnlyInWindows;
         public int WindowStaggerTicks => _windowStaggerTicks;
+        public bool CanBeThrown => _canBeThrown;
 
         /// <summary>Высота опрокидывания формы в воде; ноль сохраняет форму покоя.</summary>
         public float SwimmingHitboxPivotHeight => _swimmingHitboxPivotHeight;
@@ -387,6 +391,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         {
             _isStaggeredOnlyInWindows = true;
             _windowStaggerTicks = staggerTicks;
+
+            return this;
+        }
+
+        public MobSpeciesDefinition WithCanBeThrown()
+        {
+            _canBeThrown = true;
 
             return this;
         }

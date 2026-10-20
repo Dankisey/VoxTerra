@@ -104,6 +104,12 @@ namespace _Project.Code.Editor.Poses.Plays
 
             if (isGoblinClimbing)
                 plays.Add(new GoblinClimbPlay("Goblin: climbing and mantle"));
+
+            bool isGoblinCarried = goblin != null && goblin.Animation != null && goblin.Animation.Body != null
+                && goblin.Animation.Body.CarriedPose.Track == track;
+
+            if (isGoblinCarried)
+                plays.Add(new GoblinCarriedPlay("Goblin: held and thrown"));
         }
 
         private void AddPlayerClimbPlays(List<PoseTrackPlay> plays)

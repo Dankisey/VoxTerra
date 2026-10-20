@@ -54,10 +54,10 @@ namespace _Project.Code.Editor.Mobs
         /// <summary>Дальше этого враг уходит из атаки обратно в погоню. Больше досягаемости — иначе существо дёргалось бы на границе.</summary>
         private const float LEAVE_ATTACK_DISTANCE = 3f;
 
-        /// <summary>Удар сверху крупного монстра достаёт перед телом шире блока: досягаемость совпадает со строкой таблицы атак.</summary>
-        private const float BRUTE_REACH = 6.75f;
+        /// <summary>Крупный монстр входит в бой с дальнего края броска своего: ближе вход — и бросок на подходе не выпадал бы.</summary>
+        private const float BRUTE_REACH = 18f;
         private const float BRUTE_CLOSE_IN_DISTANCE = 3.5f;
-        private const float BRUTE_LEAVE_ATTACK_DISTANCE = 9.75f;
+        private const float BRUTE_LEAVE_ATTACK_DISTANCE = 21f;
 
         /// <summary>Копейщик входит в бой с дальнего края рывка: ближе вход — и рывок на подходе не выпадал бы.</summary>
         private const float SPEARMAN_REACH = 8f;

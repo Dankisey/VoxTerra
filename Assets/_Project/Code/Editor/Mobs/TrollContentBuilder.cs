@@ -225,6 +225,17 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssetIfDirty(presentation);
         }
 
+        /// <summary>Позы броска гоблина и пустой руки в каталоге отображения действий; уже подобранные не переписывает.</summary>
+        /// <remarks>Бросает свободная левая рука, дубина лежит на плече: хват одноручный.</remarks>
+        public static void CreateThrowPoses(CombatActionDefinition goblinThrow, CombatActionDefinition emptyHand)
+        {
+            ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_PATH, TROLL_DEPENDENCY);
+            presentation.ApplyPoseForAuthoring(goblinThrow, LoadOrCreatePose(goblinThrow, TrollThrowTracks.Throw, false));
+            presentation.ApplyPoseForAuthoring(emptyHand, LoadOrCreatePose(emptyHand, TrollThrowTracks.EmptyHand, false));
+            EditorUtility.SetDirty(presentation);
+            AssetDatabase.SaveAssetIfDirty(presentation);
+        }
+
         /// <summary>Доля замаха, в которую тело отрывается от земли: поза приседает до неё и летит после.</summary>
         private static float LaunchShareOf(CombatActionDefinition flop)
         {
@@ -347,9 +358,9 @@ namespace _Project.Code.Editor.Mobs
                 return animation;
 
             CharacterAnimationSettings player = ContentAssetStore.LoadRequired<CharacterAnimationSettings>(PLAYER_ANIMATION_PATH, TROLL_DEPENDENCY);
-            LegAnimationSettings legs = CopyOf(player.Legs, LEGS_PATH);
-            ArmAnimationSettings arms = CopyOf(player.Arms, ARMS_PATH);
-            BodyAnimationSettings body = CopyOf(player.Body, BODY_PATH);
+            LegAnimationSettings legs = ContentAssetStore.CopyOf(player.Legs, LEGS_PATH);
+            ArmAnimationSettings arms = ContentAssetStore.CopyOf(player.Arms, ARMS_PATH);
+            BodyAnimationSettings body = ContentAssetStore.CopyOf(player.Body, BODY_PATH);
             TrollGaitSettings.ApplyHeavyGait(legs, arms, body);
 
             animation = ScriptableObject.CreateInstance<CharacterAnimationSettings>();
@@ -365,14 +376,6 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssetIfDirty(animation);
 
             return animation;
-        }
-
-        private static T CopyOf<T>(T source, string path) where T : Object
-        {
-            if (AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(source), path) == false)
-                throw new InvalidOperationException("Не удалось скопировать " + source.name + " в " + path + ".");
-
-            return AssetDatabase.LoadAssetAtPath<T>(path);
         }
 
         /// <remarks>

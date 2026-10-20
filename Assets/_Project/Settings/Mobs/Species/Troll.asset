@@ -84,12 +84,14 @@ MonoBehaviour:
   _knockbackShare: 0.2
   _isStaggeredOnlyInWindows: 1
   _windowStaggerTicks: 90
+  _canBeThrown: 0
   _attacks:
   - _action: {fileID: 11400000, guid: 82e07bdb91005e34d8197c6e67e05490, type: 2}
     _minDistance: 3.75
     _maxDistance: 6.75
     _weight: 3
     _cooldownTicks: 0
+    _ticksAfterAnyAttack: 0
     _isReachChecked: 1
     _leadShare: 0.7
     _maxLeadTicks: 15
@@ -98,6 +100,7 @@ MonoBehaviour:
     _maxDistance: 5.25
     _weight: 3
     _cooldownTicks: 90
+    _ticksAfterAnyAttack: 0
     _isReachChecked: 1
     _leadShare: 0
     _maxLeadTicks: 0
@@ -106,28 +109,40 @@ MonoBehaviour:
     _maxDistance: 7
     _weight: 2
     _cooldownTicks: 240
+    _ticksAfterAnyAttack: 0
     _isReachChecked: 0
     _leadShare: 0
     _maxLeadTicks: 0
   - _action: {fileID: 11400000, guid: f15cf9f6be314f25b4371a165577f1db, type: 2}
     _minDistance: 4.5
-    _maxDistance: 15
+    _maxDistance: 9.75
     _weight: 1
     _cooldownTicks: 600
+    _ticksAfterAnyAttack: 0
     _isReachChecked: 0
     _leadShare: 0
     _maxLeadTicks: 0
   - _action: {fileID: 11400000, guid: 86472fe600f84791a6c5666505d59637, type: 2}
     _minDistance: 4.5
-    _maxDistance: 15
+    _maxDistance: 9.75
     _weight: 1
     _cooldownTicks: 600
+    _ticksAfterAnyAttack: 0
     _isReachChecked: 0
     _leadShare: 0
     _maxLeadTicks: 0
+  - _action: {fileID: 11400000, guid: b743a412312790b48a9e40c2062cb032, type: 2}
+    _minDistance: 7
+    _maxDistance: 18
+    _weight: 4
+    _cooldownTicks: 180
+    _ticksAfterAnyAttack: 0
+    _isReachChecked: 0
+    _leadShare: 0.7
+    _maxLeadTicks: 30
   _behaviour: {fileID: 11400000, guid: ecf88650238b5dd4cb936a14a33771e9, type: 2}
   _packAttackLimit: 1
   _packTurnCost: 2
   _attackWaitDistance: 4
-  _attackApproachDistance: 6
+  _attackApproachDistance: 18
   _attackTurnTicks: 90

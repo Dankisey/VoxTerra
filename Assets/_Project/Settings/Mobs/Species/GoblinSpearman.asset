@@ -84,6 +84,7 @@ MonoBehaviour:
   _knockbackShare: 1
   _isStaggeredOnlyInWindows: 0
   _windowStaggerTicks: 90
+  _canBeThrown: 1
   _attacks:
   - _action: {fileID: 11400000, guid: 348edf1ee8c56ba41a77fdbaefc1f9b9, type: 2}
     _minDistance: 0

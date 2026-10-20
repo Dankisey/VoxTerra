@@ -15,6 +15,12 @@ MonoBehaviour:
   m_GroupName: CubePG Content
   m_GUID: 0e03b5ecc5af41349a8edbfe2f0b208e
   m_SerializeEntries:
+  - m_GUID: 0185781e62008d04dbaf95399e782998
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/TrollEmptyHand.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 026a77a8887595a40b48918c94ff1318
     m_Address: Assets/_Project/Settings/Creatures/Troll/TrollArmAnimationSettings.asset
     m_ReadOnly: 0
@@ -279,6 +285,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3fbe06dfd17cc6a478e288f3c9bd9547
+    m_Address: Assets/_Project/Settings/Creatures/Goblin/GoblinSpearman.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 41ac281ac46c0714a98c12c5bdbd4382
     m_Address: Assets/_Project/Art/Materials/Outline.mat
     m_ReadOnly: 0
@@ -311,6 +323,18 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4919a3eaff8b3984db8c6ead11655158
     m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/KatanaSecondStrike.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4a3bfb9cf69833c4684b8c2be819c16d
+    m_Address: Assets/_Project/Settings/Combat/EffectSets/ThrownGoblinHit.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4af06198cb21eda40ba09f4cefe7543f
+    m_Address: Assets/_Project/Settings/Combat/Actions/TrollEmptyHand.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -437,6 +461,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6d113f8ad2e06cd46abd5ced70ed958d
     m_Address: Assets/_Project/Settings/Combat/Projectiles/Arrow.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6e99225b22644ad4c8692a7a72ae5b1a
+    m_Address: Assets/_Project/Settings/Combat/Animations/TrollEmptyHand.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -603,6 +633,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 924972948e8482e4d8229e5c3c93b85c
+    m_Address: Assets/_Project/Settings/Combat/EffectSets/ThrownGoblinLanding.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 948f50e498c3702459c58d370b7a9f2d
     m_Address: Assets/_Project/Settings/Characters/Animation/Tracks/BodyAnimationSettingsClimb.asset
     m_ReadOnly: 0
@@ -641,6 +677,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9e915e178f182ad499888adecab59569
     m_Address: Assets/_Project/Settings/Combat/Actions/KatanaStrike2.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9ed016118d7e1d7469d62133576eec57
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/TrollGoblinThrow.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -771,6 +813,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b743a412312790b48a9e40c2062cb032
+    m_Address: Assets/_Project/Settings/Combat/Actions/TrollGoblinThrow.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b8a32fc02e4172e4390ece90ea1966f1
     m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/Parry.asset
     m_ReadOnly: 0
@@ -797,6 +845,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: be00056c6556fb047b74012b0aa68226
     m_Address: Assets/_Project/Settings/Mobs/Species/Wolf.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: be73d68c505e11e438bed983c212eb59
+    m_Address: Assets/_Project/Settings/Creatures/Goblin/GoblinSpearmanAnimationSettings.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -921,6 +975,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - scenes
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d49ec192b11ce8d42b24cd2979de5fee
+    m_Address: Assets/_Project/Settings/Creatures/Goblin/GoblinSpearmanBodyAnimationSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d4dc31f4fffd2e04186f3a838ed5ee87
     m_Address: Assets/_Project/Settings/Mobs/PathSearchSettings.asset
     m_ReadOnly: 0
@@ -1001,6 +1061,18 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f65e7c3976d6e3741ab05e5af940dbea
     m_Address: Assets/_Project/Settings/Combat/Statuses/ParryWindow.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f7672843f504cc742b9a3bb5bdff0e16
+    m_Address: Assets/_Project/Settings/Combat/Animations/TrollGoblinThrow.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f8be7f661997b9a4d8d30a1cc8b09901
+    m_Address: Assets/_Project/Settings/Characters/Animation/Tracks/Carried.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

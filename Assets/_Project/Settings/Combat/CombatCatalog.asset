@@ -45,6 +45,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 2f28f77618cca51409311b9429b8bec6, type: 2}
     - {fileID: 11400000, guid: 348edf1ee8c56ba41a77fdbaefc1f9b9, type: 2}
     - {fileID: 11400000, guid: 831c377670c637942b63d50a774a07d5, type: 2}
+    - {fileID: 11400000, guid: 4af06198cb21eda40ba09f4cefe7543f, type: 2}
+    - {fileID: 11400000, guid: b743a412312790b48a9e40c2062cb032, type: 2}
     _statuses:
     - {fileID: 11400000, guid: 5763dd205962f4045bcf3a327aa4cd90, type: 2}
     - {fileID: 11400000, guid: 19737f40f5525eb40aa4ae3a779944c6, type: 2}
@@ -82,6 +84,8 @@ MonoBehaviour:
     _effectSets:
     - {fileID: 11400000, guid: 27fb8a87945ae1c4ca9e24d478eb34e2, type: 2}
     - {fileID: 11400000, guid: e85dc36bca0ed71458ae9030135fe7e8, type: 2}
+    - {fileID: 11400000, guid: 4a3bfb9cf69833c4684b8c2be819c16d, type: 2}
+    - {fileID: 11400000, guid: 924972948e8482e4d8229e5c3c93b85c, type: 2}
     _dodge:
       _durationTicks: 12
       _iframeStartTick: 1

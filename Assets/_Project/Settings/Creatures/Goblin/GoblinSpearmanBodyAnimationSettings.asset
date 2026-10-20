@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 786132cc63804d8e941e9b4c8ac76f69, type: 3}
+  m_Name: GoblinSpearmanBodyAnimationSettings
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.Locomotion.BodyAnimationSettings
+  _breathSeconds: 4
+  _breathHeight: 0.014
+  _breathHandLiftShare: 0.05
+  _jumpRollDegrees: 4
+  _jumpRollTimeConstant: 0.22
+  _bobHeight: 0.13
+  _rollDegrees: 10
+  _swayTimeConstant: 0.09
+  _runLeanDegrees: 14
+  _leanDegreesPerAcceleration: 0.5
+  _maxLeanDegrees: 22
+  _leanTimeConstant: 0.1
+  _maxHeadYawDegrees: 70
+  _maxHeadPitchDegrees: 45
+  _headTimeConstant: 0.12
+  _headStagger:
+    _pitchDegrees: 7
+    _rollDegrees: 7
+    _cycleSeconds: 1.2
+    _fadeInSeconds: 0.12
+    _fadeOutSeconds: 0.2
+  _staggerPose:
+    _seat: {fileID: 11400000, guid: 0a804b82c0044b94a6b573e5c576ffc7, type: 2}
+    _sitDownSeconds: 0.18
+    _standUpSeconds: 0.24
+  _climbPose:
+    _track: {fileID: 11400000, guid: 948f50e498c3702459c58d370b7a9f2d, type: 2}
+    _grabSeconds: 0.08
+    _releaseSeconds: 0.15
+    _handSide: 0.3
+    _handRaise: 0.15
+    _footSide: 0.18
+    _footRaise: 0.3
+    _handReach: 1.1
+    _offWall: 0.05
+    _stride: 1
+    _plantShare: 0.75
+    _surgeHeight: 0.12
+  _swimPose:
+    _track: {fileID: 11400000, guid: 245b3981c9e111645a8608794a678320, type: 2}
+    _enterSeconds: 0.2
+    _exitSeconds: 0.25
+    _actionBlendSeconds: 0.15
+    _surfaceMaxLeanDegrees: 70
+    _fullStrokeSpeed: 2.5
+    _leanTimeConstant: 0.15
+    _bodyPivotHeight: 1.1
+    _bobSeconds: 2.2
+    _strokeSeconds: 0.9
+    _treadSeconds: 1.4
+  _glidePose:
+    _track: {fileID: 11400000, guid: e058c76f9a4f61540845ff7f55aa4abb, type: 2}
+    _model: {fileID: 4846832731117616297, guid: f2173343774399042aa5a63729193cc8, type: 3}
+    _enterSeconds: 0.15
+    _exitSeconds: 0.2
+    _angleTimeConstant: 0.08
+    _bodyPivotHeight: 1.3
+    _wingAbovePivot: 0.95
+    _swaySeconds: 1.6
+  _carriedPose:
+    _track: {fileID: 11400000, guid: f8be7f661997b9a4d8d30a1cc8b09901, type: 2}
+    _enterSeconds: 0.1
+    _exitSeconds: 0.25
+    _tumbleBlendSeconds: 0.1
+    _flailSeconds: 0.45
+    _hangPivotHeight: 1.45
+    _hangAhead: 0.35
+    _handReleaseSeconds: 0.1
+    _hangSwingDegrees: 12
+    _tumblePivotHeight: 1
+    _tumbleDegreesPerSecond: 720
+  _belly:
+    _swingsPerSecond: 3
+    _damping: 0.2
+    _maxOffset: 0.06
+    _teleportDistance: 1
+  _maxCrouch: 0.1422
+  _landingCrouchPerFallSpeed: 0.0166
+  _crouchRecoverySeconds: 0.28

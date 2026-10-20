@@ -40,6 +40,11 @@ namespace _Project.Code.Editor.Poses.Stands
         public bool IsAlert;
 
         public ClimbState Climb;
+        public bool IsHeld;
+        public bool IsThrown;
+
+        /// <summary>Куда тянется свободная кисть: к телу, которое моб хватает.</summary>
+        public HandReach FreeHandReach;
 
         /// <summary>Пустой кадр моба наготове — с него начинаются сценарии боевых поз.</summary>
         public static MobStandFrame Ready => new MobStandFrame { IsAlert = true };
@@ -159,7 +164,10 @@ namespace _Project.Code.Editor.Poses.Stands
                 StepUpDirection = _frame.StepUpDirection,
                 IsSwimming = _frame.IsSwimming,
                 IsAlert = _frame.IsAlert,
-                Climb = _frame.Climb
+                Climb = _frame.Climb,
+                IsHeld = _frame.IsHeld,
+                IsThrown = _frame.IsThrown,
+                FreeHandReach = _frame.FreeHandReach
             };
 
             _pose.Drive(frame, new PoseClock(_tick, alpha, FRAME_SECONDS, _now));

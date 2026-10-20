@@ -142,6 +142,22 @@ namespace _Project.Code.Tests.AI
             return new PackEntityFactory(_world.Contexts, _networkIds).Create();
         }
 
+        /// <summary>Закрытая группа лагеря, как от спавна: участники не меняются и не смешиваются с бродячими.</summary>
+        public uint CreateCamp(int attackBudget)
+        {
+            return new PackEntityFactory(_world.Contexts, _networkIds).CreateFixed(attackBudget).packId.Value;
+        }
+
+        public GameEntity SpawnCampTroll(float3 feet, float yaw, uint campId)
+        {
+            return _mobs.Create(ProjectSpecies(TROLL_PATH), MobSpawn.At(feet, yaw).WithHome().WithPack(campId).WithLeader());
+        }
+
+        public GameEntity SpawnCampGoblin(float3 feet, float yaw, uint campId)
+        {
+            return _mobs.Create(ProjectSpecies(GOBLIN_PATH), MobSpawn.At(feet, yaw).WithHome().WithPack(campId));
+        }
+
         public GameEntity SpawnPackWolf(float3 feet, float yaw, uint packId)
         {
             return _mobs.Create(_wolf, MobSpawn.At(feet, yaw).WithHome().WithPack(packId));

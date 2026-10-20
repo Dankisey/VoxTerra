@@ -94,20 +94,22 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void Rows_PickTheStrikeFromAfar_TheSweepUpClose_TheFlopAJumpAway_AndTheTornadoesOnTheWay()
+        public void Rows_PickTheStrikeFromAfar_TheSweepUpClose_TheFlopAJumpAway_TheTornadoesOnTheWay_AndTheThrowFarther()
         {
-            Assert.That(_troll.Attacks.Count, Is.EqualTo(5));
+            Assert.That(_troll.Attacks.Count, Is.EqualTo(6));
             AssertRow(0, "TrollOverheadStrike", 3.75f, 6.75f, 3, 0);
             AssertRow(1, "TrollSweep", 0f, 5.25f, 3, 90);
             AssertRow(2, "TrollBellyFlop", 2f, 7f, 2, 240);
-            AssertRow(3, "TrollTornado", 4.5f, 15f, 1, 600);
-            AssertRow(4, "TrollLongTornado", 4.5f, 15f, 1, 600);
+            AssertRow(3, "TrollTornado", 4.5f, 9.75f, 1, 600);
+            AssertRow(4, "TrollLongTornado", 4.5f, 9.75f, 1, 600);
+            AssertRow(5, "TrollGoblinThrow", 7f, 18f, 4, 180);
 
             for (int index = 0; index <= 1; index++)
                 Assert.That(_troll.Attacks[index].IsReachChecked, Is.True, "удары дубиной бьют, только если достают: " + _troll.Attacks[index].Action.name);
 
             Assert.That(_troll.Attacks[2].IsReachChecked, Is.False, "плюх прыгает к месту удара: от места старта круг цель не достаёт");
             Assert.That(_troll.Attacks[3].IsReachChecked, Is.False, "торнадо идёт к цели само");
+            Assert.That(_troll.Attacks[5].IsReachChecked, Is.False, "бросок своего летит дугой за пределы любого удара");
             Assert.That(Action("TrollOverheadStrike").IsUnparryable, Is.True, "из ближнего набора парируются только размах и короткое торнадо");
             Assert.That(_troll.KnockbackShare, Is.EqualTo(KNOCKBACK_SHARE).Within(TOLERANCE));
             Assert.That(_troll.IsStaggeredOnlyInWindows, Is.True);

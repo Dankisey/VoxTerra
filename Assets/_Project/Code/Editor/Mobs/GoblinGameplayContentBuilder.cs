@@ -57,7 +57,7 @@ namespace _Project.Code.Editor.Mobs
             if (species == null)
             {
                 species = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
-                species.WithFaction(MobFaction.Creatures).WithPackAttackLimit(PACK_ATTACK_LIMIT);
+                species.WithFaction(MobFaction.Creatures).WithPackAttackLimit(PACK_ATTACK_LIMIT).WithCanBeThrown();
                 species.ApplyBodyForAuthoring(MOVEMENT_RADIUS, MOVEMENT_HEIGHT);
                 species.ApplyHitboxForAuthoring(_torsoBox, _headBox);
                 species.ApplyAttackDistancesForAuthoring(ATTACK_WAIT_DISTANCE, ATTACK_APPROACH_DISTANCE);

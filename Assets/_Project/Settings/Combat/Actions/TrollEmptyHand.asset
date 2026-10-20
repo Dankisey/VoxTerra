@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbd70e2d7c011264097c37e4dd67cdbb, type: 3}
+  m_Name: TrollEmptyHand
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.CombatActionDefinition
+  _id: 19
+  _windupTicks: 9
+  _activeTicks: 1
+  _recoveryTicks: 35
+  _finishTicks: 0
+  _pressRules: []
+  _holdRules: []
+  _releaseRules: []
+  _isUsableInWater: 1
+  _tracksTargetInWindup: 0
+  _courseLockTicks: 0
+  _rootedPhases: 14
+  _chasePhases: 0
+  _chaseSpeedShare: 0
+  _chasesAlongCourse: 0
+  _chaseSlowdownPhases: 0
+  _wallStaggerTicks: 0
+  _hitFollowUp: {fileID: 0}
+  _spinPhases: 0
+  _spinDegreesPerSecond: 0
+  _spinSlowdownPhases: 0
+  _leapDistance: 0
+  _leapHeight: 0
+  _interruptiblePhases: 0
+  _isUnparryable: 0
+  _phaseHitboxes: []
+  _instructions: []
+  references:
+    version: 2
+    RefIds: []

@@ -85,6 +85,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 entity.AddJumpSpeed(species.JumpSpeed);
 
             entity.isSwimmer = species.CanSwim;
+            entity.isThrowable = species.CanBeThrown;
             entity.isGrounded = false;
 
             // Без настроек пути существо не ищет дорогу; у настоящих видов их требует валидатор.

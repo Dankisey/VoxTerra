@@ -32,6 +32,16 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public ClimbState Climb;
         public GlideState Glide;
+
+        /// <summary>Тело висит в чужой руке.</summary>
+        public bool IsHeld;
+
+        /// <summary>Тело летит, брошенное другим.</summary>
+        public bool IsThrown;
+
+        /// <summary>Куда тянется свободная кисть вместо своей дорожки: к телу, которое она хватает или поднимает.</summary>
+        public HandReach FreeHandReach;
+
         public MovementBody Shape;
         public bool IsStaggered;
         public bool IsDead;

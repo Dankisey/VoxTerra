@@ -27,7 +27,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         {
             _settings = settings;
             _world = world;
-            _capsules = contexts.game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Alive));
+            _capsules = contexts.game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Alive)
+                .NoneOf(GameMatcher.HeldBody, GameMatcher.ThrownBody)
+            );
         }
 
         public void Execute()

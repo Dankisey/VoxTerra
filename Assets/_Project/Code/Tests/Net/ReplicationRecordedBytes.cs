@@ -8,6 +8,8 @@ namespace _Project.Code.Tests.Net
     {
         public static readonly Dictionary<string, string> ByComponent = new Dictionary<string, string>
         {
+            { "HeldBody", "0100000000005040000088400000a8400000e84000000441000014410a0000000b000000" },
+            { "ThrownBody", "01000000020003000400000001" },
             { "BodyHitbox", "000088400000a8400000c84000000441000014410000244100005441000064410000744100008a410000924100009a410000a241" },
             { "Breath", "0100000002000000" },
             { "CapsuleShape", "0000a03f00001040" },

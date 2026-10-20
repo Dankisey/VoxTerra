@@ -18,7 +18,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
             new StaggerEffectModule(),
             new DispelStatusEffectModule(),
             new CleanseEffectModule(),
-            new ChargedShotEffectModule()
+            new ChargedShotEffectModule(),
+            new GrabPackMemberEffectModule(),
+            new ThrowHeldBodyEffectModule()
         );
 
         private readonly Dictionary<Type, CombatEffectModule> _modules = new();

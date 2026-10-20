@@ -24,6 +24,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             Add(systems.Get<MarkSwimmingSystem>());
             Add(systems.Get<DecayPendingImpulsesSystem>());
             Add(systems.Get<RotateTowardsMoveDirectionSystem>());
+            Add(systems.Get<CarryHeldBodiesSystem>());
         }
     }
 }

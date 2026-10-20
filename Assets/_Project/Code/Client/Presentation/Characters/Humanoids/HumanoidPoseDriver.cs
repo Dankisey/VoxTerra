@@ -44,6 +44,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 pose.ClimbPose.Reset();
                 pose.SwimPose.Reset();
                 pose.GlidePose.Reset();
+                pose.CarriedPose.Reset();
                 pose.Belly.Reset();
             }
 
@@ -76,7 +77,9 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 _settings.Body.SwimPose
             );
             pose.GlidePose.Advance(input.Glide, input.IsDead, deltaTime, _settings.Body.GlidePose);
+            pose.CarriedPose.Advance(input.IsHeld, input.IsThrown, input.IsDead, deltaTime, _settings.Body.CarriedPose);
             pose.RefreshWeapon(input.Action);
+            pose.HandReachLayer.ReachFor(pose.FreeHand, input.FreeHandReach);
 
             float guardDegrees = pose.AdvanceGuardStance(pose.Equipment.GuardStanceDegreesOf(), deltaTime);
             float stanceYaw = math.radians(_settings.Pose.AimStanceDegrees) * pose.AdvanceAimStance(bow.HasBow, deltaTime) + math.radians(guardDegrees);

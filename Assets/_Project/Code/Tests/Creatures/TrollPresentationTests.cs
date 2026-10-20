@@ -6,14 +6,17 @@ using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Client.Presentation.Mobs;
+using _Project.Code.Editor.Mobs;
 using _Project.Code.Editor.Poses.Plays;
 using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using NUnit.Framework;
@@ -33,6 +36,11 @@ namespace _Project.Code.Tests.Creatures
         private const string STRIKE_NAME = "TrollOverheadStrike";
         private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
         private const string ANIMATION_PATH = "Assets/_Project/Settings/Creatures/Troll/TrollAnimationSettings.asset";
+        private const string GOBLIN_ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
+        private const string THROW_NAME = "TrollGoblinThrow";
+
+        /// <summary>Сервер держит точку в числах, а поза ставит кисть по дорожке: сойтись им нужно до сантиметра.</summary>
+        private const float HOLD_POINT_TOLERANCE = 0.01f;
         private const ushort CLUB_WEAPON_ID = 3;
         private const uint WINDUP_TICKS_BEFORE_CANCEL = 30u;
         private const string HEAD_PART = "Head and tusks";
@@ -180,10 +188,66 @@ namespace _Project.Code.Tests.Creatures
             }
         }
 
+        [Test]
+        public void HeldGoblin_HangsFromTheHoldingHand_WhereTheServerHoldsIt()
+        {
+            CombatActionDefinition goblinThrow = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + THROW_NAME + ".asset");
+            CharacterAnimationSettings goblin = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(GOBLIN_ANIMATION_PATH);
+            Assert.That(ThrowableBodyFinder.TryGetGrab(goblinThrow, out GrabPackMemberCombatEffectData grab), Is.True);
+            CharacterCarriedPoseSettings carried = goblin.Body.CarriedPose;
+
+            Vector3 hand = TrollThrowTracks.HoldingHand * TrollContentBuilder.MODEL_SCALE;
+            Vector3 handToFeet = new Vector3(0f, -carried.HangPivotHeight, carried.HangAhead) * GoblinContentBuilder.MODEL_SCALE;
+            Vector3 shownFeet = hand + handToFeet;
+
+            Assert.That(Vector3.Distance(shownFeet, grab.HoldPoint), Is.LessThan(HOLD_POINT_TOLERANCE), "показан в " + shownFeet + ", сервер держит в " + grab.HoldPoint);
+        }
+
+        /// <remarks>Шкирка сзади справа, дальше длины руки: кисть всё равно приходит в неё, растягиваясь.</remarks>
+        [Test]
+        public void GrabbingGoblin_FreeHandReachesTheScruff_EvenBeyondTheArm()
+        {
+            Vector3 scruffFromFeet = new Vector3(1.8f, 0.6f, -1.2f);
+            Play(THROW_NAME);
+            RunStrikeTicks(0);
+            Vector3 scruff = _stand.Root.position + _stand.Root.rotation * scruffFromFeet;
+
+            _stand.RunTicks(_strike.WindupTicks / 2, (uint tick, ref MobStandFrame frame) =>
+            {
+                Write(tick, ref frame);
+                frame.FreeHandReach = new HandReach(scruff, BoneTarget.FULL_WEIGHT);
+            }, null);
+
+            Transform hand = _stand.Body.Rig.BoneOf(_stand.Pose.FreeHand);
+            Assert.That(_stand.Pose.FreeHand, Is.EqualTo(CreatureBone.LeftHand), "дубина в правой, хватает левая");
+            Assert.That(Vector3.Distance(hand.position, scruff), Is.LessThan(HOLD_POINT_TOLERANCE), "кисть в " + hand.position + ", шкирка в " + scruff);
+        }
+
+        [Test]
+        public void ReachShare_GrowsToTheGrab_AndFadesOverTheLift()
+        {
+            const uint ACTION_START = 100u;
+            HeldBodyComponent held = new HeldBodyComponent { GrabbedAtTick = 115u, LiftTicks = 30 };
+
+            float atStart = HeldBodyPlacement.ReachShareOf(held, ACTION_START, ACTION_START, 0f);
+            float halfwayToGrab = HeldBodyPlacement.ReachShareOf(held, ACTION_START, 107u, 0.5f);
+            float atGrab = HeldBodyPlacement.ReachShareOf(held, ACTION_START, 115u, 0f);
+            float halfwayUp = HeldBodyPlacement.ReachShareOf(held, ACTION_START, 130u, 0f);
+            float lifted = HeldBodyPlacement.ReachShareOf(held, ACTION_START, 145u, 0f);
+
+            Assert.That(atStart, Is.EqualTo(0f).Within(1e-5f), "в начале замаха кисть на своей дорожке");
+            Assert.That(halfwayToGrab, Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(atGrab, Is.EqualTo(1f).Within(1e-5f), "в тик захвата кисть на шкирке");
+            Assert.That(halfwayUp, Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(lifted, Is.EqualTo(0f).Within(1e-5f), "поднятый гоблин висит на кисти дорожки, там, где его держит сервер");
+        }
+
         [TestCase("TrollSweep")]
         [TestCase("TrollBellyFlop")]
         [TestCase("TrollTornado")]
         [TestCase("TrollLongTornado")]
+        [TestCase("TrollGoblinThrow")]
+        [TestCase("TrollEmptyHand")]
         public void ThroughEveryMove_HandsStayOutOfTheBody_AndTheBodyStaysAboveTheGround(string action)
         {
             Play(action);

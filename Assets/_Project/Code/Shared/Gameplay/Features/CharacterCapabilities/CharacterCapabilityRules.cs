@@ -13,6 +13,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
         /// Пловец бьёт и стреляет, но действия только для суши — рывок и большинство способностей — ему закрыты.
         /// На планере руки держат перекладину: боя нет, как на стене.
         /// Действие, держащее на месте (<paramref name="isRooted"/>), забирает ход и поворот, но не бой и не прыжок-реакцию толчка.
+        /// Тело в чужой руке или в полёте броска (<paramref name="isHeldOrThrown"/>) живо, но собой не управляет, как оглушённое.
         /// </remarks>
         public static CharacterCapabilityState Resolve(
             bool isDead,
@@ -21,11 +22,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
             bool isSwimming,
             bool isGliding,
             bool hasTrackedAim = false,
-            bool isRooted = false
+            bool isRooted = false,
+            bool isHeldOrThrown = false
         )
         {
             bool isAlive = isDead == false && CombatActionStateMachine.IsDead(action) == false;
-            bool canControl = isAlive && CombatActionStateMachine.IsStaggered(action) == false;
+            bool canControl = isAlive && CombatActionStateMachine.IsStaggered(action) == false && isHeldOrThrown == false;
             bool canMove = canControl && isRooted == false;
             bool hasNoAction = action.ActionId == (ushort)CombatActionId.None;
             bool canTurnToLookGoal = canMove && (hasNoAction || hasTrackedAim);

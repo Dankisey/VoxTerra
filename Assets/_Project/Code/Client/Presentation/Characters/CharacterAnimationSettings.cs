@@ -70,6 +70,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 PoseLayerKind.Climb,
                 PoseLayerKind.Swim,
                 PoseLayerKind.Glide,
+                PoseLayerKind.Carried,
+                PoseLayerKind.HandReach,
                 PoseLayerKind.StaggerSeat,
                 PoseLayerKind.StaggerHead,
                 PoseLayerKind.Belly

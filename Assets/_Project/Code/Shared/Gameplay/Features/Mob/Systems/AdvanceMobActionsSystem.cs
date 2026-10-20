@@ -16,9 +16,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
     /// если строка таблицы атак проверяет досягаемость, а враг ушёл из объёма удара до фиксации курса.
     /// Попадание в активной фазе переводит в ответное действие (<see cref="CombatActionDefinition.HitFollowUp"/>)
     /// новым запуском: его фазы считаются от своего начала, и клиент видит, чем кончился удар.
+    /// Рука, не нашедшая своего, обрывает замах; схваченного убили до броска — существо переходит в действие пустой руки.
     /// </remarks>
     public sealed class AdvanceMobActionsSystem : IteratingSystem
     {
+        private const uint NOTHING_HELD = 0u;
+
         private readonly GameContext _game;
         private readonly CombatCatalogData _definitions;
         private readonly MobSettings _settings;
@@ -61,6 +64,21 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
                 return;
             }
 
+            if (HasGrabbedNothing(entity, action))
+            {
+                entity.ReplaceCombatActionState(CombatActionStateMachine.EndedEarly(action, tick));
+
+                return;
+            }
+
+            if (TryFindEmptyHandAction(entity, action, definition, tick, out CombatActionDefinition emptyHand))
+            {
+                CombatActionState puzzled = CombatActionStateMachine.StartedAction(action, CombatActionId.CreatureAttack, emptyHand, tick);
+                entity.ReplaceCombatActionState(puzzled.WithLockedYaw(action.LockedYaw));
+
+                return;
+            }
+
             // Пока замах следит за целью, курс удара едет за доворотом корпуса; после фиксации замирает.
             if (entity.hasRotation && WindupTracking.IsTracking(action, definition, tick))
             {
@@ -86,6 +104,31 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
                 return false;
 
             return ActionEventRules.HasHappened(ActionEvent.HitTarget, ActionEventRecorder.MemoryOf(mob));
+        }
+
+        /// <remarks>Своего под рукой не нашлось — бросать нечего, и замах тихо обрывается.</remarks>
+        private static bool HasGrabbedNothing(GameEntity mob, CombatActionState action)
+        {
+            bool holdsInThisAction = mob.hasHoldingBody && mob.holdingBody.ActionInstanceId == action.ActionInstanceId;
+
+            return holdsInThisAction && mob.holdingBody.BodyNetworkId == NOTHING_HELD;
+        }
+
+        private bool TryFindEmptyHandAction(GameEntity mob, CombatActionState action, CombatActionDefinition definition, uint tick, out CombatActionDefinition emptyHand)
+        {
+            emptyHand = null;
+            bool holdsInThisAction = mob.hasHoldingBody && mob.holdingBody.ActionInstanceId == action.ActionInstanceId;
+            bool isBeforeThrow = definition != null && tick < action.ActionStartedAtTick + (uint)definition.WindupTicks;
+
+            if (holdsInThisAction == false || isBeforeThrow == false)
+                return false;
+
+            if (LivingEntityFinder.Find(_game, mob.holdingBody.BodyNetworkId) != null)
+                return false;
+
+            emptyHand = _definitions.ActionById(mob.holdingBody.EmptyHandActionId);
+
+            return emptyHand != null;
         }
 
         /// <remarks>Врага не стало — бить некого; отменяет только строка, которая проверяет досягаемость.</remarks>

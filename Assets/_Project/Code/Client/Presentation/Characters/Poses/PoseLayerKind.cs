@@ -63,6 +63,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         TransitionClearance = 18,
 
         /// <summary>Пузо, подпрыгивающее от хода таза.</summary>
-        Belly = 19
+        Belly = 19,
+
+        /// <summary>Тело в чужой руке или в полёте броска: болтается на весу и кувыркается.</summary>
+        Carried = 20,
+
+        /// <summary>Кисть тянется к точке мира: хватает то, что стоит не там, где ждала дорожка.</summary>
+        HandReach = 21
     }
 }

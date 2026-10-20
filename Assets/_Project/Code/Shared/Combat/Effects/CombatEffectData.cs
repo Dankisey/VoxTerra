@@ -1,5 +1,6 @@
 ﻿using System;
 using _Project.Code.Shared.Combat.Definitions;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Effects
@@ -297,5 +298,107 @@ namespace _Project.Code.Shared.Combat.Effects
     [Serializable]
     public sealed class CleanseCombatEffectData : CombatEffectData
     {
+    }
+
+    /// <summary>Рука существа выбирает ближайшего своего из стаи, которого можно бросить, тянется к нему и поднимает.</summary>
+    /// <remarks>
+    /// Цель — сам исполнитель: кого хватать, решает досягаемость руки. Сервер поз не знает, поэтому
+    /// рука и точка держания — числа в осях исполнителя, а поза кисти подгоняется под них.
+    /// </remarks>
+    [Serializable]
+    public sealed class GrabPackMemberCombatEffectData : CombatEffectData
+    {
+        [Tooltip("How far from the hand point the body may stand to be grabbed, in meters.")]
+        [Min(0f)] [SerializeField] private float _reach;
+
+        [Tooltip("Where the reaching hand is, from the feet in body axes: X right, Y up, Z forward.")]
+        [SerializeField] private float3 _handPoint;
+
+        [Tooltip("Where the feet of the held body hang, from the feet in body axes. The hand pose of the action holds the body here.")]
+        [SerializeField] private float3 _holdPoint;
+
+        [Tooltip("Ticks the hand takes to reach the chosen body. The body waits frozen in place meanwhile, so it cannot walk off.")]
+        [Min(0)] [SerializeField] private int _reachTicks;
+
+        [Tooltip("Ticks the hand takes to lift the body from where it stood to the hold point.")]
+        [Min(1)] [SerializeField] private int _liftTicks = 1;
+
+        [Tooltip("Action the creature switches to when the chosen body dies before the throw.")]
+        [SerializeField] private CombatActionDefinition _emptyHandAction;
+
+        public GrabPackMemberCombatEffectData()
+        {
+        }
+
+        public GrabPackMemberCombatEffectData(float reach, float3 handPoint, float3 holdPoint, int reachTicks, int liftTicks, CombatActionDefinition emptyHandAction)
+        {
+            _reach = reach;
+            _handPoint = handPoint;
+            _holdPoint = holdPoint;
+            _reachTicks = reachTicks;
+            _liftTicks = liftTicks;
+            _emptyHandAction = emptyHandAction;
+        }
+
+        public float Reach => _reach;
+        public float3 HandPoint => _handPoint;
+        public float3 HoldPoint => _holdPoint;
+        public int ReachTicks => _reachTicks;
+        public int LiftTicks => _liftTicks;
+        public CombatActionDefinition EmptyHandAction => _emptyHandAction;
+    }
+
+    /// <summary>Бросает то, что держит рука, дугой в цель действия.</summary>
+    /// <remarks>
+    /// Брошенный остаётся существом и летит своим телом от толчка. Задетого врага бьёт набор попадания,
+    /// само тело на приземлении получает набор приземления.
+    /// </remarks>
+    [Serializable]
+    public sealed class ThrowHeldBodyCombatEffectData : CombatEffectData
+    {
+        [Tooltip("Angle of the throw above the ground, in degrees. The speed is picked so the arc comes down on the target.")]
+        [Range(1f, 89f)] [SerializeField] private float _launchAngleDegrees = 45f;
+
+        [Tooltip("Fastest the body leaves the hand, in m/s. A target farther or higher than this reaches is thrown short.")]
+        [Min(0f)] [SerializeField] private float _maxLaunchSpeed;
+
+        [Tooltip("Share of the way the target walks during the flight that the throw leads it by. Zero: at the target itself.")]
+        [Range(0f, 1f)] [SerializeField] private float _leadShare;
+
+        [Tooltip("The lead looks no further ahead than this many ticks of flight.")]
+        [Min(0)] [SerializeField] private int _maxLeadTicks;
+
+        [Tooltip("Effects on the first enemy the flying body touches, as if the thrower dealt them. They cannot be parried.")]
+        [SerializeField] private EffectSetDefinition _hitEffects;
+
+        [Tooltip("Effects the thrown body gets itself when it lands. Its own, so it does not turn on the thrower.")]
+        [SerializeField] private EffectSetDefinition _landingEffects;
+
+        public ThrowHeldBodyCombatEffectData()
+        {
+        }
+
+        public ThrowHeldBodyCombatEffectData(float launchAngleDegrees, float maxLaunchSpeed, EffectSetDefinition hitEffects, EffectSetDefinition landingEffects)
+        {
+            _launchAngleDegrees = launchAngleDegrees;
+            _maxLaunchSpeed = maxLaunchSpeed;
+            _hitEffects = hitEffects;
+            _landingEffects = landingEffects;
+        }
+
+        public float LaunchAngleDegrees => _launchAngleDegrees;
+        public float MaxLaunchSpeed => _maxLaunchSpeed;
+        public float LeadShare => _leadShare;
+        public int MaxLeadTicks => _maxLeadTicks;
+        public EffectSetDefinition HitEffects => _hitEffects;
+        public EffectSetDefinition LandingEffects => _landingEffects;
+
+        public ThrowHeldBodyCombatEffectData WithLead(float share, int maxTicks)
+        {
+            _leadShare = share;
+            _maxLeadTicks = maxTicks;
+
+            return this;
+        }
     }
 }

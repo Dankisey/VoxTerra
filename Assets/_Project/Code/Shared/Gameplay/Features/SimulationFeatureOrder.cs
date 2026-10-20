@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
 using _Project.Code.Shared.Gameplay.Features.Breath;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
@@ -43,6 +44,7 @@ namespace _Project.Code.Shared.Gameplay.Features
             typeof(AbilityFeature),
             typeof(CombatActionFeature),
             typeof(ProjectileFeature),
+            typeof(BodyThrowFeature),
             typeof(ZoneFeature),
             typeof(BreathFeature),
             typeof(StatusFeature),
