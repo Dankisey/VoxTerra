@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.World
 {
-    /// <summary>Как видны восходящие потоки: штрихи, летящие вверх внутри столба. Только вид, на симуляцию не влияет.</summary>
+
     [Serializable]
     public sealed class UpdraftVisualSettings
     {

@@ -8,7 +8,6 @@ using UnityEngine.ResourceManagement.ResourceLocations;
 
 namespace _Project.Code.Shared.Infrastructure
 {
-    /// <summary>Загрузка на главном потоке; один адрес имеет одну операцию и независимые ссылки владельцев.</summary>
     public sealed class AssetsLoader : IAssetsLoader
     {
         private readonly Dictionary<string, AssetEntry> _entries = new(StringComparer.Ordinal);
@@ -37,7 +36,7 @@ namespace _Project.Code.Shared.Infrastructure
 
             try
             {
-                // Только ожидание владельца отменяемо. Общая операция не получает его token и не выпускает handle.
+                // Cancel only this waiter; other leases share the operation.
                 UnityEngine.Object asset = await entry.Completion.Task.AttachExternalCancellation(cancellationToken);
                 await UniTask.SwitchToMainThread();
                 cancellationToken.ThrowIfCancellationRequested();

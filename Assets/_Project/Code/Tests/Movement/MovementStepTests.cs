@@ -6,14 +6,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <remarks>Персонаж в тестах один: расталкивание капсул владелец не предсказывает, и в сверку оно не входит.</remarks>
     [TestFixture]
     public sealed class MovementStepTests
     {
         private const float SPEED = 6f;
         private const float JUMP_SPEED = 9f;
 
-        /// <summary>Допуск нулевой: обе дороги считают одни и те же строки на одной машине.</summary>
         private const float TOLERANCE = 0f;
 
         private MovementTestWorld _world;
@@ -56,7 +54,6 @@ namespace _Project.Code.Tests.Movement
             AssertMatchesSystems(new float2(1f, 0f), isJumpRequested: false, ticks: SimulationTime.TICK_RATE);
         }
 
-        /// <remarks>Сверка каждый тик: разойдясь однажды, дороги расходятся всё сильнее, и по концу не понять, где началось.</remarks>
         private void AssertMatchesSystems(float2 moveAxis, bool isJumpRequested, int ticks)
         {
             float3 start = MovementTestWorld.GroundPosition(0.5f, 0.5f);

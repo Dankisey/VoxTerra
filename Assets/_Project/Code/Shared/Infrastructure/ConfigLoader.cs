@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Infrastructure
 {
-    /// <summary>Удерживает загруженные конфиги до завершения приложения; сессия читает один снимок.</summary>
     public sealed class ConfigLoader : IDisposable
     {
         private readonly IAssetsLoader _assets;

@@ -10,10 +10,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <remarks>
-    /// Нажатия копятся по кадрам до ближайшего тика, а оси читаются в момент тика:
-    /// у осей важно только последнее значение.
-    /// </remarks>
     public sealed class DesktopInputSource : IInputSource, ITickable
     {
         private readonly PressedInputBuffer _pressedButtons = new();
@@ -45,7 +41,6 @@ namespace _Project.Code.Client.Features.Input
         {
             float time = Time.unscaledTime;
 
-            // До чтения новых: пока своего персонажа нет, накопленное не забирает никто.
             _pressedButtons.DropStale(time);
 
             Keyboard keyboard = Keyboard.current;

@@ -33,6 +33,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 030df85adf147ef4f992ad9dd4402c99
+    m_Address: Assets/_Project/Settings/Combat/Actions/TrollRoar.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 06afa8a5aa52dca4ca4c34bc9a464fc9
     m_Address: Assets/_Project/Settings/Players/PlayerSettings.asset
     m_ReadOnly: 0
@@ -291,6 +297,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 40753e8a6c4e70d44858b18474cddd35
+    m_Address: Assets/_Project/Settings/Combat/Animations/TrollRoar.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 41ac281ac46c0714a98c12c5bdbd4382
     m_Address: Assets/_Project/Art/Materials/Outline.mat
     m_ReadOnly: 0
@@ -317,6 +329,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 46d1adf7f2e1ee84c8ffe0cdbc0d700d
     m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/TrollSweep.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 471ef17d1324d4c479ffa824cd77b20a
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/TrollRoar.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -713,6 +731,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a06a9f291f9324c4dbe41d5ab3c7b6eb
     m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/SecondWind.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a19927b39db98eb4c8b2860afff5eef7
+    m_Address: Assets/_Project/Settings/Combat/Statuses/GoblinRally.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

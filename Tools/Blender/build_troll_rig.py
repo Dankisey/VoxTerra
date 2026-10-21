@@ -32,6 +32,9 @@ RIG_NAME = "TrollRig"
 
 HEAD_TOP = 2.0
 HEAD_FORWARD = -0.125        # -Y: голова вынесена вперёд, тролль сутулится
+JAW_FORWARD = -0.0625
+JAW_HEIGHT = 1.625
+JAW_TIP_FORWARD = -0.40625
 NECK_TOP = 1.5625            # низ головы, он же верх торса
 NECK_BOTTOM = 1.4375
 UPPER_CHEST_BOTTOM = 1.25
@@ -66,6 +69,7 @@ def bone_table():
         ("UpperChest", "Chest", (0, 0, UPPER_CHEST_BOTTOM), (0, 0, NECK_BOTTOM)),
         ("Neck", "UpperChest", (0, 0, NECK_BOTTOM), (0, HEAD_FORWARD, NECK_TOP)),
         ("Head", "Neck", (0, HEAD_FORWARD, NECK_TOP), (0, HEAD_FORWARD, HEAD_TOP)),
+        ("Jaw", "Head", (0, JAW_FORWARD, JAW_HEIGHT), (0, JAW_TIP_FORWARD, JAW_HEIGHT)),
         # Пузо висит на позвоночнике, а не на тазе: наклон корпуса уносит его вместе с торсом.
         ("Belly", "Spine", (0, BELLY_FORWARD, BELLY_HEIGHT), (0, BELLY_TIP_FORWARD, BELLY_HEIGHT)),
     ]

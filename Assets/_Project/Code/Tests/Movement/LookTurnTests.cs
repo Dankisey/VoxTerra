@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <remarks>Углы нигде не свёрнуты в один оборот: свёртка разворачивает корпус не в ту сторону при рывке больше полуоборота.</remarks>
     [TestFixture]
     public sealed class LookTurnTests
     {
@@ -40,7 +39,6 @@ namespace _Project.Code.Tests.Movement
             Assert.AreEqual(0f, turned, TOLERANCE_DEGREES);
         }
 
-        /// <remarks>Проверяются точки по обе стороны от границы: ровно на ней исход решает округление float.</remarks>
         [Test]
         public void DeadZoneEdge_SeparatesStandingFromTurning()
         {
@@ -57,7 +55,6 @@ namespace _Project.Code.Tests.Movement
             Assert.AreEqual(-MAX_TURN_DEGREES, TurnWhileStanding(0f, -90f), TOLERANCE_DEGREES);
         }
 
-        /// <remarks>Свёрнутая разница рывка влево дала бы короткую дугу и увела корпус вправо, против мыши.</remarks>
         [Test]
         public void FlickBeyondHalfTurn_KeepsTheDirectionOfTheFlick()
         {
@@ -65,14 +62,12 @@ namespace _Project.Code.Tests.Movement
             Assert.Greater(TurnWhileStanding(0f, 200f), 0f, "рывок вправо — корпус вправо");
         }
 
-        /// <remarks>Свёртка сделала бы из рывка больше оборота влево малый поворот вправо — внутри мёртвой зоны, и корпус не тронулся бы.</remarks>
         [Test]
         public void FullTurnFlick_MovesTheBody()
         {
             Assert.Less(TurnWhileStanding(0f, -370f), 0f);
         }
 
-        /// <remarks>Без догона рывок на несколько оборотов шёл бы секундами по предельному повороту за тик.</remarks>
         [Test]
         public void FlickBeyondHalfTurn_TurnsByTheCatchUpShare()
         {
@@ -101,7 +96,6 @@ namespace _Project.Code.Tests.Movement
             Assert.AreEqual(MAX_TURN_DEGREES, TurnWhileStanding(0f, 179f), TOLERANCE_DEGREES);
         }
 
-        /// <remarks>Пройти надо пол-оборота минус мёртвая зона по предельному повороту за тик; последний тик неполный.</remarks>
         [Test]
         public void HalfTurnFlick_SettlesInPredictableTickCount()
         {
@@ -137,7 +131,6 @@ namespace _Project.Code.Tests.Movement
             }
         }
 
-        /// <remarks>Мост поднимает курс появившегося персонажа из кватерниона поворота.</remarks>
         [Test]
         public void YawOf_ReadsTheCourseBack()
         {

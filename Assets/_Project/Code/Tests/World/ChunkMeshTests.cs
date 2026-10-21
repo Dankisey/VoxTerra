@@ -125,7 +125,6 @@ namespace _Project.Code.Tests.World
         {
             const float DARKEST_MULTIPLIER = 0.40f;
 
-            // Три блока вокруг одного угла верхней грани: два боковых и угловой.
             StoreBlocks(new Dictionary<int3, BlockType>
             {
                 { new int3(5, 5, 5), BlockType.Stone },
@@ -157,8 +156,7 @@ namespace _Project.Code.Tests.World
         [Test]
         public void QuadDiagonal_IsFlippedWhenOppositeCornersAreBrighter()
         {
-            // Затемнены только два противоположных угла грани: ровно тот случай,
-            // ради которого диагональ и выбирается.
+
             StoreBlocks(new Dictionary<int3, BlockType>
             {
                 { new int3(5, 5, 5), BlockType.Stone },
@@ -196,7 +194,6 @@ namespace _Project.Code.Tests.World
 
             Mesh();
 
-            // Четыре бока у нижнего блока и пять граней у верхнего: общей границы между ними нет.
             Assert.That(FaceCount, Is.EqualTo(9));
         }
 
@@ -212,7 +209,6 @@ namespace _Project.Code.Tests.World
 
             Mesh();
 
-            // Пять граней воды, как у одиночного блока: поток для глаза — воздух.
             Assert.That(FaceCount, Is.EqualTo(ChunkFaces.DIRECTION_COUNT - 1));
             Assert.That(_indices.Length, Is.EqualTo(0));
         }
@@ -228,8 +224,6 @@ namespace _Project.Code.Tests.World
 
             Mesh();
 
-            // Дно видно сквозь воду: правило отбрасывания смотрит на непрозрачность соседа,
-            // а вода непрозрачной не является.
             Assert.That(_indices.Length, Is.EqualTo(ChunkFaces.DIRECTION_COUNT * INDICES_PER_FACE));
             Assert.That(ColorOf(new float3(5f, 6f, 5f), Up), Is.EqualTo(BlockProperties.Colors[(int)BlockType.Sand]));
         }
@@ -239,8 +233,6 @@ namespace _Project.Code.Tests.World
         {
             const float DIM_MULTIPLIER = 0.75f;
 
-            // Блок стоит в углу чанка, поэтому угол его верхней грани щупает сразу три
-            // соседних чанка: два граневых и один диагональный.
             int3 cornerBlock = new int3(0, 5, 0);
             float3 cornerVertex = new float3(0f, 6f, 0f);
 
@@ -251,7 +243,6 @@ namespace _Project.Code.Tests.World
 
             Color32 stone = BlockProperties.Colors[(int)BlockType.Stone];
 
-            // Диагонального чанка нет, он отвечает камнем — и угол зря затенён.
             Assert.That(ColorOf(cornerVertex, Up).r, Is.EqualTo((byte)(stone.r * DIM_MULTIPLIER)));
 
             ChunkTestFactory.StoreUniform(_store, new int3(-1, 0, -1), BlockType.Air);
@@ -317,7 +308,6 @@ namespace _Project.Code.Tests.World
             return -1;
         }
 
-        /// <remarks>Каждая грань добавляет ровно четыре вершины и шесть индексов, поэтому номер грани считается из номера вершины.</remarks>
         private int FirstIndexOfFaceAt(int firstVertexOfFace)
         {
             int faceIndex = firstVertexOfFace / VERTICES_PER_FACE;

@@ -232,7 +232,7 @@ namespace _Project.Code.Tests.World
 
         private string TriangleSignature(string first, string second, string third)
         {
-            // Меняем только начальную вершину: обратный порядок обхода обязан остаться различимым.
+
             string signature = first + "|" + second + "|" + third;
             string secondStart = second + "|" + third + "|" + first;
             string thirdStart = third + "|" + first + "|" + second;

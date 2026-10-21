@@ -4,12 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Server.Features.Players
 {
-    /// <summary>Ищет точку появления: ступни ровно на суше, а не в воздухе и не под водой.</summary>
-    /// <remarks>
-    /// Чанк не генерируется: высота поверхности — чистая функция координаты и сида. Если под
-    /// точкой вода, поиск идёт по спирали; суши не нашлось — игрок появляется на уровне моря
-    /// и выходит на берег сам.
-    /// </remarks>
+    // Query terrain height directly to avoid generating chunks just to find spawn ground.
     public sealed class SpawnPointFinder
     {
         private const int FEET_ABOVE_SURFACE = 1;
@@ -41,7 +36,6 @@ namespace _Project.Code.Server.Features.Players
             return new float3(origin.x, seaLevel + FEET_ABOVE_SURFACE, origin.y);
         }
 
-        /// <summary>Ступни на поверхности рельефа в этой колонке, на суше или на дне.</summary>
         public float3 FeetOnSurfaceAt(float2 column)
         {
             int surfaceHeight = TerrainShape.SurfaceHeight(column, _seed.Value, _seed.Terrain);
@@ -49,7 +43,6 @@ namespace _Project.Code.Server.Features.Players
             return new float3(column.x, surfaceHeight + FEET_ABOVE_SURFACE, column.y);
         }
 
-        /// <summary>Шаг 0 — центр, дальше квадратными кольцами наружу.</summary>
         private static float2 SpiralOffsetOf(int step)
         {
             int x = 0;

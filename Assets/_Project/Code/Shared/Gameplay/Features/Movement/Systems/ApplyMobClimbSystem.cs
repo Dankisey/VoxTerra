@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <summary>Исполняет вскарабкивание пути: хват, подъём по стене и подтягивание на её верх.</summary>
     public sealed class ApplyMobClimbSystem : IteratingSystem
     {
         private const float POSITION_TOLERANCE = 0.001f;
@@ -78,7 +77,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             if (hasRoomAbove == false || hasLanding == false)
                 return false;
 
-            // Рулёжка хранит долю скорости в длине Direction. Медленный подход тоже давит в стену.
             float3 toWall = mob.direction.Value / math.sqrt(math.lengthsq(mob.direction.Value));
             bool hasWall = WallFinder.TryFindPushedWall(_world, feet, toWall, radius, height, out ClimbWallSide wall);
             bool canHold = hasWall && WallFinder.IsHolding(_world, feet, wall, radius, height);
@@ -177,7 +175,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 Hold(mob, climb);
         }
 
-        /// <remarks>Даже проверенный путь может измениться: занявший его блок прекращает хват, без прохода сквозь него.</remarks>
         private bool TryMove(GameEntity mob, float3 wanted)
         {
             float3 feet = mob.position.Value;

@@ -43,7 +43,8 @@ namespace _Project.Code.Tests.Creatures
         private const float HOLD_POINT_TOLERANCE = 0.01f;
         private const ushort CLUB_WEAPON_ID = 3;
         private const uint WINDUP_TICKS_BEFORE_CANCEL = 30u;
-        private const string HEAD_PART = "Head and tusks";
+        private const string HEAD_PART = "Head";
+        private const string JAW_PART = "Jaw and tusks";
         private const string TORSO_PART = "Torso and loincloth";
         private const string BELLY_PART = "Belly";
         private const string LEFT_HAND_PART = "Left hand";
@@ -128,7 +129,7 @@ namespace _Project.Code.Tests.Creatures
         public void ThroughTheWholeStrike_TheHeadSinksIntoTheTorsoNoDeeperThanAtRest()
         {
             int ticks = _strike.WindupTicks + _strike.ActiveTicks + _strike.RecoveryTicks + _strike.FinishTicks + TICKS_AFTER_STRIKE;
-            Renderer head = PartOf(HEAD_PART);
+            Renderer[] head = { PartOf(HEAD_PART), PartOf(JAW_PART) };
             Renderer torso = PartOf(TORSO_PART);
 
             RunStrikeTicks(-1);
@@ -248,6 +249,7 @@ namespace _Project.Code.Tests.Creatures
         [TestCase("TrollLongTornado")]
         [TestCase("TrollGoblinThrow")]
         [TestCase("TrollEmptyHand")]
+        [TestCase("TrollRoar")]
         public void ThroughEveryMove_HandsStayOutOfTheBody_AndTheBodyStaysAboveTheGround(string action)
         {
             Play(action);
@@ -267,6 +269,217 @@ namespace _Project.Code.Tests.Creatures
 
                 AssertAboveTheGround(action + ", тик " + tick);
                 RunStrikeTicks(1);
+            }
+        }
+
+        [Test]
+        public void Roar_OpensItsJaw_AndSweepsItsHeadToBothSides_ThenClosesTheMouth()
+        {
+            const float OPEN_MOUTH_DEGREES = 25f;
+            const float HEAD_SWING_SIDE = 0.2f;
+            const float CLOSED_MOUTH_TOLERANCE = 0.1f;
+            Play("TrollRoar");
+            RunStrikeTicks(-1);
+            Transform jaw = _stand.Body.Rig.BoneOf(CreatureBone.Jaw);
+            Transform head = _stand.Body.Rig.BoneOf(CreatureBone.Head);
+            Assert.That(jaw, Is.Not.Null, "подвижная челюсть есть в арматуре тролля");
+            Quaternion closedJaw = jaw.localRotation;
+            Quaternion headRest = _stand.Body.Rig.RestRotationOf(CreatureBone.Head);
+            float widestMouth = 0f;
+            float leftmostHead = 0f;
+            float rightmostHead = 0f;
+            int ticks = _strike.WindupTicks + _strike.ActiveTicks + _strike.RecoveryTicks + _strike.FinishTicks + TICKS_AFTER_STRIKE;
+
+            for (int tick = 0; tick < ticks; tick++)
+            {
+                RunStrikeTicks(1);
+                float mouthDegrees = Quaternion.Angle(closedJaw, jaw.localRotation);
+                Vector3 facing = head.rotation * Quaternion.Inverse(headRest) * Vector3.forward;
+                float side = Vector3.Dot(facing, _stand.Root.right);
+                widestMouth = Mathf.Max(widestMouth, mouthDegrees);
+                leftmostHead = Mathf.Min(leftmostHead, side);
+                rightmostHead = Mathf.Max(rightmostHead, side);
+                AssertRoarPartsInsideTheirHitboxes(tick);
+            }
+
+            Assert.That(widestMouth, Is.GreaterThan(OPEN_MOUTH_DEGREES), "пасть раскрывается во время рёва");
+            Assert.That(leftmostHead, Is.LessThan(-HEAD_SWING_SIDE), "голова уходит влево");
+            Assert.That(rightmostHead, Is.GreaterThan(HEAD_SWING_SIDE), "голова уходит вправо");
+            Assert.That(Quaternion.Angle(closedJaw, jaw.localRotation), Is.LessThan(CLOSED_MOUTH_TOLERANCE), "после рёва рот закрыт");
+        }
+
+        [Test]
+        public void Roar_WidensItsStance_AndCrouchesBeforeLeaningBack_ThenDrivesForward()
+        {
+            const float MIN_BACK_LEAN = -40f;
+            const float MIN_FORWARD_LEAN = 20f;
+            const float MIN_CROUCH_DEPTH = 0.1f;
+            const float MIN_WIDER_STANCE = 0.4f;
+            Play("TrollRoar");
+            RunStrikeTicks(-1);
+            Transform hips = _stand.Body.Rig.BoneOf(CreatureBone.Hips);
+            Transform leftFoot = _stand.Body.Rig.BoneOf(CreatureBone.LeftFoot);
+            Transform rightFoot = _stand.Body.Rig.BoneOf(CreatureBone.RightFoot);
+            Quaternion hipsRest = _stand.Body.Rig.RestRotationOf(CreatureBone.Hips);
+            float standingHeight = hips.position.y;
+            float stanceWidth = Mathf.Abs(leftFoot.position.x - rightFoot.position.x);
+            float lowestHips = standingHeight;
+            float widestStance = stanceWidth;
+            float mostBackward = 0f;
+            float mostForward = 0f;
+            int ticks = _strike.WindupTicks + _strike.ActiveTicks + _strike.RecoveryTicks;
+
+            for (int tick = 0; tick < ticks; tick++)
+            {
+                RunStrikeTicks(1);
+                float lean = HipsLeanOf(hips, hipsRest);
+                mostBackward = Mathf.Min(mostBackward, lean);
+                mostForward = Mathf.Max(mostForward, lean);
+                lowestHips = Mathf.Min(lowestHips, hips.position.y);
+                widestStance = Mathf.Max(widestStance, Mathf.Abs(leftFoot.position.x - rightFoot.position.x));
+            }
+
+            Assert.That(mostBackward, Is.LessThan(MIN_BACK_LEAN), "замах читается сильным откидом назад");
+            Assert.That(mostForward, Is.GreaterThan(MIN_FORWARD_LEAN), "рёв подаёт корпус вперёд");
+            Assert.That(standingHeight - lowestHips, Is.GreaterThan(MIN_CROUCH_DEPTH), "перед откидом есть присед");
+            Assert.That(widestStance - stanceWidth, Is.GreaterThan(MIN_WIDER_STANCE), "стопы расширяют опору");
+        }
+
+        [Test]
+        public void Roar_HoldsItsForwardBodyAndOpenMouthForTheFullRoar_ThenReturnsInTheLastTicks()
+        {
+            const int WINDUP_TICKS = 45;
+            const int ACTIVE_TICKS = 3;
+            const int ROAR_TICKS = 60;
+            const int RETURN_TICKS = 12;
+            const int TOTAL_TICKS = 120;
+            const int LATE_ROAR_START = 45;
+            const float ROAR_LEAN = 25f;
+            const float OPEN_MOUTH = 38f;
+            const float HELD_TOLERANCE = 0.2f;
+            const float RETURNED_TOLERANCE = 1f;
+            const float LATE_HEAD_SIDE = 0.2f;
+            Play("TrollRoar");
+            Assert.That(_strike.WindupTicks, Is.EqualTo(WINDUP_TICKS));
+            Assert.That(_strike.ActiveTicks, Is.EqualTo(ACTIVE_TICKS));
+            Assert.That(_strike.RecoveryTicks, Is.EqualTo(ROAR_TICKS + RETURN_TICKS));
+            Assert.That(_strike.FinishTicks, Is.Zero);
+            Assert.That(_strike.WindupTicks + _strike.ActiveTicks + _strike.RecoveryTicks, Is.EqualTo(TOTAL_TICKS));
+            RunStrikeTicks(-1);
+            Transform hips = _stand.Body.Rig.BoneOf(CreatureBone.Hips);
+            Transform jaw = _stand.Body.Rig.BoneOf(CreatureBone.Jaw);
+            Transform head = _stand.Body.Rig.BoneOf(CreatureBone.Head);
+            Quaternion hipsRest = _stand.Body.Rig.RestRotationOf(CreatureBone.Hips);
+            Quaternion headRest = _stand.Body.Rig.RestRotationOf(CreatureBone.Head);
+            Quaternion closedJaw = jaw.localRotation;
+            float lateHeadSide = 0f;
+            RunStrikeTicks(WINDUP_TICKS + ACTIVE_TICKS);
+
+            for (int tick = 0; tick < ROAR_TICKS; tick++)
+            {
+                RunStrikeTicks(1);
+                float lean = HipsLeanOf(hips, hipsRest);
+                float mouth = Quaternion.Angle(closedJaw, jaw.localRotation);
+                Assert.That(lean, Is.EqualTo(ROAR_LEAN).Within(HELD_TOLERANCE), "корпус держит рёв, тик " + tick);
+                Assert.That(mouth, Is.EqualTo(OPEN_MOUTH).Within(HELD_TOLERANCE), "пасть открыта весь рёв, тик " + tick);
+
+                if (tick >= LATE_ROAR_START)
+                {
+                    Vector3 facing = head.rotation * Quaternion.Inverse(headRest) * Vector3.forward;
+                    lateHeadSide = Mathf.Max(lateHeadSide, Mathf.Abs(Vector3.Dot(facing, _stand.Root.right)));
+                }
+            }
+
+            Assert.That(lateHeadSide, Is.GreaterThan(LATE_HEAD_SIDE), "голова продолжает качаться в последней четверти рёва");
+            float previousLean = ROAR_LEAN;
+            float previousMouth = OPEN_MOUTH;
+
+            for (int tick = 0; tick < RETURN_TICKS; tick++)
+            {
+                RunStrikeTicks(1);
+                float lean = HipsLeanOf(hips, hipsRest);
+                float mouth = Quaternion.Angle(closedJaw, jaw.localRotation);
+                Assert.That(lean, Is.LessThan(previousLean), "корпус возвращается после рёва, тик " + tick);
+                Assert.That(mouth, Is.LessThan(previousMouth), "рот закрывается после рёва, тик " + tick);
+                previousLean = lean;
+                previousMouth = mouth;
+            }
+
+            Assert.That(previousLean, Is.LessThan(RETURNED_TOLERANCE), "к концу отхода корпус почти в стойке");
+            Assert.That(previousMouth, Is.LessThan(RETURNED_TOLERANCE), "к концу отхода рот почти закрыт");
+        }
+
+        [Test]
+        public void Roar_HoldsTheHeadForwardInBodyAxesWhileSwinging_ThenReturnsItToItsNeck()
+        {
+            const int HOLD_TICKS = 60;
+            const float HEAD_FORWARD = 0.25f;
+            Play("TrollRoar");
+            RunStrikeTicks(-1);
+            AssertHeadShift(0f, "в покое");
+            RunStrikeTicks(_strike.WindupTicks);
+            AssertHeadShift(0f, "в конце замаха");
+            RunStrikeTicks(_strike.ActiveTicks);
+
+            for (int frame = 0; frame < HOLD_TICKS * MobPoseStand.FRAMES_PER_TICK; frame++)
+            {
+                _stand.RunFrame(Write, null);
+                AssertHeadShift(HEAD_FORWARD, "во время рёва, кадр " + frame);
+            }
+
+            RunStrikeTicks(_strike.RecoveryTicks - HOLD_TICKS + TICKS_AFTER_STRIKE);
+            AssertHeadShift(0f, "после рёва");
+        }
+
+        [Test]
+        public void Roar_ForwardHeadShiftReducesJawPenetration_WhileAllowingNormalContact()
+        {
+            const int HOLD_TICKS = 60;
+            Play("TrollRoar");
+            RunStrikeTicks(-1);
+            Renderer torso = PartOf(TORSO_PART);
+            Renderer jaw = PartOf(JAW_PART);
+            Transform head = _stand.Body.Rig.BoneOf(CreatureBone.Head);
+            Vector3 rest = _stand.Body.Rig.RestLocalPositionOf(CreatureBone.Head);
+            float actualDepth = 0f;
+            float unshiftedDepth = 0f;
+            RunStrikeTicks(_strike.WindupTicks + _strike.ActiveTicks);
+
+            for (int frame = 0; frame < HOLD_TICKS * MobPoseStand.FRAMES_PER_TICK; frame++)
+            {
+                _stand.RunFrame(Write, null);
+                Vector3 shift = head.position - head.parent.TransformPoint(rest);
+                actualDepth = Mathf.Max(actualDepth, HeadDepthIn(torso, jaw));
+                unshiftedDepth = Mathf.Max(unshiftedDepth, HeadDepthIn(torso, jaw, -shift));
+            }
+
+            if (unshiftedDepth > TOUCH_TOLERANCE)
+            {
+                Assert.That(actualDepth, Is.LessThan(unshiftedDepth - TOUCH_TOLERANCE), "вынос головы уменьшает самое глубокое пересечение хотя бы на арт-воксель");
+
+                return;
+            }
+
+            Assert.That(actualDepth, Is.LessThanOrEqualTo(TOUCH_TOLERANCE), "при свободной челюсти вынос не создаёт глубокого пересечения");
+        }
+
+        [Test]
+        public void JawTrack_LeavesARigWithoutAJawUntouched()
+        {
+            using (MobPoseStand goblin = new MobPoseStand(new PoseStandGround(), MobStandBody.Goblin))
+            {
+                PoseTrack roar = TrollRoarTrack.Create();
+
+                try
+                {
+                    PoseTrackLayer layer = new PoseTrackLayer(PoseLayerKind.Strike, null);
+                    layer.ShowAt(roar, 2, 0f, BoneTarget.FULL_WEIGHT, PoseTrackHands.Empty);
+                    Assert.That(layer.TryGetTarget(CreatureBone.Jaw, goblin.PreviewFrame, out BoneTarget target), Is.False);
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(roar);
+                }
             }
         }
 
@@ -514,13 +727,74 @@ namespace _Project.Code.Tests.Creatures
             _play = new TrollStrikePlay("test", combat, _strike.Id);
         }
 
+        private float HipsLeanOf(Transform hips, Quaternion rest)
+        {
+            Vector3 up = _stand.Root.InverseTransformDirection(hips.rotation * Quaternion.Inverse(rest) * Vector3.up);
+
+            return Mathf.Atan2(up.z, up.y) * Mathf.Rad2Deg;
+        }
+
+        private void AssertHeadShift(float ahead, string when)
+        {
+            const float SHIFT_TOLERANCE = 0.001f;
+            Transform head = _stand.Body.Rig.BoneOf(CreatureBone.Head);
+            Vector3 rest = _stand.Body.Rig.RestLocalPositionOf(CreatureBone.Head);
+            Vector3 shift = head.position - head.parent.TransformPoint(rest);
+            Vector3 inBody = _stand.Root.InverseTransformVector(shift);
+            Assert.That(inBody.z, Is.EqualTo(ahead).Within(SHIFT_TOLERANCE), "вынос головы вперёд " + when);
+            Assert.That(inBody.x, Is.EqualTo(0f).Within(SHIFT_TOLERANCE), "качание не уводит голову вбок " + when);
+            Assert.That(inBody.y, Is.EqualTo(0f).Within(SHIFT_TOLERANCE), "вынос не поднимает голову " + when);
+        }
+
+        private void AssertRoarPartsInsideTheirHitboxes(int tick)
+        {
+            int actionTick = (int)(_stand.Tick - _startTick);
+            CombatActionPhase phase = actionTick < _strike.WindupTicks
+                ? CombatActionPhase.Windup
+                : actionTick < _strike.WindupTicks + _strike.ActiveTicks
+                    ? CombatActionPhase.Active
+                    : actionTick < _strike.WindupTicks + _strike.ActiveTicks + _strike.RecoveryTicks
+                        ? CombatActionPhase.Recovery
+                        : CombatActionPhase.Neutral;
+            BodyHitbox hitbox = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH).Hitbox;
+
+            if (phase != CombatActionPhase.Neutral)
+            {
+                Assert.That(_strike.TryGetPhaseHitbox(phase, out ActionPhaseHitbox shape), Is.True, "коробки выразительной позы рёва: " + phase);
+                AssertInside(PartOf(HEAD_PART).bounds.center, shape.Head, "голова в рёве, тик " + tick);
+                AssertInside(PartOf(JAW_PART).bounds.center, shape.Head, "челюсть в рёве, тик " + tick);
+                AssertInside(PartOf(TORSO_PART).bounds.center, shape.Torso, "торс в рёве, тик " + tick);
+                AssertInside(PartOf(BELLY_PART).bounds.center, shape.Torso, "пузо в рёве, тик " + tick);
+
+                return;
+            }
+
+            AssertInside(PartOf(HEAD_PART).bounds.center, hitbox.Head, "голова после рёва, тик " + tick);
+        }
+
         /// <summary>Тело, голова и дубина не уходят в землю; кисти и стопы опираются о неё и не проверяются.</summary>
         private void AssertAboveTheGround(string when)
         {
-            Assert.That(PartOf(TORSO_PART).bounds.min.y, Is.GreaterThan(-TOUCH_TOLERANCE), "торс в земле: " + when);
-            Assert.That(PartOf(BELLY_PART).bounds.min.y, Is.GreaterThan(-BELLY_SQUASH), "пузо в земле: " + when);
-            Assert.That(PartOf(HEAD_PART).bounds.min.y, Is.GreaterThan(-TOUCH_TOLERANCE), "голова в земле: " + when);
+            Assert.That(LowestVertexHeightOf(PartOf(TORSO_PART)), Is.GreaterThan(-TOUCH_TOLERANCE), "торс в земле: " + when);
+            Assert.That(LowestVertexHeightOf(PartOf(BELLY_PART)), Is.GreaterThan(-BELLY_SQUASH), "пузо в земле: " + when);
+            Assert.That(LowestVertexHeightOf(PartOf(HEAD_PART)), Is.GreaterThan(-TOUCH_TOLERANCE), "голова в земле: " + when);
             Assert.That(ClubEnd().y, Is.GreaterThan(-CLUB_ON_GROUND), "дубина в земле: " + when);
+        }
+
+        /// <remarks>Поворот габарита опускает и пустые углы: низ повязки не занимает всю глубину торса.</remarks>
+        private static float LowestVertexHeightOf(Renderer part)
+        {
+            MeshFilter filter = part.GetComponent<MeshFilter>();
+            Assert.That(filter, Is.Not.Null, "у части тела есть меш: " + part.name);
+            Assert.That(filter.sharedMesh, Is.Not.Null, "меш части тела задан: " + part.name);
+            Vector3[] vertices = filter.sharedMesh.vertices;
+            Assert.That(vertices, Is.Not.Empty, "меш части тела содержит вершины: " + part.name);
+            float lowest = float.PositiveInfinity;
+
+            foreach (Vector3 vertex in vertices)
+                lowest = Mathf.Min(lowest, part.transform.TransformPoint(vertex).y);
+
+            return lowest;
         }
 
         /// <param name="ticks">Минус — только постоять до удара.</param>
@@ -597,18 +871,36 @@ namespace _Project.Code.Tests.Creatures
         /// <summary>Как глубоко вершины головы ушли под верх коробки торса, вдоль его оси, в метрах.</summary>
         private static float HeadDepthIn(Renderer torso, Renderer head)
         {
+            return HeadDepthIn(torso, head, Vector3.zero);
+        }
+
+        /// <param name="worldOffset">Виртуальный сдвиг тех же вершин: позволяет сравнить позу без изменения арматуры.</param>
+        private static float HeadDepthIn(Renderer torso, Renderer head, Vector3 worldOffset)
+        {
             Bounds local = torso.GetComponent<MeshFilter>().sharedMesh.bounds;
             float scale = torso.transform.lossyScale.y;
             float deepest = 0f;
 
             foreach (Vector3 vertex in head.GetComponent<MeshFilter>().sharedMesh.vertices)
             {
-                Vector3 inTorso = torso.transform.InverseTransformPoint(head.transform.TransformPoint(vertex));
+                Vector3 inWorld = head.transform.TransformPoint(vertex) + worldOffset;
+                Vector3 inTorso = torso.transform.InverseTransformPoint(inWorld);
                 bool isInside = local.Contains(inTorso);
 
                 if (isInside)
                     deepest = Mathf.Max(deepest, (local.max.y - inTorso.y) * scale);
             }
+
+            return deepest;
+        }
+
+        /// <remarks>Череп и свисающая челюсть образуют одну голову: глубина в покое учитывает обе части.</remarks>
+        private static float HeadDepthIn(Renderer torso, Renderer[] head)
+        {
+            float deepest = 0f;
+
+            foreach (Renderer part in head)
+                deepest = Mathf.Max(deepest, HeadDepthIn(torso, part));
 
             return deepest;
         }

@@ -3,10 +3,7 @@ using _Project.Code.Shared.Gameplay.Features.Navigation.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Navigation
 {
-    /// <remarks>
-    /// Стоит после серверных решений существ: запрос, оставленный поведением в этом тике, может
-    /// получить путь в том же тике, а пойдёт по нему существо со следующего.
-    /// </remarks>
+
     public sealed class NavigationFeature : Feature
     {
         public NavigationFeature(SystemsFactory systems) : base(nameof(NavigationFeature))

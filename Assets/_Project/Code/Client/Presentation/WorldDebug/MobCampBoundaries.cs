@@ -7,8 +7,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.WorldDebug
 {
-    /// <summary>Фиолетовые рамки защищённой области лагеря: его чанки плюс <c>PROTECTION_MARGIN_CHUNKS</c> по каждой оси.</summary>
-    /// <remarks>Компоненты доступны на хосте; на отдельном клиенте серверные границы не выдумываются.</remarks>
     public sealed class MobCampBoundaries
     {
         private const int PROTECTION_MARGIN_CHUNKS = 1;

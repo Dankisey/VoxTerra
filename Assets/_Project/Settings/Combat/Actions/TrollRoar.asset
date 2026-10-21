@@ -1,0 +1,153 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbd70e2d7c011264097c37e4dd67cdbb, type: 3}
+  m_Name: TrollRoar
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.CombatActionDefinition
+  _id: 20
+  _windupTicks: 45
+  _activeTicks: 3
+  _recoveryTicks: 72
+  _finishTicks: 0
+  _pressRules:
+  - rid: 7081369928020000768
+  _holdRules: []
+  _releaseRules: []
+  _isUsableInWater: 0
+  _tracksTargetInWindup: 1
+  _courseLockTicks: 0
+  _rootedPhases: 12
+  _chasePhases: 0
+  _chaseSpeedShare: 0
+  _chasesAlongCourse: 0
+  _chaseSlowdownPhases: 0
+  _wallStaggerTicks: 0
+  _hitFollowUp: {fileID: 0}
+  _spinPhases: 0
+  _spinDegreesPerSecond: 0
+  _spinSlowdownPhases: 0
+  _leapDistance: 0
+  _leapHeight: 0
+  _interruptiblePhases: 0
+  _isUnparryable: 1
+  _phaseHitboxes:
+  - _phase: 1
+    _torso:
+      Center:
+        x: 0
+        y: 1.6246277
+        z: -0.6933166
+      Size:
+        x: 2.625
+        y: 3.3037958
+        z: 3.6366327
+    _head:
+      Center:
+        x: 0
+        y: 3.2653418
+        z: -0.815884
+      Size:
+        x: 1.125
+        y: 1.5010538
+        z: 3.3817685
+  - _phase: 2
+    _torso:
+      Center:
+        x: 0
+        y: 1.6701782
+        z: -0.43368316
+      Size:
+        x: 2.625
+        y: 3.3931231
+        z: 4.157051
+    _head:
+      Center:
+        x: 0
+        y: 3.2350953
+        z: -0.18530512
+      Size:
+        x: 1.125
+        y: 1.709188
+        z: 4.6451416
+  - _phase: 3
+    _torso:
+      Center:
+        x: 0
+        y: 1.7068988
+        z: 0.35878766
+      Size:
+        x: 2.625
+        y: 3.2677236
+        z: 2.7098744
+    _head:
+      Center:
+        x: -0.00000035762787
+        y: 3.0787764
+        z: 1.1276528
+      Size:
+        x: 1.4068878
+        y: 1.5934563
+        z: 2.490813
+  _instructions:
+  - _trigger:
+      rid: 7081369928020000841
+    _targeting:
+      rid: 7081369928020000843
+    _effects:
+    - rid: 7081369928020000844
+    - rid: 7081369928020000845
+  - _trigger:
+      rid: 7081369928020000842
+    _targeting:
+      rid: 7081369928020000846
+    _effects:
+    - rid: 7081369928020000847
+  references:
+    version: 2
+    RefIds:
+    - rid: 7081369928020000768
+      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat.InputRules, asm: _Project.Shared}
+      data: 
+    - rid: 7081369928020000841
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 7081369928020000842
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 7081369928020000843
+      type: {class: RadialAroundSelfCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _radius: 3
+        _maxTargets: 16
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369928020000844
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 16
+        _direction: 0
+        _liftShare: 0
+    - rid: 7081369928020000845
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _durationTicks: 1
+    - rid: 7081369928020000846
+      type: {class: PackMembersCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data: 
+    - rid: 7081369928020000847
+      type: {class: ApplyStatusCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _status: {fileID: 11400000, guid: a19927b39db98eb4c8b2860afff5eef7, type: 2}
+        _potency: 1

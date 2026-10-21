@@ -6,11 +6,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Generation
 {
-    /// <remarks>
-    /// <c>FloatMode.Strict</c> обязателен: без него компилятор вправе свернуть <c>a * b + c</c> в FMA
-    /// с другим округлением, и мир на двух машинах разойдётся. Пещеры вырезаются последними:
-    /// вода выше поверхности заведомо не попадает под вырезание.
-    /// </remarks>
+
     [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.High)]
     public struct TerrainGenerationJob : IJob
     {
@@ -38,7 +34,6 @@ namespace _Project.Code.Shared.World.Generation
             }
         }
 
-        /// <remarks>Карниз, бассейн и поток полигона высотой колонны не задать: это отдельные блоки поверх неё.</remarks>
         private BlockType BlockAt(int3 worldPosition, int surfaceHeight, int padHeight)
         {
             bool isCourseOn = TestCourse.IsOn(Terrain);

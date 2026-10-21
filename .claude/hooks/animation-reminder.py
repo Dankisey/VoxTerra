@@ -19,7 +19,7 @@ import sys
 REMINDER_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "animation-reminder.json")
 POSE_PATH_PATTERN = re.compile(
     r"(Presentation/Characters/|Presentation/Combat/Actions/|Presentation/Creatures/|Editor/Poses/"
-    r"|MoveTracks|PoseParts|StrikeTrack|Settings/Combat/Animations/|AnimationSettings)"
+    r"|MoveTracks|PoseParts|StrikeTrack|RoarTrack|Settings/Combat/Animations/|AnimationSettings)"
 )
 
 

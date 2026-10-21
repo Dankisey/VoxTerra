@@ -3,22 +3,14 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <remarks>
-    /// Выгнутый угол обходится, как только за край ушла середина тела, а не всё тело: иначе руки
-    /// держались бы за воздух. Каждая точка пути проверяется коробкой движения.
-    /// </remarks>
     public static class ClimbCorners
     {
-        /// <summary>Зазор между телом и боковой гранью после поворота за выгнутый угол, в метрах.</summary>
         private const float SIDE_GAP = 0.01f;
 
-        /// <summary>Насколько тело после выгнутого угла заходит за линию прежней стены, в метрах.</summary>
         private const float PAST_THE_FRONT = 0.05f;
 
-        /// <summary>Полуширина щупа середины тела: держится ли за стену сама середина.</summary>
         private const float CENTER_HALF_WIDTH = 0.05f;
 
-        /// <summary>Зазор между макушкой и нижней гранью кромки после спуска под карниз, в метрах.</summary>
         private const float LIP_GAP = 0.01f;
 
         private const float ONE_BLOCK = 1f;
@@ -29,12 +21,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return WallFinder.IsHolding(world, feet, wall, CENTER_HALF_WIDTH, height);
         }
 
-        /// <summary>Вогнутый угол: шаг вбок упёрся в перпендикулярную стену — дальше лазание по ней.</summary>
-        /// <remarks>
-        /// Перехода нет: корпус уже довёрнут на диагональ угла (<see cref="InnerCornerTurn"/>), и с
-        /// новой стены он смотрит туда же. Смена стены меняет только то, вдоль чего идёт шаг.
-        /// </remarks>
-        /// <param name="along">Куда шагали вдоль стены, единичный вектор по оси.</param>
         public static bool TryTurnInto(IWorld world, float3 feet, float3 along, float halfWidth, float height, ref ClimbState climb)
         {
             ClimbWallSide side = WallFinder.SideOf(along);
@@ -48,8 +34,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return true;
         }
 
-        /// <summary>Насколько корпус довёрнут к боковой стене вогнутого угла, в радианах.</summary>
-        /// <remarks>Так руки и ноги берутся за боковую стену заранее, до того как игрок решит в неё повернуть.</remarks>
         public static float InnerCornerTurn(IWorld world, float3 feet, ClimbWallSide wall, float halfWidth, float height, float reach)
         {
             float3 alongWall = math.cross(math.up(), WallFinder.DirectionOf(wall));
@@ -59,8 +43,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return turnRight + turnLeft;
         }
 
-        /// <param name="side">Сторона, в которой искать стену, — вдоль основной стены.</param>
-        /// <param name="gap">От бока тела до боковой стены, в метрах.</param>
         public static bool TryMeasureSideWall(
             IWorld world,
             float3 feet,
@@ -83,9 +65,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return WallFinder.IsHolding(world, atTheSideFace, side, halfWidth, height);
         }
 
-        /// <summary>Выгнутый угол: середина тела ушла за край стены — переход вокруг ребра на боковую грань.</summary>
-        /// <param name="feet">Ступни после шага: середина тела уже за краем.</param>
-        /// <param name="along">Куда шагали вдоль стены, единичный вектор по оси.</param>
         public static bool TryWrapAround(
             IWorld world,
             float3 feet,
@@ -119,7 +98,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return true;
         }
 
-        /// <summary>Карниз в один блок над головой: шаг от стены и подъём на его переднюю грань.</summary>
         public static bool TryClimbPastOverhang(
             IWorld world,
             float3 feet,
@@ -145,11 +123,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return true;
         }
 
-        /// <summary>Спуск с передней грани карниза под его кромку: вниз, пока макушка не уйдёт под неё, и к стене.</summary>
-        /// <remarks>
-        /// Срабатывает, когда нижняя половина тела уже не касается стены, а верхняя ещё держится за кромку:
-        /// иначе ноги искали бы опору в воздухе. Стена под кромкой должна быть ровно на блок глубже.
-        /// </remarks>
         public static bool TryClimbUnderOverhang(
             IWorld world,
             float3 feet,
@@ -185,11 +158,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return true;
         }
 
-        /// <summary>Карниз глубже блока: тело отходит под ним от стены, уходит в горизонталь и срывается.</summary>
-        /// <remarks>
-        /// Вызывается, когда подъём упёрся в потолок, а перелезть за один блок нельзя. Срыв — переход
-        /// с известным концом: отпускает стену уже шаг лазания, когда переход закончился.
-        /// </remarks>
         public static bool TryStartSlip(
             IWorld world,
             float3 feet,
@@ -212,7 +180,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return true;
         }
 
-        /// <summary>Высота нижней грани кромки, за которую держится верх тела: первый занятый слой перед ним снизу.</summary>
         private static float LipBottomAbove(IWorld world, float3 feet, ClimbWallSide wall, float halfWidth, float height)
         {
             int firstLayer = (int)math.floor(feet.y);
@@ -229,7 +196,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return feet.y + height;
         }
 
-        /// <summary>Половина прямого угла к боковой стене, ослабленная расстоянием до неё.</summary>
         private static float TurnTowardSide(
             IWorld world,
             float3 feet,

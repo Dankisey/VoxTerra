@@ -39,6 +39,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
         protected override void Execute(GameEntity mob)
         {
+            ResetPhaseIfFullyHealed(mob);
             DecideIfDue(mob);
             mob.isMobAlert = mob.hasMobTarget;
         }
@@ -100,6 +101,9 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         {
             mob.ReplaceMobBehaviourState(decision.StateIndex, decision.EnteredAtTick, decision.NextDecisionTick);
 
+            if (decision.ChangesCombatPhase)
+                mob.ReplaceMobCombatPhase(decision.CombatPhase);
+
             if (decision.ForgetsTarget)
                 ForgetTarget(mob);
 
@@ -115,10 +119,26 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 mob.ReplaceMobStatusSelfRequest(decision.ApplyStatusId, decision.DispelStatusId);
 
             if (decision.HealsFully)
+            {
                 mob.isMobFullHealSelfRequest = true;
+                mob.isMobCombatPhaseResetSelfRequest = true;
+            }
 
             if (decision.IgnoredTargetId != 0u)
                 mob.ReplaceMobIgnoredTarget(decision.IgnoredTargetId, tick + (uint)decision.IgnoreTicks);
+        }
+
+        private static void ResetPhaseIfFullyHealed(GameEntity mob)
+        {
+            bool hasFinishedHealing = mob.isMobCombatPhaseResetSelfRequest && mob.health.Current >= mob.health.Max;
+
+            if (hasFinishedHealing == false)
+                return;
+
+            if (mob.hasMobCombatPhase)
+                mob.ReplaceMobCombatPhase(0);
+
+            mob.isMobCombatPhaseResetSelfRequest = false;
         }
 
         private static void ApplyMove(GameEntity mob, MobDecision decision)

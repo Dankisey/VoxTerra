@@ -2,8 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Camera
 {
-    /// <summary>Вес одной позы камеры: 0 — прежняя, 1 — новая.</summary>
-    /// <remarks>Смена режима посреди перелёта стартует новый перелёт от текущего веса, а не от края, иначе камера прыгала бы.</remarks>
     public sealed class CameraModeTransition
     {
         private const float LEFT_WEIGHT = 0f;
@@ -15,7 +13,6 @@ namespace _Project.Code.Client.Presentation.Camera
         private float _startWeight;
         private uint _seenChangeTick;
 
-        /// <param name="tickPercent">Доля пути к следующему тику: вес между тиками интерполируется.</param>
         public float WeightAt(bool isEntered, uint changedAtTick, uint tick, float tickPercent, int transitionTicks)
         {
             if (_isStarted == false)

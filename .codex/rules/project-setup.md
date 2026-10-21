@@ -17,88 +17,96 @@ paths:
   - "Assets/_Project/Resources/ProjectContext.prefab"
 ---
 
-# Стек и устройство проекта
+<a id="стек-и-устройство-проекта"></a>
 
-Новая библиотека или замена установленной требует явного согласия пользователя: сначала назначение, альтернативы и оценка, затем установка и обновление этой таблицы. Готовые воксельные движки не используем.
+# Project stack and layout
 
-## Установлено
+A new library or replacement requires explicit user approval: explain purpose, alternatives, and cost first; then install and update this table. Do not use ready-made voxel engines.
 
-| Назначение | Решение | Версия |
+<a id="установлено"></a>
+
+## Installed
+
+| Purpose | Solution | Version |
 |---|---|---|
-| Движок / рендер | Unity / URP | 6000.3.22f1 / пакет движка |
-| Геймплей / генерация ECS API | Entitas / Jenny | 1.14.1 |
-| Генератор кодеков репликации | Microsoft.CodeAnalysis.CSharp, только для сборки `Tools/ReplicationGenerator`; в билд не входит | 4.3.0 (Roslyn Unity 6000.3); добавлен 2026-10-10 |
+| Engine / renderer | Unity / URP | 6000.3.22f1 / engine package |
+| Gameplay / ECS API generation | Entitas / Jenny | 1.14.1 |
+| Replication codec generator | Microsoft.CodeAnalysis.CSharp, only for building `Tools/ReplicationGenerator`; not shipped | 4.3.0 (Unity 6000.3 Roslyn); added 2026-10-10 |
 | DI | Extenject | 9.2.1 |
-| Асинхронность | UniTask | 2.5.11 |
-| UI, мета, сервисы | R3 / ObservableCollections.R3 | 1.3.1 / 3.3.4 |
-| Установка NuGet | NuGetForUnity | 4.5.0 |
-| Зависимости R3 | System.Runtime.CompilerServices.Unsafe / System.Collections.Immutable | 6.0.0 / 6.0.0; добавлены 2026-09-28 |
-| Контент | Addressables | 4.0.1 |
-| Твины | PrimeTween | 1.4.11 |
-| Текст | TextMeshPro | внутри com.unity.ugui |
-| Инспектор | SaintsField | 5.25.12 |
-| Сеть | FishNet, бесплатное ядро | 4.7.2 |
-| Диск | MemoryPack | 1.21.4 |
-| Воксельные задания | Burst / Mathematics / Collections | 1.8.30 / 1.3.3 / 2.6.8 |
-| Ввод | new Input System | 1.20.0 |
-| Editor из терминала | Unity CLI / com.unity.pipeline | 1.0.0-beta.8 / 0.8.0-exp.1; обновлены 2026-09-28 |
-| MCP Editor bridge | com.coplaydev.unity-mcp | Git v10.0.0; установлен 2026-09-28 |
+| Async | UniTask | 2.5.11 |
+| UI, meta, services | R3 / ObservableCollections.R3 | 1.3.1 / 3.3.4 |
+| NuGet installation | NuGetForUnity | 4.5.0 |
+| R3 dependencies | System.Runtime.CompilerServices.Unsafe / System.Collections.Immutable | 6.0.0 / 6.0.0; added 2026-09-28 |
+| Content | Addressables | 4.0.1 |
+| Tweens | PrimeTween | 1.4.11 |
+| Text | TextMeshPro | inside com.unity.ugui |
+| Inspector | SaintsField | 5.25.12 |
+| Network | FishNet, free core | 4.7.2 |
+| Disk | MemoryPack | 1.21.4 |
+| Voxel jobs | Burst / Mathematics / Collections | 1.8.30 / 1.3.3 / 2.6.8 |
+| Input | new Input System | 1.20.0 |
+| Editor from terminal | Unity CLI / com.unity.pipeline | 1.0.0-beta.8 / 0.8.0-exp.1; updated 2026-09-28 |
+| MCP Editor bridge | com.coplaydev.unity-mcp | Git v10.0.0; installed 2026-09-28 |
 
-- Базовые версии согласованы 2026-08-23. Шум — Unity.Mathematics.noise.snoise и собственные октавы; навигация — собственный A* по вокселям.
-- R3 запрещён в геймплейном ECS; там системы и [Event]. Асинхронный код — UniTask; запреты Task и async void в [code-style.md](code-style.md).
-- Сеть сериализует FishNet, диск — MemoryPack. Сетевые префабы берутся из Assets/DefaultPrefabObjects.asset; остальные ресурсы — Addressables. Resources/ — только синхронно необходимое при запуске.
-- PrimeTween подключён через npmjs.org, scope com.kyrylokuzyk. UniText и сторонние текстовые ассеты не используем.
-- Git-пакеты в Packages/manifest.json закреплены тегом или коммитом (`#v10.0.0`, `#<hash>`): без него любой Resolve тянет ветку по умолчанию. Обновление — сменой метки вместе с проверкой сборки.
-- Удалены VisualScripting, ai.assistant, ai.inference, collab-proxy. ai.navigation пока установлен; NavMesh не используется.
+- Base versions agreed on 2026-08-23. Noise: Unity.Mathematics.noise.snoise with custom octaves. Navigation: custom voxel A*.
+- R3 is forbidden in gameplay ECS; use systems and [Event]. Async code uses UniTask. Task and async void restrictions: [code-style.md](code-style.md).
+- FishNet handles network serialization; MemoryPack handles disk. Network prefabs come from Assets/DefaultPrefabObjects.asset; other assets use Addressables. Resources/ is only for assets needed synchronously at startup.
+- PrimeTween comes from npmjs.org, scope com.kyrylokuzyk. Do not use UniText or third-party text assets.
+- Pin Git packages in Packages/manifest.json to a tag or commit (`#v10.0.0`, `#<hash>`). Without it, every Resolve pulls the default branch. Update the tag with a build check.
+- VisualScripting, ai.assistant, ai.inference, and collab-proxy were removed. ai.navigation is still installed; NavMesh is not used.
 
-## Сборки и ресурсы
+<a id="сборки-и-ресурсы"></a>
 
-Пользовательский код и ресурсы — Assets/_Project/. Namespace повторяет путь от Assets/, например _Project.Code.Shared.Gameplay.Features.Movement.Systems.
+## Assemblies and assets
 
-Крупные общие папки делятся по ролям, файл кладётся в папку своей роли; код фичи остаётся в `Features/<Name>`, общей папки всех систем или компонентов нет.
+User code and assets live in Assets/_Project/. Namespaces follow the path from Assets/, such as _Project.Code.Shared.Gameplay.Features.Movement.Systems.
 
-| Папка | Роли |
+Split large shared folders by role and place each file in its role's folder. Feature code stays in `Features/<Name>`; do not create common folders for all systems or components.
+
+| Folder | Roles |
 |---|---|
-| `Shared/Combat` | `Definitions` — ассеты определений; `Content` — каталог, хэш, id, лимиты; `Validation`; `Actions` — фазы и состояние действия; `InputRules`, `Triggers`; `Effects`, `LastingEffects`; `Targeting` — выбор целей и запросы попаданий; `Aiming` — прицел и лучи; `Hitboxes` — формы тел и история |
-| `Shared/Net` | см. [net-layer.md](net-layer.md#граница-и-размещение) |
-| `Client/Presentation/Combat` | `Actions`, `Weapons`, `Feedback` (цифры, искры, предсказанный удар), `Projectiles` (с застрявшей стрелой), `Zones`, `Death`, `Stagger`, `Combatants` (тело, полоска здоровья, контур); общие каталог визуалов и меши — в корне |
-| `Client/Presentation/Characters` | `Locomotion` — шагатель и походка; `Climb`, `Glide`, `Actions`, `Humanoids`, `Rig` — сборка и кости; `Poses` — общий сборщик кадра; вью персонажа — в корне |
-| `Editor/Poses` | `Editing` — инспектор дорожки; `Preview` — окно и прогон; `Stands` — сцены стендов; `Plays` — сценарии предпросмотра |
+| `Shared/Combat` | `Definitions`: definition assets; `Content`: catalog, hash, ids, limits; `Validation`; `Actions`: action phases and state; `InputRules`, `Triggers`; `Effects`, `LastingEffects`; `Targeting`: target selection and hit requests; `Aiming`: aim and rays; `Hitboxes`: body shapes and history |
+| `Shared/Net` | See [net-layer.md](net-layer.md#граница-и-размещение) |
+| `Client/Presentation/Combat` | `Actions`, `Weapons`, `Feedback` (numbers, sparks, predicted hit), `Projectiles` (including stuck arrows), `Zones`, `Death`, `Stagger`, `Combatants` (body, health bar, outline); shared visual catalog and meshes at the root |
+| `Client/Presentation/Characters` | `Locomotion`: stepper and gait; `Climb`, `Glide`, `Actions`, `Humanoids`, `Rig`: assembly and bones; `Poses`: shared frame assembler; character view at the root |
+| `Editor/Poses` | `Editing`: track inspector; `Preview`: window and playback; `Stands`: stand scenes; `Plays`: preview scenarios |
 
-| Сборка | Ссылки |
+| Assembly | References |
 |---|---|
-| _Project.Shared | не видит Client и Server |
+| _Project.Shared | Cannot see Client or Server |
 | _Project.Client | Shared |
 | _Project.Server | Shared |
 | _Project.EntryPoint | Shared, Client, Server |
-| _Project.Editor | все проектные сборки; только Editor |
+| _Project.Editor | All project assemblies; Editor only |
 | _Project.Tests | Shared, Client, Server, Editor; edit-mode |
 
-- Shared, Client, Server используют allowUnsafeCode для воксельного слоя.
-- Хост содержит Client и Server. UNITY_SERVER исключает клиентский состав DI, но Client.dll и визуальные зависимости общей Gameplay-сцены/GameplayAssets пока остаются в серверной поставке.
-- Плагину исходниками под Assets/Plugins/ нужен asmdef; Entitas подключается DLL. Zenject и FishNet уже имеют asmdef.
-- AddressablesResources/ — загружаемый контент, Settings/ — настройки, Art/ — модели, материалы и шейдеры, Prefabs/ — префабы, Scenes/ — сцены.
-- Bootstrap.unity — первая сцена сборки и точка входа Play. Unity не хранит сцену старта Play между запусками редактора; `Editor/Content/PlayModeStartScene` назначает Bootstrap при загрузке и перед входом в Play, если сцена не выбрана. Без неё Play из открытой Gameplay даёт мёртвую сцену: SceneContext ждёт ContentStartup, H не поднимает хост. Это обычная опорная сцена без игровых ресурсов: она остаётся загруженной на срок приложения. `ContentStartup` готовит каталоги и зависимости, ожидает загрузку адресуемой Gameplay.unity через `LoadSceneMode.Additive`, затем делает её активной и запускает SceneContext и SceneKernel. В игровой сцене — SceneContext с GameplayInstaller, FishNet NetworkManager с Tugboat (порт 7770), камера FollowCamera и направленный свет; земля — воксельный мир.
-- `GameplayAssets` собирает настройки и материалы игры ссылками на ассеты; `ConfigLoader` загружает и удерживает этот корень до создания GameplayInstaller. Прямых ссылок на конфиги в инсталлере нет. Сквозной контекст — Resources/ProjectContext.prefab.
-- В Gameplay сохранены `SceneContext._autoRun = false` и FishNet `_startOnHeadless = false`: DI запускается после загрузки и активации сцены, сеть — через NetworkStartup после всех Initializable. `UNITY_SERVER && !UNITY_EDITOR` автоматически запускает только сервер; `-host`/`-connect` в этой сборке отклоняются. Desktop сохраняет H/J и аргументы; без них ждёт выбора пользователя.
-- ScriptableObject из Settings/ адресуемы, общий лейбл — `configs`; обычный профиль локальный. Удалённая доставка требует заданного CDN URL и remote catalog, см. [debts.md](../docs/debts.md). Настройки Addressables — Assets/AddressableAssetsData/.
-- Настройка контента: `CubePG > Content > Configure Addressables`; отдельная сборка bundles — `Build Addressables`. Корень — Settings/Content/GameplayAssets.asset (`configs/gameplay`), сцена — `scenes/gameplay`; генератор убирает прямые SO-ссылки из игровой сцены и арматуры Player.prefab.
-- `PlayerBuild`: `_Project > Build Windows Player` → `Builds/CubePG.exe`, subtarget Player; `_Project > Build Windows Dedicated Server` → `Builds/Server/CubePGServer.exe`, subtarget Server. Оба сейчас development/Mono, используют только включённые Build Settings-сцены и проверяют BuildReport. Server требует модуль Windows Dedicated Server той же версии Editor; FishNet определяет для Server `FISHNET;FISHNET_V4`. Собирать роли последовательно с актуальными Addressables, не подставлять клиентский каталог в серверную поставку.
-- `GraphicsRingBufferBuild` после Windows x64 Player-сборки задаёт 64 МиБ графического кольца через output `boot.config`; Server пропускается. Причина и проверка — [unity-editor.md](../pitfalls/unity-editor.md#graphics-ring-buffer-при-запуске-клиента).
-- Windows x64 с 2026-10-09 использует Vulkan как основной API и Direct3D11 как резервный; Direct3D12 сохранён для сравнения. Auto Graphics API выключен; Editor уже перезапущен на Vulkan. Решение и граница проверки — [architecture.md](../decisions/architecture.md#графический-api-windows); узкое сохранение DBufferClear — [unity-editor.md](../pitfalls/unity-editor.md#dbufferclear-не-поддерживается-на-vulkan).
+- Shared, Client, and Server enable allowUnsafeCode for the voxel layer.
+- The host includes Client and Server. UNITY_SERVER excludes client DI setup, but Client.dll and visual dependencies of the shared Gameplay scene/GameplayAssets still ship in the server build.
+- Source plugins under Assets/Plugins/ need an asmdef. Entitas uses DLLs; Zenject and FishNet already have asmdefs.
+- AddressablesResources/: loadable content. Settings/: settings. Art/: models, materials, shaders. Prefabs/: prefabs. Scenes/: scenes.
+- Bootstrap.unity is the first build scene and the Play entry point. Unity does not retain the Play startup scene between Editor launches. `Editor/Content/PlayModeStartScene` assigns Bootstrap on load and before entering Play if no scene is selected. Without it, Play from an open Gameplay scene is dead: SceneContext waits for ContentStartup and H cannot start the host. Bootstrap is a plain startup scene without game assets and stays loaded for the app lifetime. `ContentStartup` prepares catalogs and dependencies, awaits loading addressable Gameplay.unity with `LoadSceneMode.Additive`, then makes it active and starts SceneContext and SceneKernel. The game scene contains SceneContext with GameplayInstaller, FishNet NetworkManager with Tugboat (port 7770), FollowCamera, and directional light. Ground is the voxel world.
+- `GameplayAssets` references game settings and materials. `ConfigLoader` loads and holds this root before GameplayInstaller is created. The installer has no direct config references. The app context is Resources/ProjectContext.prefab.
+- Gameplay saves `SceneContext._autoRun = false` and FishNet `_startOnHeadless = false`. DI starts after scene load and activation; NetworkStartup starts networking after all Initializable instances. `UNITY_SERVER && !UNITY_EDITOR` auto-starts only the server; this build rejects `-host`/`-connect`. Desktop keeps H/J and command-line arguments; without them it waits for the user's choice.
+- ScriptableObjects in Settings/ are addressable with the shared `configs` label; the regular profile is local. Remote delivery needs a CDN URL and remote catalog; see [debts.md](../docs/debts.md). Addressables settings: Assets/AddressableAssetsData/.
+- Content setup: `CubePG > Content > Configure Addressables`. Separate bundle build: `Build Addressables`. Root: Settings/Content/GameplayAssets.asset (`configs/gameplay`); scene: `scenes/gameplay`. The generator removes direct SO references from the game scene and Player.prefab rig.
+- `PlayerBuild`: `_Project > Build Windows Player` → `Builds/CubePG.exe`, subtarget Player; `_Project > Build Windows Dedicated Server` → `Builds/Server/CubePGServer.exe`, subtarget Server. Both currently use development/Mono, include only enabled Build Settings scenes, and check BuildReport. Server needs the matching Editor version's Windows Dedicated Server module. FishNet defines `FISHNET;FISHNET_V4` for Server. Build roles sequentially with current Addressables; do not put a client catalog in the server build.
+- `GraphicsRingBufferBuild` sets a 64 MiB graphics ring through output `boot.config` after a Windows x64 Player build; skips Server. Reason and check: [unity-editor.md](../pitfalls/unity-editor.md#graphics-ring-buffer-при-запуске-клиента).
+- Since 2026-10-09, Windows x64 uses Vulkan as the main API and Direct3D11 as fallback; Direct3D12 remains for comparison. Auto Graphics API is off; the Editor has restarted on Vulkan. Decision and validation scope: [architecture.md](../decisions/architecture.md#графический-api-windows). Narrow DBufferClear preservation: [unity-editor.md](../pitfalls/unity-editor.md#dbufferclear-не-поддерживается-на-vulkan).
 
 ## Editor bridge
 
-- MCP работает через stdio, локальный bridge Editor — порт 6400. Конфигурация MCP-клиента вне репозитория.
-- Transport переключается штатным конфигуратором пакета; preference и TOML вручную не править. Перед отладкой не подключать второй Unity MCP provider.
-- Codex использует skill unity-cli; его способ вызова имеет приоритет над общими памятками. Claude Code использует свои инструменты и хуки.
-- Диагностика и ограничения команд — [unity-editor.md](../pitfalls/unity-editor.md), установки пакетов — [packages.md](../pitfalls/packages.md).
+- MCP uses stdio; the local Editor bridge uses port 6400. MCP client config is outside the repository.
+- Switch transport through the package's config tool; do not edit preferences or TOML by hand. Do not connect a second Unity MCP provider before debugging.
+- Codex uses the unity-cli skill; its invocation method takes priority over general instructions. Claude Code uses its own tools and hooks.
+- Command diagnostics and limits: [unity-editor.md](../pitfalls/unity-editor.md). Package installation: [packages.md](../pitfalls/packages.md).
 
-## Локальные изменения библиотек
+<a id="локальные-изменения-библиотек"></a>
 
-Проверять после обновления:
+## Local library changes
 
-- Assets/Plugins/Zenject/Source/Factories/Pooling/Util/{ListPool,HashSetPool,DictionaryPool}.cs: удалён [RuntimeInitializeOnLoadMethod] ResetStaticValues(). Unity 6 не вызывает его в generic-классе и выдаёт ошибки.
-- Zenject OptionalExtras не импортирован; при необходимости брать нужную часть из 9.2.1.
-- FishNet Demos удалён.
-- Jenny использует "rollForward": "LatestMajor" в Jenny/Jenny/Jenny.Generator.Cli.runtimeconfig.json; восстановить после обновления. Порядок запуска — [entitas-components.md](entitas-components.md).
+Recheck after updates:
+
+- Assets/Plugins/Zenject/Source/Factories/Pooling/Util/{ListPool,HashSetPool,DictionaryPool}.cs: removed [RuntimeInitializeOnLoadMethod] ResetStaticValues(). Unity 6 does not call it in generic classes and reports errors.
+- Zenject OptionalExtras was not imported; take the needed part from 9.2.1 if required.
+- FishNet Demos was removed.
+- Jenny uses "rollForward": "LatestMajor" in Jenny/Jenny/Jenny.Generator.Cli.runtimeconfig.json; restore after updates. Run order: [entitas-components.md](entitas-components.md).

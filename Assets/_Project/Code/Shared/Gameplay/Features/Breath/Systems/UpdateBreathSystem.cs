@@ -9,7 +9,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Breath.Systems
 {
-    /// <remarks>Компонент переписывается только при изменении: на суше с полным запасом зрителям ничего не едет.</remarks>
     public sealed class UpdateBreathSystem : IteratingSystem
     {
         private const uint NO_SOURCE = 0u;
@@ -73,7 +72,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Breath.Systems
                 entity.ReplaceBreath(ticksLeft, nextDrowningTick);
         }
 
-        /// <remarks>Под водой — глаза, а не ступни: плывущий у поверхности дышит.</remarks>
         private bool IsUnderWater(GameEntity entity)
         {
             float yaw = entity.hasBodyYaw ? entity.bodyYaw.Value : 0f;

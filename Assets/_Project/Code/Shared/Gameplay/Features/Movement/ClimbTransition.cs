@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <remarks>Подтягивание и части перелезания разгоняются и тормозят (smoothstep): рывок с остановкой читается как усилие рук.</remarks>
     public static class ClimbTransition
     {
         private const float NONE = 0f;
@@ -17,7 +16,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 || climb.Mode == ClimbMode.Slipping;
         }
 
-        /// <param name="moveAxis">Оси движения: X — вбок вдоль стены, Y — вверх.</param>
         public static float AdvancedProgress(ClimbState climb, float2 moveAxis, ClimbSettings settings)
         {
             float step = ProgressStep(climb, math.clamp(moveAxis, -WHOLE, WHOLE), settings);
@@ -51,7 +49,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             }
         }
 
-        /// <summary>Курс корпуса на пройденной доле, от стены начала к стене конца по короткой дуге.</summary>
         public static float YawAt(ClimbState climb)
         {
             float turn = WallFinder.TurnBetween(climb.FromWall, climb.Wall);
@@ -59,7 +56,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return WallFinder.YawFacing(climb.FromWall) + turn * climb.TransitionProgress;
         }
 
-        /// <remarks>До шеи — быстро; выше тело тянут почти одни руки, и время растёт ровно до предела подтягивания.</remarks>
         public static int MantleTicksFor(float rise, ClimbSettings settings)
         {
             float highShare = math.saturate(math.unlerp(settings.HighMantleHeight, settings.MantleMaxHeight, rise));
@@ -68,7 +64,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return (int)math.round(ticks);
         }
 
-        /// <summary>В какую сторону вдоль прежней стены идёт обход угла: +1 — вправо, −1 — влево.</summary>
         public static float SidewaysSignOf(ClimbState climb)
         {
             float3 alongWall = math.cross(math.up(), WallFinder.DirectionOf(climb.FromWall));
@@ -104,11 +99,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             }
         }
 
-        /// <summary>Ступни на пути мимо карниза в блок: 0 — под ним у стены, 1 — на его передней грани.</summary>
-        /// <remarks>
-        /// Спуск — тот же путь в обратную сторону. Сначала тело стоит у стены, отгибаясь и берясь за
-        /// кромку, потом рывком уходит от стены и поднимается.
-        /// </remarks>
         private static float3 PastOverhang(float3 underLip, float3 onLipFace, float share, ClimbSettings settings)
         {
             float gather = settings.OverhangGatherShare;
@@ -121,7 +111,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return HorizontalThenVertical(underLip, onLipFace, swing, settings.OverhangOutShare);
         }
 
-        /// <summary>Точка на ломаной «начало — излом — конец» по доле её длины.</summary>
         private static float3 AlongBentPath(float3 from, float3 via, float3 to, float share)
         {
             float firstLength = math.distance(from, via);

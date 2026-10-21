@@ -7,12 +7,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.World.Meshing
 {
-    /// <summary>Геометрия одного чанка: вершины и два набора индексов — непрозрачная геометрия и вода.</summary>
-    /// <remarks>
-    /// <c>FloatMode.Strict</c> сознательно не нужен: меширование не входит в симуляцию и не обязано совпадать
-    /// между машинами побитово. Сосед берётся через мировую координату: край чанка обрабатывается тем же кодом,
-    /// что и середина. Вершинный буфер общий: сабмеши делят вершины.
-    /// </remarks>
+
     [BurstCompile]
     public struct ChunkMeshJob : IJob
     {
@@ -57,7 +52,6 @@ namespace _Project.Code.Shared.World.Meshing
 
             bool isWater = block == BlockType.Water;
 
-            // Снизу на воду никто не смотрит, а прозрачные грани стоят дороже непрозрачных.
             if (isWater && normal.y < 0)
                 return;
 
@@ -92,7 +86,6 @@ namespace _Project.Code.Shared.World.Meshing
             AddTriangles(firstVertex, occlusion, isWater);
         }
 
-        /// <summary>Через непрозрачность, а не через «сосед не воздух»: иначе дно под водой исчезает.</summary>
         private bool IsFaceVisible(BlockType block, BlockType neighbor)
         {
             if (IsOpaque[(int)block])
@@ -101,7 +94,6 @@ namespace _Project.Code.Shared.World.Meshing
             return block == BlockType.Water && IsEmpty(neighbor);
         }
 
-        /// <summary>Поток — тот же воздух для глаза: граней у него нет, и вода рядом с ним видна.</summary>
         private static bool IsEmpty(BlockType block)
         {
             return block == BlockType.Air || block == BlockType.Updraft;
@@ -116,8 +108,6 @@ namespace _Project.Code.Shared.World.Meshing
             bool isUpBlocked = IsOpaqueAt(outward + sideUp);
             bool isCornerBlocked = IsOpaqueAt(outward + sideRight + sideUp);
 
-            // Два боковых соседа сразу — это глухой угол: угловой блок отсюда уже не виден,
-            // и смотреть на него незачем.
             if (isRightBlocked && isUpBlocked)
                 return ChunkFaces.OcclusionMultiplierOf(ChunkFaces.DARKEST_OCCLUSION_LEVEL);
 
@@ -131,10 +121,6 @@ namespace _Project.Code.Shared.World.Meshing
             return IsOpaque[(int)World.GetBlock(worldPosition)];
         }
 
-        /// <remarks>
-        /// Диагональ выбирается по затенению углов: иначе на плоской стене виден «ёлочный» шов —
-        /// соседние квады светлеют в разные стороны.
-        /// </remarks>
         private void AddTriangles(int firstVertex, float4 occlusion, bool isWater)
         {
             bool isFlipped = occlusion[0] + occlusion[2] > occlusion[1] + occlusion[3];

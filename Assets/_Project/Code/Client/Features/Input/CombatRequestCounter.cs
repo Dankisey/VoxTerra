@@ -2,12 +2,7 @@ using _Project.Code.Shared.Net.Input;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <remarks>
-    /// Сервер не принимает удар с номером, который уже видел: так он отличает повторно
-    /// присланное нажатие от нового. Зажатая атака продолжает связку сама, без нового нажатия,
-    /// поэтому номер растёт и на каждом тике удержания — иначе все удары после первого
-    /// уходили бы с номером первого и отбрасывались как повтор.
-    /// </remarks>
+    // Held combos need fresh IDs because the server rejects repeats.
     public sealed class CombatRequestCounter
     {
         private ushort _current;

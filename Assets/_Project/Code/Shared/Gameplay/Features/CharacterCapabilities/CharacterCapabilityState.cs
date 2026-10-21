@@ -1,6 +1,5 @@
 namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
 {
-    /// <summary>Разрешения самого персонажа; опора, ресурсы и окна действий проверяются отдельно.</summary>
     public readonly struct CharacterCapabilityState
     {
         public readonly bool IsAlive;
@@ -9,13 +8,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
         public readonly bool CanPerformCombatActions;
         public readonly bool CanJump;
 
-        /// <remarks>
-        /// Шире <see cref="CanPerformCombatActions"/>: нажатие в прерывании дождётся его конца.
-        /// Читает только общий шаг игрока, поэтому ECS-компонента у разрешения нет.
-        /// </remarks>
         public readonly bool CanBufferCombatInput;
 
-        /// <remarks>Уже <see cref="CanPerformCombatActions"/>; годное для воды действие его не спрашивает.</remarks>
         public readonly bool CanPerformLandOnlyActions;
 
         public CharacterCapabilityState(

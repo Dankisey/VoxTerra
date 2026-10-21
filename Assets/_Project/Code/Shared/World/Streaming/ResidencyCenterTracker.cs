@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>Собирает центры резидентности со всех источников и замечает, что они сменили чанк.</summary>
+
     public sealed class ResidencyCenterTracker
     {
         private readonly IReadOnlyList<IChunkResidencySource> _sources;

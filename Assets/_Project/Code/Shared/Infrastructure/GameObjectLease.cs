@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Infrastructure
 {
-    /// <summary>Экземпляр фабрики или одно получение из пула. Dispose уничтожает или возвращает экземпляр.</summary>
     public sealed class GameObjectLease : IDisposable
     {
         private readonly GameObject _instance;

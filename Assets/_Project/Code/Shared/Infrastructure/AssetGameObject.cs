@@ -46,7 +46,7 @@ namespace _Project.Code.Shared.Infrastructure
 
         private async UniTask ReleasePrefabAsync(CancellationToken cancellationToken = default)
         {
-            // Destroy отложен до конца кадра. Зависимости префаба остаются живы до фактического удаления.
+            // Keep prefab dependencies alive until deferred Destroy finishes.
             await UniTask.WaitUntil(() => Instance == null, cancellationToken: cancellationToken);
             _prefabLease.Dispose();
         }

@@ -16,7 +16,6 @@ using Zenject;
 
 namespace _Project.Code.EntryPoint.Installers
 {
-    /// <summary>Общие зависимости симуляции, сетевых мостов и мира.</summary>
     public sealed class SharedGameplayInstaller : Installer<GameplayAssets, SharedGameplayInstaller>
     {
         private const int WORLD_ORDER = -100;
@@ -43,10 +42,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<CombatCatalog>().FromInstance(_assets.CombatCatalog).AsSingle();
         }
 
-        /// <remarks>
-        /// <c>NetworkManager</c> берётся через <c>InstanceFinder</c>: FishNet уносит его
-        /// в DontDestroyOnLoad раньше, чем собирается контейнер, и поиск по иерархии падает.
-        /// </remarks>
+        // FishNet moves the manager to DontDestroyOnLoad before scene DI runs.
         private void BindSimulation()
         {
             Container.Bind<Contexts>().AsSingle();
@@ -62,11 +58,6 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInitializableExecutionOrder<NetworkStartup>(NETWORK_STARTUP_ORDER);
         }
 
-        /// <remarks>
-        /// Хранилище мира одно на мир: серверная и клиентская половины хоста делят его.
-        /// Dispose мира первым завершает Jobs, пока хранилище,
-        /// таблицы блоков и клиентский приёмник мешей ещё доступны.
-        /// </remarks>
         private void BindWorld()
         {
             Container.Bind<WorldSettings>().FromInstance(_assets.WorldSettings).AsSingle();

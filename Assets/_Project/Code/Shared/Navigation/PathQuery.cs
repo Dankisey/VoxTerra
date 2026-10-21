@@ -2,7 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Что искать: кто идёт, откуда, куда и сколько клеток можно просмотреть.</summary>
+
     public struct PathQuery
     {
         public PathAgent Agent;
@@ -11,17 +11,13 @@ namespace _Project.Code.Shared.Navigation
 
         public float3 GoalFeet;
 
-        /// <summary>Бюджет клеток A* или проверок коротких отрезков воздушного хода.</summary>
         public int MaxVisitedNodes;
 
-        /// <summary>Только для отладки.</summary>
         public bool RecordsVisitedCells;
 
-        /// <summary>Летун: путь над поверхностью или, у живого врага, в ближнем объёме.</summary>
         public bool FollowsFlightSurface;
         public bool FollowsLivingTarget;
 
-        /// <summary>Цель — само тело врага: летун поднимает её от ступней на <c>GoalHeightOffset</c>.</summary>
         public bool IsGoalAtEnemy;
 
         public float HoverHeight;

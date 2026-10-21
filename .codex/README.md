@@ -1,39 +1,47 @@
-# Документация проекта для Codex
+<a id="документация-проекта-для-codex"></a>
+<a id="документация-проекта-для-claude-code"></a>
 
-Вход — [AGENTS.md](../AGENTS.md). Codex читает тематические rules явно по таблице областей; frontmatter paths не обеспечивает автозагрузку.
+# Project documentation for Codex
 
-Порядок обсуждения технических решений — [Рабочий процесс](../AGENTS.md#рабочий-процесс). В проекте используются `.codex` и `.claude`; пользовательская папка `.agents` с навыками находится вне проекта.
+Start at [AGENTS.md](../AGENTS.md). Codex reads area rules explicitly through the table; frontmatter paths do not auto-load them.
 
-## Где хранить факт
+For technical decision discussions, follow [Workflow](../AGENTS.md#рабочий-процесс). The project uses `.codex` and `.claude`; the user's `.agents` skills folder is outside the project.
 
-| Файл / каталог | Содержание |
+<a id="где-хранить-факт"></a>
+
+## Where facts belong
+
+| File / directory | Contents |
 |---|---|
-| AGENTS.md / CLAUDE.md | Общие ограничения, карта проекта и маршрут чтения |
-| rules/ | Требования по области; frontmatter paths охватывает код, ассеты и инструменты |
-| decisions.md / decisions/ | Индекс и тематические решения: выбор, причина, ограничения, пересмотр |
-| pitfalls/ | Симптом → причина → исправление → проверка |
-| docs/debts.md | Открытые работы, проверки и решения по темам |
-| docs/concept.md | Замысел игры |
-| docs/roadmap-to-mvp.md / plan-*.md | Порядок работ, статус и критерии приёмки |
-| docs/milestones-done.md | Принятые результаты; закрытые планы доступны в git |
-| docs/locomotion-debug-log.md | Регрессии локомоции и количественные замеры |
-| docs/code-style-rewrite.md | Результаты и остаток стилевого переписывания |
-| [docs/plan-m8.md](docs/plan-m8.md) | План M8: тролль-вожак, шайка по спавну, шаги и приёмка |
-| [docs/animation-principles.md](docs/animation-principles.md) | 12 принципов анимации в прочтении для игр и для процедурных поз CubePG |
-| [docs/plan-code-rework.md](docs/plan-code-rework.md) | Предложенный план реворка: находки аудита, варианты и критерии проверок |
-| [Система поз и анимаций](docs/milestones-done.md#система-поз-и-анимаций) | Принятые Э1–Э10; текущие контракты — [character-presentation.md](rules/character-presentation.md) |
+| AGENTS.md / CLAUDE.md | Shared constraints, project map, and reading route |
+| rules/ | Area requirements; frontmatter paths cover code, assets, and tools |
+| decisions.md / decisions/ | Decision index and topics: choice, reason, constraints, review conditions |
+| pitfalls/ | Symptom → cause → fix → check |
+| docs/debts.md | Open work, checks, and decisions by topic |
+| docs/concept.md | Game concept |
+| docs/roadmap-to-mvp.md / plan-*.md | Work sequence, status, and acceptance criteria |
+| docs/milestones-done.md | Accepted results; closed plans are available in git |
+| docs/locomotion-debug-log.md | Locomotion regressions and measurements |
+| docs/code-style-rewrite.md | Style rewrite results and remaining work |
+| [M8 accepted results](docs/milestones-done.md#m8-крупный-монстр) | Closed troll/gang milestone; checks and normal balance |
+| [docs/animation-principles.md](docs/animation-principles.md) | 12 animation principles for games and CubePG procedural poses |
+| [docs/plan-code-rework.md](docs/plan-code-rework.md) | Proposed rework plan: audit findings, options, and checks |
+| [docs/plan-comment-cleanup.md](docs/plan-comment-cleanup.md) | Comment cleanup: block status, measured usage, checks, and rename/split candidates |
+| [Pose and animation system](docs/milestones-done.md#система-поз-и-анимаций) | Accepted Э1–Э10; current contracts: [character-presentation.md](rules/character-presentation.md) |
 
-Каждый факт подробно описывается в одном месте; в остальных — краткая граница и ссылка. Новый исторический рассказ в root не добавлять. Исправленный долг удалять, не накапливать отметки «сделано». Полезные регрессии сохранять в журнале или pitfalls.
+Describe each fact in detail in one place. Elsewhere, give a short scope statement and a link. Do not add history to root instructions. Remove fixed debts instead of collecting “done” notes. Keep useful regressions in the log or pitfalls.
 
-## Зеркала и проверка
+<a id="зеркала-и-проверка"></a>
 
-Общие Markdown-файлы зеркалятся в .claude; пути и инструкции клиента адаптируются. Настройки и хуки принадлежат своему агенту. Codex environments управляется приложением и не зеркалится.
+## Mirrors and checks
 
-После правки запусти из корня:
+Shared Markdown files are mirrored to .claude; adapt paths and client instructions. Settings and hooks belong to their own agent. Codex environments are managed by the app and are not mirrored.
+
+After editing, run from the root:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Documentation/check-agent-docs.ps1
     git diff --check
 
-[Проверка](../Tools/Documentation/check-agent-docs.ps1) сравнивает зеркала, наличие paths, индексы правил и локальные Markdown-ссылки. Из сравнения исключены только пути, имена главных файлов и явные различия загрузки/памяток клиента; смысл проверяется отдельно. Хуки и настройки в это сравнение не входят. Наличие paths не доказывает фактическую загрузку в клиенте.
+The [checker](../Tools/Documentation/check-agent-docs.ps1) compares mirrors, paths, rule indexes, and local Markdown links. It normalizes only paths, root filenames, and explicit client loading/reminder differences. Review meaning separately. Hooks and settings are not compared. Having paths does not prove that the client loads them.
 
-HTML-сайт объясняет код человеку; порядок поддержки — [documentation.md](rules/documentation.md). Проверки сайта и зеркал выполняются отдельно от проверки фактической реализации.
+The HTML site explains code to people; see [documentation.md](rules/documentation.md) for maintenance. Site and mirror checks are separate from checking implementation behavior.

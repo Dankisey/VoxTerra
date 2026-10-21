@@ -17,7 +17,6 @@ using UnityEngine;
 
 namespace _Project.Code.EntryPoint.Content
 {
-    /// <summary>Корень контента сцены: все зависимости загружаются до сборки её контейнера.</summary>
     [CreateAssetMenu(menuName = "CubePG/Content/Gameplay Assets")]
     public sealed class GameplayAssets : ScriptableObject
     {

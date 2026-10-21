@@ -27,7 +27,6 @@ namespace _Project.Code.Tests.Movement
         private const float START_Z = 0.5f;
         private const float SHORT_OF_THE_STEP_Z = 2f;
 
-        /// <summary>Сколько прыжок у ступени обязан подняться над ней: подъём ступенью остановился бы ровно на её верху.</summary>
         private const float JUMP_CLEARANCE_OVER_STEP = 0.25f;
 
         private static readonly float2 Forward = new float2(0f, 1f);
@@ -140,7 +139,6 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState state = Standing();
             float highestFeet = state.Movement.Position.y;
 
-            // Прыжок в первый же тик: подъём начинается заранее, и тик ходьбы уже снял бы тело с земли.
             state = Step(state, Forward, true);
 
             for (int index = 0; index < WALK_TICKS; index++)
@@ -243,7 +241,6 @@ namespace _Project.Code.Tests.Movement
             return state;
         }
 
-        /// <remarks>Каждый тик заодно проверяет, что тело не в блоках.</remarks>
         private PlayerSimulationState Step(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld)
         {
             _tick++;
@@ -256,7 +253,6 @@ namespace _Project.Code.Tests.Movement
             return next;
         }
 
-        /// <summary>Поперечная ступень на <see cref="STEP_Z"/> заданной высоты над полом.</summary>
         private void PlaceStep(int heightInBlocks)
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;

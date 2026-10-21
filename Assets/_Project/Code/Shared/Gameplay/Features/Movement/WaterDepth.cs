@@ -3,20 +3,13 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Сколько воды над ступнями: в столбе под серединой тела, от ступней до первого блока не воды.</summary>
-    /// <remarks>
-    /// Обобщён по способу чтения блоков, как <see cref="VoxelBox"/>, ради задания поиска пути.
-    /// Вода заполняет блок целиком, поэтому поверхность — верх верхнего блока воды в столбе.
-    /// </remarks>
     public static class WaterDepth
     {
-        /// <summary>Ступни, недотянувшие до целой высоты на ошибку float, стоят на ней, а не в блоке под ней.</summary>
+        // Snap float-short feet to the face instead of reading the block below.
         private const float HEIGHT_TOLERANCE = 0.001f;
 
-        /// <summary>Глубже этого вода не считается: для тела любой высоты это уже «с головой».</summary>
         private const int DEEPEST_COUNTED_BLOCKS = 16;
 
-        /// <returns>Метры воды над ступнями; ноль — ступни не в воде.</returns>
         public static float Of<TBlocks>(in TBlocks world, float3 feet)
             where TBlocks : IBlockReader
         {

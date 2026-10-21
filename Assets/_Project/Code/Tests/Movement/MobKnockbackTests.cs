@@ -13,10 +13,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <remarks>
-    /// Положенный в скорость один раз, толчок стирался бы ходьбой следующего тика; поэтому он копится
-    /// в <c>PendingImpulse</c> и прибавляется поверх ходьбы каждый тик.
-    /// </remarks>
     [TestFixture]
     public sealed class MobKnockbackTests
     {

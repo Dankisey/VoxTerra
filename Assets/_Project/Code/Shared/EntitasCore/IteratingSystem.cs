@@ -3,11 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.EntitasCore
 {
-    /// <remarks>
-    /// Группа берётся один раз, обход идёт через буфер — без аллокаций и без поломки, если тело
-    /// меняет состав группы. Порядок обхода — порядок создания, он у сервера и клиента разный:
-    /// системам, зависящим от порядка, этой базы мало — они сортируют по <c>NetworkId</c>.
-    /// </remarks>
     public abstract class IteratingSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 64;

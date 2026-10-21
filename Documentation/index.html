@@ -25,13 +25,15 @@
             <span class="tag good">URP 17.3</span>
             <span class="tag">Entitas 1.14.1</span>
             <span class="tag">FishNet 4.7.2</span>
-            <span class="tag good">M1–M7 приняты</span>
+            <span class="tag good">M1–M8 accepted</span>
           </div>
         </section>
 
-        <div class="callout good">
-          <p class="callout-title">Снимок текущего состояния</p>
-  <p><strong>M1–M7 приняты.</strong> M7, мобы и ИИ, закрыта пользователем <strong>2026-10-08</strong> («отлично, закрываю»): навигация, поведение, стая, спавн, три типа мобов и итоговые исправления приняты. Бюджет <strong>40 живых / 12 агрессивных при 30 Гц</strong> утверждён, нагрузка проверена в редакторе. <a href="debugging.html#mob-course">Сценарии полигона</a> сохранены для регрессий. Текущая веха — <strong>M8, крупный монстр</strong>: замысел согласован 2026-10-16 — тролль-вожак гоблинской шайки. Шаг 1 (тело, удар сверху, слабая голова, форма по фазе) принят 2026-10-17; шаг 2 (размах, плюх с меткой на земле, два торнадо, прерывание только в окнах, непарируемость, расшвыривание своих) принят 2026-10-19 после шести кругов ручных правок; см. <a href="client.html#troll">«Тролль»</a>. Шаг 3а — лагерь как закрытая группа, составы лагерей с вожаком, цена места в очереди атаки — принят 2026-10-19 (EditMode 2641/2641); см. <a href="server.html#packs">«Стая и очередь атаки»</a>. Шаг 3б — копейщик с тычком и рывком с разбега — принят пользователем 2026-10-19 (EditMode 2651/2651); см. <a href="server.html#spearman">«Копейщик»</a>. Шаг 4 — бросок гоблина — сделан 2026-10-20 и ждёт ручной проверки; см. <a href="server.html#goblin-throw">«Бросок гоблина»</a>.</p>
+        <div class="callout good" id="milestone-status">
+          <p class="callout-title">Current milestone status</p>
+  <p><strong>M1–M8 are accepted.</strong> The user closed <strong>M8, Large monster</strong>, on <strong>2026-10-21</strong>. The accepted scope includes the <a href="client.html#troll">troll and its full attack set</a>, <a href="server.html#packs">closed goblin gangs and the leader's attack budget</a>, the <a href="server.html#spearman">goblin spearman</a>, <a href="server.html#goblin-throw">goblin throwing</a>, and the <a href="server.html#troll-roar">roar, pack buff, and second phase</a>. Normal balance: 600 HP, a 4 s roar, and a 30 s buff.</p>
+  <p>Latest M8 validation, <strong>2026-10-21</strong>: full EditMode <strong>2704/2704</strong>; Windows Player and Dedicated Server builds succeeded with <strong>0 errors</strong> and <strong>151 / 159 warnings</strong>, respectively. These are the recorded automatic checks; milestone closure is the user's acceptance decision.</p>
+  <p>The current milestone is <strong>M9, Session and menus</strong>. Implementation has not started; the next task begins with planning.</p>
   <p>Полный Unity EditMode после исправления уступа: <strong>1923/1923, 37.55 с, 2026-10-08</strong>, ошибок и пропусков 0; включены реальные геометрия/позиции двух стрелков. Windows Development <code>build_da55e4b45006</code> собран за <strong>49.188 с</strong>, ошибок 0, прежних предупреждений 5. Четыре bundles подтвердили обычный замах <strong>36 тиков / 1.2 с</strong>; фактическая Shared.dll содержит исправления частичного пути и стрельбы у края. Увеличенное окно для уступа не требуется. Средний тик в редакторе при 40/12 — <strong>1.49–1.66 мс</strong>, p99 3.0–3.7 мс; в сборке не мерили. Подробные результаты — <a href="project-map.html">карта проекта</a>.</p>
         </div>
 

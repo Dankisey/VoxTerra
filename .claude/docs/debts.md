@@ -1,113 +1,153 @@
-# Долги и открытые решения
+<a id="долги-и-открытые-решения"></a>
 
-Читать перед новой задачей. Здесь — незавершённая работа, отложенные решения и неподтверждённая приёмка. Порядок реализации — в `roadmap-to-mvp.md` и плане текущей вехи.
+# Debts and open decisions
 
-- **Сделать** — остаток работы; указаны условие возврата и способ закрытия.
-- **Решить** — вопрос пользователю, когда задача упрётся в него.
-- **Глазами** — требует проверки пользователя; тест её не заменяет.
+Read before a new task. This file holds unfinished work, deferred decisions, and unconfirmed acceptance. Implementation order is in `roadmap-to-mvp.md` and the current milestone plan.
 
-Закрытую запись удалить. Принятые результаты — в `milestones-done.md`, причины решений — в `decisions.md`.
+- **To do**: remaining work, with a return condition and closure check.
+- **Decide**: ask the user when a task reaches this question.
+- **Visual**: needs user checking; tests do not replace it.
 
-## Сеть и репликация
+Delete closed entries. Accepted results belong in `milestones-done.md`; decision reasons in `decisions.md`.
 
-### Сделать
+<a id="сеть-и-репликация"></a>
 
-- **Заряды владельца при связывании.** Набор способностей читается из полей моста в `LinkEntity`. Если поля ещё не пришли, заряды остаются нулевыми до reconcile. Порядок прихода не проверен; проверить на отдельном клиенте.
-- **Начало окна парирования.** Статусы уже реплицируются с `AppliedAtTick`, но предсказанная косметика в `ParryWindowRules.IsStrikeParried` проверяет только конец окна. Удар до открытия может выглядеть отбитым, хотя сервер засчитает урон. Читать обе границы статуса и проверить удар до открытия окна.
-- **Предсказанный дочерний снаряд.** Снаряд от попадания другого снаряда в тик старта способности хозяина может совпасть с её prediction key. Такого контента нет; при его появлении разделить ключи и проверить подтверждение.
-- **Визуал по событию.** Клиент не получает события «попал» и «приземлился» чужого действия. При первом таком визуале добавить разовый сетевой факт: событие и экземпляр действия, по образцу `CombatParryMessage`.
-- **IL2CPP и fixed buffers.** Буферы копирует блоком через указатель код генератора репликации; проверено в Editor и Mono-билдах. При первом IL2CPP-билде прогнать эталоны `ReplicationRecordedBytes` и смоук зеркал.
-- **Отпечаток схемы репликации (R29, этап 3).** Отложен пользователем 2026-10-10 до R03. Сейчас при разном коде сервера и клиента пакет репликации разваливается посреди игры с ошибкой разбора. Нужно: генератор выдаёт хэш номеров, полей и типов компонентов, клиент с другим хэшем получает понятный отказ при входе — лучше до спавна, в фазе подключения R03.
-- **Трафик Velocity.** Изменения движущегося бойца уходят надёжным RPC каждый тик. При росте трафика замерить ненадёжный канал и порог изменения.
-- **Отладочная смена команды, PvP и способностей.** `CombatDebugAuthority` принимает запрос от любого клиента и регистрируется на любом сервере, включая выделенный: в релизе игрок сам сменит себе команду и набор. Закрыть с окном выбора команды и способностей, не позже выпуска: убрать вместе с ним либо, как `MobDebugSpawner`, оставить только под `UNITY_EDITOR || DEVELOPMENT_BUILD`.
+## Networking and replication
 
-### Не воспроизведено
+<a id="сделать"></a>
 
-**Стрелы клиента, 2026-09-30:** хост не видел их, а у клиента они проходили сквозь уже поражённую цель. В следующей сессии без правок кода выпуск, рассылка, подтверждение и отмена работали; первые логи перезаписаны, причина неизвестна.
+### To do
 
-При повторе наложить `.codex/tools/diagnostics/arrow-diag.patch` (`git apply`), собрать билд и повторить. `[ArrowDiag]` пишет решение о выпуске, создание, рассылку spawn/cancel, приём и prediction. Скопировать `Builds/host.log` и `Builds/client.log` **до следующего запуска**, затем снять патч.
+- **Owner charges at linking.** `LinkEntity` reads the ability loadout from bridge fields. If fields have not arrived, charges stay zero until reconcile. Arrival order is untested; check a separate client.
+- **Parry window start.** Statuses already replicate `AppliedAtTick`, but predicted cosmetics in `ParryWindowRules.IsStrikeParried` check only the end. A strike before opening can look parried while the server applies damage. Read both status boundaries and test a strike before opening.
+- **Predicted child projectile.** A projectile emitted by another projectile's hit on the owner's ability-start tick may share its prediction key. No such content exists; when added, split keys and test confirmation.
+- **Event visuals.** Clients do not receive hit/land events for other actors' actions. Add a one-time network fact with event and action instance when first needed, following `CombatParryMessage`.
+- **IL2CPP and fixed buffers.** Generated replication code copies buffers in a pointer block; verified in Editor and Mono builds. On the first IL2CPP build, run `ReplicationRecordedBytes` baselines and mirror smoke checks.
+- **Replication schema fingerprint (R29, stage 3).** User deferred this on 2026-10-10 until R03. Different server/client code currently fails packet parsing mid-game. Generate a hash of component IDs, fields, and types; reject a different hash with a clear message, preferably before spawn during R03 connection setup.
+- **Velocity traffic.** Moving combatant changes use reliable RPC every tick. If traffic grows, measure an unreliable channel and a change threshold.
+- **Debug team, PvP, and ability changes.** `CombatDebugAuthority` accepts requests from any client and registers on every server, including dedicated servers. In release, players could change their own team/loadout. Close this with the team/ability selection window, no later than release: remove it with the window or guard it with `UNITY_EDITOR || DEVELOPMENT_BUILD`, like `MobDebugSpawner`.
 
-**Ошибки Transform на хосте, 2026-10-05:** в одном прогоне живого хоста (Play, хост, F2, выход из Play) консоль заполнилась `MissingReferenceException` из `WriteEntityStateToTransformSystem`: реестр сетевых объектов держал уничтоженный `Transform`. Моба в том прогоне в мире не оказалось — F2, похоже, ушёл до появления игрока. Три следующих прогона чистые. При повторе выяснить, чей объект уничтожен без `NetworkObjectRegistry.Unregister`, и в каком порядке останавливаются тик и сцена.
+<a id="не-воспроизведено"></a>
 
-### Решить
+### Not reproduced
 
-- Нужны ли для MVP матчмейкинг и пробой NAT или достаточно IP; если нужны — Steam Relay или Unity Relay.
+**Client arrows, 2026-09-30:** the host could not see them; on the client they passed through an already hit target. In the next session, with no code changes, emission, broadcast, confirmation, and cancellation worked. Initial logs were overwritten; cause unknown.
 
-### Глазами
+If it returns, apply `.claude/tools/diagnostics/arrow-diag.patch` (`git apply`), build, and repeat. `[ArrowDiag]` logs emission decisions, creation, spawn/cancel broadcast, receipt, and prediction. Copy `Builds/host.log` and `Builds/client.log` **before the next run**, then remove the patch.
 
-- **Очистка истории боя при уничтожении сущности.** С 2026-10-04 `CombatHistoryCleaner` по `OnEntityWillBeDestroyed` убирает принятые действия из `CombatHistory`; тест есть, живьём не проверено. Убить моба (уход трупа) и выйти игроком с хоста и с клиента — в консоли сервера не должно быть ошибок.
+**Host Transform errors, 2026-10-05:** one live-host run (Play, host, F2, leave Play) filled the console with `MissingReferenceException` from `WriteEntityStateToTransformSystem`: the network registry retained a destroyed `Transform`. No mob appeared in that run; F2 likely arrived before player spawn. Three later runs were clean. If repeated, identify which object was destroyed without `NetworkObjectRegistry.Unregister` and the tick/scene shutdown order.
 
-## ECS и мобы
+<a id="решить"></a>
 
-### Не воспроизведено
+### Decide
 
-**Тролль, 2026-10-17 (ручная проверка шага 1 M8):** на поворотах пару раз коротко трясся из стороны в сторону. В синтетике не повторилось: обход угла и цель, кружащая вокруг (`MobSteeringTests.Troll_*`), вращение на стенде отображения. При повторе нужны подпись и путь Ctrl+F2 на хосте (состояние, ответ пути) и место (координаты F3). Застревание в воде найдено и исправлено ([voxel-world.md](../pitfalls/voxel-world.md#неплавающий-моб-застрял-на-дне)).
+- Does MVP need matchmaking/NAT traversal or only IP? If needed, Steam Relay or Unity Relay?
 
-### Сделать
+<a id="глазами"></a>
 
-- **Цены пути: близость врага и опасные блоки.** Есть надбавки за воду и кромку. Опасных блоков в мире нет; близость враждебного моба требует данных поведения. Добавить с поведением шага 7 или с первым опасным блоком.
-- **Граф связности: остаток.** Крайнее кольцо серверного радиуса без графа (нужны 26 соседей) — там поиск идёт без него. Ширина и высота внутри области не проверяются, вода для видов с запретом воды не учтена, эталонное тело плавает (шаг 6а M7) — неплавающему граф может сказать «путь есть» через глубокую воду зря; подробный поиск это опровергает, но тратит предел клеток. С правкой блоков (M13) перестраивать граф чанка и соседей вместе с областями клеток.
-- **Дыхание мобов.** Дыхание и утопление есть только у игрока (`BreathComponent`, M7 шаг 6а). Неплавающий моб в глубокой воде идёт по дну без вреда, плавающий не ныряет. Подключить с первым видом, которому утопление важно: тот же `UpdateBreathSystem`, глаза — из формы вида.
-- **Память лагерей до M12.** Устойчивые ключи мест, фиксированные границы чанков и общий таймер хранятся в ECS: 27000 тиков (15 минут), сброс после каждого убийства, пауза при игроке в области плюс один чанк XYZ. Перезапуск хоста сбрасывает зачистку. В M12 сохранить ключи, границы и остаток срока на сервере; пока память только оперативная.
+### Visual
 
-## Персонаж, камера и отображение
+- **Combat history cleanup on entity destruction.** Since 2026-10-04, `CombatHistoryCleaner` removes accepted actions from `CombatHistory` on `OnEntityWillBeDestroyed`. Tested, not checked live. Kill a mob (body removal) and leave as a player on host/client; the server console must stay error-free.
 
-### Сделать
+<a id="ecs-и-мобы"></a>
 
-- **Чувствительность зума.** `MouseLook` делит колесо на `WHEEL_NOTCH = 120`; `FreeZoomStep`/`CombatZoomStep = 30`. Мелкое колесо (~3°) даёт плавный зум, обычное (120 на щелчок) перескакивает диапазон 3–12 м. Решение 2026-09-03: закрывать с экраном настроек — пользовательская чувствительность и вклад кадра не больше ступеньки (`math.clamp(scroll / WHEEL_NOTCH, -1f, 1f)`). Для замера показывать сырой `mouse.scroll.ReadValue().y`.
-- **Цвет волос и глаз.** Навесные части получают белый `_Tint` в `CharacterAssembler`, цвет запечён в модели. С редактором внешности добавить цвет навесной части в `AppearanceSet` и сетевой набор, несколько причёсок и лиц.
-- **Лапа после поворота.** При смене курса на 5° и больше остаётся в старой боковой точке до следующего шага. По жалобе глазами перенацеливать лапу в переносе.
+## ECS and mobs
 
-### Глазами
+<a id="не-воспроизведено-1"></a>
 
-- **Обычное складывание крыльев на земле:** опускание 70°, загиб предплечья 150°. Тест есть; Stagger мыши использует отдельную позу опоры крыльями. Проверить обычную посадку с первым существом, которое ходит и летает.
-- **Оставшиеся проверки Vulkan.** Основной API принят пользователем 2026-10-09. Глазами проверить мир, воду, тени, контуры, эффекты боя и плавность у хоста/клиента. Массовый бой, движение с загрузкой чанков и другие целевые видеокарты пока не проверены. При сравнении использовать тот же билд с `-force-d3d11` или `-force-d3d12`; условия и результаты выполненного замера — [architecture.md](../decisions/architecture.md#графический-api-windows).
-- **Камера прицела лука и наклон лука (2026-10-08).** CameraSettings: 1.5 м за глазами, (0.8, 0.35) м к плечу, 6 тиков; BowDraw: корпус откинут на −6°, наклон лука прежний. Кадры до/после — `.claude/otherFiles/aim-preview`. Проверить в игре: ощущение перехода, обзор при прицеле вверх/вниз и у стен, вид откинутого корпуса со стороны (игрок и гоблин).
-- **Стрелы в телах (2026-10-08).** Место «как в Minecraft» по BodyRestLook, следование кости груди/головы после позы кадра, остановка своей стрелы у тела на 0.3 с. Проверить на игроке, гоблине, волколаке и мыши: наконечник не торчит из модели, древко не висит в воздухе, стрела едет с телом без дрожи; свой выстрел не пролетает цель и не прыгает назад. Коробка торса игрока с мешем не сверялась тестом — при торчащем наконечнике увеличить TipInset или поправить `MovementSettings.PlayerHitbox`.
-- **Провокация и линия огня (2026-10-08).** Гоблин в смешанной толпе не стреляет сквозь волков и мышей у игрока: шагает вбок, на выпуске при закрытой линии опускает лук. Шальная стрела ранит волка, и его стая мстит гоблину; удар соседа по стае — дуэль, остальные не вмешиваются. Без цели лук на выпуске смотрит вперёд на 16 м — проверить, не дёргается ли поза.
-- **Крен клинка парирования:** `_bladeRollDegrees = 0`; лезвие может смотреть плашмя не в ту сторону. Проверить и при необходимости поправить `Settings/Combat/Animations/Parry.asset`.
+### Not reproduced
 
-## Бой и прогрессия
+**Troll, 2026-10-17 (M8 step 1 manual check):** it briefly shook side to side on a couple of turns. Synthetic cornering/circling-target tests (`MobSteeringTests.Troll_*`) and presentation-stand rotation did not reproduce it. If repeated, capture host Ctrl+F2 labels/path (state, path response) and F3 coordinates. Water trapping was found and fixed ([voxel-world.md](../pitfalls/voxel-world.md#неплавающий-моб-застрял-на-дне)).
 
-- **Оружие в руке, M10.** `EquippedWeaponId` пока выбирает два стартовых оружия по клавише. Пользователь 2026-10-15 отложил полный контракт Weapons/player modes до лута/экипировки M10; сейчас в R24 согласован только повторный lookup видимого действия через прежний resolver. При планировании M10 решить отдельные Weapon ID и режим, несколько экземпляров оружия, выбор из состояния шага при Switch+Primary в один тик/replay, источник active action/DefinitionId и отображение. Это вопросы будущего планирования, не уже выбранная реализация.
+<a id="сделать-1"></a>
 
-### Решить
+### To do
 
-- Полный набор классов, оружия и способностей; MVP ограничен одним классом и двумя оружиями.
-- Число уровней, рангов способности и уровень развилки.
-- Условия срабатывания пассивных эффектов первого набора и порядок проверки в тике.
-- Число игроков в одном бою и масштабирование здоровья босса под группу.
-- Можно ли перераспределять очки и специализацию; бесплатно или за ресурс.
-- Срок инстансов: [AGENTS.md](../../AGENTS.md) требует их до MVP, [concept.md](concept.md) и [roadmap-to-mvp.md](roadmap-to-mvp.md) ставят личный остров в M17 после MVP. Явного решения о переносе не найдено; согласовать границу MVP, не выбирать срок из противоречивых записей.
-- Как выполнить требование MVP «пара точек интереса и возрождение на чекпойнте» до M11, если генератор структур и обелиски запланированы в M15. Сейчас возрождение временно на старте; порядок вех не изменён.
+- **Path costs: enemy proximity and hazardous blocks.** Water/edge surcharges exist. There are no hazardous blocks yet; hostile mob proximity needs behavior data. Add with step 7 behavior or the first hazardous block.
+- **Connectivity graph remainder.** The server radius's outer ring has no graph because it needs 26 neighbors; search runs without it there. Width/height within regions are unchecked; water restrictions are absent. The reference body swims (M7 step 6а), so the graph may incorrectly claim a nonswimmer can cross deep water. Detailed search rejects it but spends its cell budget. With M13 block edits, rebuild the chunk graph and neighbors together with cell regions.
+- **Mob breath.** Only players have breath/drowning (`BreathComponent`, M7 step 6а). Nonswimmers walk deep-water bottoms without damage; swimmers do not dive. Add for the first species needing drowning, using the same `UpdateBreathSystem` and species-shape eye position.
+- **Camp memory before M12.** Stable location keys, fixed chunk bounds, and a shared timer live in ECS: 27000 ticks (15 minutes), reset on each kill, paused by a player in the area plus one chunk XYZ. Host restart resets clears. In M12, save keys, bounds, and remaining time on the server; memory is currently RAM-only.
 
-## Мир и сохранение
+<a id="персонаж-камера-и-отображение"></a>
 
-### Сделать
+## Character, camera, and presentation
 
-- **Восходящие потоки в генерации.** Блок `Updraft` (шаг 6б M7) ставит только столб отладочного полигона. Ставить потоки с биомами и структурами (M14–M15): у скал, обрывов, над точками интереса.
-- **Смена рельефа и сейвы.** Изменённые `TerrainSettings` меняют мир со следующего запуска сервера; сохранённые дельты от этого не защищены. С сейвами M12 хранить и сверять параметры рельефа и версию генератора вместе с миром.
-- **Отладочный полигон в мире.** `TerrainSettings.asset` включает `TestCourse` у точки появления ради проверок лазания, плавания, планера и навигации M7. Выключить, когда появятся настоящие уступы, правки блоков или структуры, и не позже выпуска.
-- **LOD и greedy meshing:** по замеру M3 не нужны. При увеличении радиуса или появлении структур повторить замер кадра, числа нарисованных чанков и памяти мешей; параметры LOD выбирать после него. Визуальный радиус уже принят: 8 чанков.
-- **Правки, дельты и сохранение чанков:** M13. Обязательная страховка ещё не реализована: сервер присылает хэш базового чанка, клиент сверяет и при несовпадении запрашивает полный чанк. Полный чанк допускается только в сетевом fallback; на диске остаются дельты. Биомная карта — M14; сейчас один рельеф на мир.
-- **Маунты:** вне MVP, отдельное планирование после него (решение 2026-09-25). Маунт добавит третью скорость и разгон, некоторые арматуры должны допускать всадника. Маунты смогут плавать и ускорять плавание: скорость в воде — стат `SwimSpeedShare` (шаг 6а M7), маунт меняет его, а не формулу. Плавание перенесено в M7, шаг 6а (2026-10-04).
+<a id="сделать-2"></a>
 
-### Решить
+### To do
 
-- Генерация структур точек интереса и их частей на границах чанков без зависимости от порядка загрузки.
-- Размер региона в чанках и содержание карты мира в UI.
-- Персистентность: файлы на сервере, отдельный процесс или БД.
-- Источник блоков для строительства на личном острове.
-- Полный список ситуаций, отбирающих телепорт на остров.
+- **Zoom sensitivity.** `MouseLook` divides wheel input by `WHEEL_NOTCH = 120`; `FreeZoomStep`/`CombatZoomStep = 30`. A fine wheel (~3°) gives smooth zoom; a normal wheel (120 per notch) jumps across the 3–12 m range. Decision 2026-09-03: address with settings UI, user sensitivity, and at most one notch per frame (`math.clamp(scroll / WHEEL_NOTCH, -1f, 1f)`). Show raw `mouse.scroll.ReadValue().y` for measurement.
+- **Hair/eye color.** `CharacterAssembler` gives attachments white `_Tint`; color is baked into models. With the appearance editor, add attachment tint to `AppearanceSet` and its network set, plus several hairstyles/faces.
+- **Foot after turning.** A heading change of 5° or more leaves it at the old side position until the next step. If the user reports it visually, retarget during swing.
 
-## Контент и выпуск
+<a id="глазами-1"></a>
 
-### Сделать
+### Visual
 
-- **Облачная доставка конфигов.** Локальные Addressables не требуют облака; CDN URL ещё не задан. После выбора хостинга настроить Remote.BuildPath/Remote.LoadPath и remote catalog, опубликовать первоначальные bundles и обновление, сохранив content state. Закрыть проверкой билда: первая загрузка, повторный запуск из кэша, обновлённый баланс до сессии и совместимость combat hash хоста/клиента.
-- Готовый арт оружия и пользовательский UI отсутствуют; этапы — в дорожной карте.
-- **Инспектор боевого контента.** Пользователь 2026-10-05: в настройке способностей (поля `ReferencePicker` SaintsField) много визуального мусора. После рисовальщика выбора кирпичей поведения (шаг 7.1 M7) показать, подходит ли он боевым ассетам, и уточнить у пользователя, что именно мешает.
+- **Normal ground wing folding:** 70° lowering, 150° forearm bend. Tested; bat Stagger has a separate wing-support pose. Check normal landing with the first creature that both walks and flies.
+- **Remaining Vulkan checks.** User accepted it as the main API on 2026-10-09. Check world, water, shadows, outlines, combat effects, and host/client smoothness. Mass combat, moving with chunk loading, and other target GPUs remain unchecked. Compare the same build with `-force-d3d11` or `-force-d3d12`; completed measurement conditions/results: [architecture.md](../decisions/architecture.md#графический-api-windows).
+- **Bow aim camera and bow tilt (2026-10-08).** CameraSettings: 1.5 m behind eyes, (0.8, 0.35) m toward shoulder, 6 ticks. BowDraw: torso leans back −6°; bow tilt unchanged. Before/after frames: `.claude/otherFiles/aim-preview`. In-game check: transition feel, looking up/down and near walls, torso lean seen by others (player/goblin).
+- **Arrows in bodies (2026-10-08).** Minecraft-like placement through BodyRestLook, following chest/head bone after the frame pose, owner arrow stopping near the body for 0.3 s. Check player, goblin, werewolf, and bat: tip does not protrude, shaft does not float, arrow follows without jitter, owner shot neither passes through nor snaps back. Player torso box has not been tested against the mesh. If tips protrude, increase TipInset or adjust `MovementSettings.PlayerHitbox`.
+- **Provocation and line of fire (2026-10-08).** In a mixed crowd, goblins do not shoot through wolves/bats near the player: they step aside and lower the bow if blocked at release. A stray arrow wounds a wolf; its pack retaliates against the goblin. Hitting a packmate starts a duel; others stay out. Without a target, release aim is 16 m forward; check for pose snaps.
+- **Parry blade roll:** `_bladeRollDegrees = 0`; the blade may face the wrong way flat-side first. Check and adjust `Settings/Combat/Animations/Parry.asset` if needed.
 
-### Решить
+<a id="бой-и-прогрессия"></a>
 
-- Способ доставки билдов. Целевая платформа уже принята: Windows-десктоп; под неё считать бюджеты кадра и памяти.
+## Combat and progression
+
+- **Held weapon, M10.** `EquippedWeaponId` currently selects two starter weapons by key. On 2026-10-15, the user deferred the full Weapons/player modes contract until M10 loot/equipment. R24 currently agrees only on a repeated visible-action lookup through the existing resolver. In M10 planning, decide separate Weapon IDs and mode, multiple weapon instances, selection from step state for Switch+Primary on one tick/replay, active action/DefinitionId source, and presentation. These are future planning questions, not an approved implementation.
+
+<a id="решить-1"></a>
+
+### Decide
+
+- Full class/weapon/ability set; MVP is one class and two weapons.
+- Level count, ability ranks, and branch level.
+- Initial passive-effect conditions and their tick evaluation order.
+- Players in one fight and boss health scaling by group size.
+- Point/specialization respec: allowed, free, or resource-based?
+- Instance timing: [CLAUDE.md](../../CLAUDE.md) requires them before MVP; [concept.md](concept.md) and [roadmap-to-mvp.md](roadmap-to-mvp.md) place personal islands in M17 after MVP. No explicit deferral was found. Agree the MVP boundary rather than choose from conflicting entries.
+- How to meet MVP's couple of POIs and checkpoint respawn before M11 when structures/obelisks are in M15. Respawn is temporarily at spawn; milestone order is unchanged.
+
+<a id="мир-и-сохранение"></a>
+
+## World and saves
+
+<a id="сделать-3"></a>
+
+### To do
+
+- **Generated updrafts.** `Updraft` blocks (M7 step 6б) exist only in a debug-course column. Add them with biomes/structures (M14–M15): near cliffs, drops, and above POIs.
+- **Terrain changes and saves.** Changed `TerrainSettings` alter the world on the next server start; saved deltas do not protect against this. With M12 saves, store/check terrain parameters and generator version with the world.
+- **World debug course.** `TerrainSettings.asset` enables `TestCourse` near spawn for M7 climbing/swimming/glider/navigation checks. Disable when real ledges, block edits, or structures arrive, no later than release.
+- **LOD and greedy meshing:** unnecessary by the M3 measurement. With increased radius or structures, remeasure frame time, drawn chunks, and mesh memory before choosing LOD settings. Accepted visual radius: 8 chunks.
+- **Chunk edits, deltas, and saving:** M13. Required safety fallback is not implemented: server sends the base chunk hash, client compares and requests a full chunk on mismatch. Full chunks are allowed only as a network fallback; disk stores deltas. Biome map is M14; currently one terrain type per world.
+- **Mounts:** outside MVP; separate planning afterward (decision 2026-09-25). A mount adds a third speed and acceleration; some rigs must support a rider. Mounts may swim and boost swim speed: water speed is the `SwimSpeedShare` stat (M7 step 6а); mounts change the stat, not its formula. Swimming moved to M7 step 6а (2026-10-04).
+
+<a id="решить-2"></a>
+
+### Decide
+
+- POI structure generation across chunk borders without load-order dependence.
+- Region size in chunks and world-map UI contents.
+- Persistence: server files, separate process, or database.
+- Personal-island building block source.
+- Full teleport restriction list.
+
+<a id="контент-и-выпуск"></a>
+
+## Content and release
+
+<a id="сделать-4"></a>
+
+### To do
+
+- **Cloud config delivery.** Local Addressables need no cloud; CDN URL is unset. After choosing hosting, configure Remote.BuildPath/Remote.LoadPath and remote catalog; publish initial bundles and an update while retaining content state. Close with a build check: first load, cached restart, updated balance before a session, compatible host/client combat hash.
+- Finished weapon art and user-facing UI are missing; stages are in the roadmap.
+- **Combat content inspector.** User feedback on 2026-10-05: ability settings (`ReferencePicker` fields in SaintsField) have too much visual clutter. After the behavior-brick picker drawer (M7 step 7.1), show whether it fits combat assets and ask what specifically gets in the way.
+
+<a id="решить-3"></a>
+
+### Decide
+
+- Build distribution method. Windows desktop is already the accepted target; base frame/memory budgets on it.

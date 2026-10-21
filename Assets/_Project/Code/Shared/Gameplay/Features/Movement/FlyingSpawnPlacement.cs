@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Поднимает место появления от поверхности к высоте полёта тем же проходом по вокселям.</summary>
     public static class FlyingSpawnPlacement
     {
         public static float3 FindAtHeight(

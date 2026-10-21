@@ -5,11 +5,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Нативная память одного поиска: рабочие списки и итог.</summary>
-    /// <remarks>
-    /// Выделяется один раз на сессию, а не на каждый поиск, — иначе выделение на горячем пути.
-    /// Параллельные поиски одного тика берут разные слоты.
-    /// </remarks>
+
     public sealed class PathSearchSlot : IDisposable
     {
         private const int INITIAL_NODE_CAPACITY = 1024;
@@ -46,7 +42,6 @@ namespace _Project.Code.Shared.Navigation
 
         public PathSearchSummary Summary => _summary.Value;
 
-        /// <summary>Поиск сам по себе, без чужого следа; сначала спрашивает граф связности.</summary>
         public PathSearchJob CreateJob(ChunkBlockReader blocks, PathGraphView graph, PathQuery query)
         {
             PathSearchJob job = CreateBareJob(blocks, graph, query);
@@ -58,7 +53,6 @@ namespace _Project.Code.Shared.Navigation
             return job;
         }
 
-        /// <summary>Поиск, который кончается на следе вожака. След вожака должен быть уже записан <see cref="IndexTrail"/>.</summary>
         public PathSearchJob CreateJobFollowing(ChunkBlockReader blocks, PathGraphView graph, PathQuery query, PathSearchSlot leader)
         {
             PathSearchJob job = CreateBareJob(blocks, graph, query);
@@ -70,7 +64,6 @@ namespace _Project.Code.Shared.Navigation
             return job;
         }
 
-        /// <summary>Готовит найденный путь служить следом: клетка → её номер в пути.</summary>
         public void IndexTrail()
         {
             _trailIndex.Clear();

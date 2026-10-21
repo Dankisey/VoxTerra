@@ -8,8 +8,6 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace _Project.Code.Shared.Infrastructure
 {
-    /// <summary>Инициализация и обслуживание контента до начала загрузки игровых ресурсов.</summary>
-    /// <remarks>Начатую операцию Addressables нельзя отменить: отмена возвращается после её завершения и освобождения handle.</remarks>
     public sealed class AddressablesUpdateService : IDisposable
     {
         private UniTaskCompletionSource _initialization;
@@ -33,7 +31,6 @@ namespace _Project.Code.Shared.Infrastructure
                 InitializeCoreAsync(CancellationToken.None).Forget();
             }
 
-            // Отмена одного ожидателя не отменяет общую инициализацию остальных сервисов.
             await _initialization.Task.AttachExternalCancellation(cancellationToken);
             ThrowIfDisposed();
         }
@@ -132,7 +129,6 @@ namespace _Project.Code.Shared.Infrastructure
             );
         }
 
-        /// <summary>Закрывает окно обновления каталогов перед первой загрузкой ассета или сцены.</summary>
         public async UniTask BeginContentLoadAsync(CancellationToken cancellationToken = default)
         {
             await EnterOperationAsync(requiresStartup: false, cancellationToken);
@@ -142,7 +138,6 @@ namespace _Project.Code.Shared.Infrastructure
 
         public void Dispose()
         {
-            // Владельцы начатых операций завершат ожидание и освободят свои handles в finally.
             _isDisposed = true;
         }
 
@@ -232,7 +227,7 @@ namespace _Project.Code.Shared.Infrastructure
             }
             catch (Exception exception)
             {
-                // Ошибка UI не должна прервать владение незавершённой загрузкой и открыть gate раньше времени.
+                // A UI callback must not release the gate before the operation finishes.
                 return exception;
             }
         }

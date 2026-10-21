@@ -2,27 +2,33 @@
 paths: ["**/*Feature.cs", "**/SimulationFeatureOrder.cs", "**/GameplayBootstrap.cs", "**/ECSRunner.cs", "**/SimulationTestHost.cs"]
 ---
 
-# Фичи Entitas
+<a id="фичи-entitas"></a>
 
-Фича задаёт состав и порядок систем; перестановка меняет состояние, видимое внутри тика.
+# Entitas features
 
-## Раскладка
+A feature defines its systems and their order. Reordering changes the state visible within a tick.
+
+<a id="раскладка"></a>
+
+## Layout
 
 ```text
 Features/<Name>/
 ├── <Name>Feature.cs
 ├── <Name>FeatureComponents.cs
 ├── Systems/<Verb><Subject>System.cs
-├── <Name>View.cs          # необязательно
-├── <Name>Registrator.cs   # необязательно
-└── <Name>Factory.cs       # необязательно
+├── <Name>View.cs          # optional
+├── <Name>Registrator.cs   # optional
+└── <Name>Factory.cs       # optional
 ```
 
-- Одна фича — одна папка; общих папок «все компоненты» и «все системы» нет.
-- Компоненты и симуляция — в `Shared`. Для клиентской части разрешена одноимённая папка `Client/Features/<Name>/`: ввод, вью, эффекты. Это исключение не разрешает растаскивать остальные части фичи.
-- Компоненты объявляются только в `Shared`; см. `entitas-components.md`.
+- One feature per folder. Do not use shared folders for all components or all systems.
+- Components and simulation live in `Shared`. A client part may use the matching `Client/Features/<Name>/` folder for input, views, and effects. This exception does not allow other feature parts to be scattered.
+- Declare components only in `Shared`; see `entitas-components.md`.
 
-## Сборка и выполнение
+<a id="сборка-и-выполнение"></a>
+
+## Assembly and execution
 
 ```csharp
 public sealed class MovementFeature : Feature
@@ -35,16 +41,16 @@ public sealed class MovementFeature : Feature
 }
 ```
 
-- Наследник сгенерированного Jenny `Feature` в глобальном namespace, не `Entitas.Systems`: так доступны окно Entitas и профилирование.
-- Системы создаёт `SystemsFactory.Get<T>()`, без `new`.
-- Зависимости порядка описываются коротко в `<remarks>`: что изменится при перестановке.
-- Фича обязательно входит в таблицу `Shared/Gameplay/Features/SimulationFeatureOrder`; иначе она не выполняется и ошибки нет.
-- Порядок тика — одна таблица `SimulationFeatureOrder` в Shared, чтобы тесты исполняли тот же тик. `EntryPoint/GameplayBootstrap` добавляет последней серверную `NetworkSyncFeature` и отдаёт список `ECSRunner`.
-- Тесты собирают тик через `Tests/Infrastructure/SimulationTestHost`: весь, без названных фич (`StartWithout`) или только названные (`StartOnly`), всегда в боевом порядке. Ручной список систем — только для unit-теста одной системы или фичи. В редакторе каждая `Feature` создаёт GameObject в активной сцене: хост удаляет их в `Dispose`.
-- Тик: ось времени → разрешения персонажа → фазы мобов → повторный вывод разрешений → движение и источники эффектов → обработчики состояния → здоровье → `ProjectileRestFeature` → итоговый вывод разрешений → `MobPerceptionFeature` → `PackFeature` → `MobBehaviourFeature` → серверный жизненный цикл → поиск путей → рулёжка мобов → синхронизация. Один экземпляр `CharacterCapabilitiesFeature` выполняется трижды: до `MobFeature`, между ним и движением, после здоровья. Истёкший `Stagger` не задерживает движение на лишний тик; поздние решения видят прерывание, смерть и возрождение текущего тика.
-- `AimMobRangedAttacksSystem` в `CombatActionFeature` после событий опоры и до выпуска инструкций обновляет прицел на замахе и первом активном тике. `ProjectileRestFeature` завершает контакты после здоровья: окно защиты, открытое `StatusFeature` в этом тике, ещё может отразить снаряд; затем снимаются временная связь batch, лишние и истёкшие стрелы. Сетевой слой читает итог.
-- В `PackFeature`: `AssignMobPacksSystem` → `RegisterPackTargetsSystem` → `AssignPackAttackPermissionsSystem`. Сначала меняется состав, затем переносится исходная память и выдаётся общая очередь; поведение читает итог. В Cleanup владелец состава снимает `MobPackChangedEvent` и пустые стаи, владелец разрешений отмечает поздний старт атаки. Контракт — [mob-behaviour.md](mob-behaviour.md), боевой порядок — `combat.md`.
-- `MobSpawnFeature` после поведения и до навигации: `UpdateMobSpawnMemorySystem` → `DespawnMobsSystem` → `SpawnWorldMobsSystem`. Новая смерть сбрасывает общий срок до удаления тела; завершённая память группы очищается перед проверкой всех её мест. Новый моб начинает решения и движение со следующего тика. Клиент корневой тик не исполняет, фабрика сервера связывает сетевой объект.
-- В `MovementFeature` после `MoveWithVoxelCollisionSystem`: `ResolveCapsuleOverlapsSystem` → `SeparatePersonalSpacesSystem` → `MarkGroundedSystem` → `MarkSwimmingSystem` → `DecayPendingImpulsesSystem` → `RotateTowardsMoveDirectionSystem`. Физические капсулы разводятся до мягкой личной дистанции; опора и поворот читают итоговое положение. Границы — [movement.md](movement.md).
-- Ввод владельца и его replay используют общий `PlayerSimulationStep`; кадровое отображение выполняется отдельно от серверного тика.
-- `Cleanup` идёт после `Execute` всех фич. Запрос удаляет адресат, событие — cleanup; см. `entitas-systems.md`.
+- Inherit from the Jenny-generated `Feature` in the global namespace, not `Entitas.Systems`, to support the Entitas window and profiling.
+- Create systems through `SystemsFactory.Get<T>()`, never `new`.
+- Briefly describe order dependencies in `<remarks>`: what changes if systems are reordered.
+- Register every feature in `Shared/Gameplay/Features/SimulationFeatureOrder`; an unregistered feature never runs and reports no error.
+- Keep tick order in one `SimulationFeatureOrder` table in Shared, so tests run the same tick. `EntryPoint/GameplayBootstrap` appends the server `NetworkSyncFeature` last and passes the list to `ECSRunner`.
+- Tests build the tick through `Tests/Infrastructure/SimulationTestHost`: all features, all except named features (`StartWithout`), or only named features (`StartOnly`), always in production order. A manual system list is only allowed for a unit test of one system or feature. In the Editor, each `Feature` creates a GameObject in the active scene; the host removes them in `Dispose`.
+- Tick: timeline → character capabilities → mob phases → recalculate capabilities → movement and effect sources → state handlers → health → `ProjectileRestFeature` → final capabilities → `MobPerceptionFeature` → `PackFeature` → `MobBehaviourFeature` → server lifecycle → pathfinding → mob steering → sync. One `CharacterCapabilitiesFeature` instance runs three times: before `MobFeature`, between it and movement, and after health. An expired `Stagger` must not delay movement by another tick. Late decisions see interruptions, death, and respawn from the current tick.
+- `AimMobRangedAttacksSystem` in `CombatActionFeature`, after support events and before instruction emission, updates aim during windup and the first active tick. `ProjectileRestFeature` resolves contacts after health: a defense window opened by `StatusFeature` this tick can still deflect a projectile. It then removes the temporary batch link, excess arrows, and expired arrows. The network layer reads the final state.
+- Within `PackFeature`: `AssignMobPacksSystem` → `RegisterPackTargetsSystem` → `AssignPackAttackPermissionsSystem`. Membership changes first; original memory is then transferred and the shared queue assigned. Behavior reads the result. In Cleanup, the membership owner removes `MobPackChangedEvent` and empty packs; the permissions owner records late attack starts. Contract: [mob-behaviour.md](mob-behaviour.md). Combat order: `combat.md`.
+- `MobSpawnFeature` runs after behavior and before navigation: `UpdateMobSpawnMemorySystem` → `DespawnMobsSystem` → `SpawnWorldMobsSystem`. A new death resets the shared timer before body removal; expired group memory is cleared before checking all its locations. A new mob starts decisions and movement on the next tick. The client does not run the root tick; the server factory links the network object.
+- Within `MovementFeature`, after `MoveWithVoxelCollisionSystem`: `ResolveCapsuleOverlapsSystem` → `SeparatePersonalSpacesSystem` → `MarkGroundedSystem` → `MarkSwimmingSystem` → `DecayPendingImpulsesSystem` → `RotateTowardsMoveDirectionSystem`. Resolve physical capsule overlaps before soft personal spacing. Grounding and rotation read the final position. See [movement.md](movement.md) for boundaries.
+- Owner input and replay use the shared `PlayerSimulationStep`. Frame presentation runs separately from the server tick.
+- `Cleanup` runs after `Execute` of all features. The recipient removes a request; cleanup removes an event. See `entitas-systems.md`.

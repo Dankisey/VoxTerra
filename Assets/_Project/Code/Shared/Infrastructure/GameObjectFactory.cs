@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Infrastructure
 {
-    /// <summary>Адресуемый префаб удерживается до фактического удаления экземпляра.</summary>
     public sealed class GameObjectFactory : IDisposable
     {
         private readonly Dictionary<GameObjectLease, AssetGameObject> _instances = new();
@@ -41,7 +40,6 @@ namespace _Project.Code.Shared.Infrastructure
             return CreateInstance(prefab, parent, prefabLease);
         }
 
-        /// <summary>Создаёт зависимость загруженного конфига; владелец конфига удерживает его до удаления всех экземпляров.</summary>
         public GameObjectLease Create(GameObject loadedPrefab, Transform parent = null)
         {
             _thread.Check();

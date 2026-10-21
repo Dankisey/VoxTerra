@@ -4,90 +4,130 @@ paths: ["**/Net/**/*.cs", "**/*Bridge.cs", "**/*Launcher.cs", "**/*.prefab", "**
 
 # FishNet
 
-## Zenject не находит NetworkManager в иерархии
+<a id="zenject-не-находит-networkmanager-в-иерархии"></a>
 
-Awake менеджера (DefaultExecutionOrder(short.MinValue)) раньше SceneContext переносит его в DontDestroyOnLoad-сцену. Bind через `FromMethod(_ => InstanceFinder.NetworkManager).AsSingle()`, не FromComponentInHierarchy. Не снимай DontDestroyOnLoad ради биндинга.
+## Zenject cannot find NetworkManager in the hierarchy
 
-## Addressables-префаб ломает спавн только в билде
+The manager's Awake (DefaultExecutionOrder(short.MinValue)) runs before SceneContext and moves it to the DontDestroyOnLoad scene. Bind through `FromMethod(_ => InstanceFinder.NetworkManager).AsSingle()`, not FromComponentInHierarchy. Do not remove DontDestroyOnLoad to fix binding.
 
-Expected to be initialized / unset PrefabId / get_IsOwner NullReference: bundle содержит копию, которой нет в FishNet-коллекции. Сервер берёт NetworkManager.SpawnablePrefabs; сетевой ассет вне Addressables. Проверка в редакторе этот дубль не ловит.
+<a id="addressables-префаб-ломает-спавн-только-в-билде"></a>
 
-## Скриптовая правка префаба ломает спавн
+## Addressables prefab breaks spawn only in a build
 
-PrefabUtility не заполняет служебный PrefabId/NetworkBehaviour/WasActive набор FishNet. После правки — Reserialize NetworkObjects, **Run Task**, пересборка. ExecuteMenuItem открывает окно, не выполняет работу; программный эквивалент — [unity-editor.md](unity-editor.md).
+Expected to be initialized / unset PrefabId / get_IsOwner NullReference: the bundle contains a copy missing from the FishNet collection. The server uses NetworkManager.SpawnablePrefabs; keep the network asset outside Addressables. Editor checks do not catch this duplicate.
 
-## Двойное сглаживание дёргает графику
+<a id="скриптовая-правка-префаба-ломает-спавн"></a>
 
-NetworkTransform+дополнительный tick-smoother спорят. Исторический замер: 22% неподвижных кадров, 6.2±5.7 м/с; без второго слоя 0%, 6.0±0.01. Старый TickSmoothingSwitch удалён.
+## Scripted prefab edits break spawn
 
-Текущее правило: графику владельца сглаживает NetworkObject, зрителя клиента — NetworkTransform. Отдельный RigSmoothing только для чужого игрока на хосте; второй слой владельцу/обычному клиенту не добавляй.
+PrefabUtility does not populate FishNet's internal PrefabId/NetworkBehaviour/WasActive data. After edits: Reserialize NetworkObjects, **Run Task**, rebuild. ExecuteMenuItem opens the window; it does not run the task. Programmatic equivalent: [unity-editor.md](unity-editor.md).
 
-## InvalidProgramException на первом replicate
+<a id="двойное-сглаживание-дёргает-графику"></a>
 
-FishNet-компаратор ожидает bool от ==, Mathematics даёт bool2/bool3. Напиши static `[CustomComparer]` (FishNet.CodeGenerating), два параметра одного типа, bool, покомпонентное сравнение. Уже есть в InputCommandSerializer/PlayerReconcileSnapshotSerializer. Новый Mathematics-тип в предсказательных данных требует проверки компаратора до рантайма.
+## Double smoothing causes visual jitter
 
-## Собственный меш дрожит, prediction сходится
+NetworkTransform and an extra tick smoother conflict. Historical measurement: 22% stationary frames, 6.2±5.7 m/s; without the second layer: 0%, 6.0±0.01. The old TickSmoothingSwitch was removed.
 
-Сглаживатель снимал корень в replicate, Transform двигался позже OnPostTick. Исторический замер: 58 смен направления/с, отклонение 69 см. Transform записывай **внутри Replicate/Reconcile после расчёта**, не в позднем проходе.
+Current rule: NetworkObject smooths the owner's graphics; NetworkTransform smooths client observers. Separate RigSmoothing is only for a remote player on the host. Do not add a second layer to the owner or a normal client.
 
-## Корень чужого едет, меш стоит
+<a id="invalidprogramexception-на-первом-replicate"></a>
 
-Detach Graphical Object при выключенном State Forwarding отцепляет графику от NetworkTransform. В проекте выбран неотцепленный Rig и доставка зрителям NetworkTransform; чужой ввод не рассылается. Либо оба forwarding/detach включены осознанно, либо сохраняй текущую схему.
+## InvalidProgramException on the first replicate
 
-## Стрела владельца есть, серверной нет
+The FishNet comparer expects bool from ==; Mathematics returns bool2/bool3. Write a static `[CustomComparer]` (FishNet.CodeGenerating): two parameters of the same type, bool result, component-wise comparison. InputCommandSerializer/PlayerReconcileSnapshotSerializer already have these. Check the comparer before runtime when adding a Mathematics type to prediction data.
 
-Старая проверка PhaseStartedAtTick==ECS tick пропускала короткий Release из другой оси. **Исторический обход сравнением с input.Tick заменён.** Текущий выпуск — ActionTriggerClock по определению и ClaimedTick, общий тик: [architecture.md](../decisions/architecture.md). Регрессия должна задавать различные LocalTick/ClaimedTick.
+<a id="собственный-меш-дрожит-prediction-сходится"></a>
 
-## Хост и клиент по-разному видят боевой режим
+## Owner mesh jitters while prediction converges
 
-LocalTick несинхронен: клиент через минуту стартовал на 1800 тиков позади. Старый готовый _isInCombatMode SyncVar заменён 2026-10-02: зеркало получает CombatModeUntilTick, сравнение с общим TimeManager.Tick. Цена — зритель гасит режим примерно на полпинга раньше.
+The smoother captured the root during replicate; Transform moved later in OnPostTick. Historical measurement: 58 direction changes/s, 69 cm deviation. Write Transform **inside Replicate/Reconcile after the calculation**, not in a later pass.
 
-isPredictedMovement у всех серверных игроков не означает «моё». Ownership — IsOwner.
+<a id="корень-чужого-едет-меш-стоит"></a>
 
-## Удары клиента отвергаются TooOld
+## Remote root moves while its mesh stays still
 
-История писалась в оси раннера, ClaimedTick был локальным; серверный LocalTickToTick тождественен. С 2026-08-29 общий Tick берётся ISimulationClock, **владелец переводит до отправки**. InputCommand.Tick служебный, не перештамповывается. CombatTimeAxisTests ловит разрыв. Срок не истекает/действие тихо не приходит — сначала проверь обе оси.
+Detach Graphical Object with State Forwarding disabled detaches graphics from NetworkTransform. The project keeps the Rig attached and uses NetworkTransform for observers; remote input is not forwarded. Either deliberately enable both forwarding/detach, or keep the current setup.
 
-## Клиент соединяется и сразу выходит
+<a id="стрела-владельца-есть-серверной-нет"></a>
 
-Причина может быть CombatContentReceiver.StopConnection при combat hash mismatch; хост видит только Remote connection started. Сначала Builds/client.log. После правки CombatCatalog/симуляционного контента пересобери клиент для пары редактор-хост/билд-клиент. Косметические каталоги не входят в hash.
+## Owner arrow exists, server arrow does not
 
-## Поле чистого шага не переживает тик
+The old PhaseStartedAtTick==ECS tick check missed a short Release from another time axis. **The historical input.Tick comparison workaround has been replaced.** Current emission uses ActionTriggerClock from the definition and ClaimedTick on the shared tick axis: [architecture.md](../decisions/architecture.md). The regression must use different LocalTick/ClaimedTick values.
 
-PlayerEntityStateCopier каждый тик заново читает компоненты. Поле только в PlayerSimulationState/reconcile обнуляется. Полная цепочка: компонент → Read → Write → сериализатор снимка. Тесты чистого шага без моста не ловят потерю; ищи все места по имени поля.
+<a id="хост-и-клиент-по-разному-видят-боевой-режим"></a>
 
-## После боя персонаж довернулся на +Z
+## Host and client disagree on combat mode
 
-FishNet вызывает Replicate без новой команды; нулевая Yaw в бою разворачивает корпус. WithKnownLook/LastKnownInput подставляет прошлый взгляд; **движение/кнопки обнуляются**, игрок не продолжает бежать.
+LocalTick is not synchronized: after a minute, the client started 1800 ticks behind. On 2026-10-02, the old ready-made _isInCombatMode SyncVar was replaced: the mirror receives CombatModeUntilTick and compares it with the shared TimeManager.Tick. Tradeoff: an observer exits the mode about half a ping early.
 
-## Пропущенная команда оживила сроки
+isPredictedMovement on every server player does not mean “mine”. Ownership is IsOwner.
 
-FishNet ставит только локальный Owner.ReplicateTick; нулевой ClaimedTick конструктор заменял Tick. LastKnownInput.Remember хранит смещение осей, Filled достраивает общий тик и взгляд. Обратный тест получил 15 вместо 4015. Отсутствующая команда — отдельный случай для каждого читаемого поля, не сплошные нули.
+<a id="удары-клиента-отвергаются-tooold"></a>
 
-## Однотиковая Active не дала эффект
+## Client strikes are rejected as TooOld
 
-Advance в конце шага заводил фазу на T+1, а на T+1 уже переводил в Recovery. Проверка текущей Active не видела ни тика. Момент считается из definition: исторически ActionStartedAtTick+max(1,WindupTicks), теперь ActionTriggerClock.
+History used the runner's time axis; ClaimedTick was local, and server LocalTickToTick is an identity conversion. Since 2026-08-29, the shared Tick comes from ISimulationClock. **The owner converts it before sending.** InputCommand.Tick is internal and must not be restamped. CombatTimeAxisTests catches axis mismatches. If a deadline never expires or an action silently fails to arrive, check both axes first.
 
-Тест обязан прогонять настоящий PlayerSimulationStep и переносить состояние как мост; ручная установка Active скрыла баг. Регрессия Ability_WithSingleTickActivePhase_EmitsItsEffectsExactlyOnce.
+<a id="клиент-соединяется-и-сразу-выходит"></a>
 
-## Чужой игрок на хосте идёт ступеньками
+## Client connects and immediately disconnects
 
-NetworkTransform на сервере только читает; prediction smoother отказывается без State Forwarding, если хост не controller. Ноги выводят скорость за кадр и перезапускают походку.
+CombatContentReceiver.StopConnection may stop it on a combat hash mismatch; the host sees only Remote connection started. Check Builds/client.log first. After changing CombatCatalog/simulation content, rebuild the client for an Editor-host/build-client pair. Cosmetic catalogs are not part of the hash.
 
-RigSmoothing включён HumanoidPose.SmoothRig по NeedsOwnSmoothing (`IsServerStarted && !IsOwner`). Расширение на клиента/владельца даст второй интерполятор.
+<a id="поле-чистого-шага-не-переживает-тик"></a>
 
-## Клик до спавна стал первым ударом
+## Pure-step field does not survive a tick
 
-DesktopInputSource копит pressed, потребитель-мост появился позже. PressedInputBuffer ограничивает срок **тремя тиками**; любой накопитель событий с поздним потребителем требует срока годности.
+PlayerEntityStateCopier reads components again every tick. A field present only in PlayerSimulationState/reconcile resets to zero. Full chain: component → Read → Write → snapshot serializer. Pure-step tests without the bridge miss this loss; search for every use of the field name.
 
-## ObjectId принят за NetworkId
+<a id="после-боя-персонаж-довернулся-на-z"></a>
 
-Это разные пространства; случайное совпадение адресовало урон чужой сущности. Только серверный NetworkIdAllocator, передача EntityReplicator._networkId до спавна (раньше поле PlayerNetworkBridge). Зеркало не выводит ID из ObjectId/ClientId/creationIndex. Не выдавай зеркалу ноль: primary index двух нулей рушит контекст.
+## Character turns to +Z after combat
 
-## Хост показал попадание вместе с парированием
+FishNet calls Replicate without a new command; zero Yaw turns the body during combat. WithKnownLook/LastKnownInput supplies the previous look. **Movement/buttons are cleared**, so the player does not keep running.
 
-Сервер съел окно раньше кадровой косметики хоста. `ParryWindowRules.IsStrikeParried` проверяет окно **или ParryCaughtAtTick==тик удара**, оба факта из компонентов/репликатора. Одного UntilTick недостаточно после события. Найдено 2026-09-29; удалённый клиент предсказывал до закрытия и не воспроизводил.
+<a id="пропущенная-команда-оживила-сроки"></a>
 
-## Цифра попадания есть, полоски здоровья нет
+## A missing command revived deadlines
 
-`KatanaHitPredictor` проверял капсулу движения, сервер — `BodyHitbox`: рез над мышью давал ложные цифру/вспышку, а удар вне капсулы движения (морда волка) не предсказывался. Косметика тоже строит зоны `BodyHitbox` из зеркала с курсом тела; `LastDamagedTick` и полоска остаются подтверждёнными сервером. Регрессии — `KatanaHitPredictionTests`; наличие цифры не доказывает списание здоровья.
+FishNet sets only the local Owner.ReplicateTick; the constructor replaced zero ClaimedTick with Tick. LastKnownInput.Remember stores the axis offset; Filled restores the shared tick and look. The reverse test got 15 instead of 4015. Handle a missing command separately for each field read; do not fill everything with zeros.
+
+<a id="однотиковая-active-не-дала-эффект"></a>
+
+## A one-tick Active phase produced no effect
+
+Advance at the end of the step set the phase for T+1, then switched it to Recovery on T+1. The current-Active check never saw an active tick. Compute the trigger from the definition: historically ActionStartedAtTick+max(1,WindupTicks), now ActionTriggerClock.
+
+The test must run the real PlayerSimulationStep and transfer state as the bridge does. Manually setting Active hid the bug. Regression: Ability_WithSingleTickActivePhase_EmitsItsEffectsExactlyOnce.
+
+<a id="чужой-игрок-на-хосте-идёт-ступеньками"></a>
+
+## Remote player moves in steps on the host
+
+NetworkTransform only reads on the server. Without State Forwarding, the prediction smoother refuses to run if the host is not the controller. Feet derive speed per frame and restart the gait.
+
+HumanoidPose.SmoothRig enables RigSmoothing through NeedsOwnSmoothing (`IsServerStarted && !IsOwner`). Enabling it for the client/owner adds a second interpolator.
+
+<a id="клик-до-спавна-стал-первым-ударом"></a>
+
+## A click before spawn became the first strike
+
+DesktopInputSource buffers pressed events; the consumer bridge appeared later. PressedInputBuffer limits their lifetime to **three ticks**. Any event buffer with a late consumer needs an expiry.
+
+<a id="objectid-принят-за-networkid"></a>
+
+## ObjectId was mistaken for NetworkId
+
+These are different ID spaces; an accidental match sent damage to the wrong entity. Use only the server NetworkIdAllocator; pass EntityReplicator._networkId before spawn (formerly a PlayerNetworkBridge field). A mirror must not derive the ID from ObjectId/ClientId/creationIndex. Never assign zero to a mirror: two zeros break the context's primary index.
+
+<a id="хост-показал-попадание-вместе-с-парированием"></a>
+
+## Host showed a hit together with a parry
+
+The server consumed the window before host frame cosmetics ran. `ParryWindowRules.IsStrikeParried` checks the window **or ParryCaughtAtTick==strike tick**, both from components/the replicator. UntilTick alone is not enough after the event. Found on 2026-09-29; the remote client predicted before closure and did not reproduce it.
+
+<a id="цифра-попадания-есть-полоски-здоровья-нет"></a>
+
+## Hit number appears without a health bar
+
+`KatanaHitPredictor` checked the movement capsule; the server checked `BodyHitbox`. A slash above a bat gave a false number/flash; a strike outside the movement capsule (wolf muzzle) was not predicted. Cosmetics also build `BodyHitbox` zones from the mirror with the body heading. `LastDamagedTick` and the health bar remain server-confirmed. Regressions: `KatanaHitPredictionTests`. A number does not prove health was reduced.

@@ -25,6 +25,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private readonly GroundScatterer _groundScatterer = new GroundScatterer();
         private readonly List<SparkBurst> _bursts = new List<SparkBurst>();
         private readonly List<VoxelScatter> _scatters = new List<VoxelScatter>();
+        private readonly List<ActionShockwave> _waves = new List<ActionShockwave>();
         private readonly List<ScatterCube> _cubes = new List<ScatterCube>();
         private readonly List<ShownPrefab> _prefabs = new List<ShownPrefab>();
         private readonly Dictionary<float, Mesh> _burstCubes = new Dictionary<float, Mesh>();
@@ -58,6 +59,10 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
                     ShowGroundScatter(ground, character, seed);
                     break;
 
+                case ShockwaveActionVisualData wave:
+                    ShowWave(wave, character);
+                    break;
+
                 default:
                     string typeName = visual.GetType().Name;
                     string message = $"Unsupported action visual: {typeName}";
@@ -71,6 +76,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         {
             AdvanceBursts(deltaTime);
             AdvanceScatters(deltaTime);
+            AdvanceWaves(deltaTime);
             AdvancePrefabs(deltaTime);
         }
 
@@ -82,6 +88,9 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             foreach (VoxelScatter scatter in _scatters)
                 scatter.Destroy();
 
+            foreach (ActionShockwave wave in _waves)
+                wave.Destroy();
+
             foreach (ShownPrefab prefab in _prefabs)
                 _prefabPool.Return(prefab.Lease);
 
@@ -90,8 +99,18 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
 
             _bursts.Clear();
             _scatters.Clear();
+            _waves.Clear();
             _prefabs.Clear();
             _burstCubes.Clear();
+        }
+
+        private void ShowWave(ShockwaveActionVisualData visual, ICombatantView character)
+        {
+            bool canShow = visual.Radius > 0f && visual.DurationSeconds > 0f && visual.CubeSize > 0f
+                && character != null && _burstMaterial != null;
+
+            if (canShow)
+                _waves.Add(new ActionShockwave(character.VisibleFeetPosition, visual, _burstMaterial));
         }
 
         private void ShowPrefab(PrefabActionVisualData visual, ICombatantView character)
@@ -225,6 +244,21 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
 
                 _scatters[index].Destroy();
                 _scatters.RemoveAt(index);
+            }
+        }
+
+        private void AdvanceWaves(float deltaTime)
+        {
+            for (int index = _waves.Count - 1; index >= 0; index--)
+            {
+                ActionShockwave wave = _waves[index];
+                wave.Advance(deltaTime);
+
+                if (wave.IsFinished == false)
+                    continue;
+
+                wave.Destroy();
+                _waves.RemoveAt(index);
             }
         }
 

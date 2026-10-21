@@ -4,8 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Ближний полёт к живому врагу: куб вокруг старта, прямой ход или обход A* по шести осям.</summary>
-    /// <remarks>Сетка привязана к фактическим ступням старта, а не к середине его клетки.</remarks>
+
     public struct LocalFlightSearch : IPathSearchRules
     {
         private readonly ChunkBlockReader _blocks;
@@ -99,7 +98,6 @@ namespace _Project.Code.Shared.Navigation
             return PathFootprint.CellOf(gridGoal, _query.Agent.Width);
         }
 
-        /// <summary>Прямо от старта к цели: прямая, а если она закрыта — ломаная через высоту выше обоих концов.</summary>
         private bool TryPlanDirectPath(ref PathSearchSummary summary)
         {
             _points.Add(_query.StartFeet);

@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <remarks>
-    /// Одни на всех персонажей; то, что у них разное, лежит в компонентах. Сервер и клиент
-    /// обязаны читать одинаковые числа, иначе предсказание постоянно корректируется.
-    /// </remarks>
     [CreateAssetMenu(fileName = "MovementSettings", menuName = "CubePG/Movement Settings")]
     public sealed class MovementSettings : ScriptableObject
     {
@@ -80,13 +76,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         public float OverlapPushShare => _overlapPushShare;
 
-        /// <summary>Лазание игрока и способных к нему мобов; <c>null</c> — лазания нет.</summary>
         public ClimbSettings Climb => _climb;
 
-        /// <summary>Плавание; <c>null</c> — плавания нет.</summary>
         public SwimSettings Swim => _swim;
 
-        /// <summary>Планер игрока; <c>null</c> — планера нет.</summary>
         public GlideSettings Glide => _glide;
 
         public BodyHitbox PlayerHitbox => _playerHitbox;

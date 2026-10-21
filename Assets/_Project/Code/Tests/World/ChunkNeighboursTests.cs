@@ -5,7 +5,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.World
 {
-    /// <remarks>Смещения считаются арифметикой из индекса, и ошибка молчалива: без соседа чанк мешируется раньше времени.</remarks>
+
     [TestFixture]
     public sealed class ChunkNeighboursTests
     {

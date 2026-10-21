@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Combat.Definitions;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -17,10 +18,48 @@ namespace _Project.Code.Client.Presentation.Mobs
         [Tooltip("Which body each kind of creature wears.")]
         [SerializeField] private List<MobVisual> _visuals = new List<MobVisual>();
 
+        [Tooltip("Body colour and sparks for lasting statuses, shared by all mob kinds.")]
+        [SerializeField] private List<MobStatusVisual> _statuses = new List<MobStatusVisual>();
+
         [Tooltip("How the body follows the pose of its attack. The pose itself is an asset of the action, listed in the action presentation catalog.")]
         [SerializeField] private MobAttackPoseSettings _attackPose = new MobAttackPoseSettings();
 
         public MobAttackPoseSettings AttackPose => _attackPose;
+
+        public bool TryGetStatus(ushort statusId, out MobStatusLook look)
+        {
+            foreach (MobStatusVisual visual in _statuses)
+            {
+                if (visual == null || visual.StatusId != statusId)
+                    continue;
+
+                look = visual.Look;
+
+                return look != null;
+            }
+
+            look = null;
+
+            return false;
+        }
+
+        public MobPhaseLook PhaseLookOf(ushort speciesId)
+        {
+            foreach (MobVisual visual in _visuals)
+            {
+                if (visual != null && MobSpeciesDefinition.IdOf(visual.Species) == speciesId)
+                    return visual.PhaseLook;
+            }
+
+            return null;
+        }
+
+        public void ApplyStatusForAuthoring(StatusDefinition status, MobStatusLook look)
+        {
+            ushort statusId = CombatDefinition.IdOf(status);
+            _statuses.RemoveAll(candidate => candidate == null || candidate.StatusId == statusId);
+            _statuses.Add(new MobStatusVisual(status, look));
+        }
 
         public bool TryGetBody(ushort speciesId, out CreatureSpecies body)
         {
@@ -98,6 +137,9 @@ namespace _Project.Code.Client.Presentation.Mobs
         [Tooltip("How the health bar above this kind looks: a large creature gets a bigger one that stays while it is wounded.")]
         [SerializeField] private MobHealthBarLook _healthBar = MobHealthBarLook.Ordinary;
 
+        [Tooltip("Optional body colour for a later combat phase.")]
+        [SerializeField] private MobPhaseLook _phaseLook;
+
         public MobVisual()
         {
         }
@@ -113,6 +155,12 @@ namespace _Project.Code.Client.Presentation.Mobs
         public CreatureSpecies Body => _body;
         public MobWeaponVisual Weapon => _weapon;
         public MobHealthBarLook HealthBar => _healthBar ?? MobHealthBarLook.Ordinary;
+        public MobPhaseLook PhaseLook => _phaseLook;
+
+        public void ApplyPhaseLookForAuthoring(MobPhaseLook look)
+        {
+            _phaseLook = look;
+        }
 
         public void ApplyHealthBarForAuthoring(MobHealthBarLook look)
         {

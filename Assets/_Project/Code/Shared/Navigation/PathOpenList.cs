@@ -2,8 +2,7 @@ using Unity.Collections;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Клетки, ждущие просмотра, — двоичная куча по оценке полного пути.</summary>
-    /// <remarks>Подешевевшая клетка кладётся заново, старая запись пропускается при выемке.</remarks>
+
     public struct PathOpenList
     {
         private NativeList<PathOpenEntry> _entries;
@@ -111,7 +110,6 @@ namespace _Project.Code.Shared.Navigation
         }
     }
 
-    /// <summary>Запись очереди: клетка, цена дороги до неё на момент записи и остаток до цели.</summary>
     public struct PathOpenEntry
     {
         public int Node;

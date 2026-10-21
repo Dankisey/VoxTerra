@@ -10,8 +10,6 @@ using UnityEngine.SceneManagement;
 
 namespace _Project.Code.Shared.Infrastructure
 {
-    /// <summary>Владеет адресуемыми сценами и освобождает их при выгрузке, отмене и завершении приложения.</summary>
-    /// <remarks>Отмена начатого перехода ждёт native-загрузку и затем выгружает полученную сцену.</remarks>
     public sealed class AddressableSceneLoader : ISceneLoader, IDisposable
     {
         private const string EMPTY_SCENE_NAME = "AddressablesEmptyScene";
@@ -201,7 +199,7 @@ namespace _Project.Code.Shared.Infrastructure
             }
             finally
             {
-                // При ошибке выгрузки отменённая загрузка всё равно не должна оставить невидимого владельца.
+                // Failed unloads must still release the cancelled load's handle.
                 if (handle.IsValid())
                     Addressables.Release(handle);
             }
@@ -226,7 +224,7 @@ namespace _Project.Code.Shared.Infrastructure
                 return;
             }
 
-            // Unity не выгружает последнюю сцену. Это также даёт безопасное место после отменённого Single-перехода.
+            // Unity cannot unload its last scene.
             if (SceneManager.sceneCount <= MINIMUM_LOADED_SCENES)
                 SceneManager.CreateScene(EMPTY_SCENE_NAME);
 
@@ -234,7 +232,7 @@ namespace _Project.Code.Shared.Infrastructure
 
             try
             {
-                // UnloadSceneAsync сам освобождает load-handle; повторный Release здесь был бы двойным освобождением.
+                // UnloadSceneAsync releases the load handle; release only its own operation afterward.
                 await unloadHandle.ToUniTask(cancellationToken: CancellationToken.None);
                 cancellationToken.ThrowIfCancellationRequested();
             }

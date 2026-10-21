@@ -6,11 +6,7 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.World
 {
-    /// <remarks>
-    /// Сабмешей всегда два, даже без воды: постоянное число материалов не требует перенастройки
-    /// рендерера при выдаче из пула. Границы задаются вручную — пересчёт по двадцати тысячам
-    /// вершин заметен на главном потоке. Индексы 32-битные: чанк легко переваливает за 65 535 вершин.
-    /// </remarks>
+
     public static class ChunkMeshBuilder
     {
         public const int OPAQUE_SUBMESH = 0;
@@ -61,10 +57,8 @@ namespace _Project.Code.Client.World
             mesh.bounds = ChunkBounds;
         }
 
-        /// <remarks>
-        /// Пустой набор пропускается: <c>NativeArray.Copy</c> считает смещение, равное длине
-        /// приёмника, выходом за границы даже при нулевой длине — а так выглядит любой чанк без воды.
-        /// </remarks>
+        // NativeArray.Copy rejects an end offset even for an empty source.
+
         private static void CopyInto(NativeArray<int> destination, NativeArray<int> source, int offset)
         {
             if (source.Length > 0)

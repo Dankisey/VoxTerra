@@ -3,10 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Meshing
 {
-    /// <remarks>
-    /// Массивы принадлежат вызывающему и переиспользуются на следующем чанке: приёмник
-    /// обязан скопировать из них всё, что ему нужно, прямо в вызове.
-    /// </remarks>
+
     public interface IChunkMeshSink
     {
         void Submit(

@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Примитивы движения; полный порядок тика игрока принадлежит <see cref="PlayerSimulationStep"/>.</summary>
     public static class MovementStep
     {
         private const int AXIS_X = 0;
@@ -29,16 +28,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return PlayerSimulationStep.Execute(playerState, input, body, world, settings, combatContent).Movement;
         }
 
-        /// <remarks>
-        /// Клиент присылает оси и угол, а не вектор: вектор был бы результатом, а не намерением.
-        /// Длина ограничивается здесь же — клиент не источник истины.
-        /// </remarks>
         public static float3 WorldDirectionOf(float2 moveAxis, float yaw)
         {
             return math.mul(quaternion.RotateY(yaw), ClampToUnitLength(moveAxis));
         }
 
-        /// <summary>Вертикаль не трогается: ею распоряжаются прыжок и гравитация.</summary>
         public static float3 WithHorizontalSpeed(float3 velocity, float3 direction, float speed)
         {
             float3 horizontal = direction * speed;
@@ -46,11 +40,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return new float3(horizontal.x, velocity.y, horizontal.z);
         }
 
-        /// <remarks>
-        /// Толчок копится и прибавляется каждый тик, иначе ввод перезаписал бы его за тик.
-        /// Вертикаль отрабатывается один раз — иначе толчок становится двигателем и держит
-        /// в воздухе. В воздухе горизонталь не гаснет — иначе скачок «вязнет».
-        /// </remarks>
         public static float3 ImpulseKeptAfterTick(float3 impulse, bool isGrounded, MovementSettings settings)
         {
             float3 horizontal = new(impulse.x, 0f, impulse.z);
@@ -71,11 +60,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return new float3(velocity.x, fallSpeed, velocity.z);
         }
 
-        /// <remarks>
-        /// Подшаги обязательны: на терминальной скорости за тик пролетается больше блока, и без них
-        /// персонаж проходит сквозь пол. Оси — по отдельности и строго Y, X, Z: порядок влияет
-        /// на результат, а переигрывание тика обязано его повторить.
-        /// </remarks>
         public static void MoveThroughVoxels(
             IWorld world,
             MovementSettings settings,
@@ -102,7 +86,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return math.lengthsq(direction) >= MovementConstants.MIN_DIRECTION_LENGTH_SQUARED;
         }
 
-        /// <summary>Доворот в сторону движения — у тех, у кого нет взгляда (мобы).</summary>
         public static quaternion TurnedTowards(quaternion rotation, float3 direction, MovementSettings settings)
         {
             quaternion target = quaternion.LookRotationSafe(direction, math.up());
@@ -111,13 +94,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return math.slerp(rotation, target, step);
         }
 
-        /// <summary>Доворот курса корпуса к взгляду. Углы в радианах и без свёртки в один оборот.</summary>
-        /// <remarks>
-        /// Без свёртки корпус идёт туда же, куда игрок повёл мышь, а не короткой дугой в обратную сторону.
-        /// В движении корпус встаёт по взгляду сразу — иначе персонаж бежит боком к своему взгляду.
-        /// Стоя работают мёртвая зона (без неё корпус семенит от дрожи мыши), предел за тик
-        /// и догон, когда отставание больше полуоборота.
-        /// </remarks>
+        // Keep yaw unwrapped so fast mouse turns do not reverse direction.
         public static float TurnedTowardsLook(float bodyYaw, float lookYaw, bool isMoving, MovementSettings settings)
         {
             if (isMoving)
@@ -139,7 +116,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return bodyYaw + math.clamp(difference, -limit, limit);
         }
 
-        /// <summary>Поворот от <paramref name="from"/> к <paramref name="to"/> вокруг вертикали не больше чем на <paramref name="maxRadians"/>.</summary>
         public static quaternion TurnedAtMost(quaternion from, quaternion to, float maxRadians)
         {
             float fromYaw = YawOf(from);
@@ -157,7 +133,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return math.atan2(forward.x, forward.z);
         }
 
-        /// <remarks>Нормализация явно через sqrt: внутри math.normalize может оказаться неточный rsqrt.</remarks>
         private static float3 ClampToUnitLength(float2 moveAxis)
         {
             float3 direction = new(moveAxis.x, 0f, moveAxis.y);
@@ -198,13 +173,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
             float wanted = position[axis];
             float resolved = ResolvedCoordinateOf(axis, amount, halfWidth, height, blockMin, blockMax);
-            // Исходно занятая форма не даёт столкновению вытолкнуть тело против шага к другой грани блока.
+            // An occupied start must not make collision correction reverse this substep.
             position[axis] = math.clamp(resolved, math.min(before, wanted), math.max(before, wanted));
             velocity[axis] = 0f;
         }
 
-        /// <summary>Координата, при которой коробка встаёт вплотную к грани мешающего блока.</summary>
-        /// <remarks>Подшаг короче блока, поэтому мешающий блок всегда в крайнем по движению слое.</remarks>
         private static float ResolvedCoordinateOf(int axis, float amount, float halfWidth, float height, int3 blockMin, int3 blockMax)
         {
             bool isMovingForward = amount > 0f;

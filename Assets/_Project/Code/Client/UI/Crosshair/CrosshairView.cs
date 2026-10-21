@@ -2,19 +2,14 @@ using UnityEngine;
 
 namespace _Project.Code.Client.UI.Crosshair
 {
-    /// <remarks>
-    /// Центр экрана и есть точка прицела: луч выходит из камеры вдоль её взгляда, поэтому
-    /// крест рисуется без поправок. IMGUI — пока в игре нет настоящего UI.
-    /// </remarks>
     public sealed class CrosshairView : MonoBehaviour
     {
-        /// <summary>Чётная: нечётная толщина размазывается на чётном экране.</summary>
+        // Even line width keeps the crosshair sharp on an even-sized viewport.
         private const float THICKNESS = 2f;
         private const float ARM_LENGTH = 8f;
         private const float CENTER_GAP = 5f;
         private const float DOT_SIZE = 2f;
 
-        /// <summary>Тёмная подложка шире линии: иначе белый крест пропадает на снегу.</summary>
         private const float SHADOW_WIDTH = 1f;
 
         private static readonly Color LineColor = new(1f, 1f, 1f, 0.85f);

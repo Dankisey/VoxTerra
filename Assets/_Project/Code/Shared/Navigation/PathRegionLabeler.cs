@@ -4,19 +4,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Делит кусок графа на связные области и даёт каждой клетке ключ её области.</summary>
-    /// <remarks>
-    /// Статический ради заданий Burst; код один у строителя графа и поиска, поэтому ключи совпадают.
-    /// Объединение без учёта направления: оно может только расширить связность, и ответ «пути нет» остаётся
-    /// честным. Корень — клетка с меньшим номером, поэтому ключ не зависит от порядка обхода.
-    /// </remarks>
+
     public static class PathRegionLabeler
     {
         private const int NOT_STANDABLE = -1;
 
-        /// <summary>Размечает кусок, если он ещё не размечен.</summary>
-        /// <param name="keyByCell">Сюда ложится ключ области каждой клетки, где тело стоит.</param>
-        /// <param name="sums">Сюда ложится сумма координат клеток области (xyz) и их число (w).</param>
         public static void LabelPieceIfNew<TBlocks>(
             ref PathCellFacts<TBlocks> regionCells,
             int3 piece,
@@ -36,7 +28,6 @@ namespace _Project.Code.Shared.Navigation
             WriteKeys(piece, parents, keyByCell, sums);
         }
 
-        /// <summary>Ключ области клетки; <c>false</c> — тело в ней не стоит.</summary>
         public static bool TryGetKey<TBlocks>(
             ref PathCellFacts<TBlocks> regionCells,
             int3 cell,

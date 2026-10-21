@@ -8,12 +8,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <summary>Доворачивает мобов по намерению взгляда, а без него — по движению; в фазе вращения действия — крутит, в фазе торможения — всё медленнее.</summary>
-    /// <remarks>
-    /// Игроки поворачиваются по взгляду внутри предсказываемого шага, эта система их не касается.
-    /// Вращение торнадо — серверный курс: тело, его сглаживание и шагатель следуют за ним без отдельной косметики.
-    /// Пока рука тянется к выбранному телу, курс ставит тело под руку вместо цели взгляда.
-    /// </remarks>
     public sealed class RotateTowardsMoveDirectionSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -34,7 +28,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         protected override void Execute(GameEntity entity)
         {
-            // Вращение — ход самого действия: оно крутит и того, кого действие держит на месте (торможение торнадо).
             if (TryGetSpinSpeed(entity, out float spinRadiansPerSecond))
             {
                 quaternion step = quaternion.RotateY(spinRadiansPerSecond * SimulationTime.TICK_DELTA);
@@ -87,7 +80,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             entity.ReplaceRotation(turned);
         }
 
-        /// <remarks>Машина фаз пишет следующую фазу заранее: вращение начинается с самой фазы, а не за тик до неё.</remarks>
         private bool TryGetSpinSpeed(GameEntity entity, out float radiansPerSecond)
         {
             radiansPerSecond = 0f;
@@ -114,7 +106,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             return true;
         }
 
-        /// <summary>Сколько фазы ещё впереди: единица на первом тике, ноль после последнего.</summary>
         private static float RemainingShareOf(in CombatActionState action, uint tick)
         {
             uint phaseTicks = action.PhaseEndsAtTick - action.PhaseStartedAtTick;

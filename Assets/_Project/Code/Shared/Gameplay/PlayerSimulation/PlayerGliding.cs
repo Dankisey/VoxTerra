@@ -11,13 +11,11 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
     {
         private const float HALF = 0.5f;
 
-        /// <summary>Куда смотрит раскрытый планер: курс тела по горизонтали.</summary>
         public static float3 HeadingOf(float yaw)
         {
             return new float3(math.sin(yaw), 0f, math.cos(yaw));
         }
 
-        /// <summary>Планер сложен, потому что тело ухватилось за стену; новое раскрытие — снова новым нажатием.</summary>
         public static GlideState FoldedOnWall(GlideState glide)
         {
             glide.IsOpen = false;
@@ -27,9 +25,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return glide;
         }
 
-        /// <summary>Ведёт планер на этот тик: раскрытие, полёт или складывание.</summary>
-        /// <param name="hasMovedBody"><c>true</c> — тело этого тика двигал планер; <c>false</c> — его двигает обычный шаг.</param>
-        /// <returns>Состояние после тика; без полёта — с обновлёнными признаками пробела и сложенным планером.</returns>
         public static PlayerSimulationState Advance(
             PlayerSimulationState state,
             InputCommand input,
@@ -125,7 +120,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             movement.IsGrounded = VoxelBox.IsSupported(world, movement.Position, body.Radius);
             movement.IsSwimming = SwimStep.IsSwimming(settings.Swim, WaterDepth.Of(world, movement.Position), body.Height);
 
-            // Касание земли, воды или стены складывает планер. Удержанный пробел не должен тут же подбросить севшее тело.
             if (IsHeldUp(movement) || hasTouchedWall)
                 glide = Folded(glide, input.IsJumpHeld);
 
@@ -141,7 +135,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
-        /// <summary>Складывает планер. Нажатие, которым сложили, потрачено: оно не раскроет снова и не подбросит при посадке.</summary>
         private static GlideState Folded(GlideState glide, bool isJumpHeld)
         {
             glide.IsOpen = false;
@@ -152,7 +145,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return glide;
         }
 
-        /// <remarks>На опоре пробел, которым прыгнули, ещё не «отпущен»: раскрывает только следующее нажатие.</remarks>
         private static GlideState WithJumpTracked(GlideState glide, MovementState movement, InputCommand input)
         {
             if (input.IsJumpHeld == false)
@@ -174,7 +166,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return glide;
         }
 
-        /// <summary>Поток ловится серединой тела: так планер выходит из столба, когда над ним остаётся только голова.</summary>
         private static bool IsInUpdraft(IWorld world, float3 feet, float bodyHeight)
         {
             float3 middle = feet + new float3(0f, bodyHeight * HALF, 0f);

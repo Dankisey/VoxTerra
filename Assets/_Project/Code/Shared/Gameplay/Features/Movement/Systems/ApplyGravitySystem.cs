@@ -4,11 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <summary>Вертикаль тела: разрешённый полёт к заданной высоте, подъём на ступень, плавание либо обычная гравитация.</summary>
-    /// <remarks>
-    /// Группа требует <c>CapsuleShape</c>, то есть тело, а не просто скорость: иначе в неё попала бы
-    /// стрела и падала с двойной гравитацией — своей и этой.
-    /// </remarks>
     public sealed class ApplyGravitySystem : IteratingSystem
     {
         private readonly IWorld _world;
@@ -66,10 +61,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             entity.ReplaceVelocity(MovementStep.Fall(entity.velocity.Value, _settings));
         }
 
-        /// <remarks>
-        /// Подъём — вертикаль, а у вертикали один владелец, поэтому ступень здесь, а не в перемещении.
-        /// Кончившийся подъём гасит свою скорость и на земле, и в воздухе — когда тело отвернуло от уступа.
-        /// </remarks>
         private bool TryRiseOntoStep(GameEntity entity, bool isAfloat)
         {
             bool wasSteppingUp = entity.hasSteppingUp;
@@ -110,7 +101,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             return false;
         }
 
-        /// <remarks>Плавающий моб держится у поверхности и не ныряет; всплывает и при запрете движения.</remarks>
         private void Swim(GameEntity entity, float waterDepth, float bodyHeight)
         {
             const bool WANTS_RISE = false;

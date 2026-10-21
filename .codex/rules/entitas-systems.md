@@ -2,50 +2,58 @@
 paths: ["**/Systems/**/*.cs", "**/*System.cs", "**/Features/CharacterCapabilities/**", "**/PlayerSimulation/**", "**/Randomness/**", "**/EntitasCore/**"]
 ---
 
-# Системы Entitas
+<a id="системы-entitas"></a>
 
-Грабли: `.codex/pitfalls/determinism.md`. Решения: `.codex/decisions/architecture.md`.
+# Entitas systems
 
-## Роль и форма
+Pitfalls: `.codex/pitfalls/determinism.md`. Decisions: `.codex/decisions/architecture.md`.
 
-- Логика симуляции — в системах и общих чистых расчётах, вызываемых ими и шагом предсказания. Компоненты, сервисы и `MonoBehaviour` её не ведут.
-- Одна система — одно действие; имя = глагол + субъект: `ApplyDamage`, `MarkDead`, `DestroyExpiredProjectiles`.
-- Зависимости — конструктором; создание — `SystemsFactory.Get<T>()`, без `new`.
-- Группа получается один раз в конструкторе. Матчер описывает обслуживаемые данные, включая будущие виды сущностей: гравитация тела требует `CapsuleShape`, одной `Velocity` недостаточно.
-- Обход — `group.GetEntities(buffer)` с переиспользуемым буфером; вариант без буфера выделяет массив. Буфер позволяет менять компоненты, входящие в матчер.
-- Обычный проход по сущностям — `IteratingSystem` (`Shared/EntitasCore/`). Сортировка или попарный обход всей группы — прямой `IExecuteSystem`.
-- Система обслуживает все сущности своей группы и не предполагает их число. В симуляции запрещены `GetSingleEntity()`, ссылка на конкретную сущность в поле системы и фильтр по `LocalPlayer`. Шаг владельца — чистый расчёт для одной сущности, вызываемый для каждой; `[Unique]` — данные контекста, а не сущность.
+<a id="роль-и-форма"></a>
 
-## Владение состоянием
+## Role and form
 
-- Система читает свои данные: движение проверяет `CanMove`, а не смерть, оглушение и прерывание. Производные флаги живости и разрешений персонажа пишет только `ResolveCharacterCapabilitiesSystem`; шаг владельца вызывает те же чистые `CharacterCapabilityRules`.
-- Доворот к `MobLookGoal` проверяет `CanTurnToLookGoal`, а не фазу действия: `CharacterCapabilityRules.Resolve` разрешает его при управлении и свободном действии либо активном прицеле: `ResolveCharacterCapabilitiesSystem` передаёт наличие `MobAimPoint` как `hasTrackedAim` (по умолчанию false) и пишет флаг. Stagger и смерть запрещают доворот; начатый укус без прицела сохраняет прежний курс, натягивающий стрелок может смотреть на врага при отходе; прежний поворот по `Direction` остаётся под `CanMove`. Намерение `MobLookGoal` ставит и снимает только `DecideMobBehaviourSystem`.
-- Если механика целиком ложится в существующие компоненты и общие правила, она встраивается в них, а не заводит новый флаг и проверки в каждом потребителе: лазание выключает `CanPerformCombatActions` в `CharacterCapabilityRules`, и удары, способности и прицел узнают об этом сами. Новые компоненты — для того, чего старые не выражают.
-- Чужая механика влияет на систему через её же язык: своё состояние она переводит в существующее разрешение в одном месте — у его владельца (`CharacterCapabilityRules` / `ResolveCharacterCapabilitiesSystem`), а читатели проверяют только разрешение. Переводчик лишь сводит состояния в разрешения, логики самих механик в нём нет. Если старое разрешение выражает механику не целиком, рядом заводится новое со своим смыслом (`CanBufferCombatInput`: в прерывании нажатия копятся, на стене — нет; `CanPerformLandOnlyActions`: в воде бьют, но не рвутся), а не прямая проверка чужого состояния у читателя.
-- Каждое состояние меняет одна система. Остальные создают запрос или событие.
-- Исключение — здоровье: им владеет `HealthFeature` как цепочка стадий в фиксированном порядке (фильтры → урон → вампиризм → лечение → смерть → регенерация → возрождение). Новая запись здоровья — новая стадия этой фичи, не система снаружи; остальные шлют `DamageRequest`/`HealRequest`.
-- У бродячей стаи `AssignMobPacksSystem` единолично меняет `MobPackId`, создаёт и удаляет runtime-сущности `PackId`; фабрики задают начальное состояние. Группу лагеря (`FixedPack`) с номером участников создаёт спавн как начальное состояние; система её участников пропускает и удаляет пустую в Cleanup. Он ставит `MobPackChangedEvent` с прежним номером и снимает его в Cleanup. Оповещение и общая очередь читают событие и прежнюю сущность до очистки, сохраняя исходные сроки памяти; состав сами не меняют. Контракт — [mob-behaviour.md](mob-behaviour.md#стая-и-очередь-атаки).
-- В `MobSpawnFeature` память смерти и общий таймер лагеря ведёт только `UpdateMobSpawnMemorySystem`: каждая новая смерть сбрасывает остаток, любой игрок в неизменной области чанков лагеря плюс один чанк по XYZ приостанавливает отсчёт. По истечении удаляются все записи группы, даже без активных игроков. `DespawnMobsSystem` единолично удаляет мобов через `IMobSpawnFactory`; `SpawnWorldMobsSystem` проверяет все недостающие места и создаёт их вместе. Занятость, границы и память — компоненты/ECS-индексы, без сервисного реестра; номер динамической стаи не является ключом лагеря.
+- Simulation logic belongs in systems and shared pure calculations called by systems and the prediction step. Components, services, and `MonoBehaviour` do not run it.
+- One system does one action. Name = verb + subject: `ApplyDamage`, `MarkDead`, `DestroyExpiredProjectiles`.
+- Inject dependencies through constructors. Create systems through `SystemsFactory.Get<T>()`, never `new`.
+- Get the group once in the constructor. Its matcher describes the data it handles, including future entity types: body gravity requires `CapsuleShape`; `Velocity` alone is not enough.
+- Iterate with `group.GetEntities(buffer)` and a reusable buffer. The overload without a buffer allocates an array. A buffer lets the system change components used by the matcher.
+- Use `IteratingSystem` (`Shared/EntitasCore/`) for normal entity iteration. Implement `IExecuteSystem` directly for sorting or pairwise iteration over the whole group.
+- A system handles every entity in its group and assumes no entity count. Simulation must not use `GetSingleEntity()`, store a specific entity in a system field, or filter by `LocalPlayer`. The owner step is a pure calculation for one entity, called for each entity. `[Unique]` is context data, not an entity.
 
-| Вид | Адресат и срок |
+<a id="владение-состоянием"></a>
+
+## State ownership
+
+- A system reads its own inputs: movement checks `CanMove`, not death, stun, or interruption. Only `ResolveCharacterCapabilitiesSystem` writes derived alive and capability flags. The owner step calls the same pure `CharacterCapabilityRules`.
+- Turning toward `MobLookGoal` checks `CanTurnToLookGoal`, not the action phase. `CharacterCapabilityRules.Resolve` allows it when control is available and either the action is free or tracked aim is active. `ResolveCharacterCapabilitiesSystem` passes the presence of `MobAimPoint` as `hasTrackedAim` (default false) and writes the flag. Stagger and death block this turn. A started bite without tracked aim keeps its heading; an archer drawing a bow can look at an enemy while retreating. Existing rotation by `Direction` remains under `CanMove`. Only `DecideMobBehaviourSystem` sets and clears the `MobLookGoal` intent.
+- If existing components and shared rules fully express a mechanic, extend them instead of adding a flag and checks to every consumer. Climbing disables `CanPerformCombatActions` in `CharacterCapabilityRules`, so strikes, abilities, and aim follow it automatically. Add components only for data existing ones cannot express.
+- A mechanic affects another system through that system's own inputs. Map its state to an existing capability in one place, at the capability owner (`CharacterCapabilityRules` / `ResolveCharacterCapabilitiesSystem`). Readers check only the capability. This mapping combines states into capabilities; it contains no mechanic logic. If an existing capability is not enough, add one with a distinct meaning (`CanBufferCombatInput`: buffer presses during interruption, not on a wall; `CanPerformLandOnlyActions`: allow strikes in water, not dashes). Do not make readers check another mechanic's state directly.
+- One system owns changes to each state. Others create a request or event.
+- Exception: `HealthFeature` owns health through stages in a fixed order (filters → damage → lifesteal → healing → death → regeneration → respawn). A new health write must be a stage in this feature, not an external system. Other systems send `DamageRequest`/`HealRequest`.
+- For roaming packs, only `AssignMobPacksSystem` changes `MobPackId` and creates or removes runtime `PackId` entities. Factories set initial state. Spawn creates a camp group (`FixedPack`) with its member count as initial state. The system skips its members and removes the empty group in Cleanup. It emits `MobPackChangedEvent` with the previous ID and clears it in Cleanup. Alerts and the shared queue read the event and old entity before cleanup, preserving original memory deadlines. They do not change membership. Contract: [mob-behaviour.md](mob-behaviour.md#стая-и-очередь-атаки).
+- Within `MobSpawnFeature`, only `UpdateMobSpawnMemorySystem` owns death memory and the shared camp timer. Each new death resets the remaining time. Any player in the fixed camp chunk area plus one chunk along XYZ pauses the countdown. On expiry, all group records are removed, even without active players. Only `DespawnMobsSystem` removes mobs through `IMobSpawnFactory`; `SpawnWorldMobsSystem` checks all missing locations and spawns them together. Occupancy, boundaries, and memory use components/ECS indexes, not a service registry. A dynamic pack ID is not a camp key.
+
+| Kind | Recipient and lifetime |
 |---|---|
-| Запрос отдельной сущностью | Источник, цель и данные; исполняет и удаляет адресат, меньше тика |
-| Self-запрос на исполнителе | Действие над собой; без полей источника и цели; имя `<Action>SelfRequest` |
-| Событие | Уже случившийся факт; читают все, живёт один круг систем, снимается `ICleanupSystem` |
+| Request as a separate entity | Source, target, and data; the recipient executes and removes it in less than one tick |
+| Self-request on the actor | An action on itself; no source or target fields; name `<Action>SelfRequest` |
+| Event | A fact that already happened; all readers may consume it; lasts one system cycle and is cleared by `ICleanupSystem` |
 
-`JumpSelfRequest` снимает `ApplyJumpSystem` сразу при чтении, в том числе при запрете прыжка или отсутствии опоры. Отложенный ответ парирования — явное исключение по сроку запроса, описанное в `combat.md`.
+`ApplyJumpSystem` removes `JumpSelfRequest` as soon as it reads it, even when jumping is blocked or there is no ground support. The delayed parry response is an explicit request-lifetime exception in `combat.md`.
 
-- В систему можно передать инфраструктуру: фабрику, загрузку, сохранение, аналитику, сеть, поиск пути. Это предпочтительнее статического класса, если статика не оправдана по [code-style.md](code-style.md). Здоровье, позиция и выбор цели остаются компонентами.
-- Единственное исключение для хранения данных вне ECS — `ChunkStore` (`voxel-world.md`).
-- R3 / ObservableCollections используются в UI, мета и сервисах; в геймплейном ECS — системы и `[Event]`-компоненты.
+- Systems may receive infrastructure: factories, loading, saving, analytics, networking, pathfinding. Prefer this over a static class unless [code-style.md](code-style.md) justifies static use. Health, position, and target choice remain in components.
+- The only exception for data stored outside ECS is `ChunkStore` (`voxel-world.md`).
+- Use R3 / ObservableCollections for UI, meta, and services. Gameplay ECS uses systems and `[Event]` components.
 
-## Время и воспроизводимость
+<a id="время-и-воспроизводимость"></a>
 
-- Симуляция — 30 Гц; шаг `SimulationTime.TICK_DELTA`. `Time.deltaTime` и игровая логика в `Update` запрещены.
-- Текущий тик системы — `_game.simulationTick.Value` из `ISimulationClock`; в шаге владельца — `InputCommand.ClaimedTick`. Собственных счётчиков времени нет.
-- Длительности, кулдауны и границы эффектов — целые тики; секунды только для отображения.
-- Система, результат которой зависит от порядка, сортирует сущности по серверному `NetworkId`: столкновения, общий ресурс, урон по площади. Порядок создания Entitas и `creationIndex` для этого не подходят.
-- `UnityEngine.Random` и `System.Random` запрещены. Случайность — `DeterministicRandom` из `Shared/Randomness/`:
+## Time and determinism
+
+- Simulation runs at 30 Hz with `SimulationTime.TICK_DELTA`. `Time.deltaTime` and game logic in `Update` are forbidden.
+- The current system tick is `_game.simulationTick.Value` from `ISimulationClock`; the owner step uses `InputCommand.ClaimedTick`. No private time counters.
+- Durations, cooldowns, and effect boundaries use integer ticks. Seconds are for display only.
+- Systems with order-dependent results sort entities by server `NetworkId`: collisions, shared resources, area damage. Entitas creation order and `creationIndex` are not valid substitutes.
+- `UnityEngine.Random` and `System.Random` are forbidden. Use `DeterministicRandom` from `Shared/Randomness/`:
 
 ```csharp
 RandomKey.Of(stream, worldSeed)
@@ -54,14 +62,18 @@ RandomKey.Of(stream, worldSeed)
     .WithRoll(roll);
 ```
 
-- У новой подсистемы — отдельный `RandomStream` со следующим свободным номером; броски одного решения разделяет `WithRoll`. Контроль — `SimulationRandomnessBanTests`.
-- Единственное исключение случайности — выбор сида сессии в `WorldSeedBroadcaster` до симуляции.
-- Генерация мира требует побитовой идентичности между платформами; предсказание — воспроизводимого replay с серверной коррекцией. Фиксированная точка для симуляции не требуется.
+- Give each new subsystem its own `RandomStream` with the next free ID. Use `WithRoll` to separate rolls within one decision. Check: `SimulationRandomnessBanTests`.
+- The only randomness exception is session seed selection in `WorldSeedBroadcaster` before simulation.
+- World generation must be bit-identical across platforms. Prediction needs reproducible replay with server correction. Simulation does not require fixed-point math.
 
-## Сборки и очистка
+- Keep RandomStream IDs stable. Change golden random outputs only for intentional algorithm changes. Range uses multiply-high scaling; preserve its output when refactoring.
 
-- `Shared` — симуляция и расчёты, общие с replay владельца, в том числе применение ввода к движению.
-- `Client` — чтение устройств, отображение, косметика; игровое состояние меняется только при предсказании своего персонажа.
-- `Server` — авторитет, интерес-менеджмент, персистентность.
-- `Shared` не ссылается на `Client` / `Server` и не читает `UnityEngine.InputSystem`.
-- `Cleanup` идёт после всех систем всех фич. Событие не снимается в `Execute` раньше его читателей; запрос после исполнения удаляет адресат.
+<a id="сборки-и-очистка"></a>
+
+## Assemblies and cleanup
+
+- `Shared`: simulation and calculations shared with owner replay, including applying input to movement.
+- `Client`: device input, presentation, cosmetics. Game state changes only through prediction of the local character.
+- `Server`: authority, interest management, persistence.
+- `Shared` must not reference `Client` / `Server` or read `UnityEngine.InputSystem`.
+- `Cleanup` runs after all systems of all features. Do not clear an event in `Execute` before its readers run. The recipient removes a request after execution.

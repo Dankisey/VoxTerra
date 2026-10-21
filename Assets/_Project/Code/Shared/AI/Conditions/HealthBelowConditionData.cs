@@ -11,6 +11,9 @@ namespace _Project.Code.Shared.AI.Conditions
         [Tooltip("Share of full health, from 0 to 1.")]
         [Range(0f, 1f)] [SerializeField] private float _share;
 
+        [Tooltip("Also matches health exactly at the chosen share.")]
+        [SerializeField] private bool _includesEqual;
+
         public static HealthBelowConditionData Create(float share)
         {
             return new HealthBelowConditionData
@@ -21,7 +24,14 @@ namespace _Project.Code.Shared.AI.Conditions
 
         protected override bool Check(in MobSituation situation)
         {
-            return situation.HealthShare < _share;
+            return _includesEqual ? situation.HealthShare <= _share : situation.HealthShare < _share;
+        }
+
+        public HealthBelowConditionData WithIncludingEqual()
+        {
+            _includesEqual = true;
+
+            return this;
         }
     }
 }

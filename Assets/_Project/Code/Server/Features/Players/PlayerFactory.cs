@@ -19,8 +19,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Server.Features.Players
 {
-    /// <summary>Создаёт и уничтожает игрока на сервере: сущность симуляции и её сетевой объект.</summary>
-    /// <remarks>Объект спавнится с владельцем — иначе клиент не сможет присылать за него ввод.</remarks>
     public sealed class PlayerFactory
     {
         private const bool PVP_ENABLED_ON_SPAWN = false;
@@ -132,10 +130,6 @@ namespace _Project.Code.Server.Features.Players
             return entity;
         }
 
-        /// <remarks>
-        /// Движение игрока ведёт предсказание, а не системы, — без тега оно применилось бы дважды.
-        /// Флаг земли выставит проверка опоры на первом тике.
-        /// </remarks>
         private void AddMovement(GameEntity entity, float3 spawnPosition)
         {
             entity.AddPosition(spawnPosition);
@@ -153,10 +147,6 @@ namespace _Project.Code.Server.Features.Players
             entity.isGrounded = false;
         }
 
-        /// <remarks>
-        /// Команда у каждого своя: союзник — это совпадающий номер, и общая команда делала бы
-        /// союзниками всех, кто вошёл в игру. Встать к другому игроку можно отладочной клавишей смены команды.
-        /// </remarks>
         private void AddCombatAction(GameEntity entity, byte teamId)
         {
             float maxStamina = _combatCatalog.Definitions.Dodge.StaminaMax;
@@ -182,7 +172,7 @@ namespace _Project.Code.Server.Features.Players
             entity.AddSpawnPosition(spawnPosition);
         }
 
-        /// <remarks>После статов и статусов: защита появления — статус, и без набора ей некуда лечь.</remarks>
+        // Spawn protection needs initialized stats and status buffers.
         private void GiveSpawnProtection(GameEntity entity)
         {
             uint currentTick = (uint)_game.simulationTick.Value;
@@ -190,10 +180,6 @@ namespace _Project.Code.Server.Features.Players
             SpawnProtectionGiver.Give(entity, _combatCatalog.Definitions.Health, currentTick);
         }
 
-        /// <remarks>
-        /// Базовая скорость берётся из настроек игрока, а не из каталога: она едет по сети вместе
-        /// с габаритами, и её же читает предсказание владельца.
-        /// </remarks>
         private void AddStatsAndAbilities(GameEntity entity)
         {
             CombatCatalogData definitions = _combatCatalog.Definitions;
@@ -217,7 +203,6 @@ namespace _Project.Code.Server.Features.Players
             );
         }
 
-        /// <summary>Пустой слот получает ноль зарядов и не запускается.</summary>
         private static byte FullChargesOf(CombatCatalogData definitions, ushort abilityId)
         {
             AbilityDefinition definition = definitions.AbilityById(abilityId);

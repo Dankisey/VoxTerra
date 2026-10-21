@@ -2,11 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Camera
 {
-    /// <remarks>
-    /// Только визуальные числа. Геометрия боевой камеры лежит в <c>CombatAimParams</c>:
-    /// по ней сервер находит глаза персонажа. Камера прицела лука здесь: сервер её позы не строит,
-    /// а положение камеры получает командой и только обрезает (<c>CombatAimOrigin</c>).
-    /// </remarks>
     [CreateAssetMenu(fileName = "CameraSettings", menuName = "CubePG/Camera/Camera Settings")]
     public sealed class CameraSettings : ScriptableObject
     {

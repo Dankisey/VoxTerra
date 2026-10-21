@@ -8,19 +8,14 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.World
 {
-    /// <remarks>Задания выполняются через <c>Run</c>: результат нужен немедленно, а планировщик добавил бы зависимость от редактора.</remarks>
+
     [TestFixture]
     public sealed class TerrainGenerationTests
     {
         private const int GOLDEN_SEED = 12345;
 
-        /// <summary>Рельеф из кода, а не из ассета: тест ловит изменение алгоритма, а не правку в инспекторе.</summary>
         private static readonly TerrainParams Terrain = TerrainParams.Default;
 
-        /// <summary>
-        /// Хэш <see cref="GoldenChunk"/> с <see cref="GOLDEN_SEED"/>. Расхождение значит, что генератор изменился,
-        /// и вместе с ним обязана вырасти <c>TerrainShape.GENERATOR_VERSION</c>.
-        /// </summary>
         private const uint GOLDEN_CHUNK_HASH = 368432738u;
 
         private static readonly int3 GoldenChunk = new int3(0, 2, 0);

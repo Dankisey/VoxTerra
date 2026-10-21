@@ -14,7 +14,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         private const float FULL_TURN = 2f * math.PI;
         private const float STOPPED_SPEED = 0.0001f;
 
-        /// <summary>Шаг вдоль стены этого тика: куда пришли ступни и во что упёрлись.</summary>
         private struct WallStep
         {
             public float3 Feet;
@@ -30,12 +29,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return climb.Mode != ClimbMode.None;
         }
 
-        /// <summary>Ведёт лазание на этот тик: хват, шаг по стене, переход или отпускание.</summary>
-        /// <param name="hasMovedBody">
-        /// <c>true</c> — тело этого тика двигало лазание; <c>false</c> — его двигает обычный шаг,
-        /// в том числе сразу после отскока или отпускания.
-        /// </param>
-        /// <returns>Состояние после тика; если игрок сошёл со стены — уже с отпущенной стеной.</returns>
         public static PlayerSimulationState Advance(
             PlayerSimulationState state,
             InputCommand input,
@@ -63,7 +56,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             if (isOnWall == false)
             {
-                // Пловец за стену не хватается: он выбирается на берег подтягиванием с поверхности или выпрыгивает.
                 float waterDepth = WaterDepth.Of(world, state.Movement.Position);
                 bool isSwimming = SwimStep.IsSwimming(settings.Swim, waterDepth, body.Height);
                 ClimbState grabbed;
@@ -74,7 +66,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 if (hasGrabbed == false)
                     return state;
 
-                // Стена гасит толчок, с которым игрок в неё прилетел: иначе он тут же сорвал бы хват.
                 state.Climb = grabbed;
                 state.PendingImpulse = float3.zero;
             }
@@ -89,8 +80,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return ClimbWall(state, input, body, world, settings, climbSettings, dodge, tick, out hasMovedBody);
         }
 
-        /// <summary>Пока действует запрет нового хвата после отскока, движение в покинутую стену не засчитывается.</summary>
-        /// <remarks>Иначе игрок, держащий W, гасил бы отскок собственным бегом обратно в стену.</remarks>
         public static float3 WithoutPushIntoLeftWall(ClimbState climb, float3 direction, uint tick)
         {
             bool isLeavingWall = climb.Mode == ClimbMode.None && climb.Wall != ClimbWallSide.None && tick < climb.GrabBlockedUntilTick;
@@ -150,7 +139,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return true;
         }
 
-        /// <summary>Всплывший пловец, упёршийся в берег, подтягивается на него, как из прыжка.</summary>
         private static bool TryClimbOutOfWater(
             PlayerSimulationState state,
             InputCommand input,
@@ -183,10 +171,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return hasBank && LedgeMantle.TryStart(world, movement.Position, side, body.Radius, body.Height, highestBank, ref grabbed);
         }
 
-        /// <remarks>
-        /// Срыв кончается падением, и новый хват на время запрещён: иначе удержанные пробел и W тут же
-        /// ловили бы стену ниже.
-        /// </remarks>
         private static PlayerSimulationState Transit(
             PlayerSimulationState state,
             InputCommand input,
@@ -250,10 +234,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
-        /// <remarks>
-        /// Порядок: отскок, нет стамины, верх стены, земля внизу, затем шаг вдоль стены — поворот во внутренний
-        /// угол, переход через ребро или карниз, иначе удержание.
-        /// </remarks>
         private static PlayerSimulationState ClimbWall(
             PlayerSimulationState state,
             InputCommand input,
@@ -358,8 +338,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             };
         }
 
-        /// <summary>Начинает первый подходящий переход по порядку: выгнутый угол, карниз вверх, срыв под карнизом, карниз вниз.</summary>
-        /// <remarks>Каждая попытка меняет <paramref name="climb"/> только при успехе, поэтому следующая видит прежнюю стену.</remarks>
         private static bool TryStartWallTransition(
             IWorld world,
             WallStep step,
@@ -391,7 +369,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 && ClimbCorners.TryClimbUnderOverhang(world, step.Feet, wall, body.Radius, body.Height, settings, ref climb);
         }
 
-        /// <remarks>Шаг, после которого перед руками нет стены, отменяется: тело остаётся там, где держалось.</remarks>
         private static PlayerSimulationState HeldOnWall(
             PlayerSimulationState state,
             ClimbState climb,
@@ -419,7 +396,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return WithClimbingStamina(state, settings, dodge, tick, isMoving);
         }
 
-        /// <summary>Переход начался в этом тике: тело сразу делает его первый шаг.</summary>
         private static PlayerSimulationState StartedTransition(
             PlayerSimulationState state,
             InputCommand input,
@@ -452,10 +428,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
-        /// <remarks>
-        /// Горизонталь отскока едет толчком: обычный шаг перезаписывает скорость бега каждый тик,
-        /// а толчок в воздухе не гаснет. Вертикаль — скорость, дальше её ведёт гравитация.
-        /// </remarks>
         private static PlayerSimulationState Leap(PlayerSimulationState state, ClimbSettings settings, uint tick)
         {
             float3 awayFromWall = -WallFinder.DirectionOf(state.Climb.Wall);
@@ -496,7 +468,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return movement;
         }
 
-        /// <remarks>Курс тела не свёрнут в один оборот: к нужному поворачивает ближайший к нынешнему, а не скачок на полный круг.</remarks>
         private static MovementState Facing(MovementState movement, float yaw)
         {
             float difference = yaw - movement.Yaw;

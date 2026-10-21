@@ -40,10 +40,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
             entity.isAlive = capabilities.IsAlive;
         }
 
-        /// <remarks>
-        /// Читает только существо: шаг владельца игрока каталога не знает, и предсказание разошлось бы с сервером.
-        /// Оторвавшееся в замахе прыжка тело держится: курс полёта задан толчком, и ходьба его не перебивает.
-        /// </remarks>
         private bool IsRooted(GameEntity entity, CombatActionState action)
         {
             bool hasCreatureAction = entity.isMob && action.ActionId != (ushort)CombatActionId.None;
@@ -61,7 +57,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
             return isLeaping || definition.IsRootedIn((CombatActionPhase)action.PhaseIndex);
         }
 
-        /// <remarks>Замах существа, который ещё следит за целью, разрешает доворот, как натянутый лук с прицелом.</remarks>
         private bool IsTrackingInWindup(GameEntity entity, CombatActionState action)
         {
             bool isCreatureWindup = entity.isMob && action.PhaseIndex == (byte)CombatActionPhase.Windup;

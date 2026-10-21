@@ -8,11 +8,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Строит граф одного чанка: области всех его кусков и переходы из них — задание Burst.</summary>
-    /// <remarks>
-    /// Соседние куски размечаются тут же тем же кодом, поэтому ключи их областей совпадают с теми, что
-    /// построит сосед. Переходы в обратную сторону строит соседний чанк.
-    /// </remarks>
+
     [BurstCompile(CompileSynchronously = true)]
     public struct PathGraphBuildJob : IJob
     {
@@ -66,7 +62,6 @@ namespace _Project.Code.Shared.Navigation
             WriteCosts();
         }
 
-        /// <summary>Сколько первых кусков чанка (снизу вверх) может держать опору.</summary>
         private int PiecesThatMayHoldGround()
         {
             if (Blocks.TryGetUniformChunk(Chunk, out bool isSolid) == false)
@@ -188,7 +183,6 @@ namespace _Project.Code.Shared.Navigation
             Links[index] = link;
         }
 
-        /// <remarks>Ступень и сход на блок умеет любой вид, поэтому для графа это просто шаг.</remarks>
         private static void ClassifyMove(int3 fromCell, PathStep step, out PathGraphMove move, out byte blocks)
         {
             int3 delta = step.To - fromCell;
@@ -263,7 +257,6 @@ namespace _Project.Code.Shared.Navigation
         }
     }
 
-    /// <summary>Переход без размеров: откуда, куда, каким ходом и на сколько блоков.</summary>
     public readonly struct PathGraphLinkKey : IEquatable<PathGraphLinkKey>
     {
         private readonly int3 _from;

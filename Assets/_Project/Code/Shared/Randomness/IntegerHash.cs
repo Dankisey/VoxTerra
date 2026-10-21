@@ -1,10 +1,5 @@
 namespace _Project.Code.Shared.Randomness
 {
-    /// <summary>Целочисленный хэш: соседние входы дают несвязанные выходы.</summary>
-    /// <remarks>
-    /// Только целые сдвиги, умножения и исключающее «или», поэтому результат одинаков на любой платформе
-    /// и в Burst. Менять её нельзя: генератор мира держит на ней золотой хэш.
-    /// </remarks>
     public static class IntegerHash
     {
         private const uint FIRST_MULTIPLIER = 0x7FEB352Du;

@@ -4,11 +4,6 @@ using Zenject;
 
 namespace _Project.Code.EntryPoint.Installers
 {
-    /// <summary>Собирает общий, серверный и клиентский состав игровой сцены.</summary>
-    /// <remarks>
-    /// Desktop содержит обе роли для штатного FishNet host; серверный ECS шагает только
-    /// после запуска сервера. Dedicated не подключает клиентский состав.
-    /// </remarks>
     public sealed class GameplayInstaller : MonoInstaller
     {
         private GameplayAssets _assets;
@@ -28,7 +23,7 @@ namespace _Project.Code.EntryPoint.Installers
             ClientGameplayInstaller.Install(Container, _assets);
 #endif
 
-            // Последняя регистрация сохраняет порядок Initialize и обратного TearDown ECS.
+            // Bind last to preserve initialization and reverse teardown order.
             Container.BindInterfacesAndSelfTo<GameplayBootstrap>().AsSingle();
         }
     }

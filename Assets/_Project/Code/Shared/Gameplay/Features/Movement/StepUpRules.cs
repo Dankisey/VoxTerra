@@ -6,19 +6,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
     public static class StepUpRules
     {
-        /// <summary>Насколько вперёд щупается стена у тела, стоящего к ней вплотную.</summary>
         private const float TOUCH_DISTANCE = 0.05f;
 
-        /// <summary>Шаг поиска стены впереди, в метрах: мельче, чем тело проходит за тик, и меньше блока.</summary>
         private const float WALL_SEARCH_STEP = 0.1f;
 
-        /// <param name="horizontalSpeed">Скорость тела вдоль земли в этом тике: от неё зависит, как рано начинать.</param>
-        /// <param name="wantedDirection">Куда тело хочет идти; начатому подъёму не важно.</param>
-        /// <param name="isAfloat">Пловец всплыл к поверхности и не прыгает: подъём можно начать с воды.</param>
-        /// <param name="currentStep">Направление начатого подъёма; ноль — подъёма нет.</param>
-        /// <param name="stepDirection">Направление подъёма после этого тика; ноль — подъёма нет.</param>
-        /// <param name="riseSpeed">Вертикальная скорость на этот тик.</param>
-        /// <returns><c>false</c> — подъёма нет: ступени впереди нет, она выше предела, мешает потолок или тело в воздухе.</returns>
         public static bool TryRise(
             IWorld world,
             MovementBody body,
@@ -56,13 +47,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
             float3 towardStep = flatWanted / math.length(flatWanted);
 
-            // Идущий по дну меряет ступень от ступней: иначе в ручье по колено он всходил бы на два блока.
             MovementBody starting = isAfloat ? WithStepAbove(body, waterDepth) : body;
 
             return TryStart(world, starting, feet, horizontalSpeed, towardStep, out stepDirection, out riseSpeed);
         }
 
-        /// <summary>Скорость после конца подъёма: его остаток иначе подбросил бы тело над уступом.</summary>
         public static float3 WithoutLeftoverRise(float3 velocity)
         {
             return new float3(velocity.x, 0f, velocity.z);
@@ -96,11 +85,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return true;
         }
 
-        /// <remarks>
-        /// Вставшее на опору тело подъём кончает: иначе на лестнице ввод не слушался бы до самого верха.
-        /// Наверху, но ещё над краем, тело держит высоту, если следующим тиком встанет на уступ: оно приходит
-        /// туда чуть раньше стены, и без этого соскальзывало бы обратно. Иначе подъём кончается.
-        /// </remarks>
         private static bool TryContinue(
             IWorld world,
             MovementBody body,
@@ -129,7 +113,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             }
 
             float3 nextFeet = feet + currentStep * (horizontalSpeed * SimulationTime.TICK_DELTA);
-            // Блок под ступнями может одновременно занимать тело у угла стены: такая опора не даёт посадки.
             bool isFreeAhead = VoxelBox.IsBlocked(world, nextFeet, body.Radius, body.Height, out _, out _) == false;
             bool isAboutToStand = isFreeAhead && VoxelBox.IsSupported(world, nextFeet, body.Radius);
 
@@ -141,7 +124,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return false;
         }
 
-        /// <summary>С какого расстояния до стены начинать: столько тело пройдёт, пока поднимается, и ещё тик про запас.</summary>
         private static float StartDistanceOf(MovementBody body, float horizontalSpeed, float rise)
         {
             float riseSeconds = rise / body.StepSpeed + SimulationTime.TICK_DELTA;
@@ -149,7 +131,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return TOUCH_DISTANCE + horizontalSpeed * riseSeconds;
         }
 
-        /// <remarks>Проверяются те же коробки, что у движения (<see cref="VoxelBox"/>), с шагом мельче блока.</remarks>
         private static bool TryFindLedge(
             IWorld world,
             MovementBody body,
@@ -181,7 +162,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return false;
         }
 
-        /// <remarks>Ступни могут быть на ошибку float выше верха: опускать их подъём не должен.</remarks>
         private static float RiseSpeedTo(float ledgeTop, float3 feet, MovementBody body)
         {
             float speedToTop = (ledgeTop - feet.y) / SimulationTime.TICK_DELTA;
@@ -189,7 +169,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return math.clamp(speedToTop, 0f, body.StepSpeed);
         }
 
-        /// <summary>Ступень, отмеренная от поверхности воды над ступнями, а не от самих ступней.</summary>
         private static MovementBody WithStepAbove(MovementBody body, float waterDepth)
         {
             body.StepHeight += waterDepth;

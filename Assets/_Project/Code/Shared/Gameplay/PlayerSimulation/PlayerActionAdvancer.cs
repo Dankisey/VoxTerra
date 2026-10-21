@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    /// <summary>Продвигает фазу текущего действия игрока после её последнего тика и восстанавливает стамину.</summary>
     public static class PlayerActionAdvancer
     {
         public static PlayerSimulationState Advance(
@@ -42,10 +41,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             }
         }
 
-        /// <remarks>
-        /// Фиксация удара — его последняя фаза, а не пауза после него: пока она идёт, действие
-        /// принадлежит катане, и отсюда же продолжение связки.
-        /// </remarks>
         private static CombatActionState AdvanceCombatAction(CombatActionState action, InputCommand input, uint tick, CombatActionDefinition definition)
         {
             if (ActionCharge.IsCharging(action))
@@ -63,7 +58,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return CombatActionStateMachine.IsPhaseOver(action, tick) ? CombatActionStateMachine.Ended(action) : action;
         }
 
-        /// <remarks>Кончилось действие — вместе с ним уходит и цель способности.</remarks>
         private static PlayerSimulationState WithAction(PlayerSimulationState state, CombatActionState action)
         {
             state.Action = action;

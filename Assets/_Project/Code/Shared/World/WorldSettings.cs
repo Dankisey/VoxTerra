@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.World
 {
-    /// <remarks>
-    /// Радиуса выгрузки отдельным числом нет — гистерезис прибавляется к радиусу каждого центра: общее число
-    /// заставило бы выделенный сервер с маленьким радиусом держать во много раз больше чанков, чем ему нужно.
-    /// </remarks>
+
     [CreateAssetMenu(fileName = "WorldSettings", menuName = "CubePG/World Settings")]
     public sealed class WorldSettings : ScriptableObject
     {
@@ -72,14 +69,8 @@ namespace _Project.Code.Shared.World
 
         public int PathGraphJobsPerFrame => _pathGraphJobsPerFrame;
 
-        /// <summary>Неоднородные чанки, по одному на слот.</summary>
-        /// <remarks>
-        /// Резидентна область <see cref="VisualRadiusChunks"/> плюс <see cref="UnloadHysteresisChunks"/> на всю высоту мира,
-        /// однородные слота не занимают. Ошибка хранилища о нехватке слотов — сигнал поднять число.
-        /// </remarks>
         public int ChunkSlotCapacity => _chunkSlotCapacity;
 
-        /// <summary>Один на всех — иначе SRP Batcher не собирает чанки в пакет.</summary>
         public Material ChunkMaterial => _chunkMaterial;
 
         public Material WaterMaterial => _waterMaterial;

@@ -1,54 +1,72 @@
-# Unity CLI и живой редактор
+<a id="unity-cli-и-живой-редактор"></a>
 
-Перед долгой работой прочитай файл; напоминание — хук unity command. Codex вызывает CLI по установленному skill unity-cli; примеры ниже показывают редакторскую операцию. Проверяй результат, не success/true.
+# Unity CLI and live Editor
 
-## Graphics Ring Buffer при запуске клиента
+Read this file before long tasks; the unity command hook reminds you. Codex calls CLI through the installed unity-cli skill. Examples below show Editor operations. Verify results, not success/true.
 
-2026-10-09, Unity 6000.3.22f1, Windows x64 Development Mono: при Editor-host и отдельном клиенте появлялось `Ran out of Graphics Ring Buffer space`. Это кольцо передачи команд в `GfxDeviceClient`, а не `QualitySettings.asyncUploadBufferSize` и не признак исчерпания VRAM. Оно общее для графических API: в пробной Vulkan-сборке предупреждение тоже воспроизвелось.
+<a id="graphics-ring-buffer-при-запуске-клиента"></a>
 
-Штатный размер в проверенном UnityPlayer — 16777216 байт (16 МиБ). 32 МиБ убрали предупреждение у уже запущенного хоста, но при старте нового хоста и клиента его оказалось недостаточно. `gfx-ring-buffer-size=67108864` (64 МиБ) в output `boot.config` прошёл этот сценарий; возвращение штатного размера ранее воспроизвело предупреждение. `GraphicsRingBufferBuild` добавляет ключ после Windows x64 Player-сборок, включая Build Profiles, сохраняя остальные строки; Dedicated Server пропускает. Ключ не имеет публичного PlayerSettings API: после обновления Unity повторять проверку native-лога на реальном клиенте.
+## Graphics Ring Buffer on client startup
 
-Проверка финального исправления 2026-10-09: сборка клиента — Succeeded, 0 ошибок, 5 прежних предупреждений Pipeline/FishNet; output содержит ровно один ключ 67108864, повторный callback не меняет файл. Два старта нового Editor-host с клиентом при 64 МиБ дали 0 предупреждений кольца, подключение двух игроков и тик 30 Гц; финальный запуск использовал обычное разрешение игры. После Stop Play новых ошибок Console нет; серверная сборка не содержит ключа.
+2026-10-09, Unity 6000.3.22f1, Windows x64 Development Mono: an Editor-host with a separate client produced `Ran out of Graphics Ring Buffer space`. This is the `GfxDeviceClient` command ring, not `QualitySettings.asyncUploadBufferSize` or proof of exhausted VRAM. It is shared across graphics APIs; the test Vulkan build reproduced it too.
 
-## DBufferClear не поддерживается на Vulkan
+Default size in the checked UnityPlayer was 16777216 bytes (16 MiB). 32 MiB removed the warning with an already running host, but was insufficient for a new host/client startup. `gfx-ring-buffer-size=67108864` (64 MiB) in output `boot.config` passed that scenario; restoring the default had previously reproduced the warning. `GraphicsRingBufferBuild` adds the key after Windows x64 Player builds, including Build Profiles, and preserves other lines. It skips Dedicated Server. The key has no public PlayerSettings API: after Unity updates, recheck the native log on a real client.
 
-2026-10-09, Unity 6000.3.22f1 / URP 17.3: `DBufferClear shader is not supported on this GPU` при запуске Windows Player оказался следствием stripping. В PC Renderer нет Decal Renderer Feature; URP удаляет все MRT-варианты DBufferClear, но сохраняет ссылку на него в `UniversalRendererResources`. В build log Vulkan имел 0 внутренних программ. Это не доказывало несовместимость видеокарты.
+Final fix check on 2026-10-09: client build Succeeded, 0 errors, 5 existing Pipeline/FishNet warnings. Output has exactly one key 67108864; a repeated callback leaves the file unchanged. Two new Editor-host/client starts at 64 MiB gave 0 ring warnings, two players, and 30 Hz. The final run used normal game resolution. No new Console errors after Stop Play; server build has no key.
 
-`DBufferClearShaderVariants` запрещает scriptable stripping только для `Hidden/Universal Render Pipeline/DBufferClear`. Его `active` совпадает с условием штатного URP stripper (`UniversalRenderPipeline.asset != null`): без других активных strippers разрешение удаления остальных шейдеров само удалило бы их варианты. Ссылка на ресурс остаётся штатной; попытка обнулить её неустойчива из-за `ResourcePath`/автоперезагрузки Unity. Общий stripping не отключён, пакеты и Renderer Features не изменены.
+<a id="dbufferclear-не-поддерживается-на-vulkan"></a>
 
-Проверка: новый build log содержит 1 Vulkan-программу DBufferClear; свежая Windows Player-сборка — Succeeded, 0 ошибок, 5 прежних предупреждений Pipeline/FishNet. После перезапуска Editor реально использует Vulkan. Editor-host принял обычный Vulkan-клиент и затем клиент того же билда с `-force-d3d11`; в обоих случаях 2 игрока, 30 Гц, 0 сообщений DBufferClear/Graphics Ring Buffer. После Stop Play Console — 0 ошибок и предупреждений. После обновления URP повторить проверку; workaround удалить, когда штатная сборка сохраняет нужные программы или исключает ресурс.
+## DBufferClear is unsupported on Vulkan
 
-## Сравнение графических API
+2026-10-09, Unity 6000.3.22f1 / URP 17.3: `DBufferClear shader is not supported on this GPU` at Windows Player startup came from stripping. PC Renderer has no Decal Renderer Feature. URP strips all DBufferClear MRT variants but keeps its reference in `UniversalRendererResources`. The build log had 0 Vulkan internal programs. This did not prove GPU incompatibility.
 
-Проверка 2026-10-09, Unity 6000.3.22f1: отдельный Player, одинаковая сборка/камера/мир, видимое окно в фокусе, VSync 0, несколько повторов в разном порядке. Сначала дождаться завершения генерации и меширования, затем прогреть полный обзор; измеряемые кадры должны иметь 0 generation/mesh jobs. Закрыть Editor и лишние игровые процессы, отдельно измерять загруженный мир и streaming.
+`DBufferClearShaderVariants` blocks scriptable stripping only for `Hidden/Universal Render Pipeline/DBufferClear`. Its `active` matches the stock URP stripper condition (`UniversalRenderPipeline.asset != null`). Without other active strippers, allowing removal of other shaders would strip their variants itself. Keep the stock resource reference; clearing it is unstable because of Unity `ResourcePath`/auto-reload. Global stripping remains enabled; packages/Renderer Features are unchanged.
 
-FishNet `NetworkManager.UpdateFramerate` устанавливает `Application.targetFrameRate = 500` после старта транспорта. Присваивание −1 в Awake оказалось слишком ранним: для сравнения запаса снимают лимит после готовности сети только в тестовом процессе. Постоянные настройки/баланс не меняются.
+Check: new build log has 1 Vulkan DBufferClear program. Fresh Windows Player build Succeeded, 0 errors, 5 existing Pipeline/FishNet warnings. After restart, Editor actually uses Vulkan. Editor-host accepted a normal Vulkan client, then the same build with `-force-d3d11`. Both had 2 players, 30 Hz, 0 DBufferClear/Graphics Ring Buffer messages. After Stop Play, Console had 0 errors/warnings. Recheck after URP updates; remove the workaround when stock builds keep required programs or exclude the resource.
 
-`Start-Process -WindowStyle Hidden` в этой проверке дал чёрный скриншот и нулевые render counters при работающей симуляции и enabled Camera. Та же сборка с обычным видимым окном отрисовала мир, счётчики стали ненулевыми. Скрытые прогоны исключены: перед принятием цифр нужны контрольный кадр, фокус и наблюдаемая отрисовка.
+<a id="сравнение-графических-api"></a>
 
-Интервалы `Stopwatch` между LateUpdate показывают частоту игрового цикла; средний `FrameTiming.cpuFrameTime` использован как отдельная проверка среднего. P99 — порог, в который укладывается 99% этих интервалов, а не замер отображения/ввода. GPU-время FrameTimingManager в этом прогоне содержало значения порядка 1e13 мс: такие данные исключены из выводов, `IsFeatureEnabled = true` не подтверждает их пригодность. Установленный NVIDIA PresentMon 1.9.12728.0 завершил короткую пробу с exit 1 без CSV; права системы ради замера не менялись.
+## Comparing graphics APIs
 
-Итоговые цифры и граница сценария — [architecture.md](../decisions/architecture.md#графический-api-windows). Временный драйвер камеры и записи удалить после отдельной тестовой сборки; Frame Timing Stats восстановить, обычный билд не заменять инструментированной сборкой.
+Check on 2026-10-09, Unity 6000.3.22f1: separate Player, same build/camera/world, visible focused window, VSync 0, several repetitions in different orders. Wait for generation/meshing to finish, then warm up a full camera sweep. Measured frames must have 0 generation/mesh jobs. Close Editor and extra game processes; measure loaded-world and streaming scenarios separately.
 
-## Пакетная операция зависла
+FishNet `NetworkManager.UpdateFramerate` sets `Application.targetFrameRate = 500` after transport startup. Setting −1 in Awake was too early. For headroom comparisons, remove the cap after network readiness only in the test process. Do not change permanent settings/balance.
 
-Another package operation is in progress / бесконечный in_progress: ошибка компиляции не дала завершиться операции. Сначала исправь её; при необходимости правь manifest.json и вызови `UnityEditor.PackageManager.Client.Resolve();`. Повторные package_add/remove не лечат занятый трекер.
+In this check, `Start-Process -WindowStyle Hidden` gave a black screenshot and zero render counters despite running simulation and an enabled Camera. The same build in a normal visible window drew the world and had nonzero counters. Exclude hidden runs: require a control frame, focus, and observed rendering before accepting values.
 
-## Package_add вернул ошибку после установки
+`Stopwatch` intervals between LateUpdate calls show game-loop rate. Mean `FrameTiming.cpuFrameTime` was a separate mean check. P99 is the threshold covering 99% of these intervals, not a display/input measurement. FrameTimingManager GPU time contained values around 1e13 ms; exclude such data. `IsFeatureEnabled = true` does not prove validity. Installed NVIDIA PresentMon 1.9.12728.0 ended a short trial with exit 1 and no CSV; system permissions were not changed for measurement.
 
-Timed out after 25s может закончиться установленным пакетом. Проверь manifest.json (`rg '<пакет>' Packages/manifest.json`) и состояние импорта перед повтором.
+Final values and scenario scope: [architecture.md](../decisions/architecture.md#графический-api-windows). Remove temporary camera/recording drivers after the separate test build. Restore Frame Timing Stats; do not replace the normal build with an instrumented build.
 
-## Пачка пакетных команд выполнила одну
+<a id="пакетная-операция-зависла"></a>
 
-Операция перезагружает домен, следующие вызовы приходят занятому редактору. Делай по одной с проверкой результата.
+## Package operation hangs
 
-## Eval не принимает using
+Another package operation is in progress / endless in_progress: a compile error prevented completion. Fix it first. If needed, edit manifest.json and call `UnityEditor.PackageManager.Client.Resolve();`. Repeated package_add/remove calls do not fix a busy tracker.
 
-Eval/eval_file выполняются как тело метода. Квалифицируй типы полностью, без директив using; это также убирает неоднозначный Object.
+<a id="package_add-вернул-ошибку-после-установки"></a>
 
-## Команды зависли, процесс Responding
+## Package_add reports an error after installation
 
-Модалка блокирует редакторский цикл, но качает сообщения Windows. В Editor.log может быть Running N tests / timed out / Invalidated previous test run; CPU почти не растёт. Проверка:
+Timed out after 25s may still leave a package installed. Check manifest.json (`rg '<package>' Packages/manifest.json`) and import state before retrying.
+
+<a id="пачка-пакетных-команд-выполнила-одну"></a>
+
+## A batch of package commands runs only one
+
+The operation reloads the domain; later calls reach a busy Editor. Run one at a time and verify results.
+
+<a id="eval-не-принимает-using"></a>
+
+## Eval rejects using
+
+Eval/eval_file execute as a method body. Fully qualify types without using directives; this also avoids ambiguous Object.
+
+<a id="команды-зависли-процесс-responding"></a>
+
+## Commands hang while the process is Responding
+
+A modal dialog blocks the Editor loop but still pumps Windows messages. Editor.log may show Running N tests / timed out / Invalidated previous test run; CPU barely increases. Check:
 
 ```powershell
 $a=(Get-Process -Id <pid>).CPU
@@ -56,30 +74,36 @@ Start-Sleep -Seconds 10
 (Get-Process -Id <pid>).CPU - $a
 ```
 
-Открой Unity и прочитай диалог; Responding не доказывает выполнение. Перед длинной операцией выйди из play mode, сохрани сцену; автоматический цикл play/stop заканчивай вне play mode. Не перезапускай редактор вместо выяснения вопроса модалки.
+Open Unity and read the dialog. Responding does not prove progress. Before long operations, leave Play mode and save the scene; end automatic Play/Stop cycles outside Play mode. Do not restart the Editor instead of reading its dialog.
 
-Фильтр тестов: --filter <полное имя класса> --filter_type testName. Допустимы testName, assembly, category; Namespace нет. Частичный прогон нужен при диагностике падения, не перед каждым полным набором.
+Test filter: --filter <full class name> --filter_type testName. Valid types: testName, assembly, category; not Namespace. Use partial runs to diagnose failures, not before every full suite.
 
-## ExecuteMenuItem=true, работа не сделана
+<a id="executemenuitemtrue-работа-не-сделана"></a>
 
-Reserialize NetworkObjects только открывает окно; работа начинается Run Task. Результат — изменённые поля префаба, не true. Программный эквивалент internal-методов через reflection:
+## ExecuteMenuItem=true, but no work was done
+
+Reserialize NetworkObjects only opens a window; Run Task starts work. Proof is changed prefab fields, not true. Programmatic equivalent through internal-method reflection:
 
 ```csharp
 // Generator.GetNetworkObjects(null)
-// каждый NetworkObject: RemoveDuplicateNetworkObjects(),
+// each NetworkObject: RemoveDuplicateNetworkObjects(),
 // ReserializeEditorSetValues(setWasActiveDuringEdit: true, setSceneId: false), SetDirty
 // AssetDatabase.SaveAssets()
 ```
 
-Scene-ресериализация нужна при NetworkObject в сцене; в текущей Gameplay игрок/моб спавнятся префабами. То же правило для любого меню-мастера.
+Scene reserialization is needed for scene NetworkObjects. Current Gameplay spawns player/mob prefabs. Apply the same rule to any menu wizard.
 
-## Git Bash изменил путь иерархии
+<a id="git-bash-изменил-путь-иерархии"></a>
 
-/SceneContext превратился в C:/Program Files/Git/SceneContext через MSYS. Используй instanceId из find_gameobjects или eval/GameObject.Find; //SceneContext тоже обходит конверсию.
+## Git Bash changes a hierarchy path
 
-## Из preloadedAssets пропал InputSystem_Actions
+MSYS turned /SceneContext into C:/Program Files/Git/SceneContext. Use instanceId from find_gameobjects or eval/GameObject.Find; //SceneContext also avoids conversion.
 
-После аварийного перезапуска замечен preloadedAssets:[], причина не установлена. В редакторе ввод работал, билд рисковал потерять project-wide actions. Читай git diff ProjectSettings. Восстановление:
+<a id="из-preloadedassets-пропал-inputsystem_actions"></a>
+
+## InputSystem_Actions disappeared from preloadedAssets
+
+After a crash restart, preloadedAssets:[] was observed; cause unknown. Input worked in Editor, but builds risked losing project-wide actions. Check git diff ProjectSettings. Restore:
 
 ```csharp
 UnityEditor.PlayerSettings.SetPreloadedAssets(new[] {
@@ -87,140 +111,190 @@ UnityEditor.PlayerSettings.SetPreloadedAssets(new[] {
 });
 ```
 
-## GUI Entitas падает при внешней правке сущности
+<a id="gui-entitas-падает-при-внешней-правке-сущности"></a>
 
-Getting control 0 / NullReference через SearchTextField: инспектор может не пережить изменение состава во время repaint. Сними выделение/закрой окно, перезайди play mode и проверь чистую консоль. Если пустой Components(N) остаётся без внешней правки, проверь алиасы стилей: [third-party.md](third-party.md).
+## Entitas GUI fails after external entity edits
 
-## QueueStateEvent виден eval, но не игре
+Getting control 0 / NullReference through SearchTextField: the inspector may fail when composition changes during repaint. Clear selection/close the window, reenter Play, and check a clean console. If Components(N) stays empty without external edits, check style aliases: [third-party.md](third-party.md).
 
-Без фокуса Unity eval и play mode видят разные буферы устройства. True у Keyboard.current в eval не доказывает живой ввод. Проверяй IInputSource.ReadCommand edit-mode тестом, сеть — серверной сущностью; реальный ввод в двух окнах проверяет пользователь.
+<a id="queuestateevent-виден-eval-но-не-игре"></a>
 
-## Восстановление target сцены после PreviewScene обрушило следующий запуск тестов
+## QueueStateEvent is visible to eval but not gameplay
 
-2026-10-13: `GetTargetSceneForNewGameObjects` после `ClearTargetSceneForNewGameObjects` возвращает активную сцену, а не пустой Scene. Восстановление этого fallback через `SetTargetSceneForNewGameObjects(previous)` закрепило временную сцену TestRunner; после её закрытия следующий прогон упал до тестов в `UnityScene::AddRootToScene` → `CreateBootstrapSceneTask.NewScene`.
+Without Unity focus, eval and Play see different device buffers. True for Keyboard.current in eval does not prove live input. Test IInputSource.ReadCommand in EditMode; verify networking through a server entity. The user checks real input in two windows.
 
-В `finally` очищай target, если прежняя цель была активной сценой; восстанавливай лишь другую действительную загруженную цель вложенного scope. Объекты по-прежнему создаются сразу в PreviewScene. Проверка — смена активной пустой сцены после scope и повторный запуск тестов. Внутри TestRunner нельзя создать Additive-сцену при несохранённой Untitled, а PreviewScene нельзя сделать активной; проверку переключения выполняй отдельно, без сохранения сцены тестов.
+<a id="восстановление-target-сцены-после-previewscene-обрушило-следующий-запуск-тестов"></a>
 
-## Test_status показал 0 тестов после полного прогона
+## Restoring target scene after PreviewScene crashes the next test run
 
-2026-10-07: `run_tests` без `--mode` выполнил EditMode (Console: Run finished 1761/1761), затем запустил пустой PlayMode; test_status вернул completed с total 0. Запускай `run_tests --mode EditMode`; результат прошлого набора есть в Console и `%USERPROFILE%/AppData/LocalLow/DefaultCompany/CubePG/TestResults.xml`.
+2026-10-13: after `ClearTargetSceneForNewGameObjects`, `GetTargetSceneForNewGameObjects` returns the active scene, not an empty Scene. Restoring this fallback through `SetTargetSceneForNewGameObjects(previous)` pinned the temporary TestRunner scene. After it closed, the next run crashed before tests in `UnityScene::AddRootToScene` → `CreateBootstrapSceneTask.NewScene`.
 
-## Save_all открыл модальное «Save Scene»
+In `finally`, clear the target if the old target was the active scene. Restore only another valid loaded target from a nested scope. Objects must still be created directly in PreviewScene. Check by switching the active empty scene after scope and rerunning tests. TestRunner cannot create an Additive scene while Untitled is unsaved, and PreviewScene cannot be active. Test switching separately without saving the test scene.
 
-2026-10-08: после агентского превью камеры в редакторе осталась безымянная сцена Untitled; `save_all` открыл диалог «Save Scene» (сохранить как), основной поток встал, `build` и статус-команды падали по таймауту 30 с при Responding = True. Диалог закрыл пользователь, Gameplay вернулась. Перед долгими операциями проверяй `list_open_scenes`: безымянную сцену не сохраняй, открой нужную через `EditorSceneManager.OpenScene`. Временную диагностику веди в PreviewScene, а не в новой сцене.
+<a id="test_status-показал-0-тестов-после-полного-прогона"></a>
 
-## Перезапуск редактора очистил Temp
+## Test_status shows 0 tests after a full run
 
-Unity стирает `Temp/` при новом запуске: пропали скрипты проверки bundles и превью. Рабочие скрипты и отчёты агента держи в `.claude/otherFiles/` (проверка билда — `verify-build-content.cs`), в `Temp/` — только одноразовое.
+2026-10-07: `run_tests` without `--mode` ran EditMode (Console: Run finished 1761/1761), then empty PlayMode. test_status returned completed with total 0. Run `run_tests --mode EditMode`. Previous-suite results are in Console and `%USERPROFILE%/AppData/LocalLow/DefaultCompany/CubePG/TestResults.xml`.
 
-## Completed относится к прошлой компиляции
+<a id="save_all-открыл-модальное-save-scene"></a>
 
-Unity могла ещё не заметить файл; тесты зелёные на прежней DLL. Найди новый тип/метод в собранных байтах:
+## Save_all opens a modal Save Scene dialog
+
+2026-10-08: an agent camera preview left an Untitled scene. `save_all` opened “Save Scene” (save as), blocked the main thread, and `build`/status commands timed out after 30 s despite Responding = True. The user closed it; Gameplay returned. Before long operations, check `list_open_scenes`. Do not save Untitled; open the required scene through `EditorSceneManager.OpenScene`. Use PreviewScene for temporary diagnostics, not a new scene.
+
+<a id="перезапуск-редактора-очистил-temp"></a>
+
+## Editor restart cleared Temp
+
+Unity clears `Temp/` on startup; bundle-check/preview scripts were lost. Keep agent work scripts/reports in `.claude/otherFiles/` (build check: `verify-build-content.cs`). Use `Temp/` only for disposable files.
+
+<a id="completed-относится-к-прошлой-компиляции"></a>
+
+## Completed refers to an earlier compilation
+
+Unity may not have noticed the file yet; tests pass on the old DLL. Find the new type/method in compiled bytes:
 
 ```powershell
 $bytes = [System.IO.File]::ReadAllBytes('Library/ScriptAssemblies/_Project.Tests.dll')
 [System.Text.Encoding]::UTF8.GetString($bytes).Contains('MyNewTest')
 ```
 
-False — обновление не подтверждено. Refresh, компиляция, затем повторная проверка.
+False means the update is unconfirmed. Refresh, compile, then check again.
 
-## Up_to_date скрывает ошибку компиляции
+<a id="up_to_date-скрывает-ошибку-компиляции"></a>
 
-Статус-команда может вернуть failed:false/errors:[] после реального падения. Проверь LastWriteTime _Project.Shared.dll и `rg -n 'error CS' "$env:LOCALAPPDATA/Unity/Editor/Editor.log"`. Причина в логе, прежняя DLL/консоль её не заменяют.
+## Up_to_date hides a compile error
 
-## Время сборки Shared не доказывает работу нового генератора
+A status command may report failed:false/errors:[] after an actual failure. Check _Project.Shared.dll LastWriteTime and `rg -n 'error CS' "$env:LOCALAPPDATA/Unity/Editor/Editor.log"`. The log holds the cause; an old DLL/console does not replace it.
 
-После замены DLL генератора (`Tools/ReplicationGenerator/build.ps1`) Unity пересобрала Shared: `Library/Bee/artifacts/*.dag/_Project.Shared.dll` стала новее DLL генератора. А `Library/ScriptAssemblies/_Project.Shared.dll` осталась прежней: новая сборка отличалась только заголовком, и Unity её не скопировала. Свежесть компиляции проверяй по Bee-артефакту; поведение генератора — его консольной проверкой и тестами репликации.
+<a id="время-сборки-shared-не-доказывает-работу-нового-генератора"></a>
 
-## Временные объекты оказались сохранены в сцене
+## Shared build time does not prove a new generator ran
 
-В диагностическом цикле после SaveAssets временный объект попал в .unity, отдельного SaveScene не вызывали. **Не выводи из этого универсальную гарантию API**; проверяй диск после редакторских сохранений. Удали временные объекты, SaveScene, `rg '<имя>' <сцена>.unity`. ClearSceneDirtiness (internal/reflection) снимает флаг, не чинит сохранённый файл.
+After replacing the generator DLL (`Tools/ReplicationGenerator/build.ps1`), Unity rebuilt Shared: `Library/Bee/artifacts/*.dag/_Project.Shared.dll` became newer than the generator DLL. `Library/ScriptAssemblies/_Project.Shared.dll` stayed old: only the new assembly header differed, so Unity did not copy it. Check compilation freshness through Bee artifacts; check generator behavior with its console check and replication tests.
 
-## Тесты ждут Save Gameplay после eval-диагностики
+<a id="временные-объекты-оказались-сохранены-в-сцене"></a>
 
-2026-10-07: модальный Save Gameplay остановил `SaveModifiedSceneTask`; main-thread timeout пришёл при Pipeline Ready и процессе Responding. Ручной вызов NUnit-фикстуры через eval обходит изоляцию Test Runner: SetUp в parry-cosmetic-red создаёт обычные GameObjects в активной сцене; goblin-preview переносит тело через AddSingleGO в Preview Scene только после сборки. DestroyImmediate не гарантирует снятия dirty. Изменение флага до/после не измерялось, поэтому конкретный источник диалога не установлен; после Save проверены чистый Git diff Gameplay и четыре штатных корня.
+## Temporary objects were saved in the scene
 
-Создавай диагностику сразу в Preview Scene/с HideAndDontSave либо фиксируй `scene.isDirty` до и после. Перенос в preview и очистка в finally сами по себе не доказывают изоляцию. Не устраняй модалку общим SaveAssets/SaveScene: сначала проверь изменения в памяти, сохраняй только согласованный авторинг.
+During diagnostics, SaveAssets wrote a temporary object into .unity without a separate SaveScene call. **Do not infer a universal API guarantee.** Check disk after Editor saves. Remove temporary objects, SaveScene, `rg '<name>' <scene>.unity`. ClearSceneDirtiness (internal/reflection) clears a flag; it does not fix the saved file.
 
-2026-10-11: подтверждён источник — eval с `Object.Instantiate` префабов игрока и гоблина в активной сцене и сразу `DestroyImmediate`: следующий `run_tests` дважды ждал Save (Bootstrap), после «Don't Save» сцена чистая (`scene.isDirty == false`). Замеры на префабах — только в `EditorSceneManager.NewPreviewScene()`.
+<a id="тесты-ждут-save-gameplay-после-eval-диагностики"></a>
 
-## Capture_scene_view записал файл в Assets
+## Tests wait for Save Gameplay after eval diagnostics
 
-save_path использует authoring root Assets: запрос F:/UnityProjects/CubePG/.codex/otherFiles/probe.png дал Assets/.codex/otherFiles/probe.png; путь вне проекта отвергается. Смотри savedPath, затем убери временный файл. Папки с точкой Unity игнорирует, но файл на диске остаётся.
+2026-10-07: modal Save Gameplay blocked `SaveModifiedSceneTask`; main-thread timeout occurred at Pipeline Ready with a Responding process. Calling an NUnit fixture manually through eval bypasses Test Runner isolation. SetUp in parry-cosmetic-red creates regular GameObjects in the active scene; goblin-preview moves the body into Preview Scene through AddSingleGO only after assembly. DestroyImmediate does not guarantee clearing dirty state. Dirty state before/after was not measured, so the exact dialog source was unknown. After Save, Gameplay Git diff was clean and four standard roots were checked.
 
-## Внешняя правка открытой .unity остановила команды
+Create diagnostics directly in Preview Scene/with HideAndDontSave, or record `scene.isDirty` before/after. Moving to preview and finally cleanup alone do not prove isolation. Do not dismiss dialogs through general SaveAssets/SaveScene. Inspect in-memory changes first and save only agreed authoring work.
 
-Main thread operation timed out after 5000ms при status=ready: диалог The open scene(s) have been modified externally. Ready относится к bridge. По PID Unity перечисли окна/прочитай диалог. Reload выбрасывает несохранённое и читает диск; Don't reload сохраняет память, диск может затереться следующим SaveScene.
+2026-10-11: confirmed source was eval with `Object.Instantiate` of player/goblin prefabs in the active scene followed by `DestroyImmediate`. The next `run_tests` twice waited for Save (Bootstrap). After “Don't Save”, the scene was clean (`scene.isDirty == false`). Measure prefabs only in `EditorSceneManager.NewPreviewScene()`.
 
-Поля открытой сцены меняй через eval/set_serialized_field. YAML — при закрытом редакторе.
+<a id="capture_scene_view-записал-файл-в-assets"></a>
 
-## После сборки сервера редактор остался на подцели Server
+## Capture_scene_view writes inside Assets
 
-`_Project/Build Windows Dedicated Server` переключает `EditorUserBuildSettings.standaloneBuildSubtarget` на Server и не возвращает. Редактор компилируется с `UNITY_SERVER`: в Play нет клиентского состава (ClientEntityMirror, ввод, камера), `TryJoin` возвращает false, зеркала не создаются. Проверка — `-define:UNITY_SERVER` в `Library/Bee/artifacts/1900b0aE.dag/_Project.EntryPoint.rsp`. Исправление — подцель Player через eval и `CompilationPipeline.RequestScriptCompilation()`; `recompile` при этом отвечает up_to_date.
+save_path uses authoring root Assets: requesting F:/UnityProjects/CubePG/.codex/otherFiles/probe.png produced Assets/.codex/otherFiles/probe.png. Paths outside the project are rejected. Read savedPath, then remove the temporary file. Unity ignores dot folders, but the disk file remains.
 
-## Дата CubePG.exe не обновилась после билда
+<a id="внешняя-правка-открытой-unity-остановила-команды"></a>
 
-Launcher инкрементальный билд не переписывает. Подтверждение:
-- [PlayerBuild] succeeded: <байт> at Builds/CubePG.exe из report.summary;
-- свежая Builds/CubePG_Data/Managed/_Project.Shared.dll;
-- свежая Builds/CubePG_Data/globalgamemanagers.
+## External edits to an open .unity block commands
 
-Menu=true и старая дата exe сами по себе ничего не говорят о новом коде.
+Main thread operation timed out after 5000ms at status=ready: “The open scene(s) have been modified externally” dialog. Ready refers to the bridge. Use the Unity PID to list windows/read the dialog. Reload discards unsaved data and reads disk; Don't reload keeps memory, which may overwrite disk on the next SaveScene.
 
-## Правка YAML загруженного ассета пропала
+Edit open-scene fields through eval/set_serialized_field. Edit YAML only with the Editor closed.
 
-2026-10-04: числа в Werewolf.asset поправлены текстом, затем eval сделал SetDirty и SaveAssets — редактор записал свою копию из памяти поверх правки. Ассет, уже загруженный в редактор, меняй через SerializedObject (`FindProperty(...)`, `ApplyModifiedPropertiesWithoutUndo`) и проверяй git diff. Правка значения по умолчанию в коде не меняет уже сохранённый ассет.
+<a id="после-сборки-сервера-редактор-остался-на-подцели-server"></a>
 
-## Тест прочитал старый .asset
+## Editor stays on Server subtarget after a server build
 
-AssetDatabase кэширует содержимое; run_tests не импортирует внешнюю правку. Сначала импорт/Refresh и компиляция, затем **чтение изменённого поля через AssetDatabase**, затем тест. Один completed не доказывает свежесть — см. проверки DLL выше. В используемом Pipeline нет refresh_assets.
+`_Project/Build Windows Dedicated Server` switches `EditorUserBuildSettings.standaloneBuildSubtarget` to Server and does not restore it. Editor compiles with `UNITY_SERVER`; Play lacks client composition (ClientEntityMirror, input, camera), `TryJoin` returns false, mirrors are not created. Check `-define:UNITY_SERVER` in `Library/Bee/artifacts/1900b0aE.dag/_Project.EntryPoint.rsp`. Fix: select Player through eval and call `CompilationPipeline.RequestScriptCompilation()`; `recompile` otherwise reports up_to_date.
 
-## CLI сам обновился, bridge несовместим
+<a id="дата-cubepgexe-не-обновилась-после-билда"></a>
 
-2026-09-28: beta.6→beta.8 при pipeline 0.5.0-exp.1, сообщение «пакет слишком старый». Unity pipeline upgrade из проекта, затем фокус Unity для resolve. Не исчезло — ищи error CS, домен со старым пакетом не перезагрузился.
+## CubePG.exe date did not change after a build
 
-Пока bridge недоступен, dotnet build _Project.EntryPoint.csproj/_Project.Tests.csproj проверяет наш код; csproj свежи лишь после обновления Unity и не подтверждают импорт/линковку игрока.
+Incremental builds do not rewrite the launcher. Evidence:
+- [PlayerBuild] succeeded: <bytes> at Builds/CubePG.exe from report.summary;
+- fresh Builds/CubePG_Data/Managed/_Project.Shared.dll;
+- fresh Builds/CubePG_Data/globalgamemanagers.
 
-Pipeline 0.8: data.result — объект, get_console_logs → console, записи data.result.entries, уровень logType. Claude-проверка .claude/tools/verify.sh должна разбирать JSON.
+Menu=true and an old exe date alone say nothing about new code.
 
-## Default-объект испортился после загрузки ассета
+<a id="правка-yaml-загруженного-ассета-пропала"></a>
 
-2026-09-29: общий static DodgeDefinition.Default использовался инициализатором SerializeField; Unity записала в него данные реального ассета. Поштучные тесты зелёные, полный прогон получает статусы №9/№10.
+## YAML edit to a loaded asset disappeared
 
-Default сериализуемого mutable-класса всегда создаёт **новый экземпляр**, например `Default => new DodgeDefinition()`; не общий static-объект.
+2026-10-04: Werewolf.asset values were edited as text, then eval called SetDirty/SaveAssets; Editor overwrote them with its in-memory copy. Edit loaded assets through SerializedObject (`FindProperty(...)`, `ApplyModifiedPropertiesWithoutUndo`) and verify git diff. Changing a code default does not change a saved asset.
 
-## Долгая команда превысила eval-таймаут
+<a id="тест-прочитал-старый-asset"></a>
 
-Прямой eval ждёт 5 с, delayCall в фоновом редакторе может не выполниться. Билд/массовый импорт запускай заданием `unity command eval '...' --detach`, следи `unity job status <id>`; затем проверяй report/файлы. Ответ scheduled не означает начало работы.
+## A test reads an old .asset
 
-## Корень косметики уничтожен раньше Dispose
+AssetDatabase caches content; run_tests does not import external edits. First import/Refresh and compile, then **read the changed field through AssetDatabase**, then test. Completed alone does not prove freshness; see DLL checks above. The current Pipeline has no refresh_assets.
 
-**Симптом:** MissingReferenceException в StaggerStars.Hide/Destroy/Service.Dispose при выходе из Play. Unity уже уничтожила самостоятельный корень сцены, а Zenject ещё освобождает сервис.
+<a id="cli-сам-обновился-bridge-несовместим"></a>
 
-**Исправление:** Hide/Destroy выдерживают уже уничтоженный Unity-объект; Dispose освобождает оставшиеся объекты, общий меш и материал. Корень не переподчиняется сетевому телу ради порядка уничтожения.
+## CLI updated itself and the bridge is incompatible
 
-**Проверка 2026-10-02:** два lifecycle-теста сначала воспроизвели ошибку, после защиты оба прошли. Реальный повтор ExitPlay с активными Stars / Seat / GroundWings после baseline Console seq 310 не дал новых ошибок: errors 0, warnings 0. Прежняя NullReferenceException ContextObserverBehaviour.OnDestroy относится к Entitas VisualDebugging; в этом повторе она не воспроизвелась и не является той же ошибкой StaggerStars.
+2026-09-28: beta.6→beta.8 with pipeline 0.5.0-exp.1, “package too old”. Run Unity pipeline upgrade from the project, then focus Unity for resolve. If it persists, find error CS: the old-package domain did not reload.
 
-## Addressables предупреждает о последней сцене при Stop Play
+While bridge is unavailable, dotnet build _Project.EntryPoint.csproj/_Project.Tests.csproj checks our code. csproj files are fresh only after a Unity update and do not prove player import/linking.
 
-Симптом, 2026-10-07, Addressables 4.0.1: Stop Play даёт `Unloading the last loaded scene ... is not supported`; стек начинается в `EditorApplication.Internal_PlayModeStateChanged` и проходит через `Addressables.PlayModeStateChangedCleanup` → `AddressablesImpl.Dispose`. Причина: Single-переход заменял Bootstrap адресуемой Gameplay, и очистка пакета пыталась выгрузить единственную сцену Unity.
+Pipeline 0.8: data.result is an object; get_console_logs → console; entries at data.result.entries; level logType. Claude check .claude/tools/verify.sh must parse JSON.
 
-Исправление: Bootstrap остаётся обычной опорной сценой без игровых ресурсов. В Gameplay `SceneContext._autoRun = false`; ContentStartup ожидает Additive-загрузку, активирует уже загруженную сцену, затем вызывает `SceneContext.Run()` и `Resolve<SceneKernel>().Initialize()`. Пакет и ISceneLoader могут выгрузить Gameplay при оставшейся Bootstrap; пакет и фильтры консоли не меняются.
+<a id="default-объект-испортился-после-загрузки-ассета"></a>
 
-Проверка 2026-10-07: два последовательных цикла Play → хост → Stop Play дали errors 0 / warnings 0 (nativeConsole seq 289→296 и 296→303). Gameplay активна и Initialize завершён; Chunks, DebugUI и игрок находятся в Gameplay, оба соединения запущены и риги готовы. Единственный корень Bootstrap — SceneContext. В третьем Play после `ISceneLoader.UnloadAllAsync` загружена и активна только Bootstrap, реестр содержит только её SceneContext; Stop Play также errors 0 / warnings 0.
+## Default object changes after asset loading
 
-## Диагностическое чтение player bundles загрязнило следующий Play
+2026-09-29: shared static DodgeDefinition.Default initialized a SerializeField; Unity wrote real asset data into it. Individual tests passed; the full run got statuses #9/#10.
 
-2026-10-07: временная проверка билда в Editor загрузила player bundles и вызвала `AssetBundle.Unload(false)`. Загруженные ScriptableObject остались в памяти; при следующем Play/domain reload появились `No script asset for ...`, хотя одноимённые файлы классов существовали.
+A serializable mutable class Default must always create a **new instance**, e.g. `Default => new DodgeDefinition()`, not a shared static object.
 
-Проверку bundles выполняй вне Play; в `finally` вызывай `Unload(true)` только для bundles, загруженных этой проверкой, включая зависимости. Для уже оставшихся копий после выхода из Play и сохранения изменений вызови `EditorUtility.UnloadUnusedAssetsImmediate()`, затем снимай новый baseline и повторяй Play. Массовое удаление ScriptableObject и `UnloadAllAssetBundles` для этой диагностики не нужны.
+<a id="долгая-команда-превысила-eval-таймаут"></a>
 
-Проверка: прежние старты дали 28 и 20 предупреждений. После очистки, повторного чтения bundles с `Unload(true)` и нового Play — errors 0 / warnings 0, compilationFailed false (Console seq 668→669).
+## Long command exceeds eval timeout
 
-## После сборки сервера игра в редакторе не стартует
+Direct eval waits 5 s; delayCall may never run in a background Editor. Start builds/bulk imports as a job with `unity command eval '...' --detach`; monitor `unity job status <id>`, then inspect report/files. A scheduled reply does not mean work started.
 
-2026-10-17: Play mode грузил сцену без ошибок, но H/J ничего не делали — в контейнере сцены не было клиентских привязок. `BuildPipeline.BuildPlayer` с подцелью Server оставляет редактор на `standaloneBuildSubtarget = Server`, а с ним действует `UNITY_SERVER`, и `GameplayInstaller` пропускает `ClientGameplayInstaller`. Исправление: `PlayerBuild` возвращает прежнюю подцель в `finally` и запрашивает пересборку скриптов. Проверка: `EditorUserBuildSettings.standaloneBuildSubtarget` == Player после сборки сервера. Собирать только через `PlayerBuild` (меню `_Project > Build Windows Dedicated Server` или `PlayerBuild.BuildWindowsServer()` в `eval_file --detach`): прямой `BuildPipeline.BuildPlayer` из своего скрипта подцель не возвращает — 2026-10-18 так снова сломался Play.
+<a id="корень-косметики-уничтожен-раньше-dispose"></a>
 
-## Сборка «Succeeded» с проваленной проверкой каталога
+## Cosmetic root is destroyed before Dispose
 
-2026-10-18: в отчёте сборки было `Exception InvalidOperationException: Combat catalog validation failed`, а итог — Succeeded. Unity прерывает сборку из `IPreprocessBuildWithReport` только по `BuildFailedException`; другое исключение он пишет в отчёт и собирает дальше. `CombatCatalogBuildCheck` переводит отказ валидатора в `BuildFailedException`. Новые проверки перед сборкой — так же. Смотри в отчёте `errors`, а не только `result`.
+**Symptom:** MissingReferenceException in StaggerStars.Hide/Destroy/Service.Dispose on leaving Play. Unity already destroyed the separate scene root while Zenject is still disposing the service.
+
+**Fix:** Hide/Destroy tolerate already destroyed Unity objects. Dispose releases remaining objects, shared mesh/material. Do not parent the root under a network body just to control destruction order.
+
+**Check on 2026-10-02:** two lifecycle tests reproduced the error before the guard and passed after it. A real ExitPlay with active Stars / Seat / GroundWings after baseline Console seq 310 gave no new errors: errors 0, warnings 0. The earlier NullReferenceException ContextObserverBehaviour.OnDestroy belongs to Entitas VisualDebugging; it did not recur and is not the same StaggerStars error.
+
+<a id="addressables-предупреждает-о-последней-сцене-при-stop-play"></a>
+
+## Addressables warns about the last scene on Stop Play
+
+Symptom on 2026-10-07, Addressables 4.0.1: Stop Play reports `Unloading the last loaded scene ... is not supported`. Stack starts at `EditorApplication.Internal_PlayModeStateChanged` and passes through `Addressables.PlayModeStateChangedCleanup` → `AddressablesImpl.Dispose`. Cause: Single transition replaced Bootstrap with addressable Gameplay; package cleanup tried to unload Unity's only scene.
+
+Fix: keep Bootstrap as a regular startup scene without game assets. In Gameplay use `SceneContext._autoRun = false`. ContentStartup awaits additive loading, activates the loaded scene, then calls `SceneContext.Run()` and `Resolve<SceneKernel>().Initialize()`. Package/ISceneLoader can unload Gameplay while Bootstrap remains. Do not change the package or console filters.
+
+Check on 2026-10-07: two consecutive Play → host → Stop Play cycles gave errors 0 / warnings 0 (nativeConsole seq 289→296 and 296→303). Gameplay is active and Initialize finished. Chunks, DebugUI, and player are in Gameplay; both connections run and rigs are ready. In a third Play after `ISceneLoader.UnloadAllAsync`, only Bootstrap is loaded/active; registry contains only its SceneContext. Stop Play also gives errors 0 / warnings 0.
+
+<a id="диагностическое-чтение-player-bundles-загрязнило-следующий-play"></a>
+
+## Diagnostic player-bundle reading pollutes the next Play
+
+2026-10-07: a temporary Editor build check loaded player bundles and called `AssetBundle.Unload(false)`. Loaded ScriptableObjects stayed in memory; the next Play/domain reload produced `No script asset for ...` despite existing class files with matching names.
+
+Check bundles outside Play. In `finally`, call `Unload(true)` only on bundles loaded by this check, including dependencies. For copies already left behind, leave Play, save changes, call `EditorUtility.UnloadUnusedAssetsImmediate()`, take a new baseline, then repeat Play. This diagnosis does not need mass ScriptableObject deletion or `UnloadAllAssetBundles`.
+
+Check: earlier starts gave 28 and 20 warnings. After cleanup, another bundle read with `Unload(true)`, and new Play: errors 0 / warnings 0, compilationFailed false (Console seq 668→669).
+
+<a id="после-сборки-сервера-игра-в-редакторе-не-стартует"></a>
+
+## Game will not start in Editor after a server build
+
+2026-10-17: Play loaded the scene without errors, but H/J did nothing; the scene container lacked client bindings. `BuildPipeline.BuildPlayer` with Server subtarget leaves `standaloneBuildSubtarget = Server`, enabling `UNITY_SERVER`; `GameplayInstaller` skips `ClientGameplayInstaller`. Fix: `PlayerBuild` restores the old subtarget in `finally` and requests script compilation. Check `EditorUserBuildSettings.standaloneBuildSubtarget` == Player after a server build. Build only through `PlayerBuild` (menu `_Project > Build Windows Dedicated Server` or `PlayerBuild.BuildWindowsServer()` in `eval_file --detach`). A direct custom-script `BuildPipeline.BuildPlayer` does not restore the subtarget; it broke Play again on 2026-10-18.
+
+<a id="сборка-succeeded-с-проваленной-проверкой-каталога"></a>
+
+## Build says Succeeded after catalog validation failed
+
+2026-10-18: build report contained `Exception InvalidOperationException: Combat catalog validation failed`, but final result was Succeeded. Unity aborts a build from `IPreprocessBuildWithReport` only for `BuildFailedException`; other exceptions are logged while build continues. `CombatCatalogBuildCheck` converts validator rejection to `BuildFailedException`. New prebuild checks must do the same. Inspect report `errors`, not only `result`.

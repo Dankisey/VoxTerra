@@ -4,7 +4,7 @@ using Unity.Collections;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>Буферы, в которые задания генерации пишут распакованные блоки чанка.</summary>
+
     public sealed class GenerationBufferPool : IDisposable
     {
         private readonly NativeArray<byte>[] _buffers;

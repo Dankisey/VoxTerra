@@ -12,12 +12,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Camera
 {
-    /// <remarks>
-    /// Центр экрана один в боевом и свободном режиме: перекрестие в свободном не рисуется,
-    /// но действие из него целится туда же. Направление берётся из курса и наклона команды,
-    /// а не из поворота камеры: по ним же сервер проверяет присланную точку, и отдача камеры
-    /// не имеет права уводить её с луча.
-    /// </remarks>
+    // Use command axes so camera recoil cannot change the server-validated aim ray.
     public sealed class CrosshairProbe
     {
         private const int INITIAL_CAPACITY = 16;
@@ -38,7 +33,6 @@ namespace _Project.Code.Client.Presentation.Camera
             _game = game;
         }
 
-        /// <param name="cameraPosition">Ноль — камеры ещё нет, и точки тогда нет тоже.</param>
         public CrosshairAim Probe(float3 cameraPosition, float yaw, float pitch)
         {
             bool hasCamera = math.lengthsq(cameraPosition) > MIN_DISTANCE;
@@ -52,10 +46,6 @@ namespace _Project.Code.Client.Presentation.Camera
             return _targets.Find(_world, ray, ClaimedAimPoint.MAX_DISTANCE, _characters);
         }
 
-        /// <remarks>
-        /// Позиция — там, где тело нарисовано, а не у сетевого корня: игрок видит его там. Отсортированы по номеру,
-        /// чтобы равные расстояния разводились одинаково.
-        /// </remarks>
         private void CollectVisibleCharacters()
         {
             _characters.Clear();
@@ -66,7 +56,6 @@ namespace _Project.Code.Client.Presentation.Camera
                 if (IsOtherLivingCharacter(view) == false)
                     continue;
 
-                // Форма попадания — из сущности (у клиента её кладёт репликатор), место — видимое игроку.
                 GameEntity entity = _game.GetEntityWithNetworkId(view.NetworkId);
                 float3 feet = view.VisibleFeetPosition;
                 BodyHitbox hitbox = HitboxOf(entity, view.Shape);
@@ -81,7 +70,6 @@ namespace _Project.Code.Client.Presentation.Camera
             return entity != null && entity.hasBodyHitbox ? entity.bodyHitbox.Value : BodyHitbox.Standing(shape.Radius, shape.Height);
         }
 
-        /// <remarks>Жив ли — по компонентам сущности: у клиента смерть в зеркало кладёт репликатор.</remarks>
         private bool IsOtherLivingCharacter(ICombatantView view)
         {
             bool isShown = view.ExistsInScene && view.IsOwner == false && LivingEntityFinder.Find(_game, view.NetworkId) != null;

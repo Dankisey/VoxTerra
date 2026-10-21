@@ -499,7 +499,6 @@ namespace _Project.Code.Tests.Movement
             Assert.That(isClimbing == false || isHolding, Is.True, $"лазание по воздуху на {state.Movement.Position}");
         }
 
-        /// <summary>Шаг вбок, в котором корпус поворачивается в одну сторону и без рывка.</summary>
         private PlayerSimulationState StepTurningSmoothly(PlayerSimulationState state, ref float previousYaw, int index)
         {
             state = Step(state, Sideways, true);
@@ -512,7 +511,6 @@ namespace _Project.Code.Tests.Movement
             return state;
         }
 
-        /// <summary>Слой карниза перед стеной на высоте <see cref="OVERHANG_HEIGHT"/> над полом, заданной глубины.</summary>
         private void PlaceOverhang(int depth)
         {
             int layer = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1 + OVERHANG_HEIGHT;
@@ -546,7 +544,6 @@ namespace _Project.Code.Tests.Movement
             return state;
         }
 
-        /// <remarks>Каждый тик каждого сценария заодно проверяет, что тело не в блоках и не лезет по воздуху.</remarks>
         private PlayerSimulationState Step(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld)
         {
             _tick++;
@@ -558,7 +555,6 @@ namespace _Project.Code.Tests.Movement
             return next;
         }
 
-        /// <summary>Стена поперёк пути вперёд, по <see cref="WALL_Z"/>, заданной высоты над полом.</summary>
         private void PlaceBlocksInBox(int heightInBlocks)
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;

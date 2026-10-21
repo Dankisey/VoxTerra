@@ -9,12 +9,7 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.World
 {
-    /// <summary>Показывает восходящие потоки: внутри столба вверх летят светлые штрихи.</summary>
-    /// <remarks>
-    /// Блок потока невидим, и мешер его не рисует. Обходить все блоки вокруг дорого, поэтому каждый кадр
-    /// проверяется горсть случайных блоков у камеры, и в каждом попавшем в поток рождается штрих: чем больше
-    /// столб, тем гуще в нём штрихов.
-    /// </remarks>
+
     public sealed class UpdraftStreakEmitter : ILateTickable, IDisposable
     {
         private const int MAX_STREAKS = 2000;

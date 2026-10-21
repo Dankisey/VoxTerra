@@ -20,14 +20,11 @@ namespace _Project.Code.Tests.Movement
 
         private static readonly float3 AIRBORNE_HEIGHT = new float3(0f, 10f, 0f);
 
-        /// <summary>Зазор до пола, с которого персонаж успевает приземлиться за несколько тиков.</summary>
         private static readonly float3 LANDING_GAP = new float3(0f, 0.05f, 0f);
 
-        /// <summary>Нижний и верхний блок стен в тестах: ровно на высоте персонажа.</summary>
         private const int WALL_BOTTOM = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
         private const int WALL_TOP = WALL_BOTTOM + 1;
 
-        /// <summary>Центр блока по горизонтали. Персонаж шириной почти в блок помещается в блок только отсюда.</summary>
         private const float BLOCK_CENTER = 0.5f;
 
         private MovementTestWorld _world;
@@ -55,10 +52,6 @@ namespace _Project.Code.Tests.Movement
             Assert.That(character.velocity.Value.y, Is.EqualTo(expected).Within(TOLERANCE));
         }
 
-        /// <remarks>
-        /// Стрела в группе гравитации движения получила бы второе ускорение поверх своего и втыкалась бы
-        /// в землю задолго до цели, пока стрелок видит ровно летящую предсказанную стрелу.
-        /// </remarks>
         [Test]
         public void Gravity_WhenEntityHasNoCharacterBody_LeavesVelocityAlone()
         {
@@ -262,8 +255,6 @@ namespace _Project.Code.Tests.Movement
         public void MoveAxis_IsRotatedByLookDirection()
         {
             GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
-            // Игрок смотрит на девяносто градусов вправо и жмёт «вперёд»:
-            // в мире это должно стать движением вдоль оси X.
             _world.SetInput(character, new float2(0f, 1f), isJumpRequested: false, yaw: math.radians(90f));
 
             _world.RunTicks(SimulationTime.TICK_RATE);
@@ -343,7 +334,6 @@ namespace _Project.Code.Tests.Movement
             GameEntity firstCreated = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
             GameEntity secondCreated = _world.CreateCharacter(MovementTestWorld.GroundPosition(START_DISTANCE, 0f), SPEED, JUMP_SPEED, isGrounded: true);
 
-            // В другом мире те же две капсулы создаются в обратном порядке: сначала правая.
             GameEntity reversedRight = reversedWorld.CreateCharacter(MovementTestWorld.GroundPosition(START_DISTANCE, 0f), SPEED, JUMP_SPEED, isGrounded: true);
             GameEntity reversedLeft = reversedWorld.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
 

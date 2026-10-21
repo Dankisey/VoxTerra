@@ -7,10 +7,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.World
 {
-    /// <remarks>
-    /// Центр — камера, а не игрок: на большом отдалении граница прогрузки иначе уезжала бы в кадр.
-    /// Без цели источник молчит, чтобы не строить мир вокруг начала координат.
-    /// </remarks>
+
     public sealed class CameraResidencySource : IChunkResidencySource
     {
         private readonly FollowCamera _camera;

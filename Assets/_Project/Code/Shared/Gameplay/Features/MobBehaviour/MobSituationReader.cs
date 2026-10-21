@@ -50,6 +50,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 NetworkId = mob.networkId.Value,
                 Position = mob.position.Value,
                 HealthShare = HealthShareOf(mob),
+                CombatPhase = mob.hasMobCombatPhase ? mob.mobCombatPhase.Value : (byte)0,
                 HasHome = mob.hasMobHome,
                 Home = mob.hasMobHome ? mob.mobHome.Value : float3.zero,
                 HasTarget = hasTarget,
@@ -91,6 +92,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             {
                 MobAttackOption option = species.Attacks[index];
                 bool isReady = option != null
+                    && option.FitsCombatPhase(mob.hasMobCombatPhase ? mob.mobCombatPhase.Value : (byte)0)
                     && cooldowns.IsReadyAt(index, tick)
                     && MobAttackStarter.CanStart(mob, option.Action)
                     && IsInReachIfChecked(mob, option)

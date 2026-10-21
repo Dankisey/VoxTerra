@@ -7,12 +7,7 @@ using Zenject;
 
 namespace _Project.Code.EntryPoint
 {
-    /// <summary>Тик симуляции ведёт <c>TimeManager</c> FishNet, чтобы клиент нумеровал тики так же, как сервер.</summary>
-    /// <remarks>
-    /// Шагает только сервер. Шаг на <c>OnPostTick</c>: на <c>OnTick</c> реплицируемые вызовы двигают
-    /// предсказываемых персонажей, и системам нужны уже новые позиции. Частоту задаёт константа
-    /// <see cref="SimulationTime.TICK_RATE"/>, а не компонент: <c>Shared</c> не знает про сеть.
-    /// </remarks>
+    // Run after FishNet applies predicted movement.
     public sealed class NetworkSimulationClock : ISimulationClock, IInitializable, IDisposable
     {
         private readonly ECSRunner _runner;
@@ -26,7 +21,6 @@ namespace _Project.Code.EntryPoint
             _network = network;
         }
 
-        /// <remarks><c>Tick</c>, а не <c>LocalTick</c>: локальный счётчик у каждой машины свой.</remarks>
         public uint Tick => _time == null ? 0u : _time.Tick;
 
         public float Alpha => _time == null ? 0f : math.saturate((float)_time.GetTickPercentAsDouble());

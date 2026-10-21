@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Camera
 {
-    /// <summary>Короткий толчок камеры локального игрока от полученного удара.</summary>
     public sealed class CameraKick
     {
         private const float YAW_SHARE = 0.35f;

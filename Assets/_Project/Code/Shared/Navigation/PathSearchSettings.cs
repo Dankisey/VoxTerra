@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Сколько сервер тратит на поиск путей: предел одного поиска и число поисков за тик.</summary>
+
     [CreateAssetMenu(fileName = "PathSearchSettings", menuName = "CubePG/Mobs/Path Search Settings")]
     public sealed class PathSearchSettings : ScriptableObject
     {
@@ -19,7 +19,6 @@ namespace _Project.Code.Shared.Navigation
 
         public int SearchesPerTick => _searchesPerTick;
 
-        /// <summary>Только для тестов.</summary>
         public void ApplyForTests(int maxVisitedNodes, int searchesPerTick)
         {
             _maxVisitedNodes = maxVisitedNodes;

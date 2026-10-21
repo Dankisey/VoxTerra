@@ -56,6 +56,7 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         private CreatureBody _body;
         private MobHumanoidPose _humanoid;
+        private MobStatusPresentation _statusPresentation;
         private bool _hasFailedToAssemble;
         private bool _hasAppliedFlash;
 
@@ -223,7 +224,11 @@ namespace _Project.Code.Client.Presentation.Mobs
             GameEntity mob = ExistsInScene ? Entity : null;
 
             if (mob == null)
+            {
+                _statusPresentation?.Hide();
+
                 return;
+            }
 
             AssembleBodyIfMissing(mob);
 
@@ -289,8 +294,21 @@ namespace _Project.Code.Client.Presentation.Mobs
             _heldPlacement.HangOnHand(root, hand, holder.VisibleBody.rotation, _body.Rig.ArmatureScale, settings);
         }
 
+        /// <remarks>После переноса тела на видимую кисть: искры следуют окончательному месту тела этого кадра.</remarks>
+        public void UpdateStatusPresentation(uint tick, float deltaTime)
+        {
+            if (_body == null)
+                return;
+
+            GameEntity mob = ExistsInScene ? Entity : null;
+            Vector3 feet = _body.Root.transform.position;
+            _statusPresentation?.Update(mob, tick, deltaTime, feet, Shape.Height, Shape.Radius);
+        }
+
         public void Destroy()
         {
+            _statusPresentation?.Destroy();
+            _statusPresentation = null;
             _heldPlacement.Reset();
             _humanoid?.Destroy();
             _humanoid = null;
@@ -319,6 +337,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             _body.Root.transform.SetParent(root, false);
             _body.Root.transform.localPosition = Vector3.zero;
             _body.Root.transform.localRotation = Quaternion.identity;
+            _statusPresentation = new MobStatusPresentation(_body.Renderers, _catalog, speciesId);
 
             if (_catalog.TryGetWeapon(speciesId, out MobWeaponVisual weapon))
             {

@@ -2,10 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <remarks>
-    /// Радиус у каждого центра свой: серверу нужны данные столкновений в маленьком радиусе, клиенту — картинка
-    /// в большом. У выделенного сервера <see cref="RequiresMesh"/> не выставлен, и меширования нет вовсе.
-    /// </remarks>
+
     public readonly struct ResidencyCenter
     {
         public readonly int3 ChunkCoordinate;

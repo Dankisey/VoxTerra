@@ -3,7 +3,6 @@ using _Project.Code.Shared.World;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <remarks>Идёт после всех, кто двигает тело, как <see cref="MarkGroundedSystem"/>. Игрока отмечает его шаг.</remarks>
     public sealed class MarkSwimmingSystem : IteratingSystem
     {
         private readonly IWorld _world;

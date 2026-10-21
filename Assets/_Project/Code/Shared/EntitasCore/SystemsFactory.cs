@@ -4,7 +4,6 @@ using Zenject;
 
 namespace _Project.Code.Shared.EntitasCore
 {
-    /// <remarks>Системы создаются только здесь: система через <c>new</c> молча останется без зависимостей.</remarks>
     public sealed class SystemsFactory
     {
         private readonly DiContainer _container;

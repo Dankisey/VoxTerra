@@ -14,6 +14,19 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         public uint NextDecisionTick;
     }
 
+    /// <summary>Фаза боя, выбранная графом; нулевая — начальная.</summary>
+    [Game, Replicated]
+    public sealed class MobCombatPhaseComponent : IComponent
+    {
+        public byte Value;
+    }
+
+    /// <summary>Сбросить фазу после завершения заказанного возвращением домой полного лечения.</summary>
+    [Game]
+    public sealed class MobCombatPhaseResetSelfRequestComponent : IComponent
+    {
+    }
+
     /// <summary>Когда строки таблицы атак вида снова доступны.</summary>
     [Game]
     public sealed class MobAttackCooldownsComponent : IComponent

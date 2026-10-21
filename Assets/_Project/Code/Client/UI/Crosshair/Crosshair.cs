@@ -8,11 +8,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.UI.Crosshair
 {
-    /// <remarks>
-    /// Прицел виден только в боевом режиме: в свободном камера висит за спиной, и центр экрана
-    /// не означает ничего. И только пока можно действовать: на стене и в прерывании стрелять нечем.
-    /// Режим и разрешение спрашиваются у моста — правило обязано совпадать с отображением персонажа.
-    /// </remarks>
     public sealed class Crosshair : IInitializable, IDisposable, ITickable
     {
         private const string OBJECT_NAME = "Crosshair";

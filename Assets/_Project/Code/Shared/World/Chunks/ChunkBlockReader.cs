@@ -3,8 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Chunks
 {
-    /// <summary>Чтение блоков хранилища изнутри задания Burst.</summary>
-    /// <remarks>Нативная копия таблицы твёрдости: managed-таблица <see cref="BlockProperties.IsSolid"/> в задание не передаётся.</remarks>
+
     public readonly struct ChunkBlockReader : IBlockReader
     {
         private readonly ChunkStoreView _chunks;
@@ -27,7 +26,6 @@ namespace _Project.Code.Shared.World.Chunks
             return _isSolid[(int)_chunks.GetBlock(worldPosition)];
         }
 
-        /// <summary>Чанк целиком из одного типа блоков; <paramref name="isSolid"/> — твёрд ли этот тип.</summary>
         public bool TryGetUniformChunk(int3 chunkCoordinate, out bool isSolid)
         {
             bool isUniform = _chunks.TryGetUniformType(chunkCoordinate, out BlockType blockType);

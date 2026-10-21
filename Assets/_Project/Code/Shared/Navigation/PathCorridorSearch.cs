@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Поиск по графу связности: есть ли путь и через какие куски он идёт.</summary>
+
     public struct PathCorridorSearch
     {
         private const int MAX_VISITED_REGIONS = 16384;
@@ -22,10 +22,8 @@ namespace _Project.Code.Shared.Navigation
         public NativeList<PathOpenEntry> OpenEntries;
         public NativeList<int> Route;
 
-        /// <summary>Область → точка, куда идти дальше (xyz), и путь от неё до конца (w).</summary>
         public NativeHashMap<int3, float4> Corridor;
 
-        /// <summary>Ключ области, в которой стоит клетка: из кэша графа, а где его нет — разметкой куска, раз за поиск.</summary>
         public bool TryGetRegionKey(ChunkBlockReader blocks, PathGraphView graph, int3 cell, out int3 key)
         {
             if (graph.TryGetRegionKey(cell, out key, out bool isStandable))
@@ -45,8 +43,6 @@ namespace _Project.Code.Shared.Navigation
             );
         }
 
-        /// <param name="end">Куда ведёт коридор: цель, а если пути нет — ближайшая к ней пригодная телу клетка конечной области.</param>
-        /// <param name="corridorLength">Длина коридора от старта до конца.</param>
         public PathGraphAnswer Find(
             ref PathCellFacts<ChunkBlockReader> cells,
             PathGraphView graph,
@@ -67,8 +63,6 @@ namespace _Project.Code.Shared.Navigation
             Corridor.Clear();
             ChunkBlockReader blocks = cells.Blocks;
 
-            // Граф размечен для плавающего эталона: на дне под водой он стоит в отдельной области без переходов,
-            // а держится на поверхности той же колонки. Бредущее по дну тело сверяется с графом по ней же.
             PathAgent regionBody = PathGraphLimits.RegionBody();
             startFeet = PathStepRules.SurfacePointFor(blocks, regionBody, startFeet);
             goalFeet = PathStepRules.SurfacePointFor(blocks, regionBody, goalFeet);
@@ -150,7 +144,6 @@ namespace _Project.Code.Shared.Navigation
             return PathGraphAnswer.NoRoute;
         }
 
-        /// <remarks>Область целиком лежит в одном куске: выбор конца ограничен его клетками, без нового обхода мира.</remarks>
         private bool TryFindClosestFeet(
             ref PathCellFacts<ChunkBlockReader> cells,
             PathGraphView graph,
@@ -191,7 +184,6 @@ namespace _Project.Code.Shared.Navigation
             return hasClosest;
         }
 
-        /// <returns><c>true</c>, если какой-то переход вёл туда, где графа нет.</returns>
         private bool OfferLinks(
             PathGraphView graph,
             ref PathOpenList open,
@@ -263,8 +255,6 @@ namespace _Project.Code.Shared.Navigation
             open.Add(index, cost, node.Estimate);
         }
 
-        /// <summary>Записывает коридор от старта до узла; возвращает его длину.</summary>
-        /// <remarks>Точка «куда идти дальше» у области — середина следующей области пути, у последней — конец.</remarks>
         private float WriteCorridor(int lastNode, float3 endPoint)
         {
             for (int index = lastNode; index != NO_PARENT; index = Nodes[index].Parent)

@@ -5,16 +5,8 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
 {
-    /// <summary>Общие правила разрешений для серверной ECS и чистого шага владельца.</summary>
     public static class CharacterCapabilityRules
     {
-        /// <remarks>
-        /// На стене руки заняты: двигаться и прыгать (отскок) можно, а бить, стрелять и уклоняться — нет.
-        /// Пловец бьёт и стреляет, но действия только для суши — рывок и большинство способностей — ему закрыты.
-        /// На планере руки держат перекладину: боя нет, как на стене.
-        /// Действие, держащее на месте (<paramref name="isRooted"/>), забирает ход и поворот, но не бой и не прыжок-реакцию толчка.
-        /// Тело в чужой руке или в полёте броска (<paramref name="isHeldOrThrown"/>) живо, но собой не управляет, как оглушённое.
-        /// </remarks>
         public static CharacterCapabilityState Resolve(
             bool isDead,
             CombatActionState action,

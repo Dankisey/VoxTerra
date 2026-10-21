@@ -101,6 +101,7 @@ namespace _Project.Code.Tests.Combat
         [TestCase(typeof(AimedTargetCombatTargetingData), 7, false, false, false)]
         [TestCase(typeof(StrikeVolumeCombatTargetingData), 8, true, false, true)]
         [TestCase(typeof(TrackedProjectileCombatTargetingData), 9, false, false, true)]
+        [TestCase(typeof(PackMembersCombatTargetingData), 10, false, false, true)]
         public void RegisteredTargeting_KeepsItsTagStrikeRouteAndOwnerAimContract(
             Type dataType, int hashTag, bool isStrike, bool hasAimReach, bool canPredictAim
         )
@@ -236,6 +237,9 @@ namespace _Project.Code.Tests.Combat
         {
             if (dataType == typeof(SelfCombatTargetingData))
                 return new SelfCombatTargetingData();
+
+            if (dataType == typeof(PackMembersCombatTargetingData))
+                return new PackMembersCombatTargetingData();
 
             if (dataType == typeof(AimPointCombatTargetingData))
                 return new AimPointCombatTargetingData(AIM_REACH);

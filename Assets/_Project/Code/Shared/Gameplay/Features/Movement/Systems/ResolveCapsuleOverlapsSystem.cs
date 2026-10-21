@@ -7,10 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <remarks>
-    /// Сортировка по <c>NetworkId</c> — условие корректности, а не оптимизация: результат
-    /// зависит от порядка, а порядок группы у сервера и клиента разный.
-    /// </remarks>
     public sealed class ResolveCapsuleOverlapsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;

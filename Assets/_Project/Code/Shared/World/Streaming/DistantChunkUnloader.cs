@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>Выгружает чанки, ушедшие за радиус выгрузки всех центров.</summary>
+
     public sealed class DistantChunkUnloader
     {
         private readonly ChunkStore _store;
@@ -54,7 +54,6 @@ namespace _Project.Code.Shared.World.Streaming
                 if (IsInsideUnloadRadius(coordinate))
                     continue;
 
-                // По чанку идёт работа: вернёмся к нему, когда она закончится.
                 if (_stages.HasWorkOn(coordinate) || _pathGraph.IsBuilding(coordinate))
                 {
                     _isUnloadRequested = true;

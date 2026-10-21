@@ -5,7 +5,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    /// <summary>Полное состояние предсказываемого игрока на границе тика — снимок для повторного расчёта.</summary>
     public struct PlayerSimulationState
     {
         public MovementState Movement;
@@ -16,7 +15,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         public CombatActionState Action;
 
-        /// <summary>Кто стоял под перекрестием в тик старта таргетной способности; ноль — никто.</summary>
         public uint ActionTargetNetworkId;
 
         public uint BufferedInputUntilTick;
@@ -53,20 +51,16 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         public uint AbilityThreeReadyAtTick;
 
-        /// <summary>Сами статусы считает сервер; владелец чувствует их через <see cref="MoveSpeed"/> и здоровье.</summary>
         public byte PredictedStatusCount;
 
         public float MoveSpeed;
 
-        /// <summary>Доля скорости бега в воде.</summary>
         public float SwimSpeedShare;
 
         public float3 PendingImpulse;
 
-        /// <summary>Лазание и подтягивание: на стене тело двигает не бег, а <see cref="PlayerClimbing"/>.</summary>
         public ClimbState Climb;
 
-        /// <summary>Планер: раскрытый, он двигает тело вместо бега (<see cref="PlayerGliding"/>).</summary>
         public GlideState Glide;
     }
 }

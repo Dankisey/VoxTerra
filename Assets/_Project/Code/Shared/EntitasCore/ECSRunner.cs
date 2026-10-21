@@ -5,8 +5,6 @@ using Unity.Profiling;
 
 namespace _Project.Code.Shared.EntitasCore
 {
-    /// <summary>Владелец корневой фичи и единственная точка, из которой шагает симуляция.</summary>
-    /// <remarks>Список фич приходит снаружи: полный набор знает только сборка композиции.</remarks>
     public sealed class ECSRunner
     {
         private static readonly ProfilerMarker TickMarker = new("Simulation.Tick");
@@ -16,7 +14,6 @@ namespace _Project.Code.Shared.EntitasCore
 
         public bool IsInitialized { get; private set; }
 
-        /// <summary>Ноль на процессе, который симуляцию не шагает.</summary>
         public double TickMilliseconds => _tickDuration.Milliseconds;
 
         public void Initialize(IEnumerable<Feature> features)
@@ -31,7 +28,6 @@ namespace _Project.Code.Shared.EntitasCore
             IsInitialized = true;
         }
 
-        /// <summary>Строго с частотой <see cref="SimulationTime"/>.</summary>
         public void Tick()
         {
             if (IsInitialized == false)

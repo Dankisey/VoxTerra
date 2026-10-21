@@ -50,11 +50,7 @@ namespace _Project.Code.Client.Features.Input
             return keyboard != null && keyboard.spaceKey.isPressed;
         }
 
-        /// <remarks>
-        /// Ctrl рядом с Alt потому, что Alt+R до игры не доходит: его перехватывает оверлей
-        /// NVIDIA. Пока модификатор зажат, Q, E и R принадлежат перебору целиком — иначе
-        /// смена способности тратила бы заряд прежней.
-        /// </remarks>
+        // Alt+R is intercepted by the NVIDIA overlay.
         public static bool IsSlotSwapHeld(Keyboard keyboard)
         {
             return keyboard.leftAltKey.isPressed
@@ -82,7 +78,6 @@ namespace _Project.Code.Client.Features.Input
                     buttons |= PlayerInputButtons.AbilityThree;
             }
 
-            // Нырок — Ctrl, как присед. С Q/E/R он же перебирает слоты, но в воде способности почти все закрыты.
             bool isSwimDownHeld = keyboard != null && (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed);
 
             if (isSwimDownHeld)

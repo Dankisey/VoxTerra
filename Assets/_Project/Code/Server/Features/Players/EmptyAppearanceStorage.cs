@@ -2,7 +2,6 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Server.Features.Players
 {
-    /// <remarks>Пока нет сейвов, смена внешности живёт до конца сессии.</remarks>
     public sealed class EmptyAppearanceStorage : IAppearanceStorage
     {
         public bool TryLoad(int clientId, out AppearanceSet appearance)

@@ -1,0 +1,139 @@
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Tests.AI;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEditor;
+
+namespace _Project.Code.Tests.Combat
+{
+    [TestFixture]
+    public sealed class TrollRoarTests
+    {
+        private const string ROAR_PATH = "Assets/_Project/Settings/Combat/Actions/TrollRoar.asset";
+        private const string RALLY_PATH = "Assets/_Project/Settings/Combat/Statuses/GoblinRally.asset";
+        private const int SEED = 71;
+        private const int BUDGET = 3;
+        private const int SETTLE_TICKS = 2;
+        private const int KICK_TICKS = 12;
+        private const float TOLERANCE = 0.001f;
+        private const float FACING_DOT = 0.99f;
+        private const int LOCKED_WATCH_TICKS = 20;
+
+        [Test]
+        public void RoarStartingWithItsBackToTheEnemy_TurnsDuringPreparationWithoutWalking_ThenKeepsItsCourse()
+        {
+            using (MobTestScene scene = MobTestScene.WithProjectCombat(SEED))
+            {
+                float3 feet = new float3(0.5f, MobTestScene.GROUND, 0.5f);
+                GameEntity troll = scene.SpawnTroll(feet, math.PI);
+                scene.RunTicks(SETTLE_TICKS);
+                GameEntity player = scene.SpawnDurablePlayer(feet + new float3(0f, 0f, 5f));
+                Freeze(troll);
+                troll.ReplaceMobLookGoal(player.position.Value, false);
+                troll.ReplaceCombatActionTarget(player.networkId.Value);
+                CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
+
+                Assert.That(MobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
+                float3 start = troll.position.Value;
+                float3 forward = math.mul(troll.rotation.Value, new float3(0f, 0f, 1f));
+                Assert.That(forward.z, Is.LessThan(0f), "рёв начинается со старого курса, без мгновенного разворота");
+
+                scene.RunTicks(roar.WindupTicks + 1);
+                forward = math.mul(troll.rotation.Value, new float3(0f, 0f, 1f));
+
+                Assert.That(forward.z, Is.GreaterThan(FACING_DOT), "к самой волне повернулся лицом к врагу");
+                Assert.That(math.distance(troll.position.Value.xz, start.xz), Is.LessThan(TOLERANCE), "в подготовке только поворачивается, не идёт");
+                float yaw = MovementStep.YawOf(troll.rotation.Value);
+                player.ReplacePosition(feet + new float3(5f, 0f, 0f));
+                troll.ReplaceMobLookGoal(player.position.Value, false);
+                scene.RunTicks(LOCKED_WATCH_TICKS);
+
+                Assert.That(MovementStep.YawOf(troll.rotation.Value), Is.EqualTo(yaw).Within(TOLERANCE), "сам рёв курс уже не меняет");
+            }
+        }
+
+        [Test]
+        public void Roar_PushesOnlyNearbyEnemiesWithoutDamage_AndBuffsItsWholePackForTheStatusLifetime()
+        {
+            using (MobTestScene scene = MobTestScene.WithProjectCombat(SEED))
+            {
+                uint camp = scene.CreateCamp(BUDGET);
+                uint otherCamp = scene.CreateCamp(BUDGET);
+                float ground = MobTestScene.GROUND;
+                GameEntity troll = scene.SpawnCampTroll(new float3(0f, ground, 0f), 0f, camp);
+                GameEntity goblin = scene.SpawnCampGoblin(new float3(0f, ground, 24f), math.PI, camp);
+                GameEntity foreign = scene.SpawnCampGoblin(new float3(0f, ground, 28f), math.PI, otherCamp);
+                scene.RunTicks(SETTLE_TICKS);
+                Freeze(troll);
+                Freeze(goblin);
+                Freeze(foreign);
+                GameEntity nearby = scene.SpawnDurablePlayer(new float3(0f, ground, 2.5f));
+                GameEntity distant = scene.SpawnDurablePlayer(new float3(0f, ground, -5f));
+                float nearbyHealth = nearby.health.Current;
+                float distantHealth = distant.health.Current;
+                float speed = goblin.moveSpeed.Value;
+                float damage = goblin.combatStats.Value.ValueOf(CombatStatKind.DamageDealt);
+                CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
+                StatusDefinition rally = AssetDatabase.LoadAssetAtPath<StatusDefinition>(RALLY_PATH);
+                troll.ReplaceCombatActionTarget(nearby.networkId.Value);
+
+                Assert.That(MobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
+                scene.RunTicks(roar.WindupTicks + 1);
+
+                Assert.That(nearby.hasPendingImpulse, Is.True, "волна оставляет толчок шагу игрока");
+                Assert.That(nearby.pendingImpulse.Value.z, Is.GreaterThan(0f), "от тролля наружу");
+                Assert.That(distant.hasPendingImpulse, Is.False, "за границей волна не толкает");
+                Assert.That(nearby.health.Current, Is.EqualTo(nearbyHealth), "рёв не ранит");
+                Assert.That(distant.health.Current, Is.EqualTo(distantHealth));
+                Assert.That(goblin.moveSpeed.Value, Is.EqualTo(speed * 1.2f).Within(TOLERANCE), "свой гоблин усилен даже издали");
+                Assert.That(goblin.combatStats.Value.ValueOf(CombatStatKind.DamageDealt), Is.EqualTo(damage * 1.25f).Within(TOLERANCE));
+                Assert.That(foreign.combatStatuses.Value.Count, Is.Zero, "другая шайка не усилилась");
+                Assert.That(troll.combatStatuses.Value.Count, Is.Zero, "трoлль сам бафф не получает");
+                scene.RunTicks(rally.DurationTicks + 1);
+
+                Assert.That(goblin.combatStatuses.Value.Count, Is.Zero);
+                Assert.That(goblin.moveSpeed.Value, Is.EqualTo(speed).Within(TOLERANCE));
+                Assert.That(goblin.combatStats.Value.ValueOf(CombatStatKind.DamageDealt), Is.EqualTo(damage).Within(TOLERANCE));
+            }
+        }
+
+        [Test]
+        public void KickDuringTheRoar_DoesNotInterruptItsWindup_AndTheRallyStillFires()
+        {
+            using (MobTestScene scene = MobTestScene.WithProjectCombat(SEED))
+            {
+                uint camp = scene.CreateCamp(BUDGET);
+                float ground = MobTestScene.GROUND;
+                GameEntity troll = scene.SpawnCampTroll(new float3(0f, ground, 0f), 0f, camp);
+                GameEntity goblin = scene.SpawnCampGoblin(new float3(0f, ground, 24f), math.PI, camp);
+                scene.RunTicks(SETTLE_TICKS);
+                Freeze(troll);
+                Freeze(goblin);
+                GameEntity player = scene.SpawnDurablePlayer(new float3(0f, ground, 5f));
+                CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
+                troll.ReplaceCombatActionTarget(player.networkId.Value);
+                Assert.That(MobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
+                uint instance = troll.combatActionState.Value.ActionInstanceId;
+                scene.World.Game.CreateEntity().AddStaggerRequest(troll.networkId.Value, player.networkId.Value, KICK_TICKS);
+                scene.RunTicks(1);
+
+                Assert.That(troll.combatActionState.Value.ActionInstanceId, Is.EqualTo(instance));
+                Assert.That(CombatActionStateMachine.IsStaggered(troll.combatActionState.Value), Is.False);
+                scene.RunTicks(roar.WindupTicks);
+                Assert.That(goblin.combatStatuses.Value.Count, Is.EqualTo(1));
+            }
+        }
+
+        private static void Freeze(GameEntity mob)
+        {
+            mob.ReplaceMobBehaviourState(mob.mobBehaviourState.StateIndex, mob.mobBehaviourState.EnteredAtTick, uint.MaxValue);
+
+            if (mob.hasMobMoveGoal)
+                mob.RemoveMobMoveGoal();
+        }
+    }
+}

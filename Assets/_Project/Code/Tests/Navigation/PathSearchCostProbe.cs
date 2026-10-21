@@ -12,11 +12,7 @@ using Debug = UnityEngine.Debug;
 
 namespace _Project.Code.Tests.Navigation
 {
-    /// <summary>Замер времени и выделений поиска пути на постоянных сценах: до и после правок поиска.</summary>
-    /// <remarks>
-    /// Числа сравнимы только между прогонами этой же пробы на одной машине. Время — медиана пачки,
-    /// выделения — прирост кучи Mono за все замеренные пачки без сборки мусора.
-    /// </remarks>
+
     [Explicit("Замер, запускается вручную")]
     public sealed class PathSearchCostProbe
     {
@@ -58,7 +54,7 @@ namespace _Project.Code.Tests.Navigation
 
             using (MovementTestWorld world = new MovementTestWorld())
             {
-                // Яма без выхода: без графа поиск честно упирается в предел клеток.
+
                 world.PlaceBlocksInBox(new int3(20, GROUND, -4), new int3(28, GROUND + 6, 4), BlockType.Stone);
                 world.PlaceBlocksInBox(new int3(22, GROUND, -2), new int3(26, GROUND + 6, 2), BlockType.Air);
 

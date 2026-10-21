@@ -3,8 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>Какое задание сейчас бежит по каждому чанку и нужен ли ещё его результат.</summary>
-    /// <remarks>Чанк без заданий здесь не числится вовсе.</remarks>
+
     public sealed class ChunkStages
     {
         private readonly Dictionary<int3, ChunkStage> _stageByChunk = new Dictionary<int3, ChunkStage>();
@@ -35,10 +34,8 @@ namespace _Project.Code.Shared.World.Streaming
             _stageByChunk.Remove(chunkCoordinate);
         }
 
-        /// <remarks>
-        /// Прервать задание нельзя, а освободить буфер, по которому оно бежит, — значит уронить процесс.
-        /// Поэтому отмена означает только «результат не понадобится».
-        /// </remarks>
+        // Discard the result, but keep its buffer until the running job completes.
+
         public void AbandonUnwanted(ChunkResidencyPolicy policy)
         {
             _unwantedChunks.Clear();

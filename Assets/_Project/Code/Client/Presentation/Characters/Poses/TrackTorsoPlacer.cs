@@ -49,6 +49,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 case CreatureBone.Head:
                     return TryGetHeadTarget(frame, out target);
 
+                case CreatureBone.Jaw:
+                    return TryGetJawTarget(frame, out target);
+
                 case CreatureBone.LeftShoulder:
                 case CreatureBone.RightShoulder:
                     return TryGetShoulderTarget(bone, frame, out target);
@@ -159,7 +162,39 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 return false;
 
             Quaternion turn = PartTurn.Of(_track.Head, PartTurn.WHOLE);
-            target = BoneTarget.Turn(PartTurn.InBody(frame, turn, CreatureBone.Head), _track.Weight);
+            Quaternion rotation = PartTurn.InBody(frame, turn, CreatureBone.Head);
+            bool hasOffset = _track.Head.Space == PoseSpace.Body && math.lengthsq(_track.Head.Point) > 0f;
+            target = hasOffset
+                ? BoneTarget.Place(HeadPointOf(frame), rotation, _track.Weight)
+                : BoneTarget.Turn(rotation, _track.Weight);
+
+            return true;
+        }
+
+        /// <remarks>Сдвиг от покоя в уже поставленной шее: не накапливается и не качается вместе с поворотом головы.</remarks>
+        private Vector3 HeadPointOf(in PoseFrame frame)
+        {
+            Transform head = frame.Rig.BoneOf(CreatureBone.Head);
+            Vector3 rest = head.parent.TransformPoint(frame.Rig.RestLocalPositionOf(CreatureBone.Head));
+            Vector3 offset = frame.PosePoint(_track.Head.Point) - frame.PosePoint(Vector3.zero);
+
+            return rest + offset;
+        }
+
+        /// <remarks>Челюсть наследует уже собранную голову, включая её покачивание и наклон корпуса.</remarks>
+        private bool TryGetJawTarget(in PoseFrame frame, out BoneTarget target)
+        {
+            target = default(BoneTarget);
+            PosePartSample jaw = _track.Of(PosePart.Jaw);
+            bool hasJawPose = jaw.IsPosed && frame.Rig.BoneOf(CreatureBone.Jaw) != null;
+
+            if (hasJawPose == false)
+                return false;
+
+            Quaternion rest = frame.Rig.RestRotationOf(CreatureBone.Jaw);
+            Quaternion turnInBone = Quaternion.Inverse(rest) * PartTurn.Of(jaw, PartTurn.WHOLE) * rest;
+            Quaternion rotation = frame.Rig.RestLocalRotationOf(CreatureBone.Jaw) * turnInBone;
+            target = BoneTarget.TurnInParent(rotation, _track.Weight * jaw.PartWeight);
 
             return true;
         }

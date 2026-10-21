@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>Задание конвейера по одному чанку и номер буфера, в который оно пишет.</summary>
+
     public readonly struct ChunkJob
     {
         public readonly int3 Coordinate;

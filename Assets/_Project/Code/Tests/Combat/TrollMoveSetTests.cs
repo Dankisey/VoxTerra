@@ -96,13 +96,17 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Rows_PickTheStrikeFromAfar_TheSweepUpClose_TheFlopAJumpAway_TheTornadoesOnTheWay_AndTheThrowFarther()
         {
-            Assert.That(_troll.Attacks.Count, Is.EqualTo(6));
+            Assert.That(_troll.Attacks.Count, Is.EqualTo(7));
             AssertRow(0, "TrollOverheadStrike", 3.75f, 6.75f, 3, 0);
             AssertRow(1, "TrollSweep", 0f, 5.25f, 3, 90);
             AssertRow(2, "TrollBellyFlop", 2f, 7f, 2, 240);
             AssertRow(3, "TrollTornado", 4.5f, 9.75f, 1, 600);
             AssertRow(4, "TrollLongTornado", 4.5f, 9.75f, 1, 600);
             AssertRow(5, "TrollGoblinThrow", 7f, 18f, 4, 180);
+            Assert.That(_troll.Attacks[6].Action.name, Is.EqualTo("TrollRoar"));
+            Assert.That(_troll.Attacks[6].IsOnlyFromBehaviour, Is.True, "рёв задаёт переход фазы, не случайный выбор");
+            Assert.That(_troll.Attacks[3].FitsCombatPhase(1), Is.False, "короткое торнадо только до рёва");
+            Assert.That(_troll.Attacks[4].FitsCombatPhase(0), Is.False, "длинное только после рёва");
 
             for (int index = 0; index <= 1; index++)
                 Assert.That(_troll.Attacks[index].IsReachChecked, Is.True, "удары дубиной бьют, только если достают: " + _troll.Attacks[index].Action.name);

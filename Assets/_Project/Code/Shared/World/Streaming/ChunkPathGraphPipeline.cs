@@ -7,7 +7,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>Строит граф связности для чанков вокруг серверных центров.</summary>
+
     public sealed class ChunkPathGraphPipeline : IDisposable
     {
         private readonly ChunkStore _store;

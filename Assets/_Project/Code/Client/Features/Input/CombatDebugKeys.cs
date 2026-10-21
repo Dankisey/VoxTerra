@@ -5,13 +5,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>
-    /// Отладочные клавиши боя: смена команды, переключение PvP и перебор способностей в слоте.
-    /// </summary>
-    /// <remarks>
-    /// Временная замена окну выбора команды и способностей. Результат приезжает полями моста
-    /// и виден в боевом отладочном оверлее.
-    /// </remarks>
     public sealed class CombatDebugKeys : ITickable
     {
         private readonly NetworkManager _network;

@@ -6,10 +6,7 @@ using Zenject;
 
 namespace _Project.Code.Server.Features.Players
 {
-    /// <remarks>
-    /// Спавн ждёт загрузки клиентом стартовых сцен, а не подключения: объект, заспавненный
-    /// раньше, приедет туда, где ещё нет сцены, и потеряется. Хост идёт тем же путём.
-    /// </remarks>
+    // Spawning before the client's scenes load loses the network object.
     public sealed class PlayerSpawner : IInitializable, IDisposable
     {
         private readonly NetworkManager _network;

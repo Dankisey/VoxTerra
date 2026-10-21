@@ -8,7 +8,6 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.Presentation.WorldDebug
 {
-    /// <summary>Одна цветная сетка: золотые края чанка, оранжевые половины, голубые деления на <c>GRID_PARTS</c> частей.</summary>
     public sealed class ChunkBoundaryView : MonoBehaviour
     {
         private const string OBJECT_NAME = "ChunkBoundaries";
@@ -62,7 +61,6 @@ namespace _Project.Code.Client.Presentation.WorldDebug
             ShowBounds(chunk, chunk);
         }
 
-        /// <summary>Включительные границы в чанках; верхняя мировая грань — начало следующего чанка.</summary>
         public void ShowBounds(int3 minChunk, int3 maxChunk)
         {
             if (_mesh == null)
@@ -87,7 +85,7 @@ namespace _Project.Code.Client.Presentation.WorldDebug
                 Destroy(_mesh);
         }
 
-        /// <remarks>Две перекрещённые полосы дают толщину линии при взгляде с любой стороны; меш строится один раз.</remarks>
+        // Crossed strips keep lines visible from either side.
         private Mesh BuildMesh()
         {
             List<Vector3> vertices = new();

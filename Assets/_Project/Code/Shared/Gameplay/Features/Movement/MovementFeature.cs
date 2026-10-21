@@ -3,11 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <remarks>
-    /// Сразу после оси времени и до боя. <c>MoveSpeed</c> берётся от статов прошлого тика — сознательно.
-    /// Лазание моба до обычного движения: активный хват забирает его шаг, освобождённое тело сразу падает.
-    /// Земля и перекрытия разбираются после перемещения, иначе персонаж дрожит на границе.
-    /// </remarks>
     public sealed class MovementFeature : Feature
     {
         public MovementFeature(SystemsFactory systems) : base(nameof(MovementFeature))

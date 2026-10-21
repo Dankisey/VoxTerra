@@ -6,11 +6,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Camera
 {
-    /// <remarks>
-    /// Персонажи берутся такими, какими их видит игрок: точка по серверным позициям разошлась бы с перекрестием.
-    /// Точка прицела — середина пути луча внутри первой задетой коробки попадания (<c>BodyHitbox.AddZonesTo</c>):
-    /// так стрела, летящая из лука, а не из камеры, всё равно приходит в тело.
-    /// </remarks>
+    // Aim inside the visible hitbox so the offset bow ray still enters the body.
     public sealed class CrosshairTargetFinder
     {
         private const int ZONES_PER_BODY = 2;
@@ -43,7 +39,6 @@ namespace _Project.Code.Client.Presentation.Camera
             return new CrosshairAim(ray.Origin + ray.Direction * pointDistance, targetNetworkId);
         }
 
-        /// <summary>Отрезок луча внутри ближайшей задетой зоны бойца, обрезанный первым блоком.</summary>
         private bool TryCrossFirstZone(CombatAimRay ray, VisibleCharacter character, float blockDistance, out float entry, out float exit)
         {
             entry = blockDistance;

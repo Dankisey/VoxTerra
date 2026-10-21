@@ -15,7 +15,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Широкое тяжёлое тело тролля: ступень в два блока, проём в три, брод без плавания.</summary>
     [TestFixture]
     public sealed class TrollBodyTests
     {
@@ -193,10 +192,6 @@ namespace _Project.Code.Tests.Movement
             Assert.That(failures, Is.Empty, "нет пути со ступней x = " + string.Join(", ", failures));
         }
 
-        /// <remarks>
-        /// Граф связности размечен для плавающего эталона: клетка на дне под водой для него — отдельная область без
-        /// переходов. Тролль бредёт по дну, и с графом, спрошенным по его ступням, путь из воды не находился вовсе.
-        /// </remarks>
         [Test]
         public void TrollPath_WithTheGraph_LeadsOutOfWaterFromTheBottom()
         {
@@ -248,11 +243,6 @@ namespace _Project.Code.Tests.Movement
             Assert.That(_result.ReachesGoal, Is.False);
         }
 
-        /// <remarks>
-        /// Граф размечен для тела в блок шириной: «пути нет» он доказывает только для такого тела. Широкий тролль стоит
-        /// на краях, где узкое тело опоры не находит, и ходит там, где граф перехода не видит. Здесь граф нарочно
-        /// устарел — стену убрали после постройки, — и честно отвечает «пути нет».
-        /// </remarks>
         [Test]
         public void TrollPath_DoesNotTrustTheNarrowGraphsNoRoute_ButANarrowBodyDoes()
         {
@@ -300,7 +290,6 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(STEP_X, bottom, -4), new int3(STEP_X + PLATEAU_LENGTH, top, 4), BlockType.Stone);
         }
 
-        /// <remarks>Берег в два блока над дном двумя широкими террасами по блоку; вода до верха нижней террасы.</remarks>
         private void PlaceTerracesIntoWater()
         {
             int lower = TERRACE_X;
@@ -311,7 +300,6 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(lower, GROUND + 1, -12), new int3(upper - 1, GROUND + 1, 12), BlockType.Water);
         }
 
-        /// <remarks>Стоячая вода поперёк пути на заданную глубину над ступнями: дно на уровне земли, сходить и всходить не нужно.</remarks>
         private void PlaceRiver(int depth)
         {
             _world.PlaceBlocksInBox(new int3(WORLD_MIN, GROUND, 8), new int3(WORLD_MAX, GROUND + depth - 1, 12), BlockType.Water);

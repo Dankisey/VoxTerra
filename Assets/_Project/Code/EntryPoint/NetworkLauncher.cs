@@ -6,10 +6,6 @@ using Zenject;
 
 namespace _Project.Code.EntryPoint
 {
-    /// <summary>
-    /// Исполняет запрос запуска сети и подключает клиента хоста после готовности сервера.
-    /// </summary>
-    /// <remarks>Возвращаемый bool подтверждает запрос запуска; готовность определяет событие транспорта.</remarks>
     public sealed class NetworkLauncher : INetworkLauncher, IInitializable, IDisposable
     {
         private readonly NetworkManager _network;
@@ -22,7 +18,6 @@ namespace _Project.Code.EntryPoint
             _network = network;
         }
 
-        /// <remarks>Started ещё false во время запуска; повторный запрос в этот момент перезапускает транспорт.</remarks>
         public bool IsIdle
         {
             get

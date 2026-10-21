@@ -2,8 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.UI.Vitals
 {
-    /// <summary>Своё здоровье полоской и дыхание пузырями в углу экрана.</summary>
-    /// <remarks>IMGUI, как прицел, — пока в игре нет настоящего UI. Пузыри видны, только пока запас не полон.</remarks>
     public sealed class PlayerVitalsView : MonoBehaviour
     {
         private const float MARGIN = 24f;
@@ -79,7 +77,6 @@ namespace _Project.Code.Client.UI.Vitals
             Draw(fill, HealthColor);
         }
 
-        /// <summary>Пузырь гаснет, когда на него уже не хватает запаса: последний — пока остаётся хоть тик.</summary>
         private void DrawBubbles(float left, float top)
         {
             int fullBubbles = Mathf.CeilToInt(_breathShare * BUBBLE_COUNT);

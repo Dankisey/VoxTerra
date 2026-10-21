@@ -37,6 +37,18 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "^(Bash|apply_patch|mcp__.*)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/code-docs-reminder.py\" 2>/dev/null || true",
+            "commandWindows": "powershell -NoProfile -Command \"$r=(git rev-parse --show-toplevel).Trim(); $p=Join-Path $env:USERPROFILE '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'; & $p (Join-Path $r '.codex/hooks/code-docs-reminder.py'); exit 0\"",
+            "statusMessage": "Checking code and documentation guidance",
+            "timeout": 5
+          }
+        ]
       }
     ]
   }

@@ -3,13 +3,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <remarks>Статика — общая чистая формула для шага владельца и сервера.</remarks>
     public static class GlideStep
     {
-        /// <summary>Ниже этой скорости поворот не считается делением: медленный планер иначе крутился бы на месте.</summary>
         private const float SLOWEST_TURNING_SPEED = 0.1f;
 
-        /// <summary>Раскрывает планер, сохраняя скорость тела: раскрытие в падении сразу даёт разгон пике.</summary>
         public static GlideState Opened(GlideState glide, float3 velocity, GlideSettings settings)
         {
             float horizontalSpeed = math.length(velocity.xz);
@@ -26,7 +23,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return glide;
         }
 
-        /// <param name="moveAxis">Оси движения: Y вперёд опускает нос, назад поднимает; X — крен вправо и влево.</param>
         public static GlideState Fly(GlideState glide, float2 moveAxis, GlideSettings settings)
         {
             glide.IsStalled = IsStalled(glide, settings);
@@ -54,7 +50,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return glide;
         }
 
-        /// <summary>Насколько повернуть курс за тик, радианы; положительный — вправо.</summary>
         public static float TurnOf(GlideState glide, GlideSettings settings)
         {
             float speed = math.max(glide.Speed, SLOWEST_TURNING_SPEED);
@@ -71,7 +66,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return path * glide.Speed + new float3(0f, glide.Lift - settings.SinkSpeed, 0f);
         }
 
-        /// <summary>Скорость вдоль пути, оставшаяся после столкновения: стена гасит её, скольжение по ней — нет.</summary>
         public static float SpeedAfterHit(GlideState glide, float yaw, float3 velocityAfterHit)
         {
             float3 path = PathDirectionOf(glide.Pitch, yaw);

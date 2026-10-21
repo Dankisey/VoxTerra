@@ -5,14 +5,13 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Vox
 {
-    /// <remarks>Файл строится кодом, а не лежит бинарником: видно, какие именно байты проверяет тест.</remarks>
+
     public static class VoxTestFile
     {
         public const int PALETTE_SIZE = 256;
 
         private const int VERSION = 150;
 
-        /// <summary>Файл с чанками <c>SIZE</c>, <c>XYZI</c> и, если палитра задана, <c>RGBA</c>.</summary>
         public static byte[] Build(int3 size, VoxVoxel[] voxels, Color32[] palette = null)
         {
             MemoryStream children = new MemoryStream();
@@ -40,7 +39,6 @@ namespace _Project.Code.Tests.Vox
             return file.ToArray();
         }
 
-        /// <summary>Палитра, в которой все цвета белые, кроме одного — на заданном индексе цвета.</summary>
         public static Color32[] PaletteWith(int colorIndex, Color32 color)
         {
             Color32[] palette = new Color32[PALETTE_SIZE];
@@ -80,7 +78,6 @@ namespace _Project.Code.Tests.Vox
             }
         }
 
-        /// <summary>Как в формате: запись <c>i</c> файла — цвет с индексом <c>i + 1</c>, нулевая запись массива в файл не попадает.</summary>
         private static void WritePalette(BinaryWriter writer, Color32[] palette)
         {
             const int BYTES_PER_COLOR = 4;

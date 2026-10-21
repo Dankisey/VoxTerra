@@ -12,11 +12,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         {
         }
 
-        /// <remarks>
-        /// Начатый подъём на ступень доводится до конца: отпущенный посреди, он ронял бы тело обратно.
-        /// Толчок прибавляется поверх ходьбы каждый тик, пока не погаснет (<see cref="DecayPendingImpulsesSystem"/>),
-        /// как в шаге игрока: положенный в скорость один раз, он стирался бы ходьбой следующего тика.
-        /// </remarks>
         protected override void Execute(GameEntity entity)
         {
             bool isClimbing = entity.hasClimb && entity.climb.Value.Mode != ClimbMode.None;

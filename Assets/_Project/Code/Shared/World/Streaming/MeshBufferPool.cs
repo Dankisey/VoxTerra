@@ -7,7 +7,7 @@ namespace _Project.Code.Shared.World.Streaming
 {
     public sealed class MeshBufferPool : IDisposable
     {
-        /// <summary>Примерный размер меша чанка со сложным рельефом.</summary>
+
         private const int VERTEX_BUFFER_CAPACITY = 16384;
 
         private readonly NativeList<ChunkVertex>[] _vertexBuffers;
@@ -45,7 +45,6 @@ namespace _Project.Code.Shared.World.Streaming
             return _waterIndexBuffers[buffer];
         }
 
-        /// <summary>Буфер выдаётся уже очищенным.</summary>
         public bool TryTake(out int buffer)
         {
             if (_freeBuffers.Count == 0)

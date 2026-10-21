@@ -7,12 +7,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Server.World
 {
-    /// <summary>Вокруг каждого игрока мир прогружен, иначе столкновения не по чему считать.</summary>
-    /// <remarks>
-    /// Отказ от мешей выражен флагом, а не <c>UNITY_SERVER</c>: хосту меши нужны, их просит
-    /// клиентский центр. Радиус строго меньше визуального. Граф связности для путей мобов
-    /// нужен только запущенному серверу: у чистого клиента игроки тоже есть, а мобов он не водит.
-    /// </remarks>
+
     public sealed class PlayerResidencySource : IChunkResidencySource
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;

@@ -12,14 +12,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.UI.DebugOverlay
 {
-    /// <summary>
-    /// Числа, по которым решается, окупится ли greedy meshing, плюс снаряды и аллокации для приёмки боя.
-    /// </summary>
-    /// <remarks>
-    /// Время тиков меряют сами сервисы, а не <c>ProfilerRecorder</c> по маркеру: рекордер
-    /// на невовремя созданный маркер молча отвечает прочерком. <c>sim tick</c> на чистом
-    /// клиенте всегда прочерк — симуляцию шагает только сервер.
-    /// </remarks>
     public sealed class WorldDebugOverlay : IInitializable, ITickable, IDisposable
     {
         private const float REFRESH_INTERVAL_SECONDS = 0.25f;
@@ -111,7 +103,6 @@ namespace _Project.Code.Client.UI.DebugOverlay
             if (isF3Chord)
                 _wasF3UsedForChord = true;
 
-            // Одиночный F3 переключает панель при отпускании; сочетания оставляют её как есть.
             bool isWorldTogglePressed = keyboard.f3Key.wasReleasedThisFrame && _wasF3UsedForChord == false;
 
             if (isWorldTogglePressed)
@@ -182,7 +173,6 @@ namespace _Project.Code.Client.UI.DebugOverlay
             return $"draw calls {drawCalls}";
         }
 
-        /// <remarks>Снаряды считаются по сущностям симуляции, а не по нарисованным стрелам.</remarks>
         private string CombatLine()
         {
             int projectileCount = _game.GetGroup(GameMatcher.Projectile).count;

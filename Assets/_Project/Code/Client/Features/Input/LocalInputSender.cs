@@ -7,11 +7,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <remarks>
-    /// Отправляет команду FishNet вместе с предсказанием, поэтому здесь только передача
-    /// источника мосту. Мост забирает команду сам — так ввод не опаздывает на тик из-за
-    /// порядка подписки на <c>OnTick</c>.
-    /// </remarks>
     public sealed class LocalInputSender : IPlayerInputSource, IInitializable, IDisposable
     {
         private readonly NetworkManager _network;

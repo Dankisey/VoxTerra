@@ -37,7 +37,6 @@ namespace _Project.Code.Tests.Navigation
             _world.Dispose();
         }
 
-        /// <remarks>В открытом воздухе путь — одна наклонная прямая, а не лестница из колонок по метру.</remarks>
         [TestCase(HOVER)]
         [TestCase(9f)]
         public void OpenAir_SurfacePathIsOneStraightLeg(float startAboveGround)
@@ -53,7 +52,6 @@ namespace _Project.Code.Tests.Navigation
             AssertSafePath();
         }
 
-        /// <remarks>Прямая над поверхностью проверяется по серединам колонок маршрута: там она не ниже опора + зависание.</remarks>
         [Test]
         public void SurfaceHill_StraightLegsStayAtHoverHeightOverEveryHillColumn()
         {
@@ -90,10 +88,6 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(_result.Waypoints[_result.Waypoints.Count - 1].Feet.y, Is.EqualTo(GROUND + HOVER));
         }
 
-        /// <remarks>
-        /// Новый путь, найденный посреди подъёма к уступу, не начинается со спуска к высоте над нижней колонкой:
-        /// иначе при частых поисках мышь снова и снова теряла бы набранную высоту.
-        /// </remarks>
         [TestCase(false)]
         [TestCase(true)]
         public void SurfaceLedge_StartAboveItsColumnDoesNotDescendBeforeClimbing(bool hasPillarInTheWay)
@@ -384,7 +378,6 @@ namespace _Project.Code.Tests.Navigation
 
             PathQuery query = PathQuery.Create(agent, start, goal, budget).WithFlightNavigation(HOVER, FlightNavigationSettings.Default, followsTarget);
 
-            // Эти проверки ведут к самому врагу: цель поднимается от его ступней до высоты тела.
             return followsTarget ? query.WithGoalAtEnemy() : query;
         }
 
@@ -415,7 +408,6 @@ namespace _Project.Code.Tests.Navigation
             }
         }
 
-        /// <summary>Высота пути над точкой x; путь в этих проверках идёт вдоль x без возвратов.</summary>
         private float PathHeightAt(float x)
         {
             for (int index = 1; index < _result.Waypoints.Count; index++)

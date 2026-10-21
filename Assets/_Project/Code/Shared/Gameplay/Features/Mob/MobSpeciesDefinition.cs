@@ -146,6 +146,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Attacks this creature picks from: action, distance band, weight and cooldown. When to attack is up to the behaviour; which row, up to the distance and a weighted roll.")]
         [SerializeField] private List<MobAttackOption> _attacks = new List<MobAttackOption>();
 
+        [Tooltip("Cooldown share in combat phases after the initial phase. Does not shorten action phases or punish windows.")]
+        [Range(0f, 1f)] [SerializeField] private float _laterPhaseCooldownShare = 1f;
+
         [Header("Behaviour")]
         [Tooltip("How the creature sees, chases and attacks. Whether it guards a camp or roams is up to where it spawns, not to this asset.")]
         [SerializeField] private MobBehaviourDefinition _behaviour;
@@ -209,6 +212,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float SwimmingHitboxPivotHeight => _swimmingHitboxPivotHeight;
         public float MaxHealth => _maxHealth;
         public IReadOnlyList<MobAttackOption> Attacks => _attacks;
+        public float LaterPhaseCooldownShare => _laterPhaseCooldownShare;
 
         /// <summary>Самая дальняя дистанция начала атаки из таблицы; ноль без атак.</summary>
         public float AttackReach
@@ -312,6 +316,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public MobSpeciesDefinition WithAttacks(params MobAttackOption[] attacks)
         {
             ApplyAttacksForAuthoring(attacks);
+
+            return this;
+        }
+
+        public MobSpeciesDefinition WithLaterPhaseCooldownShare(float share)
+        {
+            _laterPhaseCooldownShare = share;
 
             return this;
         }

@@ -17,6 +17,8 @@ namespace _Project.Code.Shared.AI
         /// <summary>Доля здоровья от полного, от 0 до 1.</summary>
         public float HealthShare;
 
+        public byte CombatPhase;
+
         /// <summary>Есть ли у существа дом. У бродячего его нет.</summary>
         public bool HasHome;
 

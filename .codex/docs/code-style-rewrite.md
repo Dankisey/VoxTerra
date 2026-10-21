@@ -1,18 +1,22 @@
-# Стилевое переписывание
+<a id="стилевое-переписывание"></a>
 
-**Закончено 2026-09-28; очередь пуста.** Правила результата — `.codex/rules/code-style.md`. Этот журнал хранит согласованные образцы, границу изменений и проверки прохода.
+# Code style rewrite
 
-## Источник и одобренный образец
+**Original rewrite finished on 2026-09-28.** Resulting rules: `.codex/rules/code-style.md`. This log keeps approved examples, scope, and pass checks.
 
-Репозитории пользователя `Dankisey`: Cube-out — основной образец; Minesweeper — вынос логики из Unity; MagicGame и Roblox — только распределение ответственности, без их специфичных приёмов. Джем-репозиторий пуст. Повторное получение в scratchpad:
+<a id="источник-и-одобренный-образец"></a>
+
+## Sources and approved example
+
+User `Dankisey` repositories: Cube-out is the main example; Minesweeper shows moving logic out of Unity; MagicGame and Roblox show only responsibility boundaries, not their specific techniques. The jam repository is empty. To fetch again in a scratchpad:
 
 ```
-git clone --depth 1 https://github.com/Dankisey/<имя>.git
+git clone --depth 1 https://github.com/Dankisey/<name>.git
 ```
 
-Код должен читаться как подробный английский текст: одна роль на класс, имена промежуточных вычислений, минимум комментариев. Исполнитель — `Validator`, а не `Validation`; многострочный вызов закрывается отдельной строкой.
+Code should read as detailed English: one role per class, named intermediate calculations, few comments. Name an actor `Validator`, not `Validation`; close a multiline call on its own line.
 
-Пользователь одобрил разделение ввода на `MouseLook`, `DesktopKeyBindings` и `DesktopInputSource`:
+The user approved splitting input into `MouseLook`, `DesktopKeyBindings`, and `DesktopInputSource`:
 
 ```csharp
 Keyboard keyboard = Keyboard.current;
@@ -34,53 +38,61 @@ return new InputCommand(
 );
 ```
 
-Не переносить из старых образцов: `Controller` из Roblox, фазовый Lua-бутстрап, старую раскладку событий. `_field` + `Prop => _field` не является обязательным шаблоном. Константы — `UPPER_SNAKE_CASE`; локальное «почему» допустимо в коде, межфичевое решение — в `decisions.md`.
+Do not copy Roblox `Controller`, the phased Lua bootstrap, or the old event layout. `_field` + `Prop => _field` is not mandatory. Constants use `UPPER_SNAKE_CASE`. A local “why” may stay in code; a cross-feature decision belongs in `decisions.md`.
 
-## Граница переписывания
+<a id="граница-переписывания"></a>
 
-- Поведение, порядок арифметики и побочных вызовов сохраняются. Например, `_history.TryAcceptAction` вызывается только после проверки удара.
-- Найденный баг — отдельная задача или запись в `debts.md`, без скрытого исправления.
-- Внешние вызовы искать до разбиения (`rg -n 'Имя\.' Assets/_Project/Code`). Сохранить фасад либо обновить потребителей и тесты вместе; тесты не запрещают улучшение API.
-- Поля Entitas не менять в стилевом проходе; их изменение — отдельная правка с Jenny. Мёртвый код удалять с указанием в отчёте.
-- Переименования искать также в `Documentation/` и обоих комплектах агентской документации.
-- Проверки компиляции/тестов запускает один координатор; управление Editor — по инструкциям своего агента. После композиционных правок проверяется запуск хоста с миром и игроком.
+## Rewrite scope
 
-## Что переписано
+- Preserve behavior, arithmetic order, and side-effect call order. For example, call `_history.TryAcceptAction` only after strike validation.
+- A discovered bug is a separate task or `debts.md` entry; do not fix it silently.
+- Find external calls before splitting (`rg -n 'Name\.' Assets/_Project/Code`). Keep a facade or update consumers and tests together. Tests do not forbid API improvements.
+- Do not change Entitas fields in a style pass; change them separately with Jenny. Report removed dead code.
+- Search renames in `Documentation/` and both agent doc sets too.
+- One coordinator runs compilation/tests. Follow each agent's instructions for Editor control. After composition changes, check host startup with a world and player.
 
-Коммиты начиная с `ec304ba`, завершение 2026-09-28:
+<a id="что-переписано"></a>
 
-| Область | Результат |
+## Rewritten areas
+
+Commits from `ec304ba`, completed on 2026-09-28:
+
+| Area | Result |
 |---|---|
-| Client | Input, Net, World, камера, F3/F8/прицел |
-| Server / EntryPoint | Полный проход; инсталлер по ролям, порядки константами |
-| Editor | Полный проход; vox-парсер разделён |
+| Client | Input, Net, World, camera, F3/F8/aim |
+| Server / EntryPoint | Full pass; installers by role, named order constants |
+| Editor | Full pass; split vox parser |
 | Shared | EntitasCore, Infrastructure, Diagnostics, Gameplay, PlayerSimulation, Combat, Net, World, Characters |
-| Client/Presentation/Combat | Один тип на файл; общие меши/хэш/подписка, hit predictor, damage number, deduplication |
-| Client/Presentation/Creatures | Имена валидаторов, единая раскладка ног, именованные шаги позера/водителя |
-| Client/Presentation/Characters | Реакция на урон, выбор/постановка поз, смешивание костей, состояние/движение стопы и опора пояса |
-| Tests | Скобки в 239 местах, 18 счётчиков названы по смыслу; XML о причинах проверок сохранён |
+| Client/Presentation/Combat | One type per file; shared meshes/hash/subscription, hit predictor, damage number, deduplication |
+| Client/Presentation/Creatures | Actor names for validators, common leg layout, named poser/driver steps |
+| Client/Presentation/Characters | Damage reaction, pose selection/placement, bone blending, foot state/motion, and pelvis support |
+| Tests | Braces at 239 locations; 18 counters named by meaning; XML explaining checks retained |
 
-Ключевые разрезы прохода: `CombatCatalogValidator` — семь проверяющих классов; запись хэша — `CombatContentHashWriter`; `PlayerNetworkBridge` **1375 → 834 строки**; `WorldService` **789 → около 200 строк** и восемь классов `Streaming/`. Это размеры на момент прохода, не текущая статистика.
+Key splits: `CombatCatalogValidator` into seven validator classes; hash writing into `CombatContentHashWriter`; `PlayerNetworkBridge` **1375 → 834 lines**; `WorldService` **789 → about 200 lines** and eight `Streaming/` classes. These sizes are from that pass, not current statistics.
 
-В Presentation вынесены `SeededFraction`, `CubeMeshBuilder`, `SpawnedObjectTracker`, `KatanaHitPredictor`, `DamageNumber`, `ParryDeduplicator`, `CharacterHitReaction`, `ActionPoseSampler`, `ActionPosePlacer`, `BoneBlender`, `FootState`/`FootMode`, `FootMotion`, `PairGroundProbe`, `StepFrame`, `MotionCurve`. Убраны дубли `BonePlacement` и расчёта yaw, неиспользуемые перегрузки/конструкторы, `LegCountOf`; валидаторы получили имена исполнителей.
+Presentation gained `SeededFraction`, `CubeMeshBuilder`, `SpawnedObjectTracker`, `KatanaHitPredictor`, `DamageNumber`, `ParryDeduplicator`, `CharacterHitReaction`, `ActionPoseSampler`, `ActionPosePlacer`, `BoneBlender`, `FootState`/`FootMode`, `FootMotion`, `PairGroundProbe`, `StepFrame`, and `MotionCurve`. Removed duplicate `BonePlacement` and yaw calculations, unused overloads/constructors, and `LegCountOf`; validators received actor names.
 
-Арифметика шагателя и вторичного движения не менялась. `Generated/` не редактировался.
+Stepper and secondary-motion arithmetic stayed unchanged. `Generated/` was not edited.
 
-## Проверки и приёмка
+<a id="проверки-и-приёмка"></a>
 
-- **[авто], 2026-09-28:** компиляция, **549/549** edit-mode тестов и smoke-прогон.
-- **[глазами] на закрытии прохода:** пользователь проверил ввод; отдельную итоговую проверку боя отложил (катана, рывок, лук, способности, смерть, парирование).
-- **Последующая КП1 M7, 2026-09-29:** приняты катана, лук, рывок, способности, парирование и камера после выделения общей машины. Отдельное подтверждение проверки смерти в стилевом журнале не записано.
+## Checks and acceptance
 
-Старый вопрос «дым не спасает от катаны» больше не является открытым: текущая проверка — `MeleeFeatureTests.SmokeInvulnerability_BlocksKatanaHit`. Результат нового прогона здесь не заявляется.
+- **[auto], 2026-09-28:** compilation, **549/549** edit-mode tests, and a smoke run.
+- **[visual] at pass closure:** the user checked input; a separate final combat check was deferred (katana, dash, bow, abilities, death, parry).
+- **Later M7 checkpoint 1, 2026-09-29:** katana, bow, dash, abilities, parry, and camera were accepted after extracting the shared state machine. This style log records no separate death-check confirmation.
 
-«Типы вместо чисел» отклонены пользователем: достаточно точных имён; причина — в тематических решениях об архитектуре. Именованные `With...` и объект-контекст параметров вошли в правило стиля.
+The old “smoke does not protect against katana” question is closed. Current check: `MeleeFeatureTests.SmokeInvulnerability_BlocksKatanaHit`. No new test run is claimed here.
 
-**Попутная правка, согласована 2026-09-27; реализована 2026-10-09:** боевые определения и настройки владельца передаются через неизменяемый `PlayerCombatContent`; цепочки частичных перегрузок удалены, вызовы и тесты обновлены вместе. Состав, проверки и ручная приёмка — [R04 плана реворка](plan-code-rework.md#r04-завершить-контекст-боевого-контента-владельца).
+The user rejected “types instead of numbers”: precise names suffice; the reason is in architecture decisions. Named `With...` methods and parameter context objects became style rules.
 
-## Вспомогательные команды прохода
+**Related change, approved 2026-09-27; implemented 2026-10-09:** combat definitions and owner settings pass through immutable `PlayerCombatContent`. Partial-overload chains were removed; calls and tests were updated together. Scope, checks, and manual acceptance: [rework plan R04](plan-code-rework.md#r04-завершить-контекст-боевого-контента-владельца).
 
-Скрипты прежнего прохода лежат в `.claude/tools/`; это общие файлы, две копии не поддерживаются:
+<a id="вспомогательные-команды-прохода"></a>
+
+## Supporting commands
+
+Previous pass scripts are in `.claude/tools/`; these are shared files, not two maintained copies:
 
 ```
 bash .claude/tools/verify.sh
@@ -88,20 +100,26 @@ bash .claude/tools/smoke.sh
 python .claude/tools/closing-parens.py --dry "Assets/_Project/Code/**/*.cs"
 ```
 
-`verify.sh` перекомпилирует и запускает edit-mode тесты в открытом Editor; `smoke.sh` запускает Play/хост, ждёт мир и игрока, читает консоль и выходит. `closing-parens.py` без `--dry` правит файлы; вывод Jenny не трогать. Актуальность исполнения этих скриптов на нынешнем CLI требует проверки. Способ управления Editor задаёт корневой файл своего агента.
+`verify.sh` recompiles and runs edit-mode tests in an open Editor. `smoke.sh` enters Play/host, waits for a world and player, reads the console, and exits. `closing-parens.py` edits files without `--dry`; do not touch Jenny output. These scripts still need checking against the current CLI. Each agent's root file defines Editor control.
 
-Многострочный Python писать в файл и запускать: Bash-heredoc в проходе ломался на кавычках.
+Write multiline Python to a file and run it: Bash heredocs broke on quotes during the pass.
 
-| Ловушка прохода | Исправление |
+| Pass pitfall | Fix |
 |---|---|
-| `bool has = x != null && Try(out var y)`, затем чтение `y`: CS0165 | Условие с `out` ставить прямо в `if` |
-| `CombatMode` конфликтует с namespace `Features.*` | Алиас `CombatModeRules` |
-| `System.Object` и `UnityEngine.Object` | Алиас `Object = UnityEngine.Object` |
+| `bool has = x != null && Try(out var y)`, then reading `y`: CS0165 | Put the condition with `out` directly in `if` |
+| `CombatMode` conflicts with namespace `Features.*` | Alias `CombatModeRules` |
+| `System.Object` and `UnityEngine.Object` | Alias `Object = UnityEngine.Object` |
 
-## Работа нескольких агентов
+<a id="работа-нескольких-агентов"></a>
 
-Проверено 2026-09-27: восемь агентов разделили Shared по папкам, итог собрался с первой компиляции.
+## Multiple agents
 
-Каждый правит только свой набор; межпапочное переименование предлагает координатору. Внешний API, сериализуемые поля и Entitas-компоненты не меняются независимо в разных ветках работы. Подчинённые агенты не запускают Editor-проверки. Координатор объединяет изменения, обновляет оба комплекта документации и долги, запускает проверки.
+Verified on 2026-09-27: eight agents split Shared by folders; the result compiled on the first attempt.
 
-Коммит прохода: `Rewrite <область> in the new code style`, без соавтора. Текущие Git-правила — в корневом файле агента.
+Each agent edits only its assigned files and proposes cross-folder renames to the coordinator. Do not change public APIs, serialized fields, or Entitas components independently in separate work streams. Subagents do not run Editor checks. The coordinator combines changes, updates both doc sets and debts, and runs checks.
+
+Pass commit: `Rewrite <area> in the new code style`, without a co-author. Current Git rules are in the agent's root file.
+
+## Comment cleanup, 2026-10-21
+
+The first three blocks are complete. Scope, measured results, checks, remaining blocks, and file-level rename/split candidates are in the [comment cleanup plan](plan-comment-cleanup.md). No refactor was performed.

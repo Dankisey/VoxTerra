@@ -7,7 +7,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>Меширует резидентные чанки и выгружает готовую геометрию в приёмник в бюджете кадра.</summary>
+
     public sealed class ChunkMeshingPipeline
     {
         private readonly ChunkStore _store;
@@ -58,11 +58,6 @@ namespace _Project.Code.Shared.World.Streaming
             }
         }
 
-        /// <summary>Соседи строились, когда пришедшего чанка ещё не было, и подставляли вместо него камень.</summary>
-        /// <remarks>
-        /// Помечается только замешированное или мешируемое сейчас, поэтому при обычной прогрузке
-        /// лишних заданий нет: сосед мешируется позже, чем приходит.
-        /// </remarks>
         public void RemeshNeighboursOf(int3 chunkCoordinate)
         {
             for (int index = 0; index < ChunkNeighbours.COUNT; index++)
@@ -196,7 +191,7 @@ namespace _Project.Code.Shared.World.Streaming
             return _meshes.IsUpToDate(chunkCoordinate) == false;
         }
 
-        /// <remarks>Сплошной камень так отсеивать нельзя: его верхние грани видны, когда сосед сверху — воздух.</remarks>
+        // Solid chunks can still expose top faces beneath an air chunk.
         private bool IsEmptyOfGeometry(int3 chunkCoordinate)
         {
             return _store.TryGetUniformType(chunkCoordinate, out BlockType uniformType)

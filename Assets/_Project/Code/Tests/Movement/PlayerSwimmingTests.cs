@@ -34,7 +34,6 @@ namespace _Project.Code.Tests.Movement
         private const int POOL_NEAR_Z = -6;
         private const float POOL_MIDDLE_Z = 0.5f;
 
-        /// <summary>Метр до дальней стены бассейна: пловец доходит до неё, не успев нырнуть ниже края подтягивания.</summary>
         private const float NEAR_THE_FAR_WALL_Z = 5.5f;
 
         private const int FLOAT_TICKS = 90;
@@ -46,7 +45,6 @@ namespace _Project.Code.Tests.Movement
 
         private const float DRY_GROUND_Z = -10.5f;
 
-        /// <summary>Берег длиннее пути, который тело проходит за тест: иначе оно сходит с его дальнего края.</summary>
         private const int BANK_LENGTH = 30;
 
         private static readonly float2 Forward = new float2(0f, 1f);
@@ -261,10 +259,6 @@ namespace _Project.Code.Tests.Movement
             Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + 2f).Within(TOLERANCE));
         }
 
-        /// <remarks>
-        /// Ныряя у стены бассейна, тело проходит высоту, с которой из прыжка подтянулось бы на край.
-        /// Нырок у берега к тому же не выводит на берег ступенью.
-        /// </remarks>
         [Test]
         public void SwimmerDivingAlongAPoolWall_NeitherGrabsItNorStepsOut()
         {
@@ -329,7 +323,6 @@ namespace _Project.Code.Tests.Movement
             Assert.That(shooting.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
         }
 
-        /// <remarks>На суше те же нажатия срабатывают: запрещает именно вода.</remarks>
         [Test]
         public void Swimmer_NeitherDodgesNorUsesALandOnlyAbility()
         {
@@ -356,7 +349,6 @@ namespace _Project.Code.Tests.Movement
             _tick++;
             CombatCatalogData definitions = _catalog.Definitions;
             AbilitySlots abilities = AbilitySlots.FromCatalog(definitions, KICK_ABILITY_ID, NO_ABILITY, NO_ABILITY);
-            // Кнопка нажата и держится: лук без удержания сразу отменяет натяжение.
             InputCommand input = new InputCommand(_tick, float2.zero, 0f, 0f, false, button, button, byte.MinValue, REQUEST_ID);
 
             return PlayerSimulationStep.Execute(
@@ -425,7 +417,6 @@ namespace _Project.Code.Tests.Movement
             return state;
         }
 
-        /// <remarks>Каждый тик заодно проверяет, что тело не в блоках.</remarks>
         private PlayerSimulationState Step(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld, bool isDiveHeld)
         {
             _tick++;
@@ -439,7 +430,6 @@ namespace _Project.Code.Tests.Movement
             return next;
         }
 
-        /// <summary>Вода заменяет верхние блоки пола; поверхность вровень с полом вокруг.</summary>
         private void DigPool()
         {
             int top = MovementTestWorld.FLAT_SURFACE_HEIGHT;
@@ -447,7 +437,6 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(-POOL_HALF_WIDTH, bottom, POOL_NEAR_Z), new int3(POOL_HALF_WIDTH, top, POOL_FAR_Z), BlockType.Water);
         }
 
-        /// <summary>Стена берега у дальнего края бассейна заданной высоты над водой.</summary>
         private void PlaceBankWall(int heightInBlocks)
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;

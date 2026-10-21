@@ -7,17 +7,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    /// <summary>Кладёт нажатие в буфер боевого ввода, не давая слабому приоритету стереть сильный.</summary>
-    /// <remarks>
-    /// Буфер нужен, чтобы нажатие, сделанное раньше окна продолжения, его дождалось.
-    /// Приоритет: рывок, затем способности, затем атака.
-    /// </remarks>
     public static class PlayerInputBufferFiller
     {
-        /// <summary>
-        /// Запрос от удержания живёт один тик: удержание обязано перестать работать в тот же миг,
-        /// когда кнопку отпустили.
-        /// </summary>
         private const uint HOLD_REPEAT_BUFFER_TICKS = 1u;
 
         private const int DODGE_PRIORITY = 0;
@@ -27,7 +18,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         private const PlayerInputButtons ANY_ABILITY =
             PlayerInputButtons.AbilityOne | PlayerInputButtons.AbilityTwo | PlayerInputButtons.AbilityThree;
 
-        /// <param name="playingAction">Боевое действие, которое идёт сейчас; его правила удержания решают, продолжает ли удержание связку.</param>
         public static PlayerSimulationState Fill(PlayerSimulationState state, InputCommand input, uint bufferTicks, CombatActionDefinition playingAction)
         {
             bool hasExpired = input.ClaimedTick >= state.BufferedInputUntilTick;
@@ -78,12 +68,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state.BufferedButtons == PlayerInputButtons.None;
         }
 
-        /// <remarks>
-        /// Удержание наполняет только пустой буфер и только на тик: кнопка физически зажата ещё
-        /// несколько тиков после клика, и иначе одиночный клик давал два удара. Начать связку
-        /// удержанием нельзя: правило «продолжать связку» живёт в идущем действии, а у лука
-        /// то же удержание по его правилам копит заряд.
-        /// </remarks>
         private static bool IsHoldingTheCombo(PlayerSimulationState state, InputCommand input, CombatActionDefinition playingAction)
         {
             bool continuesOnHold = ActionInputRules.ContinuesComboOnHold(playingAction);
@@ -125,11 +109,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return HasButton(button, ANY_ABILITY) ? ABILITY_PRIORITY : ATTACK_PRIORITY;
         }
 
-        /// <remarks>
-        /// Рывок идёт по направлению движения, а стоя в бою — от взгляда назад. Всё остальное
-        /// бьёт туда, куда смотрит камера, в любом режиме: действие само включает бой, и тело
-        /// в тот же тик разворачивается к взгляду, поэтому курс бега развёл бы удар и позу.
-        /// </remarks>
         private static float ActionYaw(PlayerInputButtons button, float3 direction, float bodyYaw, float lookYaw, bool isCombatMode)
         {
             if (button != PlayerInputButtons.Dodge)

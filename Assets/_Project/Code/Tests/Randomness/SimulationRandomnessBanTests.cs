@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Randomness
 {
-    /// <remarks>Проверяется исходник, потому что компилятор такой запрет не выразит.</remarks>
     [TestFixture]
     public sealed class SimulationRandomnessBanTests
     {
@@ -19,7 +18,6 @@ namespace _Project.Code.Tests.Randomness
 
         private static readonly string[] SystemRandomPatterns = { "new System.Random(", "new Random(" };
 
-        /// <summary>Сид сессии выбирается до симуляции и в неё не входит — генератор тут законен.</summary>
         private static readonly string[] SystemRandomAllowedFiles = { "WorldSeedBroadcaster.cs" };
 
         [Test]
@@ -90,10 +88,6 @@ namespace _Project.Code.Tests.Randomness
             return false;
         }
 
-        /// <remarks>
-        /// Образец ищется как начало имени: <c>DeterministicRandom.Range(</c> — законный бросок,
-        /// и <c>Random.Range(</c> внутри него не нарушение.
-        /// </remarks>
         private static bool ContainsWholeName(string text, string pattern)
         {
             int index = text.IndexOf(pattern, StringComparison.Ordinal);

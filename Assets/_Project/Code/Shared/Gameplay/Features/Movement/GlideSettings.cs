@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <remarks>Углы — в градусах для инспектора; шаг переводит их в радианы.</remarks>
     [CreateAssetMenu(fileName = "GlideSettings", menuName = "CubePG/Glide Settings")]
     public sealed class GlideSettings : ScriptableObject
     {

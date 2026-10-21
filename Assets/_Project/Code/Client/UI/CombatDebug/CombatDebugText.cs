@@ -9,11 +9,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.UI.CombatDebug
 {
-    /// <remarks>
-    /// Главное правило этого HUD — ни одного абсолютного номера тика: номера живут в разных
-    /// осях, и вычитать их глазами значит ошибаться. Печатается остаток, «через 12 t».
-    /// Исключений два: собственный тик как точка отсчёта и заявленный тик атаки — его сверяют с логом сервера.
-    /// </remarks>
     public static class CombatDebugText
     {
         public const int COMBAT_LINE_COUNT = 17;
@@ -104,10 +99,6 @@ namespace _Project.Code.Client.UI.CombatDebug
                 + $"claimed tick {state.Action.ClaimedTick} · request {state.Action.RequestId}";
         }
 
-        /// <remarks>
-        /// Защита появления, кадры рывка и дым — всё статусы, и мост везёт их общий срок одним
-        /// числом: «untouchable» покрывает их все.
-        /// </remarks>
         private static string StaminaLine(PlayerSimulationState state, CombatDebugContext context)
         {
             string stamina = Number(state.Stamina, VALUE_FORMAT);
@@ -120,7 +111,6 @@ namespace _Project.Code.Client.UI.CombatDebug
                 + $"untouchable {untouchable} · parry {parry} · unseen {unseen}";
         }
 
-        /// <remarks>Наклон и крен — в градусах: так их сверяют с настройками планера.</remarks>
         private static string GlideText(GlideState glide)
         {
             if (glide.IsOpen == false)
@@ -152,7 +142,6 @@ namespace _Project.Code.Client.UI.CombatDebug
             return $"{ability} {charges}/{cooldown}";
         }
 
-        /// <remarks>Имя ассета, а не номер: номера разных видов контента пересекаются.</remarks>
         private static string AbilityName(CombatDebugContext context, int slot)
         {
             AbilityDefinition definition = context.Abilities.At(slot);
@@ -160,10 +149,6 @@ namespace _Project.Code.Client.UI.CombatDebug
             return definition == null ? NO_VALUE : definition.name;
         }
 
-        /// <remarks>
-        /// Клич и метка меняют только статы, и снаружи у них нет ни одного признака, кроме этой строки.
-        /// Модификаторы выведены из статусов и пересобираются вместе с ними.
-        /// </remarks>
         private static string StatsLine(CombatDebugContext context)
         {
             if (context.HasStats == false)

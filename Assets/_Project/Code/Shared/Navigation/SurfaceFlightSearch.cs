@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Дальний полёт над поверхностью: колонки на высоте опора + зависание, прямой коридор или обход A* по восьми соседям.</summary>
+
     public struct SurfaceFlightSearch : IPathSearchRules
     {
         private const int SECOND_CELL = 1;
@@ -113,7 +113,6 @@ namespace _Project.Code.Shared.Navigation
             return true;
         }
 
-        /// <summary>Прямой коридор: колонка на каждый метр, каждая проверена ходом от предыдущей.</summary>
         private bool TryPlanDirectPath(int3 start, int3 goal, ref PathSearchSummary summary)
         {
             _points.Add(_query.StartFeet);
@@ -176,10 +175,6 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        /// <remarks>
-        /// Летящее выше своей колонки тело не снижается до её высоты над опорой. Ход от старта до этой точки —
-        /// горизонталь на высоте старта, её уже проверил поиск опоры старта.
-        /// </remarks>
         private float3 StartColumnFeetOf(int3 start)
         {
             float3 feet = FlightStepRules.SurfaceFeetOf(start, _query);
@@ -188,7 +183,6 @@ namespace _Project.Code.Shared.Navigation
             return feet;
         }
 
-        /// <summary>Можно ли обходному пути начаться на высоте старта: A* проверял соседей от высоты над опорой.</summary>
         private bool CanKeepStartHeight(NativeList<int3> cells)
         {
             if (cells.Length <= SECOND_CELL)
@@ -205,10 +199,6 @@ namespace _Project.Code.Shared.Navigation
             return FlightStepRules.CanTravel(_blocks, _query.Agent, startColumn, next, _query.FlightNavigation.GroundClearance, ref _budget);
         }
 
-        /// <remarks>
-        /// Путь над поверхностью кончается на высоте зависания над опорой под целью, а живой враг бывает выше:
-        /// в прыжке, на планере. Прямая к опоре под ним увела бы летуна к земле, и у врага он поднимался бы снова.
-        /// </remarks>
         private void AddLivingGoalHeight()
         {
             float bodyLift = _query.IsGoalAtEnemy ? _query.FlightNavigation.GoalHeightOffset : 0f;

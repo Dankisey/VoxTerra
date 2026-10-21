@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <remarks>Перемещение и столкновения в одном вызове: подшаги требуют их чередования.</remarks>
     public sealed class MoveWithVoxelCollisionSystem : IteratingSystem
     {
         private readonly IWorld _world;

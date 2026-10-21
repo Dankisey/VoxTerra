@@ -107,6 +107,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             {
                 TryGetHolderOf(view, out MobView holder);
                 view.HangOnHolderHand(holder, tick, deltaTime);
+                view.UpdateStatusPresentation(tick, deltaTime);
             }
         }
 

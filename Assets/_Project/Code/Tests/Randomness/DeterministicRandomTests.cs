@@ -13,7 +13,6 @@ namespace _Project.Code.Tests.Randomness
         private const int SAMPLE_TICKS = 1000;
         private const int RANGE_SIZE = 100;
 
-        /// <summary>У независимых чисел совпадает в среднем одно из <c>RANGE_SIZE</c>; порог взят с запасом.</summary>
         private const int MAX_MATCHES_OF_INDEPENDENT_ROLLS = 30;
 
         [Test]
@@ -25,10 +24,6 @@ namespace _Project.Code.Tests.Randomness
             Assert.That(DeterministicRandom.Fraction(key), Is.EqualTo(DeterministicRandom.Fraction(key)));
         }
 
-        /// <remarks>
-        /// Упал — поменялась функция броска и с ней поведение каждого моба на каждом сиде.
-        /// Если так задумано, числа переписываются вместе с правкой, а не молча.
-        /// </remarks>
         [Test]
         public void Algorithm_MatchesGoldenValues()
         {
@@ -51,10 +46,6 @@ namespace _Project.Code.Tests.Randomness
             Assert.That(CountTicksWithSameRoll(patrol, attack), Is.LessThan(MAX_MATCHES_OF_INDEPENDENT_ROLLS));
         }
 
-        /// <remarks>
-        /// Номера сущностей выдаются по порядку, поэтому без сида моб номер пять вёл бы себя
-        /// одинаково в каждом мире и каждой сессии.
-        /// </remarks>
         [Test]
         public void SameMobInAnotherWorld_RollsDifferently()
         {
@@ -70,7 +61,6 @@ namespace _Project.Code.Tests.Randomness
             Assert.That(CountTicksWithSameRoll(first, second), Is.LessThan(MAX_MATCHES_OF_INDEPENDENT_ROLLS));
         }
 
-        /// <remarks>У чистой функции это выполняется по построению; тест не даёт завестись в броске общему состоянию.</remarks>
         [Test]
         public void ExtraRollsInOneStream_DoNotShiftAnotherStream()
         {
@@ -92,11 +82,6 @@ namespace _Project.Code.Tests.Randomness
             Assert.That(interleaved, Is.EqualTo(alone));
         }
 
-        /// <remarks>
-        /// Хи-квадрат по корзинам на бросках подряд идущих тиков. Порог —
-        /// один шанс из тысячи при степенях свободы на одну меньше числа корзин; выдача детерминирована, поэтому
-        /// тест не мигает: он либо всегда проходит, либо алгоритм плох.
-        /// </remarks>
         [Test]
         public void Fractions_AreUniformOverConsecutiveTicks()
         {

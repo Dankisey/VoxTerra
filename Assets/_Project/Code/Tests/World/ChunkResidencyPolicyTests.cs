@@ -12,7 +12,6 @@ namespace _Project.Code.Tests.World
     {
         private const int SEED = 12345;
 
-        /// <summary>Рельеф из кода, а не из ассета: тест проверяет правила резидентности, а не файл в <c>Settings/</c>.</summary>
         private static readonly TerrainParams Terrain = TerrainParams.Default;
         private const int RADIUS = 3;
         private const int UNDERGROUND_MESH_RADIUS = 2;
@@ -137,15 +136,9 @@ namespace _Project.Code.Tests.World
                 }
             }
 
-            // Если запас разросся настолько, что подземных чанков не осталось вовсе,
-            // проверка выше проходит сама собой, а экономия на мешировании потеряна.
             Assert.That(undergroundFound, Is.GreaterThan(0), "Ни один чанк не признан подземным — оптимизация выключилась.");
         }
 
-        /// <remarks>
-        /// Полный перебор колонн рабочему коду не по карману — миллисекунда на чанк. Тест им проверяет,
-        /// что дешёвая сетка с запасом никогда не врёт в опасную сторону.
-        /// </remarks>
         private static int ExactMinimumSurfaceOf(int chunkX, int chunkZ)
         {
             int originX = chunkX * WorldConstants.CHUNK_SIZE;
@@ -167,7 +160,6 @@ namespace _Project.Code.Tests.World
             return minimum;
         }
 
-        /// <remarks>Колонна ищется, а не прописана: рельеф зависит от сида и меняется с правкой генератора.</remarks>
         private static int2 ColumnWithSurfaceAboveSeaLevel()
         {
             for (int chunkX = 0; chunkX < COLUMN_SEARCH_RANGE; chunkX++)

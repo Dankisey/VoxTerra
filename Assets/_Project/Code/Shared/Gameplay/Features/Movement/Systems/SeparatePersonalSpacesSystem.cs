@@ -110,7 +110,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         private bool CanMoveWithoutOverlap(GameEntity body, float3 start, float3 end)
         {
-            // Воксельный шаг идёт сначала по X, затем по Z: оба отрезка должны проходить мимо третьих тел.
+            // Check both axis segments because voxel movement resolves X before Z.
             float3 corner = new(end.x, start.y, start.z);
 
             foreach (GameEntity other in _bodyBuffer)

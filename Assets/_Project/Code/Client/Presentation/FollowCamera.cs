@@ -9,11 +9,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation
 {
-    /// <remarks>
-    /// Поворот не сглаживается, а точка вращения сглаживается: запаздывание за мышью читается
-    /// как «ватная камера», а персонаж движется тиками, и сглаживание убирает ступеньки.
-    /// Кадровый шаг — <c>ILateTickable</c>, чтобы порядок относительно интерполяции задавал инсталлер.
-    /// </remarks>
     [DisallowMultipleComponent]
     public sealed class FollowCamera : MonoBehaviour, ILateTickable
     {
@@ -32,7 +27,6 @@ namespace _Project.Code.Client.Presentation
 
         public bool HasTarget => _target != null;
 
-        // Общая Gameplay-сцена содержит камеру и в серверном bundle; там клиентских биндингов нет.
 #if !UNITY_SERVER
         [Inject]
 #endif
@@ -85,7 +79,7 @@ namespace _Project.Code.Client.Presentation
             if (_combatInput.IsCombatMode == false)
                 ApplyFreeZoom();
 
-            // Экспонента, а не линейный коэффициент: иначе на разной частоте кадров камера догоняет по-разному.
+            // Exponential damping keeps response independent of frame rate.
             float followStep = 1f - Mathf.Exp(-_settings.FollowResponsiveness * Time.deltaTime);
             _pivot = Vector3.Lerp(_pivot, PivotOf(_target.position), followStep);
             ApplyPose();
@@ -130,10 +124,6 @@ namespace _Project.Code.Client.Presentation
                 ApplyFreePose(freePosition, freeRotation);
         }
 
-        /// <remarks>
-        /// До рукопожатия чисел прицела нет, но без столкновения камера прошла бы сквозь рельеф,
-        /// поэтому берутся умолчания — они же лежат в ассете.
-        /// </remarks>
         private void ApplyFreePose(Vector3 freePosition, Quaternion freeRotation)
         {
             CombatAimParams aim = CombatAimParams.Default;
@@ -167,12 +157,6 @@ namespace _Project.Code.Client.Presentation
             PlaceCamera(position, rotation);
         }
 
-        /// <summary>Боевая камера за плечом: по зуму, а пока лук натянут — вплотную к плечу.</summary>
-        /// <remarks>
-        /// Обе позы смотрят из одной точки вращения в одну сторону, поэтому смешивается только положение.
-        /// Плавный разгон и торможение веса убирают рывок на краях перелёта. Столкновение с миром
-        /// проверяется уже у смешанной позы, так что камера и у плеча не заходит в блоки.
-        /// </remarks>
         private CombatCameraPose DesiredShoulderPose(CombatAimParams aim)
         {
             float3 feet = _target.position;
@@ -207,7 +191,6 @@ namespace _Project.Code.Client.Presentation
             return CombatCameraMath.ResolveCollision(_world, pose, aim.CollisionMargin, aim.CollisionProbeRadius);
         }
 
-        /// <remarks>Прицел считается от положения камеры на экране, поэтому оно уходит и во ввод.</remarks>
         private void PlaceCamera(Vector3 position, Quaternion rotation)
         {
             Quaternion kickedRotation = _kick.ApplyTo(rotation, Time.unscaledTime);

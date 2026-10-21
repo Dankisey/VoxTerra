@@ -1,144 +1,166 @@
-# Локомоция: симптомы и регрессии
+<a id="локомоция-симптомы-и-регрессии"></a>
 
-Журнал исправлений, не список текущих настроек. Правила — [character-presentation.md](../rules/character-presentation.md), причины решений — [presentation.md](../decisions/presentation.md), открытый остаток — [debts.md](debts.md).
+# Locomotion: symptoms and regressions
 
-- M4 принята глазами 2026-08-27; это относится к записям M4, не ко всем последующим изменениям.
-- Исторический прогон M4: 204 edit-mode теста прошли; после добавлены 26 регрессий, их сборка компилировалась. Здесь не утверждается, что эти 26 были тогда запущены.
-- M6 принята 2026-09-29; волколак и галоп — 2026-10-02. Остатки и условия пересмотра указаны отдельно.
-- Все числа и результаты тестов ниже относятся к описанным исправлениям. При редактировании журнала новых прогонов не было.
-- Старые `QuadrupedAssetTests` теперь `WerewolfLegsAssetTests`, `QuadrupedLegAnimationSettings` — `WerewolfLegAnimationSettings`; отладочное четвероногое удалено 2026-10-02.
+Fix log, not current settings. Rules: [character-presentation.md](../rules/character-presentation.md). Decision reasons: [presentation.md](../decisions/presentation.md). Open work: [debts.md](debts.md).
 
-## Пропорции и IK
+- M4 was visually accepted on 2026-08-27; this covers M4 entries, not all later changes.
+- Historical M4 run: 204 edit-mode tests passed. Another 26 regressions were added and compiled afterward. This does not claim those 26 ran then.
+- M6 was accepted on 2026-09-29; werewolf/gallop on 2026-10-02. Remaining work and review conditions are separate.
+- All numbers/test results below describe those fixes. Editing this log did not include new runs.
+- Old `QuadrupedAssetTests` is now `WerewolfLegsAssetTests`; `QuadrupedLegAnimationSettings` is now `WerewolfLegAnimationSettings`. The debug quadruped was removed on 2026-10-02.
 
-Промежуточные участки конечностей не видны: голова, торс, кисти и стопы — отдельные части. IK для поворотов невидимых бедра/голени не нужен; достижимость конечной точки обязательна и реализована явно в `FootStepper.ConstrainedToJoint`.
+<a id="пропорции-и-ik"></a>
 
-Пересмотреть отказ от IK при появлении видимых бедра и голени. Собственный ограничитель проверяется без сцены и не требует пакета; цена — собственный код вместо стандартного `TwoBoneIKConstraint`. Исходные ориентиры: [weaverdev](https://weaverdev.io/projects/proc-anim-tutorial/), [Little Polygon](https://blog.littlepolygon.com/posts/loco2/), [Overgrowth](https://www.youtube.com/watch?v=LNidsMesxSE).
+## Proportions and IK
 
-Историческая геометрия после изменения 2026-08-30; нынешние размеры и обязательные связи — в правиле арматуры.
+Intermediate limb segments are invisible: head, torso, hands, and feet are separate parts. Invisible thigh/shin rotations need no IK; endpoint reach limits are required and implemented explicitly in `FootStepper.ConstrainedToJoint`.
 
-| Величина | Метры |
+Revisit IK when visible thighs/shins appear. The custom limiter is scene-free to test and needs no package; its cost is custom code instead of standard `TwoBoneIKConstraint`. Original references: [weaverdev](https://weaverdev.io/projects/proc-anim-tutorial/), [Little Polygon](https://blog.littlepolygon.com/posts/loco2/), [Overgrowth](https://www.youtube.com/watch?v=LNidsMesxSE).
+
+Historical geometry after the 2026-08-30 change; current sizes/required relationships are in the rig rule.
+
+| Dimension | Meters |
 |---|---|
-| Рост модели / арт-воксель | 2.0 / 0.0625 |
-| Щиколотка / колено / таз | 0.125 / 0.3125 / 0.5 |
-| Плечо / его отступ вбок / низ головы | 1.125 / 0.15625 / 1.25 |
-| Таз → щиколотка | 0.375 |
+| Model height / art voxel | 2.0 / 0.0625 |
+| Ankle / knee / hips | 0.125 / 0.3125 / 0.5 |
+| Shoulder / side offset / head bottom | 1.125 / 0.15625 / 1.25 |
+| Hips → ankle | 0.375 |
 
-Ноги — 25% роста, торс — 31.25%, голова — 37.5%. В переходе 27→32 арт-вокселя исходные числа умножали на 32/27 и округляли к сетке; затем таз подняли 0.375→0.5, колено 0.25→0.3125, торс сократили 14→12 слоёв. Плечи и руки не двигались.
+Legs are 25% of height, torso 31.25%, head 37.5%. Moving from 27→32 art voxels scaled values by 32/27 and snapped to the grid; hips then rose 0.375→0.5, knees 0.25→0.3125, torso shortened 14→12 layers. Shoulders/hands stayed in place.
 
-## Стопы, опора и очередь: M4
+<a id="стопы-опора-и-очередь-m4"></a>
 
-Все записи этой таблицы приняты глазами в M4. Имена тестов и старые числа — история соответствующей правки.
+## Feet, support, and queue: M4
 
-| Симптом | Причина | Изменение | Проверка |
+All table entries were visually accepted in M4. Test names and old numbers are history for each fix.
+
+| Symptom | Cause | Change | Check |
 |---|---|---|---|
-| Ноги отставали, особенно вбок | Вылет 0.8 м при ноге 0.1875 м, пределы не связаны с арматурой | `CharacterProportions` выводит пределы из покоя и долей | Дальнейшие проверки достижимости |
-| Стопа выше тела при быстром падении | Воздушная цель и ограничитель считались от ступней | Воздушная цель от таза вниз; последний клемп держит стопу ниже таза | `FastFall_KeepsFeetBelowTheHip` |
-| Стопа падала в соседнюю нижнюю колонку | Центральный щуп видел нижний блок, хотя AABB шириной 0.8 м опиралась на верхний | Опора от `root.y` и флага земли симуляции; `MaxFootGroundDrop` 0.4→0.06 | `StandingOverALowerColumn_KeepsFeetApartAndOnTheBlock` |
-| Стопы сходились при взлёте/посадке | Бюджет `sqrt(leg²-drop²)` обращался в ноль и сжимал обе оси | Сохранён бюджет полуширины стойки; страховка `SeparateFeet` | `JumpAndLanding_NeverMergeTheFeet`, `Strafing_NeverMergesTheFeet` |
-| Приземление не давало импакта | Щуп 1.2 м объявлял землю заранее, присед 0.28 с завершался в полёте | Присед начинается по Grounded симуляции | Приёмка M4 |
-| Ноги двигались вбок вместо выноса | Цель будущего дома обрезалась от текущего; предел не учитывал направление | Цель ограничивается от будущего дома, вылет — по пересечению луча с достижимой областью | Проверки боковых/диагональных целей ниже |
-| Опорная стопа ехала 6.00 м/с | Шаг занимал весь вылет, ожидание соседки выносило стопу за предел | Походка использует 80% вылета; аварийный шаг обходит задержку и очередь | Замер 0.00 м/с на проверенных скоростях/масштабах |
-| Посадка в два рывка | Воздушный носок 35° прыгал к отталкиванию 22°; разовая цель бралась от ещё высокого Rig | `IsLanding` ведёт носок прямо к нулю, цель обновляется, высота отрисовки оседает | Приёмка M4 |
-| Обе ноги отрывались после прыжка | Независимые триггеры обходили задержку; аварийный шаг начинался примерно за 0.08 с | Общая очередь/фаза, передача соседке не раньше полупериода | `LandingWhileRunning_LiftsTheFeetOneAfterAnother`: баллистический прыжок, минимум 4 кадра между отрывами при 60 fps |
-| Обе ноги отрывались на развороте в движении | Угловые триггеры были независимыми | Поворот не обходит общую очередь | `TurningWhileRunning_SpacesLiftoffsBySharedPhase`, дуга с доворотом 120° |
-| Стопа уходила за спину на месте | При нулевой скорости период 1.67 с, соседка ждала 0.83 с; уход до 180° | Более срочный период из линейного и углового; тот же период для переноса | `TurningInPlace_DoesNotLeaveAPlantedFootBehindTheBody`, предел 12°/тик |
-| После остановки ноги долго держали беговую позу | Медленная полуфаза задерживала возврат почти на 0.5 с | Немедленный последовательный возврат: дальняя стопа, затем соседняя, с непрерывной опорой | `Stopping_StartsOneSupportRecoveryImmediately` |
+| Legs lagged, especially sideways | 0.8 m reach for a 0.1875 m leg; limits unrelated to rig | `CharacterProportions` derives limits from rest pose and shares | Later reach checks |
+| Foot above body during fast falling | Air target/limiter used feet as origin | Air target points down from hips; final clamp keeps feet below hips | `FastFall_KeepsFeetBelowTheHip` |
+| Foot dropped into a lower neighboring column | Center probe saw a lower block while the 0.8 m AABB stood on the upper one | Support uses `root.y` and simulation grounded flag; `MaxFootGroundDrop` 0.4→0.06 | `StandingOverALowerColumn_KeepsFeetApartAndOnTheBlock` |
+| Feet merged on takeoff/landing | `sqrt(leg²-drop²)` budget reached zero and collapsed both axes | Preserve stance half-width budget; `SeparateFeet` safety | `JumpAndLanding_NeverMergeTheFeet`, `Strafing_NeverMergesTheFeet` |
+| Landing had no impact | 1.2 m probe declared ground early; 0.28 s crouch ended in air | Start crouch from simulation Grounded | M4 acceptance |
+| Legs moved sideways instead of forward | Future home target clamped from current home; limit ignored direction | Clamp from future home; reach uses ray intersection with reachable region | Side/diagonal checks below |
+| Planted foot moved at 6.00 m/s | Step used all reach; waiting for the other foot pushed it outside limits | Gait uses 80% reach; emergency step bypasses delay/queue | Measured 0.00 m/s at checked speeds/scales |
+| Landing snapped twice | Air toe 35° snapped to push-off 22°; one-time target used still-high Rig | `IsLanding` moves toe directly to zero, refreshes target, settles render height | M4 acceptance |
+| Both feet lifted after jumping | Independent triggers bypassed delay; emergency step began about 0.08 s early | Shared queue/phase; handover no sooner than half-period | `LandingWhileRunning_LiftsTheFeetOneAfterAnother`: ballistic jump, at least 4 frames between lifts at 60 fps |
+| Both feet lifted while turning in motion | Independent angular triggers | Turns use the same queue | `TurningWhileRunning_SpacesLiftoffsBySharedPhase`, 120° turning arc |
+| A planted foot went behind the body while standing | At zero speed, 1.67 s period and 0.83 s neighbor wait allowed up to 180° drift | Use the more urgent linear/angular period, also for swing | `TurningInPlace_DoesNotLeaveAPlantedFootBehindTheBody`, 12°/tick limit |
+| Feet held running pose too long after stopping | Slow half-phase delayed return by almost 0.5 s | Immediate sequential recovery: farther foot, then neighbor, with continuous support | `Stopping_StartsOneSupportRecoveryImmediately` |
 
-Ложный зелёный у старой проверки посадки: перемещение с высоты 2 м за кадр превышало `_teleportThreshold = 1` и сбрасывало шагатель. Тест заменили непрерывным баллистическим полётом; разнесённые цели посадки без общей фазы не помогали, их перезаписывал следующий кадр.
+The old landing check was falsely green: moving down 2 m in one frame exceeded `_teleportThreshold = 1` and reset the stepper. It was replaced with continuous ballistic flight. Separate landing targets without shared phase did not help; the next frame overwrote them.
 
-### Боковой и диагональный рисунок
+<a id="боковой-и-диагональный-рисунок"></a>
 
-| Симптом/замер | Причина | Изменение и проверка |
+### Side and diagonal pattern
+
+| Symptom/measurement | Cause | Change and check |
 |---|---|---|
-| Ведущая должна уходить по движению, отставшая — под середину; независимые шаги не давали рисунок | Отрыв не связан с соседней ногой | Общая фаза; первым шагает ведущая. `Strafing_StartsWithLeadingFootAndThenAlternates` |
-| Правая цель 0.204 м при доступных 0.504, левая −0.590 м | Будущее положение таза обрезалось текущим; граница соседки — старая мировая точка | Прогноз таза конца переноса, ведущая к боковому пределу, отставшая к середине. `Strafing_PlantsLeadingFootOutwardAndPullsTrailingFootTowardMidline` |
-| Опорный сдвиг за кадр: стрейф 0.125/0.144 м, диагональ 0.105/0.054 м | Недостаточный вынос; соседский клемп срезал шаг; финальное разведение двигало опору | Быстрая раскладка резервирует расстояние поперёк движения. `LateralRunning_DoesNotDragAPlantedFoot`, предел 0.025 м/кадр; принято глазами |
-| Слева продольный разнос −0.20 м, справа +0.20; задние диагонали меняли порядок стоп | Знак продольной оси вместо роли ноги | Ведущая позади, отставшая впереди; диагональ ориентирована по правой оси тела. `SidewaysStepTargets_AreMirrorSymmetric` и 4 случая `DiagonalStepTargets_KeepLeftAndRightOrder`; принято глазами |
+| Leading foot should move outward; trailing foot toward center. Independent steps failed | Lift unrelated to the other foot | Shared phase, leading foot first. `Strafing_StartsWithLeadingFootAndThenAlternates` |
+| Right target 0.204 m with 0.504 available; left −0.590 m | Future hip position clamped by current position; neighbor boundary used old world point | Predict hips at swing end; leading foot to side limit, trailing to center. `Strafing_PlantsLeadingFootOutwardAndPullsTrailingFootTowardMidline` |
+| Planted shift per frame: strafe 0.125/0.144 m, diagonal 0.105/0.054 m | Too little reach, neighbor clamp shortened step, final separation moved support | Fast layout reserves spacing across movement. `LateralRunning_DoesNotDragAPlantedFoot`, 0.025 m/frame limit; visually accepted |
+| Left longitudinal split −0.20 m, right +0.20; rear diagonals swapped foot order | Used longitudinal-axis sign rather than leg role | Leading behind, trailing ahead; diagonal follows body right axis. `SidewaysStepTargets_AreMirrorSymmetric` and 4 `DiagonalStepTargets_KeepLeftAndRightOrder` cases; visually accepted |
 
-Исторически минимальное разведение подняли 0.1→0.38 м. Поздние исправления клемпа и разведения — в разделе существ ниже; ранний способ «защитить поперечный бюджет» не описывает весь нынешний ограничитель.
+Historically, minimum separation rose 0.1→0.38 m. Later clamp/separation fixes are in the creature section below; the early “protect lateral budget” method is not the complete current limiter.
 
-## Каденс: замеры 2026-08-30
+<a id="каденс-замеры-2026-08-30"></a>
 
-При базовых 6 м/с игрок не разгоняется; 1/2/4 м/с ниже — точки зонда. Сейчас эффекты статов меняют `MoveSpeed`; прежнее утверждение «без модификаторов» к нынешнему бою не относится.
+## Cadence: measurements on 2026-08-30
 
-### До исправления периода
+At base 6 m/s the player has no acceleration; 1/2/4 m/s below are probe points. Current stat effects change `MoveSpeed`; the old “no modifiers” claim does not describe current combat.
 
-| Скорость | Вперёд, шагов/с | Вбок, шагов/с |
+<a id="до-исправления-периода"></a>
+
+### Before the period fix
+
+| Speed | Forward, steps/s | Sideways, steps/s |
 |---|---|---|
-| 6 м/с | 9.0 | 8.0 |
-| 2 м/с | 4.25 | — |
+| 6 m/s | 9.0 | 8.0 |
+| 2 m/s | 4.25 | — |
 
-Стопа держалась на полном пределе 0.675 м. Формула `2*usable/speed` отдавала весь цикл под опору, хотя перенос занимает долю; при swingShare=0.35 период нужен в `1/(1-0.35) ≈ 1.54` раза длиннее. На 2 м/с было 4.31 шага/с при геометрическом пределе 2.80.
+The foot held the full 0.675 m limit. `2*usable/speed` assigned the whole cycle to support, although swing takes a share. With swingShare=0.35, the period must be `1/(1-0.35) ≈ 1.54` times longer. At 2 m/s, cadence was 4.31 steps/s versus a geometric limit of 2.80.
 
-Период решён точно тремя случаями: доля переноса между границами или длительность упёрлась в нижнее/верхнее число тиков. Итерационное приближение оставляло шаг на 0.5% короче предела и ломало выбор широкой раскладки.
+Solve the period exactly for three cases: swing share within bounds, or duration reaching the minimum/maximum tick count. Iterative approximation left the step 0.5% short of its limit and broke wide-layout selection.
 
-### Перебор пропорций при 6 м/с
+<a id="перебор-пропорций-при-6-мс"></a>
 
-| Таз, м | `_legReachShare` | Шагов/с | Стопа от таза, м |
+### Proportion sweep at 6 m/s
+
+| Hips, m | `_legReachShare` | Steps/s | Foot distance from hips, m |
 |---|---|---|---|
 | 0.375 | 1.8 | 8.00 | 0.64 |
 | 0.4375 | 2.0 | 6.25 | 0.73 |
 | 0.5 | 2.0 | 5.50 | 0.86 |
 | 0.5 | 2.2 | 4.75 | 0.96 |
 
-Выбраны таз 0.5 м и вылет 2.0, без изменения рук. Прежнее отношение таза к росту менялось лишь 18.5→18.75%, а фигура выросла на 18%: масштаб сам по себе не решал короткий шаг.
+Selected 0.5 m hips and 2.0 reach, with arms unchanged. Hip/height ratio had changed only 18.5→18.75% while the model grew 18%; scaling alone did not fix short steps.
 
-### После исправления: таз 0.5, вылет 2.0, usable 0.717
+<a id="после-исправления-таз-05-вылет-20-usable-0717"></a>
 
-| Скорость, м/с | Формула, шагов/с | Вперёд | Вбок |
+### After the fix: hips 0.5, reach 2.0, usable 0.717
+
+| Speed, m/s | Formula, steps/s | Forward | Sideways |
 |---|---|---|---|
 | 6 | 5.44 | 5.25 | 4.75 |
 | 4 | 3.63 | 3.75 | 3.50 |
 | 2 | 2.18 | 2.00 | 2.00 |
 | 1 | 1.22 | 1.25 | 1.00 |
 
-Побочный эффект: широкая боковая раскладка включалась по потолку частоты; после исправления он исчез, отставшая стопа скользила. Выбор переведён на `IsGaitAtReachLimit`. Регрессии: `StepPeriod_IsTheLongestThatFitsTheLegReach` (3 скорости), `Cadence_StaysBelowTheMincingThreshold`, боковое/диагональное проскальзывание.
+Side effect: wide side layout had used the frequency cap; fixing the period removed that trigger and the trailing foot slid. Selection moved to `IsGaitAtReachLimit`. Regressions: `StepPeriod_IsTheLongestThatFitsTheLegReach` (3 speeds), `Cadence_StaysBelowTheMincingThreshold`, side/diagonal sliding.
 
-После подстройки вылета 2.0→1.85 шаг 1.43→1.30 м, частота вперёд 5.25→6.00, вбок 4.75→5.00, вынос стопы от таза 0.92→0.79 м. Укорочение шага при той же скорости повышает каденс; пересмотр принятого рисунка — вместе со скоростью или пропорциями.
+After reach tuning 2.0→1.85: stride 1.43→1.30 m, forward cadence 5.25→6.00, sideways 4.75→5.00, foot distance from hips 0.92→0.79 m. A shorter stride at the same speed raises cadence. Revisit the accepted pattern with speed or proportions.
 
-### Старый замер M4 на росте 1.6875 м
+<a id="старый-замер-m4-на-росте-16875-м"></a>
 
-История до новой арматуры и поднятия таза; это не нынешние цифры.
+### Old M4 measurement at 1.6875 m height
 
-| Масштаб | Рост, м | Вперёд, шагов/с | Вбок | Скольжение, м/с | Минимум между стопами вбок, м |
+Before the new rig/raised hips; not current values.
+
+| Scale | Height, m | Forward, steps/s | Sideways | Sliding, m/s | Minimum side foot spacing, m |
 |---|---|---|---|---|---|
 | ×1.0 | 1.69 | 10 | 13 | 0.00 | 0.10 |
 | ×1.5 | 2.53 | 8 | 8 | 0.00 | 0.15 |
 | ×2.0 | 3.38 | 7.3 | 7.5 | 0.00 | 0.20 |
 
-Тогда вылет подняли 1.05→1.8; больший масштаб снижал частоту, а потолок не мог удлинить ногу. Быстрый каденс был принят как мультяшная условность; 2026-08-30 к нему вернулись через высоту таза.
+Reach then rose 1.05→1.8. Larger scale lowered cadence; a cap could not lengthen legs. Fast cadence was accepted as a cartoon convention; on 2026-08-30 it was revisited through hip height.
 
-## Кисти, корпус и прыжок
+<a id="кисти-корпус-и-прыжок"></a>
 
-| Симптом | Причина | Изменение | Проверка/статус |
+## Hands, body, and jump
+
+| Symptom | Cause | Change | Check/status |
 |---|---|---|---|
-| Корпус прямой на постоянной скорости | Наклон только от ускорения, его один кадр съедал фильтр τ=0.12 | Постоянный наклон от скорости; принято 15°, позднее изменено до 6° | `SteadySpeed_LeansTheBodyForward`; запись M4 |
-| Кисти как камни на верёвке, заходят в торс | Прямой ход от ступней, зазор 2 мм, мировое сглаживание давало отставание ~0.3 м вбок | Привязка к плечу/тазу, зазор от торса, сглаживание локального смещения | `Standing_KeepsHandsBesideTheBody`, `Running_NeverPullsHandsIntoTheTorso`, `Strafing_KeepsHandsOutsideTheTorso`, `HandSwing_RaisesTheHandAtTheEndsOfTheArc`; M4 |
-| Голова и корпус дребезжат | До 12 шагов/с: крен 6 Гц, таз 12 Гц | Временной фильтр качания | Приёмка M4 |
-| В движении корпус не смотрел по взгляду | Стоячая мёртвая зона 45° применялась к движению | Тогда движение ставило курс мгновенно | `Moving_SnapsTheBodyToTheLook`; историческая правка симуляции. Нынешний свободный/боевой поворот — `movement.md` |
-| Капоэйра складывала таз ниже щиколотки | Человеческий клип требовал недоступного приседа | Тогда таз после Animator ограничивали `MaxCrouch = 0.12 м`, сохраняли горизонталь/поворот; 3 регрессии | Историческая приёмка клипа. С M6 Avatar/Animator/клип удалены; слой не восстанавливать |
-| Беговые руки выглядят ходьбой, нет поперечного хода | Маятник поднимает кисть на обоих концах; `_handArcRise=0.45` менял лишь амплитуду | Вторая поза выше/впереди плеча; метрические ходы, смесь по скорости, зазор от торса последний | Старые `BodyMotionTests` проверяют торс и таз; ощущение дуги отдельно глазами |
-| Все прыжки кренят одинаково | Фаза походки к касанию повторялась | Знак крена чередуется на реальном отрыве; дыхание отдельными кадровыми часами | `ConsecutiveTakeoffs_RollTheBodyToOppositeSides`, `Standing_BreathesAndMovingDoesNot`, `Airborne_RaisesAndSpreadsTheHands` |
-| Крен сам возвращается в полёте | Затухающий толчок складывался с продолжающейся походкой | Крен удерживается весь полёт, походка гасится долей воздуха; только движение >0.25 полной скорости (`MIN_JUMP_ROLL_SHARE`), только такие прыжки меняют очередь | `JumpRoll_HoldsForTheWholeFlight`, `StandingJump_DoesNotRollTheBody`; обновлён `ConsecutiveTakeoffs_RollTheBodyToOppositeSides` |
-| Руки улетают от плеча | Независимые смещения давали 1.58 длины: 0.67 м при ArmReach=0.425 | `BodyMotion.WithinArmReach` обрезает превышение, не растягивает согнутую руку | `ArmLongerThanTheReach_IsShortenedKeepingItsDirection`, `ArmWithinTheReach_RemainsUntouched` |
+| Upright body at constant speed | Acceleration-only lean; τ=0.12 filter swallowed its one frame | Constant speed lean; accepted 15°, later changed to 6° | `SteadySpeed_LeansTheBodyForward`; M4 entry |
+| Hands like stones on strings, entering torso | Straight motion from feet, 2 mm clearance, world smoothing caused ~0.3 m side lag | Bind to shoulder/hips, torso clearance, local offset smoothing | `Standing_KeepsHandsBesideTheBody`, `Running_NeverPullsHandsIntoTheTorso`, `Strafing_KeepsHandsOutsideTheTorso`, `HandSwing_RaisesTheHandAtTheEndsOfTheArc`; M4 |
+| Head/body rattled | Up to 12 steps/s: 6 Hz roll, 12 Hz hips | Temporal sway filter | M4 acceptance |
+| Moving body ignored look | Standing 45° dead zone applied while moving | Movement then set heading instantly | `Moving_SnapsTheBodyToTheLook`; historical simulation fix. Current free/combat turning: `movement.md` |
+| Capoeira folded hips below ankles | Human clip required unreachable crouch | Then clamp hips after Animator with `MaxCrouch = 0.12 m`, preserve horizontal/rotation; 3 regressions | Historical clip acceptance. M6 removed Avatar/Animator/clip; do not restore this layer |
+| Running arms looked like walking, with no cross-body motion | Pendulum lifted hands at both ends; `_handArcRise=0.45` only changed amplitude | Second pose higher/ahead of shoulder; metric offsets, speed blend, torso clearance last | Old `BodyMotionTests` check torso/hips; arc feel needs a separate visual check |
+| All jumps rolled the same way | Gait phase repeated at landing | Alternate roll sign on real takeoff; separate frame clock for breathing | `ConsecutiveTakeoffs_RollTheBodyToOppositeSides`, `Standing_BreathesAndMovingDoesNot`, `Airborne_RaisesAndSpreadsTheHands` |
+| Roll returned during flight | Decaying impulse added to continuing gait | Hold roll through flight; fade gait by air share. Only above 0.25 full speed (`MIN_JUMP_ROLL_SHARE`); only these jumps change turn order | `JumpRoll_HoldsForTheWholeFlight`, `StandingJump_DoesNotRollTheBody`; updated `ConsecutiveTakeoffs_RollTheBodyToOppositeSides` |
+| Hands flew away from shoulders | Independent offsets reached 1.58 length: 0.67 m at ArmReach=0.425 | `BodyMotion.WithinArmReach` cuts excess without stretching a bent arm | `ArmLongerThanTheReach_IsShortenedKeepingItsDirection`, `ArmWithinTheReach_RemainsUntouched` |
 
-Первый набор беговой кисти: drop=0.55, forward=0.3, length=0.55, rise=0.12, sideways=0.25 долей длины руки. Подстройки и ограничитель изменили числа:
+Initial running-hand set: drop=0.55, forward=0.3, length=0.55, rise=0.12, sideways=0.25 of arm length. Tuning/limiter changed values:
 
-| Настройка | Историческое изменение |
+| Setting | Historical change |
 |---|---|
 | `_runHandDropShare` | 0.55→0.66 |
 | `_runHandForwardShare` / `_runSwingLengthShare` / `_runSwingSidewaysShare` | 0.3→0.14 / 0.55→0.32 / 0.25→0.18 |
 | `_runLeanDegrees` | 8.78→6 |
 | `_airArmSpreadDegrees` / `_landingArmSpreadDegrees` | 12→26→16 / 18→26→20 |
-| `_airArmLiftShare` | добавлена 0.35, затем 0.26 |
-| `_jumpRollDegrees` / τ | 7→4 / 0.22 с |
-| Дыхание | 4 с, таз 0.014 м, кисти 0.05 длины руки; гасится движением и полётом |
+| `_airArmLiftShare` | Added 0.35, then 0.26 |
+| `_jumpRollDegrees` / τ | 7→4 / 0.22 s |
+| Breathing | 4 s, hips 0.014 m, hands 0.05 arm length; fades with movement/flight |
 
-После бокового зазора кисти 0.2586 м и опускания 0.28 м свободного вылета оставалось ~0.19 м. Тест противофазы исправлен: сравнивает кисти друг с другом, не знаки относительно ступней — в беговой позе обе вынесены вперёд.
+With 0.2586 m hand side clearance and 0.28 m drop, only ~0.19 m free reach remained. Fixed the anti-phase test: compare hands to each other, not their signs relative to feet; both are forward in the running pose.
 
-### Снимок настроек конца разбора 2026-08
+<a id="снимок-настроек-конца-разбора-2026-08"></a>
 
-История, не источник нынешних чисел. Настройки разделены в M5; сейчас читать `Settings/Characters/CharacterAnimationSettings.asset` и дочерние `Animation/`.
+### Settings snapshot at the end of the 2026-08 investigation
+
+History, not the current source of numbers. M5 split settings; now read `Settings/Characters/CharacterAnimationSettings.asset` and child `Animation/` assets.
 
 ```text
 _stanceHalfWidth 0.2        _minFootSeparation 0.38     _maxFootSideways 0.65
@@ -158,56 +180,64 @@ _jumpRollDegrees 4          _jumpRollTimeConstant 0.22
 _maxCrouch 0.12
 ```
 
-При обычном движении на 6 м/с смеси промежуточных скоростей были страховкой; текущие статы уже могут менять скорость. `_maxStepsPerSecond` участвует в разворотах, а не считается мёртвым.
+At normal 6 m/s, intermediate-speed blends were safeguards; current stats can change speed. `_maxStepsPerSecond` is used in turns and is not dead.
 
-## Пояса существ, развороты и опора
+<a id="пояса-существ-развороты-и-опора"></a>
 
-| Дата / симптом | Причина | Изменение | Историческая проверка |
+## Creature girdles, turning, and support
+
+| Date/symptom | Cause | Change | Historical check |
 |---|---|---|---|
-| 2026-09-05: опорный скачок 0.077 м на стрейфе при пределе 0.025 | Продольный бюджет `sqrt(horizontal²-lateral²)` резко падал 0.237→0.16 у бокового предела | Горизонталь сжимается пропорционально; `ShareOfSeparation` отдаёт разведение переносимой | Оба случая `FootPlacementTests.LateralRunning_DoesNotDragAPlantedFoot` (включая прежнее падение случая «стрейф»); 424/424 теста |
-| 2026-09-26: задние опоры прыгали 37–47 см при перекрещивании | Перепутаны доли `SeparateFeet`; обе опоры сдвигались пополам | Поправка переносимой; две опоры не восстанавливают порядок сдвигом, ждут угловой шаг | Максимум 0.47→0.07 м; двуногий побитово совпал в 9 сценариях |
-| 2026-09-28: стопа навсегда частично внутри опоры | Render каждый кадр сбрасывал сглаженный прогресс; при τ=0.04, 60 fps проходилась лишь треть разрыва | `FootState.SettleHeight` копит высоту до следующей постановки; логическая точка не едет | `FootPlacementTests.PlantedFoot_SettlesOntoSteadySupport`: ≤ 0.01 м за 10 кадров, раньше ошибка 0.496 м. На ступени раньше 0.6 с внутри, теперь 5–6 кадров; ровный бег/прыжок побитово прежние |
-| 2026-09-29: follow дёргал существо возле медленного игрока | Полная скорость/стоп от миллиметров разницы включали разные походки | `CreatureDebugMotion`: разгон 8 м/с², торможение за 2 м, повторный старт с зазором 0.75 м | `WerewolfLegsAssetTests.FollowingASlowlyWalkingPlayer_DoesNotStutter`. За 12 с при цели 1 м/с: 146 стартов/стопов и смен походки→7 переключений и 0 смен; скачок 5→≤ 0.13 м/с за кадр. При цели 2 м/с до правки 358 переключений |
+| 2026-09-05: planted shift 0.077 m while strafing, limit 0.025 | `sqrt(horizontal²-lateral²)` forward budget dropped abruptly 0.237→0.16 near the side limit | Compress horizontal proportionally; `ShareOfSeparation` assigns separation to swinging foot | Both `FootPlacementTests.LateralRunning_DoesNotDragAPlantedFoot` cases, including former strafe failure; 424/424 tests |
+| 2026-09-26: rear supports jumped 37–47 cm when crossing | Swapped `SeparateFeet` shares moved both planted feet halfway | Correct swinging foot; two planted feet wait for angular step rather than slide to restore order | Maximum 0.47→0.07 m; biped bit-identical in 9 scenarios |
+| 2026-09-28: foot permanently partly inside support | Render reset smoothed progress each frame; τ=0.04 at 60 fps closed only one third of the gap | `FootState.SettleHeight` accumulates height until next planting; logical point stays fixed | `FootPlacementTests.PlantedFoot_SettlesOntoSteadySupport`: ≤ 0.01 m after 10 frames, previous error 0.496 m. Step penetration was 0.6 s, now 5–6 frames; flat running/jumping bit-identical |
+| 2026-09-29: follow stuttered near slow player | Full speed/stop from millimeter differences switched gaits | `CreatureDebugMotion`: 8 m/s² acceleration, braking over 2 m, restart gap 0.75 m | `WerewolfLegsAssetTests.FollowingASlowlyWalkingPlayer_DoesNotStutter`. Over 12 s at 1 m/s target: 146 starts/stops and gait changes→7 switches and 0 gait changes; speed jump 5→≤ 0.13 m/s/frame. At 2 m/s target, 358 switches before fix |
 
-**2026-10-13: волки вращаются вокруг Y при падении.** Сервер доворачивал по Direction/MobLookGoal без опоры; старт укуса отдельно менял курс. По согласованному правилу MobTurnRules наземный сохраняет курс до опоры, укус фиксирует тот же LockedYaw. До правки 6/10 новых тестов падали, после 10/10; полный набор 2131/2131. В полном серверном тике падение с 5 м: 18 воздушных тиков, из них 10 с намерением пути, дельта курса 0; в тик посадки поворот открылся. **[глазами]:** повторить падение в игре.
+**2026-10-13: wolves rotate around Y while falling.** The server turned by Direction/MobLookGoal without support; bite startup separately changed heading. Under the agreed MobTurnRules, ground creatures hold heading until support returns; bite locks the same LockedYaw. Before fix, 6/10 new tests failed; afterward 10/10, full suite 2131/2131. Full-server-tick 5 m fall: 18 air ticks, 10 with path intent, heading delta 0. Turning unlocked on landing tick. **[visual]:** repeat the fall in-game.
 
-Оседание проверяет неподвижную опору. Пока корень меняет высоту, привязанная опора тоже меняется и кадровое сглаживание вправе отставать.
+Settling tests use fixed support. While root height changes, bound support also changes and frame smoothing may lag.
 
-### Разведение лап на медленном развороте, 2026-09-28
+<a id="разведение-лап-на-медленном-развороте-2026-09-28"></a>
 
-Отладочный водитель: 180°/с, скорость до 10%. Лапа уходила от середины пояса 0.71–0.83 м при стойке 0.19 и боковом пределе 0.35. Кадров с лапой дальше 0.4 м из 900: 58–65 при 1.2/2 м/с, 128–162 при 3.5; при 90°/с почти столько же.
+### Paw spread during slow turns, 2026-09-28
 
-Причины и исправления для вынесенных поясов:
+Debug driver: 180°/s, up to 10% speed. A paw moved 0.71–0.83 m from girdle center with stance 0.19 and side limit 0.35. Of 900 frames, paws exceeded 0.4 m in 58–65 at 1.2/2 m/s and 128–162 at 3.5; almost as many at 90°/s.
 
-- Двуногий диагональный разнос включался на любой кривой; задняя лапа после разворота оставалась на 0.46 м. Вызывающий задаёт `StepLayout`, вынесенный пояс — `WithoutDiagonalSplit`.
-- У пояса касательная скорость 1.6 м/с при корне 0.2; линейный период 1.7 с вместо углового 0.33 давал лишние 0.3 м цели. Дом/пояс планируются в позе середины опоры, упреждение — по хорде, полушаг — по текущему темпу.
-- Нынешняя точка соседки уползала под брюхо и сдвигала все лапы наружу. Граница — её дом в той же прогнозной позе.
-- Лапа за пределом или под соседкой шагает аварийно, но не пробивает потолок ног в воздухе; иначе отрывалась вся фазовая группа и летели четыре лапы.
+Causes/fixes for offset girdles:
 
-После: широких кадров 11 при 1.2 м/с, 0 при 2, 24–58 при 3.5; худший размах на 2 м/с 0.37–0.44 м. На круге стойка 0.19, раньше сжималась до 0.13.
+- Biped diagonal split triggered on every curve; rear paw stayed at 0.46 m after a turn. Caller sets `StepLayout`; offset girdles use `WithoutDiagonalSplit`.
+- Girdle tangential speed was 1.6 m/s while root was 0.2. Linear period 1.7 s rather than angular 0.33 added 0.3 m to the target. Plan home/girdle at mid-support pose, use chord lead and current-tempo half-step.
+- Neighbor's current point drifted under the belly and pushed every paw outward. Use its home in the same predicted pose as the boundary.
+- A paw beyond reach or under its neighbor takes an emergency step but respects the airborne-leg cap; otherwise the entire phase group lifted and all four paws flew.
 
-`WerewolfLegsAssetTests.TurningOnTheSpot_KeepsPawsUnderTheirGirdle`: 1.2/2 м/с, ≤ 20 широких кадров; прежде 65/58. Двуногий не изменён. Запись тогда ждала глаз; M6 принята 2026-09-29, последующая проверка волколака — 2026-10-02.
+After: 11 wide frames at 1.2 m/s, 0 at 2, 24–58 at 3.5. Worst span at 2 m/s: 0.37–0.44 m. Circular stance stayed 0.19 instead of shrinking to 0.13.
 
-Отброшено по замеру: темп от бокового запаса, отдельный полушаг пояса, движение по самой быстрой опоре — не помогали сверх аварийного шага. Перенос 6→4 тика помогал мало и менял принятую прямую походку.
+`WerewolfLegsAssetTests.TurningOnTheSpot_KeepsPawsUnderTheirGirdle`: 1.2/2 m/s, ≤ 20 wide frames; previously 65/58. Biped unchanged. This entry then awaited visual checking; M6 was accepted 2026-09-29, werewolf follow-up 2026-10-02.
 
-### Доля воздуха и потолок частоты
+Rejected by measurement: tempo from side reserve, separate girdle half-step, or fastest-support speed added no benefit beyond emergency steps. Swing 6→4 ticks helped little and changed the accepted straight gait.
 
-- Лестница, 2026-09-26: на 5 м/с все лапы в воздухе 44–62% пути, на 1.2 — 1–10%; медленная подвеска заметнее. `WerewolfLegsAssetTests.Stairs_FeetKeepLanding` использует пороги 5% при 1.2 и 60% при 5 м/с; число без визуальной жалобы не ужесточается.
-- Замер потолка 12 шагов/с, 2026-09-28: линейный `StepPeriodOf` ни разу не ограничивал игрока 6 и существо 1.2–5 м/с.
-- На развороте игрока 720°/с угловой `GaitPeriodOf` ограничивал 599/600 кадров; на беге с 360°/с — 409. Без потолка период 0.083 с давал 24 шага/с.
-- Ограничение одной ноги до раза в 2/12 с (`TryStartStep`) отказывало 219–254 раза у игрока и 20 раз у существа на поворотах 3.5–5 м/с. Потолок 12 сохранён для разворотов; подсказка и комментарий `LegAnimationSettings` уточнены.
+<a id="доля-воздуха-и-потолок-частоты"></a>
 
-## Волколак: малые поправки галопа, 2026-10-02
+### Air share and frequency cap
 
-**Причина.** Кадровый рывок курса отладочного водителя продлевался на весь будущий шаг: поправка 2° давала 120°/с, продление на 0.3 с превращало её в 36°. Поправка 3° давала 180°/с, угловой период 0.33 с временно побеждал линейный 0.43 — лапы разводились и темп сбивался.
+- Stairs, 2026-09-26: all paws airborne for 44–62% of travel at 5 m/s, 1–10% at 1.2; slow suspension was more visible. `WerewolfLegsAssetTests.Stairs_FeetKeepLanding` uses 5% at 1.2 and 60% at 5 m/s. Do not tighten without a visual complaint.
+- 12 steps/s cap measurement, 2026-09-28: linear `StepPeriodOf` never capped the 6 m/s player or 1.2–5 m/s creature.
+- Player turn at 720°/s: angular `GaitPeriodOf` capped 599/600 frames; running with 360°/s: 409. Without the cap, 0.083 s period produced 24 steps/s.
+- One-leg limit of once per 2/12 s (`TryStartStep`) rejected 219–254 attempts for players and 20 for creatures turning at 3.5–5 m/s. Keep cap 12 for turns; `LegAnimationSettings` tooltip/comment clarified.
 
-**Исправление.** `SteadyTurnTracker` с τ=0.1 с (дефолт LegAnimationSettings, в ассете не записан): меньшая по модулю из сглаженной и мгновенной скорости, при разных знаках 0. Только устойчивый разворот продлевается в планирование/темп нескольких поясов; окончание прекращает продление сразу. У двуногого темп по мгновенному развороту сохранён.
+<a id="волколак-малые-поправки-галопа-2026-10-02"></a>
 
-Диагональная гипотеза отвергнута: вынесенные пояса уже без разноса; на прямой под 37° признак диагонали горел 451 кадр, но стойка 0.375 м и шаг каждые 26 кадров были ровными. Порог 10° не исправлял ширину и возвращал волочение до 0.08 м/кадр, менял принятый рисунок игрока.
+## Werewolf: small gallop corrections, 2026-10-02
 
-Исторический зонд: настоящий код/настройки, «к прицелу», смена знака поправки каждые 0.5 с, скорость 5 м/с, участок 6.5 с после разгона. Раскоряка — ширина пояса больше стойки на треть; ритм — разброс интервалов одной лапы.
+**Cause.** A debug-driver heading jump was extrapolated across the next step. A 2° correction became 120°/s; extending over 0.3 s turned it into 36°. A 3° correction became 180°/s; its 0.33 s angular period temporarily beat linear 0.43, spreading paws and disrupting tempo.
 
-| Поправка | Широкие кадры до | Ритм до, кадры | После | Ритм после |
+**Fix.** `SteadyTurnTracker`, τ=0.1 s (LegAnimationSettings default, not stored in the asset): use the smaller absolute smoothed/instantaneous speed, or 0 for opposite signs. Only sustained turns extend into multi-girdle planning/tempo; stopping ends extrapolation immediately. Biped tempo still uses instantaneous turns.
+
+Rejected diagonal hypothesis: offset girdles already disable split. On a straight 37° course, the diagonal flag stayed on for 451 frames, but stance 0.375 m and steps every 26 frames were stable. A 10° threshold did not fix width, restored up to 0.08 m/frame drag, and changed the accepted player pattern.
+
+Historical probe: real code/settings, “toward aim”, correction sign changes every 0.5 s, 5 m/s, 6.5 s after acceleration. Wide means girdle width over stance by one third; rhythm is one paw's interval spread.
+
+| Correction | Wide frames before | Rhythm before, frames | After | Rhythm after |
 |---|---|---|---|---|
 | 1° | 28 | 3 | 0 | 2 |
 | 1.5° | 57 | 12 | 0 | 2 |
@@ -215,76 +245,90 @@ _maxCrouch 0.12
 | 3° | 20 | 8 | 0 | 2 |
 | 5° | 66 | 10 | 19 | 3 |
 
-На 3.5 м/с при 1.5–3° широких кадров 93–238→0; ширина 0.59–0.70→≤ 0.46 м при стойке 0.375. Отрывов до 64–70 за тот же участок против 60 на прямой.
+At 3.5 m/s with 1.5–3° corrections: wide frames 93–238→0; width 0.59–0.70→≤ 0.46 m for stance 0.375. Before fix, 64–70 lifts over that segment versus 60 straight.
 
-`WerewolfLegsAssetTests.GallopWithSmallCourseCorrections_KeepsStanceAndRhythm` проверяет 1.5°/3° на скорости `Wolf.asset`: ≤ 5 широких кадров и разброс≤ 4. До 57/12 и 20/8, после 0/2. Зонд игрока побитово прежний: вперёд, оба боковых,6 диагоналей,37° к миру, разворот 12°/тик, дуга, виляние, прыжок.
+`WerewolfLegsAssetTests.GallopWithSmallCourseCorrections_KeepsStanceAndRhythm` checks 1.5°/3° at `Wolf.asset` speed: ≤ 5 wide frames and spread≤ 4. Before 57/12 and 20/8; after 0/2. Player probe remained bit-identical: forward, both sides,6 diagonals,37° world angle, 12°/tick turn, arc, weaving, jump.
 
-Подбор τ:0.05 с оставляла раскоряку при 3°;0.15/0.25 давали 16/22 широких кадра при 1.2 м/с и пределе 20. С 0.1 — 13 против прежних 11. `Walking_DoesNotDragPlantedFeet` на круге 1.2: худший сдвиг 0.0089→0.0095 м/кадр при пределе 0.01.
+τ tuning:0.05 s left spread at 3°;0.15/0.25 produced 16/22 wide frames at 1.2 m/s against limit 20. At 0.1: 13 versus previous 11. `Walking_DoesNotDragPlantedFeet` on a 1.2 circle: worst shift 0.0089→0.0095 m/frame, limit 0.01.
 
-**Статус:** галоп принят глазами 2026-10-02. На поправках≥ 5° поставленная лапа ещё остаётся в старой боковой точке до следующего шага; перенацеливание в переносе — по отдельной жалобе, см. долги. Эта геометрическая задержка не объявлена устранённой.
+**Status:** gallop visually accepted 2026-10-02. At corrections≥ 5°, a planted paw still holds its old side position until next step. Retarget during swing only after a separate complaint; see debts. This geometric delay is not claimed fixed.
 
-## Крылья и модели: 2026-09-29
+<a id="крылья-и-модели-2026-09-29"></a>
 
-| Симптом/запрос | Причина | Изменение | Проверка/статус |
+## Wings and models: 2026-09-29
+
+| Symptom/request | Cause | Change | Check/status |
 |---|---|---|---|
-| Мышь похожа на птицу | Одинаковый сгиб в обе стороны, нос вниз от скорости, плоская перепонка, шагатель поджимал лапы | `WingMotion`: расправленный взмах до 50° вниз, обратный — складывание локтя/кисти с поворотом ладонью вверх. `FlightAttitude`: нос 30° на месте/5° при 5 м/с, голова 80% ровно; лапы назад 70°→45°, наружу 20°, в такт крыльям; шагатель их в полёте не ведёт | `WingedAssetTests.UpStroke_FoldsTheWingCloserThanDownStroke`: вынос на подъёме≤ 75% спуска. Похожесть — глаза; M6 принята |
-| Форма/цвета летучей лисы | Пластины без пальцев и кромки | `build_winged_parts.py`, воксель 3 см: морда, глаза, уши, мантия,3 пальца, зубчатая перепонка с кромкой/когтем, перепонка между отдельными ступнями; ног как частей нет.4 взмаха/с на зависании крупной модели | Приёмка M6; источники формы/полёта — решения presentation |
-| Игрок в стиле Cube World/Trove | Требовались лицо/волосы при прежних габаритах хвата | `build_character_parts.py`: серые перекрашиваемые основные части, череп 10×10×11, рельеф/уши/нос; навесное лицо с радужкой 2×3 и бликом, волосы№8. Торс 12 слоёв; ширина головы до 12 вокселей | Геометрия основных частей сохранена; вид — приёмка M6 |
-| Волосы плоские/не должны ограничиваться коллизиями | Нарастание 1→2 вокселя давало карниз, вихры торчком — «ёж» | Купол от формы черепа, плавная толщина, пряди назад. Навесные части не ограничиваются шириной формы; основные ограничиваются | `Validate_WideAttachment_Passes`; визуальная правка M6 |
-| Полосатая окраска волос | «Снизу пусто» затемняло каждую ступень толщины, верх осветлял |3 тона: светлая макушка, основной, тёмный нижний край/редкие пряди, без соседских автоградиентов | Визуальная правка M6 |
+| Bat looked like a bird | Equal folding both directions, speed-based nose down, flat membrane, stepper tucked feet | `WingMotion`: extended downstroke to 50°, upstroke folds elbow/hand palm-up. `FlightAttitude`: nose 30° stationary/5° at 5 m/s, head 80% level; feet back 70°→45°, outward 20°, following wings; stepper does not drive them in flight | `WingedAssetTests.UpStroke_FoldsTheWingCloserThanDownStroke`: upstroke reach≤ 75% downstroke. Resemblance needs visual checking; M6 accepted |
+| Flying-fox shape/colors | Plates without fingers/edge | `build_winged_parts.py`, 3 cm voxel: muzzle, eyes, ears, mantle,3 fingers, jagged membrane with edge/claw, membrane between separate feet; no leg parts.4 flaps/s hovering for the large model | M6 acceptance; shape/flight references in presentation decisions |
+| Cube World/Trove player | Needed face/hair with existing grip dimensions | `build_character_parts.py`: gray tintable main parts, skull 10×10×11, relief/ears/nose; attached face with 2×3 iris/highlight, hairstyle№8. Torso 12 layers; head width up to 12 voxels | Main geometry retained; appearance accepted in M6 |
+| Flat hair / hair constrained by collisions | Thickness 1→2 voxels made an overhang; upright tufts looked spiky | Skull-shaped dome, smooth thickness, strands backward. Attachments may exceed shape width; main parts may not | `Validate_WideAttachment_Passes`; M6 visual fix |
+| Striped hair color | “Empty below” darkened every thickness step while top shading brightened it |3 tones: light crown, base, dark lower edge/occasional strands; no neighbor-generated gradients | M6 visual fix |
 
-Белок по краю глаз отвергнут: глаза косили к носу. Лицо — собственные цвета, воксель 3 см; основные части — цвет слота. Ориентиры Trove: голова около 10×10×10, без шумовых градиентов и соединения вокселей одним углом, цвета не темнее 10/10/10; подробные источники и причины — в решениях отображения.
+Eye-edge whites were rejected because eyes looked crossed. Face has its own colors and 3 cm voxels; main parts use slot color. Trove guidelines: head about 10×10×10, no noisy gradients or corner-only voxel joins, colors no darker than 10/10/10. Detailed sources/reasons are in presentation decisions.
 
-## Посадка Stagger и опоры мыши, 2026-10-02
+<a id="посадка-stagger-и-опоры-мыши-2026-10-02"></a>
 
-- Пользователь увидел почти горизонтальный корпус игрока при наклоне 58°. CharacterStaggerPose теперь использует 32°, таз 0.09375 м и TorsoHeightShare = 0.82; руки ближе к телу (±0.28 м, 0.36 м назад). Мягкое укорочение сегментов торса и вертикального смещения плеч даёт коротким рукам достать до опоры без большого завала; RestorePose восстанавливает и UpperChest. Регрессия измеряет наклон корпуса меньше 40° и настоящую нижнюю грань кисти у земли, а не только положение кости.
-- В прежней наземной позе мыши крылья пересекались, корпус висел. GroundWingSupportPose решает опору поворотами верхнего звена и предплечья с локтем вверх, разводит кисти на ±0.58 м и ставит нижние грани собственных мешей на землю. Задние стопы поддерживают тело, RestoreFeet возвращает их исходную локальную позу перед полётом. Общее ограничение корпуса исключает эти опорные меши; крен уменьшен с 18° до 6°.
-- Полёт сетевого Bat считается сервером через Flight и прежние воксельные столкновения. Замер на живом хосте: Y 75.5→74 за Stagger, возврат к 75.5 с ошибкой 0 к тику 90. TargetHeight постоянна от создания; высота над меняющимся рельефом ещё не решена.
-- Геометрию измеряй после CreaturePoser / LateTick, в реально отображённом кадре. OnPostTick может видеть ещё прошлую позу после уже перемещённого серверного корня; промежуточный отрицательный зазор не доказывает видимого проникновения. Старый зонд до последней опоры крыльев измерил 94 наземных кадра, 60 осевших, минимальный зазор собственных мешей 0; итоговая проба новой позы приведена ниже.
-- Живой зонд после прогона 816/816 обнаружил настоящее проникновение при раннем приземлении: rendered gap −0.1011734 м. Это измерение отображённого кадра, отдельно от прежнего промежуточного OnPostTick. KeepTransitionAboveGround теперь ограничивает итоговые части частичной позы после опор; запоминает floorY только при Grounded && !IsFlightRequested и после отрыва использует прежний пол, пока GroundWeight > 0. Подъём снимается вместе с FlyingStagger, полная GroundWeight == 1 поза не меняется. ResetStaggerPose снимает живые слои до смерти.
-- Повторный render-cycle на полу Y 74: 292 наземных, 235 осевших и 139 кадров восстановления; min ground gap −0.000007629 м (float), min recovery gap 0.0 м, max contact error 0.000007629 м. Дистальные крылья по разные стороны: расстояния от центра ≥ 0.429737 / 0.434302 м; конечные ошибка высоты и веса pose/head 0. Targeted Bat 10/10 за 0.90 с, персонаж 11/11. Раннее проникновение закрыто; сложный рельеф и второй клиент не проверены. Внешний вид персонажа и мыши принят пользователем 2026-10-02; итоговый полный прогон и сборка — в плане M7.
+## Bat Stagger landing and support, 2026-10-02
 
-## Подъём на ступень, 2026-10-04
+- The user saw a nearly horizontal player torso at 58° tilt. CharacterStaggerPose now uses 32°, hips 0.09375 m, TorsoHeightShare = 0.82; hands closer to body (±0.28 m, 0.36 m back). Soft shortening of torso segments and shoulder vertical offset lets short arms reach support without extreme lean. RestorePose also restores UpperChest. Regression measures torso tilt below 40° and actual hand-mesh bottom near the ground, not just the bone.
+- The old bat ground pose crossed wings and suspended its body. GroundWingSupportPose solves support by rotating upper/forearm segments with elbows up, spreads hands to ±0.58 m, and places each mesh's bottom on the ground. Rear feet support the body; RestoreFeet restores their original local pose before flight. General body clearance excludes these support meshes; roll reduced from 18° to 6°.
+- Server Flight and existing voxel collisions drive network Bat flight. Live-host measurement: Y 75.5→74 during Stagger, return to 75.5 with error 0 by tick 90. TargetHeight is fixed at creation; terrain-relative height remains undecided.
+- Measure geometry after CreaturePoser / LateTick in the actual rendered frame. OnPostTick may still see the previous pose on an already moved server root; an intermediate negative gap does not prove visible penetration. An old probe before final wing support measured 94 ground frames, 60 settled, minimum own-mesh gap 0; the final new-pose probe is below.
+- A live probe after 816/816 tests found real penetration during early landing: rendered gap −0.1011734 m. This measured a rendered frame, separate from old intermediate OnPostTick data. KeepTransitionAboveGround now clamps final partial-pose parts after support; stores floorY only when Grounded && !IsFlightRequested, then uses the old floor after takeoff while GroundWeight > 0. The lift clears with FlyingStagger; full GroundWeight == 1 pose is unchanged. ResetStaggerPose clears live layers before death.
+- Repeated render cycle at floor Y 74: 292 ground, 235 settled, 139 recovery frames; min ground gap −0.000007629 m (float), min recovery gap 0.0 m, max contact error 0.000007629 m. Distal wings stay on opposite sides, ≥ 0.429737 / 0.434302 m from center. Final height/pose/head weight errors 0. Targeted Bat 10/10 in 0.90 s, character 11/11. Early penetration is closed; complex terrain and a second client remain unchecked. User accepted player/bat appearance on 2026-10-02; final full run/build are in the M7 plan.
 
-- Пользователь: «шагатель никак не обрабатывает автоподъём». Причина: 5 тиков подъёма симуляция держит Grounded = false, и шагатель играл прыжок — стопы поджаты, воздушные кисти, затем посадка. Щуп опоры стопы смотрит вверх на 0.06 м, подъём стопы ограничен 0.12 м: верха уступа он не видел; зритель о подъёме не знал вовсе.
-- Исправление: флаг SteppingUp реплицируется, HumanoidPoseDriver вызывает FootPlacement.UpdateSteppingUp, ведущая стопа переносится на уступ. Первый вариант оставлял вторую стопу на обычном переносе по прямой — трасса показала её в угле блока (y 11.83, z 3.09). Теперь перенос на опору выше MaxFootRise идёт вверх, потом вперёд.
-- Трасса настоящего шага симуляции, 60 к/с: правая стопа встаёт на уступ на 35-м кадре, левая — на 42-м, без захода в блок. `StepUpFootPlacementTests` 3/3; полный EditMode 886/886.
-- Второй отзыв: «стукается о стенку, а после медленно поднимается», «убрать падение, если прекратить движение», ногу тянуть ради опоры. Подъём теперь начинается заранее и доводится до конца в своём направлении (movement.md). Трассы: задняя стопа сначала отрывалась на 17-м кадре — 2.0 м растяжки не хватало, а ведущая вставала только на 23-м: растяжка 2.5 м, перенос 0.15 с, ведущей тоже можно тянуться. Затем задняя не шла на уступ (кромку искали выше корня, уже наверху) и после подъёма прыгала на 2 м (обычный предел ноги): кромка ищется от опоры самой стопы, растяжка — в общем ограничении. Скачок 0.3 м на старте — ходьба уже подтягивала стопу: она переставляется туда, где нарисована. Итог: ведущая на уступе на 19-м кадре, задняя держит опору и встаёт на 28-м, рывков нет. `StepUpFootPlacementTests` 4/4, `PlayerStepUpTests` 8/8; полный EditMode 889/889.
+<a id="подъём-на-ступень-2026-10-04"></a>
 
-## Зависание у угла стены: M7
+## Step-up, 2026-10-04
 
-2026-10-06 волк #9 не сдвинулся за 300 тиков (101 образец) на `(56.45, 65.79999, 13.449)`: коробка свободна, путь успешен, `Grounded=false`, `SteppingUp` неизменно задаёт `(-0.9999707, 0, -0.00765912654)`, хотя направление пути уже другое. Следующая точка `(56.28334, 65.79999, 13.4477234)` одновременно заблокирована и поддерживается; `TryRise=true`, скорость подъёма 0. Подъём удерживал тело без гравитации и мешал новому направлению.
+- User: “the stepper does not handle auto step-up.” Cause: simulation keeps Grounded = false for 5 rise ticks, so the stepper played a jump: tucked feet, air hands, then landing. Foot support probe looked up 0.06 m, foot rise was capped at 0.12 m: it missed the ledge top; observers had no step-up state at all.
+- Fix: replicate SteppingUp; HumanoidPoseDriver calls FootPlacement.UpdateSteppingUp; leading foot swings onto the ledge. First version left the other foot in a straight normal swing; trace found it in the block corner (y 11.83, z 3.09). A swing to support above MaxFootRise now goes up, then forward.
+- Real simulation-step trace at 60 fps: right foot lands on frame 35, left on 42, no block penetration. `StepUpFootPlacementTests` 3/3; full EditMode 886/886.
+- Second feedback: “hits the wall, then rises slowly”, “remove falling if movement stops”, stretch the leg for support. Step-up now starts early and finishes in its direction (movement.md). Traces: rear foot first lifted on frame 17 because 2.0 m stretch was insufficient, while leading foot landed only on 23: stretch 2.5 m, swing 0.15 s, allow leading stretch too. Rear foot then missed the ledge (edge searched above root, already upstairs) and jumped 2 m after rise (normal leg limit). Search edge from the foot's own support; apply stretch in the common limiter. A 0.3 m startup jump came from walking already pulling the foot; restart it at the rendered position. Final: leading foot lands on frame 19, rear holds support then lands on 28, without snaps. `StepUpFootPlacementTests` 4/4, `PlayerStepUpTests` 8/8; full EditMode 889/889.
 
-`StepUpRules.TryContinue` теперь требует свободную коробку перед переносом на опору; недоступная посадка отменяет подъём. В `StepUpCornerTests` четыре случая сначала падали (заблокированная опора, движение волка и игрока), два контроля свободной посадки проходили; после правки **6/6**, **0.52 с**. Проверены возврат гравитации и нового направления, отсутствие пересечения блоков и одинаковый повтор 30 тиков для моба и игрока. Отделение #9 от остальных на расстоянии больше 24 м соответствует правилу динамического состава; причиной остановки оно не было.
+<a id="зависание-у-угла-стены-m7"></a>
 
-Полный EditMode — **1327/1327**, failed/skipped **0**, **23.74 с**. `MobTestScene` изолирует только фракцию на копиях реальных видов: авторинг Wolf/Bat в Wildlife больше не меняет условие тестов погони; сами ассеты сохранены. На новом хосте (сид 12345) восстановленная точка имела ту же заблокированную опору: подъём снят за **1 тик**, за **180 тиков** моб прошёл **4.70 м**, занятых образцов **0**. После Console seq 480 вход/выход Play дал **0** новых ошибок/предупреждений. Естественность движения у стен требует проверки глазами.
+## Stuck at a wall corner: M7
 
-## Боковой бег ожидающего стаи: M7
+On 2026-10-06, wolf #9 did not move for 300 ticks (101 samples) at `(56.45, 65.79999, 13.449)`: box clear, path successful, `Grounded=false`, `SteppingUp` kept `(-0.9999707, 0, -0.00765912654)` despite a changed path direction. Next point `(56.28334, 65.79999, 13.4477234)` was both blocked and supported; `TryRise=true`, rise speed 0. Step-up held the body without gravity and blocked the new direction.
 
-2026-10-06 пользователь заметил диагональный боковой бег волков при дальней погоне после добавления отхода спиной. `WaitForAttackActivityData` безусловно задавал `LookAt`: и при отходе 0.4, и при подходе 1 корпус смотрел на врага вместо пути. `AlignedShareOf` разрешал полную скорость с отдельным взглядом, поэтому обходной отрезок сохранял расхождение после обычного доворота.
+`StepUpRules.TryContinue` now requires a clear box before moving onto support; blocked landing cancels step-up. Four `StepUpCornerTests` cases initially failed (blocked support, wolf/player motion); two clear-landing controls passed. After fix: **6/6**, **0.52 s**. Checked restored gravity/direction, no block penetration, identical 30-tick replay for mob/player. #9 separating over 24 m from the others follows dynamic membership rules; it did not cause the stop.
 
-`PackMoveFacingTests` измеряет реальные решения, движение и поворот: цель в 40 м, свободный боковой/диагональный отрезок, 30 тиков разворота и ещё 30 наблюдений. До исправления **3/5** падали: минимальный dot корпуса/хода **−0.202465564 / 0.577618122**, а смена отхода на подход оставляла `WhileMoving=true`; отход с 2 м и остановка в 4 м проходили. Теперь `LookAt` используется только при отходе, подход вызывает `LookAtWhenStopped`: **5/5**, **0.50 с**, dot ≥0.99, полный бег без устойчивого бокового курса. Контроли подтверждают скорость отхода ≤0.4, лицо к врагу при отходе/остановке и смену режима после нового решения. Внешний вид дальней погони требует проверки глазами.
+Full EditMode: **1327/1327**, failed/skipped **0**, **23.74 s**. `MobTestScene` isolates only faction on copies of real species: changing Wolf/Bat to Wildlife no longer alters chase-test conditions; real assets are retained. On a new host (seed 12345), the restored point had the same blocked support. Step-up cleared in **1 tick**; over **180 ticks**, the mob moved **4.70 m**, with **0** occupied samples. After Console seq 480, entering/leaving Play gave **0** new errors/warnings. Natural wall movement still needs visual checking.
 
-## Погоня мышей: высота, уступ, общий спуск и вращение, M7
+<a id="боковой-бег-ожидающего-стаи-m7"></a>
 
-2026-10-07, отзыв пользователя: мыши неохотно меняли высоту, срывались с уступа в 3 блока и кружили ~10 м над игроком, спускаясь по одной.
+## Side running while waiting for pack permission: M7
 
-| Симптом | Причина | Исправление | Тест |
+On 2026-10-06, the user saw diagonal side running during long wolf chases after backward retreat was added. `WaitForAttackActivityData` always set `LookAt`, both for 0.4 retreat and 1 approach: body faced enemy, not path. `AlignedShareOf` allowed full speed with separate look, so bypass segments kept the mismatch after normal turning.
+
+`PackMoveFacingTests` measures real decisions, movement, and rotation: target 40 m away, clear side/diagonal segment, 30 turn ticks plus 30 observation ticks. Before fix, **3/5** failed: minimum body/movement dot **−0.202465564 / 0.577618122**, and switching retreat to approach left `WhileMoving=true`. Retreat from 2 m and stopping at 4 m passed. Now `LookAt` applies only to retreat; approach uses `LookAtWhenStopped`: **5/5**, **0.50 s**, dot ≥0.99, full-speed running without persistent side heading. Controls confirm retreat speed ≤0.4, facing the enemy during retreat/stops, and mode changes after a new decision. Long-chase appearance needs visual checking.
+
+<a id="погоня-мышей-высота-уступ-общий-спуск-и-вращение-m7"></a>
+
+## Bat pursuit: height, ledges, shared descent, and spinning, M7
+
+2026-10-07 user feedback: bats changed height reluctantly, dropped from 3-block ledges, and circled ~10 m above the player, descending one at a time.
+
+| Symptom | Cause | Fix | Test |
 |---|---|---|---|
-| Ожидающие поднимаются храповиком | `WaitForAttackActivityData` ставил цель на своей высоте, рулёжка и поиск прибавляли `GoalHeightOffset` 0.5 м к любой цели при живом враге; каждый новый путь — ещё +0.5 м | Летун ждёт на `FlyingWaitHeight` 1.5 м над врагом и стоит, только когда в зазоре и дистанция, и высота; надбавка тела — только цели у врага (`FlightGoalRules`, `PathQuery.IsGoalAtEnemy`) | `BatPursuitTests.WaitingBats_SettleAtTheirWaitHeightWithoutClimbing`: до — 26.44 м при старте 21; `GoalAwayFromTheEnemy_KeepsItsExactHeightWithoutTheBodyLift`: до — 26.30 м |
-| Уступ «почти вверху — снова вниз» | Новый путь посреди подъёма начинался с колонки старта на опоре + hover, то есть со спуска; бегущий враг давал новый путь каждые 10 тиков | Первая колонка — max(высота старта, опора + hover), у A* — после проверки хода ко второй колонке | `FlightNavigationTests.SurfaceLedge_StartAboveItsColumnDoesNotDescendBeforeClimbing` (прямой и A*): до — точка 12.5 при старте 14.0; `BatPursuitTests.MovingEnemyBehindALedge_BatClimbsOverItDespiteFrequentNewPaths`: до — x 3.65 у стены |
-| Спуск по одной в одной колонке | Погоня вела всех к точке врага, спуск начинается над ней; точку засчитывал радиус 0.35 м, а личная дистанция держала соседей в 1.2 м | Своя точка подлёта на стороне мыши (`EnemySideFinder`, 1.2 м), вертикаль засчитывается в радиусе личной дистанции при свободном вертикальном ходе | `BatPursuitTests.SeveralBatsAboveOneEnemy_DescendTogetherToTheirOwnPoints`: до — спустилась 1 из 4 за 300 тиков |
-| Мыши крутятся вокруг себя на спуске и подъёме | Вертикаль пути стоит над XZ старта, личная дистанция сдвигает тело на сантиметры; рулёжка нормировала остаток до единичного направления, `Direction` проходил порог поворота, а `LookAtWhenStopped` при движении не действует — корпус шёл за шумом, проскок разворачивал на 180°. У ожидания с остановкой 0 то же над конечной точкой | `SteerMobsAlongPathsSystem`: на вертикали ближе 0.35 м при свободном ходе и над конечной точкой ближе 0.35 м до нужной высоты `Direction` нулевой, меняется только высота. Радиус 0.6 м (как приём вертикали) сломал уступ: мышь в соседней клетке не подлетала к колонке, и каждый новый путь начинался с отхода (x 2.998 < 6) | `BatPursuitTests.SeveralBatsAboveOneEnemy_DescendWithoutSpinning`: до — 3921.9° / 566.6° / 363.3° / 3690.9° за 94 тика спуска, после — 25.6° / 18.3° / 27.4° / 19.4° (остаток — подлёт к вертикали после толчка); `WaitersAtTheWaitDistanceButTooHigh_DescendWithoutSpinning`: 315.8° / 315.9° → 0.3° / 0.3°; `FlyerOverItsFinalPoint_ChangesHeightWithoutTurning`: без правки конечной точки 135.0° → 0.0° |
+| Waiting bats ratchet upward | `WaitForAttackActivityData` targeted current height; steering/search added `GoalHeightOffset` 0.5 m to every goal with a live enemy. Every new path added +0.5 m | Flyer waits at `FlyingWaitHeight` 1.5 m above enemy; stops only when both distance/height fit. Body offset only for enemy goals (`FlightGoalRules`, `PathQuery.IsGoalAtEnemy`) | `BatPursuitTests.WaitingBats_SettleAtTheirWaitHeightWithoutClimbing`: before, 26.44 m from start 21; `GoalAwayFromTheEnemy_KeepsItsExactHeightWithoutTheBodyLift`: before, 26.30 m |
+| Ledge: almost up, then down again | New path mid-climb started at the start column's support + hover, a descent. Running enemy requested a path every 10 ticks | First column uses max(start height, support + hover); A* does this after checking travel to the second column | `FlightNavigationTests.SurfaceLedge_StartAboveItsColumnDoesNotDescendBeforeClimbing` (direct/A*): before, 12.5 point from start 14.0; `BatPursuitTests.MovingEnemyBehindALedge_BatClimbsOverItDespiteFrequentNewPaths`: before, x 3.65 at wall |
+| One-by-one descent in one column | Pursuit targeted the same enemy point; descent started above it. Point radius 0.35 m conflicted with 1.2 m personal spacing | Own approach point on the bat's side (`EnemySideFinder`, 1.2 m); accept vertical column within personal-space radius if vertical travel is clear | `BatPursuitTests.SeveralBatsAboveOneEnemy_DescendTogetherToTheirOwnPoints`: before, 1 of 4 descended in 300 ticks |
+| Bats spin during ascent/descent | Vertical path sits over start XZ; personal spacing shifts body centimeters. Steering normalized the remainder; `Direction` crossed the turn threshold. `LookAtWhenStopped` does not apply in motion, so body followed noise and overshoot flipped it 180°. Waiting with stop distance 0 did the same over the final point | `SteerMobsAlongPathsSystem`: on a clear vertical segment within 0.35 m, or within 0.35 m of final point before reaching height, zero `Direction` and change height only. A 0.6 m radius (vertical acceptance radius) broke ledges: a bat in the next cell did not approach the column; every new path began by retreating (x 2.998 < 6) | `BatPursuitTests.SeveralBatsAboveOneEnemy_DescendWithoutSpinning`: before, 3921.9° / 566.6° / 363.3° / 3690.9° over 94 descent ticks; after, 25.6° / 18.3° / 27.4° / 19.4° (remaining approach to the vertical after pushes). `WaitersAtTheWaitDistanceButTooHigh_DescendWithoutSpinning`: 315.8° / 315.9° → 0.3° / 0.3°. `FlyerOverItsFinalPoint_ChangesHeightWithoutTurning`: without final-point fix, 135.0° → 0.0° |
 
-Полный EditMode 2026-10-07 — **1784/1784**, failed **0**, 56.39 с. `BatFlightNavigationTests.MovingEnemy_ChangesFlightHeightAfterANewPath` теперь обновляет и запомненную точку врага, как решение. Вид погони в Play — ручная проверка.
+Full EditMode 2026-10-07: **1784/1784**, failed **0**, 56.39 s. `BatFlightNavigationTests.MovingEnemy_ChangesFlightHeightAfterANewPath` now also updates the remembered enemy point, as a decision does. Pursuit appearance in Play needs manual checking.
 
-После правки вращения на вертикали полный EditMode 2026-10-07 — **1788/1788**, failed **0**, 57.71 с. Пропорциональный подход к остатку (без нормировки) не понадобился: проскок вне 0.35 м не меняет знак курса. Вид спуска стаи в Play — ручная проверка.
+After the vertical-spin fix, full EditMode 2026-10-07: **1788/1788**, failed **0**, 57.71 s. Proportional remainder approach without normalization was unnecessary: overshoot outside 0.35 m does not reverse heading. Pack descent appearance in Play needs manual checking.
 
-## Диагностика
+<a id="диагностика"></a>
 
-- Временный зонд измеряет частоту, сдвиг опорной стопы, ближайшее сведение и хэши поз. Сдвиг ровно на скорость тела означает отсутствие опоры. Зонд удаляется, полезная регрессия остаётся.
-- Во время пользовательского сетевого Play не сохраняй новые скрипты и тесты: импорт способен перезагрузить домен и оборвать сессию. Запись выполняй временным `eval_file` из `Temp`; правки исходников — после согласованного выхода из Play. Повтор 2026-10-06 сохранил трассу, но перезагрузка вызвала ошибки `OnDestroy` Entitas/FishNet; обычный выход проверять отдельно по новому cursor консоли.
-- Ожидание теста учитывает время переноса и систему координат момента планирования, не только `speed/stepLength` или оси момента посадки.
-- Обычная проверка рисунка не должна проходить через сброс телепорта; для посадки нужен непрерывный полёт.
-- Текущая карта: `CharacterProportions.Of` → `HumanRestSizes` / `CreatureRigView`, общая арифметика `From`; `FootStepper` — расчёты, `FootPlacement` — состояние всех поясов, `FootMotion` — перенос/отрисовка, `PairGroundProbe` — опора пояса, `BodyMotion` — вторичное движение, `HumanoidPoseDriver` — кадровый порядок, `HumanoidPose` — состояние позы между кадрами.
-- Edit-mode тесты требуют выхода из Play mode; `unity status: ready` при вечном `test_status: running` не доказывает доступность тестов; симптом в консоли — `InvalidOperationException: This cannot be used during play mode`. Выход — `editor_stop`; при игре пользователя сначала согласовать остановку. Перед `recompile` нужен `AssetDatabase.Refresh()`, иначе правки с диска ещё не видны и получается `up_to_date`. Диагностика — [unity-editor.md](../pitfalls/unity-editor.md).
+## Diagnostics
+
+- Temporary probes measure cadence, planted-foot drift, minimum spacing, and pose hashes. A shift equal to body speed means support is missing. Remove the probe; keep useful regressions.
+- Do not save new scripts/tests during the user's network Play session: imports can reload the domain and end it. Record through a temporary `eval_file` in `Temp`; edit source after an agreed Play exit. A repeat on 2026-10-06 kept the trace, but reload caused Entitas/FishNet `OnDestroy` errors. Check normal exit separately using a fresh console cursor.
+- Test expectations must account for swing duration and the coordinate frame at planning time, not just `speed/stepLength` or landing axes.
+- A normal pattern check must not trigger teleport reset. Landing needs continuous flight.
+- Current map: `CharacterProportions.Of` → `HumanRestSizes` / `CreatureRigView`, shared `From` arithmetic; `FootStepper` calculations, `FootPlacement` all-girdle state, `FootMotion` swing/rendering, `PairGroundProbe` girdle support, `BodyMotion` secondary motion, `HumanoidPoseDriver` frame order, `HumanoidPose` inter-frame pose state.
+- Edit-mode tests require leaving Play mode. `unity status: ready` with endless `test_status: running` does not prove tests can run; console symptom is `InvalidOperationException: This cannot be used during play mode`. Exit with `editor_stop`; get agreement first during user gameplay. Before `recompile`, call `AssetDatabase.Refresh()` or disk edits may remain unseen and return `up_to_date`. Diagnostics: [unity-editor.md](../pitfalls/unity-editor.md).

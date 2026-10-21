@@ -2,80 +2,108 @@
 paths: ["**/World/**/*.cs", "**/*Chunk*.cs", "**/*Voxel*.cs", "**/*Block*.cs"]
 ---
 
-# Воксельный слой и конвейер
+<a id="воксельный-слой-и-конвейер"></a>
 
-Детерминизм генерации: [determinism.md](determinism.md).
+# Voxel layer and pipeline
 
-## Прогрузка замерла, кадры идут
+Generation determinism: [determinism.md](determinism.md).
 
-Исключение обрывает кадровый проход до следующих стадий, состояние повторяется каждый кадр. Сначала консоль: повторяющийся стектрейс, затем очереди.
+<a id="прогрузка-замерла-кадры-идут"></a>
 
-## NativeArray.Copy падает на нуле элементов
+## Loading stops while frames continue
 
-dstIndex==длина запрещён даже для пустого источника. Перед Copy проверяй длину: второй пустой набор индексов (обычный чанк без воды) иначе обрывает конвейер.
+An exception cuts the frame pass short before later stages; the same state repeats every frame. Check the console first for a repeated stack trace, then the queues.
 
-## Один блок постоянно затенён
+<a id="nativearraycopy-падает-на-нуле-элементов"></a>
 
-AO читает диагональные/угловые чанки, отсутствующий сосед отвечает камнем. Меширование после шести граневых соседей оставляло ложный AO навсегда. Жди/инвалидируй **все 26** ChunkNeighbours; покрытие мешей по-прежнему радиус минус один. Одинаковая тень воды/дна может быть одним углом колонны.
+## NativeArray.Copy fails with zero elements
 
-## Рельеф исчезает вдали и возвращается вблизи
+dstIndex==length is invalid even for an empty source. Check length before Copy: otherwise the second empty index set (a normal chunk without water) stops the pipeline.
 
-Ошибочная классификация «подземный»: редкая сетка пропускает провал поверхности. Пять точек дали промах до 5 блоков при запасе 4. Текущая сетка — шаг 8 + дальний край, запас **16 блоков**; тест ChunkHoldingSurface_IsNeverCalledUnderground сравнивает с минимумом 1024 колонн. Минимум кэшируется по колонне для восьми слоёв, иначе пересчёт резидентности дорог.
+<a id="один-блок-постоянно-затенён"></a>
 
-## Резкая однопиксельная тень
+## One block stays shaded
 
-URP 17 включает отдельный keyword качества. Shader только с _SHADOWS_SOFT выбирал жёсткую тень вместо High. Каждый свой shadow-шейдер перечисляет:
+AO reads diagonal/corner chunks; a missing neighbor returns stone. Meshing after only six face neighbors left false AO permanently. Wait for/invalidate **all 26** ChunkNeighbours. Mesh coverage remains radius minus one. Matching shadows on water/the bottom may come from one column corner.
+
+<a id="рельеф-исчезает-вдали-и-возвращается-вблизи"></a>
+
+## Terrain disappears far away and returns nearby
+
+Wrong “underground” classification: a sparse grid misses a surface dip. Five points missed by up to 5 blocks with a margin of 4. The current grid uses step 8 + far edge, with a **16-block** margin. ChunkHoldingSurface_IsNeverCalledUnderground compares against the minimum of 1024 columns. Cache the minimum per column for eight layers; otherwise residency recalculation is expensive.
+
+<a id="резкая-однопиксельная-тень"></a>
+
+## Sharp one-pixel shadow
+
+URP 17 enables a separate quality keyword. A shader with only _SHADOWS_SOFT selected a hard shadow instead of High. Every custom shadow shader lists:
 
 `_SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH`.
 
-Сверяй Shaders/Lit.shader **установленной URP**. PC_RPAsset bias поднят с 0.1/0.5 до **1/1**.
+Check Shaders/Lit.shader in the **installed URP**. PC_RPAsset bias was raised from 0.1/0.5 to **1/1**.
 
-Диагностика: разность кадров с/без теней из одной точки; солнце в зените — верхние грани без ложной тени. Неодинаковое затемнение RGB с остатком синего означает потерю белого прямого света; AO умножает все каналы одинаково.
+Diagnosis: compare frames with/without shadows from the same point. With the sun overhead, top faces must have no false shadow. Unequal RGB darkening with blue remaining means loss of white direct light; AO multiplies all channels equally.
 
-## Прямая линия тени зависит от камеры
+<a id="прямая-линия-тени-зависит-от-камеры"></a>
 
-Камерозависимая линия может появиться на границе каскадов или за их дальностью. При 4 каскадах/50 м прежние границы были примерно 6/15/27 м; одной зависимости от камеры недостаточно, чтобы назвать новую линию стыком каскадов.
+## A straight shadow line depends on the camera
 
-Быстрых клавиш теней в игре больше нет (F4–F7 сняты 2026-10-17): тени чанков всегда включены (`ChunkViewPool`), каскады, дальность и размер карты меняются в `PC_RPAsset` и проверяются билдом. Выключение теней в ассете подтверждает их вклад; один каскад проверяет участие каскадов, но не отличает их стык от дальнего fallback. Один каскад дрожит вдали из-за крупных текселей.
+A camera-dependent line may appear at a cascade boundary or beyond cascade range. With 4 cascades/50 m, old boundaries were about 6/15/27 m. Camera dependence alone does not prove a new line is a cascade seam.
 
-Приняты глазами в билде: **2 каскада, 4096, 100 м**, Assets/Settings/PC_RPAsset.asset. При изменении проверяй край дальней тени медленным поворотом.
+Shadow hotkeys are no longer in the game (F4–F7 removed on 2026-10-17). Chunk shadows are always on (`ChunkViewPool`). Change cascade count, range, and map size in `PC_RPAsset` and check a build. Disabling shadows in the asset confirms their contribution. One cascade tests whether cascades are involved, but does not distinguish a seam from distant fallback. A single cascade jitters far away because its texels are large.
 
-## Далёкая тёмная полоса на мировом Z от 0 до 1
+Accepted by visual review in a build: **2 cascades, 4096, 100 m**, Assets/Settings/PC_RPAsset.asset. After changes, check the far shadow edge with slow camera rotation.
 
-За последним каскадом `ComputeCascadeIndex` возвращает 4. Fallback-матрица URP 17 при reversed-Z имеет только `m22 = 1`: `shadowCoord = (0, 0, worldZ, 0)`. На полосе `0 < worldZ < 1` сырая выборка проходит проверку глубины и может вернуть ложную тень из угла атласа; вне полосы возвращает 1.
+<a id="далёкая-тёмная-полоса-на-мировом-z-от-0-до-1"></a>
 
-Однопараметрический `GetMainLight(shadowCoord)` в шейдерах чанка, воды и персонажа не применял затухание по дальности, поэтому результат дальней выборки попадал в освещение. Все три используют `GetMainLight(shadowCoord, positionWS, half4(1, 1, 1, 1))`: штатный `MainLightShadow` учитывает `GetMainLightShadowFade`, белая маска означает отсутствие запечённой тени.
+## Distant dark strip on world Z from 0 to 1
 
-Проверка: сравнить исходный/исправленный/исходный шейдер из одной точки, затем сместить камеру. В дальней полосе итоговый `shadowAttenuation` должен быть 1, а настоящие тени вблизи должны сохраниться. Перезагрузка чанков и тюнинг каскадов не заменяют затухание.
+Beyond the last cascade, `ComputeCascadeIndex` returns 4. The URP 17 fallback matrix with reversed-Z has only `m22 = 1`: `shadowCoord = (0, 0, worldZ, 0)`. In the strip `0 < worldZ < 1`, a raw sample passes the depth test and may return a false shadow from the atlas corner. Outside the strip it returns 1.
 
-## Стор меняется во время mesh-job
+The one-parameter `GetMainLight(shadowCoord)` in chunk, water, and character shaders did not apply distance fade, so distant samples affected lighting. All three now use `GetMainLight(shadowCoord, positionWS, half4(1, 1, 1, 1))`. Stock `MainLightShadow` uses `GetMainLightShadowFade`; the white mask means no baked shadow.
 
-ChunkStoreView читает общие нативные контейнеры; вставка/освобождение слота одновременно даёт native crash или InvalidOperationException. Меняй стор только без запланированных, ещё не собранных меш-заданий.
+Check: compare original/fixed/original shaders from one point, then move the camera. Final `shadowAttenuation` in the distant strip must be 1, while real nearby shadows remain. Reloading chunks and tuning cascades do not replace fading.
 
-## Моб скачет в стороны возле ступени
+<a id="стор-меняется-во-время-mesh-job"></a>
 
-**Симптом:** ECS и корневой Transform волка двигались вместе на 0.8999996 м; тело лишь следовало им, даже вдали от стаи. **Причина:** спавн проверял центральную колонку: у дома `(4.40872, 73, 8.90537548)` радиус 0.45 м оставлял край X=3.95872 внутри блока X=3, Y=73. Разрешение столкновения исходно занятой коробки выбирало другую грань вне запрошенного подшага.
+## Store changes during a mesh job
 
-**Действие:** `GroundSpawnPlacement` проверяет всю форму до создания, коррекция `MovementStep` ограничена исходной и запрошенной координатами; контракт — [movement.md](../rules/movement.md#начальное-размещение). При повторе сравнить ECS, сетевой корень и тело, затем проверить исходную коробку через `VoxelBox.IsBlocked`: сглаживание отображения не исправляет серверное погружение. Четыре `EmbeddedMovementTests` падали до исправления и проходят после; принятая веха — [M7](../docs/milestones-done.md#m7-мобы-и-ии).
+ChunkStoreView reads shared native containers. Inserting/freeing a slot at the same time causes a native crash or InvalidOperationException. Change the store only when no scheduled mesh jobs are awaiting collection.
 
-## Моб завис у угла стены в подъёме
+<a id="моб-скачет-в-стороны-возле-ступени"></a>
 
-**Симптом:** путь успешен и направление меняется, но `SteppingUp` сохраняет прежний курс, `Grounded=false` и тело не двигается. **Причина:** `StepUpRules.TryContinue` удерживал высоту по одной опоре следующей точки; эта точка одновременно могла пересекать стену. Гравитация пропускалась, горизонталь шла в старом направлении.
+## Mob jumps sideways near a step
 
-**Действие:** после отказа поиска уступа перенос над краем требует свободной полной коробки и опоры. Сбрасывать каждый подъём с нулевой вертикальной скоростью нельзя: свободная посадка использует такой перенос. Общая правка действует у моба и предсказываемого игрока; воспроизведение и регрессии — [журнал локомоции](../docs/locomotion-debug-log.md#зависание-у-угла-стены-m7).
+**Symptom:** the wolf's ECS position and root Transform moved together by 0.8999996 m; the body only followed them, even far from its pack. **Cause:** spawn checked only the center column. At home `(4.40872, 73, 8.90537548)`, radius 0.45 m left edge X=3.95872 inside block X=3, Y=73. Collision resolution for an initially occupied box selected another face outside the requested substep.
 
-## Летающее существо зависло над низиной
+**Fix:** `GroundSpawnPlacement` checks the whole shape before creation. `MovementStep` correction is limited to the original and requested coordinates. Contract: [movement.md](../rules/movement.md#начальное-размещение). On recurrence, compare ECS, network root, and body, then check the initial box with `VoxelBox.IsBlocked`. Presentation smoothing cannot fix server penetration. Four `EmbeddedMovementTests` failed before the fix and pass after it. Accepted milestone: [M7](../docs/milestones-done.md#m7-мобы-и-ии).
 
-**Симптом:** мышь поворачивается, имеет цель движения и `CanMove`, но `Direction = 0`, путь пустой и невидим в отладке. **Причина:** наземный поиск возвращал `StartNotStandable`, если не находил опору в 8 блоках под летящим стартом; повторные запросы действительно шли.
+<a id="моб-завис-у-угла-стены-в-подъёме"></a>
 
-**Действие:** проверить `Path.Failure` и число точек, а не только рисунок. Летящему запросу свободный отрезок проверяется всей коробкой без опоры; препятствие и неизвестный чанк не пропускаются. Текущие поверхностный и ближний объёмный поиск — в [navigation.md](../rules/navigation.md#полёт), результаты принятой вехи — в [M7](../docs/milestones-done.md#m7-мобы-и-ии).
+## Mob hangs at a wall corner while stepping up
 
-## Неплавающий моб застрял на дне
+**Symptom:** the path succeeds and direction changes, but `SteppingUp` keeps the old heading, `Grounded=false`, and the body does not move. **Cause:** `StepUpRules.TryContinue` held height based only on support at the next point, which could also intersect a wall. Gravity was skipped; horizontal movement kept the old direction.
 
-**Симптом:** тролль, заманенный в воду глубже роста, стоит на дне; подпись Ctrl+F2 — «Look For A Way», путь `Unreachable`, 1 точка, 1 клетка. **Причина:** граф размечен эталоном, который плавает: клетка дна под водой — отдельная область без переходов. Коридор искал от ступней на дне и честно отвечал NoRoute, посетив одну область; детальный поиск к цели не шёл.
+**Fix:** after ledge search fails, carry over the edge requires a free full box and support. Do not reset every step-up with zero vertical speed: free landing uses this carry. The shared fix applies to mobs and predicted players. Reproduction and regressions: [locomotion log](../docs/locomotion-debug-log.md#зависание-у-угла-стены-m7).
 
-**Действие:** концы коридора проецируются на поверхность той же колонки эталоном графа (`PathCorridorSearch.Find`, [navigation.md](../rules/navigation.md#граф-связности)). Регрессия — `TrollBodyTests.TrollPath_WithTheGraph_LeadsOutOfWaterFromTheBottom`: падал до правки, проходит после.
+<a id="летающее-существо-зависло-над-низиной"></a>
 
-## Свободных слотов не осталось
+## Flying creature hangs above a hollow
 
-Резидентная область превышает ChunkSlotCapacity; пещеры увеличивают неоднородные слои. Замерь FreeSlotCount после схода прогрузки, учитывай радиус выгрузки, затем увеличь ёмкость.
+**Symptom:** a bat turns, has a movement goal and `CanMove`, but `Direction = 0`; the path is empty and absent from debug view. **Cause:** ground search returned `StartNotStandable` when it found no support within 8 blocks below an airborne start. Repeated requests were being sent.
+
+**Fix:** check `Path.Failure` and point count, not just the drawing. A flying request checks a free segment with the full box without support; obstacles and unknown chunks are not skipped. Current surface and local volume searches: [navigation.md](../rules/navigation.md#полёт). Accepted milestone results: [M7](../docs/milestones-done.md#m7-мобы-и-ии).
+
+<a id="неплавающий-моб-застрял-на-дне"></a>
+
+## Non-swimming mob gets stuck on the bottom
+
+**Symptom:** a troll lured into water deeper than its height stands on the bottom. Ctrl+F2 says “Look For A Way”; path `Unreachable`, 1 point, 1 cell. **Cause:** the graph uses a reference body that swims. The underwater bottom cell is a separate region with no transitions. Corridor search started at the feet on the bottom and correctly returned NoRoute after one region; detailed search toward the goal never ran.
+
+**Fix:** project corridor endpoints onto the surface of the same column using the graph reference body (`PathCorridorSearch.Find`, [navigation.md](../rules/navigation.md#граф-связности)). Regression: `TrollBodyTests.TrollPath_WithTheGraph_LeadsOutOfWaterFromTheBottom` failed before the fix and passes after it.
+
+<a id="свободных-слотов-не-осталось"></a>
+
+## No free slots remain
+
+The resident area exceeds ChunkSlotCapacity; caves add non-uniform layers. Measure FreeSlotCount after loading settles, account for unload radius, then increase capacity.

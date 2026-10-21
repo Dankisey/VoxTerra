@@ -3,11 +3,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Коробка персонажа против воксельной сетки. Строится вверх от ступней.</summary>
-    /// <remarks>Обобщена по способу чтения блоков: те же проверки работают в системах и в задании Burst поиска пути.</remarks>
     public static class VoxelBox
     {
-        /// <summary>Диапазон блоков отдаётся, чтобы знать, к какой грани возвращать персонажа.</summary>
         public static bool IsBlocked<TBlocks>(
             in TBlocks world,
             float3 position,
@@ -23,8 +20,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return IsBlockedInRange(world, blockMin, blockMax);
         }
 
-        /// <summary>Коробка короткого перемещения: проверяются и края тела между концами отрезка.</summary>
-        /// <remarks>Охватывающий AABB слегка завышает занятое место на диагонали; короткие отрезки ограничивают эту погрешность.</remarks>
         public static bool IsBlockedBetween<TBlocks>(in TBlocks world, float3 from, float3 to, float halfWidth, float height)
             where TBlocks : IBlockReader
         {
@@ -34,7 +29,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return IsBlockedInRange(world, math.min(fromMin, toMin), math.max(fromMax, toMax));
         }
 
-        /// <remarks>Щупом вниз: признак из результата перемещения у стоящего персонажа мигал бы через тик.</remarks>
         public static bool IsSupported<TBlocks>(in TBlocks world, float3 position, float halfWidth)
             where TBlocks : IBlockReader
         {

@@ -11,7 +11,6 @@ using UnityEditor;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <remarks>Прерывание само складывает планер в шаге владельца.</remarks>
     [TestFixture]
     public sealed class GliderHitTests
     {

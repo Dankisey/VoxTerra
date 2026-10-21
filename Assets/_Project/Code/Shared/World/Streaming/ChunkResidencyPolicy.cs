@@ -6,28 +6,14 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>Какие чанки обязаны быть прогружены вокруг центров и каким из них нужен меш.</summary>
-    /// <remarks>
-    /// Вертикаль берётся целиком: большинство слоёв однородны и слота не занимают, а исключение вертикали
-    /// пришлось бы согласовывать с коллизиями и мешированием. Радиус квадратный: круг экономит около
-    /// четверти чанков, но даёт рваную границу прогрузки, заметную на повороте камеры.
-    /// </remarks>
+
     public sealed class ChunkResidencyPolicy
     {
-        /// <remarks>
-        /// Минимум высоты берётся по сетке точек, и между ними рельеф может провалиться ниже. Лишний запас
-        /// даёт лишний меш, недостаток — меш поверхности, пропадающий вдали. Поэтому запас с большим
-        /// перебором над промахом сетки, а размер промаха закреплён тестом.
-        /// </remarks>
+
         private const int UNDERGROUND_MARGIN = 16;
 
-        /// <remarks>
-        /// Минимум по колонне — сотни вызовов шума, общий для всех слоёв и пересчётов поблизости. Кэш сбрасывается
-        /// целиком, а не по записи: путешествие через полмира редко, а очередь давности стоила бы на каждом обращении.
-        /// </remarks>
         private const int SURFACE_CACHE_CAPACITY = 8192;
 
-        /// <summary>Шаг восемь блоков плюс дальний край, чтобы угол чанка не остался неопрошенным.</summary>
         private static readonly int[] SamplePositions = { 0, 8, 16, 24, WorldConstants.CHUNK_SIZE - 1 };
 
         private static readonly Comparison<ChunkRequest> ByPriority =
@@ -40,13 +26,8 @@ namespace _Project.Code.Shared.World.Streaming
         private int _cachedSeed;
         private bool _hasCachedSeed;
 
-        /// <summary>От ближайшего чанка к дальнему.</summary>
         public IReadOnlyList<ChunkRequest> Requests => _requests;
 
-        /// <remarks>
-        /// Подземному чанку меш нужен только вблизи: снаружи его не видно, а пещеры делают его дорогим.
-        /// Версия без кэша — для тестов и разовых вызовов; конвейер ходит через кэш.
-        /// </remarks>
         public static bool IsUnderground(int3 chunkCoordinate, int seed, TerrainParams terrain)
         {
             int3 origin = ChunkCoordinates.ToWorldOrigin(chunkCoordinate);

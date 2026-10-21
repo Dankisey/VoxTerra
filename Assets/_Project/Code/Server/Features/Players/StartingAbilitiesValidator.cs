@@ -4,10 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.Ability;
 
 namespace _Project.Code.Server.Features.Players
 {
-    /// <remarks>
-    /// Опечатка в номере не ломает ни компиляцию, ни загрузку, а выглядит как способность, которая
-    /// просто не запускается. Поэтому сервер с испорченным набором не поднимается вовсе.
-    /// </remarks>
     public static class StartingAbilitiesValidator
     {
         private const ushort EMPTY_SLOT = 0;

@@ -10,10 +10,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation
         public PathAgent Value;
     }
 
-    /// <remarks>
-    /// Кто просит, не заменяет ждущий запрос новым каждый тик: тик запроса сдвинулся бы, и запрос
-    /// ждал бы вечно.
-    /// </remarks>
     [Game]
     public sealed class FindPathSelfRequestComponent : IComponent
     {
@@ -21,7 +17,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation
         public uint RequestedAtTick;
     }
 
-    /// <remarks>Не дойдя до цели, путь ведёт к ближайшей к ней клетке; почему не дошёл — <see cref="Failure"/>.</remarks>
     [Game]
     public sealed class PathComponent : IComponent
     {

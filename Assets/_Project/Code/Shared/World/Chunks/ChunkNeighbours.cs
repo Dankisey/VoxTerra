@@ -2,8 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Chunks
 {
-    /// <summary>Все двадцать шесть соседей чанка: шесть граневых, двенадцать рёберных и восемь угловых.</summary>
-    /// <remarks>Смещения считаются из индекса арифметикой, а не таблицей: статический managed-массив в Burst-задании недоступен.</remarks>
+
     public static class ChunkNeighbours
     {
         public const int COUNT = 26;

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.World.Generation
 {
-    /// <summary>Читает только сервер.</summary>
+
     [CreateAssetMenu(fileName = "TerrainSettings", menuName = "CubePG/Terrain Settings")]
     public sealed class TerrainSettings : ScriptableObject
     {

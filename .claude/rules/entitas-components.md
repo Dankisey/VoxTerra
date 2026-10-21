@@ -2,43 +2,51 @@
 paths: ["**/*Components.cs", "**/*Component.cs", "**/ReplicatedAttribute.cs", "**/TypeDrawers/**", "**/Generated/**", "Jenny/**", "Jenny.properties", "Jenny-Gen.bat"]
 ---
 
-# Компоненты и Jenny
+<a id="компоненты-и-jenny"></a>
 
-Грабли: `.claude/pitfalls/entitas-codegen.md`, `.claude/pitfalls/third-party.md`. Решения: `.claude/decisions/architecture.md`.
+# Components and Jenny
 
-## Данные
+Pitfalls: `.claude/pitfalls/entitas-codegen.md`, `.claude/pitfalls/third-party.md`. Decisions: `.claude/decisions/architecture.md`.
 
-- Компоненты объявляются только в `_Project.Shared`: Jenny сканирует эту сборку.
-- Общие компоненты — `EntitasCore/Common/CommonComponents.cs`, только данные многих фич (`NetworkId`, `Position`, `Rotation`, `Player`); данные фичи — `Gameplay/Features/<Name>/<Name>FeatureComponents.cs`, чтобы механику читали по одному-двум файлам.
-- Порядок в файле фичи: состояние → флаги → запросы → события. Старые файлы раскладываются при правке, без массового прохода.
-- Имена классов-компонентов уникальны на весь проект: `IgnoreNamespaces = true` убирает namespace из сгенерированного API.
-- Только данные: без методов, конструкторов, свойств с логикой, ссылок на Unity-объекты, словарей и коллекций со ссылками. Состояние целиком снимается и восстанавливается.
-- Векторы и повороты — `Unity.Mathematics`: `float3`, `float2`, `quaternion`.
-- Игровые сроки — целые тики (`ReadyAtTick`, `DurationTicks`). `SimulationTime.SecondsToTicks` используется при авторинге.
-- Единственное значение называется `Value`; несколько полей — по `code-style.md`.
-- Игровое состояние хранится в компонентах, без статических полей и сервисных синглтонов. Исключение — нативный кэш вокселей `ChunkStore`; `NativeArray` в компонент не кладётся (`voxel-world.md`).
+<a id="данные"></a>
 
-## Атрибуты
+## Data
 
-| Атрибут / форма | Контракт |
+- Declare components only in `_Project.Shared`: Jenny scans this assembly.
+- Shared components go in `EntitasCore/Common/CommonComponents.cs`, only for data used by many features (`NetworkId`, `Position`, `Rotation`, `Player`). Feature data goes in `Gameplay/Features/<Name>/<Name>FeatureComponents.cs`, so a mechanic can be read in one or two files.
+- Order within a feature file: state → flags → requests → events. Move old declarations when editing them; do not reorganize all files at once.
+- Component class names must be unique across the project: `IgnoreNamespaces = true` removes namespaces from the generated API.
+- Data only: no methods, constructors, properties with logic, Unity object references, dictionaries, or collections of references. All state must support capture and restore.
+- Use `Unity.Mathematics` for vectors and rotations: `float3`, `float2`, `quaternion`.
+- Store game time as integer ticks (`ReadyAtTick`, `DurationTicks`). Use `SimulationTime.SecondsToTicks` at authoring time.
+- Name a single value `Value`; name multiple fields by `code-style.md`.
+- Store game state in components, not static fields or service singletons. The only exception is the native voxel cache `ChunkStore`; do not put `NativeArray` in a component (`voxel-world.md`).
+
+<a id="атрибуты"></a>
+
+## Attributes
+
+| Attribute / form | Contract |
 |---|---|
-| `[Game]` | Контекст `Game` |
-| `[Game, Unique]` | Один экземпляр на контекст; API контекста. Ось времени и счётчики, не состояние отдельной сущности |
-| `[PrimaryEntityIndex]` на поле | Поиск по значению; повтор значения вызывает исключение |
-| Без полей | Флаг, например `entity.isGrounded` |
-| `[Event(EventTarget.Self)]` | Уведомление вью об изменении; см. `mono-entity-bridge.md` |
-| `[Replicated]` | Данные для зрителей; см. `net-layer.md` |
+| `[Game]` | The `Game` context |
+| `[Game, Unique]` | One instance per context; context API. Timeline and counters, not per-entity state |
+| `[PrimaryEntityIndex]` on a field | Lookup by value; duplicate values throw an exception |
+| No fields | A flag, such as `entity.isGrounded` |
+| `[Event(EventTarget.Self)]` | Notify the view of a change; see `mono-entity-bridge.md` |
+| `[Replicated]` | Data for observers; see `net-layer.md` |
 
-Для `[Replicated]` годятся числа, bool, enum и структуры из них; кодек пишет генератор исходников, нарушение — ошибка компиляции с путём поля. Полный список и `partial` для приватных полей — `net-layer.md`.
+`[Replicated]` supports numbers, bools, enums, and structs made of them. A source generator writes the codec; an invalid field causes a compile error with its path. See `net-layer.md` for all supported types and `partial` for private fields.
 
-Новый тип `Unity.Mathematics` в компоненте требует отрисовщик в `Code/Editor/TypeDrawers/` по существующему образцу: swizzle-свойства без него вызывают рекурсию инспектора Entitas.
+A new `Unity.Mathematics` type in a component needs a drawer in `Code/Editor/TypeDrawers/`, based on existing drawers. Without it, swizzle properties cause recursion in the Entitas inspector.
 
-## Генерация
+<a id="генерация"></a>
 
-- Генератор — `Jenny/` в корне; конфиг — `Jenny.properties`. Команды из корня: `./Jenny-Gen.bat gen`, `doctor`, `dump`.
-- Вывод — `Assets/_Project/Code/Shared/Generated/`: вручную не править; перед генерацией каталог очищается.
-- Провайдеры рефлексионные: читают `Library/ScriptAssemblies/_Project.Shared`, не исходники.
-- Порядок: компиляция изменённых компонентов → проверить свежую `Library/ScriptAssemblies/_Project.Shared.dll` и наличие новых компонентов в ней → `gen` → повторная компиляция Unity. Один `recompile_status: completed` не доказывает обновление DLL; проверка — `pitfalls/unity-editor.md`.
-- Новый контекст добавляется в `Entitas.CodeGeneration.Plugins.Contexts`; сейчас только `Game`.
-- Roslyn-провайдер (.NET 6 / Roslyn 4.3) не включается с установленным .NET 10 SDK без установки .NET 6 SDK.
-- `Jenny/Jenny/Jenny.Generator.Cli.runtimeconfig.json` содержит `"rollForward": "LatestMajor"` для запуска на .NET 10; после обновления Jenny сохранить настройку.
+## Generation
+
+- Generator: `Jenny/` at the root. Config: `Jenny.properties`. Commands from the root: `./Jenny-Gen.bat gen`, `doctor`, `dump`.
+- Output: `Assets/_Project/Code/Shared/Generated/`. Never edit it by hand; the directory is cleared before generation.
+- Reflection providers read `Library/ScriptAssemblies/_Project.Shared`, not source files.
+- Order: compile changed components → verify that `Library/ScriptAssemblies/_Project.Shared.dll` is fresh and contains the new components → `gen` → compile again in Unity. `recompile_status: completed` alone does not prove the DLL was updated; see `pitfalls/unity-editor.md` for the check.
+- Add a new context to `Entitas.CodeGeneration.Plugins.Contexts`; only `Game` is used now.
+- Do not enable the Roslyn provider (.NET 6 / Roslyn 4.3) with the installed .NET 10 SDK unless the .NET 6 SDK is also installed.
+- `Jenny/Jenny/Jenny.Generator.Cli.runtimeconfig.json` has `"rollForward": "LatestMajor"` to run on .NET 10. Preserve this setting after updating Jenny.

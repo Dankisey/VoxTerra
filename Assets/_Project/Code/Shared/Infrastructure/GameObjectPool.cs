@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Infrastructure
 {
-    /// <summary>Пул отображения: каждая выдача имеет новую ссылку, повторный возврат не меняет очередь.</summary>
     public sealed class GameObjectPool : IDisposable
     {
         private readonly Dictionary<string, Stack<AssetGameObject>> _inactiveByAddress = new(StringComparer.Ordinal);
@@ -50,7 +49,6 @@ namespace _Project.Code.Shared.Infrastructure
             }
         }
 
-        /// <summary>Получает зависимость конфига; его внешний владелец удерживает префаб, пока пул существует.</summary>
         public GameObjectLease Rent(GameObject loadedPrefab, Transform parent = null)
         {
             _thread.Check();

@@ -93,6 +93,43 @@ namespace _Project.Code.Tests.Combat
             AssertVector(result.Direction, new float3(1f, 0f, 0f));
         }
 
+        [Test]
+        public void PackMembers_SelectsLivingOthersAcrossDistanceAndWalls_InNetworkIdOrder()
+        {
+            const uint PACK_ID = 7u;
+            const uint OTHER_PACK_ID = 8u;
+            _source.AddMobPackId(PACK_ID);
+            GameEntity farther = CreateCharacter(HIGHER_ID, new float3(0f, 0f, 80f), SOURCE_TEAM);
+            farther.AddMobPackId(PACK_ID);
+            GameEntity closer = CreateCharacter(TARGET_ID, new float3(0f, 0f, 10f), SOURCE_TEAM);
+            closer.AddMobPackId(PACK_ID);
+            GameEntity outsider = CreateCharacter(NEAREST_ID, new float3(0f, 0f, 1f), SOURCE_TEAM);
+            outsider.AddMobPackId(OTHER_PACK_ID);
+            GameEntity dead = CreateCharacter(5u, new float3(0f, 0f, 1f), SOURCE_TEAM);
+            dead.AddMobPackId(PACK_ID);
+            dead.isDead = true;
+            _world.HasWall = true;
+
+            AbilityTargetBuffer first = Resolve(new PackMembersCombatTargetingData());
+            _candidates.Reverse();
+            AbilityTargetBuffer reversed = Resolve(new PackMembersCombatTargetingData());
+
+            AssertIds(first, TARGET_ID, HIGHER_ID);
+            AssertIds(reversed, TARGET_ID, HIGHER_ID);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PackMembers_WithoutAPackNeverBuffsOtherUnassignedCreatures(bool hasZeroPack)
+        {
+            if (hasZeroPack)
+                _source.AddMobPackId(0u);
+
+            CreateCharacter(TARGET_ID, float3.zero, SOURCE_TEAM).AddMobPackId(0u);
+
+            AssertIds(Resolve(new PackMembersCombatTargetingData()));
+        }
+
         [TestCase(AimKind.Direction, false)]
         [TestCase(AimKind.Direction, true)]
         [TestCase(AimKind.AimPoint, false)]

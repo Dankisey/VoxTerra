@@ -1,102 +1,122 @@
-# Архитектура, сеть и инструменты
+<a id="архитектура-сеть-и-инструменты"></a>
 
-## Сборки и ECS
+# Architecture, network, and tools
 
-- `Client → Shared`, `Server → Shared`; обратных ссылок нет. asmdef проверяют границы компилятором. Client пока входит в headless-билд из-за ссылок EntryPoint, GameplayAssets и общей сцены; исключение требует отдельного разреза контента.
-- Устройство читает Client; команду ввода применяет Shared. Сервер и replay выполняют один код. Ввод — намерение на тик, не готовое мировое направление.
-- Контракты не обращаются к контекстам; компоненты не наследуют сетевые типы. Мосты и sync-слой связывают данные; репликатор обособлен.
-- R3 только в UI, мета и сервисах: в ECS реакции уже обслуживают системы и `[Event]`, второй механизм скрыл бы порядок обработки.
+<a id="сборки-и-ecs"></a>
 
-Выбор пользователя 2026-10-15 после аудита pattern matching: повторную поддержку открытых семейств типов объединять в обработчиках по роли, сохраняя пассивные данные; исполнение механик остаётся у ECS-систем с компонентами/типизированными запросами. Цель — не сопровождать один список видов в нескольких потребителях. Локальные `is`/`as`, enum-switch закрытого состояния и математические таблицы допустимы; универсальный реестр на всё не вводится. Если контракт возможности уже есть, потребитель использует его вместо нового списка типов.
+## Assemblies and ECS
 
-Первое применение принято: `KatanaHitPredictor` читает объём каждой инструкции через существующий `TryGetStrikeVolume`, как серверный маршрут; судейство попадания и тик прежние. Input принят отдельным этапом — [модули правил ввода](combat.md#модули-правил-ввода). Для projectile prediction принято расширение существующих модулей — [контракт](combat.md#контракт-предсказания-снарядов); preview принят; диагностика неизвестного visual-типа принята; полный контракт оружия/режимов игрока отложен пользователем до M10, для обычного дубля четырёх направлений пользователь 2026-10-15 принял вариант 1 («поехали дальше»): публичный существующий `EnemySideFinder.FixedDirectionOf(uint)` и вызов из `RangedAttackActivityData.PointAtPreferredDistance` вместо приватной копии. Таблица и порядок арифметики сохраняются, разные пороги выбора fallback остаются у потребителей; новых классов или реестра нет. Навигационный R16 сюда не включён. Границы, результаты и приёмка — в [R24](../docs/plan-code-rework.md#r24-расширяемость-контента-и-источник-баланса).
+- `Client → Shared`, `Server → Shared`; no reverse references. asmdef files enforce boundaries at compile time. Client still enters headless builds because EntryPoint, GameplayAssets, and the shared scene reference it. Excluding it needs a separate content split.
+- Client reads devices; Shared applies input commands. Server and replay run the same code. Input is intent for a tick, not a final world-space direction.
+- Contracts do not access contexts; components do not inherit network types. Bridges and the sync layer connect data; the replicator is separate.
+- R3 is only for UI, meta, and services. ECS systems and `[Event]` already handle reactions; a second mechanism would hide processing order.
 
-Выбор пользователя 2026-10-15 для Weapons/player modes: «сейчас 1, 2 оставляем на M10». Текущий вариант 1 ограничен `VisibleActionDefinitionFinder`: definition оружия читается по переданному ID, временный `CombatActionState` содержит только ActionId/ComboIndex, прежний `PlayerPlayingAction.Of` получает melee/bow casts и актуальные AbilitySlots. Цель — убрать повторную таблицу выбора definition; новые модули/реестры не вводятся. Shared resolver, ButtonOf, Starter/Advancer, Bridge weapons 1/2, input/combo/charge/dodge, DefinitionId/VisibleCombatAction, сеть и replay прежние.
+User choice on 2026-10-15 after the pattern-matching audit: consolidate repeated support for open type families into handlers by role, keeping data passive. ECS systems with components/typed requests still execute mechanics. The goal is to avoid maintaining one type list in several consumers. Local `is`/`as`, enum switches over closed state, and math tables are allowed. Do not add a universal registry. If a capability contract already exists, consumers use it instead of another type list.
 
-Отдельные Weapon ID/режим, несколько экземпляров оружия, Switch+Primary в один тик/replay и источник active action/DefinitionId для отображения — вопросы планирования M10, а не выбранная схема. Остаток хранится в существующем долге [«Оружие в руке»](../docs/debts.md#бой-и-прогрессия); текущие критерии и приёмка — в R24.
+First accepted use: `KatanaHitPredictor` reads each instruction's volume through the existing `TryGetStrikeVolume`, as the server does. Hit judgment and tick are unchanged. Input was accepted as a separate stage: [input rule modules](combat.md#модули-правил-ввода). Projectile prediction extends existing modules: [contract](combat.md#контракт-предсказания-снарядов). Preview and unknown visual-type diagnostics were accepted. The full weapons/player-mode contract was deferred by the user to M10. For the common four-direction duplicate, the user accepted option 1 on 2026-10-15 (“continue”): expose the existing `EnemySideFinder.FixedDirectionOf(uint)` and call it from `RangedAttackActivityData.PointAtPreferredDistance` instead of a private copy. Keep the table and arithmetic order; consumers keep their different fallback thresholds. No new classes or registry. Navigation R16 is outside this change. Scope, results, and acceptance: [R24](../docs/plan-code-rework.md#r24-расширяемость-контента-и-источник-баланса).
 
-## Сервер и FishNet
+User choice on 2026-10-15 for Weapons/player modes: “1 now, leave 2 for M10.” Current option 1 is limited to `VisibleActionDefinitionFinder`: read the weapon definition by the supplied ID; a temporary `CombatActionState` holds only ActionId/ComboIndex; existing `PlayerPlayingAction.Of` gets melee/bow casts and current AbilitySlots. The goal is to remove the repeated definition-selection table. No new modules/registries. Shared resolver, ButtonOf, Starter/Advancer, Bridge weapons 1/2, input/combo/charge/dodge, DefinitionId/VisibleCombatAction, networking, and replay stay unchanged.
 
-Симуляция авторитетная, 30 Гц; клиент предсказывает только себя. Разработка начинается с listen-server: сервер и локальный клиент в одном процессе. Обратный путь от клиентского авторитета потребовал бы переписывать симуляцию.
+Separate Weapon IDs/mode, multiple weapon instances, Switch+Primary in one tick/replay, and the active action/DefinitionId source for presentation are M10 planning questions, not a selected design. Remaining work is in the existing [“Weapon in hand” debt](../docs/debts.md#бой-и-прогрессия); current criteria and acceptance are in R24.
 
-FishNet выбран ради предсказания с откатом, лаг-компенсации и обзервёров открытого мира. При выборе поддержка prediction в Mirror оценена как недостаточная. Photon Fusion конкурировал бы с Entitas за владение состоянием, Photon Quantum заменил бы Entitas своей ECS; эти варианты отвергнуты.
+<a id="сервер-и-fishnet"></a>
 
-**Выбор пользователя 2026-10-09:** умеренный разрез на общий, серверный и клиентский состав при сохранении штатного хоста FishNet. Три C#-инсталлера работают в одном контейнере; выбор режима, сетевой запуск и H/J разделены. Windows Dedicated Server проверен с двумя отдельными клиентами и принят пользователем; доказательства и границы — в [R02](../docs/plan-code-rework.md#r02-разделить-клиентскую-и-серверную-композицию). Независимые локальные копии состояния, два NetworkManager и серверный поток отложены: их цена сейчас не оправдана задачей раздельного запуска. Особенности общего состояния хоста сохраняются; сетевую приёмку выполнять также на выделенном сервере с отдельными клиентами. Перед каждым этапом обсуждать результат и риски.
+## Server and FishNet
 
-`TimeManager.PhysicsMode = Unity`: TimeManager включил бы Physics.Simulate в сетевой тик ради Rigidbody, который симуляция не использует; Disabled выключил бы события триггеров вне replay. Запросы к коллайдерам от режима не зависят.
+Simulation is authoritative at 30 Hz; clients predict only themselves. Development starts with a listen-server: server and local client in one process. Moving back from client authority would require rewriting simulation.
 
-## Общая ось времени
+FishNet was chosen for rollback prediction, lag compensation, and open-world observers. Mirror's prediction support was judged insufficient at selection time. Photon Fusion would compete with Entitas for state ownership; Photon Quantum would replace Entitas with its ECS. These options were rejected.
 
-Принято 2026-08-29: `AdvanceSimulationTickSystem` получает `TimeManager.Tick` через `ISimulationClock`. «Сейчас» внутри шага — `InputCommand.ClaimedTick`.
+**User choice on 2026-10-09:** a moderate split into shared, server, and client composition while keeping the standard FishNet host. Three C# installers run in one container; mode selection, network startup, and H/J are separate. Windows Dedicated Server was tested with two separate clients and accepted by the user. Evidence and scope: [R02](../docs/plan-code-rework.md#r02-разделить-клиентскую-и-серверную-композицию). Independent local state copies, two NetworkManagers, and a server thread are deferred: their current cost is not justified by separate startup. Host shared-state behavior remains. Network acceptance must also use a dedicated server with separate clients. Discuss the result and risks before each stage.
 
-Владелец переводит LocalTick через LocalTickToTick **до отправки**: сервер не знает чужого смещения, функция на нём тождественна. Заявленный тик ограничивается лаг-компенсацией.
+`TimeManager.PhysicsMode = Unity`: TimeManager would run Physics.Simulate in the network tick for Rigidbody, which simulation does not use. Disabled would stop trigger events outside replay. Collider queries do not depend on this mode.
 
-InputCommand.Tick остаётся локальным номером FishNet для очереди и reconcile; перештамповывать его нельзя. Прежние три оси давали TooOld, потерю стрел и бесконечные сроки. Регрессия: CombatTimeAxisTests.
+<a id="общая-ось-времени"></a>
 
-## Репликатор компонентов
+## Shared time axis
 
-Решение пользователя 2026-10-01, реализовано 2026-10-02: `[Replicated]` отмечает данные зрителя. EntityReplicator на сетевом префабе раз в тик передаёт изменения обзервёрам, новому — полный набор. На клиенте пишет зеркало, на хосте читается серверная сущность.
+Accepted on 2026-08-29: `AdvanceSimulationTickSystem` gets `TimeManager.Tick` through `ISimulationClock`. “Now” within a step is `InputCommand.ClaimedTick`.
 
-Системы/вью читают компоненты и не знают репликатора. Прежние SyncVar, система записи, метод моста и вью требовали повторять каждое поле для каждого вида бойца. Общий мост с SyncVar сохранил бы зависимость вью от сети.
+The owner converts LocalTick through LocalTickToTick **before sending**. The server does not know the remote offset; its conversion is an identity function. Lag compensation bounds the claimed tick.
 
-Предсказание владельца остаётся вводом/reconcile. Попадание, парирование, появление снаряда и зоны — разовые сообщения.
+InputCommand.Tick remains FishNet's local number for the queue and reconcile; never restamp it. The old three axes caused TooOld, lost arrows, and endless deadlines. Regression: CombatTimeAxisTests.
 
-NetworkId выдаёт только сервер; фабрика пишет EntityReplicator._networkId до спавна. ObjectId, ClientId и creationIndex не заменяют его.
+<a id="репликатор-компонентов"></a>
 
-Кодеки — выбор пользователя 2026-10-09 (R29): генератор исходников Roslyn пишет для каждого компонента прямые вызовы записи и чтения при каждой компиляции Shared, без ручного шага и устаревших файлов, совместимо с IL2CPP. Так же сериализацию генерирует Netcode for Entities. Отклонены: рефлексия — упаковка и выделения памяти на каждое поле каждый тик; IL-вплетание FishNet — компоненты не зависят от FishNet (инвариант 5), а его кодогенератор не берёт наши value-типы с readonly-полями; плагин Jenny — вывод строится по уже собранной DLL, нужен ручной запуск и файлы устаревают. Структура с приватными полями или буфером фиксированного размера объявляется partial: генератор дописывает запись и чтение внутрь неё.
+## Component replicator
 
-## Идентификаторы без обёрток
+User decision on 2026-10-01, implemented on 2026-10-02: `[Replicated]` marks observer data. EntityReplicator on the network prefab sends changes to observers once per tick and a full set to new observers. It writes the client mirror; the host reads the server entity.
 
-Решение пользователя 2026-09-28: номера/тики — uint и ushort. Имена обозначают пространство: targetNetworkId, claimedTick, projectileId. Переход между пространствами — одна функция.
+Systems/views read components without knowing the replicator. The old SyncVars, write system, bridge method, and view repeated every field for every fighter type. A common SyncVar bridge would keep views coupled to networking.
 
-Обёртки затронули бы компоненты, сериализаторы, reconcile и hash. Принятая цена: имя не даёт защиты компилятора; оба прежних бага произошли при понятных именах. **Пересмотр:** ещё один баг путаницы номеров/тиков; начать с обёрток NetworkId и тика.
+Owner prediction still uses input/reconcile. Hits, parries, projectile spawns, and zones use one-time messages.
+
+Only the server assigns NetworkId; the factory writes EntityReplicator._networkId before spawn. ObjectId, ClientId, and creationIndex are not substitutes.
+
+Codecs: user choice on 2026-10-09 (R29). A Roslyn source generator writes direct read/write calls for each component on every Shared compilation: no manual step or stale files, compatible with IL2CPP. Netcode for Entities also generates serialization. Rejected options: reflection boxes/allocates per field every tick; FishNet IL weaving would break the component/FishNet boundary (invariant 5), and its generator does not accept our value types with readonly fields; a Jenny plugin reads an already compiled DLL, needs a manual run, and leaves stale files. Declare a struct with private fields or a fixed-size buffer partial, so the generator can add read/write code inside it.
+
+<a id="идентификаторы-без-обёрток"></a>
+
+## IDs without wrappers
+
+User decision on 2026-09-28: IDs/ticks use uint and ushort. Names identify their space: targetNetworkId, claimedTick, projectileId. One function converts between spaces.
+
+Wrappers would affect components, serializers, reconcile, and hashes. Accepted cost: names give no compiler protection; both previous mix-ups happened despite clear names. **Revisit after:** another ID/tick mix-up. Start with NetworkId and tick wrappers.
 
 ## Jenny
 
-- Рефлексионные провайдеры читают Library/ScriptAssemblies/_Project.Shared.dll. Порядок: компиляция компонентов → Jenny-Gen.bat gen → компиляция потребителей.
-- Roslyn 4.3/.NET 6 конфликтует с .NET 10 SDK. **Пересмотр:** современная сборка Jenny или отдельно установленный .NET 6 SDK; автоматически провайдеры не переключать.
-- IgnoreNamespaces=true даёт короткий API; классы-компоненты уникальны на весь проект. Обратное переключение потребовало бы переписать все обращения.
-- Roslyn-DLL (~14 МБ) исключены из git, оставлены на диске. Сам Jenny/ хранится в репозитории.
+- Reflection providers read Library/ScriptAssemblies/_Project.Shared.dll. Order: compile components → Jenny-Gen.bat gen → compile consumers.
+- Roslyn 4.3/.NET 6 conflicts with the .NET 10 SDK. **Revisit with:** a modern Jenny build or a separately installed .NET 6 SDK. Do not switch providers automatically.
+- IgnoreNamespaces=true gives a short API; component class names must be unique project-wide. Switching back would require changing every call.
+- Roslyn DLLs (~14 MB) are excluded from git but kept on disk. Jenny/ itself is in the repository.
 
-Запуск и цикл компиляции: [entitas-codegen.md](../pitfalls/entitas-codegen.md).
+Startup and compile cycle: [entitas-codegen.md](../pitfalls/entitas-codegen.md).
 
-## Библиотеки
+<a id="библиотеки"></a>
 
-| Выбор | Причина / альтернатива |
+## Libraries
+
+| Choice | Reason / alternative |
 |---|---|
-| Extenject 9.2.1 | выбор пользователя; учебные материалы Entitas под Zenject важнее выигрыша VContainer на старте |
-| SaintsField | нет зависимостей; Tri Inspector подтянул Localization, несовместимую с Addressables 4.x |
-| FishNet-сериализатор в сеть, MemoryPack на диск | штатный транспортный формат; скорость/компактность больших дисковых объёмов |
-| Addressables | асинхронная загрузка нужна с начала; сетевые префабы берутся из коллекции FishNet |
-| UniTask, TextMeshPro, PrimeTween, new Input System, URP | согласованный стек; Task, async void и старый Input не используются |
-| Microsoft.CodeAnalysis.CSharp 4.3.0, только для сборки генератора кодеков | согласие пользователя 2026-10-10. Ровно 4.3: этим Roslyn компилирует Unity 6000.3, с более новым генератор молча не запустится. DLL генератора помечена RoslynAnalyzer, все платформы сняты, в билд не попадает |
+| Extenject 9.2.1 | User choice; Entitas learning material for Zenject matters more at startup than VContainer's advantage |
+| SaintsField | No dependencies; Tri Inspector pulled in Localization incompatible with Addressables 4.x |
+| FishNet serializer for network, MemoryPack for disk | Native transport format; speed/compactness for large disk data |
+| Addressables | Async loading is needed from the start; network prefabs come from the FishNet collection |
+| UniTask, TextMeshPro, PrimeTween, new Input System, URP | Agreed stack; no Task, async void, or old Input |
+| Microsoft.CodeAnalysis.CSharp 4.3.0, only to build the codec generator | User approval on 2026-10-10. Exactly 4.3: Unity 6000.3 uses this Roslyn; a newer generator silently fails to run. The generator DLL is marked RoslynAnalyzer, all platforms are disabled, and it is excluded from builds |
 
-Zenject OptionalExtras не импортированы, FishNet Demos удалены. Локальные исправления после обновления: [third-party.md](../pitfalls/third-party.md).
+Zenject OptionalExtras were not imported; FishNet Demos were removed. Local fixes after updates: [third-party.md](../pitfalls/third-party.md).
 
-## Загрузка контента
+<a id="загрузка-контента"></a>
 
-Решение пользователя 2026-10-07: Addressables скрыт за сервисами. `IAssetsLoader` объединяет загрузку, прогрев лейблов и учёт ссылок через leases; `AddressablesUpdateService` ведёт инициализацию, каталоги, скачивание зависимостей и кэш; `ISceneLoader` загружает сцены. ConfigLoader удерживает SO-корни, фабрики и пулы используют тот же загрузчик. Это даёт явного владельца handle и памяти вместо независимых вызовов пакета.
+## Content loading
 
-Bootstrap готовит контент до Gameplay и синхронной сборки DI: ожидание внутри GameplayInstaller либо запуск сети раньше конфигов сделали бы валидацию и prediction зависимыми от скорости загрузки. Bootstrap остаётся обычной сценой без игровых ресурсов; после Additive-загрузки ContentStartup активирует Gameplay и вручную запускает SceneContext и SceneKernel (`_autoRun = false`). Так конструкторы создают объекты в Gameplay, а опорная Bootstrap позволяет выгрузить Gameplay при Stop Play без попытки выгрузить последнюю сцену Unity. Ранний headless-старт FishNet выключен; NetworkStartup выбирает автоматический запуск после всех Initializable, когда готовы ECS и сетевые подписки. Первое обращение к ассету/сцене закрывает обновление каталогов и очистку кэша до конца процесса; сессия использует фиксированный набор конфигов. Локальная доставка принята по умолчанию, CDN ещё требует настройки. Сетевые prefab остаются в коллекции FishNet: их Addressables-копия уже ломала спавн в билде.
+User decision on 2026-10-07: hide Addressables behind services. `IAssetsLoader` handles loading, label warmup, and reference tracking through leases. `AddressablesUpdateService` handles initialization, catalogs, dependency downloads, and cache. `ISceneLoader` loads scenes. ConfigLoader retains SO roots; factories and pools use the same loader. This gives handles and memory an explicit owner instead of independent package calls.
 
-## Графический API Windows
+Bootstrap prepares content before Gameplay and synchronous DI composition. Waiting inside GameplayInstaller or starting networking before configs would make validation and prediction depend on loading speed. Bootstrap remains a plain scene without game assets. After additive loading, ContentStartup activates Gameplay and manually starts SceneContext and SceneKernel (`_autoRun = false`). Constructors then create objects in Gameplay; keeping Bootstrap lets Stop Play unload Gameplay without trying to unload Unity's last scene. Early FishNet headless startup is disabled. NetworkStartup selects automatic startup after all Initializables, once ECS and network subscriptions are ready. The first asset/scene access locks catalog updates and cache cleanup until process exit; the session uses a fixed config set. Local delivery is the default; CDN still needs setup. Network prefabs remain in FishNet's collection: their Addressables copy already broke spawn in builds.
 
-2026-10-09 после пробы и замера пользователь принял Vulkan как основной API Windows. Auto Graphics API выключен; порядок Windows x64 — Vulkan, Direct3D11, Direct3D12. Vulkan используется первым; Direct3D11 оставлен резервом при невозможности инициализировать Vulkan. Direct3D12 сохранён для сравнения того же билда через `-force-d3d12`; Direct3D11 можно выбрать через `-force-d3d11`. Резервный API не обнаруживает визуальные ошибки или падение FPS после успешного запуска Vulkan. Editor применяет выбор после перезапуска; Dedicated Server запускается без графического устройства.
+<a id="графический-api-windows"></a>
 
-Решение сохраняет URP и проектные шейдеры. Подтверждены сборка, Editor-host на Vulkan и подключения Vulkan/Direct3D11-клиентов. Исправление пустого DBufferClear описано в [unity-editor.md](../pitfalls/unity-editor.md#dbufferclear-не-поддерживается-на-vulkan). Качество изображения, ощущение плавности и другие целевые видеокарты ещё требуют ручной проверки.
+## Windows graphics API
 
-Замер 2026-10-09: RTX 4070 SUPER, i5-13600KF, 3440×1440, PC/URP, Windows Development Mono. Одна тестовая сборка с одинаковым обзором камеры: по 3 прогона каждого API, порядок чередуется; хост с 1 игроком, мир прогружен, Editor закрыт, окно в фокусе, VSync выключен. Штатный лимит FishNet 500 FPS снят только в тестовом процессе и сохранён в обычной игре. В таблице — медиана среднего FPS и медиана P99 интервала игрового кадра по трём прогонам; это не измерение задержки вывода на монитор.
+On 2026-10-09, after a trial and measurements, the user accepted Vulkan as the primary Windows API. Auto Graphics API is off; Windows x64 order is Vulkan, Direct3D11, Direct3D12. Vulkan runs first; Direct3D11 is a fallback if Vulkan cannot initialize. Direct3D12 remains for comparisons of the same build through `-force-d3d12`; Direct3D11 can be selected with `-force-d3d11`. Fallback does not detect visual errors or low FPS after Vulkan starts successfully. The Editor applies the choice after restart; Dedicated Server starts without a graphics device.
 
-| API | FPS, неподвижный вид | FPS, круговой обзор | P99 обзора, мс |
+The decision keeps URP and project shaders. Builds, Editor-host on Vulkan, and Vulkan/Direct3D11 client connections were confirmed. The empty DBufferClear fix is in [unity-editor.md](../pitfalls/unity-editor.md#dbufferclear-не-поддерживается-на-vulkan). Image quality, perceived smoothness, and other target GPUs still need manual review.
+
+Measurement on 2026-10-09: RTX 4070 SUPER, i5-13600KF, 3440×1440, PC/URP, Windows Development Mono. One test build with the same camera view; 3 runs per API in alternating order. Host with 1 player, world fully loaded, Editor closed, window focused, VSync off. FishNet's normal 500 FPS cap was removed only in the test process and remains in normal play. The table shows median mean FPS and median P99 game-frame interval over three runs, not display latency.
+
+| API | FPS, still view | FPS, rotating view | View P99, ms |
 |---|---:|---:|---:|
 | Vulkan | 1027 | 1038 | 1.427 |
 | Direct3D11 | 1011 | 1039 | 1.498 |
 | Direct3D12 | 804 | 797 | 3.855 |
 
-Vulkan дал +27.7% FPS в неподвижном виде и +30.3% при обзоре относительно Direct3D12. С Direct3D11 существенного преимущества средней скорости не установлено: +1.6% и −0.06%; разброс Vulkan при обзоре — 970–1039 FPS, Direct3D11 — 1037–1039 FPS. Все 298996 измеренных кадров имели фокус окна и 0 заданий генерации/меширования. Это лёгкий сценарий после загрузки мира; массовый бой и движение с загрузкой новых чанков ещё не измерены. GPU-тайминги содержали невозможные выбросы и исключены из выводов. Условия повторного замера — [unity-editor.md](../pitfalls/unity-editor.md#сравнение-графических-api). Тестовый код удалён.
+Vulkan gave +27.7% FPS in a still view and +30.3% while rotating versus Direct3D12. No meaningful mean-speed advantage over Direct3D11 was established: +1.6% and −0.06%. Vulkan rotating-view range: 970–1039 FPS; Direct3D11: 1037–1039 FPS. All 298996 measured frames had window focus and 0 generation/meshing jobs. This is a light scenario after world loading; large battles and movement while new chunks load are not measured yet. GPU timings had impossible outliers and were excluded. Rerun conditions: [unity-editor.md](../pitfalls/unity-editor.md#сравнение-графических-api). Test code was removed.
 
-## Переводы строк
+<a id="переводы-строк"></a>
 
-`* text=auto` сознательно не добавлен: конкретные Unity/LFS-правила сохранены, прочие типы нормализует core.autocrlf=true на Windows. При принятии решения проверены 2844 текстовых блоба, все i/lf.
+## Line endings
 
-Цена: .md, .json, Jenny.properties, .bat зависят от настройки машины. **Пересмотр:** второй разработчик; text=auto первой строкой, конкретные правила ниже сохраняют приоритет; проверка git ls-files --eol.
+`* text=auto` was deliberately not added. Specific Unity/LFS rules remain; core.autocrlf=true normalizes other types on Windows. At decision time, all 2844 checked text blobs were i/lf.
+
+Cost: .md, .json, Jenny.properties, and .bat depend on machine settings. **Revisit for:** a second developer. Put text=auto first; specific rules below keep priority. Check git ls-files --eol.

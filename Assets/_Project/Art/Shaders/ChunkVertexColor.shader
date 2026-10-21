@@ -1,5 +1,5 @@
-// Материал воксельных чанков: цвет из вершины, текстур нет; готовые шейдеры URP вершинный цвет не читают.
-// Освещение — один направленный источник и сферические гармоники: сложнее стоит кадров на сотнях чанков.
+
+
 Shader "CubePG/Chunk Vertex Color"
 {
     Properties
@@ -26,8 +26,7 @@ Shader "CubePG/Chunk Vertex Color"
             #pragma fragment Fragment
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            // Мягкие тени перечисляются целиком: с URP 17 качество фильтрации — отдельные варианты, и без
-            // _SHADOWS_SOFT_HIGH при High шейдер соберётся с жёсткой тенью и резкой полосой самозатенения.
+
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -72,8 +71,7 @@ Shader "CubePG/Chunk Vertex Color"
                 float3 normalWS = normalize(input.normalWS);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                // World position lets URP fade shadows outside their distance.
-                // Without it, the fallback cascade can sample a false shadow near world Z = 0.
+
                 Light mainLight = GetMainLight(shadowCoord, input.positionWS, half4(1, 1, 1, 1));
 
                 half diffuse = saturate(dot(normalWS, mainLight.direction));

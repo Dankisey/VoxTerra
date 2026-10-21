@@ -16,7 +16,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
             new TargetsInVolumeTargetingModule(),
             new AimedTargetModule(),
             new StrikeVolumeTargetingModule(),
-            new TrackedProjectileTargetingModule()
+            new TrackedProjectileTargetingModule(),
+            new PackMembersTargetingModule()
         );
 
         private readonly Dictionary<Type, CombatTargetingModule> _modules = new();

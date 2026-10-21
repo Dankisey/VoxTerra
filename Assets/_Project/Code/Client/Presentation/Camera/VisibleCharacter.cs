@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Camera
 {
-    /// <summary>Боец под перекрестием таким, каким его видит игрок: номер, коробки попадания и где он нарисован.</summary>
     public readonly struct VisibleCharacter
     {
         public readonly uint NetworkId;

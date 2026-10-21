@@ -1,160 +1,209 @@
-# Закрытые вехи и принятые результаты
+<a id="закрытые-вехи-и-принятые-результаты"></a>
 
-M0–M7 закрыты; следующая веха — M8. Текущий порядок работ — в `roadmap-to-mvp.md`, остатки и неподтверждённые проверки — в `debts.md`. Правила описывают текущий код; исторические результаты ниже не возвращают удалённые механизмы.
+# Closed milestones and accepted results
 
-## M0. Каркас
+M0–M8 are closed; M9 is next. Current order: `roadmap-to-mvp.md`. Remaining work and unconfirmed checks: `debts.md`. Rules describe current code; historical results below do not restore removed mechanisms.
 
-Установлен стек, заведены пять сборок с односторонними ссылками, заработала Jenny, проект собирается. Текущие сборки и установка — `CLAUDE.md` и `.claude/rules/project-setup.md`; кодогенерация — `.claude/rules/entitas-components.md`.
+<a id="m0-каркас"></a>
 
-## M1. Вертикальный срез
+## M0. Foundation
 
-Два уровня Zenject-контекста, ECS-раннер на 30 Гц, стабильный `NetworkId`, ввод, движение, мост сущности к отображению, следящая камера и тесты движения. Этот срез задал форму фич; конвенции — `.claude/rules/entitas-*.md`, `mono-entity-bridge.md`, `di-zenject.md`.
+Installed the stack, created five assemblies with one-way references, got Jenny working, and compiled the project. Current assemblies/setup: `CLAUDE.md` and `.claude/rules/project-setup.md`. Code generation: `.claude/rules/entitas-components.md`.
 
-## M2. Первый сетевой билд
+<a id="m1-вертикальный-срез"></a>
 
-FishNet, тик от `TimeManager`, ввод клиент → сервер, репликация позиций, собственные столкновения капсул и listen-server.
+## M1. Vertical slice
 
-В M2 предсказания ещё не было, ввод шёл надёжно каждый тик. M4 добавила предсказание; текущие `Move` и `Reconcile` используют ненадёжный канал. По сети передаются оси и взгляд; мировое направление считает `Shared`. Мост передаёт намерение и состояние, движение остаётся в симуляции. Текущие контракты — `.claude/rules/net-layer.md`.
+Two Zenject context levels, 30 Hz ECS runner, stable `NetworkId`, input, movement, entity-to-view bridge, follow camera, and movement tests. This slice set the feature structure. Conventions: `.claude/rules/entitas-*.md`, `mono-entity-bridge.md`, `di-zenject.md`.
 
-## M3. Воксельный мир
+<a id="m2-первый-сетевой-билд"></a>
 
-**Принята 2026-08-25.** Палитра чанков по 4 бита, Burst-генерация в `FloatMode.Strict`, пещеры и вода, задания меширования с вершинным AO, коробка против сетки подшагами, стриминг с бюджетом кадра и сид по сети.
+## M2. First network build
 
-Действующие ограничения — `.claude/rules/voxel-world.md`: параметры генератора абсолютны и не зависят от высоты мира; выгрузка идёт с гистерезисом 2 чанка для каждого центра; симуляционный радиус меньше визуального; нерезидентный чанк отвечает камнем; воксели хранятся в `ChunkStore` как согласованное исключение из ECS.
+FishNet, `TimeManager` tick, client → server input, position replication, custom capsule collisions, and listen-server.
 
-### Проверки при приёмке
+M2 had no prediction and sent reliable input every tick. M4 added prediction; current `Move` and `Reconcile` use an unreliable channel. Axes and look travel over the network; `Shared` calculates world direction. The bridge passes intent and state; movement stays in simulation. Current contracts: `.claude/rules/net-layer.md`.
 
-- **[глазами] подтверждено:** бесконечное движение без фризов; загрузка впереди и выгрузка позади; нет швов, дыр, лишних стен и перекрытого неба; пещеры доступны без проваливания; вода прозрачна, персонаж идёт по дну; два процесса видят одинаковый рельеф и друг друга; меш персонажа не входит в блоки у стены и уступа.
-- **[авто]:** компиляция и чистая консоль, **73/73** edit-mode теста. Хост: 2312 резидентных чанков (17 × 17 колонн × 8 слоёв), 1849 с мешем, 413 объектов пула, заданий в полёте 0. После переноса на 1200 м: 954 → 2312 чанков, число созданных объектов не растёт. Занято 789 из 3072 слотов. Три входа в play mode без недиспоузенных нативных коллекций.
-- **Два билда, несовпадение версии:** хост `GENERATOR_VERSION = 2`, клиент 999. Клиент отключился до генерации чанков с сообщением о несовпадении. Проверка использовала `Builds/CubePG-badversion/` и `Builds/badclient.bat`; на 2026-10-02 их локально нет. Для повтора собрать тестовый клиент с временной заменой версии и обязательно вернуть её обратно. Предупреждение о спавне после отключения — гонка разрыва с отправленным пакетом, поведение не меняет.
+<a id="m3-воксельный-мир"></a>
 
-### Замер M3
+## M3. Voxel world
 
-Editor, игрок стоит, визуальный радиус 8:
+**Accepted 2026-08-25.** 4-bit chunk palette, Burst generation in `FloatMode.Strict`, caves and water, meshing jobs with vertex AO, box/grid collision with substeps, frame-budgeted streaming, and network seed delivery.
 
-| Показатель | Результат |
+Current constraints in `.claude/rules/voxel-world.md`: generator parameters are absolute and independent of world height; unloading uses 2-chunk hysteresis per center; simulation radius is smaller than visual radius; a nonresident chunk returns stone; voxels live in `ChunkStore` as an agreed ECS exception.
+
+<a id="проверки-при-приёмке"></a>
+
+### Acceptance checks
+
+- **[visual] confirmed:** endless movement without freezes; loading ahead and unloading behind; no seams, holes, extra walls, or covered sky; accessible caves without falling through; transparent water with the character walking on the bottom; two processes see the same terrain and each other; character mesh stays outside blocks at walls and ledges.
+- **[auto]:** compilation and clean console, **73/73** edit-mode tests. Host: 2312 resident chunks (17 × 17 columns × 8 layers), 1849 meshed, 413 pool objects, 0 jobs in flight. After moving 1200 m: 954 → 2312 chunks, no growth in created object count. 789 of 3072 slots used. Three Play mode entries without undisposed native collections.
+- **Two builds, version mismatch:** host `GENERATOR_VERSION = 2`, client 999. The client disconnected before chunk generation with a mismatch message. The check used `Builds/CubePG-badversion/` and `Builds/badclient.bat`; neither exists locally as of 2026-10-02. To repeat, build a client with a temporary version change, then restore it. The spawn warning after disconnect is a race with an already sent packet and does not change behavior.
+
+<a id="замер-m3"></a>
+
+### M3 measurement
+
+Editor, player stationary, visual radius 8:
+
+| Metric | Result |
 |---|---|
-| Кадр / худший за секунду | 2,6 мс (388 fps) / 3,2 мс |
-| Симуляция / `WorldService.Tick` | 0,02 / 0,09 мс |
-| Резидентные / с мешем | 2312 / 1956 |
-| Нарисованные / созданные объекты | 649 / 649 |
-| Воксели / меши | 48,0 / 100,8 МБ |
+| Frame / worst in one second | 2,6 ms (388 fps) / 3,2 ms |
+| Simulation / `WorldService.Tick` | 0,02 / 0,09 ms |
+| Resident / meshed | 2312 / 1956 |
+| Drawn / created objects | 649 / 649 |
+| Voxels / meshes | 48,0 / 100,8 MB |
 | Draw calls | 921 |
 
-Пороги пересмотра: около 800 нарисованных чанков и 250 МБ мешей. Greedy meshing не окупается, радиус 8 оставлен. В Development-билде на бегу пользователь видел `worst 1s = 2–4 мс`, разовый пик 7 мс без фризов. Для LOD и greedy при увеличении радиуса или добавлении структур нужен новый замер.
+Review thresholds: about 800 drawn chunks and 250 MB of meshes. Greedy meshing did not pay off; radius stayed 8. While running in a Development build, the user saw `worst 1s = 2–4 ms`, with one 7 ms peak and no freezes. Re-measure LOD/greedy needs when increasing radius or adding structures.
 
-Оверлей `Client/UI/DebugOverlay/`, **F3**: кадр и худший за секунду, время симуляции и мира, чанки и объекты пула, задания и слоты, память, draw calls, дальность. Длительности мерят сервисы через `Shared/Diagnostics/SmoothedDuration.cs`; маркеры `Simulation.Tick`/`WorldService.Tick` оставлены профайлеру. `ProfilerRecorder` читает только draw calls и память процесса; в релизе они могут быть прочерком. На чистом клиенте `sim tick` — прочерк: серверной симуляции там нет.
+Overlay `Client/UI/DebugOverlay/`, **F3**: frame/worst second, simulation/world time, chunks/pool objects, jobs/slots, memory, draw calls, range. Services measure durations through `Shared/Diagnostics/SmoothedDuration.cs`; `Simulation.Tick`/`WorldService.Tick` markers remain for the profiler. `ProfilerRecorder` reads only draw calls and process memory; these may show dashes in release builds. On a pure client, `sim tick` is a dash because there is no server simulation.
 
-Тени при приёмке: **2 каскада, карта 4096, дальность 100 м** в `Assets/Settings/PC_RPAsset.asset`; F4–F7 оставлены для отладки, `Client` ссылается на `Unity.RenderPipelines.Universal.Runtime`. Закрытые дефекты мешера и теней — в `.claude/pitfalls/voxel-world.md`: граница каскада, ожидание 6 вместо 26 соседей для AO, ошибочно подземный чанк с поверхностью, невалидный рекордер времени в билде.
+Accepted shadows: **2 cascades, 4096 map, 100 m range** in `Assets/Settings/PC_RPAsset.asset`. F4–F7 remain debug keys; `Client` references `Unity.RenderPipelines.Universal.Runtime`. Closed mesher/shadow bugs: `.claude/pitfalls/voxel-world.md` — cascade border, waiting for 6 instead of 26 AO neighbors, a surface chunk incorrectly classified underground, invalid timing recorder in builds.
 
-## M4. Персонаж и предсказание
+<a id="m4-персонаж-и-предсказание"></a>
 
-**Принята 2026-08-27.** Тюнинг в `ScriptableObject`, клиентское зеркало, откат и replay общего `MovementStep`, импорт `.vox`, сборка частей на костях, серверная внешность, процедурные стопы и вторичное движение, отладочные гизмо.
+## M4. Character and prediction
 
-На этом этапе использовались Humanoid и внешний клип, сэмплируемый по тику. **В M6 аватар, Animator, клипы и их ограничения удалены.**
+**Accepted 2026-08-27.** `ScriptableObject` tuning, client mirror, rollback/replay of shared `MovementStep`, `.vox` import, bone-mounted parts, server appearance, procedural feet and secondary motion, debug gizmos.
 
-Действующие правила — `.claude/rules/character-presentation.md`: стопа хранит мировую опору; обе ноги делят очередь отрывов и фазу; длины конечностей выводятся из покоя; масштаб графического корня идёт от высоты формы. IK пересматривается при появлении видимых сегментов конечностей. Быстрый каденс на 6 м/с принят как условность пропорций; менять вместе со скоростью или моделью.
+This stage used Humanoid and an external clip sampled by tick. **M6 removed the avatar, Animator, clips, and their limits.**
 
-**[глазами] подтверждено:** два процесса с разной внешностью, мгновенный отклик владельца, бег прямо/боком/диагонально, прыжок с продолжением бега, повороты на месте и в движении, симметричный стрейф, возврат одной опоры после остановки. Также принят тогдашний внешний клип с пределом приседа 0,12 м; эта механика больше не существует.
+Current rules: `.claude/rules/character-presentation.md`. Feet keep world support points; both legs share a lift queue and phase; limb lengths come from rest pose; graphic root scale comes from shape height. Revisit IK when visible limb segments appear. Fast cadence at 6 m/s was accepted as a proportion convention; change it with speed or model.
 
-**[авто] на закрытии:** полный прогон **204/204** до финального тюнинга; затем добавлены 26 регрессий локомоции и приседа, сборка компилировалась без ошибок и предупреждений, полный Unity-прогон этих 26 при закрытии не повторялся. Причины правок и последующие проверки — `locomotion-debug-log.md`.
+**[visual] confirmed:** two processes with different appearances, immediate owner response, forward/side/diagonal running, jump while running, turns standing and moving, symmetric strafe, return to one support after stopping. The then-current external clip with a 0,12 m crouch limit was also accepted; this mechanic no longer exists.
 
-## M5. Боёвка
+**[auto] at closure:** full **204/204** run before final tuning. Then 26 locomotion/crouch regressions were added; the project compiled without errors or warnings, but those 26 were not run again as a full Unity suite at closure. Reasons and later checks: `locomotion-debug-log.md`.
 
-**Принята целиком 2026-09-25**, включая девять способностей. Первая приёмка 2026-09-02 была без способностей; их доведение закончилось парированием.
+<a id="m5-боёвка"></a>
 
-Результат: предсказываемые действия фазами в тиках, связка катаны из трёх резов, лук с серверной стрелой и fast-forward, рывок со стаминой и кадрами неуязвимости, здоровье, урон, смерть и временное возрождение на старте, лаг-компенсация, PvP по командам, две камеры, способности, статусы, статы, зоны и feedback.
+## M5. Combat
 
-**Приёмочный критерий M5:** двое игроков бьют манекен и друг друга; отклик мгновенный при ping до 100 мс; при искусственной задержке 150 мс нет рывков и телепортов.
+**Fully accepted 2026-09-25**, including nine abilities. Initial acceptance on 2026-09-02 excluded abilities; their completion ended with parry.
 
-Действующие решения — `.claude/rules/combat.md`, `combat-presentation.md`, `content-configs.md`, `net-layer.md`:
+Result: predicted actions with tick phases, three-slash katana combo, bow with server arrow and fast-forward, stamina dash with invulnerability frames, health, damage, death and temporary spawn-point respawn, lag compensation, team PvP, two cameras, abilities, statuses, stats, zones, and feedback.
 
-- «Сейчас» — `ClaimedTick`; FishNet `Tick` остаётся локальным.
-- Момент эффекта выводится из definition, включая однотиковую фазу; однотиковые запросы входят в очистку.
-- Бой входит в snapshot и replay; боевые клипы не используются.
-- Конфиги ссылаются ассетами, состояние и пакеты — номерами. Числа — в `CombatCatalogDefaults`.
-- У способностей только заряды и откат; откат возвращает один заряд. Оружие разделено на `MeleeWeaponDefinition`/`BowWeaponDefinition`; спавн — в `SpawnSettings.asset`; настройки анимации — четыре ассета.
-- Владелец немедленно показывает попадание и парирование; подтверждение подавляется по ключу события.
+**M5 acceptance:** two players hit a dummy and each other; immediate response at up to 100 ms ping; no snaps or teleports with 150 ms artificial delay.
 
-### Девять способностей
+Current decisions: `.claude/rules/combat.md`, `combat-presentation.md`, `content-configs.md`, `net-layer.md`:
 
-| Способность | Действие |
+- “Now” is `ClaimedTick`; FishNet `Tick` remains local.
+- Effect timing comes from the definition, including a one-tick phase. One-tick requests join cleanup.
+- Combat is in snapshot/replay; no combat clips.
+- Configs reference assets; state and packets use IDs. Numbers live in `CombatCatalogDefaults`.
+- Abilities use charges and cooldown only; cooldown returns one charge. Weapons are split into `MeleeWeaponDefinition`/`BowWeaponDefinition`; spawn is in `SpawnSettings.asset`; animation settings use four assets.
+- The owner shows hits and parries immediately; event keys suppress confirmations.
+
+<a id="девять-способностей"></a>
+
+### Nine abilities
+
+| Ability | Action |
 |---|---|
-| Пинок | Конус: урон, толчок, прерывание |
-| Бросок ножа | Снаряд по прицелу |
-| Боевой клич | Себе и союзникам множители урона и скорости на 300 тиков |
-| Второе дыхание | Лечение и снятие статуса |
-| Метка | Ближайшей цели под прицелом множитель получаемого урона |
-| Скачок | Импульс вверх-вперёд по прицелу; урона на приземлении в контенте нет |
-| Дымовая завеса | Облако и неуязвимость на 60 тиков, невидимость на 900 |
-| Ловушка | Брошенная шайба при попадании в блок ставит зону периодического урона и замедления |
-| Парирование | Одно окно ловит один удар; ответ `ParryStagger` — 30 тиков |
+| Kick | Cone: damage, knockback, interruption |
+| Knife throw | Projectile along aim |
+| War cry | Damage/speed multipliers for self and allies for 300 ticks |
+| Second wind | Healing and status removal |
+| Mark | Incoming damage multiplier for the nearest aimed target |
+| Leap | Up/forward impulse along aim; content has no landing damage |
+| Smoke screen | Cloud and invulnerability for 60 ticks, invisibility for 900 |
+| Trap | A thrown puck creates a periodic damage/slow zone on block impact |
+| Parry | One window catches one strike; `ParryStagger` response lasts 30 ticks |
 
-`DashStrike`, `Shockwave` и `Heal` удалены вместе с временными позами. `StrikeInterruptTicks = 4` принят вместе с вехой. Остальные неподтверждённые числа — в `debts.md`.
+`DashStrike`, `Shockwave`, and `Heal` were deleted with their temporary poses. `StrikeInterruptTicks = 4` was accepted with the milestone. Other unconfirmed numbers are in `debts.md`.
 
-## M6. Тела существ
+<a id="m6-тела-существ"></a>
 
-**Принята 2026-09-29** по трём контрольным точкам: игрок без аватара → четвероногое → крылатое. Перевод игрока проверен до новых существ.
+## M6. Creature bodies
 
-Результат: `CreatureRigDefinition` описывает кости и конечности; `CreatureRigBinder` связывает их с трансформами; игрок и существа используют `CreatureRigView`. Аватар, `Animator`, контроллер и машинерия клипов удалены. Модель игрока переделана в стиле Cube World/Trove. Прогон на закрытии: **574/574** edit-mode теста.
+**Accepted 2026-09-29** through three checkpoints: avatar-free player → quadruped → winged creature. Player migration was checked before adding creatures.
 
-Общий шагатель поддерживает любое чётное число ног: пояса, очередь отрывов, общая фаза именованной походки, переключение по скорости. Четвероногое получило рысь и быструю походку парами, прыжок пояса на ступеньку; мышь — несимметричный взмах и позу в полёте. `CreatureDebugDriver` гоняет существо без ИИ: F11 — вид, F12 — режим, минус/равно — скорость.
+Result: `CreatureRigDefinition` describes bones and limbs; `CreatureRigBinder` binds transforms; players and creatures use `CreatureRigView`. Avatar, `Animator`, controller, and clip machinery were removed. The player model was rebuilt in Cube World/Trove style. Closure run: **574/574** edit-mode tests.
 
-Действующие ограничения — `.claude/rules/character-presentation.md`: `animationType: None` (тест `Rig_ImportsWithoutAnAvatar`); описание скелета проверяется тестом; фазу задаёт походка; упёршаяся в вылет нога шагает вне очереди; полёт — режим позы; человеческие размеры считает `HumanRestSizes`.
+The shared stepper supports any even leg count: girdles, lift queue, shared named-gait phase, speed-based switching. The quadruped got trot, fast paired gait, and girdle step-up jumps; the bat got an asymmetric flap and flight pose. `CreatureDebugDriver` runs creatures without AI: F11 species, F12 mode, minus/equals speed.
 
-**[авто]:** двуногий после обобщения совпал побитово в девяти сценариях; тест держит 6,0 шага/с вперёд, 5,0 вбок и шаг 1,30 м. **[глазами] подтверждено:** игрок сохранил вид и движение; четвероногое ходит без скольжения по склонам и ступеням; крылатое читается как летящее.
+Current constraints: `.claude/rules/character-presentation.md`. `animationType: None` (test `Rig_ImportsWithoutAnAvatar`); rig description is tested; gait owns phase; an out-of-reach leg steps out of turn; flight is a pose mode; `HumanRestSizes` calculates human sizes.
 
-С удалённым кодом ушли **17 тестов ClipPlayback** и **3 проверки LimitedAnimationHipsPosition**. Замена не требуется; действия проверяет `StrikePlayback`. Если когда-либо будет согласовано возвращение клипов, восстановить проверку одинаковой позы на одном тике. Открытое складывание крыльев и перенос движения в ИИ — `debts.md`.
+**[auto]:** generalized biped matched bit-for-bit in nine scenarios; the test holds 6,0 steps/s forward, 5,0 sideways, and a 1,30 m stride. **[visual] confirmed:** the player kept appearance/movement, quadruped walks slopes/steps without sliding, winged creature reads as flying.
 
-## M7. Мобы и ИИ
+Removed code took **17 ClipPlayback tests** and **3 LimitedAnimationHipsPosition checks** with it. No replacement is needed; `StrikePlayback` tests actions. If clips are ever approved again, restore the same-pose-at-same-tick check. Open wing folding and AI movement migration: `debts.md`.
 
-**Принята целиком пользователем 2026-10-08** после исправления отхода и стрельбы на уступе («отлично, закрываю»).
+<a id="m7-мобы-и-ии"></a>
 
-- **2026-09-29, шаги 1–2:** общая `CombatActionStateMachine` и детерминированная случайность без состояния. КП1 принята: игрок сохранил поведение, фаза `Stagger` запрещает новое действие до `PhaseEndsAtTick`. Неиспользуемый `StaggerUntilTick` удалён.
-- **2026-10-01, шаг 3:** все семь шагов модели боевого контента и КП К1–К3 приняты. Статус — контейнер эффектов; зона — эффекты входа/пребывания; действие — инструкции по триггерам, правила ввода; клиентская дорожка — поза и визуальные инструкции.
-- **2026-10-02, КП2 шага 4 принята:** моб в симуляции и сети, волколак с отдельными челюстью и хвостом, поза укуса, галоп; репликатор компонентов; полоска здоровья и общие обводки бойца. Старое отладочное четвероногое удалено.
-- **2026-10-06, КП3 шага 7 принята:** граф поведения вида, зрение и короткое чутьё, погоня и укус, поиск пути к недостижимому врагу, возврат лагерного моба под щитом с полным лечением. Приняты исправления обхода углов, прыжка на уступ +2, лап и хитбоксов, рассыпание при смерти. Игнор после отказа — 5 с; авария планера — 3 с стаггера.
-- **2026-10-06, шаг 8 принят:** динамические стаи совместимых невраждебных видов, общая память врага, очередь атаки и отход спиной; типовые коробки и фракции отделены от реальных габаритов и PvP-команд игроков.
-- **2026-10-07, шаг 9 принят:** лагеря 6–8 мобов по сиду, скрытые бродячие, выгрузка и общая память восстановления в ECS; сброс после каждого убийства и пауза при любом игроке в границах лагеря плюс один чанк XYZ. Исправлены память цели после смерти/респавна и форма клиентского попадания. После приёмки возвращён обычный срок 27000 тиков / 15 минут; ускоренная проверка не подтверждает баланс этого срока. До M12 память оперативная.
-- **2026-10-08, шаги 5–6б:** приняты воксельный A* и граф связности, прыжок через разрыв, вскарабкивание, плавание/нырок игрока с дыханием, планер и восходящий поток. Общая геометрия движения определяет проходимость; полёт возле врага использует ограниченный объёмный поиск. Прежняя ручная проверка шага 5 подтверждена пользователем.
-- **2026-10-08, шаг 10:** ближний Wolf, летающий Bat и Goblin Archer (ID 3) собраны данными; гоблин стреляет общим Arrow через GoblinBowShot (302). Упреждение, прицел по коробкам головы/торса, отражение и застревание стрел входят в приёмку. Снаряды/зоны моба рассылаются без моста игрока-источника.
-- **2026-10-08, итоговые исправления:** гоблин плавает, карабкается на 6 блоков, прыгает через разрыв и преследует нырнувшего игрока. Нападавшие запоминаются до полного лечения: ближайший видимый нападавший → свежий запомненный нападавший → обычный ближайший враг. Провокация и защита линии огня от своих приняты. Начатый выстрел завершается при сближении; допустим отход спиной. На уступе частичный путь использует доступный край, после окончания отхода стрелок может стрелять с достигнутой дистанции. Плавательная форма попадания согласована с историей и предсказанием.
+## M7. Mobs and AI
 
-Волколак: `WolfBite` id 301, команда существ 255; временно F2 ставит моба в 6 м перед игроком, `MobBrain` выбирает поведение, `StartRequestedMobAttacksSystem` исполняет запрос укуса.
+**Fully accepted by the user on 2026-10-08** after retreat and ledge-shooting fixes (“great, closing it”).
 
-Хвост принят глазами 2026-10-02. Дефолты `TailAnimationSettings` в `Werewolf.asset`: подъём 25° на 5 м/с, отклонение 20° на 180°/с, покачивание 6°, сглаживание 0,15 с. Глаза яркие за счёт тонировки: материал без свечения; без bloom это только яркая тонировка.
+- **2026-09-29, steps 1–2:** shared `CombatActionStateMachine` and stateless deterministic randomness. Checkpoint 1 accepted: player behavior unchanged; `Stagger` blocks new actions until `PhaseEndsAtTick`. Unused `StaggerUntilTick` removed.
+- **2026-10-01, step 3:** all seven combat-content steps and checkpoints К1–К3 accepted. Status is an effect container; zones hold entry/stay effects; actions hold triggered instructions and input rules; client tracks hold poses and visual instructions.
+- **2026-10-02, step 4 checkpoint 2 accepted:** mob simulation/network, werewolf with separate jaw/tail, bite pose, gallop; component replicator; health bar and shared combatant outlines. Old debug quadruped removed.
+- **2026-10-06, step 7 checkpoint 3 accepted:** species behavior graph, vision/short sensing, chase/bite, paths toward unreachable enemies, camp mob return under a shield with full healing. Cornering, +2 ledge jump, feet/hitboxes, and death scattering fixes accepted. Ignore after failure: 5 s; glider crash: 3 s stagger.
+- **2026-10-06, step 8 accepted:** dynamic packs of compatible nonhostile species, shared enemy memory, attack queue, backward retreat. Type hitboxes/factions are separate from actual size and player PvP teams.
+- **2026-10-07, step 9 accepted:** seeded 6–8 mob camps, hidden roamers, unloading, and shared recovery memory in ECS. Each kill resets it; any player in camp bounds plus one chunk XYZ pauses it. Fixed target memory after death/respawn and client hit shape. Restored normal 27000 ticks / 15 minutes after acceptance; accelerated testing does not validate normal-duration balance. Memory stays in RAM until M12.
+- **2026-10-08, steps 5–6б:** accepted voxel A*, connectivity graph, gap jump, climbing, player swimming/diving with breath, glider, and updraft. Shared movement geometry defines traversability; flight near enemies uses bounded volume search. The user confirmed the earlier step 5 manual check.
+- **2026-10-08, step 10:** melee Wolf, flying Bat, and Goblin Archer (ID 3) built from data. Goblin fires shared Arrow through GoblinBowShot (302). Lead aim, head/torso box aim, deflection, and embedded arrows are included. Mob projectiles/zones replicate without a source-player bridge.
+- **2026-10-08, final fixes:** goblin swims, climbs 6 blocks, jumps gaps, and chases a diving player. Attackers are remembered until full healing: nearest visible attacker → fresh remembered attacker → normal nearest enemy. Provocation and ally line-of-fire protection accepted. A started shot finishes as the target closes in; backward retreat is allowed. A partial ledge path uses the reachable edge; after retreat ends, the archer can shoot from the reached distance. Swimming hit shape matches history/prediction.
 
-### Проверки при приёмке
+Werewolf: `WolfBite` id 301, creature team 255. Temporary F2 spawns a mob 6 m ahead; `MobBrain` chooses behavior; `StartRequestedMobAttacksSystem` executes the bite request.
 
-- **[глазами]:** пользователь принял все шаги и последнюю регрессию стрелков #11/#20 на уступе. Сценарии [полигона](../../Documentation/debugging.html#mob-course) сохранены для регрессий.
-- **[авто], 2026-10-08:** полный EditMode **1923/1923**, failed/skipped/inconclusive **0**, **37.55 с**. Внутри: PathGraphTests **9/9**, PathSearchTests **19/19**, RangedMovementTests **9/9** (включая L-геометрию и позиции #11/#20), RangedMobTests **56/56**. До исправления геометрия воспроизводила остановку, после оба стрелка отходят и выпускают стрелы.
-- **Windows Development:** `build_da55e4b45006` — Succeeded, **49.188 с**, **190985561 байт**, ошибок **0**, прежних предупреждений **5**. Четыре реальные bundles и собранная Shared.dll содержат исправления; ошибок контента **0**, генератор **8**. Обычные Windup/ParryWindow/ParryRecovery **36 / 30 / 29** восстановлены в Editor и билде; временные длинные окна не подтверждают баланс обычных сроков.
-- **Бюджет принят:** **40 живых / 12 агрессивных мобов при 30 Гц**. Живой хост в Editor: средний тик **1.49–1.66 мс**, p99 **3.0–3.7 мс**, одиночные всплески до **10.8 мс**; массовая потеря цели — средний **1.36 мс**, худший **6.85 мс**. В Windows-билде время тика не мерили. После правки уступа 8 независимых NoRoute-запросов: медиана **0.1555 мс**, p95 **0.433 мс** на 30 тёплых выборках.
+Tail accepted visually on 2026-10-02. `TailAnimationSettings` defaults in `Werewolf.asset`: 25° lift at 5 m/s, 20° deflection at 180°/s, 6° sway, 0,15 s smoothing. Eyes are bright through tint: the material is not emissive; without bloom this is only bright tint.
 
-Действующие контракты — [navigation.md](../rules/navigation.md), [mob-behaviour.md](../rules/mob-behaviour.md), [movement.md](../rules/movement.md), [combat.md](../rules/combat.md). Отложенные ограничения графа, дыхания мобов и дисковой памяти лагерей остаются в [debts.md](debts.md); принятие M7 их не снимает. Следующая веха — M8, крупный монстр.
+<a id="проверки-при-приёмке-1"></a>
 
-## Система поз и анимаций
+### Acceptance checks
 
-**Э1–Э10 приняты пользователем; план закрыт 2026-10-13.** Игрок, гоблин, волколак и Bat используют общий IPoseLayer/PoseFrame/PoseComposer; отдельные ветки применения и снятия поз удалены. У Winged 13 слоёв. Действующие контракты — [character-presentation.md](../rules/character-presentation.md), [combat-presentation.md](../rules/combat-presentation.md); причины выбора — [решения отображения](../decisions/presentation.md).
+- **[visual]:** the user accepted all steps and final ledge-shooter regression #11/#20. [Test course](../../Documentation/debugging.html#mob-course) scenarios remain for regression checks.
+- **[auto], 2026-10-08:** full EditMode **1923/1923**, failed/skipped/inconclusive **0**, **37.55 s**. Included PathGraphTests **9/9**, PathSearchTests **19/19**, RangedMovementTests **9/9** (including L geometry and #11/#20), RangedMobTests **56/56**. Before the fix, geometry reproduced stopping; afterward both archers retreat and fire.
+- **Windows Development:** `build_da55e4b45006` — Succeeded, **49.188 s**, **190985561 bytes**, **0** errors, **5** existing warnings. Four real bundles and compiled Shared.dll contain fixes; **0** content errors; generator **8**. Normal Windup/ParryWindow/ParryRecovery **36 / 30 / 29** restored in Editor/build. Temporary long windows do not validate normal timing balance.
+- **Accepted budget:** **40 alive / 12 aggressive mobs at 30 Hz**. Live Editor host: mean tick **1.49–1.66 ms**, p99 **3.0–3.7 ms**, isolated spikes up to **10.8 ms**. Mass target loss: mean **1.36 ms**, worst **6.85 ms**. Windows build tick time was not measured. After the ledge fix, 8 independent NoRoute requests: median **0.1555 ms**, p95 **0.433 ms** over 30 warm samples.
 
-PoseTrack описывает действия, точные циклы, смешивание и переходы лазания; владельцы дают часы и якоря. Предпросмотр использует игровой исполнитель, выбор оружия, ползунки и рукоятки; есть Undo/Redo и Revert saved к последней записи. Планер — отдельная заменяемая модель с точками хвата. FootPlacement разделён на общую память пар, расчёты и сценарии Ground/Air/Landing/StepUp с чистым query.
+Current contracts: [navigation.md](../rules/navigation.md), [mob-behaviour.md](../rules/mob-behaviour.md), [movement.md](../rules/movement.md), [combat.md](../rules/combat.md). Deferred graph limits, mob breath, and disk camp memory remain in [debts.md](debts.md); M7 acceptance does not close them. Next: M8, large monster.
 
-**[Авто], 2026-10-13:** финальный EditMode **2151/2151, 42.73 с**. Сверка переноса мыши до отдельного наклона крыла: максимум **0.0000022161 м / 0.000215841°**, все **2 332 690** полей часов/весов совпали точно; волколака — **0.0000028 м / 0.0000330224°**, все **2 022 258** полей часов/весов совпали точно. Прежние допуски не расширялись, случайные расхождения эталонов не перезаписывались. **[Глазами]:** пользователь принял весь план и отдельный RootPitchDegrees = −15° для уменьшения внутренней щели крыла; меши и арматура не менялись.
+<a id="система-поз-и-анимаций"></a>
 
-## Архив планов
+## Pose and animation system
 
-Закрытые пошаговые планы удалены; оригиналы — в git:
+**Э1–Э10 accepted by the user; plan closed 2026-10-13.** Player, goblin, werewolf, and Bat use shared IPoseLayer/PoseFrame/PoseComposer. Separate pose apply/clear branches were removed. Winged has 13 layers. Current contracts: [character-presentation.md](../rules/character-presentation.md), [combat-presentation.md](../rules/combat-presentation.md). Reasons: [presentation decisions](../decisions/presentation.md).
 
-| Планы | Коммит |
+PoseTrack describes actions, exact cycles, blending, and climbing transitions; owners provide clocks and anchors. Preview uses the runtime executor, weapon selection, sliders, and handles; Undo/Redo and Revert saved return to the last saved version. Glider is a separate replaceable model with grip points. FootPlacement is split into shared pair memory, calculations, and Ground/Air/Landing/StepUp scenarios with a pure query.
+
+**[auto], 2026-10-13:** final EditMode **2151/2151, 42.73 s**. Bat migration comparison before separate wing pitch: maximum **0.0000022161 m / 0.000215841°**, all **2 332 690** clock/weight fields matched exactly. Werewolf: **0.0000028 m / 0.0000330224°**, all **2 022 258** clock/weight fields matched exactly. Existing tolerances were not widened; random baseline differences were not overwritten. **[visual]:** the user accepted the full plan and separate RootPitchDegrees = −15° to reduce the inner wing gap; meshes and rig were unchanged.
+
+<a id="m8-крупный-монстр"></a>
+
+## M8. Large monster
+
+**Closed by the user on 2026-10-21.** Accepted the troll leader, its melee moveset, closed goblin gangs, the spearman, goblin throw, and the roar/second health phase. Step acceptance: body/overhead strike 2026-10-17; melee, gangs, and spearman 2026-10-19; throw 2026-10-20; final roar pose and milestone closure 2026-10-21.
+
+- Troll species 4 uses its own normal-height rig at x2 scale, voxel parts, a spring belly, a separate jaw, and shared procedural poses. Its analytical movement body and torso/head hit shapes have separate roles; the head weak spot is x1.5, with action-phase shapes for lowered or displaced poses.
+- The attack table supplies overhead strike, swing, belly flop, short/long tornado, goblin throw, and mandatory roar. Only configured windows allow interruption; swing can be parried, other troll attacks cannot. All simulation remains server-owned at 30 Hz.
+- Camps are closed spawn groups, with weighted compositions and optional leaders. Roamers use separate dynamic groups. Gang attack budget 3 combines troll cost 2 and goblin cost 1; the leader takes unused permission but waits for started attacks. Goblin archers/spearmen are selected equally in goblin camps/gangs.
+- Spearman species 5 has a parryable thrust and fixed-heading charge, with distinct hit, miss, and wall outcomes. Goblin throw keeps the thrown character as a mob, with a scruff hold, shared body flight, one enemy hit, and landing damage/stun. The hand reaches the selected goblin; the body follows the hand after grab.
+- At HP <=50%, the troll finishes its action and roars once, uninterruptibly, through the existing behavior graph. A 3-block wave pushes/interruption without damage; the living gang receives a status. Phase two uses long tornado and new attack-row cooldowns x0.75, rounded up. Full home healing resets the combat phase.
+- **Accepted normal balance:** 600 HP; roar phases 45/3/72/0 ticks (4 s total), including 60 recovery ticks of held roar and 12 ticks returning to stance; gang buff 900 ticks (30 s), speed x1.2 and damage x1.25. Roar tracks during preparation at the species turn cap, then locks heading. Pose leans back 45 degrees, thrusts forward 25 degrees, sways the head, and extends head/jaw 0.25 world m during the roar. These are normal values, not temporary test settings. Earlier test cooldowns/composition weights were restored at their step acceptances.
+- The shared pose composer drives the jaw and body-local head offset. Status tint/rising voxel sparks, phase tint, shockwave, and strike markers read replicated state through shared presentation paths. Phase hitboxes were remeasured from the displayed geometry; ordinary mesh intersections remain allowed.
+
+**[auto], 2026-10-21:** full EditMode **2704/2704**, no failures/skips. Windows Player and Dedicated Server both **Succeeded, 0 errors**, with existing warning counts **151/159**. Both built content packages contain matching 600 HP, 45/3/72/0 phases, 900 buff ticks, and 0.125 normal-height head offset (0.25 world m). Final reports, pose frames, before/after jaw measurements, and build-content checks: `Logs/Codex/2026-10-21/RoarHead/`. These are recorded checks from implementation, not new runs performed by the documentation closure.
+
+Current contracts: [mob-behaviour.md](../rules/mob-behaviour.md), [combat.md](../rules/combat.md), [character-presentation.md](../rules/character-presentation.md), [combat-presentation.md](../rules/combat-presentation.md). The unreproduced turning jitter and deferred player-count scaling remain in [debts.md](debts.md); closing M8 does not resolve unrelated debts. Next: **M9, session and menus**; implementation has not started. The closed step plan is retained in git history.
+
+<a id="архив-планов"></a>
+
+## Plan archive
+
+Closed step-by-step plans were deleted; originals are in git:
+
+| Plans | Commit |
 |---|---|
 | M0–M3, `plan-01` … `plan-04` | `88a1ec9` |
-| M4, `plan-05` и `plan-06` | `c218718` |
-| M5, `plan-07-combat.md`, `plan-08-abilities.md`, `plan-09-configs.md` | История git |
+| M4, `plan-05` and `plan-06` | `c218718` |
+| M5, `plan-07-combat.md`, `plan-08-abilities.md`, `plan-09-configs.md` | Git history |
 | M6, `plan-10-creature-bodies.md` | `213b6cc` |
-| M7, `plan-11-mobs-and-ai.md` и `plan-12-combat-content-model.md` | История git |
-| Система поз и анимаций, Э1–Э10 | История git |
+| M7, `plan-11-mobs-and-ai.md` and `plan-12-combat-content-model.md` | Git history |
+| Pose and animation system, Э1–Э10 | Git history |
+| M8, `plan-m8.md` | Git history (earlier steps); final state summarized above |
 
-Примеры:
+Examples:
 
 ```
 git show 88a1ec9:.claude/docs/plan-04-streaming-world.md > plan-04.md

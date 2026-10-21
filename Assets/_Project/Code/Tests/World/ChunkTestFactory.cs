@@ -6,7 +6,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.World
 {
-    /// <remarks>Чанки набиваются руками, а не генератором: предмет тестов хранилища и мешера — упаковка, адресация и грани.</remarks>
+
     public static class ChunkTestFactory
     {
         public static void StoreUniform(ChunkStore store, int3 chunkCoordinate, BlockType fill)
@@ -14,7 +14,6 @@ namespace _Project.Code.Tests.World
             StoreWithBlocks(store, chunkCoordinate, fill, new Dictionary<int3, BlockType>());
         }
 
-        /// <summary>Точечные блоки задаются в <b>мировых</b> координатах.</summary>
         public static void StoreWithBlocks(
             ChunkStore store,
             int3 chunkCoordinate,
@@ -42,7 +41,6 @@ namespace _Project.Code.Tests.World
             }
         }
 
-        /// <summary>Хэш FNV-1a по массиву блоков. Им ловится любое изменение генератора.</summary>
         public static uint HashOf(NativeArray<byte> blocks)
         {
             const uint OFFSET_BASIS = 2166136261u;

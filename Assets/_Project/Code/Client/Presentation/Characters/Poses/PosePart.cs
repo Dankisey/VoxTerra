@@ -13,7 +13,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         /// <summary>Позвоночник и грудь: наклон и скрутка от таза, высота корпуса.</summary>
         Torso = 1,
 
-        /// <summary>Голова: поворот в осях тела. Шея берёт середину между грудью и головой.</summary>
+        /// <summary>Голова: поворот и в Body смещение от точки в шее по осям тела. Шея берёт середину поворотов груди и головы.</summary>
         Head = 2,
 
         LeftHand = 3,
@@ -28,6 +28,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         LeftFoot = 7,
 
-        RightFoot = 8
+        RightFoot = 8,
+
+        /// <summary>Нижняя челюсть: поворот от покоя в осях головы, если у арматуры есть кость Jaw.</summary>
+        Jaw = 9
     }
 }

@@ -100,7 +100,6 @@ namespace _Project.Code.Tests.Navigation
             }
         }
 
-        /// <remarks>Ступени, стены, яма, вода и навес — всё, что различает флаги и области.</remarks>
         private void PlaceRoughGround()
         {
             _world.PlaceBlocksInBox(new int3(2, GROUND, -6), new int3(9, GROUND, 6), BlockType.Stone);

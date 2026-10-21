@@ -12,20 +12,10 @@ using Zenject;
 
 namespace _Project.Code.Shared.World
 {
-    /// <summary>Владелец воксельного мира: прогружает и меширует чанки вокруг центров и отдаёт симуляции чтение блоков.</summary>
-    /// <remarks>
-    /// Кадровый проход, а не тик симуляции: генерация и меширование — подготовка данных, их результат не привязан
-    /// к тику и не переигрывается при откате предсказания.
-    /// <c>Complete()</c> на бегущем задании блокирует главный поток, поэтому зовётся только после <c>IsCompleted</c>.
-    /// Хранилище меняется только без бегущих заданий меширования и графа: они держат те же нативные контейнеры,
-    /// и освобождение слота под заданием роняет процесс в нативном коде без стектрейса C#.
-    /// </remarks>
+
     public sealed class WorldService : IWorld, ITickable, IDisposable
     {
-        /// <remarks>
-        /// Задание, поставленное в этом кадре, обычно собирается в следующем: без запаса конвейер простаивал бы
-        /// через кадр. Число буферов — предел одновременно бегущих заданий.
-        /// </remarks>
+
         private const int BUFFERS_PER_JOB_BUDGET = 2;
 
         private static readonly ProfilerMarker TickMarker = new ProfilerMarker("WorldService.Tick");
@@ -105,14 +95,13 @@ namespace _Project.Code.Shared.World
 
         public double TickMilliseconds => _tickDuration.Milliseconds;
 
-        /// <summary>Ненулевое значение — конвейер догоняет игрока.</summary>
         public int GenerationJobCount => _generation.RunningJobCount;
 
         public int MeshJobCount => _meshing.RunningJobCount;
 
         public void Tick()
         {
-            // До сида генерировать нечего: мир от чужого числа разойдётся с серверным, а ландшафт по сети не едет.
+
             if (_seed.IsAssigned == false)
                 return;
 

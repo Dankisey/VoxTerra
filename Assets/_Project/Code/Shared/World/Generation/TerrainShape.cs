@@ -3,28 +3,18 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Generation
 {
-    /// <summary>Форма рельефа: высота поверхности в точке, тип блока в колонне и пещеры.</summary>
-    /// <remarks>
-    /// Здесь нет <c>sin</c>, <c>cos</c>, <c>pow</c>, <c>exp</c>, <c>math.normalize</c> (прячет <c>rsqrt</c>) и <c>Random</c>:
-    /// расхождение в один бит — дырка в земле у игрока. Сид входит через целочисленный хэш, а не прибавлением
-    /// к координате: иначе соседние сиды дали бы почти одинаковый мир.
-    /// </remarks>
+
     public static class TerrainShape
     {
-        /// <summary>Меняется при любой правке алгоритма, меняющей результат генерации.</summary>
-        /// <remarks>Правка чисел <see cref="TerrainParams"/> версию не поднимает: параметры едут вместе с сидом.</remarks>
+
         public const int GENERATOR_VERSION = 8;
 
-        /// <summary>Целое, чтобы перевод в float был точным.</summary>
         private const uint SEED_OFFSET_SPAN = 8192u;
 
-        /// <summary>Нечётная константа золотого сечения: разводит оси смещения от одного сида.</summary>
         private const uint SEED_AXIS_SALT = 0x9E3779B9u;
 
-        /// <summary>Вторая соль: разводит смещение пещер и смещение рельефа.</summary>
         private const uint SEED_CAVE_SALT = 0x85EBCA6Bu;
 
-        /// <summary>Над поверхностью обязан оставаться воздух.</summary>
         private const int MAX_SURFACE_HEIGHT = WorldConstants.WORLD_HEIGHT_BLOCKS - 2;
 
         public static float2 SeedOffset(int seed)
@@ -35,7 +25,6 @@ namespace _Project.Code.Shared.World.Generation
             return new float2(x, z);
         }
 
-        /// <summary>Своё смещение, чтобы ходы не повторяли рисунок гор.</summary>
         public static float3 CaveSeedOffset(int seed)
         {
             uint x = IntegerHash.Mix((uint)seed ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
@@ -81,7 +70,6 @@ namespace _Project.Code.Shared.World.Generation
             return sum / normalization;
         }
 
-        /// <summary>Высота верхнего непрозрачного блока в колонне.</summary>
         public static int SurfaceHeight(float2 worldXZ, int seed, TerrainParams terrain)
         {
             int naturalHeight = NaturalSurfaceHeight(worldXZ, seed, terrain);
@@ -97,7 +85,6 @@ namespace _Project.Code.Shared.World.Generation
             return math.clamp(courseHeight, terrain.BedrockHeight, MAX_SURFACE_HEIGHT);
         }
 
-        /// <summary>Высота площадки отладочного полигона: поверхность в начале координат без полигона.</summary>
         public static int TestCoursePadHeight(int seed, TerrainParams terrain)
         {
             return NaturalSurfaceHeight(float2.zero, seed, terrain);
@@ -112,8 +99,6 @@ namespace _Project.Code.Shared.World.Generation
             return math.clamp(height, terrain.BedrockHeight, MAX_SURFACE_HEIGHT);
         }
 
-        /// <summary>До вырезания пещер.</summary>
-        /// <remarks>Поверхность на уровне моря и ниже — песок: берег читается сам, без правила про пляжи.</remarks>
         public static BlockType BlockAt(int worldY, int surfaceHeight, TerrainParams terrain)
         {
             if (worldY < terrain.BedrockHeight)
@@ -131,10 +116,6 @@ namespace _Project.Code.Shared.World.Generation
             return BlockType.Dirt;
         }
 
-        /// <remarks>
-        /// Снизу диапазон не дырявит коренную породу, сверху — не вскрывает склоны дырами в небо.
-        /// Воды в нём нет по построению: она лежит выше поверхности.
-        /// </remarks>
         public static bool IsCaveAt(int3 worldPosition, int surfaceHeight, int seed, TerrainParams terrain)
         {
             if (worldPosition.y < terrain.CaveMinY)

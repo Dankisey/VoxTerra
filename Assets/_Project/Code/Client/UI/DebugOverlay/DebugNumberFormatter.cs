@@ -3,9 +3,6 @@ using Unity.Profiling;
 
 namespace _Project.Code.Client.UI.DebugOverlay
 {
-    /// <remarks>
-    /// Инвариантная культура: текст оверлея английский, и на русской локали иначе выходит «2,1 ms».
-    /// </remarks>
     public static class DebugNumberFormatter
     {
         public const string NO_VALUE = "—";
@@ -44,7 +41,6 @@ namespace _Project.Code.Client.UI.DebugOverlay
             return recorder.Valid ? Megabytes(recorder.LastValue) : NO_VALUE;
         }
 
-        /// <summary>Аллокации на кадр читаются в килобайтах, мелочь — в байтах.</summary>
         public static string CompactBytes(ProfilerRecorder recorder)
         {
             if (recorder.Valid == false)

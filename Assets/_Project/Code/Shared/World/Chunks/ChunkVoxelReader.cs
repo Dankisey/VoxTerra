@@ -3,11 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Chunks
 {
-    /// <summary>Чтение блока по мировой координате из сырых контейнеров хранилища.</summary>
-    /// <remarks>
-    /// Общее для <see cref="ChunkStore"/> на главном потоке и <see cref="ChunkStoreView"/> в задании:
-    /// разъехавшиеся копии показали бы мешеру не тот мир, что видит симуляция.
-    /// </remarks>
+
     public static class ChunkVoxelReader
     {
         public static BlockType Read(

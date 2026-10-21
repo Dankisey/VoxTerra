@@ -1,107 +1,125 @@
 # AGENTS.md
 
-Инструкции Codex для CubePG. Перед началом любой задачи прочитай целиком и примени раздел «Рабочий процесс»; затем прочитай правила своей области из таблицы ниже.
+Codex instructions for CubePG. Before any task, read this file in full and follow the Workflow section. Then read the rules for your area from the table below.
 
-## Проект
+<a id="проект"></a>
 
-CubePG — кооперативная action-RPG в бесконечном изменяемом воксельном мире, «Terraria в 3D». Unity 6000.3.22f1, URP, Entitas, FishNet. Разработка от listen-server; предусмотрен headless-сервер. До ~100 игроков суммарно, единицы/десятки в сессии. Целевая платформа — Windows desktop.
+## Project
 
-Общий мир позволяет только разрушение блоков; строительство — на личном острове, отдельном инстансе. Инстансы требуются до MVP; их положение в M17 после MVP расходится с этим требованием. Срок требует согласования, см. [debts.md](.codex/docs/debts.md). Геймплейный замысел — [concept.md](.codex/docs/concept.md), стек и версии — [project-setup.md](.codex/rules/project-setup.md).
+CubePG is a co-op action RPG in an infinite, editable voxel world: “Terraria in 3D”. Unity 6000.3.22f1, URP, Entitas, FishNet. Development starts with a listen server; a headless server is planned. Up to ~100 players overall, a few to tens per session. Target: Windows desktop.
 
-M1–M7 приняты. M7 закрыта пользователем 2026-10-08; результаты и проверенный бюджет — [milestones-done.md](.codex/docs/milestones-done.md#m7-мобы-и-ии). Текущая веха — M8, крупный монстр: замысел согласован 2026-10-16, план — [plan-m8.md](.codex/docs/plan-m8.md). Порядок — [roadmap-to-mvp.md](.codex/docs/roadmap-to-mvp.md), открытый остаток — [debts.md](.codex/docs/debts.md).
+The shared world allows block destruction only. Building is on a personal island in a separate instance. Instances are required before MVP; placing them in M17 after MVP conflicts with this requirement. Agree on timing with the user; see [debts.md](.codex/docs/debts.md). Game concept: [concept.md](.codex/docs/concept.md). Stack and versions: [project-setup.md](.codex/rules/project-setup.md).
 
-## Обязательные ограничения
+M1–M8 are accepted. The user closed M8 on 2026-10-21; results, checks, and normal balance: [milestones-done.md](.codex/docs/milestones-done.md#m8-крупный-монстр). Next milestone: M9, session and menus; implementation has not started. Sequence: [roadmap-to-mvp.md](.codex/docs/roadmap-to-mvp.md). Open work: [debts.md](.codex/docs/debts.md).
 
-Если задача требует нарушить ограничение, остановись и спроси пользователя.
+<a id="обязательные-ограничения"></a>
 
-1. Сервер владеет симуляцией. Клиент читает ввод, рисует, показывает UI и предсказывает только своего персонажа с откатом к серверу.
-2. Симуляция — фиксированный тик 30 Гц отдельно от кадра. Время игры — целые тики; секунды только для отображения. Игровой логики по deltaTime в Update нет.
-3. Клиент получает сид и сам генерирует базовый ландшафт; штатная синхронизация и диск — только дельты. Полный чанк допускается как сетевой fallback при несовпадении хэша; эта страховка ещё не реализована.
-4. Генерация побитово одинакова на всех платформах: целочисленный хэш, арифметика, sqrt/lerp, Burst FloatMode.Strict. Запрещены sin/cos/pow/exp, rsqrt и скрывающий его math.normalize. Версия генератора и сверка хэша обязательны; реализацию сверки см. в долгах.
-5. Симуляция и компоненты не зависят от FishNet. Связь ECS и сети — только через мосты, sync-системы и репликатор. Клиент отправляет намерение; результат попадания решает сервер с лаг-компенсацией. Предсказанная косметика допустима.
-6. Shared не видит Client/Server; границу проверяют asmdef. Все Entitas-компоненты объявляются в Shared, Generated руками не меняется.
-7. Игровое состояние — данные компонентов. Единственное записанное исключение: воксельный кэш ChunkStore в нативной памяти; его не переносить в компоненты.
-8. Логика — в системах, один владелец изменения каждого состояния. Другие системы оставляют запрос/событие. Сервисы дают инфраструктуру; MonoBehaviour — мост или отображение, без логики симуляции.
-9. Движение и откатываемые столкновения — свой код: капсулы между сущностями, AABB против вокселей, подшаги не длиннее блока. PhysX в симуляции запрещён; коллайдеры вне отката допустимы. MeshCollider чанков не строятся.
-10. Переигрывание воспроизводимо: зависимый от порядка расчёт сортирует по серверному NetworkId; creationIndex и FishNet ObjectId его не заменяют. Случайность — DeterministicRandom по сиду, потоку, сущности, тику и номеру броска; UnityEngine.Random запрещён.
+## Required constraints
 
-Формы имеют разные роли: `CapsuleShape`/`MovementBody` — движение и расталкивание, `BodyHitbox` — попадания. При правке формы попадания обязательно читать [combat.md](.codex/rules/combat.md): контракт охватывает сервер, историю и клиентское предсказание.
+If a task requires breaking a constraint, stop and ask the user.
 
-Новая библиотека или замена установленной — только с явного согласия пользователя после объяснения назначения, альтернатив и оценки. Готовые воксельные движки не используем. R3 — только UI/мета/сервисы, UniTask — асинхронность, new Input System — ввод. Анимация существ только процедурная, без Animator/Humanoid/клипов; все позы — гуманоиды и существа — идут через один сборщик кадра ([правила поз](.codex/rules/character-presentation.md)).
+1. The server owns simulation. The client reads input, renders, shows UI, and predicts only its own character, with rollback to server state.
+2. Simulation runs at a fixed 30 Hz, separate from frames. Game time uses integer ticks; seconds are for display only. No game logic driven by deltaTime in Update.
+3. The client receives a seed and generates base terrain locally. Normal sync and disk storage contain only deltas. A full chunk is allowed as a network fallback on a hash mismatch; this fallback is not implemented yet.
+4. Generation must be bit-identical on all platforms: integer hashing and arithmetic, sqrt/lerp, Burst FloatMode.Strict. No sin/cos/pow/exp, rsqrt, or math.normalize that hides it. A generator version and hash check are required; see debts for the missing check.
+5. Simulation and components do not depend on FishNet. ECS connects to networking only through bridges, sync systems, and the replicator. The client sends intent; the server decides hits with lag compensation. Predicted cosmetics are allowed.
+6. Shared cannot reference Client/Server; asmdef checks the boundary. Declare all Entitas components in Shared. Never edit Generated by hand.
+7. Game state is component data. The only recorded exception is the native-memory voxel cache ChunkStore; do not move it into components.
+8. Logic lives in systems, with one owner changing each state. Other systems leave a request/event. Services provide infrastructure. MonoBehaviour is a bridge or view, without simulation logic.
+9. Movement and rollback collisions use custom code: capsules between entities, AABB against voxels, substeps no longer than one block. PhysX is forbidden in simulation; colliders outside rollback are allowed. Do not build chunk MeshColliders.
+10. Replay must be reproducible. Order-dependent calculations sort by server NetworkId; creationIndex and FishNet ObjectId are not substitutes. Use DeterministicRandom keyed by seed, stream, entity, tick, and roll number. UnityEngine.Random is forbidden.
 
-Одна задача — один путь решения. Второй путь для того же (своя копия логики, параллельная схема, «временно по-старому») допустим только с серьёзной причиной, записанной в decisions, и сроком унификации.
+Shapes have separate roles: `CapsuleShape`/`MovementBody` for movement and separation, `BodyHitbox` for hits. Before changing a hit shape, read [combat.md](.codex/rules/combat.md): its contract covers the server, history, and client hit prediction.
 
-## Где работать
+Adding a library or replacing an installed one requires explicit user approval after explaining its purpose, alternatives, and estimated cost. Do not use ready-made voxel engines. R3 is only for UI/meta/services; UniTask for async work; the new Input System for input. Creature animation is procedural only: no Animator/Humanoid/clips. All humanoid and creature poses use one frame assembler ([pose rules](.codex/rules/character-presentation.md)).
 
-Весь пользовательский код и ресурсы — Assets/_Project/. Namespace повторяет путь от Assets/ с префиксом _Project.
+One task uses one solution path. A second path for the same job (copied logic, a parallel scheme, or temporarily keeping the old way) needs a strong reason recorded in decisions and a deadline for unification.
 
-| Code/ | Назначение / ссылки сборки |
+<a id="где-работать"></a>
+
+## Where to work
+
+All user code and assets live in Assets/_Project/. Namespaces follow the path from Assets/ with the _Project prefix.
+
+| Code/ | Purpose / assembly references |
 |---|---|
-| Shared | EntitasCore, Gameplay/Features, Gameplay/PlayerSimulation, Characters, Combat, Randomness, World, Net; не видит Client/Server |
-| Client | ввод, UI, Meta, Presentation, клиентские Features/Net/World/ChunkCache; → Shared |
-| Server | Features, Net, World, авторитет и хранение; → Shared |
-| EntryPoint | инсталлеры, GameplayBootstrap, сетевые часы и запуск; → Shared + Client + Server |
-| Editor | инструменты, → проектные сборки; только Editor |
-| Tests | edit-mode, → Shared + Client + Server + Editor |
+| Shared | EntitasCore, Gameplay/Features, Gameplay/PlayerSimulation, Characters, Combat, Randomness, World, Net; cannot reference Client/Server |
+| Client | Input, UI, Meta, Presentation, client Features/Net/World/ChunkCache; → Shared |
+| Server | Features, Net, World, authority and storage; → Shared |
+| EntryPoint | Installers, GameplayBootstrap, network clocks and startup; → Shared + Client + Server |
+| Editor | Tools, → project assemblies; Editor only |
+| Tests | Edit-mode, → Shared + Client + Server + Editor |
 
-Фича — папка Features/<Name> с данными, системами и составом. Клиентская половина — одноимённая папка Client/Features/<Name>; компоненты остаются в Shared. Фичу обязательно добавить в GameplayBootstrap. Остальная раскладка и ресурсы — [project-setup.md](.codex/rules/project-setup.md).
+A feature uses Features/<Name> for data, systems, and composition. Its client half uses the matching Client/Features/<Name> folder; components stay in Shared. Register the feature in GameplayBootstrap. Other layout and assets: [project-setup.md](.codex/rules/project-setup.md).
 
-## Какие правила читать
+<a id="какие-правила-читать"></a>
 
-Codex не подгружает frontmatter paths автоматически. Перед правкой прочитай все правила для затронутых областей; точные шаблоны файлов указаны в начале каждого правила. Таблица — маршрут чтения, включая работу с ассетами и инструментами.
+## Which rules to read
 
-| Область | Правило в .codex/rules/ |
+Codex does not load frontmatter paths automatically. Before editing, read all rules for the affected areas. Exact file patterns are at the start of each rule. This table is the reading route, including assets and tools.
+
+| Area | Rule in .codex/rules/ |
 |---|---|
-| Любой C# | [code-style.md](.codex/rules/code-style.md) |
-| Пакеты, asmdef, Jenny, сцена, установка/Editor bridge | [project-setup.md](.codex/rules/project-setup.md) |
-| Компоненты, атрибуты, Jenny/config/generated | [entitas-components.md](.codex/rules/entitas-components.md) |
-| Системы, ECS tick, случайность | [entitas-systems.md](.codex/rules/entitas-systems.md) |
-| Features, порядок тика SimulationFeatureOrder/GameplayBootstrap, тестовый хост тика | [entitas-features.md](.codex/rules/entitas-features.md) |
+| Any C# | [code-style.md](.codex/rules/code-style.md) |
+| Packages, asmdef, Jenny, scenes, setup/Editor bridge | [project-setup.md](.codex/rules/project-setup.md) |
+| Components, attributes, Jenny/config/generated | [entitas-components.md](.codex/rules/entitas-components.md) |
+| Systems, ECS tick, randomness | [entitas-systems.md](.codex/rules/entitas-systems.md) |
+| Features, SimulationFeatureOrder/GameplayBootstrap tick order, test tick host | [entitas-features.md](.codex/rules/entitas-features.md) |
 | Views, Registrators, Factories, Presentation | [mono-entity-bridge.md](.codex/rules/mono-entity-bridge.md) |
 | Installers, EntryPoint | [di-zenject.md](.codex/rules/di-zenject.md) |
-| Net, Bridge, Launcher, репликация, prediction | [net-layer.md](.codex/rules/net-layer.md) |
-| Combat, PlayerSimulation, BodyHitbox, история и предсказание попаданий, боевые ассеты | [combat.md](.codex/rules/combat.md) |
-| Settings, Definition, Catalog, генераторы контента | [content-configs.md](.codex/rules/content-configs.md) |
-| Movement, CapsuleShape/MovementBody, VoxelBox, физическая форма игрока и моба | [movement.md](.codex/rules/movement.md) |
-| Navigation: поиск пути, граф связности, настройки пути мобов | [navigation.md](.codex/rules/navigation.md) |
-| AI мобов: граф поведения, зрение, память о враге, дом, стая и очередь атаки, инспектор кирпичей | [mob-behaviour.md](.codex/rules/mob-behaviour.md) |
+| Net, Bridge, Launcher, replication, prediction | [net-layer.md](.codex/rules/net-layer.md) |
+| Combat, PlayerSimulation, BodyHitbox, hit history and prediction, combat assets | [combat.md](.codex/rules/combat.md) |
+| Settings, Definition, Catalog, content generators | [content-configs.md](.codex/rules/content-configs.md) |
+| Movement, CapsuleShape/MovementBody, VoxelBox, player and mob physical shapes | [movement.md](.codex/rules/movement.md) |
+| Navigation: pathfinding, connectivity graph, mob path settings | [navigation.md](.codex/rules/navigation.md) |
+| Mob AI: behavior graph, sight, enemy memory, home, packs and attack queue, behavior block inspector | [mob-behaviour.md](.codex/rules/mob-behaviour.md) |
 | World, Chunk/Voxel/Block, world art/settings | [voxel-world.md](.codex/rules/voxel-world.md) |
-| Characters/Creatures, арматуры, части, локомоция | [character-presentation.md](.codex/rules/character-presentation.md) |
-| Боевые позы, оружие, эффекты, камера/прицел | [combat-presentation.md](.codex/rules/combat-presentation.md) |
-| HTML-сайт, зеркала, навигация и проверка документации | [documentation.md](.codex/rules/documentation.md) |
+| Characters/Creatures, rigs, parts, locomotion | [character-presentation.md](.codex/rules/character-presentation.md) |
+| Combat poses, weapons, effects, camera/aim | [combat-presentation.md](.codex/rules/combat-presentation.md) |
+| HTML site, mirrors, navigation, and doc checks | [documentation.md](.codex/rules/documentation.md) |
 
-## Рабочий процесс
+<a id="рабочий-процесс"></a>
 
-- **Перед любой задачей обязательно пройти планирование с пользователем. Агенту запрещено принимать решения за пользователя:** выбирать несогласованный вариант, подменять ответ предположением или считать молчание согласием. До согласования допустимо читать проект и собирать факты для обсуждения; к реализации не приступать.
-- При постановке задачи последовательно закрой все необходимые ветки: цель и границы, ожидаемое поведение и игровые сценарии, ограничения, зависимости от существующих систем, способ реализации, пограничные случаи и критерии приёмки. Для фичи обсуди применимые вопросы кооператива, сервера/клиента, сохранения, баланса и отображения; неприменимые темы не раздувай.
-- Каждый новый вопрос объясняй кратко и простыми словами: что нужно решить, пример ситуации в CubePG, с какими механиками и системами это связано и на что повлияет выбор. Дай несколько разумных вариантов, плюсы и минусы каждого, свою рекомендацию и её причину; затем дождись выбора пользователя. Обсуждай связанные вопросы вместе, зависимые — после выбора, который их определяет.
-- Если для выбора нужен игровой референс, уточни, на какую игру и механику ориентироваться. Если нужен поиск референсов в интернете, сначала запроси разрешение, если пользователь ещё не разрешил такой поиск; не приписывай игре поведение без проверки.
-- Перед реализацией кратко сведи согласованный результат и план проверки. Начинай только когда полностью понятно, как пользователь хочет видеть фичу, все необходимые ветки закрыты и пользователь согласовал реализацию. Уже явные ответы и принятые решения используй без повторных вопросов; обычные детали согласованного подхода выполняй самостоятельно, не добавляя новых решений за пользователя.
-- Не соглашайся автоматически с предложенной пользователем реализацией. Оцени её влияние на архитектуру, сложность, производительность, сетевую корректность, тестирование и сопровождение проекта. При недостатках аргументированно возрази, объясни последствия и предложи альтернативу; отделяй подтверждённые факты от предположений. Не спорь ради спора.
-- Если при работе возник новый вопрос, неоднозначность, существенный риск или необходимость изменить согласованный подход, останови зависимую реализацию и вернись к тому же порядку обсуждения; не выбирай ответ сам. Принятые технические решения записывай в decisions; согласованные границы, порядок и критерии проверки — в соответствующий план.
+## Workflow
 
-## Работа двух агентов
+- **Plan with the user before every task. The agent must not decide for the user:** choose an unapproved option, replace an answer with an assumption, or treat silence as consent. Before agreement, reading the project and gathering facts for discussion are allowed; implementation is not.
+- When defining a task, resolve all required branches in order: goal and scope, expected behavior and game scenarios, constraints, dependencies on existing systems, implementation, edge cases, and acceptance criteria. For a feature, discuss relevant co-op, server/client, saving, balance, and presentation questions. Do not expand irrelevant topics.
+- Explain each new question briefly in plain language: what needs a decision, an example in CubePG, related mechanics and systems, and what the choice affects. Give reasonable options, pros and cons, your recommendation and why, then wait for the user's choice. Discuss related questions together; ask dependent questions after their prerequisite choice.
+- If a choice needs a game reference, ask which game and mechanic to use. Before searching the web for references, ask permission unless the user already allowed it. Do not claim a game behaves a certain way without checking.
+- Before implementation, briefly state the agreed result and verification plan. Start only when the intended feature is fully clear, all required branches are resolved, and the user approved implementation. Reuse clear answers and accepted decisions without asking again. Handle routine details within the agreed approach yourself, without making new choices for the user.
+- Do not automatically accept the user's proposed implementation. Assess architecture, complexity, performance, network correctness, testing, and maintenance. If it has drawbacks, explain the consequences and propose alternatives. Separate verified facts from assumptions. Do not argue for its own sake.
+- If a new question, ambiguity, material risk, or change to the agreed approach appears, stop dependent implementation and return to the same discussion process. Do not choose the answer yourself. Record accepted technical decisions in decisions, and agreed scope, order, and checks in the relevant plan.
 
-- Codex читает AGENTS.md/.codex, Claude Code — CLAUDE.md/.claude. Общие rules, pitfalls, docs и decisions — смысловые зеркала; обновляй оба комплекта в одной задаче. Пути, автозагрузка, настройки и хуки адаптируются к агенту.
-- Перед правкой проверь git status. Не откатывай и не перезаписывай чужие изменения. Если другой агент меняет тот же файл, согласуй работу с пользователем. Не держи один файл несохранённым в двух IDE; основная IDE — VSCode.
-- Коммиты — короткая строка на английском; Co-Authored-By ассистента запрещён. Не коммитить *.csproj, *.sln, Library, Temp, Logs, UserSettings; Git LFS настроен.
-- Подзадачи агентам (субагентам) отдавай сам, без просьбы пользователя, когда это оправдано: независимые исследования или правки, широкий поиск, параллельная работа, не требующая общего контекста. Простое и связанное с текущей правкой делай сам.
-- Для Unity CLI/Editor Codex использует установленный skill unity-cli; способ вызова в skill имеет приоритет. Перед отладкой читай тематические [pitfalls](.codex/pitfalls/README.md).
+<a id="работа-двух-агентов"></a>
 
-## Приёмка и текст
+## Working with two agents
 
-Пиши по-русски, коротко и конкретно. Плохие новости первыми; числа, имена и пути сохраняй точно. Английский — в коде, именах и коммитах.
+- Codex reads AGENTS.md/.codex; Claude Code reads CLAUDE.md/.claude. Shared rules, pitfalls, docs, and decisions are semantic mirrors: update both in the same task. Adapt paths, auto-loading, settings, and hooks to each agent.
+- Check git status before editing. Do not revert or overwrite others' changes. If another agent is changing the same file, coordinate with the user. Do not leave the same file unsaved in two IDEs. VSCode is the main IDE.
+- Commits use a short English line. No assistant Co-Authored-By. Do not commit *.csproj, *.sln, Library, Temp, Logs, or UserSettings. Git LFS is configured.
+- Delegate to agents (subagents) without waiting for the user to ask when justified: independent research or edits, broad searches, or parallel work that needs no shared context. Handle simple work tightly coupled to the current edit yourself.
+- For Unity CLI/Editor, Codex uses the installed unity-cli skill; its invocation method takes priority. Before debugging, read the relevant [pitfalls](.codex/pitfalls/README.md).
 
-- [авто] — покажи наблюдаемый результат: компиляция, тесты, данные сущностей, вывод команды. success: true и ExecuteMenuItem(true) доказывают лишь вызов.
-- [глазами] — список «требует твоей проверки»: вид геометрии, поведение у стен/склонов, ощущение управления. Не отмечай эти пункты выполненными сам.
-- Перед выдачей на ручные тесты временно подбирай числа под проверку одним человеком, в том числе в двух окнах: короткие окна увеличивай, долгие ожидания сокращай, оставляя время выполнить сценарий. Сохраняй обычные значения, в выдаче называй «обычно → для теста» и проверяемое поведение; тестовые ассеты и билд должны совпадать. После приёмки восстанови обычные значения до коммита/публикации, если пользователь явно не принял тестовые как новый баланс; ускоренный тест не подтверждает баланс обычных сроков.
-- Веху закрывает пользователь. Непроверенное обозначай «сделано, не проверено» и указывай способ проверки.
+<a id="приёмка-и-текст"></a>
 
-## Поддержка документации
+## Acceptance and writing
 
-- Перед новой задачей читай [debts.md](.codex/docs/debts.md); перед геймплеем — [concept.md](.codex/docs/concept.md); перед работой по вехе — её план целиком. Закрытые планы удаляются после приёмки, выжимка остаётся в milestones-done.
-- До альтернативного архитектурного решения читай [decisions.md](.codex/decisions.md). До правки локомоции — [журнал](.codex/docs/locomotion-debug-log.md). Любая правка поз и анимации — с обязательной сверкой по [конспекту принципов](.codex/docs/animation-principles.md) ([порядок](.codex/rules/character-presentation.md#сверка-с-принципами-анимации)). Продолжение стилевого переписывания — [code-style-rewrite.md](.codex/docs/code-style-rewrite.md).
-- Root хранит общие ограничения и навигацию; rules — требования по областям; decisions — выбор и причины; pitfalls — симптом/причина/исправление; debts — открытый остаток по темам; планы — порядок и критерии. Не копируй один факт во все файлы. Закрытый долг удаляй; историю сохраняй только если она объясняет действующее ограничение.
-- Добавил/переименовал правило — обнови эту таблицу, зеркало и paths. Изменил общую документацию — проверь оба комплекта и ссылки по [README](.codex/README.md).
-- Хуки агента отдельны. При изменении памятки Unity или анимации обнови .codex/hooks/unity-cli-reminder.json / animation-reminder.json и соответствующую памятку Claude.
-- [Documentation/index.html](Documentation/index.html) объясняет код человеку. Обновляй тематические страницы при изменении архитектуры, состава/порядка ECS, контрактов/prediction, world pipeline, presentation или состояния вех. Новая страница требует навигации assets/site.js, перекрёстных ссылок и проверки по [documentation.md](.codex/rules/documentation.md). Сайт не заменяет обязательные правила.
+Use the user's language for chat replies and task discussions. Be brief and clear. Bad news first. Preserve numbers, names, and paths exactly.
+
+All project text is written in English: documentation, code comments and XML comments, names, UI text, diagnostics, and commit messages. Use simple, common words and standard technical terms. Be concise and factual; preserve meaning and omit filler.
+
+- [auto] — show an observed result: compilation, tests, entity data, or command output. success: true and ExecuteMenuItem(true) prove only that a call was made.
+- [visual] — list what “needs your check”: geometry, behavior near walls/slopes, and control feel. Do not mark these complete yourself.
+- Before handing over manual tests, temporarily tune numbers for one person, including two-window tests: widen short windows and shorten long waits, leaving time to perform the scenario. Keep the normal values and report “normal → test” with the behavior to check. Test assets and the build must match. After acceptance, restore normal values before commit/publication unless the user explicitly accepts test values as the new balance. An accelerated test does not validate balance at normal timings.
+- Only the user closes a milestone. Mark unverified work “done, not verified” and give a way to check it.
+
+<a id="поддержка-документации"></a>
+
+## Documentation maintenance
+
+- Before a new task, read [debts.md](.codex/docs/debts.md); before gameplay work, [concept.md](.codex/docs/concept.md); before milestone work, its full plan. Remove closed plans after acceptance; keep a summary in milestones-done.
+- Before an alternative architecture decision, read [decisions.md](.codex/decisions.md). Before locomotion edits, read the [log](.codex/docs/locomotion-debug-log.md). Every pose or animation edit requires a check against the [principles summary](.codex/docs/animation-principles.md) ([process](.codex/rules/character-presentation.md#сверка-с-принципами-анимации)). For continued style rewrites, read [code-style-rewrite.md](.codex/docs/code-style-rewrite.md).
+- Root files hold shared constraints and navigation; rules hold area requirements; decisions hold choices and reasons; pitfalls hold symptoms/causes/fixes; debts hold open work by topic; plans hold sequence and criteria. Do not copy one fact into every file. Remove closed debts. Keep history only when it explains a current constraint.
+- When adding or renaming a rule, update this table, its mirror, and paths. After shared doc changes, check both sets and their links through [README](.codex/README.md).
+- Agent hooks are separate. When changing Unity or animation reminders, update .codex/hooks/unity-cli-reminder.json / animation-reminder.json and the matching Claude reminder.
+- [Documentation/index.html](Documentation/index.html) explains the code to people. Update relevant pages when architecture, ECS composition/order, contracts/prediction, the world pipeline, presentation, or milestone status changes. A new page needs assets/site.js navigation, cross-links, and checks from [documentation.md](.codex/rules/documentation.md). The site does not replace required rules.

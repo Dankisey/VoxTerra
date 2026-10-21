@@ -45,6 +45,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             MobAttackCooldownBuffer cooldowns = mob.hasMobAttackCooldowns ? mob.mobAttackCooldowns.Value : default(MobAttackCooldownBuffer);
             GameEntity target = mob.hasMobTarget ? LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
             bool canAttack = target != null
+                && option.FitsCombatPhase(mob.hasMobCombatPhase ? mob.mobCombatPhase.Value : (byte)0)
                 && cooldowns.IsReadyAt(index, tick)
                 && PackAttackPermissionRules.HasPermission(mob)
                 && TeamRelation.AreEnemies(mob, target);
@@ -53,14 +54,15 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 return;
 
             mob.ReplaceCombatActionTarget(target.networkId.Value);
-            mob.ReplaceMobAttackCooldowns(CooldownsAfterStart(species, cooldowns, index, tick));
+            byte combatPhase = mob.hasMobCombatPhase ? mob.mobCombatPhase.Value : (byte)0;
+            mob.ReplaceMobAttackCooldowns(CooldownsAfterStart(species, cooldowns, index, tick, combatPhase));
         }
 
         /// <remarks>
         /// Строка, ждущая после любой атаки (рывок), откладывается каждым стартом: откат и ожидание лежат в одном
         /// тике готовности, и выбор строки ничего не знает о том, почему она не готова.
         /// </remarks>
-        private static MobAttackCooldownBuffer CooldownsAfterStart(MobSpeciesDefinition species, MobAttackCooldownBuffer cooldowns, int startedIndex, uint tick)
+        private static MobAttackCooldownBuffer CooldownsAfterStart(MobSpeciesDefinition species, MobAttackCooldownBuffer cooldowns, int startedIndex, uint tick, byte combatPhase)
         {
             int rows = math.min(species.Attacks.Count, MobSpeciesDefinition.MAX_ATTACKS);
 
@@ -72,6 +74,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                     continue;
 
                 int waitTicks = index == startedIndex ? math.max(option.CooldownTicks, option.TicksAfterAnyAttack) : option.TicksAfterAnyAttack;
+                float cooldownShare = combatPhase > 0 ? species.LaterPhaseCooldownShare : 1f;
+                waitTicks = (int)math.ceil(waitTicks * cooldownShare);
                 uint readyAtTick = math.max(cooldowns.ReadyAtTickOf(index), tick + (uint)waitTicks);
                 cooldowns = cooldowns.WithReadyAtTick(index, readyAtTick);
             }

@@ -12,10 +12,7 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.World
 {
-    /// <remarks>
-    /// Объекты чанков никогда не уничтожаются, только возвращаются в пул: иначе сборщик мусора
-    /// срабатывает ровно тогда, когда игрок движется. Материалов два на все чанки — ради SRP Batcher.
-    /// </remarks>
+
     public sealed class ChunkViewPool : IChunkMeshSink, IDisposable
     {
         private const string ROOT_NAME = "Chunks";
@@ -36,10 +33,8 @@ namespace _Project.Code.Client.World
 
         public int ShownCount => _shownViews.Count;
 
-        /// <summary>Обязано выходить на плато — иначе пул течёт.</summary>
         public int CreatedCount { get; private set; }
 
-        /// <summary>Вершины плюс индексы нарисованных чанков; скрытые в пуле не считаются.</summary>
         public long MeshMemoryBytes { get; private set; }
 
         public void Submit(

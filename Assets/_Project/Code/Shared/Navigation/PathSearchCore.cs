@@ -3,8 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Общий A* по клеткам: очередь, узлы, переписывание на более дешёвый ход и запись найденных клеток.</summary>
-    /// <remarks>О способах передвижения не знает: соседей, бюджет и ранний конец спрашивает у правил режима.</remarks>
+
     public struct PathSearchCore
     {
         public const int NO_PARENT = -1;
@@ -106,7 +105,6 @@ namespace _Project.Code.Shared.Navigation
             WritePath(closest);
         }
 
-        /// <summary>Пишет клетки от начала поиска до узла по цепочке родителей.</summary>
         public void WritePath(int lastNode)
         {
             for (int index = lastNode; index != NO_PARENT; index = Nodes[index].Parent)
@@ -177,7 +175,6 @@ namespace _Project.Code.Shared.Navigation
         }
     }
 
-    /// <summary>Просмотренная или ждущая клетка поиска: откуда пришли, почём и как.</summary>
     public struct PathSearchNode
     {
         public int3 Cell;

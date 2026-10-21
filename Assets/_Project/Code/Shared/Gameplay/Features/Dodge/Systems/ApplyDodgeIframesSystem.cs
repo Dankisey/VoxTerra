@@ -11,10 +11,7 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Dodge.Systems
 {
-    /// <remarks>
-    /// Статус ложится сразу, а не запросом: запрос опоздал бы на тик, и история лаг-компенсации
-    /// этого тика записала бы цель уязвимой.
-    /// </remarks>
+    // Apply before history capture so this tick is already protected.
     public sealed class ApplyDodgeIframesSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
@@ -63,10 +60,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Dodge.Systems
                 StatusApplier.Apply(dodger, _dodge.IframeStatus, dodger.networkId.Value, FULL_POTENCY, tick);
         }
 
-        /// <remarks>
-        /// Команда того же тика может прийти повторно (сервер достраивает пропущенную последней
-        /// известной). Кадры одного рывка ложатся один раз и не продлеваются повтором.
-        /// </remarks>
         private bool HasIframesOfThisDodge(GameEntity dodger, CombatActionState action)
         {
             CombatStatusBuffer statuses = dodger.combatStatuses.Value;

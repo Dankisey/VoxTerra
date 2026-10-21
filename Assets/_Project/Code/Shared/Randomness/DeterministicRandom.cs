@@ -1,16 +1,9 @@
 namespace _Project.Code.Shared.Randomness
 {
-    /// <summary>Случайность симуляции: чистая функция от ключа броска, без хранимого состояния.</summary>
-    /// <remarks>
-    /// Ничего не хранит, поэтому снимок бесплатен, а любой бросок воспроизводится по ключу из лога:
-    /// «моб застрял вот тут» прогоняется заново по сиду и номеру тика.
-    /// </remarks>
     public static class DeterministicRandom
     {
-        /// <summary>Начальное значение перемешивания: ненулевое, иначе нулевой ключ давал бы ноль.</summary>
         private const uint BASIS = 0x811C9DC5u;
 
-        /// <summary>Сдвиг каждого поля перед хэшем: без него поле, равное нулю, не меняло бы ничего.</summary>
         private const uint FIELD_OFFSET = 0x9E3779B9u;
 
         private const int FRACTION_SHIFT = 8;
@@ -29,7 +22,6 @@ namespace _Project.Code.Shared.Randomness
             return hash;
         }
 
-        /// <summary>Число в <c>[0, 1)</c>. Двадцать четыре бита — ровно мантисса float, поэтому без округления.</summary>
         public static float Fraction(RandomKey key)
         {
             uint mantissa = Bits(key) >> FRACTION_SHIFT;
@@ -37,8 +29,7 @@ namespace _Project.Code.Shared.Randomness
             return mantissa * FRACTION_SCALE;
         }
 
-        /// <summary>Целое в <c>[min, max)</c>; при пустом диапазоне — <paramref name="minInclusive"/>.</summary>
-        /// <remarks>Умножение на старшее слово, а не остаток от деления: у остатка малые числа выпадают чаще.</remarks>
+        // Multiply-high avoids modulo's low-value bias.
         public static int Range(RandomKey key, int minInclusive, int maxExclusive)
         {
             bool isEmpty = maxExclusive <= minInclusive;
@@ -57,7 +48,6 @@ namespace _Project.Code.Shared.Randomness
             return Fraction(key) < probability;
         }
 
-        /// <remarks>Хэш после каждого поля делает порядок значимым: сид 1 и тик 2 не равны сиду 2 и тику 1.</remarks>
         private static uint Combine(uint hash, uint value)
         {
             return IntegerHash.Mix(hash ^ IntegerHash.Mix(value + FIELD_OFFSET));

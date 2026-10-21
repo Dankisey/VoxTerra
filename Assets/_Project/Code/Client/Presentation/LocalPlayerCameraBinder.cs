@@ -38,10 +38,6 @@ namespace _Project.Code.Client.Presentation
                 BindCameraIfRigBuilt();
         }
 
-        /// <remarks>
-        /// На стене боевая камера у плеча мешает видеть стену над собой, на планере боя нет. Состояние действия у владельца
-        /// предсказанное, поэтому камера подходит к плечу в тот же кадр, что и поза лука.
-        /// </remarks>
         private void UpdateCombatMode()
         {
             uint tick = _network.TimeManager.Tick;

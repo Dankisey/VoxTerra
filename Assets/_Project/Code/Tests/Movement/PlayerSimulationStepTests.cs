@@ -456,10 +456,6 @@ namespace _Project.Code.Tests.Movement
             Assert.AreEqual(0u, result.CombatModeUntilTick);
         }
 
-        /// <remarks>
-        /// Затухай накопитель каждый тик вместе с вертикалью, подъём подкачивался бы весь полёт,
-        /// а горизонталь к апогею падала бы до трети.
-        /// </remarks>
         [Test]
         public void Execute_AirborneImpulse_KeepsItsHorizontalSpeedAndSpendsLiftOnce()
         {
@@ -504,7 +500,6 @@ namespace _Project.Code.Tests.Movement
             Assert.That(second.Movement.Velocity.z, Is.EqualTo(PUSH).Within(0.001f));
         }
 
-        /// <remarks>На земле горизонталь перезадаёт ввод, и без затухания отброс в один тик никого бы не сдвинул.</remarks>
         [Test]
         public void Execute_GroundedImpulse_FadesByItsShare()
         {

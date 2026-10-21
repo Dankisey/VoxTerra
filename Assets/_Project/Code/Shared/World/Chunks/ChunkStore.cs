@@ -6,17 +6,12 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.World.Chunks
 {
-    /// <summary>Воксельные данные мира: пул слотов фиксированного размера плюс карта «координата чанка — слот».</summary>
-    /// <remarks>
-    /// Однородный чанк слота не занимает, а лежит байтом в отдельной карте: над рельефом и глубоко под ним
-    /// чанки однородны, и без этого дальность прорисовки стоила бы вчетверо дороже.
-    /// </remarks>
+
     public sealed class ChunkStore : IDisposable
     {
-        /// <summary>Длина таблицы обратного поиска по палитре.</summary>
+
         private const int BLOCK_TYPE_VALUE_COUNT = 256;
 
-        /// <summary>Признак «этого типа в палитре ещё нет». Настоящим индексом быть не может: их меньше <see cref="WorldConstants.MAX_PALETTE_SIZE"/>.</summary>
         private const byte NOT_IN_PALETTE = 0xFF;
 
         private readonly int _slotCapacity;
@@ -49,7 +44,6 @@ namespace _Project.Code.Shared.World.Chunks
 
         public int SlotCapacity => _slotCapacity;
 
-        /// <remarks>Постоянно: буферы выделены на всю ёмкость, это цена <see cref="SlotCapacity"/>, а не текущий расход.</remarks>
         public long VoxelMemoryBytes =>
             (long)_slotCapacity * (WorldConstants.PACKED_BYTES_PER_CHUNK + WorldConstants.MAX_PALETTE_SIZE + 1);
 
@@ -58,8 +52,6 @@ namespace _Project.Code.Shared.World.Chunks
             return _slotByChunk.ContainsKey(chunkCoordinate) || _uniformChunks.ContainsKey(chunkCoordinate);
         }
 
-        /// <summary>Загружены ли все 26 соседей чанка: без них мешинг и граф путей видели бы на границе камень.</summary>
-        /// <remarks>Соседей выше и ниже мира подставляет <see cref="ChunkVoxelReader"/>, они всегда готовы.</remarks>
         public bool AreNeighboursResident(int3 chunkCoordinate)
         {
             for (int index = 0; index < ChunkNeighbours.COUNT; index++)
@@ -96,7 +88,6 @@ namespace _Project.Code.Shared.World.Chunks
             return false;
         }
 
-        /// <remarks>Палитру строит и упаковывает хранилище: вся битовая работа в одном месте, а генератор простой.</remarks>
         public void StoreGenerated(int3 chunkCoordinate, NativeArray<byte> blocks)
         {
             Release(chunkCoordinate);
@@ -142,7 +133,6 @@ namespace _Project.Code.Shared.World.Chunks
             _freeSlots.Add(slot);
         }
 
-        /// <remarks>Зовётся только при пересчёте резидентности, поэтому временные массивы ключей не на горячем пути.</remarks>
         public void CopyResidentCoordinates(List<int3> destination)
         {
             destination.Clear();

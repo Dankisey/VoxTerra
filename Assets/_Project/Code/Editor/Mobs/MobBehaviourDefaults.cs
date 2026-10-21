@@ -22,6 +22,7 @@ namespace _Project.Code.Editor.Mobs
         public const string FIND_WAY = "Look For A Way";
         public const string GIVE_UP = "Give Up";
         public const string WAIT_ATTACK = "Wait For Attack";
+        public const string CHANGE_PHASE = "Change Combat Phase";
 
         private const int IDLE_PERIOD_TICKS = 10;
         private const int WANDER_PERIOD_TICKS = 10;
@@ -58,6 +59,8 @@ namespace _Project.Code.Editor.Mobs
         private const float BRUTE_REACH = 18f;
         private const float BRUTE_CLOSE_IN_DISTANCE = 3.5f;
         private const float BRUTE_LEAVE_ATTACK_DISTANCE = 21f;
+        private const float BRUTE_PHASE_HEALTH_SHARE = 0.5f;
+        private const byte BRUTE_LATER_PHASE = 1;
 
         /// <summary>Копейщик входит в бой с дальнего края рывка: ближе вход — и рывок на подходе не выпадал бы.</summary>
         private const float SPEARMAN_REACH = 8f;
@@ -82,9 +85,93 @@ namespace _Project.Code.Editor.Mobs
         /// <summary>
         /// Крупный монстр: тот же патруль, погоня, поиск пути и возврат, что у волколака, с дистанциями тяжёлого удара.
         /// </summary>
-        public static MobBehaviourDefinition CreateBrute(StatusDefinition returnHomeShield)
+        public static MobBehaviourDefinition CreateBrute(StatusDefinition returnHomeShield, CombatActionDefinition phaseAction = null)
         {
-            return CreateMelee(returnHomeShield, BRUTE_REACH, BRUTE_CLOSE_IN_DISTANCE, BRUTE_LEAVE_ATTACK_DISTANCE);
+            MobBehaviourDefinition behaviour = CreateMelee(returnHomeShield, BRUTE_REACH, BRUTE_CLOSE_IN_DISTANCE, BRUTE_LEAVE_ATTACK_DISTANCE);
+
+            if (phaseAction != null)
+                AddCombatPhase(behaviour, phaseAction);
+
+            return behaviour;
+        }
+
+        private static void AddCombatPhase(MobBehaviourDefinition behaviour, CombatActionDefinition action)
+        {
+            List<MobStateData> states = new List<MobStateData>();
+
+            foreach (MobStateData state in behaviour.States)
+            {
+                if (state.Key == RETURN_HOME)
+                {
+                    states.Add(state);
+
+                    continue;
+                }
+
+                List<MobTransitionData> transitions = new List<MobTransitionData>();
+
+                // Возврат за привязкой остаётся важнее нового боевого действия.
+                foreach (MobTransitionData transition in state.Transitions)
+                {
+                    if (transition.TargetStateKey == RETURN_HOME)
+                        transitions.Add(transition);
+                }
+
+                transitions.Add(MobTransitionData.To(CHANGE_PHASE, PhaseChangeCondition(action)));
+
+                foreach (MobTransitionData transition in state.Transitions)
+                {
+                    if (transition.TargetStateKey != RETURN_HOME)
+                        transitions.Add(transition);
+                }
+
+                states.Add(MobStateData.Create(state.Name, state.Activity, transitions.ToArray())
+                    .WithDecisionPeriodTicks(state.DecisionPeriodTicks));
+            }
+
+            states.Add(MobStateData.Create(
+                CHANGE_PHASE,
+                StartCombatPhaseActivityData.Create(action, BRUTE_LATER_PHASE),
+                MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
+                MobTransitionData.To(IDLE, AllConditionsData.Create(
+                    new HasTargetConditionData().WithInvertedAnswer(),
+                    new IsActingConditionData().WithInvertedAnswer()
+                )),
+                MobTransitionData.To(CHASE, AllConditionsData.Create(
+                    CombatPhaseConditionData.Create(BRUTE_LATER_PHASE),
+                    new IsActingConditionData().WithInvertedAnswer()
+                ))
+            ).WithDecisionPeriodTicks(ATTACK_PERIOD_TICKS));
+
+            behaviour.ApplyStatesForAuthoring(states);
+        }
+
+        /// <summary>Обновляет только условия существующих переходов фазы, сохраняя остальные авторские данные графа.</summary>
+        public static void ApplyPhaseChangeForAuthoring(MobBehaviourDefinition behaviour, CombatActionDefinition action)
+        {
+            foreach (MobStateData state in behaviour.States)
+            {
+                if (state.Key == CHANGE_PHASE)
+                    continue;
+
+                foreach (MobTransitionData transition in state.Transitions)
+                {
+                    if (transition.TargetStateKey == CHANGE_PHASE)
+                        transition.ApplyConditionForAuthoring(PhaseChangeCondition(action));
+                }
+            }
+        }
+
+        private static MobConditionData PhaseChangeCondition(CombatActionDefinition action)
+        {
+            return AllConditionsData.Create(
+                HealthBelowConditionData.Create(BRUTE_PHASE_HEALTH_SHARE).WithIncludingEqual(),
+                CombatPhaseConditionData.Create(0),
+                new IsActingConditionData().WithInvertedAnswer(),
+                new HasTargetConditionData(),
+                new HasAttackPermissionConditionData(),
+                CanStartActionConditionData.Create(action)
+            );
         }
 
         /// <summary>

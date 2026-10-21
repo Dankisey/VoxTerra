@@ -330,7 +330,6 @@ namespace _Project.Code.Tests.Navigation
             _world.PlaceBlocksInBox(new int3(gapFromX, GROUND, 10), new int3(gapToX, GROUND + 2, 10), BlockType.Air);
         }
 
-        /// <remarks>Река в блок глубиной течёт вдоль X; мост — два сухих блока поперёк неё.</remarks>
         private void PlaceRiverAcrossTheWorld(int bridgeX)
         {
             _world.PlaceBlocksInBox(new int3(WORLD_MIN, SURFACE, 8), new int3(WORLD_MAX, SURFACE, 10), BlockType.Water);

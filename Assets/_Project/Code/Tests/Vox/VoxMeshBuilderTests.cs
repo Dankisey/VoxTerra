@@ -125,7 +125,6 @@ namespace _Project.Code.Tests.Vox
             Assert.AreEqual(single.bounds.center.z, doubled.bounds.center.z, TOLERANCE);
         }
 
-        /// <remarks>Размер вокселя нечётной кратности не представим во float точно: равенство держится в допуске, а не побитово.</remarks>
         [Test]
         public void Build_OddDetail_KeepsPhysicalSize()
         {

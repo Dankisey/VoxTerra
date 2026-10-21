@@ -4,7 +4,6 @@ using Zenject;
 
 namespace _Project.Code.EntryPoint
 {
-    /// <summary>Автоматический запуск сети после инициализации игрового состава.</summary>
     public sealed class NetworkStartup : IInitializable
     {
         private readonly INetworkLauncher _launcher;

@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Server.Features.Players
 {
-    /// <remarks>Отдельно от <see cref="PlayerSettings"/>: это правила расселения в мире, а не персонаж.</remarks>
     [CreateAssetMenu(fileName = "SpawnSettings", menuName = "CubePG/Player/Spawn Settings")]
     public sealed class SpawnSettings : ScriptableObject
     {

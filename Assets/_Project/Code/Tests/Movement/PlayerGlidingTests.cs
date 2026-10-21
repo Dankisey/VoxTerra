@@ -25,7 +25,6 @@ namespace _Project.Code.Tests.Movement
         private const float FULL_STAMINA = 100f;
         private const float TOLERANCE = 0.001f;
 
-        /// <summary>Курс по +X: у тестовой сетки там самый длинный путь по воздуху.</summary>
         private const float ALONG_X = math.PI / 2f;
 
         private const float START_X = -28.5f;
@@ -52,7 +51,6 @@ namespace _Project.Code.Tests.Movement
         private const int WALL_TOP = 60;
         private const int STAGGER_TICKS = 10;
 
-        /// <summary>Столб потока поперёк пути по +X: верхний блок на этой высоте, верх его грани на блок выше.</summary>
         private const int UPDRAFT_TOP = 35;
         private const int UPDRAFT_END_X = -5;
         private const int UPDRAFT_HALF_WIDTH = 4;
@@ -202,7 +200,6 @@ namespace _Project.Code.Tests.Movement
             float lowestFeet = state.Movement.Position.y;
             float largestRise = 0f;
 
-            // Пока нос идёт вверх, тело ещё снижается; подъём меряется от нижней точки.
             for (int index = 0; index < PULL_UP_TICKS; index++)
             {
                 state = Step(state, Back, false);
@@ -411,7 +408,6 @@ namespace _Project.Code.Tests.Movement
             return state.Movement.Yaw - yawBefore;
         }
 
-        /// <remarks>Длинный полёт с пике, подъёмом и креном — повтор обязан дать то же место.</remarks>
         private PlayerSimulationState FlyAround()
         {
             _tick = 100u;
@@ -457,7 +453,6 @@ namespace _Project.Code.Tests.Movement
             };
         }
 
-        /// <summary>Тело в воздухе с отпущенным пробелом: следующее удержанное нажатие раскрывает планер.</summary>
         private static PlayerSimulationState Falling(float3 velocity, float feetHeight = HIGH_UP)
         {
             return new PlayerSimulationState
@@ -474,7 +469,6 @@ namespace _Project.Code.Tests.Movement
             };
         }
 
-        /// <summary>Уже раскрытый планер: нажатие, которым его раскрыли, потрачено и держать пробел не нужно.</summary>
         private PlayerSimulationState Gliding(float3 velocity, float feetHeight = HIGH_UP)
         {
             PlayerSimulationState state = Falling(velocity, feetHeight);
@@ -491,7 +485,6 @@ namespace _Project.Code.Tests.Movement
             return state;
         }
 
-        /// <remarks>Каждый тик заодно проверяет, что тело не в блоках.</remarks>
         private PlayerSimulationState Step(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld)
         {
             _tick++;

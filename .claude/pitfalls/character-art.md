@@ -2,102 +2,144 @@
 paths: ["Tools/Blender/**", "**/Art/**", "**/*Rig*.cs", "**/*Vox*.cs", "**/*Character*.cs"]
 ---
 
-# Арт персонажа, FBX и .vox
+<a id="арт-персонажа-fbx-и-vox"></a>
 
-## Тетива медленно возвращается вместе с кистью после выстрела
+# Character art, FBX, and .vox
 
-На Release кисть делает жест назад, а Recovery возвращает её вперёд. Если `BowLayer.FitStringToHand` следует кисти во всех фазах, тетива после выпуска натягивается ещё сильнее и потом медленно распрямляется; маска Nock с Release дополнительно оставляет стрелу на луке после игрового выпуска.
+<a id="тетива-медленно-возвращается-вместе-с-кистью-после-выстрела"></a>
 
-Следовать кисти только на Draw/Hold. Точка отпускания — в локальных осях лука, возврат самостоятельный по часам фазы; Nock виден только на Draw/Hold. Проверять реальные сегменты у игрока и гоблина: `BowStringReleaseTests`; сроки — [решение](../decisions/presentation.md#выпуск-тетивы).
+## Bowstring slowly returns with the hand after a shot
 
-## Таз крутится волчком в боковом ударе
+At Release, the hand gestures backward; Recovery returns it forward. If `BowLayer.FitStringToHand` follows the hand in every phase, the string draws farther after release and then slowly straightens. Keeping the Nock mask at Release also leaves the arrow on the bow after gameplay emission.
 
-2026-10-19: удары катаны и бросок ножа раскручивали тело. `TrackTorsoPlacer` ставил таз целью `скрутка × hips.rotation`, а `PoseComposer` собирает цели слоёв до того, как вернёт кость в покой: в `hips.rotation` лежал итог прошлого кадра со своей скруткой, и она копилась каждый кадр (179° вместо 27°). Эталоны поз это не ловили — они записали ошибку как есть.
+Follow the hand only during Draw/Hold. Express the release point in bow-local axes; return independently on the phase clock. Show Nock only during Draw/Hold. Check actual segments on player and goblin: `BowStringReleaseTests`. Timing: [decision](../decisions/presentation.md#выпуск-тетивы).
 
-Слой, который доворачивает кость поверх позы под ним, отдаёт добавку (`BoneTarget.AddTurn`), а не цель от нынешнего поворота кости. Проверка — `StrikeHipsTurnTests` (таз в пределах дорожки на всей связке и в нуле после неё).
+<a id="таз-крутится-волчком-в-боковом-ударе"></a>
 
-## Пустая кисть вращается по скрытому клинку
+## Hips spin during a side strike
 
-Поза задаёт WeaponRotation даже телесной способности. Проверяй **оружие сейчас в кисти**, не общий armed: IsHoldingWeapon означает взятое и не в ножнах. Пустая кисть следует корпусу. Способность вынимает катану только по своему DrawsFromSheath; в связке отсутствие этого флага означает уже вынутую катану.
+2026-10-19: katana strikes and knife throws spun the body. `TrackTorsoPlacer` set the hips target as `twist × hips.rotation`, but `PoseComposer` collects layer targets before resetting bones to rest. `hips.rotation` held the previous frame's result, including its twist, which accumulated each frame (179° instead of 27°). Pose baselines missed this because they captured the bug unchanged.
 
-## Кости lossyScale=100
+A layer that rotates a bone over the pose below it returns an additive turn (`BoneTarget.AddTurn`), not a target based on the bone's current rotation. Check: `StrikeHipsTurnTests` (hips stay within the track over the whole combo and return to zero afterward).
 
-FBX_SCALE_NONE кладёт перевод метров/сантиметров в локальные трансформы; дочерний меш увеличивается в 100 раз. Экспорт FBX_SCALE_ALL даёт единичные root/bone scale.
+<a id="пустая-кисть-вращается-по-скрытому-клинку"></a>
 
-## Bake Axis Conversion зеркалит
+## Empty hand follows a hidden blade
 
-Опция повторяет конверсию экспортёра, LeftHand попадает в +X. Не включай. **Старая рекомендация оставить −90° на FBX заменена:** build_character_rig.py переводит таблицу в Unity-оси и доворачивает арматуру +90° X; экспортный −90° гасится. X не переворачивается. В префабе обнули прежний −90°, затем ресериализуй NetworkObject. Rig-обёртка остаётся вью/графикой prediction.
+The pose sets WeaponRotation even for a body ability. Check **whether a weapon is currently in the hand**, not the general armed state. IsHoldingWeapon means drawn and not sheathed. An empty hand follows the torso. An ability draws the katana only through its DrawsFromSheath. In a combo, the missing flag means the katana is already drawn.
 
-## Подъём таза ввёл торс в голову
+<a id="кости-lossyscale100"></a>
 
-Торс нижней гранью на Hips, меш имеет фиксированную высоту до головы. Меняешь PELVIS — меняй высоту Torso.vox, проверь отдельную высоту колена. 2026-08-30: таз +2 арт-вокселя, торс 14→12 слоёв. В покое масштаб 1 и не выдаёт ошибку.
+## Bone lossyScale=100
 
-## .vox лежит/зеркален
+FBX_SCALE_NONE puts meter/centimeter conversion in local transforms; the child mesh grows 100 times. Export with FBX_SCALE_ALL for unit root/bone scale.
 
-Файл: вверх Z; Unity: Y. Перестановка Y/Z переводит хиральность без дополнительного отражения. Конверсия одна: VoxMeshBuilder.ToUnityAxes и обратная. Проверка — AxisProbe.vox с разноцветными лучами разной длины.
+<a id="bake-axis-conversion-зеркалит"></a>
 
-## Палитра сдвинута на один
+## Bake Axis Conversion mirrors the rig
 
-XYZI нумерует цвет с 1, RGBA записи с 0. Запись i — цвет i+1. VoxParser уже учитывает; регрессия Parse_TakesColorFromIndexShiftedByOne, не меняй тест под неверный цвет.
+This repeats the exporter's conversion; LeftHand ends up at +X. Do not enable it. **The old advice to keep −90° on the FBX is replaced:** build_character_rig.py converts the table to Unity axes and rotates the armature +90° X, canceling export −90°. X is not flipped. Clear the old −90° in the prefab, then reserialize NetworkObject. The Rig wrapper remains the view/prediction graphics.
 
-## Часть висит на полвокселя
+<a id="подъём-таза-ввёл-торс-в-голову"></a>
 
-Высота кости не кратна 0.0625 м (арт-воксель 1/16). Пример: щиколотка 0.12 при стопе 0.125 дала 5 мм под полом. Высоты арматуры кратны сетке; пропорции меняются в арматуре, не масштабом/смещением частей вокруг неверного pivot.
+## Raising the pelvis pushes the torso into the head
 
-**Старая рекомендация формы==HEIGHT отменена:** модель 2.0, форма 1.9375, Rig scale=высотаФормы/SHAPE_HEIGHT, штатно 1. Связи держит CharacterCatalogAssetTests.
+The torso bottom is at Hips; the mesh has a fixed height to the head. When changing PELVIS, change Torso.vox height and check knee height separately. 2026-08-30: pelvis +2 art voxels, torso 14→12 layers. Rest scale 1 does not reveal the error.
 
-## Редакторский пробник перекручен, игра правильная
+<a id="vox-лежитзеркален"></a>
 
-PrefabUtility.InstantiatePrefab не вызывает Awake; CreatureRigView не заполнил rest rotations, HumanRestSizes.TorsoLength=0. Перед сборкой пробника вызови CaptureRestPose reflection. В рантайме это делает Awake, второй вызов не нужен.
+## .vox lies sideways or is mirrored
 
-## Custom pivot в неверных осях
+File up axis is Z; Unity uses Y. Swapping Y/Z changes handedness without another reflection. Use one conversion: VoxMeshBuilder.ToUnityAxes and its inverse. Check with AxisProbe.vox, which has colored rays of different lengths.
 
-_customPivotVoxels в .vox.meta — **Unity-оси и воксели данной модели**. Длинная Z файла становится Y меты: (ширина, вдоль модели, глубина). При смене detail пересчитай номер.
+<a id="палитра-сдвинута-на-один"></a>
 
-Проверка старой катаны с pivot хвата: bounds Y −0.375..+1.469, X/Z центрированы. Авторские размеры могут меняться; это диагностический пример, не нынешний универсальный тест.
+## Palette is shifted by one
 
-## Модель выросла, pivot прежний
+XYZI numbers colors from 1; RGBA entries from 0. Entry i is color i+1. VoxParser already handles this. Regression: Parse_TakesColorFromIndexShiftedByOne. Do not change the test to match a wrong color.
 
-Custom-пивот не вычисляется из габарита: 36→48 вокселей требует центр 18→24. Правка build_weapon_models.py сопровождается .meta всех скинов, ForceUpdate, проверкой bounds.center симметричной модели.
+<a id="часть-висит-на-полвокселя"></a>
 
-## Светлая прожилка внутри тени головы
+## Part floats by half a voxel
 
-Прожилка оставалась у неподвижного персонажа. `.vox`-меш имеет отдельные плоские грани с разными нормалями; normal bias URP сдвигает их в мировых метрах по этим нормалям, размыкая тень на стыках. Для арт-вокселя 1/16 м, а при detail 2 — 1/32 м, смещение заметно относительно мелких деталей.
+Bone height is not a multiple of 0.0625 m (art voxel 1/16). Example: ankle 0.12 with foot 0.125 put it 5 mm below ground. Armature heights must align to the grid. Change proportions in the armature, not by scaling/offsetting parts around a wrong pivot.
 
-`CharacterVertexColor.shader`, проход `ShadowCaster`, использует только depth bias: `positionWS + _LightDirection * _ShadowBias.x`. Он оставлен против самозатенения; normal bias выключен только в этом шейдере, настройки мира не меняются.
+**The old shape==HEIGHT recommendation is canceled:** model 2.0, shape 1.9375, Rig scale=shapeHeight/SHAPE_HEIGHT, normally 1. CharacterCatalogAssetTests enforces the relationship.
 
-Проверка: исходный/исправленный/исходный вариант из одного ракурса должен возвращать и убирать прожилку внутри тени головы. Затем проверить цельность тени и отсутствие shadow acne на голове, теле и оружии при повороте камеры и персонажа. Другая причина дальней полосы — [fallback каскадов](voxel-world.md).
+<a id="редакторский-пробник-перекручен-игра-правильная"></a>
 
-Сохранение скриншота: [unity-editor.md](unity-editor.md).
+## Editor probe is twisted, but the game is correct
 
-## Меш пересобран, редактор рисует прежний
+PrefabUtility.InstantiatePrefab does not call Awake; CreatureRigView has not captured rest rotations, and HumanRestSizes.TorsoLength=0. Before assembling the probe, call CaptureRestPose through reflection. Awake does this at runtime; no second call is needed.
 
-2026-10-07: GoblinContentBuilder копировал новый меш в существующий ассет через CopySerialized, чтобы сохранить GUID. Вершины, bounds и файл на диске были новыми, а превью и Play в той же сессии рисовали старую форму с треугольниками новой: загруженная в видеокарту копия не обновилась. ForceUpdate-импорт .asset не помог.
+<a id="custom-pivot-в-неверных-осях"></a>
 
-Исправление: после SaveAssetIfDirty вызвать Resources.UnloadAsset(mesh) и вернуть заново загруженный AssetDatabase.LoadAssetAtPath. Проверка — превью из свежего файла (одинаковое имя PNG инструмент чтения может отдать из кэша); билд читает диск и этой ошибки не имеет.
+## Custom pivot uses the wrong axes
 
-## История Humanoid — заменено M6
+_customPivotVoxels in .vox.meta uses **Unity axes and voxels of that model**. Long file Z becomes metadata Y: (width, along the model, depth). Recalculate the value when detail changes.
 
-**Не применять как нынешний workflow.** Avatar, Animator и клипы удалены; animationType=None, кости по CreatureRigDefinition. Rig_ImportsWithoutAnAvatar запрещает вернуть Humanoid.
+Old katana check with a grip pivot: bounds Y −0.375..+1.469, X/Z centered. Authored dimensions may change; this is a diagnostic example, not a current universal test.
 
-| Симптом | Причина / прежняя проверка |
+<a id="модель-выросла-pivot-прежний"></a>
+
+## Model grew but the pivot stayed unchanged
+
+A custom pivot is not derived from size: 36→48 voxels requires center 18→24. Changes to build_weapon_models.py must include .meta for all skins, ForceUpdate, and a bounds.center check on a symmetric model.
+
+<a id="светлая-прожилка-внутри-тени-головы"></a>
+
+## Bright seam inside the head shadow
+
+The seam remained on a stationary character. A `.vox` mesh has separate flat faces with different normals. URP normal bias offsets them in world meters along those normals, opening the shadow at seams. With an art voxel of 1/16 m, or 1/32 m at detail 2, this offset is large relative to small details.
+
+The `ShadowCaster` pass in `CharacterVertexColor.shader` uses only depth bias: `positionWS + _LightDirection * _ShadowBias.x`. This remains to prevent self-shadowing. Normal bias is disabled only in this shader; world settings stay unchanged.
+
+Check: original/fixed/original from one view must restore/remove the seam inside the head shadow. Then check shadow continuity and no shadow acne on head, body, and weapons while rotating camera and character. A different cause of a distant strip: [cascade fallback](voxel-world.md).
+
+Saving screenshots: [unity-editor.md](unity-editor.md).
+
+<a id="меш-пересобран-редактор-рисует-прежний"></a>
+
+## Mesh was rebuilt, but the Editor draws the old one
+
+2026-10-07: GoblinContentBuilder copied a new mesh into the existing asset with CopySerialized to preserve its GUID. Vertices, bounds, and disk file were new, but preview and Play in the same session drew the old shape with new triangles: the GPU copy did not update. ForceUpdate import of .asset did not help.
+
+Fix: after SaveAssetIfDirty, call Resources.UnloadAsset(mesh), then return a freshly loaded AssetDatabase.LoadAssetAtPath. Check a preview from the fresh file (the image reader may cache a PNG with the same name). Builds read disk and do not have this bug.
+
+<a id="история-humanoid--заменено-m6"></a>
+
+## Humanoid history — replaced in M6
+
+**Do not use as the current workflow.** Avatar, Animator, and clips were removed. animationType=None; bones come from CreatureRigDefinition. Rig_ImportsWithoutAnAvatar prevents reintroducing Humanoid.
+
+| Symptom | Cause / old check |
 |---|---|
-| Валидный Avatar схлопнул голову–стопу 0.946→0.012 м | устаревшая human/skeleton-разметка .meta, ImportAsset её не перестраивал; HumanPose Get→Set выявлял нарушение тождества, очистка разметки восстанавливала |
-| Retarget положил тело набок | Animator не учёл −90° root; проверка клипа на собственной арматуре отделяла клип от рига; исправление осей описано выше |
-| Вручную именованный клип просел на 0.64 м | новый ModelImporterClipAnimation имел keepOriginalPositionY/XZ/Orientation=false, центр масс сдвигал root; явные true исправляли |
+| A valid Avatar collapsed head-to-foot distance from 0.946→0.012 m | Stale human/skeleton metadata in .meta; ImportAsset did not rebuild it. HumanPose Get→Set exposed broken identity; clearing metadata restored it |
+| Retarget laid the body on its side | Animator ignored root −90°. Testing the clip on its own armature separated clip and rig issues; axis fix is above |
+| A manually named clip sank by 0.64 m | New ModelImporterClipAnimation had keepOriginalPositionY/XZ/Orientation=false; center of mass shifted the root. Explicit true values fixed it |
 
-Отключённый Animator не сбрасывал последнюю позу — замер покоя выполнялся на свежем инстансе. Сравнение моделей на одном пути могло читать кэш; независимые варианты требуют отдельных путей. WeaponSocket не был причиной схлопывания, новый файл просто получил свежую разметку.
+A disabled Animator did not reset the last pose, so rest was measured on a fresh instance. Comparing models at one path could read cached data; independent variants need separate paths. WeaponSocket did not cause the collapse; a new file simply got fresh metadata.
 
-Пробник 2026-08-29 показал, что доворот +90° переживает bake клипа Blender; запрет клипов принят позже. Этот факт не основание возвращать удалённую систему.
+A probe on 2026-08-29 showed +90° rotation survives Blender clip baking. The clip ban was accepted later. This fact does not justify restoring the removed system.
 
-## Стрела висит у края модели
+<a id="стрела-висит-у-края-модели"></a>
 
-2026-10-08: наконечник застрявшей стрелы иногда висел в паре сантиметров от модели, ближе к рёбрам. Две причины. Коробка зоны BodyHitbox — габарит модели в позе покоя, а не её форма: при постановке по коробке вне меша оставался 32% наконечников у торса волколака (спина за холкой ниже коробки, до 19 см), у головы гоблина и мыши — доли процента (срезанные рёбра, округлость). У гуманоида стрела следовала кости Chest, а цельный торс стоит между Hips и UpperChest и поворачивается вдвое меньше: при повороте корпуса наконечник у края выходил из модели.
+## Arrow floats at the model edge
 
-Исправление: место выбирается по коробке, наконечник досаживается в треугольники видимых частей зоны в нынешней позе (BodyRestFitter), стрела держится за наконечник в осях той части, в которую вошла. Не компенсируй коробкой, отступом или глубиной: форма модели и её поза у коробки неизвестны. Проверка — ProjectileBodyRestTests.
+2026-10-08: a stuck arrow tip sometimes floated a few centimeters off the model, near edges. Two causes: the BodyHitbox zone box is the model's rest-pose bounds, not its shape. Box placement left 32% of werewolf torso tips outside the mesh (back behind the withers below the box, up to 19 cm); goblin and bat heads had fractions of a percent (cut edges, roundness). On a humanoid, the arrow followed Chest, but the one-piece torso sits between Hips and UpperChest and turns half as much; torso rotation moved edge tips outside the model.
 
-## Кисть на тик улетает после удара увеличенного существа
+Fix: choose the location by the box, then seat the tip in visible zone-part triangles in the current pose (BodyRestFitter). Anchor the arrow by its tip in the axes of the part it entered. Do not compensate with box size, inset, or depth: the box does not know model shape or pose. Check: ProjectileBodyRestTests.
 
-2026-10-17, тролль: в первый тик после удара кулак с дубиной прыгал к точке вдвое дальше стойки. На отпускании позы экипировка просит хват «как у убранного» (`WeaponAssembly.TryGetGuard` с `preferStowed`), а `TryGetStowedGrip` отдавал место оружия в метрах вью; `BodyMotionLayer` пропускает стойку через `PoseFrame.PosePoint`, который ещё раз умножает на масштаб арматуры. У игрока масштаб 1, у лука гоблина нет двуручного куска — поэтому не проявлялось.
+<a id="кисть-на-тик-улетает-после-удара-увеличенного-существа"></a>
 
-Исправление: точка хвата делится на `CreatureRigView.ArmatureScale` (стойка задаётся в обычном росте), а хват убранного берётся только у оружия, убранного в стойке (`IsStowedInGuard`). Проверка — `TrollPresentationTests` и замер руки на стенде по тикам после удара.
+## Hand flies away for a tick after an enlarged creature strikes
+
+2026-10-17, troll: on the first tick after a strike, the fist and club jumped twice as far as the guard position. On pose release, equipment requests the stowed grip (`WeaponAssembly.TryGetGuard` with `preferStowed`), but `TryGetStowedGrip` returned a weapon position in view meters. `BodyMotionLayer` passes guard through `PoseFrame.PosePoint`, which multiplies by armature scale again. Player scale is 1; the goblin bow has no two-handed segment, so neither showed it.
+
+Fix: divide the grip point by `CreatureRigView.ArmatureScale` (guard uses normal height), and use a stowed grip only for weapons stowed in guard (`IsStowedInGuard`). Check `TrollPresentationTests` and measure the hand on the test stand by ticks after a strike.
+
+<a id="пустой-угол-габарита-наклонённого-торса-уходит-под-землю"></a>
+
+## Empty bounds corner of a tilted torso goes below ground
+
+`Renderer.bounds.min.y` may report false penetration: the wrap's bottom edge covers only part of the mesh depth, while the rotated AABB includes an empty lower corner. A roar check with a 45° lean gave −0.09647 m by bounds but +0.03523 m by actual vertices. For precise ground checks, measure world-space vertices of `MeshFilter.sharedMesh` with the same tolerance. Do not raise the pose for an empty corner. Check: `TrollPresentationTests`.

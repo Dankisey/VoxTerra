@@ -7,12 +7,6 @@ using Zenject;
 
 namespace _Project.Code.EntryPoint
 {
-    /// <summary>Отдаёт раннеру тик симуляции и последней — серверную синхронизацию.</summary>
-    /// <remarks>
-    /// Состав и порядок тика — <see cref="SimulationFeatureOrder"/>; фича вне него молча не запустится.
-    /// Cleanup Entitas исполняет после всех <c>Execute</c>, поэтому событие видно
-    /// и слою синхронизации в конце.
-    /// </remarks>
     public sealed class GameplayBootstrap : IInitializable, IDisposable
     {
         private readonly ECSRunner _runner;

@@ -49,6 +49,9 @@ namespace _Project.Code.Shared.AI
 
         public bool HealsFully;
 
+        public bool ChangesCombatPhase;
+        public byte CombatPhase;
+
         /// <summary>Какого врага перестать замечать и на сколько тиков; ноль — никого.</summary>
         public uint IgnoredTargetId;
 
@@ -114,6 +117,12 @@ namespace _Project.Code.Shared.AI
         public void HealFully()
         {
             HealsFully = true;
+        }
+
+        public void ChangeCombatPhase(byte phase)
+        {
+            ChangesCombatPhase = true;
+            CombatPhase = phase;
         }
 
         public void IgnoreTarget(uint networkId, int ticks)

@@ -5,9 +5,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <remarks>
-    /// Взгляд копится только при захваченном курсоре, иначе мышь над меню вращала бы камеру.
-    /// </remarks>
     public sealed class MouseLook : ICameraLook, ITickable
     {
         private const float LOOK_SENSITIVITY_DEGREES_PER_PIXEL = 0.12f;

@@ -1,9 +1,5 @@
-﻿// Материал частей персонажа: цвет вершины из .vox, умноженный на instanced _Tint — части с разными
-// цветами уходят одним инстансовым вызовом, цвет ставит MaterialPropertyBlock.
-//
-// _Ghost — невидимость: пиксели выбрасываются по шуму (clip), а не смешиваются альфой. Честная альфа
-// требовала бы другой очереди и выключенной глубины; clip работает во всех трёх проходах, ослабляя и тень.
-// Обводка — в OutlineHull.shader на своих объектах: её проход обязан идти после всех непрозрачных.
+﻿
+
 Shader "CubePG/Character Vertex Color"
 {
     Properties
@@ -12,6 +8,8 @@ Shader "CubePG/Character Vertex Color"
         _AmbientBoost ("Ambient Boost", Range(0, 1)) = 0.05
         _DamageFlashColor ("Damage Flash Color", Color) = (1, 0.18, 0.08, 1)
         _DamageFlash ("Damage Flash", Range(0, 1)) = 0
+        _StatusColor ("Status Color", Color) = (1, 0.12, 0.06, 1)
+        _StatusBlend ("Status Blend", Range(0, 1)) = 0
         _Ghost ("Ghost", Range(0, 1)) = 0
     }
 
@@ -35,8 +33,7 @@ Shader "CubePG/Character Vertex Color"
 
             #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            // Мягкие тени перечисляются целиком: с URP 17 качество фильтрации — отдельные варианты, и без
-            // _SHADOWS_SOFT_HIGH при High шейдер соберётся с жёсткой тенью и резкой полосой самозатенения.
+
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -48,6 +45,8 @@ Shader "CubePG/Character Vertex Color"
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _StatusColor)
+                UNITY_DEFINE_INSTANCED_PROP(float, _StatusBlend)
                 UNITY_DEFINE_INSTANCED_PROP(float, _Ghost)
             UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
 
@@ -96,14 +95,16 @@ Shader "CubePG/Character Vertex Color"
                 float3 normalWS = normalize(input.normalWS);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                // World position lets URP fade shadows outside their distance.
-                // Without it, the fallback cascade can sample a false shadow near world Z = 0.
+
                 Light mainLight = GetMainLight(shadowCoord, input.positionWS, half4(1, 1, 1, 1));
 
                 half diffuse = saturate(dot(normalWS, mainLight.direction));
                 half3 direct = mainLight.color * (diffuse * mainLight.shadowAttenuation);
                 half3 ambient = SampleSH(normalWS) + UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _AmbientBoost);
                 half3 baseColor = input.color.rgb * UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Tint).rgb;
+                half3 statusColor = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _StatusColor).rgb;
+                half statusBlend = saturate(UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _StatusBlend));
+                baseColor = lerp(baseColor, statusColor, statusBlend);
                 half3 litColor = baseColor * (direct + ambient);
                 half3 flashColor = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _DamageFlashColor).rgb;
                 half flash = saturate(UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _DamageFlash));
@@ -138,6 +139,8 @@ Shader "CubePG/Character Vertex Color"
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _StatusColor)
+                UNITY_DEFINE_INSTANCED_PROP(float, _StatusBlend)
                 UNITY_DEFINE_INSTANCED_PROP(float, _Ghost)
             UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
 
@@ -164,8 +167,8 @@ Shader "CubePG/Character Vertex Color"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
 
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                // Normal bias pulls separate voxel faces apart and opens gaps in the shadow.
-                // Keep depth bias without changing the character's shadow silhouette.
+                // Normal bias would split the shadow between separate voxel faces.
+
                 float3 biasedPositionWS = positionWS + _LightDirection * _ShadowBias.x;
                 float4 positionCS = TransformWorldToHClip(biasedPositionWS);
 
@@ -214,6 +217,8 @@ Shader "CubePG/Character Vertex Color"
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _StatusColor)
+                UNITY_DEFINE_INSTANCED_PROP(float, _StatusBlend)
                 UNITY_DEFINE_INSTANCED_PROP(float, _Ghost)
             UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
 

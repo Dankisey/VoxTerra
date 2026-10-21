@@ -2,26 +2,21 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Переход из одной области в другую: каким ходом, на сколько блоков и какое тело в нём помещается.</summary>
+
     public struct PathGraphLink
     {
         public int3 To;
 
         public PathGraphMove Move;
 
-        /// <summary>Глубина схода, высота подъёма или длина прыжка, в блоках; у шага ноль.</summary>
         public byte Blocks;
 
-        /// <summary>Самое широкое тело, которое проходит переход, в блоках.</summary>
         public byte MaxWidth;
 
-        /// <summary>Самое высокое тело, которое проходит переход, в блоках.</summary>
         public byte MaxHeight;
 
-        /// <summary>Расстояние между серединами областей.</summary>
         public float Cost;
 
-        /// <remarks>Узкое место внутри области не проверено: ошибочное «путь есть» стоит времени подробного поиска, а не правильности.</remarks>
         public bool CanBeUsedBy(PathAgent agent, int heightBlocks)
         {
             bool fitsBody = agent.Width <= MaxWidth && heightBlocks <= MaxHeight;
@@ -46,15 +41,13 @@ namespace _Project.Code.Shared.Navigation
         }
     }
 
-    /// <summary>Чем переход требует от тела.</summary>
     public enum PathGraphMove : byte
     {
-        /// <summary>Шаг, ступень или сход на блок — их умеет любой вид.</summary>
+
         Walk = 0,
 
         Fall = 1,
 
-        /// <summary>Ступень выше блока, вскарабкивание или прыжок на уступ.</summary>
         Rise = 2,
 
         Jump = 3

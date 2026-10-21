@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <remarks>Стамина общая с рывком: её запас и восстановление задаёт определение рывка.</remarks>
     [CreateAssetMenu(fileName = "ClimbSettings", menuName = "CubePG/Climb Settings")]
     public sealed class ClimbSettings : ScriptableObject
     {

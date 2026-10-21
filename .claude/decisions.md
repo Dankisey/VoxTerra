@@ -1,13 +1,15 @@
-# Принятые решения
+<a id="принятые-решения"></a>
 
-Индекс неочевидных развилок. Перед заменой решения прочитай тематический файл; пересмотр согласуй с пользователем. Правила исполнения — в [rules/](rules/), состояние работ — в [docs/debts.md](docs/debts.md).
+# Accepted decisions
 
-| Файл | Решения |
+Index of non-obvious choices. Before replacing a decision, read its topic file and agree on the change with the user. Execution rules: [rules/](rules/). Work status: [docs/debts.md](docs/debts.md).
+
+| File | Decisions |
 |---|---|
-| [architecture.md](decisions/architecture.md) | сборки, ECS, сеть, ось времени, репликация, библиотеки и инструменты |
-| [world.md](decisions/world.md) | генерация, размеры, хранение, конвейер, столкновения и рендер чанков |
-| [combat.md](decisions/combat.md) | авторитет, лаг-компенсация, контент, статусы, прицел, снаряды, зоны, парирование |
-| [presentation.md](decisions/presentation.md) | арматуры, внешний вид, процедурные позы, походки и косметика |
-| [mobs-and-ai.md](decisions/mobs-and-ai.md) | машина действий, навигация, поведение, спавн и стаи |
+| [architecture.md](decisions/architecture.md) | Assemblies, ECS, networking, time axis, replication, libraries, and tools |
+| [world.md](decisions/world.md) | Generation, sizes, storage, pipeline, chunk collisions and rendering |
+| [combat.md](decisions/combat.md) | Authority, lag compensation, content, statuses, aim, projectiles, zones, parry |
+| [presentation.md](decisions/presentation.md) | Rigs, appearance, procedural poses, gaits, and cosmetics |
+| [mobs-and-ai.md](decisions/mobs-and-ai.md) | Action state machine, navigation, behavior, spawn, and packs |
 
-В записях сохранены причина, цена и условие пересмотра. Принятое решение не означает реализованную механику; будущие работы помечены явно. Заменённое решение приведено только как история.
+Entries keep the reason, cost, and review conditions. An accepted decision does not mean an implemented mechanic; future work is marked explicitly. Replaced decisions remain only as history.

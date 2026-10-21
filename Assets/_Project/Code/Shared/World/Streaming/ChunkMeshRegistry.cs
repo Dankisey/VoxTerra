@@ -5,11 +5,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>У каких чанков есть показанный меш и какие из этих мешей устарели.</summary>
-    /// <remarks>
-    /// Меш устаревает, когда рядом приходит новый чанк: строился он при нерезидентном
-    /// соседе, а тот отвечал камнем.
-    /// </remarks>
+
     public sealed class ChunkMeshRegistry
     {
         private readonly IChunkMeshSink _sink;
@@ -39,7 +35,6 @@ namespace _Project.Code.Shared.World.Streaming
             _outdatedMeshes.Add(chunkCoordinate);
         }
 
-        /// <summary>Снимает пометку «устарел»: меш этого чанка уже строится заново.</summary>
         public void ClearOutdated(int3 chunkCoordinate)
         {
             _outdatedMeshes.Remove(chunkCoordinate);
@@ -56,7 +51,6 @@ namespace _Project.Code.Shared.World.Streaming
             _meshedChunks.Add(chunkCoordinate);
         }
 
-        /// <summary>Чанк без единой грани: показывать нечего, но меш у него считается актуальным.</summary>
         public void ShowEmpty(int3 chunkCoordinate)
         {
             _sink.Hide(chunkCoordinate);

@@ -3,11 +3,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Размеры и пределы графа связности в блоках: кусок мира, самые дальние ходы, самая крупная фигура.</summary>
-    /// <remarks>Статический класс ради заданий Burst: строитель графа и поиск читают эти числа изнутри задания.</remarks>
+
     public static class PathGraphLimits
     {
-        /// <summary>Степень двойки.</summary>
+
         public const int PIECE_SIZE = 8;
 
         public const int PIECE_SHIFT = 3;
@@ -20,14 +19,12 @@ namespace _Project.Code.Shared.Navigation
 
         public const int BODY_GROUND_DEPTH = 8;
 
-        /// <summary>Путь к цели в воздухе ведёт по земле под ней.</summary>
         public const int GOAL_GROUND_DEPTH = 64;
 
         public const int MAX_FALL = 8;
 
         public const int MAX_JUMP = 4;
 
-        /// <summary>Ступень или вскарабкивание.</summary>
         public const int MAX_RISE = 6;
 
         public const int MAX_WIDTH = 6;
@@ -38,7 +35,6 @@ namespace _Project.Code.Shared.Navigation
 
         private const float BODY_HEIGHT = 0.9f;
 
-        /// <summary>Зазор, чтобы тело в N блоков шириной или высотой занимало ровно N блоков.</summary>
         private const float FIT_MARGIN = 0.1f;
 
         public static int3 PieceOf(int3 cell)
@@ -60,7 +56,6 @@ namespace _Project.Code.Shared.Navigation
             return PieceOrigin(piece) + new int3(x, y, z);
         }
 
-        /// <summary>Нижний слой кусков — первые номера.</summary>
         public static int3 PieceOffsetInChunk(int index)
         {
             int x = index % PIECES_PER_CHUNK_SIDE;
@@ -77,11 +72,6 @@ namespace _Project.Code.Shared.Navigation
             return (local.y << (PIECE_SHIFT * 2)) | (local.z << PIECE_SHIFT) | local.x;
         }
 
-        /// <summary>Тело, которым размечаются области: ходит шагом, всходит и сходит на блок, плавает.</summary>
-        /// <remarks>
-        /// Плавает, чтобы граф знал путь через воду для пловцов. Неплавающему он может сказать «путь есть»
-        /// зря — подробный поиск это опровергнет.
-        /// </remarks>
         public static PathAgent RegionBody()
         {
             return new PathAgent
@@ -94,7 +84,6 @@ namespace _Project.Code.Shared.Navigation
             };
         }
 
-        /// <summary>Тело, которым ищутся переходы: самые дальние ходы, какие граф знает.</summary>
         public static PathAgent LinkBody()
         {
             PathAgent body = RegionBody();

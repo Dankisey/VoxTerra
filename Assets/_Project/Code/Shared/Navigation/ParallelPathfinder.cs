@@ -8,7 +8,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Ищет пачку путей заданиями Burst на всех ядрах и ждёт их до возврата.</summary>
+
     public sealed class ParallelPathfinder : IDisposable
     {
         private const int NO_LEADER = -1;
@@ -26,7 +26,6 @@ namespace _Project.Code.Shared.Navigation
             _graph = graph;
         }
 
-        /// <summary>Ищет все пути пачки; итог запроса — по его номеру в пачке.</summary>
         public void FindAll(IReadOnlyList<PathQuery> queries)
         {
             EnsureSlots(queries.Count);
@@ -38,7 +37,6 @@ namespace _Project.Code.Shared.Navigation
             RunFollowers(queries, blocks, graph);
         }
 
-        /// <summary>Один путь сразу — для тестов и разовых вопросов.</summary>
         public void Find(PathQuery query, PathSearchResult result)
         {
             FindAll(new[] { query });
@@ -68,7 +66,6 @@ namespace _Project.Code.Shared.Navigation
             _slots.Clear();
         }
 
-        /// <remarks>Вожак запроса — более ранний вожак пачки с той же клеткой цели и тем же телом; иначе он вожак сам.</remarks>
         private void FindLeaders(IReadOnlyList<PathQuery> queries)
         {
             _leaders.Clear();

@@ -5,7 +5,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>Отладочный спавн мобов рядом с игроком: волколак, мышь, стая, стрелок, стая стрелков и крупный монстр.</summary>
     public sealed class MobDebugKeys : ITickable
     {
         private readonly NetworkManager _network;

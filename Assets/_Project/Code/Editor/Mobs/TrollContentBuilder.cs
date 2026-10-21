@@ -119,7 +119,8 @@ namespace _Project.Code.Editor.Mobs
             Mesh foot = SaveMesh(TrollVoxelParts.Foot(), "Foot");
             List<CreaturePart> parts = new List<CreaturePart>
             {
-                new CreaturePart("Head and tusks", CreatureBone.Head, SaveMesh(TrollVoxelParts.Head(), "Head"), Color.white),
+                new CreaturePart("Head", CreatureBone.Head, SaveMesh(TrollVoxelParts.Head(), "Head"), Color.white),
+                new CreaturePart("Jaw and tusks", CreatureBone.Jaw, SaveMesh(TrollVoxelParts.Jaw(), "Jaw"), Color.white),
                 new CreaturePart("Torso and loincloth", CreatureBone.Hips, SaveMesh(TrollVoxelParts.Torso(), "Torso"), Color.white)
                     .WithBinding(CreaturePartBinding.FittedHumanoidTorso),
                 new CreaturePart("Belly", CreatureBone.Belly, SaveMesh(TrollVoxelParts.Belly(), "Belly"), Color.white),
@@ -236,6 +237,15 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssetIfDirty(presentation);
         }
 
+        /// <summary>Рёв с открытой пастью; дубина остаётся на плече, а свободная кисть раскрывает силуэт.</summary>
+        public static void CreateRoarPose(CombatActionDefinition roar)
+        {
+            ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_PATH, TROLL_DEPENDENCY);
+            presentation.ApplyPoseForAuthoring(roar, LoadOrCreatePose(roar, TrollRoarTrack.Create, false));
+            EditorUtility.SetDirty(presentation);
+            AssetDatabase.SaveAssetIfDirty(presentation);
+        }
+
         /// <summary>Доля замаха, в которую тело отрывается от земли: поза приседает до неё и летит после.</summary>
         private static float LaunchShareOf(CombatActionDefinition flop)
         {
@@ -314,7 +324,7 @@ namespace _Project.Code.Editor.Mobs
         {
             CreatureBone[] bones =
             {
-                CreatureBone.Hips, CreatureBone.Spine, CreatureBone.Chest, CreatureBone.UpperChest, CreatureBone.Neck, CreatureBone.Head,
+                CreatureBone.Hips, CreatureBone.Spine, CreatureBone.Chest, CreatureBone.UpperChest, CreatureBone.Neck, CreatureBone.Head, CreatureBone.Jaw,
                 CreatureBone.LeftShoulder, CreatureBone.LeftUpperArm, CreatureBone.LeftLowerArm, CreatureBone.LeftHand,
                 CreatureBone.RightShoulder, CreatureBone.RightUpperArm, CreatureBone.RightLowerArm, CreatureBone.RightHand,
                 CreatureBone.LeftUpperLeg, CreatureBone.LeftLowerLeg, CreatureBone.LeftFoot,

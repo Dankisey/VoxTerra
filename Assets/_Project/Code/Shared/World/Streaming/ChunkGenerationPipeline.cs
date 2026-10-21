@@ -6,10 +6,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <remarks>
-    /// Готовый результат лежит в буфере до <see cref="StoreFinished"/>, а когда его звать, решает владелец
-    /// конвейера: хранилище правится только пока не бежит ни одного мешера.
-    /// </remarks>
+
     public sealed class ChunkGenerationPipeline
     {
         private readonly ChunkStore _store;

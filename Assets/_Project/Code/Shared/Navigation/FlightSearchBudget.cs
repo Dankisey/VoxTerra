@@ -2,7 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Один предел на просмотр узлов, поиск поверхности и проверки воздушных отрезков.</summary>
+
     public struct FlightSearchBudget
     {
         public int Limit;
@@ -35,7 +35,6 @@ namespace _Project.Code.Shared.Navigation
             return true;
         }
 
-        /// <summary>Один узел проверяет одинаковый подъём перед разными соседями только один раз.</summary>
         public bool TryReuseRise(float3 start, float height, float clearance, out bool isClear, out float3 end)
         {
             isClear = _isRiseClear;
@@ -44,7 +43,6 @@ namespace _Project.Code.Shared.Navigation
             return _hasRise && math.all(_riseStart == start) && _riseHeight == height && _riseClearance == clearance;
         }
 
-        /// <summary>Память доказанной вертикальной пробы живёт только в неизменном мире одного поиска.</summary>
         public void RememberRise(float3 start, float height, float clearance, bool isClear, float3 end)
         {
             _hasRise = true;

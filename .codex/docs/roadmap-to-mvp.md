@@ -1,186 +1,220 @@
-# Дорожная карта до MVP
+<a id="дорожная-карта-до-mvp"></a>
 
-Здесь — объём, порядок и критерии вех. Пошаговый план создаётся перед реализацией; после приёмки удаляется, результат остаётся в `milestones-done.md`. Открытые остатки и вопросы — в `debts.md`.
+# Roadmap to MVP
 
-Замысел — `concept.md` (имеет приоритет при расхождении), технические рамки — `AGENTS.md`, причины решений — `decisions.md`. После смены концепции и имени Jeboshim → CubePG 2026-08-24 вехи перенумерованы; более старые номера в истории git нельзя сравнивать напрямую.
+Scope, order, and milestone criteria. Create a step-by-step plan before implementation; delete it after acceptance and keep results in `milestones-done.md`. Open work and questions belong in `debts.md`.
+
+Concept: `concept.md` (takes priority in a conflict). Technical constraints: `AGENTS.md`. Decision reasons: `decisions.md`. Milestones were renumbered after the concept and name changed from Jeboshim → CubePG on 2026-08-24. Older numbers in git history are not directly comparable.
 
 ## MVP
 
-Срез боя с редактором персонажа:
+Combat slice with a character editor:
 
-| Область | Объём |
+| Area | Scope |
 |---|---|
-| Контент | Один класс, два оружия с разными мувсетами, один крупный монстр, лут, смерть и возрождение на чекпойнте, пара точек интереса в одном биоме |
-| Бой | Коммитные атаки фазами в тиках, уклонение со стаминой и кадрами неуязвимости, свободный прицел; стамина только на уклонение |
-| Персонаж | Редактор внешности, воксельные части, общая арматура без Humanoid/Animator, процедурная локомоция и боевые позы |
-| Мир | Бесконечный стриминг, пещеры и вода из M3 |
-| Кооп | 2–4 игрока на listen-server |
+| Content | One class, two weapons with distinct movesets, one large monster, loot, death and checkpoint respawn, a couple of POIs in one biome |
+| Combat | Committed attacks with tick phases, stamina dodge with invulnerability frames, free aim; stamina only for dodging |
+| Character | Appearance editor, voxel parts, shared rig without Humanoid/Animator, procedural locomotion and combat poses |
+| World | Infinite streaming, caves and water from M3 |
+| Co-op | 2–4 players on a listen-server |
 
-Не входят: гейты и барьеры, регионы с тирами, правки мира и сохранение, второй класс. **Срок острова/инстансов не согласован:** эта карта ставит M17 после MVP, главная памятка требует инстансы до MVP. Подтверждения переноса нет; вопрос — в `debts.md`.
+Excluded: gates and barriers, tiered regions, world edits and saving, second class. **Island/instance timing is not agreed:** this roadmap puts M17 after MVP; root instructions require instances before MVP. No deferral is confirmed. See `debts.md`.
 
-**Приёмка MVP:** друзья создают персонажей, подключаются к хосту, находят и вместе убивают крупного монстра; бой ощущается весомым и не расходится по сети. Сначала проверяется главный риск — приятен ли коммитный бой с предсказанием. Редактор использует уже нужный игре пайплайн частей.
+**MVP acceptance:** friends create characters, join a host, find and kill a large monster together. Combat feels weighty and stays in sync. First test the main risk: whether committed combat with prediction feels good. The editor uses the parts pipeline already needed by the game.
 
-**Открытая граница:** чекпойнт и точки интереса требуются для MVP, но их генерация стоит в M15. Объём до M11 ещё надо согласовать; вопрос записан в `debts.md`, раздел «Бой и прогрессия». Порядок вех не изменён.
+**Open boundary:** MVP needs a checkpoint and POIs, but their generation is at M15. Scope before M11 still needs agreement; see the “Combat and progression” section in `debts.md`. Milestone order is unchanged.
 
-## Порядок и состояние
+<a id="порядок-и-состояние"></a>
 
-| Веха | Результат / область | Состояние |
+## Order and status
+
+| Milestone | Result / area | Status |
 |---|---|---|
-| M0. Каркас | Стек, сборки, Jenny | Сделано |
-| M1. Вертикальный срез | Локальный ECS-конвейер | Сделано |
-| M2. Первый сетевой билд | Два игрока, движение и синхронизация | Сделано |
-| M3. Воксельный мир | Чанки, генерация, меширование, коллизии, стриминг | Принята 2026-08-25 |
-| M4. Персонаж и предсказание | Конфиги, зеркало, replay, внешность, процедурная локомоция | Принята 2026-08-27 |
-| M5. Боёвка | Мувсеты, способности, здоровье, лаг-компенсация | Принята целиком 2026-09-25 |
-| M6. Тела существ | Общий путь без аватара, арматуры и походки | Принята 2026-09-29 |
-| M7. Мобы и ИИ | Навигация, поведение, стая, лагеря, три типа | Принята целиком 2026-10-08 |
-| M8. Крупный монстр | Телеграфы, атаки по площади, фазы здоровья | Замысел согласован, [план](plan-m8.md) |
-| M9. Сессия и меню | Жизненный цикл сессии, меню, подключение, редактор персонажа, HUD | Не начата |
-| M10. Лут и инвентарь | Дроп, подбор, экипировка, смена оружия, их окна | Не начата |
-| M11. Прогрессия | Уровни, очки, ранги, две специализации, окно способностей | Не начата |
-| **MVP** | **Приёмка кооперативного среза** | |
-| M12. Персистентность | Персонаж и мир, загрузка, версии формата | Не начата |
-| M13. Изменяемый мир | Разрушение, дельты, клиентский кэш | Не начата |
-| M14. Регионы и биомы | Вороной, биом и тир ячейки | Не начата |
-| M15. Точки интереса | Структуры, сундуки, обелиски | Не начата |
-| M16. Гейты и барьеры | Боссы-ворота и предметы-возможности | Не начата |
-| M17. Карманные миры | Личный остров, портал-след, телепорт | Не начата |
-| M18. Контентный проход | Биомы, мобы, босс, экипировка, звук | Не начата |
-| M19. Полировка | Баланс, нагрузка, настройки, билды | Не начата |
+| M0. Foundation | Stack, assemblies, Jenny | Done |
+| M1. Vertical slice | Local ECS pipeline | Done |
+| M2. First network build | Two players, movement, sync | Done |
+| M3. Voxel world | Chunks, generation, meshing, collisions, streaming | Accepted 2026-08-25 |
+| M4. Character and prediction | Configs, mirror, replay, appearance, procedural locomotion | Accepted 2026-08-27 |
+| M5. Combat | Movesets, abilities, health, lag compensation | Fully accepted 2026-09-25 |
+| M6. Creature bodies | Shared avatar-free path, rigs, gaits | Accepted 2026-09-29 |
+| M7. Mobs and AI | Navigation, behavior, packs, camps, three types | Fully accepted 2026-10-08 |
+| M8. Large monster | Telegraphs, area attacks, health phases | Accepted 2026-10-21, [results](milestones-done.md#m8-крупный-монстр) |
+| M9. Session and menus | Session lifecycle, menus, joining, character editor, HUD | Not started |
+| M10. Loot and inventory | Drops, pickup, equipment, weapon swapping, related windows | Not started |
+| M11. Progression | Levels, points, ranks, two specializations, ability window | Not started |
+| **MVP** | **Co-op slice acceptance** | |
+| M12. Persistence | Character and world, loading, format versions | Not started |
+| M13. Editable world | Destruction, deltas, client cache | Not started |
+| M14. Regions and biomes | Voronoi, cell biome and tier | Not started |
+| M15. Points of interest | Structures, chests, obelisks | Not started |
+| M16. Gates and barriers | Gate bosses and capability items | Not started |
+| M17. Pocket worlds | Personal island, departure portal, teleport | Not started |
+| M18. Content pass | Biomes, mobs, boss, equipment, sound | Not started |
+| M19. Polish | Balance, load, settings, builds | Not started |
 
-M16 требует M13: один вид барьера — разрушаемые блоки. M17 отложена до играбельной основы: переход от одного мира к реестру меняет движение, столкновения и конвейер чанков.
+M16 requires M13: one barrier type uses breakable blocks. M17 waits for a playable base: moving from one world to a registry changes movement, collisions, and the chunk pipeline.
 
-Принятые результаты M0–M7, числа замеров и исторические проверки — в `milestones-done.md`; здесь их повторять не нужно.
+Accepted M0–M7 results, measurements, and historical checks are in `milestones-done.md`; do not repeat them here.
 
-## M7. Мобы и ИИ
+<a id="m7-мобы-и-ии"></a>
 
-**Принята целиком 2026-10-08.** Навигация, поведение, стаи, лагеря, плавание/планер и три вида мобов приняты вместе с исправлениями гоблина и стрелков на уступе. Проверенный бюджет — 40 живых / 12 агрессивных при 30 Гц. Результаты, замеры и восстановленные обычные числа — [milestones-done.md](milestones-done.md#m7-мобы-и-ии); закрытые планы удалены. Следующая веха — M8.
+## M7. Mobs and AI
 
-## M8. Крупный монстр
+**Fully accepted 2026-10-08.** Navigation, behavior, packs, camps, swimming/glider, and three mob types were accepted with goblin and ledge-shooter fixes. Verified budget: 40 alive / 12 aggressive at 30 Hz. Results, measurements, and restored normal values: [milestones-done.md](milestones-done.md#m7-мобы-и-ии). Closed plans were deleted. M8 was accepted on 2026-10-21; M9 is next.
 
-Замысел согласован 2026-10-16: тролль-вожак гоблинской шайки — [plan-m8.md](plan-m8.md).
+<a id="m8-крупный-монстр"></a>
 
-Монстр размером 3–6 блоков, телеграфы, атаки по площади, фазы по здоровью; хитбокс — список аналитических фигур; у тел уже есть коробки торса и головы, монстр может добавить зоны и множители.
+## M8. Large monster
 
-Решение 2026-09-25: длинные замахи и коммитный бой проверяются на боссе; рядовые лагеря должны зачищаться без лишнего напряжения. Поэтому M8 отделена от M7.
+**Closed by the user on 2026-10-21.** Troll leader, goblin gang/spearman, melee moveset, goblin throw, roar, and health phases accepted. Checks and normal balance: [accepted results](milestones-done.md#m8-крупный-монстр). M9 is next.
 
-**Риск:** клиент должен увидеть телеграф до урона. Если обычной синхронизации и замаха недостаточно, понадобится раннее объявление «атака N начнётся в тике T» с запасом на задержку сети.
+A 3–6 block monster with telegraphs, area attacks, and health phases. Hitbox is a list of analytical shapes. Bodies already have torso/head boxes; the monster can add zones and multipliers.
 
-## M9. Сессия и меню
+Decision 2026-09-25: test long windups and committed combat on a boss; regular camps should clear without excess tension. Thus M8 is separate from M7.
 
-Явный жизненный цикл сессии (R03 из [плана реворка](plan-code-rework.md)): подключение → проверка совместимости, включая отпечаток схемы репликации → игра → выход. Выход дожидается заданий и освобождает мир, зеркала и кэши; только после этого разрешена новая сессия. Поверх него — главное меню, создание сессии и подключение по адресу, редактор персонажа, пауза и выход; HUD здоровья, стамины и откатов.
+**Risk:** the client must see the telegraph before damage. If normal sync and windup are insufficient, announce “attack N starts at tick T” early enough for network delay.
 
-Окна инвентаря и способностей сюда не входят: они приходят вместе со своими системами в M10 и M11. Один выбранный здесь UI-стек служит всем окнам.
+<a id="m9-сессия-и-меню"></a>
 
-**Приёмка:** игру можно запустить и сыграть вдвоём без консоли и правок сцен в Editor; выход в меню и повторный вход — к тому же серверу, к серверу с другим сидом, host start/stop/start — не оставляют состояния и нативной памяти прошлой сессии.
+## M9. Session and menus
 
-Решение 2026-10-10: прежняя веха «Мета и UI» разрезана и сессия поставлена раньше лута. Так каждая следующая веха проверяется через настоящее меню и повторный вход, а окна не делаются заглушками до своих систем.
+An explicit session lifecycle (R03 in the [rework plan](plan-code-rework.md)): connect → compatibility check, including replication schema fingerprint → play → leave. Leaving waits for jobs and releases the world, mirrors, and caches before allowing a new session. Add main menu, session creation, address-based joining, character editor, pause and leave; health, stamina, and cooldown HUD.
 
-Подключение по IP либо матчмейкинг/Relay — открытый вопрос в `debts.md`.
+Inventory and ability windows are excluded; they arrive with their systems in M10 and M11. The UI stack chosen here serves all windows.
 
-## M10. Лут и инвентарь
+**Acceptance:** launch and play with two people without console use or Editor scene edits. Returning to menu and rejoining the same server, joining a different-seed server, and host start/stop/start leave no prior-session state or native memory.
 
-Таблицы дропа, предметы, выпадение и подбор, инвентарь и экипировка, статы, редкости; оружие как предмет меняет мувсет. Окна инвентаря и экипировки. Инвентарь синхронизируется только владельцу.
+Decision 2026-10-10: split the former “Meta and UI” milestone and put sessions before loot. Each later milestone can then be tested through real menus and rejoining, without placeholder windows for missing systems.
 
-**Приёмка:** оружие падает с монстра; игрок подбирает и надевает его через окно, мувсет и статы меняются, другой игрок видит новый внешний вид.
+IP connection versus matchmaking/Relay remains open in `debts.md`.
 
-Все операции выполняет сервер по намерению клиента.
+<a id="m10-лут-и-инвентарь"></a>
 
-## M11. Прогрессия
+## M10. Loot and inventory
 
-Опыт и уровни, очко способности за уровень, ранги (урон/радиус/откат), развилка на две специализации на фиксированном уровне, кривая роста. Окно способностей: раскладка по слотам, вложение очков, выбор специализации.
+Drop tables, items, drops and pickup, inventory and equipment, stats, rarities. A weapon item changes the moveset. Inventory and equipment windows. Inventory syncs only to the owner.
 
-**Приёмка:** рост силы и результат вложений понятны; два игрока одного класса с разными вложениями играют заметно по-разному.
+**Acceptance:** a monster drops a weapon; the player picks it up and equips it through the window; moveset and stats change; another player sees the new appearance.
 
-Числа и перераспределение очков/специализации — открытые решения в `debts.md`.
+The server performs every operation from client intent.
 
-## M12. Персистентность
+<a id="m11-прогрессия"></a>
 
-Сейв персонажа: позиция, статы, способности, инвентарь, внешность. Сейв мира: прогрессия, чекпойнты, сундуки, дельты чанков. Загрузка при подключении, версия формата.
+## M11. Progression
 
-Персонаж принадлежит серверу и не переносится между мирами: персонаж и мир образуют один сейв.
+XP and levels, one ability point per level, ranks (damage/radius/cooldown), two specializations at a fixed level, growth curve. Ability window: slot assignment, point spending, specialization choice.
 
-**Приёмка:** после перезапуска всё восстановлено; добавление поля не ломает загрузку старого формата. Файлы/процесс/БД — открытое решение.
+**Acceptance:** power growth and investments are clear; two players of one class with different investments play noticeably differently.
 
-## M13. Изменяемый мир
+Numbers and point/specialization respec remain open in `debts.md`.
 
-В общем мире блоки только разрушаются: дерево, жила, заросли. Правки хранятся дельтами; сервер сохраняет их и передаёт при загрузке чанка; клиент хранит кэш на диске. Хэш базового чанка сверяется, при расхождении запрашивается полный чанк.
+<a id="m12-персистентность"></a>
 
-Постановка блоков появляется только на острове M17. Свободное строительство в общем мире сделало бы сейв неограниченным и обходило геометрические барьеры.
+## M12. Persistence
 
-**Обязательные условия:** дельта идемпотентна — на хосте сервер и клиент пользуются одним миром; ключ правки — координата чанка и локальный индекс 32³, без допущения «Y влезает в байт».
+Character save: position, stats, abilities, inventory, appearance. World save: progression, checkpoints, chests, chunk deltas. Load on join; version the format.
 
-**Приёмка:** второй игрок видит сломанный блок, после перезапуска дыра сохранена; клиент рисует дальше серверной рассылки благодаря генерации и кэшу.
+A character belongs to its server and does not transfer between worlds: character and world form one save.
 
-**Риск:** недетерминизм генерации; хэш-сверка обязательна.
+**Acceptance:** restart restores everything; adding a field does not break older saves. Files/process/database is undecided.
 
-## M14. Регионы и биомы
+<a id="m13-изменяемый-мир"></a>
 
-Детерминированные ячейки Вороного из сида; биом и тир ячейки; границы размыты шумом; рельеф, палитра, растительность и декор биома; спавн-таблицы по биому и тиру.
+## M13. Editable world
 
-**Гарантии:** у старта начальный биом; биом каждого тира существует в досягаемости; карта регионов пригодна для UI.
+Shared-world blocks can only be destroyed: trees, veins, overgrowth. Store edits as deltas; the server saves and sends them when a chunk loads; the client caches them on disk. Compare the base chunk hash and request a full chunk on mismatch.
 
-**Приёмка:** биомы сменяются без прямых стыков, сид повторяет карту, местность показывает опасность.
+Block placement arrives only on M17 islands. Free shared-world building would make saves unbounded and bypass geometric barriers.
 
-Изменение зависимости рельефа требует новой версии генератора и пересчёта золотого хэша. Размер ячейки и содержание карты UI ещё не решены.
+**Required:** deltas are idempotent, as host server and client share one world. Edit key is chunk coordinate plus local 32³ index; do not assume Y fits in a byte.
 
-## M15. Точки интереса
+**Acceptance:** a second player sees a broken block; the hole survives restart. Client generation and cache render beyond server delivery range.
 
-Шаблоны структур, вписывание в рельеф, генерация из сида: руины, лагерь, башня, малое подземелье, обелиск-чекпойнт; сундуки с серверным учётом открытия, мини-боссы.
+**Risk:** generation nondeterminism; hash checks are mandatory.
 
-Структура может пересечь чанки. Чанк должен учитывать структуры соседней ячейки независимо от порядка загрузки; способ ещё не выбран.
+<a id="m14-регионы-и-биомы"></a>
 
-**Приёмка:** структура одинакова на сервере и клиенте, не рвётся на границе чанков; сундук открывается один раз; активированный чекпойнт работает для возрождения.
+## M14. Regions and biomes
 
-## M16. Гейты и барьеры
+Deterministic seeded Voronoi cells; biome and tier per cell; noise-blended borders; biome terrain, palette, vegetation, and decor; spawn tables by biome/tier.
 
-Флаги прогрессии мира и их репликация, боссы-ворота, предметы-возможности. Три вида барьера:
+**Guarantees:** starting biome at spawn; each tier's biome within reach; region map usable by UI.
 
-| Вид | Механика / зависимость |
+**Acceptance:** biomes transition without straight seams, the seed repeats the map, terrain communicates danger.
+
+Terrain dependency changes require a new generator version and golden hash. Cell size and map UI contents are undecided.
+
+<a id="m15-точки-интереса"></a>
+
+## M15. Points of interest
+
+Structure templates, terrain fitting, seeded generation: ruins, camp, tower, small dungeon, obelisk checkpoint; server-tracked chest opening and mini-bosses.
+
+A structure may cross chunks. Each chunk must include structures from neighboring cells regardless of load order; the method is undecided.
+
+**Acceptance:** structures match on server/client without breaks at chunk borders; a chest opens once; an activated checkpoint supports respawn.
+
+<a id="m16-гейты-и-барьеры"></a>
+
+## M16. Gates and barriers
+
+World progression flags and replication, gate bosses, capability items. Three barrier types:
+
+| Type | Mechanic / dependency |
 |---|---|
-| Опасная среда | Эффект биома и предмет-защита |
-| Мобильность | Крюк, планер, дыхание под водой; изменение предсказываемого движения |
-| Блоки | Заросли/камень, доступные специальному инструменту; требует M13 |
+| Dangerous environment | Biome effect and protective item |
+| Mobility | Hook, glider, underwater breathing; predicted movement changes |
+| Blocks | Overgrowth/stone requiring a special tool; needs M13 |
 
-**Приёмка:** игрок понимает, какой возможности не хватает, убивает босса, получает предмет и проходит; другой игрок видит снятый барьер.
+**Acceptance:** the player understands the missing capability, kills the boss, gets the item, and passes. Another player sees the removed barrier.
 
-**Риск:** обычную скалу в открытом 3D-мире обходят; барьеры мобильности требуют подходящих островов, шпилей или дна.
+**Risk:** a normal cliff can be bypassed in open 3D. Mobility barriers need suitable islands, spires, or deep bottoms.
 
-## M17. Карманные миры
+<a id="m17-карманные-миры"></a>
 
-- Реестр миров: сущность хранит свой мир, запросы блоков и столкновения идут в него.
-- Реестр конвейеров `WorldService` с **общим** бюджетом кадра.
-- Генерация личного острова, постановка блоков только здесь.
-- Телепорт из любой точки и условия запрета; список условий открыт.
-- Портал-след для гостя; при выходе хозяина гости возвращаются в собственные точки входа.
-- Сохранение острова дельтами; постройки не затираются.
+## M17. Pocket worlds
 
-**Приёмка:** хозяин и гость строят на острове; выход хозяина возвращает гостя; оба мира одновременно работают на хосте, переходы не наращивают память.
+- World registry: entities hold world membership; block queries and collisions use that world.
+- `WorldService` pipeline registry with a **shared** frame budget.
+- Personal island generation; block placement only here.
+- Teleport from anywhere with restrictions; the restriction list is open.
+- Departure portal for guests; when the owner leaves, guests return to their own entry points.
+- Island delta saves; buildings are never erased.
 
-Сервер не меширует остров, клиент рисует один мир. Остров 128 × 128 × 64 блока занимает около 0,5 МБ. Источник строительных блоков ещё не решён.
+**Acceptance:** owner and guest build on an island; owner leaving returns the guest. Both worlds run together on the host; transitions do not grow memory use.
 
-## M18. Контентный проход
+The server does not mesh islands; the client renders one world. A 128 × 128 × 64 block island uses about 0,5 MB. Building block sources are undecided.
 
-2–3 презентабельных биома с рельефом, растительностью, декором и точками интереса; модели и процедурные позы мобов, босс с ареной, экипировка на весь диапазон уровней, звук и музыка биома.
+<a id="m18-контентный-проход"></a>
 
-**Приёмка:** мир выглядит осмысленным, а не тестовой сценой.
+## M18. Content pass
 
-## M19. Полировка
+2–3 presentable biomes with terrain, vegetation, decor, and POIs; mob models and procedural poses, a boss with an arena, equipment across all levels, biome sound and music.
 
-Баланс боя и прогрессии, сервер под нагрузкой, профилирование и оптимизация, настройки графики/управления, раздаваемые билды, базовая телеметрия ошибок.
+**Acceptance:** the world feels intentional rather than a test scene.
 
-**Приёмка:** друг получает билд и играет без помощи разработчика. Доставка билдов ещё не выбрана.
+<a id="m19-полировка"></a>
 
-## Сквозные работы
+## M19. Polish
 
-- Правило для новой категории кода — после первого проверенного образца; нетривиальная отладка — запись в тематическом `pitfalls/`.
-- При изменении архитектуры, ECS, сети, границ сборок, мира или отображения обновлять обе версии правил/документов и `Documentation/` в той же задаче. Проверка сайта — `Tools/Documentation/check-html-docs.ps1`; порядок поддержки — `rules/documentation.md`.
-- Новое решение замысла — правка `concept.md`, причина пересмотра — `decisions.md`; открытые вопросы — `debts.md`.
-- Edit-mode тесты симуляции без сцен: прежде всего детерминизм генерации, фазы/математика боя, затем инвентарь.
-- С M3 регулярно измерять тик сервера и кадр клиента.
+Combat/progression balance, server load, profiling and optimization, graphics/control settings, distributable builds, basic error telemetry.
 
-## Вне дорожной карты
+**Acceptance:** a friend gets a build and plays without developer help. Build distribution is undecided.
 
-После MVP отдельно планируются **маунты** (решение 2026-09-25): маунт требует разгона/третьей скорости и подходящих арматур. Плавание перенесено в M7 (решение 2026-10-04).
+<a id="сквозные-работы"></a>
 
-Не включены даже в поздние вехи: питомцы, планер как отдельный транспорт (механика планера — M7, шаг 6б; ключ доступа — M16), крафт, торговля, кланы, достижения, магазин, монетизация, выделенный сервер в продакшене. Вернуться к обсуждению после работающей MVP.
+## Ongoing work
+
+- Add a rule for a new code category after its first verified example. Record nontrivial debugging in the relevant `pitfalls/` file.
+- When architecture, ECS, networking, assembly boundaries, world, or presentation change, update both rule/doc sets and `Documentation/` in the same task. Site check: `Tools/Documentation/check-html-docs.ps1`. Workflow: `rules/documentation.md`.
+- New concept decisions update `concept.md`; reasons for changes go in `decisions.md`; open questions go in `debts.md`.
+- Scene-free simulation edit-mode tests: generation determinism first, then combat phases/math, then inventory.
+- From M3 onward, regularly measure server tick and client frame time.
+
+<a id="вне-дорожной-карты"></a>
+
+## Outside the roadmap
+
+Plan **mounts** separately after MVP (decision 2026-09-25): acceleration/third speed and suitable rigs. Swimming moved to M7 (decision 2026-10-04).
+
+Excluded even from later milestones: pets, glider as a separate vehicle (glider mechanic is M7 step 6б; access item is M16), crafting, trading, clans, achievements, shop, monetization, production dedicated server. Revisit after a working MVP.

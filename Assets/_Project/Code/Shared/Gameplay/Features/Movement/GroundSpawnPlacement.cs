@@ -4,10 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <remarks>
-    /// Чистый расчёт над IWorld, без состояния сущности. Исправляет только начальное погружение
-    /// в рельеф; отдельный потолок над свободным слоем ступней не пересекает.
-    /// </remarks>
     public static class GroundSpawnPlacement
     {
         private const float MAX_INITIAL_RAISE = 8f;

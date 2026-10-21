@@ -28,5 +28,10 @@ namespace _Project.Code.Shared.AI
                 _targetStateKey = targetStateKey
             };
         }
+
+        public void ApplyConditionForAuthoring(MobConditionData condition)
+        {
+            _condition = condition;
+        }
     }
 }

@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Server.Features.Players
 {
-    /// <remarks>
-    /// Ассет серверный: скорость, прыжок и габариты клиент получает в компонентах сущности,
-    /// а не из своей копии настроек.
-    /// </remarks>
     [CreateAssetMenu(fileName = "PlayerSettings", menuName = "CubePG/Player/Player Settings")]
     public sealed class PlayerSettings : ScriptableObject
     {
@@ -31,10 +27,6 @@ namespace _Project.Code.Server.Features.Players
         [Tooltip("Height of the character from feet to the top of the head, in meters. One voxel lower than the model, so a two block tall character still fits under a two block ceiling.")]
         [SerializeField, Min(0.1f)] private float _capsuleHeight = 1.9375f;
 
-        /// <remarks>
-        /// Набор задаётся здесь, а не выводится из каталога: способности в слоты расставляет
-        /// игрок. Пустой слот законен — способности будут открываться постепенно.
-        /// </remarks>
         [Header("Starting abilities")]
         [Tooltip("Ability on the first slot. Leave empty for a slot the player starts without.")]
         [SerializeField] private AbilityDefinition _firstAbility;
@@ -57,7 +49,6 @@ namespace _Project.Code.Server.Features.Players
 
         public float CapsuleHeight => _capsuleHeight;
 
-        /// <remarks>Наружу уходят номера: набор едет по сети и ложится в компонент.</remarks>
         public AbilityLoadout StartingAbilities => new(
             CombatDefinition.IdOf(_firstAbility),
             CombatDefinition.IdOf(_secondAbility),

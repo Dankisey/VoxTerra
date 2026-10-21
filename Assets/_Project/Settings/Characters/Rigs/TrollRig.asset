@@ -28,6 +28,8 @@ MonoBehaviour:
     _boneName: Neck
   - _slot: 6
     _boneName: Head
+  - _slot: 35
+    _boneName: Jaw
   - _slot: 7
     _boneName: LeftShoulder
   - _slot: 8

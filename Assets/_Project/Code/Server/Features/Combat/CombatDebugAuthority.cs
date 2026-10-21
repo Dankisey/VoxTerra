@@ -14,12 +14,6 @@ using Zenject;
 
 namespace _Project.Code.Server.Features.Combat
 {
-    /// <summary>Меняет команду, флаг PvP и способности в слотах по отладочному запросу игрока.</summary>
-    /// <remarks>
-    /// На сервере, потому что кто кому враг решает он: иначе два игрока разошлись бы в том,
-    /// идёт ли между ними бой. Набор способностей рассылается полями моста, чтобы зритель
-    /// рисовал ту способность, которую применили. Существует до окна выбора команды и способностей.
-    /// </remarks>
     public sealed class CombatDebugAuthority : IInitializable, IDisposable
     {
         private const int NO_SLOT = -1;
@@ -87,10 +81,6 @@ namespace _Project.Code.Server.Features.Combat
             entity.ReplacePvPEnabled(isPvPEnabled);
         }
 
-        /// <remarks>
-        /// Пустой слот участвует в переборе: игрок начнёт игру именно с такими слотами.
-        /// В бою запрос молча пропадает, а заряды и откат новой способности решает <see cref="AbilitySlotSwapper"/>.
-        /// </remarks>
         private void SwapAbility(GameEntity entity, int slot)
         {
             IReadOnlyList<AbilityDefinition> abilities = _catalog.Definitions.Abilities;
@@ -115,7 +105,6 @@ namespace _Project.Code.Server.Features.Combat
                 bridge.WriteAbilityLoadout(new AbilityLoadout(loadout.AbilityOneId, loadout.AbilityTwoId, loadout.AbilityThreeId));
         }
 
-        /// <summary>Следующий номер по списку каталога; за последним идёт пустой слот.</summary>
         private static ushort NextAbilityId(IReadOnlyList<AbilityDefinition> abilities, ushort current)
         {
             ushort firstId = IdOf(abilities[0]);

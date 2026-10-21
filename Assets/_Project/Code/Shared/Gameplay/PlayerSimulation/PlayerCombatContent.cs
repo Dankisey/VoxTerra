@@ -4,12 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.Ability;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    /// <summary>Боевые определения и правила ввода для одного шага игрока.</summary>
-    /// <remarks>
-    /// Создаётся явно с определением рывка; default не задаёт рабочие настройки.
-    /// Копия хранит ссылки на определения, а не игровой state. Каталог во время сессии не меняется,
-    /// но слоты берутся из актуального набора игрока перед каждым шагом, включая replay.
-    /// </remarks>
     public readonly struct PlayerCombatContent
     {
         public PlayerCombatContent(DodgeDefinition dodge)

@@ -93,7 +93,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void TrollAssets_HoldTheAgreedNumbers()
         {
-            Assert.That(_troll.MaxHealth, Is.EqualTo(2000f));
+            Assert.That(_troll.MaxHealth, Is.EqualTo(600f));
             Assert.That(_troll.MoveSpeed, Is.EqualTo(4f));
             Assert.That(_troll.StepHeight, Is.EqualTo(2f));
             Assert.That(_troll.CanJump, Is.False);

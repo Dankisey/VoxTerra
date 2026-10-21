@@ -9,11 +9,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    /// <summary>Запускает из буфера рывок, способность или действие выбранного оружия.</summary>
-    /// <remarks>
-    /// Отказ тоже может поменять состояние: истёкший буфер и нажатие, которое уже не сработает
-    /// (пустой слот, нет стамины, нет цели), сбрасываются, чтобы не перебить следующее.
-    /// </remarks>
     public static class PlayerActionStarter
     {
         private const byte FIRST_COMBO_INDEX = 0;
@@ -57,8 +52,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return TryStartKatana(ref state, input, combatContent.Katana);
         }
 
-        /// <summary>Рывок отменяет любое действие, кроме прерывания и смерти, а катану — только в отходе и фиксации.</summary>
-        /// <remarks>В воде рывка нет: оттолкнуться не от чего.</remarks>
         public static bool CanStartDodge(PlayerSimulationState state)
         {
             CombatActionState action = state.Action;
@@ -121,12 +114,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return true;
         }
 
-        /// <remarks>
-        /// Способность стартует только из чистого состояния: ни атаку, ни рывок она не отменяет.
-        /// Таргетная без цели под перекрестием не стартует вовсе, и нажатие пропадает, как
-        /// при пустом слоте: в буфере оно перебивало бы атаку по приоритету, а цель, случайно
-        /// попавшая под перекрестие позже, получила бы метку, в которую игрок не целился.
-        /// </remarks>
         private static bool TryStartAbility(
             ref PlayerSimulationState state,
             InputCommand input,
@@ -163,7 +150,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return false;
         }
 
-        /// <remarks>Выстрел лука — боевое действие с зарядом: он начинается натяжением и ждёт отпускания.</remarks>
         private static bool TryStartBow(ref PlayerSimulationState state, InputCommand input, BowWeaponDefinition bow)
         {
             CombatActionDefinition shot = bow == null ? null : bow.Shot;
@@ -210,7 +196,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return CharacterCapabilityRules.CanStart(capabilities, action);
         }
 
-        /// <remarks>Новый удар — только из покоя или в окне продолжения в конце фиксации прошлого.</remarks>
         private static bool CanStartKatana(PlayerSimulationState state, uint tick, MeleeWeaponDefinition katana)
         {
             bool hasStrikes = katana != null && katana.Strikes.Count > 0;
@@ -239,7 +224,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return tick >= continueStartsAtTick;
         }
 
-        /// <remarks>Исчерпанная связка начинается заново, а не съедает нажатие.</remarks>
         private static int NextKatanaComboIndex(PlayerSimulationState state, MeleeWeaponDefinition katana)
         {
             if (state.Action.ActionId != (ushort)CombatActionId.Katana)

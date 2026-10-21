@@ -66,6 +66,10 @@ namespace _Project.Code.Editor.Poses.Editing
 
             string keyName = isCycle || _key == 0 ? "_from" : "_to";
             SerializedProperty key = piece.FindPropertyRelative(keyName);
+            bool hasHeadOffset = part == PosePart.Head && hasPlacement == false && motion.Space == PoseSpace.Body;
+
+            if (hasHeadOffset)
+                Field(key, "_point", "Head offset, body axes");
 
             if (hasPoint)
             {

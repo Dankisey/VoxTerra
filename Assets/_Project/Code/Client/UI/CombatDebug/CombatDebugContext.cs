@@ -3,10 +3,8 @@ using _Project.Code.Shared.Gameplay.Features.Ability;
 
 namespace _Project.Code.Client.UI.CombatDebug
 {
-    /// <summary>Всё, что боевому оверлею нужно помимо предсказываемого снимка игрока.</summary>
     public readonly struct CombatDebugContext
     {
-        /// <summary>Тик в оси владельца: от него считаются все остатки.</summary>
         public readonly uint Tick;
         public readonly uint NetworkId;
         public readonly byte TeamId;
@@ -18,7 +16,6 @@ namespace _Project.Code.Client.UI.CombatDebug
         public readonly float DamageDealtMultiplier;
         public readonly float DamageTakenMultiplier;
 
-        /// <summary>Сколько модификаторов статов висит. Пусто у чистого клиента: набор модификаторов живёт на сервере.</summary>
         public readonly int? StatModifierCount;
 
         public readonly uint InvulnerableUntilTick;
@@ -26,7 +23,6 @@ namespace _Project.Code.Client.UI.CombatDebug
         public readonly AbilitySlots Abilities;
         public readonly uint InvisibleUntilTick;
 
-        /// <summary>Запас дыхания в тиках; меньше нуля — дыхания у сущности нет.</summary>
         public readonly int BreathTicksLeft;
 
         public readonly int MaxBreathTicks;

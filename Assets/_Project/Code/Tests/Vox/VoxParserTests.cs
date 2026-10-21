@@ -6,14 +6,11 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Vox
 {
-    /// <remarks>
-    /// Главное — смещение индекса цвета на единицу: ошибка ничего не роняет, модель лишь красится
-    /// соседними цветами палитры.
-    /// </remarks>
+
     [TestFixture]
     public sealed class VoxParserTests
     {
-        // Места целых в файле VoxTestFile.Build: заголовок 8 байт, MAIN 12, затем SIZE (12 + 12) и XYZI.
+
         private const int MAIN_CONTENT_SIZE_OFFSET = 12;
         private const int SIZE_CONTENT_SIZE_OFFSET = 24;
         private const int SIZE_CHILDREN_SIZE_OFFSET = 28;
@@ -97,14 +94,12 @@ namespace _Project.Code.Tests.Vox
             AssertRejected(SIZE_CONTENT_SIZE_OFFSET, int.MaxValue);
         }
 
-        /// <remarks>Длина детей чанка тоже обязана помещаться в файл, иначе следующий чанк читается за его концом.</remarks>
         [Test]
         public void Parse_ChunkWithHugeChildrenSize_FailsWithoutException()
         {
             AssertRejected(SIZE_CHILDREN_SIZE_OFFSET, int.MaxValue);
         }
 
-        /// <remarks>Счётчик × 4 байта может переполниться до маленького числа: проверка длины пройдёт, и парсер выделит миллиард вокселей.</remarks>
         [Test]
         public void Parse_VoxelCountThatOverflows_FailsWithoutException()
         {
@@ -121,7 +116,6 @@ namespace _Project.Code.Tests.Vox
             AssertRejected(MAIN_CONTENT_SIZE_OFFSET, NEGATIVE_SIZE);
         }
 
-        /// <summary>Портит одно целое в правильном файле и требует отказа с причиной, а не исключения.</summary>
         private static void AssertRejected(int offset, int value)
         {
             VoxVoxel[] voxels = { new VoxVoxel(0, 0, 0, 1) };

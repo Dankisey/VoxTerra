@@ -29,6 +29,7 @@ namespace _Project.Code.Editor.Mobs
         private const string LONG_TORNADO_PATH = "Assets/_Project/Settings/Combat/Actions/TrollLongTornado.asset";
         private const string THROW_PATH = "Assets/_Project/Settings/Combat/Actions/TrollGoblinThrow.asset";
         private const string EMPTY_HAND_PATH = "Assets/_Project/Settings/Combat/Actions/TrollEmptyHand.asset";
+        private const string ROAR_PATH = "Assets/_Project/Settings/Combat/Actions/TrollRoar.asset";
         private const string CLUB_PATH = "Assets/_Project/Settings/Combat/Weapons/TrollClub.asset";
         private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
         private const string BEHAVIOUR_PATH = "Assets/_Project/Settings/Mobs/Behaviours/TrollBehaviour.asset";
@@ -47,7 +48,7 @@ namespace _Project.Code.Editor.Mobs
         private const float NO_JUMP = 0f;
         private const float MAX_TURN_DEGREES_PER_SECOND = 150f;
         private const float PERSONAL_SPACE_RADIUS = 1.8f;
-        private const float MAX_HEALTH = 2000f;
+        private const float MAX_HEALTH = 600f;
         private const float HEAD_DAMAGE_MULTIPLIER = 1.5f;
         private const int PACK_ATTACK_LIMIT = 1;
 
@@ -77,6 +78,7 @@ namespace _Project.Code.Editor.Mobs
         private const int THROW_WEIGHT = 4;
         private const int THROW_COOLDOWN_TICKS = 180;
         private const float THROW_LEAD_SHARE = 0.7f;
+        private const float LATER_PHASE_COOLDOWN_SHARE = 0.75f;
         private const int THROW_MAX_LEAD_TICKS = 30;
 
         /// <summary>Ждёт очереди вплотную, а место берёт издали: бросок своего начинается с 18 м.</summary>
@@ -107,6 +109,7 @@ namespace _Project.Code.Editor.Mobs
                     .WithMaxTurnDegreesPerSecond(MAX_TURN_DEGREES_PER_SECOND)
                     .WithHeadDamageMultiplier(HEAD_DAMAGE_MULTIPLIER)
                     .WithKnockbackShare(KNOCKBACK_SHARE)
+                    .WithLaterPhaseCooldownShare(LATER_PHASE_COOLDOWN_SHARE)
                     .WithStaggerOnlyInWindows(WINDOW_STAGGER_TICKS);
                 species.ApplyBodyForAuthoring(MOVEMENT_RADIUS, MOVEMENT_HEIGHT);
                 species.ApplyMovementForAuthoring(MOVE_SPEED, STEP_HEIGHT);
@@ -125,7 +128,7 @@ namespace _Project.Code.Editor.Mobs
 
             if (behaviour == null)
             {
-                behaviour = MobBehaviourDefaults.CreateBrute(MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions));
+                behaviour = MobBehaviourDefaults.CreateBrute(MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions), RequireAction(ROAR_PATH));
                 AssetDatabase.CreateAsset(behaviour, BEHAVIOUR_PATH);
             }
 
@@ -144,7 +147,10 @@ namespace _Project.Code.Editor.Mobs
                 RequireAction(LONG_TORNADO_PATH)
             );
             TrollContentBuilder.CreateThrowPoses(RequireAction(THROW_PATH), RequireAction(EMPTY_HAND_PATH));
-            visuals.ApplyVisualForAuthoring(species, body, clubVisual).ApplyHealthBarForAuthoring(TrollContentBuilder.HealthBar);
+            TrollContentBuilder.CreateRoarPose(RequireAction(ROAR_PATH));
+            MobVisual visual = visuals.ApplyVisualForAuthoring(species, body, clubVisual);
+            visual.ApplyHealthBarForAuthoring(TrollContentBuilder.HealthBar);
+            visual.ApplyPhaseLookForAuthoring(new MobPhaseLook());
 
             EditorUtility.SetDirty(species);
             EditorUtility.SetDirty(settings);
@@ -174,13 +180,14 @@ namespace _Project.Code.Editor.Mobs
                     .WithMinDistance(FLOP_MIN_DISTANCE)
                     .WithWeight(FLOP_WEIGHT)
                     .WithCooldownTicks(FLOP_COOLDOWN_TICKS),
-                Tornado(RequireAction(TORNADO_PATH)),
-                Tornado(RequireAction(LONG_TORNADO_PATH)),
+                Tornado(RequireAction(TORNADO_PATH)).WithCombatPhases(0, 0),
+                Tornado(RequireAction(LONG_TORNADO_PATH)).WithCombatPhases(1),
                 MobAttackOption.Create(RequireAction(THROW_PATH), THROW_REACH)
                     .WithMinDistance(THROW_MIN_DISTANCE)
                     .WithWeight(THROW_WEIGHT)
                     .WithCooldownTicks(THROW_COOLDOWN_TICKS)
-                    .WithLead(THROW_LEAD_SHARE, THROW_MAX_LEAD_TICKS)
+                    .WithLead(THROW_LEAD_SHARE, THROW_MAX_LEAD_TICKS),
+                MobAttackOption.Create(RequireAction(ROAR_PATH), THROW_REACH).WithOnlyFromBehaviour()
             };
         }
 

@@ -145,7 +145,6 @@ namespace _Project.Code.Tests.Movement
             return _mobs.Create(_species, MobSpawn.At(new float3(0.5f, PoolBottomFeet(), 0.5f), 0f));
         }
 
-        /// <summary>Вода заменяет верхние блоки пола; поверхность вровень с полом вокруг.</summary>
         private void DigPool()
         {
             int top = MovementTestWorld.FLAT_SURFACE_HEIGHT;

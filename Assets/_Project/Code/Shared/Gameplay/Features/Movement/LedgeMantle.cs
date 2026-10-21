@@ -3,17 +3,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <remarks>
-    /// Тело сначала поднимается на высоту уступа над своим местом, потом переходит вперёд на него —
-    /// так оно не задевает край. Сам путь ведёт <see cref="ClimbTransition"/>.
-    /// </remarks>
     public static class LedgeMantle
     {
-        /// <summary>Насколько коробка заходит за край уступа, в метрах: стоять ровно на ребре нельзя.</summary>
         private const float OVER_THE_EDGE = 0.05f;
 
-        /// <param name="maxHeight">Наибольшая высота верха уступа над ступнями, в метрах.</param>
-        /// <param name="climb">Дополняется подтягиванием при успехе; при отказе не меняется.</param>
         public static bool TryStart(
             IWorld world,
             float3 feet,

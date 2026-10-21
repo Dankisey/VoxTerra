@@ -21,7 +21,6 @@ namespace _Project.Code.Tests.Navigation
         private const int RIVER_FAR_Z = 12;
         private const int FORD_X = 20;
 
-        /// <summary>Клетка поверхности — верхний блок воды: на блок ниже ступней на берегу.</summary>
         private const int SURFACE_CELL_Y = SURFACE;
 
         private const int LAKE_HALF_SIZE = 10;
@@ -182,14 +181,12 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(_result.Cells[_result.Cells.Count - 1].y, Is.EqualTo(surface));
         }
 
-        /// <remarks>Глубокая река вдоль X; вода вровень с берегами.</remarks>
         private void PlaceDeepRiver()
         {
             int bottom = SURFACE - DEEP_WATER_BLOCKS + 1;
             _world.PlaceBlocksInBox(new int3(WORLD_MIN, bottom, RIVER_NEAR_Z), new int3(WORLD_MAX, SURFACE, RIVER_FAR_Z), BlockType.Water);
         }
 
-        /// <summary>Брод: в этих столбцах дно поднято, вода в блок глубиной.</summary>
         private void PlaceFord()
         {
             int bottom = SURFACE - DEEP_WATER_BLOCKS + 1;

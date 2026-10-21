@@ -5,11 +5,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <remarks>
-    /// Отдельно от камеры, потому что захват курсора — состояние окна: его будет
-    /// отпускать любое открытое окно интерфейса. Escape обрабатывается ради билда —
-    /// в редакторе Unity отпускает курсор сама.
-    /// </remarks>
     public sealed class CursorLock : IInitializable, ITickable, IDisposable
     {
         public void Initialize()

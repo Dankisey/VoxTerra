@@ -15,12 +15,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.UI.CombatDebug
 {
-    /// <summary>Боевое состояние своего игрока — ответ на вопрос «почему удар не прошёл».</summary>
-    /// <remarks>
-    /// Числа берутся из того же снимка, что едет в reconcile: второй сборщик разъехался бы с первым.
-    /// Модификаторы статов и причина отказа лаг-компенсации есть только там, где в процессе крутится
-    /// сервер; у чистого клиента там прочерк.
-    /// </remarks>
     public sealed class CombatDebugOverlay : IInitializable, ITickable, IDisposable
     {
         private const string OBJECT_NAME = "CombatDebugOverlay";

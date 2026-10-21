@@ -5,11 +5,6 @@ using _Project.Code.Shared.Net.Input;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    /// <summary>Какое боевое действие сейчас играет игрок, и какой кнопкой он им управляет.</summary>
-    /// <remarks>
-    /// Шаг владельца видит своё оружие и свои слоты, а не каталог, — по ним и ищется.
-    /// Рывок — не боевое действие, и у него ответа нет.
-    /// </remarks>
     public static class PlayerPlayingAction
     {
         public static CombatActionDefinition Of(
@@ -35,7 +30,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             }
         }
 
-        /// <summary>Кнопка, которая начала это действие: её удержание и отпускание и читают правила.</summary>
         public static PlayerInputButtons ButtonOf(CombatActionState action)
         {
             switch ((CombatActionId)action.ActionId)

@@ -2,31 +2,42 @@
 paths: ["**/World/**/*.cs", "**/Systems/*.cs", "**/*System.cs", "**/*Job.cs"]
 ---
 
-# Детерминизм
+<a id="детерминизм"></a>
 
-## Генератор расходится без запрещённых функций
+# Determinism
 
-math.normalize может использовать rsqrt с платформенным приближением. В генераторе длина — sqrt, нормализация — деление на неё. Sqrt корректно округляется; rsqrt и трансцендентные функции не допускаются.
+<a id="генератор-расходится-без-запрещённых-функций"></a>
 
-## Бафф/парирование не истекают
+## Generator diverges without banned functions
 
-Неуничтоженный запрос IteratingSystem исполняет каждый тик; «сейчас + длительность» сдвигает границу вместе со временем. Дым так застывал на 899, клиент колебался 895–899.
+math.normalize may use rsqrt with a platform-specific approximation. In the generator, compute length with sqrt and normalize by dividing by it. Sqrt is correctly rounded; rsqrt and transcendental functions are forbidden.
 
-Новый запрос добавляется в CleanupCombatEffectRequestsSystem той же правкой. Прогони два тика: срок не должен сдвинуться. Прежняя регрессия очистки защиты ожидала 910, без cleanup получила 911; актуальная модель защиты — статусы.
+<a id="баффпарирование-не-истекают"></a>
 
-## Replay даёт другой результат
+## Buff or parry never expires
 
-Порядок создания Entitas на сервере/клиенте различен. Перед расчётом, зависящим от порядка (капсулы, ресурс, урон площади), сортируй по NetworkId, не creationIndex. Случайность — детерминированный ключ, не UnityEngine.Random.
+IteratingSystem executes an unremoved request every tick. Setting the deadline to “now + duration” moves it forward each tick. Smoke stayed at 899 this way; the client fluctuated between 895–899.
 
-## Burst меняет последний бит
+Add each new request to CleanupCombatEffectRequestsSystem in the same change. Run two ticks: the deadline must not move. An old defense cleanup regression expected 910 but got 911 without cleanup. Defense now uses statuses.
 
-Fast-math сворачивает a*b+c в FMA с другим округлением. Генерация — FloatMode.Strict. Побитовая межплатформенная гарантия требуется генератору; prediction требует воспроизводить собственный replay и сверяется с сервером.
+<a id="replay-даёт-другой-результат"></a>
 
-## Burst и readonly struct
+## Replay gives a different result
 
-**Симптом:** Burst-задание падает с «The UNKNOWN_OBJECT_TYPE has been declared as [ReadOnly] in the job, but you are writing to it» или `NullReferenceException`, хотя в помеченный контейнер никто не пишет; без Burst (`BurstCompiler.Options.EnableBurstCompilation = false`) тот же код проходит. Сбой одного задания валит соседние тесты.
+Entitas creation order differs on server and client. Before order-dependent calculations (capsules, resources, area damage), sort by NetworkId, not creationIndex. Use a deterministic random key, not UnityEngine.Random.
 
-**Причина:** поле `[ReadOnly] NativeArray<T>`, где `T` — `readonly struct` (2026-10-04, `PathBodyClass` в `PathGraphBuildJob`, Burst Unity 6000.3). Тот же массив без `[ReadOnly]` или с обычной `struct` работает.
+<a id="burst-меняет-последний-бит"></a>
 
-**Действие:** элементы нативных контейнеров в заданиях — обычные `struct` (поля могут быть `readonly`). Ищи виновника делением: выключи Burst глобально, затем снимай `[BurstCompile]` с одного задания.
+## Burst changes the last bit
 
+Fast-math folds a*b+c into FMA with different rounding. Generation uses FloatMode.Strict. Only the generator requires cross-platform bit identity. Prediction must reproduce its own replay and reconcile with the server.
+
+<a id="burst-и-readonly-struct"></a>
+
+## Burst and readonly struct
+
+**Symptom:** a Burst job fails with “The UNKNOWN_OBJECT_TYPE has been declared as [ReadOnly] in the job, but you are writing to it” or `NullReferenceException`, although nothing writes to the marked container. The same code passes without Burst (`BurstCompiler.Options.EnableBurstCompilation = false`). One failed job breaks neighboring tests.
+
+**Cause:** a `[ReadOnly] NativeArray<T>` field where `T` is a `readonly struct` (2026-10-04, `PathBodyClass` in `PathGraphBuildJob`, Burst in Unity 6000.3). The same array works without `[ReadOnly]` or with a regular `struct`.
+
+**Fix:** use regular `struct` elements in job native containers; their fields may be `readonly`. Isolate the cause: disable Burst globally, then remove `[BurstCompile]` from one job at a time.

@@ -3,15 +3,6 @@ using _Project.Code.Shared.Net.Input;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>
-    /// Копит однократные нажатия между тиками и выбрасывает те, которых никто не дождался.
-    /// </summary>
-    /// <remarks>
-    /// Без накопления нажатие между тиками теряется. Без срока годности щелчок,
-    /// которым игрок активирует окно, дожидался спавна и персонаж начинал игру ударом.
-    /// Срок — несколько тиков, а не один: тик и кадр не выстроены в жёстком порядке, и на низком
-    /// фреймрейте нажатие обязано дожить до ближайшего тика.
-    /// </remarks>
     public sealed class PressedInputBuffer
     {
         private const float LIFETIME_SECONDS = SimulationTime.TICK_DELTA * 3f;

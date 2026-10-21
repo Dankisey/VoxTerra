@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <remarks>
-    /// Глубины — доли высоты тела: у мобов рост разный, а вода должна держать каждого одинаково.
-    /// Скорость в воде здесь не живёт: это стат <c>SwimSpeedShare</c>, его меняют маунты и эффекты.
-    /// </remarks>
     [CreateAssetMenu(fileName = "SwimSettings", menuName = "CubePG/Swim Settings")]
     public sealed class SwimSettings : ScriptableObject
     {

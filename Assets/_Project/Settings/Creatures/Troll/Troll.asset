@@ -30,10 +30,17 @@ MonoBehaviour:
   _layerOrder: 010000000b000000020000000c0000000a0000000000000007000000
   _wings: {fileID: 0}
   _parts:
-  - _name: Head and tusks
+  - _name: Head
     _bone: 6
     _binding: 0
     _mesh: {fileID: 4300000, guid: 22b9b78f17621c444b95ddf834051636, type: 2}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+  - _name: Jaw and tusks
+    _bone: 35
+    _binding: 0
+    _mesh: {fileID: 4300000, guid: 10ebf59f998178345b407225d2f7f117, type: 2}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _tint: {r: 1, g: 1, b: 1, a: 1}

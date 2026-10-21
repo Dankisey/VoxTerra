@@ -5,17 +5,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Убирает из пути лишние клетки там, где тело может пройти по прямой.</summary>
-    /// <remarks>Прямая не заходит в воду и на кромку: срез через реку сделал бы путь дороже найденного.</remarks>
+
     public static class PathSmoother
     {
-        /// <summary>Шаг проверки прямой, в метрах: много меньше блока, чтобы угол не проскочил между коробками.</summary>
+
         private const float LINE_CHECK_STEP = 0.1f;
 
-        /// <summary>
-        /// Дальше скольких клеток прямую не ищут: каждая попытка заново проверяет всю прямую, и без предела
-        /// длинный путь по ровному стоил бы квадрат своей длины.
-        /// </summary>
         private const int MAX_STRAIGHT_CELLS = 12;
 
         public static void Smooth<TBlocks>(

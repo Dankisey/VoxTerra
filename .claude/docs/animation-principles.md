@@ -1,38 +1,45 @@
-# 12 принципов анимации в геймдеве
+<a id="12-принципов-анимации-в-геймдеве"></a>
 
-Конспект для авторинга поз CubePG (процедурные дорожки, без клипов; [combat-presentation.md](../rules/combat-presentation.md), [character-presentation.md](../rules/character-presentation.md)). Источник принципов — Thomas и Johnston, «The Illusion of Life» (1981); прочтение для игр — статьи из списка ниже. Решение пользователя важнее совета отсюда.
+# 12 animation principles in games
 
-Главное отличие игры от фильма: камеру и момент действия выбирает игрок, анимацию в любой миг может оборвать ввод или прерывание, а читаться она обязана с любого ракурса.
+Notes for CubePG pose authoring (procedural tracks, no clips; [combat-presentation.md](../rules/combat-presentation.md), [character-presentation.md](../rules/character-presentation.md)). The principles come from Thomas and Johnston, “The Illusion of Life” (1981); the game interpretation comes from the articles below. User decisions override this advice.
 
-| Принцип | Суть | Как в игре | В CubePG |
+The main difference from film: the player controls the camera and action timing. Input or interruption can stop an animation at any moment, and it must read from every angle.
+
+| Principle | Meaning | In games | In CubePG |
 |---|---|---|---|
-| Сжатие и растяжение | Форма меняется от силы удара и скорости, объём сохраняется | Многие движки не масштабируют кости; растяжение подделывают вытянутой позой конечности. Сила — по стилю: в реалистичной игре тонко | Масштаб частей не трогаем; растягиваем отрыв кистей и стоп от тела, приседаем перед прыжком и при приземлении. Кисти и стопы не связаны с телом видимой рукой или ногой, поэтому длина арматуры — не потолок: конечность тянется дальше кости ради выразительности или условности — кисть тролля дотягивается до гоблина, где бы он ни стоял |
-| Постановка | Действие показано так, чтобы его поняли | В геймплее камеру держит игрок: постановка уходит в силуэт позы и в уровень (свет, коридоры); полная — только в роликах | Поза удара читается в профиль и сверху; дубина и клинок не прячутся за телом |
-| Упреждение | Подготовка перед действием: направление, сила, размер | Действие игрока — короткий замах, иначе ввод «вязнет»; подготовку переносят в стойку. Враг — длинный читаемый телеграф, по нему игрок уходит и парирует | Замахи игрока — единицы тиков; длинные телеграфы только у крупного монстра ([concept.md](concept.md#коммит-и-напряжение)); телеграф — поза, у круговых ударов ещё метка на земле |
-| Прямой фазовый и от позы к позе | Рисовать подряд или ключевые позы и промежутки | Игры — от позы к позе: состояния, переходы и правки на ходу. Захват движения — прямой, позы ставят поверх | Дорожка `PoseTrack` — ключи фаз и дуги между ними |
-| Сквозное и захлёстывающее действие | Части тела останавливаются в разное время, движение доигрывается после основного | Доигрыш не должен держать управление: игрок получает контроль в заданный тик, хвост позы смешивается с новым действием; прерывание доигрыша проектируют отдельно | Фиксация удара, отпускание за `StrikeReleaseTicks`, пружина пуза тролля, хвост волколака, тетива после выпуска |
-| Медленный вход и выход | Разгон и торможение дают вес | Сильное сглаживание в активной фазе ощущается задержкой; вес добавляют в доигрыше, а не в начале удара | `Ease` и `PoseProgressCurve` фазы; удар быстрый, тяжесть — в отходе и фиксации |
-| Дуги | Живое движение идёт по кривым | Прямые траектории выглядят механически; идеально гладкие — «плывут», резкий излом (голова после удара) добавляет силы | Дуги кисти, кончика, стопы (`Arc`, `TipArc`); проверять, что дуга не проходит сквозь тело |
-| Вторичное действие | Поддерживающее движение, усиливающее основное | Слои поверх основной анимации: живут дольше неё и обязаны смешиваться с любым состоянием; физика вторичного стоит бюджета кадра | Слои сборщика кадра: дыхание, покачивание головы в прерывании, пузо, хвост; новый слой — через общий `PoseComposer` |
-| Тайминг | Число кадров задаёт вес и характер | В игре тайминг — это окна реакции и ощущение управления, а не только драма. Ориентир практиков: отклик 50–200 мс, драматичное — 0.5–2 с | Всё в тиках 30 Гц: окна парирования, замахи, удержание позы после удара, чтобы его успели прочитать |
-| Преувеличение | Движение сильнее, чем в жизни | Нужно, чтобы действие читалось с игровой камеры (зависание в верхней точке прыжка, отлёт врага); мера — одна на весь проект | Мультяшный стиль Cube World/Trove: комичный тяжёлый тролль, смелые позы, но одна мера у всех существ |
-| Объёмный рисунок | Форма и объём верны в любом ракурсе | В 3D — механика тела: баланс, центр масс, опора; поза верна с любой стороны | Стопы под центром масс, кисти не в торсе, голова над опорой; проверки моделей (`TrollPresentationTests` и подобные) |
-| Привлекательность | Персонаж ясен и интересен | Ясность силуэта и характер в стойке и ходьбе: их видят тысячи раз. Не равно «милый» | Силуэт и пропорции из арматуры, характер — в походке и стойке, а не в редких ударах |
+| Squash and stretch | Shape changes with impact and speed while keeping volume | Many engines do not scale bones; extended limb poses fake stretch. Strength follows the style; keep it subtle in realistic games | Do not scale parts. Extend hands and feet away from the body; crouch before jumps and on landing. No visible arm or leg connects hands and feet to the body, so rig length is not a limit: stretch beyond the bone for expression or stylization. The troll's hand reaches the goblin wherever it stands |
+| Staging | Present an action so it is understood | The player controls the gameplay camera; staging moves into pose silhouette and level design (light, corridors). Full staging is limited to cutscenes | A strike reads from the side and above; the club and blade do not hide behind the body |
+| Anticipation | Preparation shows direction, force, and size | Player actions need short windup or input feels sluggish; move preparation into the stance. Enemies use long readable telegraphs for dodging and parrying | Player windups last a few ticks. Long telegraphs belong only to large monsters ([concept.md](concept.md#коммит-и-напряжение)); telegraph through poses, with ground markers for circular strikes |
+| Straight ahead and pose to pose | Draw sequentially, or set key poses and in-betweens | Games use pose to pose: states, transitions, and runtime changes. Motion capture is straight ahead, with poses layered on top | A `PoseTrack` has phase keys and arcs between them |
+| Follow through and overlapping action | Body parts stop at different times; motion continues after the main action | Follow through must not block input: control returns on its set tick, and the pose tail blends into the next action. Design its interruption separately | Strike hold, release over `StrikeReleaseTicks`, troll belly spring, werewolf tail, bowstring after release |
+| Slow in and slow out | Acceleration and braking add weight | Heavy easing during the active phase feels like delay; add weight to follow through, not strike startup | Phase `Ease` and `PoseProgressCurve`; fast strike, weight in recovery and hold |
+| Arcs | Living motion follows curves | Straight paths look mechanical; perfectly smooth ones float. A sharp break, such as the head after impact, adds force | Hand, tip, and foot arcs (`Arc`, `TipArc`); check that they do not pass through the body |
+| Secondary action | Supporting motion strengthens the main action | Layers over the main animation last longer and must blend with every state. Secondary physics costs frame time | Frame-composer layers: breathing, head sway during interruption, belly, tail. Add layers through the shared `PoseComposer` |
+| Timing | Frame count gives weight and character | Game timing controls reaction windows and input feel, not just drama. Practitioner guideline: 50–200 ms response, 0.5–2 s dramatic action | Everything uses 30 Hz ticks: parry windows, windups, and post-strike holds long enough to read |
+| Exaggeration | Motion exceeds real life | Needed for readability from the game camera (jump apex hang, enemy knockback). Keep one scale across the project | Cube World/Trove cartoon style: a comic heavy troll and bold poses, with the same scale for all creatures |
+| Solid drawing | Shape and volume work from every angle | In 3D, body mechanics: balance, center of mass, support. Poses work from every side | Feet under center of mass, hands outside torso, head over support; model checks (`TrollPresentationTests` and similar) |
+| Appeal | The character is clear and interesting | Clear silhouette and character in stance and gait, seen thousands of times. Does not mean cute | Rig gives silhouette and proportions; gait and stance show character, not just rare attacks |
 
-## Что проверять в позе
+<a id="что-проверять-в-позе"></a>
 
-- Отклик игрока не отдан косметике: красивая, но медленная поза хуже мгновенной.
-- Телеграф врага читается до удара с любой стороны и при сетевой задержке.
-- Хвост действия обрывается без рывка: новый удар, прерывание, смерть.
-- Опора и центр масс верны: на одной ноге опорная стопа под телом.
-- Дуги не проходят сквозь корпус; видимое совпадает с коробками попадания.
-- Боковой замах поворачивает таз вместе с плечами, а не одни плечи; у цельного торса тело крутит только таз.
-- Стопа, поднятая ради веса, не спорит с ходьбой: на ходу её ведёт шагатель.
-- Не достаёт — растяни, а не меняй замысел: кисть, которая хватает или держит, приходит точно в предмет, даже если для этого тянется дальше кости; зазор между кистью и предметом хуже растяжения.
+## Pose checks
 
-## Источники
+- Do not sacrifice player response for cosmetics: a pretty slow pose is worse than an immediate one.
+- Enemy telegraphs read before damage from every side and under network latency.
+- Action tails stop without a snap on a new strike, interruption, or death.
+- Support and center of mass are correct: on one leg, the supporting foot is under the body.
+- Arcs do not cross the torso; visuals match hitboxes.
+- A side windup turns hips with shoulders, not shoulders alone. For a solid torso, only the hips turn the body.
+- A foot raised to add weight does not fight walking: the stepper owns it while moving.
+- If it cannot reach, stretch rather than change the intent. A grabbing or holding hand reaches the object exactly, even beyond bone length. A gap is worse than stretch.
+- Secondary motion follows support: the jaw opens relative to the placed head; a shoulder item follows the torso. After an action, the shared composer returns moving parts to rest without accumulating rotation across frames.
 
-- [The 12 principles of animation in video games — Game Developer](https://gamedeveloper.com/production/the-12-principles-of-animation-in-video-games) (Jonathan Cooper, «Game Anim»)
+<a id="источники"></a>
+
+## Sources
+
+- [The 12 principles of animation in video games — Game Developer](https://gamedeveloper.com/production/the-12-principles-of-animation-in-video-games) (Jonathan Cooper, “Game Anim”)
 - [The 12 Principles of Animation, Reframed for Games — anim.works](https://anim.works/?p=23056)
 - [12 principles for game animation — Game Developer](https://www.gamedeveloper.com/blogs/12-principles-for-game-animation)
 - [Applying traditional animation principles to 3D games — Theseus](https://www.theseus.fi/handle/10024/138930)

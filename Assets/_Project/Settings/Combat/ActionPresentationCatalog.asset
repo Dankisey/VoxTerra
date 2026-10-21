@@ -117,6 +117,14 @@ MonoBehaviour:
     _pose: {fileID: 11400000, guid: 6e99225b22644ad4c8692a7a72ae5b1a, type: 2}
     _visuals: []
     _showsStrikeMarker: 0
+  - _action: {fileID: 11400000, guid: 030df85adf147ef4f992ad9dd4402c99, type: 2}
+    _pose: {fileID: 11400000, guid: 40753e8a6c4e70d44858b18474cddd35, type: 2}
+    _visuals:
+    - _trigger:
+        rid: 7081369928020000924
+      _visual:
+        rid: 7081369928020000925
+    _showsStrikeMarker: 0
   _feedback:
     _hitStopSeconds: 0.05
     _cameraKickDegrees: 1.75
@@ -172,3 +180,15 @@ MonoBehaviour:
           _lifetimeSeconds: 2
           _lifetimeSpreadSeconds: 0.6
           _shrinkSeconds: 0.6
+    - rid: 7081369928020000924
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 7081369928020000925
+      type: {class: ShockwaveActionVisualData, ns: _Project.Code.Client.Presentation.Combat.Actions, asm: _Project.Client}
+      data:
+        _radius: 3
+        _durationSeconds: 0.4
+        _cubeSize: 0.12
+        _color: {r: 1, g: 0.65, b: 0.35, a: 0.8}

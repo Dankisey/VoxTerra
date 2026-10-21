@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Randomness;
 
 namespace _Project.Code.Shared.AI
@@ -55,6 +56,29 @@ namespace _Project.Code.Shared.AI
             return (situation.ReadyAttacks & bit) != 0u;
         }
 
+        public static bool TryFindReadyAction(in MobSituation situation, CombatActionDefinition action, out int index)
+        {
+            index = NO_ATTACK;
+            bool canStart = situation.CanStartAttack && action != null && situation.Attacks != null;
+
+            if (canStart == false)
+                return false;
+
+            for (int candidate = 0; candidate < situation.Attacks.Count; candidate++)
+            {
+                bool isReadyAction = situation.Attacks[candidate]?.Action == action && IsReady(situation, candidate);
+
+                if (isReadyAction == false)
+                    continue;
+
+                index = candidate;
+
+                return true;
+            }
+
+            return false;
+        }
+
         private static int TotalWeightOfFitting(in MobSituation situation, float distance)
         {
             if (situation.Attacks == null)
@@ -75,7 +99,8 @@ namespace _Project.Code.Shared.AI
         {
             MobAttackOption option = situation.Attacks[index];
 
-            return option != null && IsReady(situation, index) && option.Fits(distance);
+            return option != null && option.IsOnlyFromBehaviour == false && option.FitsCombatPhase(situation.CombatPhase)
+                && IsReady(situation, index) && option.Fits(distance);
         }
     }
 }

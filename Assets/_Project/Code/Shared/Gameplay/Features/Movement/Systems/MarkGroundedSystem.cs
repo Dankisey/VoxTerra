@@ -3,10 +3,6 @@ using _Project.Code.Shared.World;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <remarks>
-    /// Идёт после всех, кто двигает персонажа, иначе флаг описывал бы уже покинутое положение.
-    /// Опора — щупом вниз: у стоящего на месте перемещения нет, а на земле он стоит.
-    /// </remarks>
     public sealed class MarkGroundedSystem : IteratingSystem
     {
         private readonly IWorld _world;

@@ -34,7 +34,6 @@ using Zenject;
 
 namespace _Project.Code.EntryPoint.Installers
 {
-    /// <summary>Ввод, клиентское сетевое состояние и отображение.</summary>
     public sealed class ClientGameplayInstaller : Installer<GameplayAssets, ClientGameplayInstaller>
     {
         private const int CAMERA_BINDER_ORDER = 0;
@@ -92,7 +91,6 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<LocalInputSender>().AsSingle();
         }
 
-        /// <remarks>Сначала камера получает цель, потом следует за ней: порядок скриптов Unity не гарантирован.</remarks>
         private void BindCamera()
         {
             Container.BindInterfacesAndSelfTo<FollowCamera>().FromComponentInHierarchy().AsSingle();
@@ -101,7 +99,6 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindExecutionOrder<FollowCamera>(CAMERA_ORDER);
         }
 
-        /// <remarks>На хосте сид приходит самому себе, и это нормально: присвоение идемпотентно.</remarks>
         private void BindClientHandshake()
         {
             Container.BindInterfacesAndSelfTo<WorldSeedReceiver>().AsSingle();
@@ -117,10 +114,6 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<MobDebugKeys>().AsSingle();
         }
 
-        /// <remarks>
-        /// Стопы встают в точки мира, затем по костям подтягивается торс, и только потом камера
-        /// следует за телом. Оружие берёт материал тела: цвет приезжает вершинами.
-        /// </remarks>
         private void BindCharacters()
         {
             Container.Bind<CharacterAssembler>()
@@ -142,7 +135,6 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindExecutionOrder<CharacterViewRegistry>(CHARACTER_VIEWS_ORDER);
         }
 
-        /// <remarks>Области и искры рисуются unlit-материалом: подсветка не должна уходить в тень вместе с миром.</remarks>
         private void BindCombatPresentation()
         {
             Container.Bind<ActionPresentationCatalog>().FromInstance(_assets.ActionPresentationCatalog).AsSingle();
@@ -175,7 +167,6 @@ namespace _Project.Code.EntryPoint.Installers
                 .AsSingle();
         }
 
-        /// <remarks>Тела существ ставятся после персонажей, на том же сборщике тел.</remarks>
         private void BindMobs()
         {
             Container.Bind<MobVisualCatalog>().FromInstance(_assets.MobVisualCatalog).AsSingle();
@@ -183,15 +174,10 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindExecutionOrder<MobViewRegistry>(MOBS_ORDER);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            // Путь и поведение видны только хосту: они в серверных сущностях. Линия рисуется материалом зон.
             Container.BindInterfacesAndSelfTo<MobDebugDisplay>().AsSingle().WithArguments(_assets.AreaMaterial);
 #endif
         }
 
-        /// <remarks>
-        /// Полоска здоровья рисуется unlit-материалом областей: она не уходит в тень вместе с миром.
-        /// Кубики смерти рисуются материалом тела: они и есть тело.
-        /// </remarks>
         private void BindCombatants()
         {
             Container.Bind<CombatantViews>().AsSingle();
@@ -213,7 +199,6 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindExecutionOrder<DeathShatterPresentationService>(DEATH_SHATTER_ORDER);
         }
 
-        /// <remarks>Оверлей мира идёт последним в кадре, иначе показывал бы состояние до работы конвейера чанков.</remarks>
         private void BindDebugUI()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

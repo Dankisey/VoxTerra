@@ -7,12 +7,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Infrastructure
 {
-    /// <summary>Настоящие фичи тика в боевом порядке поверх зависимостей теста.</summary>
-    /// <remarks>
-    /// Порядок всегда берётся из <see cref="SimulationFeatureOrder"/>, своей копии у теста нет.
-    /// В редакторе фича Entitas — DebugSystems с объектом в активной сцене: Dispose его удаляет,
-    /// иначе тесты оставляли бы сцену изменённой.
-    /// </remarks>
     public sealed class SimulationTestHost : IDisposable
     {
         private readonly DiContainer _container = new DiContainer();

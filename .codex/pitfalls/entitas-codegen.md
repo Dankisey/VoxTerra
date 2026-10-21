@@ -4,52 +4,70 @@ paths: ["**/*Components.cs", "**/Jenny.properties", "**/Generated/**"]
 
 # Jenny
 
-## Запуск требует .NET 6
+<a id="запуск-требует-net-6"></a>
 
-В Jenny/Jenny/Jenny.Generator.Cli.runtimeconfig.json стоит runtime 6.0.0. Для установленного .NET 10 добавлен `"rollForward": "LatestMajor"`; после обновления повтори.
+## Startup requires .NET 6
 
-## Roslyn-конфликт Microsoft.CodeAnalysis
+Jenny/Jenny/Jenny.Generator.Cli.runtimeconfig.json targets runtime 6.0.0. `"rollForward": "LatestMajor"` was added for the installed .NET 10. Restore it after updates.
 
-Jenny использует Roslyn 4.3, MSBuild.Locator находит .NET 10/Roslyn 5.x. Ошибка manifest definition mismatch — не причина менять ссылки проекта. Используются рефлексионные провайдеры; Roslyn без .NET 6 SDK не включать. Решение: [architecture.md](../decisions/architecture.md).
+<a id="roslyn-конфликт-microsoftcodeanalysis"></a>
+
+## Roslyn Microsoft.CodeAnalysis conflict
+
+Jenny uses Roslyn 4.3; MSBuild.Locator finds .NET 10/Roslyn 5.x. A manifest definition mismatch is not a reason to change project references. Use reflection providers. Do not enable Roslyn without the .NET 6 SDK. Decision: [architecture.md](../decisions/architecture.md).
 
 ## Could not load assembly Entitas
 
-Jenny.SearchPaths должен включать плагины Jenny, Assets/Plugins/Entitas и Library/ScriptAssemblies для _Project.Shared.dll.
+Jenny.SearchPaths must include Jenny plugins, Assets/Plugins/Entitas, and Library/ScriptAssemblies for _Project.Shared.dll.
 
-## Doctor сообщает Unused/Missing key
+<a id="doctor-сообщает-unusedmissing-key"></a>
 
-Вывод/проект — Jenny.Plugins.TargetDirectory и Jenny.Plugins.ProjectPath, не Entitas.CodeGeneration.Plugins. Проверка `./Jenny-Gen.bat doctor`; список ключей — dump.
+## Doctor reports Unused/Missing key
 
-## Генерация не видит компоненты
+Output/project keys are Jenny.Plugins.TargetDirectory and Jenny.Plugins.ProjectPath, not Entitas.CodeGeneration.Plugins. Check with `./Jenny-Gen.bat doctor`; use dump to list keys.
 
-Провайдеры читают DLL, не исходник. Порядок: компонент → компиляция Shared → Jenny-Gen.bat gen → компиляция потребителей. После gen проверь Game/Components/Game<Имя>Component.cs; errors Client/Server/EntryPoint/Tests не мешают, если Shared действительно обновлён.
+<a id="генерация-не-видит-компоненты"></a>
 
-## Цикл компиляция ↔ генерация
+## Generation cannot see components
 
-Новый потребитель требует отсутствующий API, а удаление поля/компонента ломает старый Generated. Разделяй компоненты и потребителей на два прохода:
+Providers read the DLL, not source files. Order: component → compile Shared → Jenny-Gen.bat gen → compile consumers. After gen, check Game/Components/Game<Name>Component.cs. Client/Server/EntryPoint/Tests errors do not block this if Shared was actually updated.
 
-1. Подготовь совместимый исходник компонента; новый API ещё не вызывай. При удалении временно сохраняй тип/поля, нужные старому выводу.
-2. Подтверди свежую Shared.dll, выполни gen; только затем подключай потребителей нового API.
-3. Сними временную совместимость исходников, при необходимости повтори компиляцию/gen. Проверь итоговых потребителей и тесты.
+<a id="цикл-компиляция--генерация"></a>
 
-Прежний обход с ручными заглушками Generated — исторический, не применяется: нарушает запрет главной памятки. Вручную меняется исходный компонент, не вывод Jenny. Если совместимый первый проход невозможен, согласуй способ разрыва цикла с пользователем.
+## Compilation ↔ generation cycle
 
-Не откатывай чужие изменения. Не выноси MonoBehaviour/ScriptableObject из Assets: это ломает GUID-ссылки. Временное содержимое исходника сохраняй точной копией.
+A new consumer needs a missing API, while removing a field/component breaks old Generated code. Change components and consumers in two passes:
 
-## Перенос типа, который Generated называет полным именем
+1. Prepare compatible component source; do not call the new API yet. When removing data, temporarily keep the types/fields required by old output.
+2. Confirm a fresh Shared.dll and run gen. Only then add consumers of the new API.
+3. Remove temporary source compatibility. Compile/generate again if needed. Check final consumers and tests.
 
-Компонент или тип его поля сменил namespace: старый Generated ссылается на прежнее полное имя, Shared не компилируется, а Jenny читает только собранную DLL. Совместимый первый проход невозможен: C# не даёт старому имени указывать на тип в новом месте. Разрешённый способ (выбор пользователя 2026-10-16, R27): заменить в Generated только полные имена перенесённых типов скриптом → компиляция → `gen`. Вывод `gen` и есть результат: при переносе компонента меняются индексы `GameComponentsLookup` (они сгруппированы по namespace). Затем вторая компиляция и второй `gen` — дифф по Generated обязан быть пустым.
+The old workaround of handwritten Generated stubs is historical and must not be used: it violates the root rule. Edit component source, not Jenny output. If a compatible first pass is impossible, agree on a way to break the cycle with the user.
 
-## Auto-import требует интерактивную консоль
+Do not revert others' changes. Do not move MonoBehaviour/ScriptableObject files out of Assets: this breaks GUID references. Keep an exact copy of any source content changed temporarily.
 
-Коллизия одноимённых reflection/Roslyn-провайдеров вызывает вопрос. Не запускай auto-import из скрипта; конфиг обычно уже записан до вопроса, проверь и правь явно.
+<a id="перенос-типа-который-generated-называет-полным-именем"></a>
 
-## Правка строки ломает Jenny.properties
+## Moving a type that Generated references by full name
 
-Списки могут продолжаться через \ в конце строки. Замена только первой строки оставляет хвосты. Меняй значение целиком или записывай одной строкой через запятую.
+A component or its field type changes namespace. Old Generated code refers to the old full name, Shared cannot compile, and Jenny reads only the compiled DLL. A compatible first pass is impossible: C# cannot make the old name refer to the type at its new location. Allowed method (user choice on 2026-10-16, R27): use a script to replace only the full names of moved types in Generated → compile → `gen`. The `gen` output is the result: moving a component changes `GameComponentsLookup` indexes, which are grouped by namespace. Then compile and run `gen` a second time; the Generated diff must be empty.
 
-## Jenny молча удалил компонент
+<a id="auto-import-требует-интерактивную-консоль"></a>
 
-2026-09-27 AppearanceSet получил static readonly Color32; reflection вне Unity потребовал Unity-тип при загрузке и провайдер пропустил компонент без warning. Замена поля свойством вернула файл (84→85).
+## Auto-import needs an interactive console
 
-В типах полей компонента не держи static-поля Unity-типа; используй const либо вычисляемое свойство. Unity-типы внутри тел методов не разбираются при загрузке. После gen читай git status Generated: неожиданно удалённый Game*Component.cs требует расследования.
+Reflection/Roslyn providers with matching names cause a prompt. Do not run auto-import from a script. The config is usually written before the prompt; check and edit it explicitly.
+
+<a id="правка-строки-ломает-jennyproperties"></a>
+
+## Editing one line breaks Jenny.properties
+
+Lists may continue with a trailing \. Replacing only the first line leaves stale entries. Replace the whole value or write one comma-separated line.
+
+<a id="jenny-молча-удалил-компонент"></a>
+
+## Jenny silently removed a component
+
+On 2026-09-27, AppearanceSet gained a static readonly Color32 field. Reflection outside Unity needed a Unity type at load time, and the provider skipped the component without a warning. Replacing the field with a property restored the file (84→85).
+
+Do not put static fields of Unity types in component field types; use constants or computed properties. Unity types inside method bodies are not inspected at load time. After gen, inspect git status for Generated: an unexpectedly deleted Game*Component.cs needs investigation.

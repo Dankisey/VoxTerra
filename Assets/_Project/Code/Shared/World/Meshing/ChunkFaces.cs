@@ -2,12 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Meshing
 {
-    /// <summary>Геометрия граней блока: базис каждого из шести направлений и уровни затенения.</summary>
-    /// <remarks>
-    /// Через <c>switch</c>, а не таблицами: статический managed-массив в Burst-задании недоступен.
-    /// Снаружи «вправо» и «вверх» базиса совпадают с экранными: обход углов (0,0)—(0,1)—(1,1)—(1,0) идёт
-    /// по часовой стрелке, лицом по соглашению Unity. Перепутанный базис выворачивает мир наизнанку.
-    /// </remarks>
+
     public static class ChunkFaces
     {
         public const int DIRECTION_COUNT = 6;
@@ -81,7 +76,6 @@ namespace _Project.Code.Shared.World.Meshing
             return ((corner + 1) >> 1) & 1;
         }
 
-        /// <summary>Уровень от 0 (глухой угол) до 3 (открытый).</summary>
         public static float OcclusionMultiplierOf(int level)
         {
             switch (level)

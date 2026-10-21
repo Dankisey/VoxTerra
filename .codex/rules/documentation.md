@@ -2,24 +2,31 @@
 paths: ["Documentation/**", "Tools/Documentation/**", "AGENTS.md", "CLAUDE.md", ".codex/**/*.md", ".claude/**/*.md"]
 ---
 
-# Документация
+<a id="документация"></a>
 
-- HTML-сайт — объяснение фактической реализации для человека: роль → данные → поток → классы. Памятки агентам, хуки и порядок действий живут в агентских правилах.
-- Общее требование, решение, план или грабля обновляется в обоих зеркалах. Пути, загрузка правил и инструменты адаптируются к агенту.
-- Один факт подробно описывается в одном месте; остальные страницы дают краткую границу и ссылку. При переносе убирай старое описание, а не дописывай новое рядом.
-- Изменение архитектуры, порядка ECS, сетевого контракта, world pipeline, отображения или состояния вехи требует обновления тематического HTML в той же задаче.
-- Сверяй утверждения с кодом, префабами и настройками. Планы, исторические объяснения и старые комментарии не подтверждают текущую реализацию.
-- Разделяй серверное состояние, предсказание владельца и отображение. В сетевом описании отдельно называй компоненты через EntityReplicator, Transform, prediction/reconcile, оставшиеся SyncVar и разовые события.
-- Новая HTML-страница входит в assets/site.js и получает перекрёстные ссылки. Старые входящие anchors сохраняются либо обновляются во всех ссылках.
-- Дату сайта меняй после сверки затронутых страниц. Результат тестов сопровождай датой прогона; правка документации не считается новым прогоном. Отчёты проверок, снимки, измерения и временные диагностические скрипты сохраняй в `Logs/Codex/YYYY-MM-DD/`; `Builds/` оставляй для игровых сборок.
-- Корневые памятки хранят ограничения и маршруты. Подробности — в rules/decisions/pitfalls/docs; новый rule добавляется в обе таблицы и получает paths.
-- Агентские файлы (корневые памятки, rules, decisions, pitfalls, docs) лаконичны: требование, число и причина в одной-двух фразах, без пересказа истории и повторов. Разросшийся пункт сжимай при правке, а не дописывай рядом.
-- Если тема не ложится в существующие разделы или раздел раздувается, сам предложи пользователю новый раздел или файл: назначение, место, paths. Молча не создавай.
+# Documentation
 
-## Проверка из корня проекта
+- Write all project text, including documentation and code comments, in simple, concise English. Use common words and standard technical terms. Preserve meaning and facts; omit filler. Chat replies and task discussions use the user's language.
+
+- The HTML site explains the implementation to people: role → data → flow → classes. Agent instructions, hooks, and workflows belong in agent rules.
+- Update shared requirements, decisions, plans, and pitfalls in both mirrors. Adapt paths, rule loading, and tools to each agent.
+- Describe each fact in detail in one place. Elsewhere, give a short scope statement and a link. When moving content, remove the old text.
+- Changes to architecture, ECS order, network contracts, the world pipeline, presentation, or milestone status require an update to the relevant HTML pages in the same task.
+- Check claims against code, prefabs, and settings. Plans, history, and old comments do not prove current behavior.
+- Keep server state, owner prediction, and presentation distinct. Network docs must name components sent through EntityReplicator, Transform, prediction/reconcile, remaining SyncVars, and one-time events separately.
+- Add new HTML pages to assets/site.js and add cross-links. Preserve old incoming anchors or update every link to them.
+- Change the site date after checking the affected pages. Give test results a run date; doc edits do not count as a new run. Save check reports, snapshots, measurements, and temporary diagnostic scripts in `Logs/Codex/YYYY-MM-DD/`. Keep `Builds/` for game builds.
+- Root instructions hold constraints and reading routes. Details belong in rules/decisions/pitfalls/docs. Add each new rule to both root tables and give it paths.
+- Keep agent files (root instructions, rules, decisions, pitfalls, docs) concise: a requirement, number, and reason in one or two sentences, without history or repetition. Shorten long items when editing them instead of adding more text.
+- The code-docs reminder reads current rule paths and exact class/file mentions to select sections; otherwise it links the rule file. It never blocks edits or writes docs. Computed paths and arbitrary helper scripts may be missed; agents still own doc maintenance.
+- If a topic does not fit an existing section, or a section grows too large, propose a new section or file to the user: purpose, location, and paths. Do not create it without discussion.
+
+<a id="проверка-из-корня-проекта"></a>
+
+## Checks from the project root
 
     powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Documentation/check-agent-docs.ps1
     powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Documentation/check-html-docs.ps1
     git diff --check
 
-Проверки подтверждают зеркала, индексы, файлы, anchors и навигацию. Смысл и фактическая работа механизма сверяются отдельно. После переименований ищи оставшиеся старые имена во всём комплекте.
+These checks cover mirrors, indexes, files, anchors, and navigation. Review meaning and actual behavior separately. After renaming, search all docs for old names.

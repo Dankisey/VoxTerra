@@ -3,11 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Chunks
 {
-    /// <summary>Упаковка вокселей чанка по четыре бита на индекс палитры.</summary>
-    /// <remarks>
-    /// Единственное место битовой арифметики вокселей: размазанная по коду, она даёт блоки не того типа
-    /// ровно на чётных или нечётных индексах. <c>x</c> подряд в памяти: по нему бежит внутренний цикл.
-    /// </remarks>
+
     public static class PackedVoxels
     {
         private const int LOW_NIBBLE_MASK = 0x0F;

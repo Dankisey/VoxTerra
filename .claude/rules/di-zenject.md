@@ -2,29 +2,35 @@
 paths: ["**/*Installer.cs", "**/Installers/**", "**/EntryPoint/**", "Assets/_Project/Resources/ProjectContext.prefab", "Assets/_Project/Scenes/**"]
 ---
 
-# Внедрение зависимостей
+<a id="внедрение-зависимостей"></a>
 
-Грабли: `.claude/pitfalls/fishnet.md` (спавн FishNet), `.claude/pitfalls/third-party.md` (Zenject). Решения: `.claude/decisions/architecture.md`.
+# Dependency injection
 
-## Контексты и внедрение
+Pitfalls: `.claude/pitfalls/fishnet.md` (FishNet spawn), `.claude/pitfalls/third-party.md` (Zenject). Decisions: `.claude/decisions/architecture.md`.
 
-- `ProjectContext` (`Assets/_Project/Resources/ProjectContext.prefab`) — сервисы на срок приложения: `IAssetsLoader` / `AssetsLoader`, `AddressablesUpdateService`, `ISceneLoader` / `AddressableSceneLoader`, `ConfigLoader`, фабрика и пулы обычных объектов.
-- Асинхронная подготовка контента выполняется в `ContentStartup` из Bootstrap, которая остаётся обычной опорной сценой без игровых ресурсов. В Gameplay `SceneContext._autoRun = false`: ContentStartup ожидает Additive-загрузку, вызывает SetActiveScene для уже загруженной Gameplay, затем `SceneContext.Run()` и `Resolve<SceneKernel>().Initialize()`. Инициализация ядра идемпотентна; запись о готовности идёт после неё. Конструкторы и ResolveRoots создают процедурные объекты уже в Gameplay. `InstallBindings` синхронен: GameplayInstaller получает готовый `GameplayAssets` через ConfigLoader.
-- FishNet `_startOnHeadless = false` исключает запуск сети до DI. `NetworkStartup.Initialize` выбирает режим после всех остальных `IInitializable` (`int.MaxValue`), включая GameplayBootstrap и сетевые подписки; `NetworkLauncher` исполняет запрос. Режимы и защита запуска — в `net-layer.md`.
-- `SceneContext` — зависимости сцены и сессии: контексты Entitas, раннер, отображение, мир. При смене сцены они пересоздаются; конфиги и prefab-зависимости освобождаются после всех использующих их сервисов и объектов.
-- `GameplayInstaller` собирает `SharedGameplayInstaller` (общие данные/мир/сеть), `ServerGameplayInstaller` (авторитет/фабрики) и только без `UNITY_SERVER` — `ClientGameplayInstaller` (ввод/камера/отображение). Это обычные C#-инсталлеры в одном контейнере; дополнительные компоненты сцены не нужны. Desktop регистрирует обе роли для host и полного графа Features; серверный ECS исполняется только при запущенном сервере. `GameplayBootstrap` биндится последним ради прежнего порядка Initialize/TearDown, `WorldService` сохраняет Tick −100 и Dispose int.MaxValue.
-- В ProjectContext включай `EnsureDeterministicDestructionOrderOnApplicationQuit`: при выходе и остановке Play Zenject сначала завершает SceneContext в обратном порядке загрузки, затем ProjectContext. Сервисы сцены освобождаются до ConfigLoader/AssetsLoader; `BindDisposableExecutionOrder` задаёт порядок только внутри своего контейнера.
-- При обычной смене сцен ожидай завершение `ISceneLoader.LoadAsync` / `UnloadAsync`: настройка OnApplicationQuit здесь не применяется, а Zenject не ожидает асинхронную работу из `IDisposable.Dispose`.
-- Обычные классы получают зависимости конструктором; `MonoBehaviour` — методом `[Inject] Construct(...)`, без внедрения в поля.
-- Сервис с `IInitializable`, `ITickable`, `ILateTickable` или `IDisposable`: `BindInterfacesAndSelfTo<T>().AsSingle()`. Обычная зависимость: `Bind<T>().AsSingle()`.
-- Компонент сцены: `FromComponentInHierarchy().AsSingle()`.
-- Zenject внедряет зависимости и в не зарегистрированные сценовые MonoBehaviour. У клиентского FollowCamera в общей Gameplay-сцене `[Inject]` исключён под UNITY_SERVER; его Awake выключает Camera/AudioListener. Отсутствие клиентских биндингов само по себе не защищает такие компоненты.
-- Системы и фичи не биндятся: их создаёт `SystemsFactory.Get<T>()`. Контейнер содержит их зависимости.
-- FishNet не запускает Zenject injection при спавне. Фабрика передаёт зависимости через `LinkEntity`; при необходимости вызывает `DiContainer.InjectGameObject` явно.
-- Порядок `ITickable` и `ILateTickable` задаётся `Container.BindExecutionOrder<T>(order)`, без зависимости от порядка биндингов или скриптов Unity.
+<a id="контексты-и-внедрение"></a>
 
-## Состояние и диагностика
+## Contexts and injection
 
-- Игровое состояние — компоненты Entitas; глобальные счётчики — `[Unique]`, не поля сервиса и не статика.
-- Единственное исключение — нативный кэш вокселей `ChunkStore`; см. `voxel-world.md`.
-- При `NullReferenceException` в системе проверь `SceneContext`, инсталлер, биндинг зависимости и создание через `SystemsFactory`.
+- `ProjectContext` (`Assets/_Project/Resources/ProjectContext.prefab`) holds app-lifetime services: `IAssetsLoader` / `AssetsLoader`, `AddressablesUpdateService`, `ISceneLoader` / `AddressableSceneLoader`, `ConfigLoader`, and the factory and pools for regular objects.
+- `ContentStartup` prepares content asynchronously from Bootstrap, which remains a plain startup scene without game assets. Gameplay uses `SceneContext._autoRun = false`. ContentStartup awaits additive loading, calls SetActiveScene for the loaded Gameplay scene, then `SceneContext.Run()` and `Resolve<SceneKernel>().Initialize()`. Kernel initialization is idempotent; readiness is recorded afterward. Constructors and ResolveRoots create procedural objects in Gameplay. `InstallBindings` is synchronous: GameplayInstaller gets ready `GameplayAssets` through ConfigLoader.
+- FishNet `_startOnHeadless = false` prevents networking from starting before DI. `NetworkStartup.Initialize` selects a mode after all other `IInitializable` instances (`int.MaxValue`), including GameplayBootstrap and network subscriptions. `NetworkLauncher` executes the request. Modes and startup guards: `net-layer.md`.
+- `SceneContext` holds scene and session dependencies: Entitas contexts, runner, presentation, world. Recreate them on scene changes. Release configs and prefab dependencies after all services and objects that use them.
+- `GameplayInstaller` combines `SharedGameplayInstaller` (shared data/world/network), `ServerGameplayInstaller` (authority/factories), and, only without `UNITY_SERVER`, `ClientGameplayInstaller` (input/camera/presentation). These are plain C# installers in one container; no extra scene components. Desktop registers both roles for host mode and the full Features graph. Server ECS runs only while the server is started. Bind `GameplayBootstrap` last to preserve Initialize/TearDown order. `WorldService` keeps Tick −100 and Dispose int.MaxValue.
+- Enable `EnsureDeterministicDestructionOrderOnApplicationQuit` in ProjectContext. On app exit or leaving Play mode, Zenject tears down SceneContexts in reverse load order, then ProjectContext. Scene services are disposed before ConfigLoader/AssetsLoader. `BindDisposableExecutionOrder` controls order only within its own container.
+- For normal scene changes, await `ISceneLoader.LoadAsync` / `UnloadAsync`. The OnApplicationQuit setting does not apply here, and Zenject does not await async work from `IDisposable.Dispose`.
+- Plain classes use constructor injection. `MonoBehaviour` uses an `[Inject] Construct(...)` method, not field injection.
+- Services with `IInitializable`, `ITickable`, `ILateTickable`, or `IDisposable`: `BindInterfacesAndSelfTo<T>().AsSingle()`. Other dependencies: `Bind<T>().AsSingle()`.
+- Scene components: `FromComponentInHierarchy().AsSingle()`.
+- Zenject also injects into unregistered scene MonoBehaviours. For the client FollowCamera in the shared Gameplay scene, exclude `[Inject]` under UNITY_SERVER; its Awake disables Camera/AudioListener. Missing client bindings alone do not protect these components.
+- Do not bind systems or features. `SystemsFactory.Get<T>()` creates them; the container holds their dependencies.
+- FishNet does not run Zenject injection on spawn. The factory passes dependencies through `LinkEntity` and explicitly calls `DiContainer.InjectGameObject` if needed.
+- Set `ITickable` and `ILateTickable` order through `Container.BindExecutionOrder<T>(order)`, independent of binding order or Unity script order.
+
+<a id="состояние-и-диагностика"></a>
+
+## State and diagnostics
+
+- Game state lives in Entitas components. Global counters use `[Unique]`, not service fields or static state.
+- The only exception is the native voxel cache `ChunkStore`; see `voxel-world.md`.
+- For a `NullReferenceException` in a system, check `SceneContext`, the installer, the dependency binding, and creation through `SystemsFactory`.

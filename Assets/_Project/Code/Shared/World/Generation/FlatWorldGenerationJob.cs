@@ -6,9 +6,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Generation
 {
-    /// <summary>
-    /// Заполняет чанк плоским миром: ниже поверхности камень, на поверхности трава, выше воздух.
-    /// </summary>
+
     [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.High)]
     public struct FlatWorldGenerationJob : IJob
     {

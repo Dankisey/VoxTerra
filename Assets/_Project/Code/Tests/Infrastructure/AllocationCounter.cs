@@ -3,7 +3,6 @@ using UnityEngine.Profiling;
 
 namespace _Project.Code.Tests.Infrastructure
 {
-    /// <remarks>Тот же счётчик GC.Alloc, на котором стоит Is.Not.AllocatingGCMemory, но с числом выделений.</remarks>
     public static class AllocationCounter
     {
         public static int Count(Action action, int times)

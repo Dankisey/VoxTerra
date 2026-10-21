@@ -143,7 +143,6 @@ namespace _Project.Code.Tests.Movement
             Assert.That(bat.isCanMove, Is.True);
             Assert.That(bat.velocity.Value.y, Is.GreaterThan(0f));
             Assert.That(bat.position.Value.y, Is.GreaterThan(MovementTestWorld.GROUND_HEIGHT));
-            // Первый подъём ещё внутри общего щупа опоры; он не должен запрещать полёт.
             Assert.That(bat.isGrounded, Is.True);
 
             RunTicks(1);

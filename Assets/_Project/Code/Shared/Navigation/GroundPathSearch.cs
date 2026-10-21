@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Наземный поиск: клетки опоры, коридор графа связности и след вожака стаи.</summary>
+
     public struct GroundPathSearch : IPathSearchRules
     {
         private readonly ChunkBlockReader _blocks;
@@ -70,10 +70,6 @@ namespace _Project.Code.Shared.Navigation
             PathSmoother.Smooth(_blocks, _query.Agent, core.Cells, core.Moves, _waypoints);
         }
 
-        /// <remarks>
-        /// Граф размечен для тела в блок шириной, и «пути нет» доказано только для такого. Широкое тело стоит на краях,
-        /// где узкое опоры не находит, и проходит там, где граф перехода не видит: ему решает подробный поиск.
-        /// </remarks>
         private bool CanTrustNoRoute()
         {
             return _query.Agent.Width <= PathGraphLimits.RegionBody().Width;
@@ -165,10 +161,6 @@ namespace _Project.Code.Shared.Navigation
             estimate.OffCorridorExtra = corridorLength;
         }
 
-        /// <remarks>
-        /// Последователь тянется к ближайшей клетке следа, а не к цели: курс на цель увёл бы его вдоль стены,
-        /// которую след давно обошёл. Остановится он на любой клетке следа, какую встретит первой.
-        /// </remarks>
         private int3 NearestTrailCell(int3 start)
         {
             int3 nearest = _trail.Cells[0];
@@ -188,11 +180,6 @@ namespace _Project.Code.Shared.Navigation
             return nearest;
         }
 
-        /// <remarks>
-        /// Тело в прыжке или полёте висит над землёй, а стоящее у края — наполовину над пустотой, и его
-        /// собственная клетка без опоры. Поэтому сначала клетка под ступнями и соседние, затем ниже.
-        /// </remarks>
-        /// <param name="depth">Насколько ниже искать землю: у тела — несколько блоков, у цели в воздухе — глубже.</param>
         private bool TryFindGroundNear(float3 feet, int depth, out int3 ground)
         {
             float3 surface = PathStepRules.SurfacePointFor(_cells.Blocks, _cells.Agent, feet);
@@ -232,7 +219,6 @@ namespace _Project.Code.Shared.Navigation
         }
     }
 
-    /// <summary>След вожака стаи, на который выходит последователь: клетки, ходы, их номера и итог поиска вожака.</summary>
     public struct PathTrail
     {
         public NativeArray<int3> Cells;

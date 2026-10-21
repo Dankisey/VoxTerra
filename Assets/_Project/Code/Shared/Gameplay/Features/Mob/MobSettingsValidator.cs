@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.AI;
+using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Hitboxes;
@@ -293,6 +294,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         private static void ValidateAttacks(MobSpeciesDefinition species, CombatCatalogData definitions, string owner, List<string> errors)
         {
+            bool hasValidCooldownShare = math.isfinite(species.LaterPhaseCooldownShare)
+                && species.LaterPhaseCooldownShare >= 0f && species.LaterPhaseCooldownShare <= 1f;
+
+            if (hasValidCooldownShare == false)
+                errors.Add(owner + ": доля отката поздней фазы должна быть конечным числом от 0 до 1");
+
             if (species.Attacks.Count == 0)
             {
                 errors.Add(owner + ": таблица атак пуста");
@@ -334,6 +341,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 if (option.Weight < 1 || option.CooldownTicks < 0)
                     errors.Add(row + ": вес не меньше 1, откат не меньше 0");
 
+                if (option.HasMaxCombatPhase && option.MinCombatPhase > option.MaxCombatPhase)
+                    errors.Add(row + ": первая фаза боя не должна быть позже последней");
+
                 bool hasReachVolume = StrikeVolumeFinder.FindTargetVolume(option.Action) != null;
 
                 if (option.IsReachChecked && hasReachVolume == false)
@@ -344,6 +354,41 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
                 if (hasValidLead == false)
                     errors.Add(row + ": доля упреждения от 0 до 1, предел тиков не меньше 0");
+            }
+
+            ValidatePhaseActions(species, owner, errors);
+        }
+
+        private static void ValidatePhaseActions(MobSpeciesDefinition species, string owner, List<string> errors)
+        {
+            if (species.Behaviour == null)
+                return;
+
+            foreach (MobStateData state in species.Behaviour.States)
+            {
+                if (state?.Activity is StartCombatPhaseActivityData phase)
+                {
+                    bool hasRow = false;
+
+                    foreach (MobAttackOption row in species.Attacks)
+                    {
+                        bool isPhaseAction = phase.Action != null && row?.Action == phase.Action;
+
+                        if (isPhaseAction == false)
+                            continue;
+
+                        hasRow = true;
+
+                        if (row.FitsCombatPhase(phase.Phase) == false)
+                            errors.Add(owner + ", состояние «" + state.Name + "»: действие перехода недоступно в целевой фазе боя");
+                    }
+
+                    if (hasRow == false)
+                        errors.Add(owner + ", состояние «" + state.Name + "»: действия перехода фазы нет в таблице атак");
+
+                    if (phase.Phase == 0)
+                        errors.Add(owner + ", состояние «" + state.Name + "»: переход должен вести в фазу после начальной");
+                }
             }
         }
 

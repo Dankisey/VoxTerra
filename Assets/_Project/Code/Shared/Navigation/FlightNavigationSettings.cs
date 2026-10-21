@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Коридор над рельефом и ограниченный воздушный доводчик у врага.</summary>
+
     [Serializable]
     public struct FlightNavigationSettings
     {

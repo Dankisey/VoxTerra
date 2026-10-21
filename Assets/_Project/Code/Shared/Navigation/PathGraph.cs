@@ -7,15 +7,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>
-    /// Граф связности для прогруженных вокруг игроков чанков: области кусков, переходы между ними
-    /// и область каждой клетки.
-    /// </summary>
-    /// <remarks>
-    /// Данные меняются только на главном потоке: граф достраивает конвейер между тиками, а поиски читают
-    /// его заданиями внутри тика, одновременно граф никто не читает и не пишет. Переходы соседей в выгруженный
-    /// чанк остаются и ведут в пустоту: поиск считает такую область неизвестной, а не стеной.
-    /// </remarks>
+
     public sealed class PathGraph : IDisposable
     {
         public const ushort NOT_STANDABLE = ushort.MaxValue;
@@ -51,7 +43,6 @@ namespace _Project.Code.Shared.Navigation
             return _builtChunks.Contains(chunk);
         }
 
-        /// <summary>Заменяет прежнюю постройку чанка.</summary>
         public void Apply(
             int3 chunk,
             NativeList<PathGraphRegion> regions,
@@ -196,8 +187,6 @@ namespace _Project.Code.Shared.Navigation
             return _links.TryGetNextValue(out link, ref iterator);
         }
 
-        /// <summary>Область клетки из кэша; <c>false</c> — чанк не построен, кэш об этой клетке не знает.</summary>
-        /// <param name="isStandable">Стоит ли в клетке эталонное тело; если нет, области у неё нет.</param>
         public bool TryGetRegionKey(int3 cell, out int3 key, out bool isStandable)
         {
             key = default(int3);

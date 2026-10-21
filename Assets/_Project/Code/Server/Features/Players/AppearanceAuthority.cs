@@ -12,12 +12,6 @@ using Zenject;
 
 namespace _Project.Code.Server.Features.Players
 {
-    /// <summary>Выдаёт игроку внешность при спавне и меняет её по запросу.</summary>
-    /// <remarks>
-    /// Оба входа в одном классе, чтобы проверка по каталогу была одна. Запрос клиента проверяется
-    /// недоверчиво и при ошибке выбрасывается без разрыва: расхождение каталогов выглядит
-    /// так же, как обман.
-    /// </remarks>
     public sealed class AppearanceAuthority : IInitializable, IDisposable
     {
         private readonly List<string> _errors = new();
@@ -52,10 +46,6 @@ namespace _Project.Code.Server.Features.Players
             _network.ServerManager.UnregisterBroadcast<AppearanceRequestMessage>(OnAppearanceRequested);
         }
 
-        /// <remarks>
-        /// Сохранённая внешность тоже проверяется: сейв мог пережить удалённую часть.
-        /// Не прошла — берётся набор по умолчанию, а не пустой: персонажа без головы не бывает.
-        /// </remarks>
         public AppearanceSet AppearanceOf(int clientId)
         {
             bool hasValidSave = _storage.TryLoad(clientId, out AppearanceSet saved) && IsValid(saved);

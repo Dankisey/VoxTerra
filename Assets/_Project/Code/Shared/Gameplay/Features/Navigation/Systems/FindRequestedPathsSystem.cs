@@ -7,10 +7,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
 {
-    /// <remarks>
-    /// Порядок — сначала старшие запросы, при равном тике по <c>NetworkId</c>: от него зависит, кто ждёт,
-    /// а порядок создания Entitas для этого не годится.
-    /// </remarks>
+
     public sealed class FindRequestedPathsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;

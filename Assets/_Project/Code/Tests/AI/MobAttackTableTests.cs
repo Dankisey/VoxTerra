@@ -180,6 +180,20 @@ namespace _Project.Code.Tests.AI
             Assert.That(mob.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.CreatureAttack));
         }
 
+        [Test]
+        public void LaterCombatPhase_ShortensOnlyNewCooldowns_AndRoundsUpToAWholeTick()
+        {
+            _species.WithLaterPhaseCooldownShare(0.75f);
+            GameEntity mob = ReadyMob();
+            mob.AddMobCombatPhase(1);
+            mob.AddMobAttackSelfRequest(0f, 0);
+            _start.Execute();
+
+            Assert.That(mob.mobAttackCooldowns.Value.ReadyAtTickOf(0), Is.EqualTo(TICK + 68u));
+            Assert.That(mob.combatActionState.Value.PhaseEndsAtTick - mob.combatActionState.Value.PhaseStartedAtTick,
+                Is.EqualTo((uint)_attack.WindupTicks), "замах не ускоряется");
+        }
+
         private GameEntity ReadyMob()
         {
             GameEntity mob = _game.CreateEntity();

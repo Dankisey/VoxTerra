@@ -3,13 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.SimulationTick.Systems
 {
-    /// <remarks>
-    /// Номер берётся у часов, а не прибавляется к своему счётчику: собственный счётчик раннера
-    /// стал бы отдельной осью времени и разъезжался с тиком, который заявляет клиент.
-    ///
-    /// Без часов ось растёт на единицу за шаг — это нужно edit-mode тестам, где сети нет.
-    /// В рантайме часы подставляет контейнер.
-    /// </remarks>
     public sealed class AdvanceSimulationTickSystem : IInitializeSystem, IExecuteSystem
     {
         private const int FIRST_TICK = 1;

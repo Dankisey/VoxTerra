@@ -98,6 +98,25 @@ namespace _Project.Code.Tests.AI
             Assert.That(_errors, Has.Some.Contains(TURN_COST));
         }
 
+        [Test]
+        public void PhaseActionUnavailableInTheNewPhase_IsRejectedBeforeTheStartCanBeLost()
+        {
+            const byte LATER_PHASE = 1;
+            _behaviour.ApplyStatesForAuthoring(new List<MobStateData>
+            {
+                MobStateData.Create(IDLE_STATE, StartCombatPhaseActivityData.Create(_attack, LATER_PHASE))
+            });
+            _species.WithAttacks(MobAttackOption.Create(_attack, 5f).WithCombatPhases(0, 0).WithOnlyFromBehaviour());
+
+            Assert.That(Validate(), Is.False);
+            Assert.That(_errors, Has.Some.Contains("недоступно в целевой фазе"));
+
+            _species.WithAttacks(MobAttackOption.Create(_attack, 5f).WithOnlyFromBehaviour());
+            _errors.Clear();
+
+            Assert.That(Validate(), Is.True, string.Join("\n", _errors));
+        }
+
         private bool Validate()
         {
             return MobSettingsValidator.TryValidate(_settings, _definitions, _errors);

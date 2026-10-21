@@ -4,15 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>
-    /// Записывает проверенный воздушный маршрут прямыми наклонными отрезками там, где прямая свободна,
-    /// и ломаной «подъём → горизонталь → спуск» там, где нет.
-    /// </summary>
-    /// <remarks>
-    /// Соседние точки маршрута уже проверены прямой или ломаной, поэтому пара всегда проходима. Прямая
-    /// через несколько точек принимается, только если вся коробка тела проходит её с зазором и, над
-    /// поверхностью, она нигде не ниже пропущенных точек: те стоят на высоте опора + зависание.
-    /// </remarks>
+
     public static class FlightPathWriter
     {
         private const float FLOOR_TOLERANCE = 0.001f;
@@ -30,8 +22,6 @@ namespace _Project.Code.Shared.Navigation
             int anchor = 0;
             int last = points.Length - 1;
 
-            // Соседнюю пару проверяет отдельный бюджет без предела: одна из них бывает проверена только прямой,
-            // и запасная ломаная для неё не доказана. Пары коротки, их сумма — длина маршрута.
             FlightSearchBudget neighbourBudget = new FlightSearchBudget { Limit = int.MaxValue };
 
             while (anchor < last)
@@ -48,7 +38,6 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        /// <summary>Ломаная к точке: подъём до горизонтали, горизонталь, спуск после неё.</summary>
         public static void AddLeg(float3 to, NativeList<PathWaypoint> waypoints)
         {
             float3 from = waypoints[waypoints.Length - 1].Feet;
@@ -58,10 +47,6 @@ namespace _Project.Code.Shared.Navigation
             Add(to, waypoints);
         }
 
-        /// <remarks>
-        /// Дальняя точка проверяется первой: в открытом воздухе весь маршрут — одна прямая. Иначе граница
-        /// ищется делением пополам; найденная прямая свободна, хоть и не обязательно самая длинная.
-        /// </remarks>
         private static int FarthestStraightFrom<TBlocks>(in TBlocks blocks, in FlightPathPlan plan, int anchor, ref FlightSearchBudget budget)
             where TBlocks : IBlockReader
         {
@@ -128,20 +113,17 @@ namespace _Project.Code.Shared.Navigation
         }
     }
 
-    /// <summary>Проверенные точки воздушного маршрута и то, как проверять прямые между ними.</summary>
     public struct FlightPathPlan
     {
-        /// <summary>Первая — ступни на старте; соседние точки связаны проверенной ломаной.</summary>
+
         public NativeList<float3> Points;
 
         public PathAgent Agent;
 
         public float Clearance;
 
-        /// <summary>Зазор первого шага от старта: тело, стоящее ниже штатного зазора, взлетает без него. Дальние прямые от старта — со штатным.</summary>
         public float StartClearance;
 
-        /// <summary>Прямая над поверхностью не опускается ниже пропущенных точек.</summary>
         public bool KeepsAboveFloor;
     }
 }

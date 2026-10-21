@@ -1,10 +1,5 @@
 namespace _Project.Code.Shared.Randomness
 {
-    /// <remarks>
-    /// Субъект — чей это бросок: <c>NetworkId</c> сущности или ключ точки спавна. Одного субъекта
-    /// мало: номера выдаются по порядку, и моб номер пять без сида вёл бы себя одинаково в каждом
-    /// мире. Номер броска разводит несколько бросков одного решения в одном тике.
-    /// </remarks>
     public readonly struct RandomKey
     {
         public readonly int WorldSeed;

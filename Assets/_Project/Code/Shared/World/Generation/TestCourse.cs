@@ -2,11 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Generation
 {
-    /// <summary>Отладочный полигон у точки появления: ровная площадка, стены известной высоты, уступ грани, карниз, бассейн и восходящий поток.</summary>
-    /// <remarks>
-    /// Плавный рельеф почти не даёт уступов выше блока, а ставить блоки игра не умеет. Полигон строит
-    /// генератор, поэтому сервер и клиент получают его одинаково, без сетевых правок мира. Только целые числа.
-    /// </remarks>
+
     public static class TestCourse
     {
         public const int OFF = 0;
@@ -37,7 +33,6 @@ namespace _Project.Code.Shared.World.Generation
         private const int JUMP_GAP_MAX_Z = 12;
         private const int JUMP_GAP_DEPTH = 4;
 
-        /// <remarks>Широкий, чтобы медленный планер мог кружить в нём в полном крене.</remarks>
         private const int UPDRAFT_MIN_X = 26;
         private const int UPDRAFT_MAX_X = 40;
         private const int UPDRAFT_MIN_Z = 14;
@@ -48,11 +43,8 @@ namespace _Project.Code.Shared.World.Generation
         private const int DEEP_OVERHANG_DEPTH = 2;
         private const int DEEP_OVERHANG_FROM_ROW = 0;
 
-        /// <summary>Начала стен по X: ступень, подтягивание, короткое лазание, стена с уступом грани, непосильная башня, стена с карнизом.</summary>
-        /// <remarks>Два массива чисел, а не массив структур: Burst читает статические массивы только из литералов.</remarks>
         private static readonly int[] _wallStarts = { 8, 16, 24, 32, 42, 54 };
 
-        /// <summary>В блоках над площадкой.</summary>
         private static readonly int[] _wallHeights = { 1, 2, 3, 6, 14, 10 };
 
         public static bool IsOn(TerrainParams terrain)
@@ -60,8 +52,6 @@ namespace _Project.Code.Shared.World.Generation
             return terrain.TestCourse != OFF;
         }
 
-        /// <param name="naturalHeight">Высота той же колонны без полигона.</param>
-        /// <param name="padHeight">Высота поверхности в начале координат: на ней лежит площадка.</param>
         public static int SurfaceHeight(int column, int row, int naturalHeight, int padHeight)
         {
             bool isOnPad = column >= PAD_MIN_X && column <= PAD_MAX_X && math.abs(row) <= PAD_HALF_WIDTH_Z;
@@ -102,7 +92,6 @@ namespace _Project.Code.Shared.World.Generation
             return isAlongX && isAlongZ && isLowEnough;
         }
 
-        /// <summary>Камень под водой, чтобы пещера не открыла под бассейном пустоту.</summary>
         public static bool IsPoolFloor(int3 worldPosition, int padHeight)
         {
             return worldPosition.y == padHeight - POOL_DEPTH && IsOverPool(worldPosition);

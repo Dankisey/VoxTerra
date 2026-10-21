@@ -12,10 +12,6 @@ namespace _Project.Code.Shared.EntitasCore.Common
         [PrimaryEntityIndex] public uint Value;
     }
 
-    /// <remarks>
-    /// В состоянии, а не в поле сервиса: счётчик сохраняется вместе с сущностями мира, и после загрузки
-    /// не выдаст занятые номера.
-    /// </remarks>
     [Game, Unique]
     public sealed class NextNetworkIdComponent : IComponent
     {
@@ -40,8 +36,7 @@ namespace _Project.Code.Shared.EntitasCore.Common
         public quaternion Value;
     }
 
-    /// <summary>Курс корпуса в радианах без свёртки в один оборот.</summary>
-    /// <remarks>Кватернион не отличает «влево на 200°» от «вправо на 160°», поэтому курс хранится числом.</remarks>
+    // Unwrapped yaw preserves turn direction beyond half a revolution.
     [Game]
     public sealed class BodyYawComponent : IComponent
     {
@@ -59,33 +54,23 @@ namespace _Project.Code.Shared.EntitasCore.Common
     {
     }
 
-    /// <remarks>
-    /// В общих компонентах, потому что систем у внешности нет. Отображение читает её из поля
-    /// моста: у зрителя чужой сущности в контексте нет.
-    /// </remarks>
     [Game]
     public sealed class AppearanceComponent : IComponent
     {
         public AppearanceSet Value;
     }
 
-    /// <summary>На сервере такой сущности нет.</summary>
     [Game]
     public sealed class LocalPlayerComponent : IComponent
     {
     }
 
-    /// <summary>Движение ведёт предсказание моста, а не системы движения.</summary>
-    /// <remarks>
-    /// Системы движения такую сущность пропускают, иначе движение применится дважды.
-    /// Исключение — расталкивание капсул: оно многосущностное и работает по всем.
-    /// </remarks>
+    // Skip normal movement to avoid applying prediction twice; capsule separation still includes this body.
     [Game]
     public sealed class PredictedMovementComponent : IComponent
     {
     }
 
-    /// <summary>Состояние зеркала только читается.</summary>
     [Game]
     public sealed class ClientMirrorComponent : IComponent
     {

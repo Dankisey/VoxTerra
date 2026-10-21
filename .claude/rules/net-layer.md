@@ -1,87 +1,103 @@
 ---
-paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "**/*Components.cs", "**/*Component.cs", "**/*Launcher.cs", "**/NetworkStartup.cs", "**/NetworkDebugKeys.cs", "**/NetworkSimulationClock.cs", "**/ClientEntityMirror.cs", "Assets/_Project/Prefabs/**", "Assets/DefaultPrefabObjects.asset", "Tools/ReplicationGenerator/**"]
+paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "**/*Components.cs", "**/*Component.cs", "**/*Launcher.cs", "**/NetworkStartup.cs", "**/NetworkDebugKeys.cs", "**/NetworkSimulationClock.cs", "**/ClientEntityMirror.cs", "Assets/_Project/Prefabs/**", "Assets/DefaultPrefabObjects.asset", "Tools/ReplicationGenerator/**", "Assets/_Project/Code/Client/Features/Input/**"]
 ---
 
-# Сетевой слой
+<a id="сетевой-слой"></a>
 
-- Отражённый снаряд передаёт `ProjectileVisualMessage.StartsAtContact` из серверного `ProjectileReflected`: клиент начинает дугу в точке контакта. Обычный выстрел сохраняет косметический старт из видимой кисти; старший бит prediction key этот выбор не определяет.
+# Network layer
 
-Грабли: `.claude/pitfalls/fishnet.md`. Решения: `.claude/decisions/architecture.md` и `.claude/decisions/combat.md`.
+- Reflected projectiles send `ProjectileVisualMessage.StartsAtContact` from server `ProjectileReflected`, so the client starts the arc at contact. Normal shots retain a cosmetic start at the visible hand. The high prediction-key bit does not select this behavior.
 
-## Граница и размещение
+Pitfalls: `.claude/pitfalls/fishnet.md`. Decisions: `.claude/decisions/architecture.md` and `.claude/decisions/combat.md`.
 
-- Контракты пакетов и компоненты ECS не зависят друг от друга. Их переносит слой мостов и синхронизации.
-- `Shared/Net/` — общее для клиента и сервера: `Messages` (разовое сообщение рядом со своим сериализатором), `Input` (команда ввода и последний известный ввод), `Prediction` (копировщик состояния, снимок reconcile, достройка предсказанных сущностей и снарядов), `Bridges` (мосты сетевых префабов и сериализаторы их синхронизируемых полей), `Launch` (режим и аргументы запуска), `Replication`. Тип моста существует и у клиента, и у сервера.
-- `Server/Net/` — реестр сетевых объектов, их спавн и отправка разовых сообщений; `Client/Net/` — зеркало, поиск владельца, клиентские получатели.
-- `EntryPoint/` — источник тика и запуск соединения.
-- `NetworkStartup` выбирает режим по аргументам после подготовки gameplay; `NetworkLauncher` исполняет его через `INetworkLauncher`, H/J читает только клиентский `NetworkDebugKeys`. Desktop без аргументов ждёт выбора; первая из `-host`/`-connect [адрес]` задаёт режим, адрес по умолчанию 127.0.0.1. Dedicated Server запускает только сервер и отклоняет клиентские аргументы.
-- Повторный запуск допустим только при `Stopped` у обеих сторон транспорта; `Started == false` не исключает `Starting`. Клиент хоста запускается после серверного `Started`; отказ сервера отменяет этот запрос. Bool от TryStart подтверждает запрос, не готовое соединение. Переподключение с очисткой игровой сессии остаётся R03.
-- Мост принимает намерение, вызывает общий шаг владельца, переносит reconcile и данные спавна. Собственных формул движения, урона и попаданий, а также независимого игрового состояния в нём нет.
-- Сетевой объект сущности выпускает и убирает только `NetworkObjectSpawner`, он же единственный пишет в `NetworkObjectRegistry`. Доменная фабрика собирает ECS-данные и передаёт подготовку моста. Ошибка посреди спавна убирает экземпляр, запись и сущность и пробрасывается дальше. Объекты, убранные самим FishNet, — R03.
-- FishNet не вызывает Zenject injection при спавне: фабрика передаёт зависимости через `LinkEntity` или явно вызывает `DiContainer.InjectGameObject`.
-- `IsOwner` означает своего владельца; `isPredictedMovement` стоит у всех игроков сервера и ownership не определяет.
+<a id="граница-и-размещение"></a>
 
-## Ввод, снимок и время
+## Boundary and layout
 
-- Клиент шлёт намерение: `InputCommand` содержит оси камеры, yaw/pitch, held/pressed-ввод, zoom, request ID, положение камеры, точку и цель под прицелом. Сервер проверяет заявленные значения.
-- Запрос внешности и отладочные запросы — отдельные контракты. Канал внешности общий, не отладочный: им же будет пользоваться редактор персонажа M9, результат ляжет в сейв. Клиент не присылает итоговую позицию, попадание или сумму урона.
-- F2 запрашивает MobDebugRequest.SpawnInFront, Shift+F2 — SpawnFlyingInFront; F1 — SpawnPackInFront, Shift+F1 — SpawnFlyingPackInFront (по 12 независимых мобов, невраждебных соседей затем собирает `AssignMobPacksSystem`); Ctrl+F1 / Ctrl+Shift+F1 — SpawnGoblinInFront / SpawnGoblinPackInFront (`MobSettings.DebugGoblinSpecies`, сейчас копейщик); F4 — SpawnLargeInFront (`MobSettings.DebugLargeSpecies`), Shift+F4 — SpawnCampInFront (лагерь `MobSettings.DebugCamp` одной закрытой группой); Ctrl+F2 показывает пути и очередь. Клиент передаёт намерение, без ID вида; сервер выбирает первый наземный либо летающий вид без дальней атаки из MobSettings.Species. Приёмник запроса есть только в редакторе и dev-сборке (`UNITY_EDITOR || DEVELOPMENT_BUILD`).
-- Движение и поза для сети имеют серверный авторитет. Общий `PlayerSimulationStep` выполняется на сервере и в предсказании/replay владельца; других сущностей клиент не симулирует.
-- Ввод и reconcile используют FishNet prediction с `Channel.Unreliable`; разовые подтверждения и репликация компонентов — `Channel.Reliable`.
-- Поле предсказываемого состояния проходит полный путь: компонент → `PlayerEntityStateCopier` → состояние шага → `PlayerReconcileSnapshot` и его сериализатор → восстановление компонента. Одного поля в снимке недостаточно.
-- Производные флаги `CanMove`/`CanPerformCombatActions`/`CanJump`/`Alive` не реплицируются и не добавляют поля reconcile: шаг владельца заново выводит их из уже восстановленных `IsDead` и `CombatActionState` через общие `CharacterCapabilityRules`.
-- Сериализаторы — ручные статические extension-методы `Write<Type>` / `Read<Type>`; имена — контракт FishNet. Кодогенератор не получает наши value-типы с readonly-полями.
+- Packet contracts and ECS components do not depend on each other. Bridges and sync code transfer data between them.
+- `Shared/Net/` is shared by client and server: `Messages` (each one-time message beside its serializer), `Input` (input command and last known input), `Prediction` (state copier, reconcile snapshot, completion of predicted entities/projectiles), `Bridges` (network prefab bridges and serializers for synchronized fields), `Launch` (launch mode and arguments), `Replication`. Bridge types exist on both client and server.
+- `Server/Net/`: network object registry, spawning, one-time message sending. `Client/Net/`: mirror, owner lookup, client receivers.
+- `EntryPoint/`: tick source and connection startup.
+- `NetworkStartup` selects argument-based mode after gameplay preparation. `NetworkLauncher` executes it through `INetworkLauncher`; only client `NetworkDebugKeys` reads H/J. Desktop without arguments waits for a choice. The first `-host`/`-connect [address]` selects the mode; default address is 127.0.0.1. Dedicated Server starts only the server and rejects client arguments.
+- Restart only when both transport sides are `Stopped`; `Started == false` does not exclude `Starting`. Start the host client after server `Started`; a server failure cancels that request. TryStart's bool confirms the request, not a ready connection. Reconnect with session cleanup remains R03.
+- A bridge accepts intent, calls the shared owner step, and transfers reconcile/spawn data. It has no own movement, damage, or hit formulas and no independent game state.
+- Only `NetworkObjectSpawner` spawns/removes entity network objects and writes `NetworkObjectRegistry`. Domain factories assemble ECS data and provide bridge setup. A failure mid-spawn removes the instance, registry entry, and entity, then rethrows. FishNet-removed objects remain R03.
+- FishNet does not call Zenject injection on spawn. The factory passes dependencies through `LinkEntity` or explicitly calls `DiContainer.InjectGameObject`.
+- `IsOwner` identifies the local owner. `isPredictedMovement` is set on every server player and does not indicate ownership.
 
-| Тик | Назначение |
+<a id="ввод-снимок-и-время"></a>
+
+## Input, snapshots, and time
+
+- The client sends intent: `InputCommand` contains camera axes, yaw/pitch, held/pressed input, zoom, request ID, camera position, and crosshair point/target. The server validates claimed values.
+- Appearance and debug requests have separate contracts. The appearance channel is general, not debug-only: the M9 character editor will use it and save its result. Clients do not send final position, hits, or damage totals.
+- F2 requests MobDebugRequest.SpawnInFront; Shift+F2: SpawnFlyingInFront. F1: SpawnPackInFront; Shift+F1: SpawnFlyingPackInFront (12 independent mobs each, with non-hostile neighbors later grouped by `AssignMobPacksSystem`). Ctrl+F1 / Ctrl+Shift+F1: SpawnGoblinInFront / SpawnGoblinPackInFront (`MobSettings.DebugGoblinSpecies`, currently spearman). F4: SpawnLargeInFront (`MobSettings.DebugLargeSpecies`); Shift+F4: SpawnCampInFront (`MobSettings.DebugCamp` as one closed group). Ctrl+F2 shows paths and queue. The client sends intent without a species ID. The server selects the first ground/flying species without ranged attacks from MobSettings.Species. The receiver exists only in Editor and dev builds (`UNITY_EDITOR || DEVELOPMENT_BUILD`).
+- Network movement and pose are server-authoritative. Shared `PlayerSimulationStep` runs on server and in owner prediction/replay. The client does not simulate other entities.
+- Input and reconcile use FishNet prediction with `Channel.Unreliable`. One-time confirmations and component replication use `Channel.Reliable`.
+- Every predicted state field follows the full path: component → `PlayerEntityStateCopier` → step state → `PlayerReconcileSnapshot` and serializer → component restore. A snapshot field alone is not enough.
+- Derived `CanMove`/`CanPerformCombatActions`/`CanJump`/`Alive` flags are not replicated and add no reconcile fields. The owner step derives them again from restored `IsDead` and `CombatActionState` through shared `CharacterCapabilityRules`.
+- Serializers are handwritten static extension methods `Write<Type>` / `Read<Type>`; names are a FishNet contract. The code generator does not handle our value types with readonly fields.
+
+| Tick | Purpose |
 |---|---|
-| `InputCommand.Tick` | Локальный тик владельца; FishNet использует для очереди и reconcile. Симуляция его не перештамповывает |
-| `InputCommand.ClaimedTick` | Тот же момент на общей оси; владелец вычисляет `TimeManager.LocalTickToTick` до отправки |
-| `simulationTick` | Общий `TimeManager.Tick` через `ISimulationClock` |
+| `InputCommand.Tick` | Owner-local tick, used by FishNet for queue/reconcile; simulation must not restamp it |
+| `InputCommand.ClaimedTick` | The same instant on the shared axis; owner calculates `TimeManager.LocalTickToTick` before sending |
+| `simulationTick` | Shared `TimeManager.Tick` through `ISimulationClock` |
 
-- «Сейчас» в шаге владельца — `ClaimedTick`; фазы, сроки защиты и кулдауны сравниваются с общей осью. Сервер не восстанавливает чужой локальный тик вызовом `LocalTickToTick`.
-- `NetworkSimulationClock` шагает раннер только на сервере. Частота `TimeManager` задаётся из `SimulationTime.TICK_RATE` (30 Гц), не наоборот.
-- Оси контролирует `CombatTimeAxisTests`.
+- “Now” in the owner step is `ClaimedTick`. Compare phases, defense deadlines, and cooldowns on the shared axis. The server cannot recover another player's local tick through `LocalTickToTick`.
+- `NetworkSimulationClock` steps the runner only on server. Set `TimeManager` rate from `SimulationTime.TICK_RATE` (30 Hz), not the reverse.
+- `CombatTimeAxisTests` checks time axes.
 
-## Репликация компонентов
+- Buffer presses between frames and ticks; sample axes when building the command. Expire old presses before collecting new input, including before owner spawn. Held-primary ticks advance request IDs so later combo attacks pass server deduplication. Yaw/pitch use radians; positive pitch looks down.
 
-- `[Replicated]` на компоненте означает данные для зрителей; новая sync-система не нужна.
-- `MobFaction` реплицирует enum принадлежности и две маски отношений. Клиент читает серверную строку; PvP-команды игроков остаются `TeamId`, все игроки для отношений мобов принадлежат `Players`.
-- `EntityReplicator` стоит на каждом сетевом префабе бойца. После тика (`OnPostTick`) он шлёт изменившиеся компоненты одним пакетом; повтор значения сверяется побайтно, удаления компонентов и флагов тоже передаются.
-- Новый зритель после спавна получает полный набор.
-- Клиент применяет пакет к `ClientEntityMirror`. На хосте зеркало — серверная сущность, RPC её не переписывает (`ExcludeServer`).
-- Предсказываемые компоненты своего персонажа ведёт reconcile. Список `OwnerPredictedComponents` выводится прогоном `PlayerEntityStateCopier`, вручную не перечисляется. Пропускаемый компонент перешагивается по `ReplicatedComponentCodec.EncodedLength` без создания и разбора; поэтому реплицируемый тип обязан иметь фиксированный размер.
-- Системы и вью не вызывают репликатор; читают компоненты.
-- ClimbComponent — предсказываемое состояние лазания игрока: у владельца его ведёт reconcile, зрителю оно едет репликатором ради позы.
-- SteppingUpComponent — направление начатого подъёма на ступень по тому же образцу: владельцу reconcile, зрителю репликатор ради шагателя.
-- SwimmingComponent — признак плавания по тому же образцу: владельцу reconcile (MovementState.IsSwimming), зрителю репликатор ради позы; у мобов его пишет MarkSwimmingSystem.
-- GlideComponent — планер игрока по образцу ClimbComponent: владельцу reconcile, зрителю репликатор ради позы с наклоном и креном. В полёте меняется каждый тик.
-- FlightComponent — только серверная цель вертикального движения, без [Replicated] и reconcile владельца. Моб летит через серверный Transform; Grounded и CombatActionState уже реплицируются и ведут клиентскую позу падения/посадки. Нового сообщения о визуальном Stagger нет.
-- MobAlertComponent — флаг «есть враг» для зрителей: оружие наготове или в спокойной носке ([combat-presentation.md](combat-presentation.md#копьё-гоблина)); пишет `DecideMobBehaviourSystem`.
-- MobAimPointComponent передаёт серверный float3 для позы лука и TargetNetworkId цели для взгляда головы: обновление при натяжении и фиксация на выпуске. Это состояние зрителя, без ввода или предсказания моба на клиенте; удаление компонента снимает прицел.
-- Разрешены числа, bool, enum, структуры из них (`float3`, `quaternion`, `CombatActionState`), фиксированные буферы примитивов, кроме bool и char. Структура с приватными полями или буфером объявляется `partial`; из чужих сборок годятся только структуры Unity.Mathematics. Ссылки, строки, массивы, readonly-поля, автосвойства и `[Unique]` — ошибка компиляции генератора с путём поля.
-- Кодеки компонентов создаёт генератор исходников `Tools/ReplicationGenerator`, только в сборке `_Project.Shared`. Его код правят там и пересобирают `build.ps1`: скрипт прогоняет проверки диагностик и копирует DLL в `Shared/Net/Replication/Generator/`. Отказ генератора — ошибка компиляции CPGR001–CPGR009 с путём поля. Новый компонент, которого ещё нет в `GameComponentsLookup`, даёт предупреждение CPGR010 и остаётся без кодека до `Jenny-Gen.bat gen` и повторной компиляции: Jenny читает собранную DLL, и ошибка замкнула бы круг. Формат пакета держат эталоны `ReplicationRecordedBytes` (записаны прежним кодеком на отражении); новый компонент или поле законно добавляет строку, изменение записанных байт — смена формата. Тест-сторож `GeneratedReplicationCodecTests` ловит пропущенный генератором компонент.
-- Меняющийся каждый тик компонент уходит надёжным RPC каждый тик; при росте трафика первым проверяется этот путь.
-- Сообщение об уроне (`CombatFeedbackMessage`) уходит и без источника — утопление: иначе у жертвы нет вспышки и цифры.
-- Предсказание и reconcile — отдельный поток. Попадание, парирование, spawn/cancel снаряда и зоны — отдельные сообщения, не постоянное состояние.
+<a id="репликация-компонентов"></a>
 
-## Идентификаторы и спавн
+## Component replication
 
-- `NetworkId` выдаёт только сервер (`NetworkIdAllocator`). Фабрика пишет `EntityReplicator._networkId` до спавна; зеркало не вычисляет его из локальных данных.
-- `ObjectId` FishNet, `GetInstanceID()` и `creationIndex` Entitas принадлежат другим пространствам и не заменяют `NetworkId`.
-- `OwnerConnectionId` — `ClientId` FishNet для поиска игрока по соединению.
-- `CombatSourceKind` передаётся отдельно от номера: пространства действий, снарядов, способностей, статусов и наборов эффектов могут пересекаться.
-- Габариты, внешность и набор способностей передаются при спавне. Набор — выбор игрока, не порядок определений в каталоге; пустой слот законен.
-- Стартовые ссылки `PlayerSettings` переводятся в id; `PlayerFactory` проверяет набор и каталог до запуска сервера.
+- `[Replicated]` marks observer data. No new sync system is needed.
+- `MobFaction` replicates the faction enum and two relation masks. The client reads the server row. Player PvP teams remain `TeamId`; all players belong to `Players` for mob relations.
+- Every combatant network prefab has `EntityReplicator`. After the tick (`OnPostTick`), it sends changed components in one packet. Compare repeat values byte by byte; send component and flag removals too.
+- A new observer receives the full set after spawn.
+- The client applies the packet to `ClientEntityMirror`. On host, the mirror is the server entity; RPC must not overwrite it (`ExcludeServer`).
+- Reconcile owns the local character's predicted components. Derive `OwnerPredictedComponents` by running `PlayerEntityStateCopier`; do not list them by hand. Skip components through `ReplicatedComponentCodec.EncodedLength` without creating/parsing them, so replicated types must have fixed size.
+- Systems and views read components; they do not call the replicator.
+- ClimbComponent is predicted player climbing state: owner reconcile, observer replication for pose.
+- SteppingUpComponent stores a started step-up direction through the same route: owner reconcile, observer replication for the stepper.
+- SwimmingComponent marks swimming: owner reconcile (MovementState.IsSwimming), observer replication for pose. MarkSwimmingSystem writes it for mobs.
+- GlideComponent follows ClimbComponent: owner reconcile, observer replication for pitch/roll pose. Changes every tick in flight.
+- FlightComponent is only a server vertical-motion target, without [Replicated] or owner reconcile. Mobs fly through server Transform; Grounded and CombatActionState are already replicated and drive client falling/landing pose. No new visual Stagger message.
+- MobAlertComponent is the observer “has enemy” flag for ready or relaxed weapon carry ([combat-presentation.md](combat-presentation.md#копьё-гоблина)); `DecideMobBehaviourSystem` writes it.
+- MobAimPointComponent sends server float3 for bow pose and target TargetNetworkId for head look. Update during draw; lock on release. This is observer state, not client mob input/prediction. Removing the component clears aim.
+- Allowed: numbers, bools, enums, structs made of them (`float3`, `quaternion`, `CombatActionState`), fixed buffers of primitives except bool and char. Declare structs with private fields or buffers `partial`; only Unity.Mathematics structs are allowed from other assemblies. References, strings, arrays, readonly fields, auto-properties, and `[Unique]` cause a generator compile error with the field path.
+- Source generator `Tools/ReplicationGenerator` creates component codecs only in `_Project.Shared`. Edit its source there and rebuild with `build.ps1`, which tests diagnostics and copies the DLL to `Shared/Net/Replication/Generator/`. Rejection is compile error CPGR001–CPGR009 with field path. A new component absent from `GameComponentsLookup` gets warning CPGR010 and no codec until `Jenny-Gen.bat gen` and recompile: Jenny reads a compiled DLL, so an error would create a cycle. `ReplicationRecordedBytes` fixtures (recorded by the old reflection codec) lock the packet format. A new component/field may add a row; changes to recorded bytes are format changes. `GeneratedReplicationCodecTests` catches components missed by the generator.
+- A component changing every tick sends a reliable RPC every tick. Check this path first when traffic grows.
+- Send `CombatFeedbackMessage` even without a source, such as drowning; otherwise the victim gets no flash or number.
+- Prediction/reconcile are a separate stream. Hits, parries, projectile spawn/cancel, and zones use separate messages, not persistent state.
 
-## Префабы и разовые сообщения
+<a id="идентификаторы-и-спавн"></a>
 
-- Сетевые префабы — `Assets/DefaultPrefabObjects.asset` FishNet. Addressables создаёт в билде отдельную копию ассета, непригодную для сетевого спавна.
-- После правки сетевого префаба кодом: `Tools > Fish-Networking > Utility > Reserialize NetworkObjects > Reserialize Prefabs`. Из кода генератора — `Editor/Net/FishNetPrefabAuthoring` (единственное место с отражением FishNet; `RequireSupportedFishNet` проверяет вызовы до записи). Проверяется фактический состав `NetworkBehaviour` и спавн в билде, не только результат меню.
-- Предсказание `NetworkObject` получает графический `Rig` и `NetworkTransform`; второй сглаживатель запрещён. Исключение хоста — `mono-entity-bridge.md`.
-- Снаряды и зоны не имеют сетевого объекта. `SynchronizeProjectileVisualsSystem` и `SynchronizeZoneVisualsSystem` вызывают `ICombatVisualSender`; `CombatVisualBroadcaster` рассылает spawn/cancel/rest снаряда и spawn/remove зоны через session broadcast с `Channel.Reliable`. Жизнь и вид источника, наличие PlayerNetworkBridge и observer-set не ограничивают обычную рассылку.
-- Ключ снаряда — пара `SourceNetworkId + PredictionKey`. Отражение отменяет прежнюю пару и создаёт новую с владельцем-парировавшим; серверное направление по его текущему прицелу и сниженная скорость передаются существующим `ProjectileVisualMessage.Velocity`, `StartsAtContact = true`. Исходная сила, `LaunchSpeed` и конец срока сохраняются, новый ключ непредсказываемый. Клиент не пересчитывает отражение по стрелку. Правила боя — [combat.md](combat.md); клиентская дуга повторяет общий шаг 30 Гц воды/потоков, кадр интерполирует положения.
-- `ProjectileRestMessage` самодостаточен: пара ключа, DefinitionId, мировые Position/Direction, UntilTick, SurfaceNetworkId и локальные Position/Direction. Получатель может создать застрявшую стрелу без предшествующего spawn или объекта источника. На блоке визуал остаётся в мировой точке; запоздалый spawn не возобновляет полёт после rest. Голову или торс клиент выбирает сам по реплицированной BodyHitbox и локальной точке; поля зоны в сообщении нет. В теле место, наклон и поворот стрелы — косметика BodyRestPlacer от пары ключа ([combat-presentation.md](combat-presentation.md)), одинаковая у всех зрителей.
-- `CombatParryMessage` подтверждает одну вспышку и при раннем отражении до запроса урона, и при позднем фильтре урона. OriginalTick — тот же тик решения ParryWindowRules.JudgedTickOf; для снаряда это текущий серверный тик. Флаг ReactsOnSource сериализуется отдельно: Action/Ability разрешают косметическую отдачу атакующего, Projectile её запрещает; старые вызовы предсказания ближнего удара по умолчанию передают true. Внутренний ProjectileParriedEvent не реплицируется компонентом; состояние защиты приходит отдельно в статусах. Два пути и Cleanup события — [combat.md](combat.md).
-- `SendLastingCombatVisualsToNewPlayersSystem` досылает живые зоны и застрявшие стрелы с остаточным сроком. Только адресат досылки ищется через готовый PlayerNetworkBridge/Owner: неготовый мост или неудачная отправка откладывает попытку, ушедший игрок забывается и при переподключении получает снимок снова. Живые летящие снаряды эта досылка не включает.
-- Ключ зоны — серверный `creationIndex` только внутри этого косметического канала: связывает spawn/remove и не адресует сущность симуляции.
-- Каталог боя передаёт hash и `CombatAimParams` до разрешения боевого ввода. Мир получает сид, версию генератора и параметры рельефа (`voxel-world.md`).
+## IDs and spawn
+
+- Only the server allocates `NetworkId` (`NetworkIdAllocator`). The factory writes `EntityReplicator._networkId` before spawn; mirrors never derive it from local data.
+- FishNet `ObjectId`, `GetInstanceID()`, and Entitas `creationIndex` are different ID spaces, not substitutes for `NetworkId`.
+- `OwnerConnectionId` is FishNet `ClientId` for player lookup by connection.
+- Send `CombatSourceKind` separately from the number: action, projectile, ability, status, and effect-set ID spaces may overlap.
+- Send dimensions, appearance, and ability set on spawn. The set is the player's choice, not catalog definition order. Empty slots are valid.
+- Convert starter `PlayerSettings` references to ids. `PlayerFactory` validates the set and catalog before server startup.
+
+- PlayerSpawner waits for client startup-scene loading, not just connection. Validate saved appearance against current catalogs and fall back to defaults for invalid sets. Appearance storage uses session ClientId and is not persistent.
+
+<a id="префабы-и-разовые-сообщения"></a>
+
+## Prefabs and one-time messages
+
+- Network prefabs use FishNet `Assets/DefaultPrefabObjects.asset`. Addressables creates a separate build copy unsuitable for network spawn.
+- After scripted network prefab edits: `Tools > Fish-Networking > Utility > Reserialize NetworkObjects > Reserialize Prefabs`. Generator code uses `Editor/Net/FishNetPrefabAuthoring` (the only FishNet reflection site; `RequireSupportedFishNet` checks calls before writes). Verify actual `NetworkBehaviour` composition and spawn in a build, not just menu results.
+- `NetworkObject` prediction gets graphical `Rig` and `NetworkTransform`. A second smoother is forbidden. Host exception: `mono-entity-bridge.md`.
+- Projectiles and zones have no network object. `SynchronizeProjectileVisualsSystem` and `SynchronizeZoneVisualsSystem` call `ICombatVisualSender`. `CombatVisualBroadcaster` sends projectile spawn/cancel/rest and zone spawn/remove through session broadcast with `Channel.Reliable`. Source life/kind, PlayerNetworkBridge presence, and observer sets do not limit normal broadcasts.
+- Projectile key: `SourceNetworkId + PredictionKey`. Deflection cancels the old pair and creates a new one owned by the parrying actor. Send direction from its current aim and reduced speed through existing `ProjectileVisualMessage.Velocity`, with `StartsAtContact = true`. Keep original strength, `LaunchSpeed`, and expiry; the new key is not predictable. The client does not recalculate deflection from the shooter. Combat rules: [combat.md](combat.md). Client arcs repeat the shared 30 Hz water/updraft step; frames interpolate positions.
+- `ProjectileRestMessage` is self-contained: key pair, DefinitionId, world Position/Direction, UntilTick, SurfaceNetworkId, local Position/Direction. The receiver may create a stuck arrow without prior spawn or source object. On a block, the visual stays at the world point; a late spawn must not restart flight after rest. The client chooses head/torso from replicated BodyHitbox and local point; the message has no zone field. BodyRestPlacer derives cosmetic body placement, tilt, and roll from the key pair ([combat-presentation.md](combat-presentation.md)), identical for all observers.
+- `CombatParryMessage` confirms one flash for both early deflection before a damage request and the late damage filter. OriginalTick is the same ParryWindowRules.JudgedTickOf decision tick; for projectiles it is the current server tick. Serialize ReactsOnSource separately: Action/Ability allow attacker cosmetic recoil; Projectile forbids it. Old melee prediction calls default to true. Internal ProjectileParriedEvent is not component-replicated; defense state arrives separately through statuses. Both paths and event Cleanup: [combat.md](combat.md).
+- `SendLastingCombatVisualsToNewPlayersSystem` sends active zones and stuck arrows with remaining lifetime. Only this catch-up recipient is found through a ready PlayerNetworkBridge/Owner. An unready bridge or failed send delays the attempt. Forget departed players so reconnect sends a snapshot again. This catch-up excludes flying projectiles.
+- A zone key uses server `creationIndex` only within this cosmetic channel, to link spawn/remove; it does not address a simulation entity.
+- Combat catalog sends hash and `CombatAimParams` before enabling combat input. The world receives seed, generator version, and terrain parameters (`voxel-world.md`).

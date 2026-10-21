@@ -34,17 +34,19 @@ namespace _Project.Code.Editor.Mobs
 
         /// <summary>Нижняя челюсть свисает под кость головы перед торсом, как рыло гоблина.</summary>
         private const int JAW_DROP = 2;
+        private const int SKULL_WIDTH = 12;
+        private const int SKULL_HEIGHT = 11;
+        private const int SKULL_DEPTH = 12;
+        private const int EAR_WIDTH = 2;
+        private const int JAW_WIDTH = 14;
+        private const int JAW_OUT = 2;
+        private const int NOSE_OUT = 2;
+        private const int JAW_HINGE_HEIGHT = JAW_DROP + 2;
+        private const int JAW_BACK = 3;
 
-        /// <summary>Голова: низкий широкий череп, тяжёлые надбровья, широкий нос, челюсть с двумя клыками вверх, маленькие уши.</summary>
+        /// <summary>Верх головы: низкий широкий череп, тяжёлые надбровья, широкий нос и маленькие уши.</summary>
         public static Mesh Head()
         {
-            const int SKULL_WIDTH = 12;
-            const int SKULL_HEIGHT = 11;
-            const int SKULL_DEPTH = 12;
-            const int EAR_WIDTH = 2;
-            const int JAW_WIDTH = 14;
-            const int JAW_OUT = 2;
-            const int NOSE_OUT = 2;
             int width = SKULL_WIDTH + EAR_WIDTH * 2;
             int left = EAR_WIDTH;
             int face = SKULL_DEPTH - 1;
@@ -52,18 +54,9 @@ namespace _Project.Code.Editor.Mobs
             cells.ChamferedBox(left, JAW_DROP, 0, SKULL_WIDTH, SKULL_HEIGHT, SKULL_DEPTH, SKIN);
             cells.Paint(left, JAW_DROP + SKULL_HEIGHT - 2, 0, SKULL_WIDTH, 2, SKULL_DEPTH, SKIN_SHADOW);
 
-            // Челюсть шире черепа и выдвинута вперёд: тролль с неправильным прикусом.
-            int jawLeft = (width - JAW_WIDTH) / 2;
-            cells.BoxWithCutVerticalEdges(jawLeft, 0, 3, JAW_WIDTH, JAW_DROP + 3, SKULL_DEPTH - 3 + JAW_OUT, SKIN);
-            cells.Paint(jawLeft, 0, 3, JAW_WIDTH, 1, SKULL_DEPTH - 3 + JAW_OUT, SKIN_SHADOW);
-            int jawFront = face + JAW_OUT;
-            cells.Paint(jawLeft + 2, JAW_DROP + 2, jawFront, JAW_WIDTH - 4, 1, 1, BLACK);
-
-            // Клыки из нижней челюсти вверх, по краям рта, выше верхней губы.
-            cells.Box(jawLeft + 2, JAW_DROP + 2, jawFront, 2, 3, 1, IVORY);
-            cells.Box(jawLeft + JAW_WIDTH - 4, JAW_DROP + 2, jawFront, 2, 3, 1, IVORY);
-            cells.Box(jawLeft + 2, JAW_DROP + 5, jawFront, 1, 1, 1, IVORY);
-            cells.Box(jawLeft + JAW_WIDTH - 3, JAW_DROP + 5, jawFront, 1, 1, 1, IVORY);
+            // Низ передней половины принадлежит челюсти: закрытый рот заполняет его, открытый показывает полость.
+            cells.Box(left, JAW_DROP, JAW_BACK, SKULL_WIDTH, JAW_DROP + 1, SKULL_DEPTH - JAW_BACK, 0);
+            cells.Paint(left, JAW_HINGE_HEIGHT + 1, JAW_BACK, SKULL_WIDTH, 1, SKULL_DEPTH - JAW_BACK, BLACK);
 
             // Широкий плоский нос с ноздрями над ртом.
             int noseLeft = left + 3;
@@ -78,6 +71,27 @@ namespace _Project.Code.Editor.Mobs
 
             // Пивот — низ черепа над серединой головы: челюсть свисает ниже кости, затылок за ней.
             return cells.Build("Troll Head", new Vector3(width * 0.5f, JAW_DROP, SKULL_DEPTH * 0.5f - 1f));
+        }
+
+        /// <summary>Подвижная нижняя челюсть вместе с клыками: пивот сзади у углов рта.</summary>
+        public static Mesh Jaw()
+        {
+            int width = SKULL_WIDTH + EAR_WIDTH * 2;
+            int jawLeft = (width - JAW_WIDTH) / 2;
+            int jawFront = SKULL_DEPTH - 1 + JAW_OUT;
+            int jawDepth = SKULL_DEPTH - JAW_BACK + JAW_OUT;
+            VoxelCells cells = Cells(width, JAW_DROP + SKULL_HEIGHT, SKULL_DEPTH + JAW_OUT + NOSE_OUT);
+            cells.BoxWithCutVerticalEdges(jawLeft, 0, JAW_BACK, JAW_WIDTH, JAW_DROP + 3, jawDepth, SKIN);
+            cells.Paint(jawLeft, 0, JAW_BACK, JAW_WIDTH, 1, jawDepth, SKIN_SHADOW);
+            cells.Paint(jawLeft + 2, JAW_HINGE_HEIGHT, JAW_BACK, JAW_WIDTH - 4, 1, jawDepth, BLACK);
+
+            // Клыки едут вместе с нижней губой и не остаются висеть на верхнем черепе.
+            cells.Box(jawLeft + 2, JAW_DROP + 2, jawFront, 2, 3, 1, IVORY);
+            cells.Box(jawLeft + JAW_WIDTH - 4, JAW_DROP + 2, jawFront, 2, 3, 1, IVORY);
+            cells.Box(jawLeft + 2, JAW_DROP + 5, jawFront, 1, 1, 1, IVORY);
+            cells.Box(jawLeft + JAW_WIDTH - 3, JAW_DROP + 5, jawFront, 1, 1, 1, IVORY);
+
+            return cells.Build("Troll Jaw and Tusks", new Vector3(width * 0.5f, JAW_HINGE_HEIGHT, JAW_BACK));
         }
 
         /// <summary>

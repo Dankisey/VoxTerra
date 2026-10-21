@@ -6,11 +6,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Один поиск пути — задание Burst: выбирает способ передвижения и отдаёт поиск его правилам.</summary>
-    /// <remarks>
-    /// Каждое задание пишет только в свои контейнеры, а мир и чужой след только читает: задания одного
-    /// тика идут параллельно, и порядок их выполнения на результат не влияет.
-    /// </remarks>
+
     [BurstCompile(CompileSynchronously = true)]
     public struct PathSearchJob : IJob
     {

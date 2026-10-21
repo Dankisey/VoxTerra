@@ -5,29 +5,20 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Куда тело может пойти из клетки: шаг, ступень, сход, прыжок через разрыв, вскарабкивание.</summary>
-    /// <remarks>
-    /// Проходимость читается прямо из мира, без постоянного кэша: его пришлось бы сбрасывать на каждую правку
-    /// блока. Прыжок и вскарабкивание только по прямой: так их проще проверить, а диагональ складывается из двух
-    /// ходов. Код работает и в задании Burst, поэтому без managed-массивов.
-    /// </remarks>
+
     public static class PathStepRules
     {
         public const int DIRECTION_COUNT = 8;
 
-        /// <summary>На сколько блоков вокруг тела вода делает клетку кромкой.</summary>
         private const int WATER_EDGE_REACH = 1;
 
-        /// <summary>Вода над ступнями клетки поверхности — ровно её блок; с запасом на ошибку float.</summary>
         private const float SURFACE_DEPTH = 1.001f;
 
-        /// <summary>Насколько выше ступени всходит пловец с поверхности: поверхность на блок выше ступней.</summary>
         private const int RISE_FROM_SURFACE = 1;
         private const int MAX_SURFACE_BLOCKS = WorldConstants.WORLD_HEIGHT_BLOCKS;
 
         private static int3 Up => new int3(0, 1, 0);
 
-        /// <summary>Направление хода по номеру; порядок постоянный — от него зависит, какой из равных путей найдётся.</summary>
         public static int3 DirectionAt(int index)
         {
             switch (index)
@@ -72,7 +63,6 @@ namespace _Project.Code.Shared.Navigation
             return VoxelBox.IsBlocked(blocks, feet, agent.Radius, agent.Height, out _, out _) == false;
         }
 
-        /// <summary>Пловцу опора — и поверхность воды.</summary>
         public static bool IsSupported<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
             where TBlocks : IBlockReader
         {
@@ -81,7 +71,6 @@ namespace _Project.Code.Shared.Navigation
             return VoxelBox.IsSupported(blocks, feet, agent.Radius) || IsAfloat(blocks, agent, cell);
         }
 
-        /// <summary>Пловец держится в этой клетке на поверхности: она в верхнем блоке воды.</summary>
         public static bool IsAfloat<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
             where TBlocks : IBlockReader
         {
@@ -93,7 +82,6 @@ namespace _Project.Code.Shared.Navigation
             return waterDepth > 0f && waterDepth <= SURFACE_DEPTH;
         }
 
-        /// <summary>Начало и цель пловца под водой проецируются в верхний блок того же столба воды.</summary>
         public static float3 SurfacePointFor<TBlocks>(in TBlocks blocks, PathAgent agent, float3 feet)
             where TBlocks : IBlockReader
         {
@@ -115,7 +103,6 @@ namespace _Project.Code.Shared.Navigation
             return feet;
         }
 
-        /// <summary>Надбавка за то, что ступни в этой клетке; <c>false</c> — виду туда нельзя.</summary>
         public static bool TryGetEntryCost<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell, out float cost)
             where TBlocks : IBlockReader
         {
@@ -135,7 +122,6 @@ namespace _Project.Code.Shared.Navigation
             int2 nearMax = footprintMax + WATER_EDGE_REACH;
             bool isInWater = HasWater(blocks, footprintMin, footprintMax, cell.y);
 
-            // Берег стоит над рекой: вода у кромки бывает и на уровне ступней, и на уровне опоры.
             bool isNearWater = HasWater(blocks, nearMin, nearMax, cell.y) || HasWater(blocks, nearMin, nearMax, cell.y - 1);
 
             if (isInWater)
@@ -186,11 +172,6 @@ namespace _Project.Code.Shared.Navigation
                 AddJumpIfClear(ref cells, from, direction, steps);
         }
 
-        /// <remarks>
-        /// Поднимается тело в своём столбе, поэтому место над ним проверяется на каждой высоте: потолок над
-        /// головой не пускает ни на ступень, ни на стену. Первый свободный верх — тот, на который тело встанет;
-        /// если он висит без опоры, подъёма нет.
-        /// </remarks>
         private static void AddRiseIfReachable<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
@@ -274,7 +255,6 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        /// <remarks>Посадка — ближайшая клетка на той же высоте.</remarks>
         private static void AddJumpIfClear<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {

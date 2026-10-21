@@ -4,11 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Ответы мира о клетках, запомненные на время одного поиска.</summary>
-    /// <remarks>
-    /// Готовой сетки проходимости нет: её пришлось бы пересчитывать на каждую правку блока. Ответ о клетке —
-    /// до двух десятков чтений блоков, а соседи спрашивают об одной клетке до восьми раз.
-    /// </remarks>
+
     public struct PathCellFacts<TBlocks>
         where TBlocks : struct, IBlockReader
     {
@@ -59,13 +55,11 @@ namespace _Project.Code.Shared.Navigation
             return fact.IsSupported;
         }
 
-        /// <summary>Без памяти: это два чтения блока.</summary>
         public bool IsAfloat(int3 cell)
         {
             return PathStepRules.IsAfloat(_blocks, Agent, cell);
         }
 
-        /// <summary>Надбавка за клетку; <c>false</c> — виду туда нельзя.</summary>
         public bool TryGetEntryCost(int3 cell, out float cost)
         {
             PathCellFact fact = FactOf(cell);
@@ -88,14 +82,12 @@ namespace _Project.Code.Shared.Navigation
         }
     }
 
-    /// <summary>Что уже известно о клетке за этот поиск.</summary>
     public struct PathCellFact
     {
         public const byte ROOM = 1;
         public const byte SUPPORT = 2;
         public const byte COST = 4;
 
-        /// <summary>Какие ответы уже получены, флагами выше.</summary>
         public byte Known;
 
         public bool HasRoom;

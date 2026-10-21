@@ -4,8 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.World
 {
-    /// <summary>Нативные копии таблиц <see cref="BlockProperties"/> для заданий.</summary>
-    /// <remarks>Копии делаются один раз на сессию: копия на каждый чанк — аллокация на горячем пути.</remarks>
+
     public sealed class BlockPropertyTables : IDisposable
     {
         private NativeArray<bool> _isSolid;

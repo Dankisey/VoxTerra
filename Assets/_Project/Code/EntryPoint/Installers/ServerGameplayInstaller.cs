@@ -18,7 +18,6 @@ using Zenject;
 
 namespace _Project.Code.EntryPoint.Installers
 {
-    /// <summary>Авторитет, серверные фабрики и источники данных мира.</summary>
     public sealed class ServerGameplayInstaller : Installer<GameplayAssets, ServerGameplayInstaller>
     {
         private readonly GameplayAssets _assets;
@@ -40,7 +39,6 @@ namespace _Project.Code.EntryPoint.Installers
             BindServer();
         }
 
-        /// <remarks>Сервер передаёт клиенту свой сид и параметры рельефа до начала генерации.</remarks>
         private void BindServer()
         {
             Container.Bind<NetworkObjectRegistry>().AsSingle();
@@ -61,10 +59,6 @@ namespace _Project.Code.EntryPoint.Installers
             BindServerMobs();
         }
 
-        /// <remarks>
-        /// Отладочный спавн мобов существует рядом с лагерями только в редакторе и dev-сборке:
-        /// запрос не ограничен, и в релизе любой клиент засыпал бы сервер мобами.
-        /// </remarks>
         private void BindServerMobs()
         {
             Container.Bind<MobSettings>().FromInstance(_assets.MobSettings).AsSingle();

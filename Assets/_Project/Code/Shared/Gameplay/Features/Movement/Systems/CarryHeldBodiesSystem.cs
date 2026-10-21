@@ -6,12 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <summary>Тело в чужой руке едет за ней: ждёт руку на месте, поднимается к точке держания и висит там.</summary>
-    /// <remarks>
-    /// Последней в движении: держащий уже сдвинулся и повернулся в этом тике. Само тело остальное движение пропускает.
-    /// Путь к руке проходит воксели той же коробкой тела — под низким потолком тело упирается, а не входит в блок,
-    /// иначе брошенным оно застряло бы в нём.
-    /// </remarks>
     public sealed class CarryHeldBodiesSystem : IteratingSystem
     {
         private readonly GameContext _game;

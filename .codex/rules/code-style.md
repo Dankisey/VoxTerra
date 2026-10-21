@@ -2,24 +2,30 @@
 paths: ["**/*.cs"]
 ---
 
-# Стиль C#
+<a id="стиль-c"></a>
 
-Новый и изменяемый код следует согласованному стилю пользователя. Основной образец — Cube-out; принятые примеры и границы переноса — в [журнале стиля](../docs/code-style-rewrite.md).
+# C# style
 
-`Shared/Generated/` — вывод Jenny; вручную не править.
+New and changed code follows the user's agreed style. Cube-out is the main reference. Accepted examples and migration boundaries are in the [style log](../docs/code-style-rewrite.md).
 
-## Читаемость
+`Shared/Generated/` is Jenny output; never edit it by hand.
 
-- Маленькие классы с единственной ответственностью, видимой из имени: `MouseLook`, `PressedInputBuffer`. Класс с несколькими ролями разделяется.
-- Промежуточным вычислениям и сложным условиям давай именованные локальные переменные, даже для одного использования. Цепочку `&&` в `if` выноси в `bool`.
-- Один вопрос — одна функция: перед проверкой «жив ли», «неуязвим ли», «союзники ли» ищи существующую. Похожий код, отвечающий на разные вопросы, объединять не нужно.
-- Повторную поддержку открытого семейства типов (проверка, hash, исполнение или metadata) собирай в обработчиках по роли; пассивные data-классы не получают поведение. Исполнение игровых механик проходит через компоненты/типизированные запросы и системы ECS.
-- Перед собственным списком видов используй существующий контракт возможности, например `TryGetStrikeVolume`. Локальные `is`/`as` и enum-switch допустимы для узкого чтения, закрытого состояния и математики; универсальный реестр на все типы не нужен. Новый разрез и оставшиеся миграции согласуются отдельно ([решение](../decisions/architecture.md#сборки-и-ecs)).
-- Метод длиннее экрана или вложенность глубже трёх уровней — повод проверить, не смешаны ли роли.
-- Комментарии объясняют неочевидное «почему» в двух-трёх строках; пересказ имени удаляется. Перед длинным объяснением сначала попробуй переименовать или разбить код. Решения для нескольких фич — в `.codex/decisions.md`.
-- В коде нет дат, номеров вех, ссылок на планы и истории («раньше», «пробовали», «пользователь решил»): они устаревают и живут в агентских документах. Комментарий говорит, почему код такой сейчас.
-- В комментариях нет чисел из кода и настроек: число поменяют, комментарий останется врать. Ссылайся на константу или поле (`<see cref="..."/>`) либо объясняй без значения.
-- Базовый вызов создания получает только необходимое для сборки объекта; дополнительные настройки — через именованные `With<ИмяСвойства>`, без цепочки перегрузок. Параметры, нужные вместе при каждом вызове, объединяются в контекст. Тесты обновляются вместе с API.
+<a id="читаемость"></a>
+
+## Readability
+
+- Use small classes with one responsibility clear from the name: `MouseLook`, `PressedInputBuffer`. Split classes with several roles.
+- Give intermediate calculations and complex conditions named local variables, even for one use. Move an `&&` chain out of an `if` into a `bool`.
+- One question, one function: before checking “alive”, “invulnerable”, or “allies”, look for an existing function. Similar code answering different questions need not be merged.
+- Put repeated support for an open family of types (validation, hash, execution, metadata) in handlers grouped by role. Passive data classes must not gain behavior. Game mechanics run through components/typed requests and ECS systems.
+- Before adding a type list, use an existing capability contract such as `TryGetStrikeVolume`. Local `is`/`as` checks and enum switches are allowed for narrow reads, closed state, and math. Do not build a universal type registry. Agree on new handler roles and remaining migrations separately ([decision](../decisions/architecture.md#сборки-и-ecs)).
+- A method longer than one screen or nesting deeper than three levels is a reason to check for mixed responsibilities.
+- Default to no code comments, including XML summaries that repeat names or behavior. Wanting a comment is a reason to consider a clearer name or a simpler, smaller method first. Keep only a brief, essential reason that code cannot express. Refactoring still requires the agreed task scope.
+- Keep broader contracts and explanations concise in the relevant agent documentation. Update that section when its code contract changes. Do not copy comments into docs when names or existing text already explain the fact.
+- The [code-docs reminder](../hooks/code-docs-reminder.py) points to this rule and matching documentation before recognized source edits. Keep rule paths current so it can find the right sections.
+- No dates, milestone numbers, plan links, or history (“previously”, “we tried”, “the user decided”) in code. They become stale and belong in agent docs. Comments explain why the code works this way now.
+- Do not copy numbers from code or settings into comments: values change and comments become wrong. Reference the constant or field (`<see cref="..."/>`) or explain without a value.
+- A basic creation call takes only data needed to build the object. Extra settings use named `With<PropertyName>` methods, not overload chains. Group parameters always needed together into a context. Update tests with the API.
 
 ```csharp
 AbilityDefinition.Create(KICK_ABILITY_ID, targeting, effects)
@@ -27,53 +33,59 @@ AbilityDefinition.Create(KICK_ABILITY_ID, targeting, effects)
     .WithMaxCharges(KICK_CHARGES);
 ```
 
-- Форму запроса проверяет одна входная `Validate...`-система. Состояние цели перечитывай в месте использования: она может умереть между системами одного тика.
-- Enum причины отказа нужен, если причину показывает отладка; иначе достаточно раннего выхода с именованным условием.
-- Числа получают имя через `const` или поле. Литерал `0` допустим при однозначном смысле, например для пустой коллекции.
-- Повторяющиеся блоки выносятся в метод. Вычисления перед `Debug.Log` и интерполяцией строк получают локальную переменную.
-- Имена переменных, параметров, полей, методов и типов — только простые, часто используемые английские слова: `Animation`, не `cue`. Термины алгоритмов, анимации и геймдизайна допустимы, если действительно используются повсеместно (`Path`, `Cooldown`, `Hitbox`); узкий или редкий термин заменяется обиходным словом. Текст инспектора — английский; XML-комментарии — русские.
+- One input `Validate...` system checks request shape. Read target state again at the point of use: the target may die between systems in the same tick.
+- Use a rejection-reason enum if debug tools show the reason. Otherwise use an early return with a named condition.
+- Give numbers names through `const` or fields. Literal `0` is allowed when its meaning is clear, such as an empty collection.
+- Extract repeated blocks into methods. Give calculations before `Debug.Log` and string interpolation a local variable.
+- Variable, parameter, field, method, and type names use simple, common English words: `Animation`, not `cue`. Widely used algorithm, animation, and game-design terms are allowed (`Path`, `Cooldown`, `Hitbox`). Replace rare or narrow terms with common words. Inspector text and XML comments use simple English.
 
-## Структура и имена
+<a id="структура-и-имена"></a>
 
-- Namespace повторяет путь от `Assets/`: `_Project.Code.Shared.Gameplay.Features.Movement.Systems`.
-- Члены класса: поля → конструктор → свойства → методы. Внутри блока: `public` → `protected` → `private`; события первыми среди полей, `readonly`-поля перед изменяемыми.
-- Модификаторы доступа явные, кроме членов интерфейса.
+## Structure and names
 
-| Что | Имя |
+- Namespaces follow paths from `Assets/`: `_Project.Code.Shared.Gameplay.Features.Movement.Systems`.
+- Class members: fields → constructor → properties → methods. Within each block: `public` → `protected` → `private`; events first among fields, `readonly` fields before mutable fields.
+- Write access modifiers explicitly, except on interface members.
+
+| Item | Name |
 |---|---|
-| Локальные переменные, параметры | `camelCase` |
-| Private-поля, включая `readonly` и `static readonly` | `_camelCase` |
-| Public/protected-поля, свойства, методы, типы, namespace | `PascalCase` |
-| `const` с любым доступом | `UPPER_SNAKE_CASE` |
-| Bool-методы и свойства | `IsX` / `CanX` / `HasX` |
-| Метод, который может не выполниться | `bool TryX(...)` |
-| Событие / обработчик | Событие — в прошедшем времени: `Killed`; обработчик — `OnKilled`, допустимо без `On` |
-| Коллекция | Множественное число |
+| Local variables, parameters | `camelCase` |
+| Private fields, including `readonly` and `static readonly` | `_camelCase` |
+| Public/protected fields, properties, methods, types, namespaces | `PascalCase` |
+| `const` at any access level | `UPPER_SNAKE_CASE` |
+| Bool methods and properties | `IsX` / `CanX` / `HasX` |
+| Method that may not succeed | `bool TryX(...)` |
+| Event / handler | Past-tense event: `Killed`; handler: `OnKilled`, with `On` optional |
+| Collection | Plural |
 
-- Классы, поля и свойства — существительные; методы — глаголы. Действующий класс — исполнитель: `SpawnPointFinder`, не `Finding`.
-- Имена точные, без сокращений, тавтологии и размытых `Manager` / `Helper` / `Controller`.
-- `readonly` и `static readonly` — поля, не константы.
-- Статический класс или метод нужно оправдать. Законные причины: код заданий Burst (managed-объекты ему недоступны), чистая формула без состояния, общая для систем и шага предсказания владельца (`PlayerSimulationStep`, `VoxelBox`), константы и расширения. В остальных случаях пиши экземпляр-сервис и отдавай его системе конструктором: сервисы в системах разрешены ([entitas-systems.md](entitas-systems.md)). Неочевидную причину статики записывай в `<remarks>`.
+- Classes, fields, and properties are nouns; methods are verbs. An active class names the actor: `SpawnPointFinder`, not `Finding`.
+- Use precise names without abbreviations, repetition, or vague `Manager` / `Helper` / `Controller`.
+- `readonly` and `static readonly` are fields, not constants.
+- Justify static classes and methods. Valid reasons: Burst job code (managed objects are unavailable), a pure stateless formula shared by systems and owner prediction (`PlayerSimulationStep`, `VoxelBox`), constants, extensions. Otherwise use a service instance injected through the system constructor; services in systems are allowed ([entitas-systems.md](entitas-systems.md)). Explain a non-obvious static use in `<remarks>`.
 
-## Имена как контракт
+<a id="имена-как-контракт"></a>
 
-Логику читают по именам, поэтому каждое имя — обещание, от типа до локальной переменной.
+## Names as contracts
 
-- `TryX` всегда возвращает `bool`: `true` — сделано, `false` — нет. Результат отдаётся через `out`.
-- Имя-действие (`Spawn`, `Apply`, `Start`, `Release`) обещает, что действие произойдёт.
-- Если действие в обычной игровой ситуации может не случиться: исход нужен вызывающему — `bool TryX`; не нужен — условие в имени: `MoveIfFree`, `EmitFaceIfVisible`. Идемпотентное освобождение (`Release`, `Remove` отсутствующего) и цикл по возможно пустому набору имя не нарушают.
-- Выход, достижимый только при ошибке: битый контент (неизвестный id, пустой список, нулевая длительность) — `Debug.LogError` и пропуск, сервер не падает; нарушение инварианта кода (индекс вне буфера, переполнение фиксированного буфера) — исключение.
-- `IsX` / `CanX` / `HasX` только отвечают на вопрос и ничего не меняют.
-- Имя описывает то, что код делает сейчас. Изменилось поведение — меняется имя.
-- Комментарий, пересказывающий имя, удаляется. Если без него смысл не ясен из контекста (класс, сигнатура, соседний код), расширь имя.
+Readers follow names, so every name is a promise, from types to local variables.
 
-## Форматирование
+- `TryX` always returns `bool`: `true` means done, `false` means not done. Return data through `out`.
+- An action name (`Spawn`, `Apply`, `Start`, `Release`) promises that the action happens.
+- If an action can be skipped in normal gameplay: use `bool TryX` if the caller needs the result; otherwise put the condition in the name: `MoveIfFree`, `EmitFaceIfVisible`. Idempotent release (`Release`, `Remove` on a missing item) and iteration over a possibly empty set do not break this contract.
+- An exit reachable only on error: invalid content (unknown id, empty list, zero duration) uses `Debug.LogError` and skips, without crashing the server. A code invariant violation (index outside a buffer, fixed-buffer overflow) throws an exception.
+- `IsX` / `CanX` / `HasX` only answer a question; they change nothing.
+- A name describes current behavior. Rename it when behavior changes.
+- Remove comments that repeat the name. If context (class, signature, nearby code) is not enough, expand the name.
 
-- Инспектор-поле: `[SerializeField] private`.
-- Явные типы, без `var`. Проверка false: `if (x == false)`, без `!x`.
-- Не более одной пустой строки подряд; пустая строка между методами, логическими блоками и `case`.
-- Блоки `if` / `switch` / `for` / `while` отделяются пустой строкой от соседнего кода.
-- Многострочные вызов, конструктор и сигнатура закрываются скобкой на отдельной строке с отступом начала выражения.
+<a id="форматирование"></a>
+
+## Formatting
+
+- Inspector fields: `[SerializeField] private`.
+- Explicit types, no `var`. Test false with `if (x == false)`, not `!x`.
+- At most one blank line in a row. Use a blank line between methods, logical blocks, and `case` branches.
+- Separate `if` / `switch` / `for` / `while` blocks from nearby code with a blank line.
+- For multiline calls, constructors, and signatures, put the closing parenthesis on its own line at the indent where the expression starts.
 
 ```csharp
 return new InputCommand(
@@ -83,18 +95,22 @@ return new InputCommand(
 );
 ```
 
-## Асинхронность
+<a id="асинхронность"></a>
 
-`async`/`await` разрешены. Unity Jobs/Burst с `JobHandle` — разрешённый механизм параллельных вычислений.
+## Async code
 
-- Возврат асинхронного C#-метода: `UniTask` / `UniTask<T>` / `UniTaskVoid`; `Task` / `Task<T>` запрещены.
-- Любой такой метод, включая private и интерфейсный, имеет суффикс `Async`.
-- `UniTaskVoid` — только fire-and-forget, когда вызвать `await` невозможно.
-- `async void` запрещён. Исключение — C#-event / UnityEvent с обязательной `void`-сигнатурой; тело целиком в `try/catch`.
-- `CancellationToken cancellationToken` — последний параметр, после необязательных; передаётся всем вложенным `*Async`-вызовам.
+`async`/`await` are allowed. Unity Jobs/Burst with `JobHandle` is allowed for parallel computation.
 
-## Тесты
+- Async C# methods return `UniTask` / `UniTask<T>` / `UniTaskVoid`. `Task` / `Task<T>` are forbidden.
+- Every such method, including private and interface methods, has an `Async` suffix.
+- Use `UniTaskVoid` only for fire-and-forget when `await` is impossible.
+- `async void` is forbidden. Exception: a C# event / UnityEvent that requires a `void` signature; wrap the entire body in `try/catch`.
+- `CancellationToken cancellationToken` is the last parameter, after optional ones. Pass it to all nested `*Async` calls.
 
-- Имя теста формулирует правило: `SmokeInvulnerability_BlocksKatanaHit`.
-- Для найденной ошибки сначала тест, доказывающий причину, затем исправление.
-- При рефакторинге сохраняется проверяемое поведение; форма вызова меняется вместе с кодом.
+<a id="тесты"></a>
+
+## Tests
+
+- Test names state the rule: `SmokeInvulnerability_BlocksKatanaHit`.
+- For a found bug, first write a test that proves the cause, then fix it.
+- Refactoring preserves tested behavior. Update call forms with the code.

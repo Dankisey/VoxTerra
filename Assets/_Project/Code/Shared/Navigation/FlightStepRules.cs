@@ -5,8 +5,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Воздушные переходы полной коробкой: над поверхностью и внутри ближнего объёма.</summary>
-    /// <remarks>Чистые геометрические правила для Burst; память поверхностей живёт только один поиск.</remarks>
+
     public static class FlightStepRules
     {
         private const float LINE_CHECK_STEP = 0.1f;
@@ -49,7 +48,6 @@ namespace _Project.Code.Shared.Navigation
             );
         }
 
-        /// <summary>Выбирает верхнюю доступную поверхность; перекрытая крыша не исключает проход под ней.</summary>
         public static bool TryFindReachableSurface<TBlocks>(
             in TBlocks blocks,
             PathQuery query,
@@ -148,7 +146,6 @@ namespace _Project.Code.Shared.Navigation
             return VoxelBox.IsBlocked(airBlocks, bottom, agent.Radius, agent.Height + groundClearance, out _, out _) == false;
         }
 
-        /// <summary>С зазором над землёй и водой.</summary>
         public static bool HasVerticalRoom<TBlocks>(in TBlocks blocks, float3 feet, float toHeight, float radius, float height, float groundClearance)
             where TBlocks : IBlockReader
         {
@@ -160,7 +157,6 @@ namespace _Project.Code.Shared.Navigation
             return VoxelBox.IsBlocked(airBlocks, bottom, radius, highest - lowest, out _, out _) == false;
         }
 
-        /// <summary>Ломаная «подъём до горизонтали → горизонталь → спуск после неё»: ход между соседними клетками поиска.</summary>
         public static bool CanTravel<TBlocks>(
             in TBlocks blocks,
             PathAgent agent,
@@ -263,7 +259,6 @@ namespace _Project.Code.Shared.Navigation
             float3 feet = SurfaceFeetOf(from, query);
             FlightNavigationSettings settings = query.FlightNavigation;
 
-            // Общий подъём проверяется один раз, чтобы восемь соседей не читали поверхности над перекрывающей крышей.
             for (int rise = 1; rise <= settings.SurfaceRiseBlocks; rise++)
             {
                 float3 next = feet + new float3(0f, 1f, 0f);
@@ -305,8 +300,6 @@ namespace _Project.Code.Shared.Navigation
                         int3 next = from + direction;
                         bool isInside = math.all(next >= minimum) && math.all(next <= maximum);
 
-                        // Осевой объём связан целиком; прямые диагонали уже проверены быстрым путём.
-                        // Шесть рёбер оставляют бюджет на обход препятствия, а не на 26 схожих проб воздуха.
                         bool isAxisStep = math.abs(x) + math.abs(y) + math.abs(z) == 1;
 
                         if (isAxisStep == false || isInside == false)
@@ -315,8 +308,6 @@ namespace _Project.Code.Shared.Navigation
                         float3 nextFeet = AirFeetOf(next, query);
                         bool hasRoom = true;
 
-                        // Полная swept-коробка включает конечную форму; дублировать её чтение не нужно.
-                        // Только первое ребро допускает старт без зазора, но его конец обязан иметь штатный зазор.
                         if (startsAtFeet)
                         {
                             if (budget.TrySpend() == false)
@@ -335,7 +326,6 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        /// <summary>Прямой, в том числе наклонный, ход всей коробкой с зазором снизу; конец — докуда ход проверен свободным.</summary>
         public static bool TryTravelStraight<TBlocks>(
             in TBlocks blocks,
             PathAgent agent,
@@ -353,8 +343,6 @@ namespace _Project.Code.Shared.Navigation
             if (length <= math.EPSILON)
                 return true;
 
-            // Короткое ребро проверяется охватывающей коробкой целиком: это строже цепочки проб,
-            // но одна проверка свободного ребра не расходует ряд одинаковых чтений воздуха.
             bool isVertical = math.all(from.xz == to.xz);
             float checkLength = isVertical ? SHORT_EDGE_LENGTH : LINE_CHECK_STEP;
             int checks = length <= SHORT_EDGE_LENGTH ? 1 : (int)math.ceil(length / checkLength);
@@ -405,7 +393,6 @@ namespace _Project.Code.Shared.Navigation
         }
     }
 
-    /// <summary>Для добровольного полёта вода так же закрыта, как твёрдый блок.</summary>
     public struct FlightBlockReader<TBlocks> : IBlockReader where TBlocks : IBlockReader
     {
         private TBlocks _blocks;

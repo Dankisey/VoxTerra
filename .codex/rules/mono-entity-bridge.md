@@ -1,47 +1,61 @@
 ---
-paths: ["**/Presentation/**", "**/*View.cs", "**/*Registrator.cs", "**/*Factory.cs", "**/*Bridge.cs", "Assets/_Project/Prefabs/**"]
+paths: ["**/Presentation/**", "**/*View.cs", "**/*Registrator.cs", "**/*Factory.cs", "**/*Bridge.cs", "Assets/_Project/Prefabs/**", "Assets/_Project/Code/Client/UI/DebugOverlay/**", "Assets/_Project/Code/Client/UI/CombatDebug/**"]
 ---
 
-# Мост Unity — ECS
+<a id="мост-unity--ecs"></a>
 
-Грабли: `.codex/pitfalls/fishnet.md`. Сетевые мосты — `net-layer.md`; модель и позы — `character-presentation.md` и `combat-presentation.md`.
+# Unity–ECS bridge
 
-## Граница
+Pitfalls: `.codex/pitfalls/fishnet.md`. Network bridges: `net-layer.md`. Models and poses: `character-presentation.md` and `combat-presentation.md`.
 
-- `MonoBehaviour` отображает состояние (`*View`), передаёт внешние данные в ECS (`*Registrator` / `*Bridge`) или выполняет чисто кадровую работу, например камеру.
-- Тик ведёт обычный сервис `NetworkSimulationClock` от FishNet `TimeManager`; игровая логика в `MonoBehaviour` не живёт.
-- Системе потребовался прямой вызов `GameObject` — остановись и согласуй с пользователем.
-- Ссылки на Unity-объекты не лежат в компонентах. Соответствие объекта и сущности держит внешний реестр; сетевой ключ — `NetworkId`.
-- Вью и косметика читают компоненты сущности, а не поля моста или репликатора. Общая косметика бойца работает для игрока и моба по одинаковым данным.
-- Исключение до R08 ([план реворка](../docs/plan-code-rework.md#r08-единый-источник-данных-отображения)): `CharacterView` берёт форму тела и внешность игрока из SyncVar `PlayerNetworkBridge` (`Body`, `Appearance`). Серверный компонент `Appearance` не реплицируется. Новое чтение моста во вью не добавлять.
-- В отображении разрешён `Time.deltaTime`; оно не участвует в replay.
+<a id="граница"></a>
 
-## Позиция и форма
+## Boundary
 
-- `Position` персонажа — ступни. Корень префаба и ступни арматуры совпадают с этой точкой; сетевые компоненты стоят на корне.
-- Радиус и высота формы приходят из компонентов. Масштаб модели выводится из формы, не наоборот; шляпа и другие части тела не меняют коллизии.
-- Рост модели и форма могут различаться; размеры и проверки — `movement.md` и `character-presentation.md`.
+- `MonoBehaviour` displays state (`*View`), passes external data to ECS (`*Registrator` / `*Bridge`), or does frame-only work such as the camera.
+- The plain `NetworkSimulationClock` service drives ticks from FishNet `TimeManager`. No game logic in `MonoBehaviour`.
+- If a system needs to call a `GameObject` directly, stop and agree with the user.
+- Components must not hold Unity object references. An external registry maps objects to entities; the network key is `NetworkId`.
+- Views and cosmetics read entity components, not bridge or replicator fields. Shared combatant cosmetics use the same data for players and mobs.
+- Exception until R08 ([rework plan](../docs/plan-code-rework.md#r08-единый-источник-данных-отображения)): `CharacterView` reads player body shape and appearance from `PlayerNetworkBridge` SyncVars (`Body`, `Appearance`). The server `Appearance` component is not replicated. Do not add new bridge reads in views.
+- Presentation may use `Time.deltaTime`; it is not part of replay.
 
-## Отладочное отображение
+<a id="позиция-и-форма"></a>
 
-- По предпочтению пользователя новые средства отладки ориентируются на Minecraft: компактные панели у краёв экрана, понятные сочетания и отдельное включение геометрии (границы чанков — F3+G). Все сочетания и ограничения источников данных отражай в `Documentation/debugging.html`.
-- Панели читают ECS/предсказание и не меняют симуляцию. Серверные сведения на отдельном клиенте обозначай как недоступные, если они не реплицируются. Обычный игровой HUD сохраняет место и назначение.
-- CombatantGizmos общий у игрока и моба: BodyHitboxFinder/AddZonesTo дают реальные зоны с курсом ECS. По умолчанию видны торс (оранжевый), голова (красная) и актуальная коробка воксельных столкновений (жёлтая); цилиндр расталкивания с плоскими торцами (голубой) включается отдельно. Коробка и цилиндр всегда стоят в Position симуляции. Follow displayed model переносит только боевые зоны к VisibleBody.position, сохраняя размер и курс ECS; источник подписан у выбранного персонажа. Кости и меш модели форму не задают; без сущности форма не выдумывается.
-- F3+B в Editor/Development Build: хитбоксы → коллизия → вместе → выключено; в любом включённом режиме видны объёмы ударов всех бойцов — объём поиска целей действия (`StrikeVolumeFinder.FindTargetVolume`, `ToWorld` от видимых ступней по `LockedYaw`): всё действие белый контур, в активной фазе красный; расталкивание только «вместе». CombatantShapeDisplay рисует формы всех CombatantViews поверх игры без Gizmos, у готового VisibleBody текущего кадра: положение и курс уже сглажены, размеры из ECS, коробка блоков по мировым осям. Отдельного сглаживателя нет; до сборки тела используется поза ECS. Scene View и Game используют одни линии CombatantShapeLines; настройки CombatantGizmos относятся только к Scene View и сохраняют точную позу тика. Игровой меш скрыт в Scene Visibility. Сочетания F3 не переключают панель мира при отпускании; обычный Area-материал сохраняет проверку глубины, отладочная копия отключает её.
+## Position and shape
 
-## Сглаживание
+- Character `Position` is at the feet. The prefab root and rig feet share this point; network components are on the root.
+- Shape radius and height come from components. Derive model scale from shape, never the reverse. Hats and other body parts do not change collisions.
+- Model height and physical shape may differ. Sizes and checks: `movement.md` and `character-presentation.md`.
 
-- Кадры интерполируют симуляцию 30 Гц: прямого копирования позиции раз в тик недостаточно.
-- Удалённый объект на клиенте сглаживает `NetworkTransform`; своего владельца — предсказание `NetworkObject` на `Rig`.
-- Узкое исключение: на хосте чужого игрока и моба сглаживает `RigSmoothing` — `HumanoidPose.SmoothRig` по `PlayerNetworkBridge.NeedsOwnSmoothing`, `MobView` по `MobNetworkBridge.NeedsOwnSmoothing`: серверный `NetworkTransform` не интерполирует. Двигается графический объект (`Rig`, корень тела), не сетевой корень. Другим условиям не расширять.
-- Два сглаживателя на одном трансформе запрещены; свой `NetworkTickSmoother` на графический объект предсказания не добавлять.
-- Кадровый порядок задаётся `Container.BindExecutionOrder`; камера читает уже сглаженную позу текущего кадра. То, что держится за тело (застрявшие стрелы, звёзды, кубики смерти), ставится в `LateTick` после тел: арматура 40, персонажи 50, существа 65, кубики смерти 68, застрявшие стрелы 69, визуальные инструкции 70, метки ударов 71, камера 100, звёзды 110. В `Tick` поза тела ещё прошлого кадра.
+<a id="отладочное-отображение"></a>
 
-## Фабрики и физика
+## Debug display
 
-- Сущности создают системы и фабрики. Фабрика обязана собрать компоненты, которых требуют матчеры: отсутствующий компонент исключает сущность из группы без ошибки.
-- Обычный контент грузится через `IAssetsLoader`: `Async`-суффикс, `CancellationToken` последним. Выданный `AssetLease` или `AssetGroupLease` удерживается до завершения использования и освобождается через `Dispose`; сырая ссылка на ассет владение не заменяет.
-- Фабрики и пулы обычных prefab работают поверх загрузчика; готовый prefab из удерживаемого каталога может создаваться через `GameObjectFactory.Create`. Сначала уничтожаются экземпляры и пул, затем освобождается lease. Процедурные GameObject/Mesh (например ChunkViewPool) не являются загружаемым контентом.
-- Сетевые префабы берутся из коллекции FishNet `Assets/DefaultPrefabObjects.asset`, без Addressables; подробности — `net-layer.md`.
-- `Rigidbody`, `CharacterController` и `Physics.Simulate` в симуляции запрещены. Коллайдеры и рейкасты Unity допустимы вне отката: интеракт, триггер-зоны, выделение, косметика, редактор.
-- Меш-коллайдеры чанков не создаются ни на сервере, ни на клиенте: запросы мира идут по вокселям (`voxel-world.md`).
+- The user prefers Minecraft-style debug tools: compact panels at screen edges, clear shortcuts, and separate geometry toggles (chunk borders: F3+G). Record all shortcuts and data-source limits in `Documentation/debugging.html`.
+- Panels read ECS/prediction and do not change simulation. Mark server data as unavailable on a separate client when it is not replicated. Keep the normal game HUD's place and purpose.
+- CombatantGizmos is shared by players and mobs. BodyHitboxFinder/AddZonesTo provide real zones with ECS heading. By default show torso (orange), head (red), and the current voxel collision box (yellow). Enable the flat-ended separation cylinder (cyan) separately. Box and cylinder always use simulation Position. Follow displayed model moves only combat zones to VisibleBody.position, preserving ECS size and heading. Show the source label on the selected character. Bones and model mesh do not define shape; do not invent a shape without an entity.
+- F3+B in Editor/Development Build cycles hitboxes → collision → both → off. Every enabled mode shows all combatants' strike volumes: the action target-search volume (`StrikeVolumeFinder.FindTargetVolume`, `ToWorld` from visible feet using `LockedYaw`), white outline throughout the action, red in the active phase. Separation appears only in “both”. CombatantShapeDisplay draws every CombatantView's shapes over the game without Gizmos, at the ready VisibleBody of the current frame. Position and heading are already smoothed, sizes come from ECS, and the voxel box follows world axes. No separate smoother; use the ECS pose until the body is assembled. Scene View and Game share CombatantShapeLines. CombatantGizmos settings affect only Scene View and keep the exact tick pose. The game mesh is hidden through Scene Visibility. F3 shortcuts do not toggle the world panel on release. The regular Area material keeps depth testing; its debug copy disables it.
+
+- Show remaining ticks on the matching axis; only owner tick and claimed attack tick are explicit references. Unreplicated server counters stay unavailable on clients. Count projectile simulation entities, not visual arrows. Format diagnostic numbers with invariant culture.
+
+<a id="сглаживание"></a>
+
+## Smoothing
+
+- Frames interpolate the 30 Hz simulation. Copying position once per tick is not enough.
+- `NetworkTransform` smooths remote objects on a client; `NetworkObject` prediction smooths the owner on `Rig`.
+- Narrow exception: on the host, `RigSmoothing` smooths remote players and mobs. `HumanoidPose.SmoothRig` uses `PlayerNetworkBridge.NeedsOwnSmoothing`; `MobView` uses `MobNetworkBridge.NeedsOwnSmoothing`. Server `NetworkTransform` does not interpolate. Move the graphical object (`Rig`, body root), not the network root. Do not extend this to other cases.
+- Never put two smoothers on one transform. Do not add a custom `NetworkTickSmoother` to the prediction graphical object.
+- `Container.BindExecutionOrder` sets frame order. The camera reads the current frame's smoothed pose. Body attachments (stuck arrows, stars, death cubes) are positioned in `LateTick` after bodies: rig 40, characters 50, creatures 65, death cubes 68, stuck arrows 69, visual instructions 70, hit markers 71, camera 100, stars 110. During `Tick`, the body still has the previous frame's pose.
+
+<a id="фабрики-и-физика"></a>
+
+## Factories and physics
+
+- Systems and factories create entities. Factories must add every component required by matchers: a missing component silently excludes an entity from a group.
+- Load normal content through `IAssetsLoader`: `Async` suffix, `CancellationToken` last. Hold the returned `AssetLease` or `AssetGroupLease` while in use, then `Dispose` it. A raw asset reference does not replace ownership.
+- Normal prefab factories and pools use the loader. A ready prefab from a retained catalog may be instantiated through `GameObjectFactory.Create`. Destroy instances and pools before releasing the lease. Procedural GameObject/Mesh objects (such as ChunkViewPool) are not loadable content.
+- Network prefabs come from FishNet's `Assets/DefaultPrefabObjects.asset` collection, without Addressables. Details: `net-layer.md`.
+- `Rigidbody`, `CharacterController`, and `Physics.Simulate` are forbidden in simulation. Unity colliders and raycasts are allowed outside rollback: interaction, trigger zones, selection, cosmetics, Editor.
+- Do not create chunk mesh colliders on server or client. World queries use voxels (`voxel-world.md`).

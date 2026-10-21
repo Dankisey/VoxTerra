@@ -153,7 +153,6 @@ namespace _Project.Code.Tests.Movement
             return wolf;
         }
 
-        /// <summary>Поперечная стена на <see cref="STEP_X"/> заданной высоты над полом.</summary>
         private void PlaceStep(int heightInBlocks)
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;

@@ -9,7 +9,6 @@ using Zenject;
 
 namespace _Project.Code.EntryPoint.Content
 {
-    /// <summary>Подготавливает контент до загрузки игровой сцены и запуска сети.</summary>
     public sealed class ContentStartup : IInitializable, IDisposable
     {
         private readonly AddressablesUpdateService _updates;
@@ -49,7 +48,6 @@ namespace _Project.Code.EntryPoint.Content
                 await _updates.DownloadDependenciesAsync(GameplayAssets.CONFIG_LABEL, cancellationToken: cancellationToken);
                 await _updates.DownloadDependenciesAsync(GameplayAssets.SCENE_ADDRESS, cancellationToken: cancellationToken);
                 await _configs.LoadAsync<GameplayAssets>(GameplayAssets.ADDRESS, cancellationToken);
-                // Bootstrap остаётся опорной сценой: Gameplay можно выгрузить даже при Stop Play.
                 Scene gameplay = await _scenes.LoadAsync(GameplayAssets.SCENE_ADDRESS, LoadSceneMode.Additive, cancellationToken);
                 StartGameplay(gameplay);
                 Debug.Log("[ContentStartup] Gameplay content and scene loaded.");
@@ -70,7 +68,6 @@ namespace _Project.Code.EntryPoint.Content
             if (isActive == false)
                 throw new InvalidOperationException("Gameplay scene could not be activated.");
 
-            // Auto Run отключён: конструкторы игровых сервисов создают объекты уже в Gameplay.
             foreach (GameObject root in scene.GetRootGameObjects())
             {
                 SceneContext context = root.GetComponentInChildren<SceneContext>(true);

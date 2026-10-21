@@ -7,17 +7,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    /// <summary>Действия владельца: буфер ввода, старт действия и продвижение его фаз.</summary>
-    /// <remarks>
-    /// Каждое из трёх дел в своём классе — <see cref="PlayerInputBufferFiller"/>,
-    /// <see cref="PlayerActionStarter"/>, <see cref="PlayerActionAdvancer"/>; здесь их общий вход.
-    /// </remarks>
     public static class PlayerCombatActions
     {
-        /// <summary>Окно по умолчанию; явный контекст может задавать другое.</summary>
         public const uint INPUT_BUFFER_TICKS = (uint)CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
 
-        /// <remarks>Правила удержания читаются у действия, которое идёт сейчас: его находят по оружию и слотам.</remarks>
         public static PlayerSimulationState AcceptInput(
             PlayerSimulationState state,
             InputCommand input,
@@ -29,7 +22,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return PlayerInputBufferFiller.Fill(state, input, combatContent.InputBufferTicks, playingAction);
         }
 
-        /// <summary>Меняет два стартовых оружия только в нейтральном состоянии.</summary>
         public static PlayerSimulationState SwitchWeaponIfPressedAtRest(PlayerSimulationState state, InputCommand input)
         {
             bool wantsSwitch = (input.PressedButtons & PlayerInputButtons.SwitchWeapon) != PlayerInputButtons.None;
@@ -66,7 +58,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return PlayerActionAdvancer.Advance(state, input, tick, combatContent);
         }
 
-        /// <summary>Скорость, которой текущее действие заменяет обычное движение.</summary>
         public static float3 HorizontalVelocity(PlayerSimulationState state, float3 velocity, uint tick, DodgeDefinition dodge)
         {
             bool isDodging = state.Action.ActionId == (ushort)CombatActionId.Dodge && tick < state.Action.PhaseEndsAtTick;

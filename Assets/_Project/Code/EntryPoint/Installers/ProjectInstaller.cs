@@ -4,7 +4,6 @@ using Zenject;
 
 namespace _Project.Code.EntryPoint.Installers
 {
-    /// <summary>Сервисы, которые переживают смену сцены: загрузка контента, позже сеть и сохранения.</summary>
     public sealed class ProjectInstaller : MonoInstaller
     {
         public override void InstallBindings()
@@ -17,7 +16,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<GameObjectPool>().AsSingle();
             Container.BindInterfacesAndSelfTo<ContentStartup>().AsSingle();
 
-            // Сначала отменяется запуск и уходят экземпляры/сцены, затем конфиги и их handles.
+            // Release scene instances before their config leases.
             Container.BindDisposableExecutionOrder<ContentStartup>(50);
             Container.BindDisposableExecutionOrder<GameObjectPool>(40);
             Container.BindDisposableExecutionOrder<GameObjectFactory>(40);

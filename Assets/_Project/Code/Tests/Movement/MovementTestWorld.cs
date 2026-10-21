@@ -17,17 +17,10 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <remarks>
-    /// Пол на фиксированной высоте: ниже нуля мир отвечает камнем, и пол на y = 0 замуровал бы персонажа.
-    /// Тик — настоящие фичи разрешений и движения в боевом порядке; собирается при первом прогоне,
-    /// потому что многие тесты берут только мир и строят свои системы.
-    /// </remarks>
     public sealed class MovementTestWorld : IWorld, IDisposable
     {
-        /// <summary>Высота верхнего блока пола.</summary>
         public const int FLAT_SURFACE_HEIGHT = 10;
 
-        /// <summary>Ступни персонажа на полу: верхняя грань блока пола.</summary>
         public const float GROUND_HEIGHT = FLAT_SURFACE_HEIGHT + 1;
 
         public const float CHARACTER_RADIUS = 0.4f;
@@ -37,7 +30,6 @@ namespace _Project.Code.Tests.Movement
 
         private const int CHUNK_LAYERS_WITH_AIR = 2;
 
-        /// <summary>С запасом: тестовая сетка занимает девять слотов.</summary>
         private const int SLOT_CAPACITY = 32;
 
         private readonly ChunkStore _store = new ChunkStore(SLOT_CAPACITY);
@@ -58,7 +50,6 @@ namespace _Project.Code.Tests.Movement
 
         public Contexts Contexts { get; }
 
-        /// <remarks>Значения из класса, а не из ассета: правка гравитации в инспекторе красила бы тесты падения.</remarks>
         public MovementSettings MovementSettings { get; }
 
         public GameContext Game => Contexts.game;
@@ -67,10 +58,8 @@ namespace _Project.Code.Tests.Movement
 
         public BlockPropertyTables BlockTables => _blockTables;
 
-        /// <summary>Граф связности тестового мира; пуст, пока не позван <see cref="BuildPathGraph"/>.</summary>
         public PathGraph PathGraph => _pathGraph;
 
-        /// <summary>Чтение блоков для заданий Burst; берётся заново после каждой правки мира.</summary>
         public ChunkBlockReader BlockReader => new ChunkBlockReader(_store.CreateView(), _blockTables.IsSolid);
 
         public static float3 GroundPosition(float x, float z)
@@ -99,8 +88,6 @@ namespace _Project.Code.Tests.Movement
             RebuildChunk(ChunkCoordinates.ToChunk(worldPosition));
         }
 
-        /// <summary>Заполняет прямоугольный объём: стену, столб или ступеньку.</summary>
-        /// <remarks>Чанки пересобираются по разу, а не на каждый блок: пересборка стоит целой генерации.</remarks>
         public void PlaceBlocksInBox(int3 from, int3 to, BlockType blockType)
         {
             HashSet<int3> touchedChunks = new HashSet<int3>();
@@ -148,7 +135,6 @@ namespace _Project.Code.Tests.Movement
             entity.ReplaceInput(new InputCommand(0, moveAxis, yaw, 0f, isJumpRequested));
         }
 
-        /// <remarks>Без <see cref="AddAirLayerAbove"/> сетка — один слой чанков; выше и за краем мир отвечает камнем, как у края прогрузки.</remarks>
         public void BuildPathGraph()
         {
             using (PathGraphBuildSlot slot = new PathGraphBuildSlot())
@@ -172,11 +158,6 @@ namespace _Project.Code.Tests.Movement
             }
         }
 
-        /// <summary>Прогружает над сеткой слой чанков из воздуха — для проверок высоко над землёй.</summary>
-        /// <remarks>
-        /// По умолчанию слоя нет: выше мир отвечает камнем, и тесты движения на это опираются.
-        /// Однородный воздух хранилище кладёт без слота.
-        /// </remarks>
         public void AddAirLayerAbove()
         {
             for (int x = -GRID_RADIUS_CHUNKS; x <= GRID_RADIUS_CHUNKS; x++)
@@ -231,7 +212,6 @@ namespace _Project.Code.Tests.Movement
             }
         }
 
-        /// <remarks>Генерация идёт через <c>Run</c> на вызывающем потоке: планировщик дал бы только зависимость от состояния редактора.</remarks>
         private void RebuildChunk(int3 chunkCoordinate)
         {
             NativeArray<byte> blocks = new NativeArray<byte>(WorldConstants.CHUNK_VOLUME, Allocator.Persistent);

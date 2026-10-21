@@ -1,173 +1,215 @@
-# Концепция CubePG
+<a id="концепция-cubepg"></a>
 
-Замысел согласован 2026-08-24, позднейшие решения датированы ниже. Текущая реализация и приёмки — `milestones-done.md`, порядок — `roadmap-to-mvp.md`, технические требования — `AGENTS.md` и `.codex/rules/`.
+# CubePG concept
 
-## Игра и основной цикл
+Concept approved on 2026-08-24; later decisions are dated below. Current implementation and acceptance: `milestones-done.md`. Order: `roadmap-to-mvp.md`. Technical rules: `AGENTS.md` and `.codex/rules/`.
 
-Кооперативная action-RPG в бесконечном воксельном мире: исследование → точка интереса → бой и лут → развитие класса → босс → предмет-возможность → следующий тир.
+<a id="игра-и-основной-цикл"></a>
 
-| Референс | Заимствование |
+## Game and core loop
+
+A cooperative action RPG in an infinite voxel world: exploration → point of interest → combat and loot → class progression → boss → capability item → next tier.
+
+| Reference | Borrowed idea |
 |---|---|
-| Terraria | Тиры контента, боссы-ворота, постепенное открытие мира |
-| Twilight Forest | Предмет с босса снимает барьер следующей области |
-| Monster Hunter | Коммитные атаки, телеграфы, уклонение, крупные противники; без глубины оригинала |
-| Cube World | Редактор персонажа, воксельная эстетика, две специализации класса |
-| Trove | Ограниченное строительство, лёгкий тон |
+| Terraria | Content tiers, gate bosses, gradual world access |
+| Twilight Forest | A boss item removes the next area's barrier |
+| Monster Hunter | Committed attacks, telegraphs, dodging, large enemies; without the original's depth |
+| Cube World | Character editor, voxel style, two class specializations |
+| Trove | Limited building, light tone |
 
-Копание ради ресурсов не входит в основной цикл. Игрок идёт к видимой башне или лагерю, а не добывает силу на одной поляне. Лут и прогресс приходят из руин, лагерей, башен и малых подземелий: мобы, сундуки, мини-боссы.
+Digging for resources is outside the core loop. Players head for a visible tower or camp rather than farm power in one clearing. Ruins, camps, towers, and small dungeons provide loot and progress through mobs, chests, and mini-bosses.
 
-Личный остров позволяет строить без привязки к постоянному месту в основном мире. Телепорт доступен из любой точки, когда не запрещён условиями игры.
+A personal island allows building without a permanent main-world location. Teleport is available anywhere unless game conditions block it.
 
-## Мир и прогресс исследования
+<a id="мир-и-прогресс-исследования"></a>
 
-### Бесконечный мир и регионы
+## World and exploration progress
 
-Мир не имеет горизонтальных границ; генератор должен создавать цели исследования, биомы и градиент сложности.
+<a id="бесконечный-мир-и-регионы"></a>
 
-Регионы — детерминированные ячейки Вороного, один биом и тир на ячейку, границы размыты шумом. Ориентир ширины — 1–2 км; точный размер в чанках ещё не выбран.
+### Infinite world and regions
 
-Гарантии: у старта начальный биом; биом каждого тира существует в досягаемости; регионы можно показать на карте. Прямые границы недопустимы.
+The world has no horizontal bounds. Generation must provide exploration goals, biomes, and a difficulty gradient.
 
-Структуры генерируются из сида и пересекают границы чанков без зависимости от порядка загрузки. Открытые сундуки учитывает сервер. Способ генерации структур ещё не выбран.
+Regions are deterministic Voronoi cells with one biome and tier per cell and noise-blended borders. Target width is 1–2 km; exact chunk size is undecided.
 
-### Тиры, боссы и барьеры
+Guarantees: a starting biome at spawn, every tier's biome within reach, and regions usable on a map. Straight borders are forbidden.
 
-Тир принадлежит месту: биому и типу точки интереса. Предмет с босса даёт возможность пройти дальше; это защита, способ перемещения или инструмент, а не буквальный ключ от двери.
+Structures come from the seed and cross chunk borders independently of load order. The server tracks opened chests. Structure generation is undecided.
 
-Используются все три вида барьера:
+<a id="тиры-боссы-и-барьеры"></a>
 
-| Барьер | Возможность |
+### Tiers, bosses, and barriers
+
+Tier belongs to the location: its biome and POI type. A boss item enables further travel through protection, mobility, or a tool, not a literal door key.
+
+All three barrier types are used:
+
+| Barrier | Capability |
 |---|---|
-| Опасная среда: яд, слепота, огонь | Предмет-защита |
-| Недоступное место | Крюк, планер, дыхание под водой |
-| Заросли или особый камень | Специальный инструмент |
+| Dangerous environment: poison, blindness, fire | Protective item |
+| Inaccessible location | Grappling hook, glider, underwater breathing |
+| Overgrowth or special stone | Special tool |
 
-**Лазание (решение 2026-10-02):** игрок сам подтягивается на уступ до 2 блоков и лазает по стене, пока хватает стамины, — примерно 9 блоков. Скала выше остаётся барьером для крюка и планера.
+**Climbing (decision 2026-10-02):** the player pulls up onto ledges up to 2 blocks and climbs walls while stamina lasts, about 9 blocks. Higher cliffs remain barriers for the hook and glider.
 
-Барьеры из блоков требуют разрушения и дельт M13. Мобильность затрагивает предсказываемое движение. В 3D простую скалу обходят; геометрический барьер требует острова, шпиля или дна.
+Block barriers require M13 destruction and deltas. Mobility affects predicted movement. A simple cliff can be walked around in 3D; a geometric barrier needs an island, spire, or deep bottom.
 
-**Прогрессия общая для сервера:** босс убит — флаг записан в сейв мира и барьер снят у всех. Поздний участник пропускает уже пройденные ворота, но остаётся ограничен своей силой.
+**Progress is server-wide:** killing a boss writes a world-save flag and removes the barrier for everyone. Late joiners skip cleared gates but remain limited by their own power.
 
-### Разрушение и строительство
+<a id="разрушение-и-строительство"></a>
 
-В основном мире блоки только ломаются: дерево, жила, заросли. Ставить блоки можно только на личном острове. Свободное строительство в общем мире сделало бы сейв неограниченным и позволяло обходить барьеры лесенкой.
+### Destruction and building
 
-Разрушения общего мира могут со временем восстанавливаться; постройки игрока не затираются. Правила хранения миров различаются, сохраняются только дельты.
+Main-world blocks can only be broken: trees, veins, overgrowth. Blocks can be placed only on a personal island. Free building in the shared world would make saves unbounded and bypass barriers with stairs.
 
-### Личный остров
+Shared-world destruction may recover over time; player buildings are never erased. Worlds use different storage rules; only deltas are saved.
 
-У каждого игрока отдельный карманный мир:
+<a id="личный-остров"></a>
 
-- Телепорт оставляет портал в точке ухода.
-- Гость входит через портал хозяина.
-- Когда хозяин покидает остров, гости возвращаются в собственные точки входа.
-- Телепорт можно запретить в бою, боссфайте и других ситуациях; полный список открыт.
+### Personal island
 
-Остров снимает привязку строительства к месту. Цена — реестр миров, принадлежность сущности миру, маршрутизация столкновений и общий бюджет конвейеров `WorldService`. Один бюджет на остров дал бы фризы при нескольких игроках. Сервер не меширует остров; клиент рисует один мир. Остров 128 × 128 × 64 блока — около 30 непустых чанков и 0,5 МБ.
+Each player has a separate pocket world:
 
-**Аддитивные сцены — отдельное решение пользователя:** игрок, GUI, мир. Пока используется одна `Gameplay.unity`; разбиение ещё предстоит. Сцена организует объекты, но не создаёт отдельный `ChunkStore` и не заменяет реестр миров.
+- Teleport leaves a portal at the departure point.
+- Guests enter through the owner's portal.
+- When the owner leaves, guests return to their own entry points.
+- Combat, boss fights, and other situations may block teleport; the full list is open.
 
-## Персонаж и развитие
+Islands decouple building from a fixed location. Cost: a world registry, entity world membership, collision routing, and a shared `WorldService` pipeline budget. A separate budget per island would cause freezes with several players. The server does not mesh islands; the client renders one world. A 128 × 128 × 64 block island is about 30 nonempty chunks and 0,5 MB.
 
-### Принадлежность серверу
+**Additive scenes are a separate user decision:** player, GUI, world. There is currently one `Gameplay.unity`; splitting is still pending. A scene organizes objects; it does not create a separate `ChunkStore` or replace the world registry.
 
-Уровень, способности, инвентарь и остров входят в сейв сервера. Переноса персонажа между серверными мирами нет: новый мир — новый персонаж; хост оффлайн — этим персонажем играть нельзя. Это сохраняет серверный авторитет и исключает привоз чужого прогресса.
+<a id="персонаж-и-развитие"></a>
 
-### Класс, оружие и активные способности
+## Character and progression
 
-Класс задаёт роль и способности; оружие задаёт базовый мувсет: цепочку, фазы, фигуры попадания и окна отмены. У класса планируются 2–3 вида оружия; смена катаны на лук не меняет способности.
+<a id="принадлежность-серверу"></a>
 
-Текущий класс имеет **девять активных способностей**, в бою доступны **три выбранных слота** (решение 2026-09-01). Способности открываются по уровню, ранги повышаются очками. Пустой слот законен. Смена способности разрешена вне боя; новая приходит без зарядов и сохраняет идущий откат (решение 2026-09-30).
+### Server ownership
 
-У активной способности есть фазы, заряды и откат; отдельного ресурса нет. Откат возвращает один заряд. Состав текущих девяти — `milestones-done.md`, M5.
+Level, abilities, inventory, and island belong to the server save. Characters do not transfer between server worlds: a new world means a new character; the character is unavailable while its host is offline. This keeps server authority and prevents imported progress.
 
-Стрелковое оружие входит в игру (2026-08-26). **Боеприпасов у лука нет:** стрелы бесконечны; ограничения — натяжение и коммит.
+<a id="класс-оружие-и-активные-способности"></a>
 
-### Пассивные способности
+### Class, weapons, and active abilities
 
-Решение 2026-09-01:
+A class defines role and abilities; a weapon defines the base moveset: combo, phases, hit shapes, and cancel windows. Each class is planned to have 2–3 weapon types. Switching katana to bow does not change abilities.
 
-| Свойство | Активные | Пассивные |
+The current class has **nine active abilities**, with **three selected combat slots** (decision 2026-09-01). Abilities unlock by level; points raise ranks. Empty slots are valid. Abilities may be swapped outside combat; a new ability arrives with no charges and keeps the running cooldown (decision 2026-09-30).
+
+An active ability has phases, charges, and cooldown, with no separate resource. Cooldown returns one charge. The nine current abilities are listed in `milestones-done.md`, M5.
+
+Ranged weapons are included (2026-08-26). **Bows have no ammunition:** arrows are infinite; drawing and commitment are the limits.
+
+<a id="пассивные-способности"></a>
+
+### Passive abilities
+
+Decision 2026-09-01:
+
+| Property | Active | Passive |
 |---|---|---|
-| Принадлежность | Классу | Любому классу |
-| Получение | Уровни | Боссы и точки интереса |
-| Применение | Действие в одном из трёх слотов | Условие активации |
-| Ранги | В первую очередь прокачиваемые | Возможны прокачиваемые и непрокачиваемые |
+| Ownership | Class-specific | Any class |
+| Acquisition | Levels | Bosses and POIs |
+| Use | Action in one of three slots | Activation condition |
+| Ranks | Mainly upgradeable | Upgradeable or fixed |
 
-Пассивка учится навсегда; её можно включать и выключать, отбирать нельзя. Это запись выученного с флагом активности, а не предмет экипировки.
+A passive is learned permanently. It may be enabled or disabled but cannot be taken away. It is a learned entry with an active flag, not equipment.
 
-Условие задаётся конфигом: «всегда», «при попадании», «здоровье ниже трети», «на земле» и подобные. Пассивка не сводится к действию с фазами или постоянно висящему статусу; проверку условий нужно спроектировать отдельно. Ранг — поле способности любого вида.
+Config defines conditions: always, on hit, health below one third, grounded, and similar. A passive is not just a phased action or permanent status; condition evaluation needs a separate design. Rank is a field on abilities of any kind.
 
-### Прокачка
+<a id="прокачка"></a>
 
-Уровень даёт очко; оно повышает ранг способности: урон, радиус, откат. На фиксированном уровне выбирается одна из двух специализаций, как в ранней Cube World.
+### Leveling
 
-Это схема «очки в способности», а не автоматическое открытие с сабклассом из Trove. Числа уровней/рангов/развилки и перераспределение ещё не решены. Баланс учитывает ранги, оружие и специализации.
+Each level gives a point to raise an ability's rank: damage, radius, cooldown. At a fixed level, choose one of two specializations, as in early Cube World.
 
-## Бой
+This is points invested in abilities, not Trove's automatic unlocks with a subclass. Level/rank/branch counts and respec are undecided. Balance includes ranks, weapons, and specializations.
 
-### Коммит и напряжение
+<a id="бой"></a>
 
-Атака управляет движением на своих фазах; катана ограничивает перемещение, лук допускает медленный шаг. Уклонение разрывает действие только в разрешённом окне. Цепочки — 2–3 удара; время — целые тики. Текущая катана имеет замах, активную фазу, отход и фиксацию; конкретные сроки живут в контенте.
+## Combat
 
-**Два уровня напряжения (2026-09-25):** рядовые лагеря — приятная зачистка без лишнего напряжения; боссы и крупные монстры — длинные телеграфы, коммит и цена ошибки. Поэтому мобы и крупный монстр разведены в M7/M8.
+<a id="коммит-и-напряжение"></a>
 
-В радиусе могут жить десятки мобов, одновременно драться — порядка десятка; это ориентиры, а не жёсткий лимит. Защитный потолок атакующих настраивается по виду, для летающих может быть выше. Смерть от невидимой атаки, отсутствующего замаха или удара сквозь другого моба — ошибка системы. Вход игрока в большую толпу — его риск.
+### Commitment and tension
 
-**Стамина — на уклонение и лазание:** перекаты, рывки и подъём по стене. Удары бесплатны; активные способности ограничены зарядами и откатом.
+An attack controls movement by phase. Katana restricts movement; bow allows a slow walk. Dodge cancels an action only in an allowed window. Combos have 2–3 strikes; time uses integer ticks. Current katana has windup, active, recovery, and hold; exact timing belongs in content.
 
-### Боевое содержание — данные
+**Two tension levels (2026-09-25):** regular camps should be pleasant clears without excess tension; bosses and large monsters use long telegraphs, commitment, and costly mistakes. M7 mobs and the M8 large monster are separate for this reason.
 
-Действие содержит фазы, правила ввода и инструкции. Инструкция выбирает цели и выпускает атомарные эффекты по триггеру. Статус хранит длящиеся и периодические эффекты; снаряд и зона выпускают эффекты попадания, входа и пребывания.
+Dozens of mobs may live within range; roughly a dozen may fight at once. These are guidelines, not hard limits. A safety attacker cap is set per species and may be higher for flyers. Death from an invisible attack, missing windup, or a strike through another mob is a system bug. Entering a large crowd is the player's risk.
 
-Конфиг не исполняет себя; поведение реализуют общие системы. Новое действие из существующих механик создаётся данными; код нужен для нового типа механики. Модель принята 2026-10-01 в составе M7; результат — [milestones-done.md](milestones-done.md#m7-мобы-и-ии), требования — `.codex/rules/combat.md`.
+**Stamina is for dodging and climbing:** rolls, dashes, and wall climbing. Strikes are free; active abilities use charges and cooldown.
 
-### Крупные противники
+<a id="боевое-содержание--данные"></a>
 
-Боссы высотой 3–6 блоков, телеграфы, атаки по площади и фазы здоровья. Хитбокс изначально — список аналитических фигур от логической позиции. В MVP одна фигура и одинаковый урон; позже возможны голова, хвост и лапы с множителями. Список позволяет добавлять зоны данными без переделки лаг-компенсации.
+### Combat content is data
 
-Навигация учитывает ширину агента N блоков; поиск по одной колонке крупному телу не подходит.
+An action contains phases, input rules, and instructions. An instruction selects targets and emits atomic effects on a trigger. A status holds lasting and periodic effects; projectiles and zones emit effects on hit, entry, and stay.
 
-### Камера и прицел
+Configs do not execute themselves; shared systems implement behavior. Existing mechanics can form a new action through data; a new mechanic type needs code. The model was accepted on 2026-10-01 in M7. Result: [milestones-done.md](milestones-done.md#m7-мобы-и-ии). Rules: `.codex/rules/combat.md`.
 
-Жёсткого lock-on нет.
+<a id="крупные-противники"></a>
 
-- Свободный режим: камера независима, движение относительно неё, корпус и голова по движению.
-- Атака, способность, рывок или урон временно включают плавную камеру за правым плечом; корпус совпадает с курсом взгляда. После **90 тиков** без боевого действия режим выключается.
-- Урон не включает режим, если игрок уже убегает от источника. Убегание не выключает уже включённый режим.
+### Large enemies
 
-Плечевой прицел создаёт параллакс. Zoom и взгляд входят в команду; сервер восстанавливает виртуальный луч и проверяет цель. Воксельное столкновение камеры считается общей DDA-геометрией. Требования — `.codex/rules/combat-presentation.md` и `net-layer.md`.
+Bosses are 3–6 blocks tall, with telegraphs, area attacks, and health phases. Hitboxes start as a list of analytical shapes from logical position. MVP uses one shape and uniform damage; later head, tail, and feet may have multipliers. A list lets data add zones without reworking lag compensation.
 
-### PvP и смерть
+Navigation accounts for agents N blocks wide; one-column search does not fit large bodies.
 
-PvP добровольный, по умолчанию выключен. Игроки могут ранить друг друга, только если **оба** включили PvP и находятся в разных командах; союзники защищены от friendly fire.
+<a id="камера-и-прицел"></a>
 
-Смерть ничего не отнимает. Игрок возрождается на последнем активированном обелиске-чекпойнте. Это ещё одна цель исследования; отсутствие штрафа уменьшает напряжение. Малый штраф можно обсуждать по плейтесту, сейчас он не принят. Пока реализовано временное возрождение на старте.
+### Camera and aim
 
-## Внешность и анимация
+No hard lock-on.
 
-Игрок состоит из головы, торса, двух кистей и двух стоп; промежуточные сегменты конечностей не рисуются. Части жёстко следуют костям, без скиннинга. Навесные лицо, причёска и шляпа задают кость и смещение; внешность меняется заменой частей и тонировкой. Текущий сетевой набор допускает до восьми навесных частей.
+- Free mode: independent camera, camera-relative movement, body and head follow movement.
+- Attack, ability, dash, or damage temporarily enables a smooth right-shoulder camera; body follows view heading. It ends after **90 ticks** without combat actions.
+- Damage does not enable this mode if the player is already fleeing the source. Fleeing does not end an active mode.
 
-Единственный стык — голова/торс. Торс ставится между `Hips` и `UpperChest`, поворачивается по отрезку и растягивается по Y; при сильном сжатии его воксели приплющиваются. Цена частей — около 6–10 рендереров вместо одного.
+Shoulder aim creates parallax. Zoom and look are in the command; the server rebuilds the virtual ray and validates the target. Camera voxel collision uses shared DDA geometry. Rules: `.codex/rules/combat-presentation.md` and `net-layer.md`.
 
-**Арматура описывается данными; Humanoid, Animator и клипов нет.** Локомоция и боевые позы процедурные. Клипам отказано 2026-09-03, общий путь существ без аватара принят 2026-09-29. Стопа держит мировую точку до переноса; кисти и стопы задаются непосредственно, конечности ограничены длиной. Походка подбирается числами и проверяется тестами; правила — `.codex/rules/character-presentation.md`.
+<a id="pvp-и-смерть"></a>
 
-## Первая играбельная версия
+### PvP and death
 
-Срез боя и редактор персонажа: один класс, два мувсета, уклонение, крупный монстр, лут, смерть/чекпойнт, пара точек интереса в одном биоме; редактор расы, частей и цветов.
+PvP is opt-in and off by default. Players damage each other only if **both** enable PvP and belong to different teams; allies are protected from friendly fire.
 
-Гейты, регионы с тирами, второй класс, правки мира и сохранение идут после MVP. **Срок островов/инстансов не согласован:** главная памятка требует инстансы до MVP, дорожная карта ставит остров в M17 после MVP; подтверждения переноса нет. Развилка записана в `debts.md`. **Открыто:** как обеспечить POI и чекпойнт MVP до M11, если генератор структур запланирован в M15. Реализация не выбрана, порядок вех не изменён.
+Death takes nothing away. Players respawn at their last activated obelisk checkpoint, another exploration goal. No penalty reduces tension. A small penalty may be discussed after playtests; none is approved now. Current respawn is temporarily at spawn.
 
-Плавание игрока и части мобов входит в M7 (решение 2026-10-04): поверхность и нырок; запас дыхания — стат, утопление наносит урон порциями; скорость в воде 0.8 от шага, тоже стат; удары и лук в воде можно, рывок нет, остальное — по флагу действия; снаряд в воде теряет половину скорости и урона и падает круче, кроме типа снаряда, помеченного как не замечающий воды; из воды можно выпрыгнуть, как в Cube World; неплавающие виды ходят только вброд. Полёт игрока — планер с набором высоты в потоках ветра, как в Trove; механика в M7, ключ доступа M16. Маунты — отдельное планирование после MVP (2026-09-25).
+<a id="внешность-и-анимация"></a>
 
-## Открытые решения
+## Appearance and animation
 
-Общий список — `debts.md`. По замыслу остаются:
+The player has a head, torso, two hands, and two feet; intermediate limb segments are not rendered. Parts follow bones rigidly without skinning. Attached face, hair, and hat parts specify a bone and offset. Appearance changes by swapping parts and tint. The current network set allows up to eight attachments.
 
-- Классы и полный набор оружия/способностей.
-- Уровни, ранги, уровень развилки, перераспределение.
-- Условия активации пассивок на старте и проверка в тике.
-- Генерация структур через чанки.
-- Блоки для острова и запреты телепорта.
-- Размер региона и содержимое карты UI.
-- Число участников одного боя и масштабирование здоровья босса.
+The only seam is head/torso. The torso sits between `Hips` and `UpperChest`, rotates along the segment, and stretches on Y; strong compression flattens its voxels. Parts cost about 6–10 renderers rather than one.
+
+**The rig is data; no Humanoid, Animator, or clips.** Locomotion and combat poses are procedural. Clips were rejected on 2026-09-03; the shared avatar-free creature path was accepted on 2026-09-29. A foot holds a world point until swing; hands and feet are placed directly, with limb-length limits. Gaits are tuned by numbers and checked by tests. Rules: `.codex/rules/character-presentation.md`.
+
+<a id="первая-играбельная-версия"></a>
+
+## First playable version
+
+Combat slice and character editor: one class, two movesets, dodge, large monster, loot, death/checkpoint, a couple of POIs in one biome; race, parts, and color editor.
+
+Gates, tiered regions, a second class, world edits, and saves follow MVP. **Island/instance timing is not agreed:** root instructions require instances before MVP, while the roadmap places islands at M17 after MVP. No decision to defer them is recorded. The issue is in `debts.md`. **Open:** how to provide MVP POIs and checkpoints before M11 when structure generation is in M15. No implementation is chosen; milestone order is unchanged.
+
+Player and some mob swimming is in M7 (decision 2026-10-04): surface and diving; breath reserve is a stat, drowning damages in bursts; water speed is 0.8 of walk speed, also a stat. Strikes and bow work in water; dash does not; other actions use a flag. A projectile loses half its speed and damage and falls more steeply in water, except types marked to ignore water. Players may jump out of water as in Cube World. Nonswimming species only wade. Player flight uses a glider that gains height in updrafts, as in Trove; mechanics are in M7, access item in M16. Mounts get separate post-MVP planning (2026-09-25).
+
+<a id="открытые-решения"></a>
+
+## Open decisions
+
+Full list: `debts.md`. Concept questions remain:
+
+- Classes and the full weapon/ability set.
+- Levels, ranks, branch level, respec.
+- Initial passive activation conditions and tick evaluation.
+- Structure generation across chunks.
+- Island building blocks and teleport restrictions.
+- Region size and map UI contents.
+- Players per fight and boss health scaling.

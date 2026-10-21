@@ -26,6 +26,7 @@ namespace _Project.Code.Tests.Net
             { "LastDamagedTick", "01000000" },
             { "MobAimPoint", "00001040000050400000884005000000" },
             { "MobAlert", "" },
+            { "MobCombatPhase", "01" },
             { "MobFaction", "0102000000000000000300000000000000" },
             { "MobSpeciesId", "0100" },
             { "Mob", "" },
