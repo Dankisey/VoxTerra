@@ -5,11 +5,6 @@ using FishNet.Object;
 
 namespace _Project.Code.Server.Net
 {
-    /// <summary>Находит в коллекции сетевых префабов FishNet тот, на котором висит мост нужного типа.</summary>
-    /// <remarks>
-    /// Префаб берётся из коллекции FishNet, а не через Addressables: в билде это разные копии
-    /// одного ассета, и объект из копии Addressables для FishNet чужой. В редакторе ошибка не видна.
-    /// </remarks>
     public static class SpawnablePrefabFinder
     {
         public static NetworkObject Find<TBridge>(NetworkManager network) where TBridge : NetworkBehaviour

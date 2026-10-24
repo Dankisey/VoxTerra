@@ -2,7 +2,6 @@ using System;
 
 namespace _Project.Code.Shared.Net.Launch
 {
-    /// <summary>Выбирает режим запуска.</summary>
     public sealed class NetworkLaunchArguments
     {
         public const string LOCAL_ADDRESS = "127.0.0.1";

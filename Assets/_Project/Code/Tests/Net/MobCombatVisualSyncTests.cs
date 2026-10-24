@@ -491,8 +491,6 @@ namespace _Project.Code.Tests.Net
             return zone;
         }
 
-        // Tests не ссылается на Server. Загружается настоящая система, а подменяется только
-        // граница транспорта: тест проверяет её ECS-проход, не отдельную копию синхронизации.
         private IExecuteSystem CreateSync(string systemName)
         {
             string typeName = "_Project.Code.Server.Net.Systems." + systemName + ", _Project.Server";

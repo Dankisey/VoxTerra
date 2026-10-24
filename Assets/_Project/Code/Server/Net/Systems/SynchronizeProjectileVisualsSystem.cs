@@ -9,8 +9,6 @@ using _Project.Code.Shared.Net.Messages;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <summary>Рассылает подтверждённые сервером снаряды и отменяет исчезнувшие или отвергнутые.</summary>
-    /// <remarks>Полёт и попадание уже посчитаны общими системами: здесь только сообщение наблюдателям.</remarks>
     public sealed class SynchronizeProjectileVisualsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
@@ -92,11 +90,6 @@ namespace _Project.Code.Server.Net.Systems
             _sender.RestProjectile(message);
         }
 
-        /// <remarks>
-        /// Владелец уже показал снаряды своего действия в тик срабатывания инструкции. Если сервер действие принял,
-        /// а снаряда под каким-то из ключей не создал, показанный надо убрать. Тик сравнивается с заявленным:
-        /// локальный <c>Tick</c> клиента из другой оси.
-        /// </remarks>
         private void CancelPredictedWithoutProjectile(GameEntity shooter)
         {
             CombatActionState action = shooter.combatActionState.Value;

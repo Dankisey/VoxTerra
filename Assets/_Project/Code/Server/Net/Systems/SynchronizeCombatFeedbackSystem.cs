@@ -12,11 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <summary>Рассылает клиентам уже применённый урон и удавшиеся парирования.</summary>
-    /// <remarks>
-    /// Однотиковые <c>DamageApplied</c> и <c>DamageParried</c> видны здесь до cleanup. Урон без источника —
-    /// утопление — тоже рассылается: без сообщения у жертвы нет ни вспышки, ни цифры.
-    /// </remarks>
     public sealed class SynchronizeCombatFeedbackSystem : IExecuteSystem, ICleanupSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
@@ -116,7 +111,6 @@ namespace _Project.Code.Server.Net.Systems
             _network.ServerManager.Broadcast(message);
         }
 
-        /// <remarks>Без этого сообщения парирование на экране неотличимо от промаха.</remarks>
         private void AnnounceParry(GameEntity entity)
         {
             DamageRequestComponent request = entity.damageRequest;
@@ -160,10 +154,6 @@ namespace _Project.Code.Server.Net.Systems
             return hasHorizontalDirection ? (Vector3)math.normalize(direction) : Vector3.forward;
         }
 
-        /// <remarks>
-        /// Владелец предсказывает только попадание катаной. Стрелу клиент не считает, и пометить
-        /// её предсказанной значило бы подавить единственное событие о попадании.
-        /// </remarks>
         private static bool IsPredictedByOwner(CombatSourceKind sourceKind, ushort definitionId)
         {
             return sourceKind == CombatSourceKind.Action && definitionId == (ushort)CombatActionId.Katana;

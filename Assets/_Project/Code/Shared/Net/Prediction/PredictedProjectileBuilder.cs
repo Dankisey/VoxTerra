@@ -18,11 +18,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net.Prediction
 {
-    /// <remarks>
-    /// Вылет и ключ считаются той же формулой, что у сервера, из той же команды: серверное сообщение
-    /// находит показанный снаряд и не уводит его на другую траекторию. Одно действие строится один раз:
-    /// переигрывание его второй раз не покажет.
-    /// </remarks>
     internal sealed class PredictedProjectileBuilder
     {
         private readonly CombatEffectModules _modules;
@@ -34,7 +29,6 @@ namespace _Project.Code.Shared.Net.Prediction
             _modules = modules ?? throw new ArgumentNullException(nameof(modules));
         }
 
-        /// <param name="messages">Сюда кладутся снаряды этого тика; список очищается.</param>
         public void Build(
             PlayerSimulationState result,
             InputCommand input,
@@ -65,10 +59,6 @@ namespace _Project.Code.Shared.Net.Prediction
             _hasBuiltAny = true;
         }
 
-        /// <remarks>
-        /// Номер снаряда в действии — его место среди снарядов срабатывающих инструкций в порядке их эффектов,
-        /// как у сервера: по нему серверный ключ совпадает с предсказанным.
-        /// </remarks>
         private void AddFiringProjectiles(
             CombatActionDefinition action,
             PlayerSimulationState result,
@@ -119,7 +109,6 @@ namespace _Project.Code.Shared.Net.Prediction
                         messages.Add(MessageOf(sourceNetworkId, predictionKey, projectile, launch));
                     }
 
-                    // Сервер нумерует и те выпуски, чью цель владелец предсказать не может.
                     ordinal++;
                 }
             }

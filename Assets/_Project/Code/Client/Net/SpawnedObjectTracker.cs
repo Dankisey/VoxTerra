@@ -5,16 +5,10 @@ using FishNet.Object;
 
 namespace _Project.Code.Client.Net
 {
-    /// <summary>Держит свой объект на каждый подходящий сетевой объект клиента: создаёт при spawn, уничтожает при despawn.</summary>
-    /// <remarks>
-    /// Вложен в сервисы, а не стал их базовым классом: в предка потом полезла бы чужая логика.
-    /// При запуске подбирает и объекты, появившиеся раньше: сервис может стартовать уже после spawn.
-    /// </remarks>
     public sealed class SpawnedObjectTracker<T>
     {
         public delegate bool Creator(NetworkObject networkObject, out T item);
 
-        /// <summary>Приходит при разрыве соединения, когда все объекты уже уничтожены.</summary>
         public event Action Cleared;
 
         private readonly NetworkManager _network;
@@ -50,7 +44,6 @@ namespace _Project.Code.Client.Net
             DestroyAll();
         }
 
-        /// <remarks>Тестам: подкладывает готовый объект без сети.</remarks>
         internal void Add(int objectId, T item)
         {
             _itemsByObjectId.Add(objectId, item);

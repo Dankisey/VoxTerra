@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <remarks>
-    /// Единственное место на сервере, где симуляция трогает сцену: системы движения считают
-    /// арифметику, а <c>NetworkTransform</c> реплицирует заполненный <c>Transform</c>.
-    /// </remarks>
     public sealed class WriteEntityStateToTransformSystem : IteratingSystem
     {
         private readonly NetworkObjectRegistry _objects;

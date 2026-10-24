@@ -44,6 +44,7 @@ Pitfalls: `.claude/pitfalls/determinism.md`. Decisions: `.claude/decisions/archi
 - Systems may receive infrastructure: factories, loading, saving, analytics, networking, pathfinding. Prefer this over a static class unless [code-style.md](code-style.md) justifies static use. Health, position, and target choice remain in components.
 - The only exception for data stored outside ECS is `ChunkStore` (`voxel-world.md`).
 - Use R3 / ObservableCollections for UI, meta, and services. Gameplay ECS uses systems and `[Event]` components.
+- Entitas reuses pooled entity objects: a stored `GameEntity` is the same entity only while `isEnabled` holds and `creationIndex` matches.
 
 <a id="время-и-воспроизводимость"></a>
 

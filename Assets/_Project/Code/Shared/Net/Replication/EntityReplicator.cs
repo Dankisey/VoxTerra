@@ -11,11 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Net.Replication
 {
-    /// <summary>Возит компоненты, помеченные <c>[Replicated]</c>, из серверной сущности в зеркала клиентов.</summary>
-    /// <remarks>
-    /// Номер сущности едет полем, а не пакетом: он нужен зеркалу с первого кадра и обязан прийти
-    /// вместе со спавном.
-    /// </remarks>
     [DisallowMultipleComponent]
     public sealed class EntityReplicator : NetworkBehaviour
     {
@@ -27,13 +22,8 @@ namespace _Project.Code.Shared.Net.Replication
         private ReplicatedEntityTracker _tracker;
         private GameEntity _entity;
 
-        /// <summary>Ноль, пока номер не приехал.</summary>
         public uint NetworkId => _networkId.Value;
 
-        /// <remarks>
-        /// Зовёт фабрика до спавна, последним шагом сборки: состояние на этот момент получат первые зрители,
-        /// дальнейшие правки уедут отличиями.
-        /// </remarks>
         public void TrackServerEntity(GameEntity entity)
         {
             _entity = entity;
@@ -68,7 +58,6 @@ namespace _Project.Code.Shared.Net.Replication
             base.OnStopServer();
         }
 
-        /// <remarks>FishNet зовёт это для каждого, кому объект только что показан: и при спавне, и когда зритель подошёл позже.</remarks>
         public override void OnSpawnServer(NetworkConnection connection)
         {
             base.OnSpawnServer(connection);
@@ -114,7 +103,6 @@ namespace _Project.Code.Shared.Net.Replication
             ApplyOrKeep(packet);
         }
 
-        /// <remarks>Пакет живёт в буфере чтения FishNet только на время вызова, поэтому до зеркала хранится копия.</remarks>
         private void ApplyOrKeep(ArraySegment<byte> packet)
         {
             bool hasMirror = _entity != null && _entity.isEnabled;
@@ -131,7 +119,6 @@ namespace _Project.Code.Shared.Net.Replication
             _packetsBeforeMirror.Add(copy);
         }
 
-        /// <remarks>У своего персонажа часть компонентов ведёт предсказание — их правит сверка, а не пакет.</remarks>
         private void Apply(ArraySegment<byte> packet)
         {
             IReadOnlyList<int> skipped = IsOwner

@@ -21,8 +21,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Net.Bridges
 {
-    /// <summary>Мост между сетевым объектом игрока и его сущностью; здесь же работает предсказание владельца.</summary>
-    /// <remarks>Порядок и имена синхронизируемых полей и RPC держит кодогенерация FishNet — не переставлять.</remarks>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(EntityReplicator))]
     public sealed class PlayerNetworkBridge : NetworkBehaviour
@@ -31,17 +29,10 @@ namespace _Project.Code.Shared.Net.Bridges
 
         private readonly SyncVar<MovementBody> _body = new SyncVar<MovementBody>();
 
-        /// <summary><c>x</c> — курс, <c>y</c> — наклон взгляда, оба в радианах.</summary>
-        /// <remarks>
-        /// Едет намерение, а не угол головы: пределы доворота — данные клиента.
-        /// Два угла одним полем, потому что меняются вместе.
-        /// </remarks>
         private readonly SyncVar<Vector2> _look = new SyncVar<Vector2>();
 
-        /// <remarks>Отдельно от габаритов: те едут один раз, а внешность меняется по запросу игрока.</remarks>
         private readonly SyncVar<AppearanceSet> _appearance = new SyncVar<AppearanceSet>();
 
-        /// <remarks>Три поля вместо структуры — чтобы не писать своему типу сериализатор и компаратор.</remarks>
         private readonly SyncVar<ushort> _abilityOneId = new SyncVar<ushort>();
         private readonly SyncVar<ushort> _abilityTwoId = new SyncVar<ushort>();
         private readonly SyncVar<ushort> _abilityThreeId = new SyncVar<ushort>();
@@ -65,11 +56,6 @@ namespace _Project.Code.Shared.Net.Bridges
             ? _entity.equippedWeaponId.Value
             : (ushort)0;
 
-        /// <summary>Сгладить персонажа между тиками может только само отображение: так на хосте у чужого игрока.</summary>
-        /// <remarks>
-        /// <c>NetworkTransform</c> на сервере не интерполирует, а смузер предсказания без state forwarding
-        /// работает лишь у контроллера (<c>TransformTickSmoother.CanSmooth</c>).
-        /// </remarks>
         public bool NeedsOwnSmoothing => IsServerStarted && IsOwner == false;
 
         public float DodgeYaw => HasLiveEntity && _entity.hasCombatActionState
@@ -90,13 +76,10 @@ namespace _Project.Code.Shared.Net.Bridges
 
         public AbilitySlots Abilities => _content.AbilitiesOf(_entity);
 
-        /// <summary>Ноль, пока мост не связан или номер не приехал.</summary>
         public uint NetworkId => HasLiveEntity && _entity.hasNetworkId
             ? _entity.networkId.Value
             : 0u;
 
-        /// <summary><c>x</c> — курс взгляда без свёртки в один оборот, <c>y</c> — наклон.</summary>
-        /// <remarks>Зрителю углы приезжают полем и отстают так же, как позиция.</remarks>
         public float2 Look
         {
             get
@@ -108,40 +91,22 @@ namespace _Project.Code.Shared.Net.Bridges
             }
         }
 
-        /// <remarks>
-        /// Флаг симуляции, а не щуп отображения: щуп находит землю за метр до касания,
-        /// и присед от приземления случается в воздухе.
-        /// </remarks>
         public bool IsGrounded => HasLiveEntity && _entity.isGrounded;
 
         public bool IsSwimming => HasLiveEntity && _entity.isSwimming;
 
-        /// <summary>Ноль — персонаж не всходит на ступень.</summary>
         public float3 StepUpDirection => HasLiveEntity && _entity.hasSteppingUp ? _entity.steppingUp.Direction : float3.zero;
 
         public MovementBody Body => _body.Value;
 
-        /// <remarks>
-        /// Отображение читает внешность отсюда, а не из сущности: у зрителя сущности чужого
-        /// персонажа может не быть, а сетевой объект есть всегда.
-        /// </remarks>
         public AppearanceSet Appearance => _appearance.Value;
 
         private bool HasLiveEntity => _entity != null && _entity.isEnabled;
 
-        /// <remarks>Без <c>IsOwner</c> хост читал бы чужое состояние в своей оси времени.</remarks>
         private bool IsOwnerPredicted => IsOwner && HasLiveEntity && _entity.isPredictedMovement;
 
-        /// <remarks>
-        /// Полное состояние шага есть только у сущности, которую считают здесь: у своего персонажа и у
-        /// серверной. Зеркалу чужого игрока репликатор кладёт лишь то, что видно зрителю.
-        /// </remarks>
         private bool HasSimulationState => HasLiveEntity && _entity.isPredictedMovement;
 
-        /// <remarks>
-        /// Непредсказываемую сущность двигают системы — второй расчёт дал бы двойную скорость.
-        /// Без габаритов коробка вырождается.
-        /// </remarks>
         private bool ShouldPredictHere
         {
             get
@@ -166,10 +131,6 @@ namespace _Project.Code.Shared.Net.Bridges
             _abilityThreeId.Value
         );
 
-        /// <remarks>
-        /// Граница режима и тик зрителя — в одной общей оси сети. У чужого персонажа граница опаздывает
-        /// на полпинга, и режим гаснет у зрителя раньше позы: это косметика, а не решение.
-        /// </remarks>
         public bool IsInCombatMode(uint tick)
         {
             return CombatModeRules.IsActive(CombatModeUntilTick, tick);
@@ -199,10 +160,6 @@ namespace _Project.Code.Shared.Net.Bridges
             return action.ActionId == (ushort)CombatActionId.Dodge && tick < action.PhaseEndsAtTick;
         }
 
-        /// <remarks>
-        /// Стартовый тик получает только владелец: номер тика имеет смысл лишь в оси того, кто
-        /// его посчитал. Зритель начинает со своего текущего тика — опоздание на половину RTT.
-        /// </remarks>
         public bool TryGetVisibleAction(out VisibleCombatAction action)
         {
             if (IsOwnerPredicted && _entity.hasCombatActionState)
@@ -237,7 +194,6 @@ namespace _Project.Code.Shared.Net.Bridges
             return visible.ActionId != (ushort)CombatActionId.None;
         }
 
-        /// <summary>Команда есть только там, где персонаж считается: свой у владельца, любой на сервере.</summary>
         public bool TryGetFreshInput(out InputCommand input)
         {
             bool hasFreshInput = HasLiveEntity && _entity.isPredictedMovement && _entity.hasInput;
@@ -267,10 +223,6 @@ namespace _Project.Code.Shared.Net.Bridges
             return true;
         }
 
-        /// <remarks>
-        /// Оверлей читает то же состояние, что уходит в reconcile: второго источника чисел быть не должно.
-        /// Тики в оси владельца, сравнивать их со своим тиком можно только у своего персонажа.
-        /// </remarks>
         public bool TryGetSimulationState(out PlayerSimulationState state)
         {
             state = default(PlayerSimulationState);
@@ -283,10 +235,6 @@ namespace _Project.Code.Shared.Net.Bridges
             return true;
         }
 
-        /// <remarks>
-        /// Мир и настройки обязаны быть теми же экземплярами, что видят системы: на хосте сервер
-        /// и клиент живут в одном процессе и считают по одному миру.
-        /// </remarks>
         public void LinkEntity(
             GameEntity entity,
             GameContext game,
@@ -306,19 +254,11 @@ namespace _Project.Code.Shared.Net.Bridges
             BecomePredictedIfOwnMirror();
         }
 
-        /// <remarks>
-        /// Ставится только на своём объекте у клиента. Мост забирает ввод сам, в нужный момент тика:
-        /// иначе ввод зависел бы от порядка подписки на <c>OnTick</c> и мог опоздать на тик.
-        /// </remarks>
         public void SetInputSource(IPlayerInputSource inputSource)
         {
             _inputSource = inputSource;
         }
 
-        /// <remarks>
-        /// Зовёт только сервер, до спавна. Зеркало клиента создаётся раньше, чем приезжают поля,
-        /// и набор до него довозит <c>OnChange</c>.
-        /// </remarks>
         public void WriteAbilityLoadout(AbilityLoadout loadout)
         {
             _abilityOneId.Value = loadout.FirstId;
@@ -328,17 +268,12 @@ namespace _Project.Code.Shared.Net.Bridges
             SyncedFieldWriter.WriteAbilityLoadoutIfLinked(_entity, SyncedLoadout);
         }
 
-        /// <summary>Зовёт сервер один раз, при спавне.</summary>
         public void WriteBody(MovementBody body)
         {
             _body.Value = body;
             SyncedFieldWriter.WriteBodyIfArrived(_entity, body);
         }
 
-        /// <remarks>
-        /// В сущность мост её не кладёт и не проверяет: компонент внешности ведёт
-        /// <c>AppearanceAuthority</c>, у которой есть и каталог, и сущность.
-        /// </remarks>
         public void WriteAppearance(AppearanceSet appearance)
         {
             _appearance.Value = appearance;
@@ -352,7 +287,6 @@ namespace _Project.Code.Shared.Net.Bridges
             TimeManager.OnPostTick += OnPostTick;
         }
 
-        /// <remarks>До <c>OnStartClient</c> спрашивать «мой ли это объект» рано: владелец ещё не назначен.</remarks>
         public override void OnStartClient()
         {
             base.OnStartClient();
@@ -395,10 +329,6 @@ namespace _Project.Code.Shared.Net.Bridges
             _abilityThreeId.OnChange -= OnAbilitySlotChanged;
         }
 
-        /// <remarks>
-        /// Всё, что окажется здесь мимо <see cref="PlayerSimulationStep"/>, сервер и клиент посчитают
-        /// по-разному.
-        /// </remarks>
         [Replicate]
         private void Move(InputCommand input, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
         {
@@ -407,8 +337,6 @@ namespace _Project.Code.Shared.Net.Bridges
 
             input = WithKnownLook(input, state);
 
-            // Команда кладётся в сущность ради слоя синхронизации: оттуда зритель узнаёт взгляд.
-            // Система движения по вводу предсказываемые сущности пропускает.
             _entity.ReplaceInput(input);
 
             PlayerSimulationState current = PlayerEntityStateCopier.Read(_entity);
@@ -458,7 +386,6 @@ namespace _Project.Code.Shared.Net.Bridges
             CreateReconcile();
         }
 
-        /// <remarks>Перевести тик может только владелец: <c>LocalTickToTick</c> на сервере вырождается в тождество.</remarks>
         private InputCommand ReadInput()
         {
             if (IsOwner == false || _inputSource == null)
@@ -482,10 +409,6 @@ namespace _Project.Code.Shared.Net.Bridges
             return _lastKnownInput.Filled(input);
         }
 
-        /// <remarks>
-        /// Только сервер и только по настоящей команде: достроенная команда повторяет прошлый взгляд.
-        /// Взгляд живёт в команде ввода, а не в своём компоненте, поэтому едет полем моста.
-        /// </remarks>
         private void WriteLookForViewers(InputCommand input)
         {
             _look.Value = new Vector2(input.Yaw, input.Pitch);
@@ -508,19 +431,11 @@ namespace _Project.Code.Shared.Net.Bridges
                 PredictedProjectileSpawned?.Invoke(message);
         }
 
-        /// <remarks>
-        /// Строго внутри шага и сверки: сглаживание FishNet снимает корень в момент реплицируемого
-        /// вызова, и запись позже тянула бы меш к устаревшей цели — мелкая тряска у клиента.
-        /// </remarks>
         private void WriteTransform(float3 position, quaternion rotation)
         {
             transform.SetPositionAndRotation(position, rotation);
         }
 
-        /// <remarks>
-        /// Зовётся из <c>OnStartClient</c> и из <see cref="LinkEntity"/>: порядок этих событий
-        /// не гарантирован. На хосте не делает ничего — там сущность полная от фабрики.
-        /// </remarks>
         private void BecomePredictedIfOwnMirror()
         {
             bool isUnpredictedOwnMirror = HasLiveEntity

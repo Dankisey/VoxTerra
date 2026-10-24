@@ -6,12 +6,6 @@ using Entitas;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <summary>Досылает уже стоящие зоны и застрявшие снаряды подключившимся игрокам.</summary>
-    /// <remarks>
-    /// Новый — тот, кого система не видела раньше. Мост может быть ещё не готов: тогда игрок
-    /// не запоминается и получит досылку следующим тиком. Ушедшие вычёркиваются, чтобы
-    /// переподключившийся получил досылку заново.
-    /// </remarks>
     public sealed class SendLastingCombatVisualsToNewPlayersSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;

@@ -6,10 +6,6 @@ using _Project.Code.Shared.Net.Messages;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <remarks>
-    /// Ключ зоны — <c>creationIndex</c> серверной сущности: он нужен только чтобы связать
-    /// «появилась» с «исчезла» и за пределы слоя синхронизации не уходит.
-    /// </remarks>
     public static class ZoneVisualMessageBuilder
     {
         public static uint KeyOf(GameEntity zone)

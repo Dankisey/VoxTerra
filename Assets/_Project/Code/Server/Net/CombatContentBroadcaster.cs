@@ -9,7 +9,6 @@ using Zenject;
 
 namespace _Project.Code.Server.Net
 {
-    /// <summary>Проверяет боевой контент сервера и шлёт его хэш каждому клиенту после загрузки сцены.</summary>
     public sealed class CombatContentBroadcaster : IInitializable, IDisposable
     {
         private readonly NetworkManager _network;

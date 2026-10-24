@@ -3,10 +3,6 @@ using FishNet.Serializing;
 
 namespace _Project.Code.Shared.Net.Bridges
 {
-    /// <remarks>
-    /// Читать габариты клиенту из своего ассета нельзя: предсказание считает те же тики, что и сервер,
-    /// и разные числа дадут постоянную коррекцию.
-    /// </remarks>
     public static class MovementBodySerializer
     {
         public static void WriteMovementBody(this Writer writer, MovementBody value)

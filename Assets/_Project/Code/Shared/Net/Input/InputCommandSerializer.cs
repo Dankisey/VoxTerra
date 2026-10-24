@@ -4,13 +4,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net.Input
 {
-    /// <remarks>Пакет ввода — самая частая посылка в игре, поэтому формат написан руками и виден глазами.</remarks>
     public static class InputCommandSerializer
     {
-        /// <remarks>
-        /// Без ручного компаратора FishNet генерирует свой и падает с <c>InvalidProgramException</c>
-        /// на первом тике: у <c>float2</c> оператор <c>==</c> возвращает <c>bool2</c>.
-        /// </remarks>
         [CustomComparer]
         public static bool CompareInputCommand(InputCommand left, InputCommand right)
         {

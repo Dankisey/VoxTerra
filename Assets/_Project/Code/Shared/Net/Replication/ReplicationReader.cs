@@ -3,8 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace _Project.Code.Shared.Net.Replication
 {
-    /// <summary>Читает пакет репликации, записанный <see cref="ReplicationWriter"/>.</summary>
-    /// <remarks>Пакет короче ожидаемого — ошибка формата, а не повод дочитать нули: это значит, что стороны собраны из разного кода.</remarks>
     public sealed class ReplicationReader
     {
         private const int BITS_IN_BYTE = 8;

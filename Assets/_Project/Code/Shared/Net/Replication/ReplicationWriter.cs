@@ -3,11 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace _Project.Code.Shared.Net.Replication
 {
-    /// <summary>Пишет пакет репликации в переиспользуемый буфер байтов.</summary>
-    /// <remarks>
-    /// Свой, а не писатель FishNet: формат пакета должен разбираться без сети — в тестах и на
-    /// любой стороне. Порядок байтов младшим вперёд задан явно, а не взят у машины.
-    /// </remarks>
     public sealed class ReplicationWriter
     {
         private const int INITIAL_CAPACITY = 256;
@@ -24,7 +19,6 @@ namespace _Project.Code.Shared.Net.Replication
 
         public int Length => _length;
 
-        /// <summary>Действительно до следующей записи или очистки.</summary>
         public ArraySegment<byte> Written => new ArraySegment<byte>(_buffer, 0, _length);
 
         public void Clear()
@@ -59,7 +53,6 @@ namespace _Project.Code.Shared.Net.Replication
             WriteByte(value ? TRUE_BYTE : FALSE_BYTE);
         }
 
-        /// <summary>Биты как есть: прочитанное обратно совпадает побитово, включая NaN и -0.</summary>
         public unsafe void WriteSingle(float value)
         {
             WriteUInt32(*(uint*)&value);
@@ -77,7 +70,6 @@ namespace _Project.Code.Shared.Net.Replication
             _length += bytes.Count;
         }
 
-        /// <summary>Так едут буферы фиксированного размера.</summary>
         public void WriteBytes(IntPtr source, int count)
         {
             Reserve(count);

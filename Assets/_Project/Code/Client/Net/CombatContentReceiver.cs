@@ -8,7 +8,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Net
 {
-    /// <summary>Сверяет боевой контент с сервером до того, как клиент начнёт предсказывать бой.</summary>
     public sealed class CombatContentReceiver : IInitializable, IDisposable
     {
         private readonly NetworkManager _network;

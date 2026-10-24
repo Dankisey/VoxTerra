@@ -11,7 +11,6 @@ using NUnit.Framework;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <remarks>Отражение — только в тесте: оно находит помеченные компоненты независимо от генератора.</remarks>
     [TestFixture]
     public sealed class GeneratedReplicationCodecTests
     {
@@ -27,7 +26,6 @@ namespace _Project.Code.Tests.Net
             _catalog = ReplicatedComponentCatalog.Game;
         }
 
-        /// <remarks>Не запустившийся или пропустивший компонент генератор компиляцию не ломает.</remarks>
         [Test]
         public void EveryMarkedComponent_HasAGeneratedCodec_AndNothingElse()
         {
@@ -71,10 +69,6 @@ namespace _Project.Code.Tests.Net
             Assert.That(hasExtraRecords, Is.False, "в эталоне есть компоненты, которые больше не реплицируются");
         }
 
-        /// <remarks>
-        /// Читается в компонент с другими значениями, как из пула: непрочитанное поле осталось бы старым,
-        /// и повторная запись разошлась бы с исходными байтами.
-        /// </remarks>
         [Test]
         public void GeneratedCodec_ReadsBackEveryField()
         {
@@ -93,7 +87,6 @@ namespace _Project.Code.Tests.Net
             }
         }
 
-        /// <remarks>Одно выделение на круг — сам читатель пакета; поля пишутся и читаются без упаковки.</remarks>
         [Test]
         public void GeneratedCodecs_WriteAndReadWithoutGarbage()
         {

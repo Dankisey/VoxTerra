@@ -6,10 +6,6 @@ using NUnit.Framework;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <remarks>
-    /// Клиент строит мир сам из этих чисел: потерянное поле — другой мир у клиента и сервера. Сериализатор
-    /// пишет поля по одному, и числа нарочно не по умолчанию: с ними тест прошёл бы и на пустой структуре.
-    /// </remarks>
     [TestFixture]
     public sealed class WorldSeedMessageTests
     {
@@ -36,7 +32,6 @@ namespace _Project.Code.Tests.Net
             AssertTerrainEqual(RoundTrip(sent).Terrain, TerrainParams.Default);
         }
 
-        /// <summary>Параметры, у которых каждое поле отличается от соседних и от значения по умолчанию.</summary>
         private static TerrainParams DistinctTerrain()
         {
             return new TerrainParams

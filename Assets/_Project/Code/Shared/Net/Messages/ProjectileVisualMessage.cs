@@ -3,13 +3,11 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Net.Messages
 {
-    /// <summary>Авторитетный снимок стрелы только для клиентского отображения.</summary>
     public readonly struct ProjectileVisualMessage : IBroadcast
     {
         public readonly uint SourceNetworkId;
         public readonly uint PredictionKey;
 
-        /// <remarks>Едет номер, а не ссылка на меш: модели живут в клиентском каталоге и в хэш боевого контента не входят.</remarks>
         public readonly ushort DefinitionId;
         public readonly Vector3 Position;
         public readonly Vector3 Velocity;
@@ -18,7 +16,6 @@ namespace _Project.Code.Shared.Net.Messages
 
         public readonly bool StartsAtContact;
 
-        /// <summary>Сколько ещё тиков от этого снимка снаряд летит без тяжести (<c>ProjectileFall</c>).</summary>
         public readonly int StraightTicks;
 
         public ProjectileVisualMessage(

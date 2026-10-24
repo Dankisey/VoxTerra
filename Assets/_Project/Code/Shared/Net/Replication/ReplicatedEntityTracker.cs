@@ -3,11 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Net.Replication
 {
-    /// <summary>Помнит, что зрители уже знают о серверной сущности, и собирает в пакет только отличия.</summary>
-    /// <remarks>
-    /// Полный набор для нового зрителя — последнее разосланное, а не нынешнее состояние: следующие
-    /// отличия считаются от него, и новичок сходится с остальными без отдельного случая.
-    /// </remarks>
     public sealed class ReplicatedEntityTracker
     {
         private readonly ReplicatedComponentCatalog _catalog;
@@ -27,10 +22,8 @@ namespace _Project.Code.Shared.Net.Replication
             _isDirty = new bool[catalog.ComponentCount];
         }
 
-        /// <remarks>Сущности Entitas переиспользуются из пула: уничтоженная может вернуться чужой, с другим номером создания.</remarks>
         private bool IsTracking => _entity != null && _entity.isEnabled && _entity.creationIndex == _creationIndex;
 
-        /// <summary>Нынешнее состояние сущности становится тем, что знают зрители.</summary>
         public void Track(GameEntity entity)
         {
             Stop();
@@ -61,7 +54,6 @@ namespace _Project.Code.Shared.Net.Replication
             _entity = null;
         }
 
-        /// <remarks>Перебор по номеру, а не foreach: перечислитель интерфейса выделял бы память каждый тик у каждой сущности.</remarks>
         public bool TryWriteChanges(ReplicationWriter packet)
         {
             int lengthBefore = packet.Length;
@@ -128,7 +120,6 @@ namespace _Project.Code.Shared.Net.Replication
                 Remember(index, Serialize(index));
         }
 
-        /// <remarks>Результат живёт в общем черновике до следующей сериализации.</remarks>
         private ArraySegment<byte> Serialize(int index)
         {
             _scratch.Clear();

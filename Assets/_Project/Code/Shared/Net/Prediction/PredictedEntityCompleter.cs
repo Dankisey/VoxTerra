@@ -10,11 +10,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Net.Prediction
 {
-    /// <summary>Достраивает заготовку зеркала своего персонажа до сущности, которую двигает предсказание.</summary>
-    /// <remarks>
-    /// Набор способностей ложится до зарядов: потолок зарядов читается из набора,
-    /// а без него слоты пусты и зарядов ноль.
-    /// </remarks>
     internal static class PredictedEntityCompleter
     {
         public static void Complete(
@@ -62,10 +57,6 @@ namespace _Project.Code.Shared.Net.Prediction
                 entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
         }
 
-        /// <remarks>
-        /// Команды и флага PvP зеркало не заводит: сторону решает сервер, а заглушка «команда 0» была бы
-        /// неправдой. На хосте здесь серверная сущность, и настоящую команду ей уже выдала фабрика.
-        /// </remarks>
         private static void AddMissingVitals(GameEntity entity, Transform transform, BridgeCombatContent content)
         {
             if (entity.hasStamina == false)

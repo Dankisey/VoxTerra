@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net.Prediction
 {
-    /// <remarks>Компаратор ручной по той же причине, что у <see cref="InputCommandSerializer"/>.</remarks>
     public static class PlayerReconcileSnapshotSerializer
     {
         [CustomComparer]
@@ -152,7 +151,6 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        /// <remarks>Не расширения: иначе FishNet примет их за сериализатор типа и начнёт звать сам.</remarks>
         private static bool AreEqual(CombatActionState left, CombatActionState right)
         {
             return left.ActionId == right.ActionId

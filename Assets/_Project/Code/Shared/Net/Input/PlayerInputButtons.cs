@@ -2,11 +2,6 @@ using System;
 
 namespace _Project.Code.Shared.Net.Input
 {
-    /// <summary>Кнопки намерения в команде одного тика: боевые и нырок.</summary>
-    /// <remarks>
-    /// Состояние удержания и факт нажатия едут отдельными масками: луку нужно первое,
-    /// а буферу действий — второе. Значения — протокол сети, не переставлять их.
-    /// </remarks>
     [Flags]
     public enum PlayerInputButtons : byte
     {
@@ -18,7 +13,6 @@ namespace _Project.Code.Shared.Net.Input
         AbilityThree = 1 << 4,
         SwitchWeapon = 1 << 5,
 
-        /// <summary>Удерживаемая.</summary>
         SwimDown = 1 << 6
     }
 }

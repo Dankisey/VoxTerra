@@ -152,7 +152,6 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.Key, Is.EqualTo(ZONE_KEY));
         }
 
-        /// <remarks>У зоны нет ни сетевого объекта, ни потока состояния: потеряется формат — области не будет видно совсем.</remarks>
         [Test]
         public void ZoneVisualMessage_SurvivesSerialization()
         {
@@ -180,10 +179,6 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.LifetimeSeconds, Is.EqualTo(message.LifetimeSeconds));
         }
 
-        /// <remarks>
-        /// По тику удара подтверждение сервера узнаёт вспышку, которую атакующий уже показал сам;
-        /// без него владелец получал бы вторую вспышку поверх своей.
-        /// </remarks>
         [TestCase(false)]
         [TestCase(true)]
         public void CombatParryMessage_SurvivesSerialization(bool reactsOnSource)

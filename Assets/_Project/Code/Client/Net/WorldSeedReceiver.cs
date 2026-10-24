@@ -9,11 +9,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Net
 {
-    /// <remarks>
-    /// До этого сообщения клиент не генерирует ни одного чанка: ландшафт по сети не едет,
-    /// и мир от чужого сида починить нечем. По той же причине разные версии генератора
-    /// рвут соединение сразу — иначе игрок провалится там, где у соседа земля.
-    /// </remarks>
     public sealed class WorldSeedReceiver : IInitializable, IDisposable
     {
         private readonly NetworkManager _network;

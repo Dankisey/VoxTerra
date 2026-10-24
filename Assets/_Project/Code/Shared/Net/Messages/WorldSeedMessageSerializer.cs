@@ -3,10 +3,6 @@ using FishNet.Serializing;
 
 namespace _Project.Code.Shared.Net.Messages
 {
-    /// <remarks>
-    /// Поля рельефа пишутся по одному, а не блоком памяти: порядок и состав обязаны быть видны глазами.
-    /// Новое поле <see cref="TerrainParams"/> без записи здесь даст клиенту ноль и молча другой мир.
-    /// </remarks>
     public static class WorldSeedMessageSerializer
     {
         public static void WriteWorldSeedMessage(this Writer writer, WorldSeedMessage value)

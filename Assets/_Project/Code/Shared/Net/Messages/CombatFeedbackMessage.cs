@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Net.Messages
 {
-    /// <summary>Подтверждённое сервером попадание только для клиентского отображения.</summary>
-    /// <remarks>
-    /// <c>FeedbackId</c> — тик, в котором сработала задевшая инструкция: по нему владелец гасит позднее
-    /// подтверждение уже показанной косметики, а если число разошлось, правит только цифру.
-    /// </remarks>
     public readonly struct CombatFeedbackMessage : IBroadcast
     {
         public readonly uint SourceNetworkId;
@@ -20,14 +15,12 @@ namespace _Project.Code.Shared.Net.Messages
         public readonly ushort EffectId;
         public readonly uint FeedbackId;
 
-        /// <summary>Полная сила удара с множителями, без обрезки по остатку здоровья цели.</summary>
         public readonly float Amount;
 
         public readonly Vector3 Position;
         public readonly Vector3 Direction;
         public readonly bool CanMatchPrediction;
 
-        /// <summary>Попадание в слабое место: цифра выделяется цветом.</summary>
         public readonly bool IsAtWeakSpot;
 
         public CombatFeedbackMessage(

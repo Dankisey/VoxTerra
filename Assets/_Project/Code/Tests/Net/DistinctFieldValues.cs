@@ -5,11 +5,6 @@ using System.Runtime.InteropServices;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <summary>Заполняет каждое поле компонента своим значением, чтобы перепутанные или пропущенные поля были видны в байтах.</summary>
-    /// <remarks>
-    /// Значения зависят лишь от номера заполнения и порядка полей, поэтому одинаковы от прогона к прогону.
-    /// Байты буферов фиксированного размера меньше <c>BLOCK_BYTE_LIMIT</c>: старший байт float тогда не даёт NaN.
-    /// </remarks>
     internal sealed class DistinctFieldValues
     {
         private const BindingFlags INSTANCE_FIELDS = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -62,7 +57,6 @@ namespace _Project.Code.Tests.Net
             if (type == typeof(double))
                 return number + DOUBLE_FRACTION;
 
-            // Остаток по sbyte.MaxValue помещается в любой целый тип, включая sbyte.
             if (type.IsPrimitive)
                 return Convert.ChangeType(number % sbyte.MaxValue, type);
 

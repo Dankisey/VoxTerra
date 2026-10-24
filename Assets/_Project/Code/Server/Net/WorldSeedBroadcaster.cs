@@ -9,11 +9,6 @@ using Zenject;
 
 namespace _Project.Code.Server.Net
 {
-    /// <summary>Назначает сид мира при старте сервера и рассылает его клиентам.</summary>
-    /// <remarks>
-    /// Сид нужен до первого клиента — чтобы поставить игрока на поверхность. Параметры рельефа читает
-    /// только сервер: два ассета в двух процессах разошлись бы и сломали побитовую одинаковость генерации.
-    /// </remarks>
     public sealed class WorldSeedBroadcaster : IInitializable, IDisposable
     {
         private const int RANDOM_SEED_MARKER = 0;
@@ -65,7 +60,6 @@ namespace _Project.Code.Server.Net
             _network.ServerManager.Broadcast(connection, message);
         }
 
-        /// <remarks>System.Random: выбор сида не входит в симуляцию, а глобальный ГПСЧ движка трогать незачем.</remarks>
         private static int RandomSeed()
         {
             return new Random().Next(int.MinValue, int.MaxValue);

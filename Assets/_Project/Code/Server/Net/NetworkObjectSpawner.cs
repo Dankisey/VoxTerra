@@ -8,14 +8,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Server.Net
 {
-    /// <summary>
-    /// Выпускает в сеть объект готовой сущности и убирает его вместе с ней. Единственный, кто пишет
-    /// в <see cref="NetworkObjectRegistry"/>.
-    /// </summary>
-    /// <remarks>
-    /// Ошибка посреди спавна откатывает всё сделанное, включая сущность, и летит дальше: сломан общий
-    /// префаб, и молча пропущенный спавн повторил бы её на каждом следующем.
-    /// </remarks>
     public sealed class NetworkObjectSpawner
     {
         private readonly NetworkManager _network;
@@ -27,8 +19,6 @@ namespace _Project.Code.Server.Net
             _objects = objects;
         }
 
-        /// <param name="owner">Соединение, которое управляет объектом; <c>null</c> — объектом правит сервер.</param>
-        /// <param name="prepareBridge">Запись в мост того, что должно уехать к клиентам вместе со спавном.</param>
         public void Spawn<TBridge>(
             GameEntity entity,
             NetworkObject prefab,
@@ -83,7 +73,6 @@ namespace _Project.Code.Server.Net
             return component;
         }
 
-        /// <remarks>Тест откатывает спавн без запущенной игры, а там отложенное уничтожение запрещено.</remarks>
         private void RemoveInstance(NetworkObject instance)
         {
             if (instance.IsSpawned)

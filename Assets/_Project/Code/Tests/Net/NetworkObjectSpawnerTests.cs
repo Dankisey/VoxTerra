@@ -11,10 +11,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <remarks>
-    /// Сервер FishNet не запущен: каждая проверка ломает спавн до <c>ServerManager.Spawn</c>, а откат
-    /// обязан вернуть всё, что успело появиться.
-    /// </remarks>
     [TestFixture]
     public sealed class NetworkObjectSpawnerTests
     {

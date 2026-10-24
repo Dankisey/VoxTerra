@@ -2,8 +2,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <summary>Байты значения каждого реплицируемого компонента, заполненного DistinctFieldValues с нулевым номером.</summary>
-    /// <remarks>Для нового поля или компонента тест печатает новые строки; их переносят сюда после проверки.</remarks>
     internal static class ReplicationRecordedBytes
     {
         public static readonly Dictionary<string, string> ByComponent = new Dictionary<string, string>

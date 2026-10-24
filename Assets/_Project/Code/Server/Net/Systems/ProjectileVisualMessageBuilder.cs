@@ -7,8 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <summary>Снимает готовую серверную позу снаряда для обычной рассылки и досылки новичку.</summary>
-    /// <remarks>Чистое преобразование компонентов в сообщения; своей симуляции или памяти нет.</remarks>
     public static class ProjectileVisualMessageBuilder
     {
         public static ProjectileVisualMessage Build(GameEntity projectile, CombatCatalog catalog, uint tick)
@@ -35,7 +33,6 @@ namespace _Project.Code.Server.Net.Systems
             );
         }
 
-        /// <remarks>Снимок сделан после полёта этого тика: следующий шаг дуги клиента — уже тик <c>tick + 1</c>.</remarks>
         private static int StraightTicksAfter(ProjectileDefinition definition, GameEntity projectile, uint tick)
         {
             if (definition == null)

@@ -9,11 +9,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <remarks>
-    /// Пропущенная команда приезжает пустой: курс взгляда в ней нулевой, а заявленный тик в локальной оси уходит
-    /// далеко в прошлое, и <c>CombatModeRules.IsActive</c> считает активным любой истёкший режим. Тики разведены
-    /// (локальный мал, заявленный велик), чтобы тест падал на любом нуле в пропущенной команде.
-    /// </remarks>
     [TestFixture]
     public sealed class LastKnownInputTests
     {
@@ -50,7 +45,6 @@ namespace _Project.Code.Tests.Net
             Assert.That(filled.Pitch, Is.EqualTo(LOOK_PITCH));
         }
 
-        /// <remarks>Смещение между осями постоянно: заявленный тик — свой номер плюс разница последней настоящей команды.</remarks>
         [Test]
         public void Filled_PutsTheClaimedTickOnTheNetworkAxis()
         {
@@ -62,7 +56,6 @@ namespace _Project.Code.Tests.Net
             Assert.That(filled.ClaimedTick, Is.EqualTo(NETWORK_TICK + 3u));
         }
 
-        /// <remarks>Персонаж на пропущенном тике останавливается, а не бежит и бьёт по последней команде.</remarks>
         [Test]
         public void Filled_LeavesMovementAndButtonsEmpty()
         {
@@ -134,7 +127,6 @@ namespace _Project.Code.Tests.Net
             );
         }
 
-        /// <summary>Команда, которой не было: FishNet заполняет в ней только номер тика.</summary>
         private static InputCommand MissingCommand(uint tick)
         {
             InputCommand missing = default(InputCommand);

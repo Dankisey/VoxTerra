@@ -4,10 +4,6 @@ using FishNet.Serializing;
 
 namespace _Project.Code.Shared.Net.Bridges
 {
-    /// <remarks>
-    /// Навесные части пишутся блоком фиксированной длины, без счётчика: со счётчиком клиент управлял бы тем,
-    /// сколько байт прочитает сервер. Ноль — пусто, читатель собирает список из ненулевых.
-    /// </remarks>
     public static class AppearanceSetSerializer
     {
         public static void WriteAppearanceSet(this Writer writer, AppearanceSet value)

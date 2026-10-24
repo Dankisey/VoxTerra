@@ -7,11 +7,6 @@ using FishNet.Transporting;
 
 namespace _Project.Code.Server.Net
 {
-    /// <summary>Рассылает боевую косметику игрока и моба одним надёжным каналом.</summary>
-    /// <remarks>
-    /// Снаряд и зона могут пережить сетевой объект источника. Общий broadcast сохраняет их
-    /// появление и удаление даже после его выгрузки; мост нужен только для адреса новичка.
-    /// </remarks>
     public sealed class CombatVisualBroadcaster : ICombatVisualSender
     {
         private readonly NetworkManager _network;

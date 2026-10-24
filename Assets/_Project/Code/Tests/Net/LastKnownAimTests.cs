@@ -4,10 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <remarks>
-    /// Способность из буфера может стартовать на тике, команда которого не дошла. Без памяти о цели под
-    /// перекрестием сервер отказал бы там, где клиент стартовал, и способность у владельца откатилась бы.
-    /// </remarks>
     [TestFixture]
     public sealed class LastKnownAimTests
     {
@@ -46,7 +42,6 @@ namespace _Project.Code.Tests.Net
             );
         }
 
-        /// <summary>Команда, которой не было: FishNet заполняет в ней только номер тика.</summary>
         private static InputCommand MissingCommand(uint tick)
         {
             InputCommand missing = default(InputCommand);

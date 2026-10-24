@@ -17,10 +17,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <remarks>
-    /// Сервер и клиент — два отдельных контекста, как два процесса. Статусы — из настоящего стартового
-    /// каталога: перенос буферов фиксированного размера — самое хрупкое место.
-    /// </remarks>
     [TestFixture]
     public sealed class EntityReplicationTests
     {
@@ -220,10 +216,6 @@ namespace _Project.Code.Tests.Net
             }
         }
 
-        /// <remarks>
-        /// Владелец получает пакет на свои предсказанные компоненты каждый тик, поэтому пропуск не создаёт
-        /// компонент и не разбирает поля. Единственное выделение — сам читатель пакета.
-        /// </remarks>
         [Test]
         public void MirrorPackets_AreAppliedAndSkippedWithoutGarbage()
         {
@@ -241,7 +233,6 @@ namespace _Project.Code.Tests.Net
             GameEntity otherMirror = _client.CreateEntity();
             ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices);
 
-            // Второе применение наполняет пул компонентов Entitas: первая замена ещё создаёт компонент.
             ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
             ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
 
@@ -252,7 +243,6 @@ namespace _Project.Code.Tests.Net
             Assert.That(applied, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "применение выделяет память на поле");
         }
 
-        /// <remarks>Значения чередуются, чтобы запись не отсеялась как повтор.</remarks>
         [Test]
         public void ServerChanges_AreWrittenWithoutGarbage()
         {
@@ -292,7 +282,6 @@ namespace _Project.Code.Tests.Net
             Assert.That(allocations, Is.GreaterThan(0), "счётчик выделений ничего не видит: проверка без него бессмысленна");
         }
 
-        /// <summary>Конец заголовка (номер и операция) нужного компонента в пакете.</summary>
         private int HeaderEndOf(ArraySegment<byte> packet, int wantedIndex)
         {
             ReplicationReader reader = new ReplicationReader(packet);

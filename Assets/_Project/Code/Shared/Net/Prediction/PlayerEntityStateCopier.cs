@@ -4,10 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net.Prediction
 {
-    /// <remarks>
-    /// Состояние собирается заново каждый тик, поэтому поле, которого нет в обоих методах,
-    /// читается нулём и мертво — см. <c>.claude/pitfalls/fishnet.md</c>.
-    /// </remarks>
     internal static class PlayerEntityStateCopier
     {
         private const uint NO_TARGET = 0u;
@@ -95,10 +91,6 @@ namespace _Project.Code.Shared.Net.Prediction
             entity.ReplaceGlide(state.Glide);
         }
 
-        /// <remarks>
-        /// Прогон записи на пустой сущности, а не список рядом: список разошёлся бы с записью молча.
-        /// Флаги ставятся «включёнными» — выключенный флаг компонента не заводит.
-        /// </remarks>
         public static int[] WrittenComponentIndices()
         {
             GameContext scratch = new GameContext();

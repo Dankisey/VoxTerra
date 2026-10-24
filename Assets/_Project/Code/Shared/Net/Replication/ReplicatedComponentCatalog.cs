@@ -3,11 +3,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Net.Replication
 {
-    /// <summary>Какие компоненты помечены <c>[Replicated]</c> и как каждый из них едет по сети.</summary>
-    /// <remarks>
-    /// Каталог общий на процесс: это описание типов, а не игровое состояние, одинаковое у сервера и клиента
-    /// из одного кода. Номер компонента в пакете — его номер в <c>GameComponentsLookup</c>.
-    /// </remarks>
     public sealed class ReplicatedComponentCatalog
     {
         private static readonly Lazy<ReplicatedComponentCatalog> _game =
@@ -16,7 +11,6 @@ namespace _Project.Code.Shared.Net.Replication
         private readonly ReplicatedComponentCodec[] _codecs;
         private readonly int[] _indices;
 
-        /// <param name="codecs">Кодек по номеру компонента; у нереплицируемых — null.</param>
         private ReplicatedComponentCatalog(ReplicatedComponentCodec[] codecs)
         {
             _codecs = codecs;
@@ -33,10 +27,8 @@ namespace _Project.Code.Shared.Net.Replication
 
         public static ReplicatedComponentCatalog Game => _game.Value;
 
-        /// <summary>Сколько всего компонентов в контексте, реплицируемых и нет.</summary>
         public int ComponentCount => _codecs.Length;
 
-        /// <summary>По возрастанию.</summary>
         public IReadOnlyList<int> Indices => _indices;
 
         public bool IsReplicated(int index)

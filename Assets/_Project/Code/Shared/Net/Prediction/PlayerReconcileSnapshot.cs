@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net.Prediction
 {
-    /// <summary>Едет только владельцу.</summary>
     public struct PlayerReconcileSnapshot : IReconcileData
     {
         public uint Tick;

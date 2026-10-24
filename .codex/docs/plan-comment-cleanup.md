@@ -1,6 +1,6 @@
 # Code comment cleanup and translation plan
 
-Updated: 2026-10-24. Blocks 1–4 are complete. Blocks 5–9 have not started under this plan.
+Updated: 2026-10-24. Blocks 1–5 are complete. Blocks 6–9 have not started under this plan.
 
 ## Scope and rules
 
@@ -13,7 +13,7 @@ The goal is less commentary and clearer agent documentation, not a literal trans
 - Preserve executable code, identifiers, strings, directives, serialized data, and public contracts.
 - Exclude generated code, third-party code, HTML documentation, and archived documents. User-facing strings and log messages are outside this comment pass.
 
-The user approved implementation of blocks 1–4. The remaining blocks describe proposed work, not permission to start it.
+The user approved implementation of blocks 1–5. The remaining blocks describe proposed work, not permission to start it.
 
 ## Logical blocks
 
@@ -25,12 +25,12 @@ Counts and estimates below come from the original inventory. Files are assigned 
 | 2 | World: storage and generation → meshing and shaders → streaming/cache → navigation and tests | 112 | 47,815 | 1–2 pp | Done |
 | 3 | Movement: player simulation → movement capabilities, breath and dodge → tests | 75 | 42,912 | 1–3 pp | Done |
 | 4 | Combat: definitions → actions and effects → health, statuses and projectiles → tests | 288 | 137,084 | 4–7 pp | Done |
-| 5 | Networking: contracts and serialization → bridges → replication and prediction → tests | 68 | 26,847 | 1–2 pp | Not started |
+| 5 | Networking: contracts and serialization → bridges → replication and prediction → tests | 68 | 26,847 | 1–2 pp | Done |
 | 6 | Mob AI: behavior → packs and spawning → steering → tests | 125 | 49,231 | 2–3 pp | Not started |
 | 7 | Presentation: character/creature rigs → poses and locomotion → combat visuals and effects → tests | 354 | 187,163 | 6–10 pp | Not started |
 | 8 | Editor: content authoring → pose/character tools → world and VOX tools | 102 | 54,128 | 2–4 pp | Not started |
 | 9 | Tools and agent scripts: import/export and generation tools → hook/helper comments | 27 | About 33,000 | 1–2 pp | Not started |
-| Total | All nine blocks | 1,242 | About 606,000 | See cost notes below | 4/9 blocks done |
+| Total | All nine blocks | 1,242 | About 606,000 | See cost notes below | 5/9 blocks done |
 
 “pp” means percentage points of the weekly usage allowance. These are rough estimates from before the stricter deletion policy and shared hook work. They are not measured costs per block.
 
@@ -91,6 +91,25 @@ Usage, Claude Code counters read by the user: 5-hour 2% → 60% (+58 pp), weekly
 
 Evidence: `Logs/Codex/2026-10-24/comments-block4/` (`baseline.json`, `before/`, worker notes, `token-check/`, doc edit scripts).
 
+### Block 5, 2026-10-24
+
+Three Claude Code workers: shared network code (37 files), client/server network code (19), network tests (12). No network file was missing from the inventory.
+
+| Part | Files | Comment lines before | After |
+|---|---:|---:|---:|
+| Shared network code | 37 | 296 | 0 |
+| Client/server network code | 19 | 107 | 0 |
+| Network tests | 12 | 61 | 0 |
+| Total | 68 | 464 | 0 |
+
+Workers proposed 28 doc facts; 25 were moved into [networking](../rules/net-layer.md), [world](../rules/voxel-world.md), [systems](../rules/entitas-systems.md), and [combat presentation](../rules/combat-presentation.md). Dropped: index loops in hot paths, an unverified FishNet SyncVar order claim, and a pool warm-up test note. One removed comment was wrong: `PlayerNetworkBridge.Move` stores the command for server combat systems, not for observers.
+
+Checks: Roslyn token comparison passed for all 68 files; only block files changed; `git diff --check` is clean; fresh Editor compilation and agent/HTML doc checks passed.
+
+Usage, Claude Code counters read by the user: 5-hour 60% → 82% (+22 pp), weekly 31% → 33% (+2 pp); the start includes the block 4 commit.
+
+Evidence: `Logs/Codex/2026-10-24/comments-block5/`.
+
 ## Time and usage
 
 The first three blocks took about **14 minutes** with three parallel agents, including audits, shared documentation, hook implementation, and validation. The observed weekly counter changed from **48% to 59%: +11 pp**. This is one combined measurement; no reliable per-block allocation is available. Account readings are rounded and may lag or include concurrent account activity.
@@ -117,7 +136,8 @@ All entries below are **suggestions only, not approved or implemented**. Propose
 | 2 | 1 | 1/112 | 0.9% |
 | 3 | 5 | 4/75 | 5.3% |
 | 4 | 25 | 22/288 | 7.6% |
-| Total | 41 | 33/566 | 5.8% |
+| 5 | 12 | 10/68 | 14.7% |
+| Total | 53 | 43/634 | 6.8% |
 
 There are **14 rename candidates and 2 method split candidates**. Seven renames in three files concern field casing only. Excluding these, there are **9 semantic candidates in 8/278 files (2.9%)**. Percentages count distinct affected files, not methods, lines, or all project files.
 
@@ -162,6 +182,22 @@ Block 4 candidates (24 renames, 1 split), all suggestions only:
 | ProjectilePredictionTests.cs | Rename: `OwnerKnife_LeavesAlongTheServerKnife_FromTheSameCommand` | Checks throw-tick look; medium confidence. |
 | StrikeTrackTests.cs | Rename: `HIP_HEIGHT` and derived | Copy of standard rig values; low confidence. |
 | TrollMoveSetTests.cs | Rename: `TurnAt` | Returns degrees turned; `DegreesTurnedAt`, low confidence. |
+
+Block 5 candidates (10 renames, 1 helper extraction, 1 simplification), all suggestions only:
+
+| File | Kind and symbols | Reason / possible follow-up |
+|---|---|---|
+| VisibleCombatAction.cs | API: `PhaseStartedAtTick`, `HasStartedAtTick` | Start is valid only with the flag; consider `TryGetPhaseStartedAtTick`. |
+| ReplicatedComponentCatalog.cs | Rename: `Indices` | Ascending order matters; `SortedIndices`, low priority. |
+| ReplicationWriter.cs | Rename: `Written` | Valid only until the next write; `CurrentPacket`, low priority. |
+| PlayerNetworkBridge.cs | Rename: `HasSimulationState`, `IsOwnerPredicted`, `ShouldPredictHere` | Three similar flags; clearer names or merge. |
+| PredictedProjectileBuilder.cs | Rename: `ordinal` | Must match server numbering; `serverProjectileOrdinal`. |
+| SpawnedObjectTracker.cs | Rename: `Add(int, T)` | Test-only hook; `AddWithoutNetwork`. |
+| ProjectileVisualMessageBuilder.cs | Rename: `StraightTicksAfter` | Counts from the next arc step; optional. |
+| DistinctFieldValues.cs | Rename: `BLOCK_BYTE_LIMIT`; named const for `sbyte.MaxValue` | Keeps float bytes from forming NaN; remainder fits every integer type. |
+| InputCommandSerializationTests.cs | Rename: `INPUT_COMMAND_BYTES`, `PLAYER_RECONCILE_SNAPSHOT_BYTES` | Packed sample sizes, not field sums. |
+| EntityReplicationTests.cs | Extract helper in `MirrorPackets_AreAppliedAndSkippedWithoutGarbage` | Second apply is a pool warm-up; `WarmUpComponentPool`. |
+| MobCombatVisualSyncTests.cs | Simplify: `CreateSync` | Builds Server systems by reflection although Tests references Server. |
 
 ## Procedure for the remaining blocks
 

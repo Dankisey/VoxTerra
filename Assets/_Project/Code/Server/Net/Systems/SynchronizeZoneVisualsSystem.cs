@@ -6,12 +6,6 @@ using Entitas;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <summary>Рассказывает клиентам, где появилась и когда исчезла зона.</summary>
-    /// <remarks>
-    /// Своего сетевого объекта у зоны нет, поэтому иначе клиент про неё не узнает ничего.
-    /// Сообщение уходит один раз: зона не движется. Подключившимся позже зоны досылает
-    /// <see cref="SendLastingCombatVisualsToNewPlayersSystem"/>.
-    /// </remarks>
     public sealed class SynchronizeZoneVisualsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;

@@ -13,8 +13,6 @@ namespace _Project.Code.Tests.Net
     [TestFixture]
     public sealed class InputCommandSerializationTests
     {
-        // Размер на проводе с упаковкой FishNet для входа ниже, а не сумма полей. В нём есть положение камеры:
-        // прицел выходит из неё, пока камера едет к плечу; есть и точка под перекрестием с номером цели.
         private const int INPUT_COMMAND_BYTES = 49;
         private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 184;
 

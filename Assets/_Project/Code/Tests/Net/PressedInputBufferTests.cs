@@ -5,10 +5,6 @@ using NUnit.Framework;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <remarks>
-    /// Накопленное забирает только мост своего персонажа, а он появляется после спавна. Без срока годности
-    /// щелчок, делающий окно активным, доживал до спавна, и персонаж начинал игру ударом.
-    /// </remarks>
     [TestFixture]
     public sealed class PressedInputBufferTests
     {

@@ -10,14 +10,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Net
 {
-    /// <summary>
-    /// Заводит на клиенте сущность-зеркало на каждый сетевой объект с <see cref="EntityReplicator"/> — игрока, существо, кого угодно.
-    /// </summary>
-    /// <remarks>
-    /// На хосте зеркал нет: серверные сущности уже лежат в том же контексте, и копия с тем же
-    /// <c>NetworkId</c> уронила бы первичный индекс. Зеркала учтены по <c>ObjectId</c> FishNet:
-    /// номера раздаёт только сервер, и в зеркало его привезёт репликатор уже после spawn.
-    /// </remarks>
     public sealed class ClientEntityMirror : IInitializable, IDisposable
     {
         private readonly NetworkManager _network;
@@ -68,19 +60,12 @@ namespace _Project.Code.Client.Net
             return true;
         }
 
-        /// <remarks>
-        /// После репликатора: к этому моменту в зеркале уже номер. Объекты FishNet контейнер не обрабатывает,
-        /// поэтому мир и настройки мост получает здесь.
-        /// </remarks>
         private void LinkPlayerBridge(NetworkObject networkObject, GameEntity entity)
         {
             if (networkObject.TryGetComponent(out PlayerNetworkBridge player))
                 player.LinkEntity(entity, _game, _world, _movement, _combatCatalog);
         }
 
-        /// <remarks>
-        /// Компоненты, включая <c>NetworkId</c>, привезёт репликатор: компонент с нулями выглядел бы как данные.
-        /// </remarks>
         private GameEntity CreateMirror()
         {
             GameEntity entity = _game.CreateEntity();

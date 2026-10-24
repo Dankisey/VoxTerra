@@ -14,7 +14,6 @@ namespace _Project.Code.Shared.Net.Messages
         SpawnCampInFront = 7
     }
 
-    /// <summary>Отладочный запрос «поставь существо или стаю передо мной».</summary>
     public readonly struct MobDebugRequestMessage : IBroadcast
     {
         public readonly MobDebugRequest Request;

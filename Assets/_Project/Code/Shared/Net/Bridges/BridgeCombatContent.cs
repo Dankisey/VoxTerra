@@ -8,7 +8,6 @@ using _Project.Code.Shared.Gameplay.PlayerSimulation;
 
 namespace _Project.Code.Shared.Net.Bridges
 {
-    /// <remarks>До связывания отвечает значениями по умолчанию: каталог мосту приходит только в <c>LinkEntity</c>.</remarks>
     internal sealed class BridgeCombatContent
     {
         public static readonly BridgeCombatContent Unlinked = new BridgeCombatContent();
@@ -40,7 +39,6 @@ namespace _Project.Code.Shared.Net.Bridges
 
         public CombatAimParams Aim { get; }
 
-        /// <summary>До первого снимка — база стата из каталога.</summary>
         public float SwimSpeedShare { get; } = FULL_SPEED_SHARE;
 
         public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
@@ -51,7 +49,6 @@ namespace _Project.Code.Shared.Net.Bridges
             ? _catalog.Definitions.InputBufferTicks
             : CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
 
-        /// <remarks>Каждый раз заново: набор может измениться после связывания моста.</remarks>
         public PlayerCombatContent CreatePlayerContent(GameEntity entity, IAimTargetFilter aimTargets)
         {
             return new PlayerCombatContent(Dodge)

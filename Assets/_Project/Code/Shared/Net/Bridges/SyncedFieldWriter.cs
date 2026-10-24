@@ -5,16 +5,8 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Net.Bridges
 {
-    /// <remarks>
-    /// Серверная сущность всё это уже получила от фабрики, и повторная запись ничего не меняет;
-    /// зеркало клиента создаётся раньше, чем приезжают поля, и получает их только отсюда.
-    /// </remarks>
     internal static class SyncedFieldWriter
     {
-        /// <remarks>
-        /// Ноль не ставится никогда: у <c>NetworkId</c> первичный индекс, и второе зеркало
-        /// с тем же нулём уронило бы контекст.
-        /// </remarks>
         public static void WriteNetworkIdIfLinked(GameEntity entity, uint networkId)
         {
             if (networkId == 0u || IsAlive(entity) == false)
@@ -58,11 +50,6 @@ namespace _Project.Code.Shared.Net.Bridges
             WriteBaseMoveSpeed(entity, body.Speed);
         }
 
-        /// <remarks>
-        /// Скорость ложится в базу статов, а не прямо в движение: владелец числа — статы.
-        /// У предсказывающего клиента систем нет и резолвер не отработает, поэтому там
-        /// присланная скорость сразу становится текущей — дальше её уточнит снимок.
-        /// </remarks>
         private static void WriteBaseMoveSpeed(GameEntity entity, float speed)
         {
             if (entity.hasCombatStats)

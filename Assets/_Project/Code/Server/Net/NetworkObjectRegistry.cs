@@ -4,12 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Server.Net
 {
-    /// <summary>Связь «сущность — сетевой объект сцены» по <c>NetworkId</c>.</summary>
-    /// <remarks>
-    /// Мост хранится рядом с трансформом, чтобы не искать компонент на каждом тике. Мосты у игрока и существа
-    /// разные, а номер у них из одного пространства, поэтому реестр один: спрашивающий называет тип моста,
-    /// и чужой тип отвечает «нет».
-    /// </remarks>
     public sealed class NetworkObjectRegistry
     {
         private readonly Dictionary<uint, Transform> _transformsByNetworkId = new();

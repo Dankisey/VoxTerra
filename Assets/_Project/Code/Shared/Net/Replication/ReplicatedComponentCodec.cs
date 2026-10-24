@@ -3,8 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Net.Replication
 {
-    /// <summary>Как поля одного реплицируемого компонента пишутся в пакет и читаются обратно.</summary>
-    /// <remarks>Наследников пишет генератор исходников (Tools/ReplicationGenerator).</remarks>
     internal abstract class ReplicatedComponentCodec
     {
         protected ReplicatedComponentCodec(Type type, int encodedLength)
@@ -15,7 +13,6 @@ namespace _Project.Code.Shared.Net.Replication
 
         public Type Type { get; }
 
-        /// <summary>У флага ноль: его наличие и есть значение.</summary>
         public int EncodedLength { get; }
 
         public abstract void Write(ReplicationWriter writer, IComponent component);

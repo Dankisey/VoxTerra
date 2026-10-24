@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Net
 {
-    /// <remarks>
-    /// Свой объект появляется на клиенте не при подключении, а когда доедет спавн,
-    /// поэтому ввод и камера ищут его, пока не найдут.
-    /// </remarks>
     public static class OwnedNetworkObjects
     {
         public static bool TryFind<TComponent>(NetworkManager network, out TComponent component)

@@ -4,15 +4,12 @@ using Entitas;
 
 namespace _Project.Code.Shared.Net.Replication
 {
-    /// <summary>Кладёт пакет репликации в компоненты зеркала.</summary>
-    /// <remarks>Предсказываемые компоненты своего персонажа пропускаются: серверное значение поверх предсказанного дёргало бы его.</remarks>
     public static class ReplicatedChangeApplier
     {
         private static readonly int[] _nothingSkipped = Array.Empty<int>();
 
         public static IReadOnlyList<int> NothingSkipped => _nothingSkipped;
 
-        /// <param name="skipped">Номера компонентов, которые у этой сущности ведёт кто-то другой.</param>
         public static void Apply(
             ArraySegment<byte> packet,
             GameEntity entity,
@@ -36,7 +33,6 @@ namespace _Project.Code.Shared.Net.Replication
                     continue;
                 }
 
-                // Чужое значение перешагивается по длине: следующий номер читается с начала, а компонент не создаётся.
                 if (isSkipped)
                 {
                     codec.Skip(reader);
@@ -58,7 +54,6 @@ namespace _Project.Code.Shared.Net.Replication
                 entity.RemoveComponent(index);
         }
 
-        /// <remarks>Перебор по номеру, а не foreach: перечислитель интерфейса выделял бы память на каждый компонент пакета.</remarks>
         private static bool Contains(IReadOnlyList<int> indices, int index)
         {
             for (int position = 0; position < indices.Count; position++)
