@@ -94,7 +94,7 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void AtRest_TheVisibleHeadSitsInTheHeadHitbox()
         {
-            RunStrikeTicks(-1);
+            SettleBeforeStrike();
 
             BodyHitbox hitbox = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH).Hitbox;
 
@@ -107,6 +107,7 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(_strike.TryGetPhaseHitbox(CombatActionPhase.Recovery, out ActionPhaseHitbox lowered), Is.True);
             int recoveryStart = _strike.WindupTicks + _strike.ActiveTicks;
 
+            SettleBeforeStrike();
             RunStrikeTicks(recoveryStart + 1);
 
             for (int tick = 1; tick < _strike.RecoveryTicks; tick++)
@@ -123,9 +124,8 @@ namespace _Project.Code.Tests.Creatures
             Renderer[] head = { PartOf(HEAD_PART), PartOf(JAW_PART) };
             Renderer torso = PartOf(TORSO_PART);
 
-            RunStrikeTicks(-1);
+            SettleBeforeStrike();
             float restDepth = HeadDepthIn(torso, head);
-            RunStrikeTicks(0);
 
             for (int tick = 0; tick < ticks; tick++)
             {
@@ -170,6 +170,7 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(_strike.TryGetPhaseHitbox(CombatActionPhase.Recovery, out ActionPhaseHitbox lowered), Is.True);
             int recoveryStart = _strike.WindupTicks + _strike.ActiveTicks;
 
+            SettleBeforeStrike();
             RunStrikeTicks(recoveryStart + settleTicks);
 
             for (int tick = settleTicks; tick < _strike.RecoveryTicks; tick++)
@@ -199,7 +200,7 @@ namespace _Project.Code.Tests.Creatures
         {
             Vector3 scruffFromFeet = new Vector3(1.8f, 0.6f, -1.2f);
             Play(THROW_NAME);
-            RunStrikeTicks(0);
+            SettleBeforeStrike();
             Vector3 scruff = _stand.Root.position + _stand.Root.rotation * scruffFromFeet;
 
             _stand.RunTicks(_strike.WindupTicks / 2, (uint tick, ref MobStandFrame frame) =>
@@ -246,7 +247,7 @@ namespace _Project.Code.Tests.Creatures
             Renderer[] body = { PartOf(TORSO_PART), PartOf(BELLY_PART) };
             Renderer[] hands = { PartOf(LEFT_HAND_PART), PartOf(RIGHT_HAND_PART) };
 
-            RunStrikeTicks(0);
+            SettleBeforeStrike();
 
             for (int tick = 0; tick < ticks; tick++)
             {
@@ -268,7 +269,7 @@ namespace _Project.Code.Tests.Creatures
             const float HEAD_SWING_SIDE = 0.2f;
             const float CLOSED_MOUTH_TOLERANCE = 0.1f;
             Play("TrollRoar");
-            RunStrikeTicks(-1);
+            SettleBeforeStrike();
             Transform jaw = _stand.Body.Rig.BoneOf(CreatureBone.Jaw);
             Transform head = _stand.Body.Rig.BoneOf(CreatureBone.Head);
             Assert.That(jaw, Is.Not.Null, "troll rig has moving jaw");
@@ -305,7 +306,7 @@ namespace _Project.Code.Tests.Creatures
             const float MIN_CROUCH_DEPTH = 0.1f;
             const float MIN_WIDER_STANCE = 0.4f;
             Play("TrollRoar");
-            RunStrikeTicks(-1);
+            SettleBeforeStrike();
             Transform hips = _stand.Body.Rig.BoneOf(CreatureBone.Hips);
             Transform leftFoot = _stand.Body.Rig.BoneOf(CreatureBone.LeftFoot);
             Transform rightFoot = _stand.Body.Rig.BoneOf(CreatureBone.RightFoot);
@@ -354,7 +355,7 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(_strike.RecoveryTicks, Is.EqualTo(ROAR_TICKS + RETURN_TICKS));
             Assert.That(_strike.FinishTicks, Is.Zero);
             Assert.That(_strike.WindupTicks + _strike.ActiveTicks + _strike.RecoveryTicks, Is.EqualTo(TOTAL_TICKS));
-            RunStrikeTicks(-1);
+            SettleBeforeStrike();
             Transform hips = _stand.Body.Rig.BoneOf(CreatureBone.Hips);
             Transform jaw = _stand.Body.Rig.BoneOf(CreatureBone.Jaw);
             Transform head = _stand.Body.Rig.BoneOf(CreatureBone.Head);
@@ -404,7 +405,7 @@ namespace _Project.Code.Tests.Creatures
             const int HOLD_TICKS = 60;
             const float HEAD_FORWARD = 0.25f;
             Play("TrollRoar");
-            RunStrikeTicks(-1);
+            SettleBeforeStrike();
             AssertHeadShift(0f, "at rest");
             RunStrikeTicks(_strike.WindupTicks);
             AssertHeadShift(0f, "at end of windup");
@@ -425,7 +426,7 @@ namespace _Project.Code.Tests.Creatures
         {
             const int HOLD_TICKS = 60;
             Play("TrollRoar");
-            RunStrikeTicks(-1);
+            SettleBeforeStrike();
             Renderer torso = PartOf(TORSO_PART);
             Renderer jaw = PartOf(JAW_PART);
             Transform head = _stand.Body.Rig.BoneOf(CreatureBone.Head);
@@ -540,6 +541,7 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void SlammedClub_LandsInsideTheStrikeVolume_AndGoesIntoTheGround()
         {
+            SettleBeforeStrike();
             RunStrikeTicks(_strike.WindupTicks + _strike.ActiveTicks + 1);
 
             Assert.That(TryFindStrikeBox(out CombatHitShapeDefinition box), Is.True);
@@ -564,6 +566,7 @@ namespace _Project.Code.Tests.Creatures
                 scatter ??= instruction?.Visual as GroundScatterActionVisualData;
 
             Assert.That(scatter, Is.Not.Null, "strike has debris from ground");
+            SettleBeforeStrike();
             RunStrikeTicks(_strike.WindupTicks + _strike.ActiveTicks + 1);
 
             Transform hand = _stand.Body.Rig.BoneOf(CreatureBone.RightHand);
@@ -578,6 +581,7 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void StuckClub_EndStaysUnderTheGroundThroughTheTugs()
         {
+            SettleBeforeStrike();
             RunStrikeTicks(_strike.WindupTicks + _strike.ActiveTicks);
             float highest = float.MinValue;
             float lowest = float.MaxValue;
@@ -601,7 +605,7 @@ namespace _Project.Code.Tests.Creatures
             Renderer[] body = { PartOf(TORSO_PART), PartOf(BELLY_PART) };
             Renderer[] hands = { PartOf(LEFT_HAND_PART), PartOf(RIGHT_HAND_PART) };
 
-            RunStrikeTicks(0);
+            SettleBeforeStrike();
 
             for (int tick = 0; tick < ticks; tick++)
             {
@@ -621,7 +625,7 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void InTheGuard_TheClubRestsOverTheShoulder_ClearOfTheHead()
         {
-            RunStrikeTicks(-1);
+            SettleBeforeStrike();
 
             Bounds head = PartOf(HEAD_PART).bounds;
             Transform club = PartOf(CLUB_PIECE).transform;
@@ -783,16 +787,17 @@ namespace _Project.Code.Tests.Creatures
             return lowest;
         }
 
+        private void SettleBeforeStrike()
+        {
+            if (_startTick != 0u)
+                return;
+
+            _startTick = _stand.Tick + (uint)SETTLE_TICKS + 1u;
+            _stand.RunTicks(SETTLE_TICKS, Write, null);
+        }
+
         private void RunStrikeTicks(int ticks)
         {
-            bool isFirstRun = _startTick == 0u;
-
-            if (isFirstRun)
-            {
-                _startTick = _stand.Tick + (uint)SETTLE_TICKS + 1u;
-                _stand.RunTicks(SETTLE_TICKS, Write, null);
-            }
-
             if (ticks > 0)
                 _stand.RunTicks(ticks, Write, null);
         }

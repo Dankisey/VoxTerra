@@ -76,11 +76,11 @@ namespace _Project.Code.Tests.Combat
         public void FinalPhase_IsRecoveryForAbilityAndFinishForStrike()
         {
             Assert.That(
-                ActionMotionFinder.FinalPhaseOf((ushort)CombatActionId.Ability),
+                ActionPoseTiming.FinalPhaseOf((ushort)CombatActionId.Ability),
                 Is.EqualTo(CombatActionPhase.Recovery)
             );
             Assert.That(
-                ActionMotionFinder.FinalPhaseOf((ushort)CombatActionId.Katana),
+                ActionPoseTiming.FinalPhaseOf((ushort)CombatActionId.Katana),
                 Is.EqualTo(CombatActionPhase.Finish)
             );
         }

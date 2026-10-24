@@ -157,7 +157,7 @@ namespace _Project.Code.Tests.AI
             MobSituation situation = SituationAt(CAUGHT_UP_DISTANCE);
             situation.CanStartAttack = canStart;
             situation.HasAttackPermission = hasPermission;
-            situation.IsShotBlocked = isShotBlocked;
+            situation.IsShotBlockedByNonEnemy = isShotBlocked;
             MobDecision decision = Decide(situation);
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
@@ -285,7 +285,7 @@ namespace _Project.Code.Tests.AI
             situation.CanStartAttack = canStart;
             situation.HasAttackPermission = hasPermission;
             situation.IsDrawingShot = isDrawing;
-            situation.IsShotBlocked = isShotBlocked;
+            situation.IsShotBlockedByNonEnemy = isShotBlocked;
             MobDecision decision = Decide(situation);
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
@@ -628,7 +628,7 @@ namespace _Project.Code.Tests.AI
         public void FriendInTheLineOfFire_StepsAsideFacingTheEnemyWithoutShooting()
         {
             MobSituation situation = SituationAt(PREFERRED_DISTANCE);
-            situation.IsShotBlocked = true;
+            situation.IsShotBlockedByNonEnemy = true;
             situation.ShotStepAside = new float3(-1f, 0f, 0f);
             MobDecision decision = Decide(situation);
 
@@ -652,7 +652,7 @@ namespace _Project.Code.Tests.AI
 
             MobShot shot = CreateShots().Find(shooter, target, _targeting, START_TICK);
 
-            Assert.That(shot.IsBlockedByFriend, Is.False);
+            Assert.That(shot.IsBlockedByNonEnemy, Is.False);
             Assert.That(shot.AimPoint.y, Is.GreaterThan(_targetWithHead.Head.Center.y - _targetWithHead.Head.Size.y * 0.5f));
         }
 
@@ -670,7 +670,7 @@ namespace _Project.Code.Tests.AI
 
             MobShot shot = CreateShots().Find(shooter, target, _targeting, START_TICK);
 
-            Assert.That(shot.IsBlockedByFriend, Is.EqualTo(isBlocked));
+            Assert.That(shot.IsBlockedByNonEnemy, Is.EqualTo(isBlocked));
 
             if (isBlocked)
                 AssertPoint(shot.StepAside, new float3(-1f, 0f, 0f));

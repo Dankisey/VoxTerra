@@ -19,14 +19,14 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
     {
         public readonly float3 AimPoint;
 
-        public readonly bool IsBlockedByFriend;
+        public readonly bool IsBlockedByNonEnemy;
 
         public readonly float3 StepAside;
 
-        public MobShot(float3 aimPoint, bool isBlockedByFriend, float3 stepAside)
+        public MobShot(float3 aimPoint, bool isBlockedByNonEnemy, float3 stepAside)
         {
             AimPoint = aimPoint;
-            IsBlockedByFriend = isBlockedByFriend;
+            IsBlockedByNonEnemy = isBlockedByNonEnemy;
             StepAside = stepAside;
         }
     }
@@ -38,22 +38,22 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         private const int ZONE_ROLL = 0;
         private const int HORIZONTAL_ROLL = 1;
         private const int VERTICAL_ROLL = 2;
-        private const float SPARE_OFFSET_SHARE = 0.7f;
+        private const float FALLBACK_AIM_OFFSET_SHARE = 0.7f;
         private const byte BODY_ZONE = 0;
         private const float FULL_DAMAGE = 1f;
         private const int ZONES_PER_BODY = 2;
         private const int INITIAL_BUFFER_CAPACITY = 32;
         private const float MIN_SIDE_OFFSET = 0.0001f;
 
-        private const float MAX_FRIEND_PATH_DURING_FLIGHT = 1f;
+        private const float MAX_NON_ENEMY_PATH_DURING_FLIGHT = 1f;
 
-        private static readonly float2[] SpareOffsets =
+        private static readonly float2[] _fallbackAimOffsetShares =
         {
             float2.zero,
-            new float2(-SPARE_OFFSET_SHARE, 0f),
-            new float2(SPARE_OFFSET_SHARE, 0f),
-            new float2(0f, SPARE_OFFSET_SHARE),
-            new float2(0f, -SPARE_OFFSET_SHARE)
+            new float2(-FALLBACK_AIM_OFFSET_SHARE, 0f),
+            new float2(FALLBACK_AIM_OFFSET_SHARE, 0f),
+            new float2(0f, FALLBACK_AIM_OFFSET_SHARE),
+            new float2(0f, -FALLBACK_AIM_OFFSET_SHARE)
         };
 
         private readonly List<GameEntity> _characterBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
@@ -125,7 +125,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
             foreach (byte zone in _zoneOrder)
             {
-                foreach (float2 offset in SpareOffsets)
+                foreach (float2 offset in _fallbackAimOffsetShares)
                 {
                     float3 point = hitbox.PointIn(zone, target.position.Value, rotation, offset);
                     float3 aim = point + leadAndLift;
@@ -134,9 +134,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                     if (line.IsClear)
                         return new MobShot(aim, false, float3.zero);
 
-                    bool isFirstFriendInTheWay = blockedLine.Blocker == null && line.Blocker != null;
+                    bool isFirstNonEnemyInShotPath = blockedLine.Blocker == null && line.Blocker != null;
 
-                    if (isFirstFriendInTheWay)
+                    if (isFirstNonEnemyInShotPath)
                     {
                         blockedLine = line;
                         blockedAim = aim;
@@ -200,7 +200,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             float length = math.length(path);
             bool isBehindABlock = VoxelRaycast.TryFirstSolid(_world, launch, path, length, out _);
             float flightSeconds = targeting.Projectile.Speed > 0f ? length / targeting.Projectile.Speed : 0f;
-            GameEntity blocker = FindFriendInTheWay(shooter, target, launch, aimPoint, targeting.Projectile.Radius, flightSeconds, characters);
+            GameEntity blocker = FindNonEnemyInShotPath(shooter, target, launch, aimPoint, targeting.Projectile.Radius, flightSeconds, characters);
 
             return new ShotLine
             {
@@ -210,7 +210,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
-        private GameEntity FindFriendInTheWay(
+        private GameEntity FindNonEnemyInShotPath(
             GameEntity shooter,
             GameEntity target,
             float3 start,
@@ -235,7 +235,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                     continue;
 
                 float speed = character.hasVelocity ? math.length(character.velocity.Value) : 0f;
-                float moveMargin = math.min(speed * flightSeconds, MAX_FRIEND_PATH_DURING_FLIGHT);
+                float moveMargin = math.min(speed * flightSeconds, MAX_NON_ENEMY_PATH_DURING_FLIGHT);
 
                 if (TrySweep(start, end, radius + moveMargin, character, out float fraction) == false)
                     continue;

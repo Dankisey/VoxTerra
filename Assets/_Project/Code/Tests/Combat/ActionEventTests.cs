@@ -100,7 +100,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity actor = CreateActor();
             CreateTarget();
 
-            List<uint> firedTicks = RunWholeAction(GameMatcher.DamageRequest, actor, IsGroundedByFlightSchedule);
+            List<uint> firedTicks = CollectRequestTicksOverWholeAction(GameMatcher.DamageRequest, actor, IsGroundedByFlightSchedule);
 
             Assert.That(firedTicks, Is.EqualTo(new List<uint> { FIRST_LANDING_TICK }));
         }
@@ -112,7 +112,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity actor = CreateActor();
             CreateTarget();
 
-            List<uint> firedTicks = RunWholeAction(GameMatcher.DamageRequest, actor, AlwaysGrounded);
+            List<uint> firedTicks = CollectRequestTicksOverWholeAction(GameMatcher.DamageRequest, actor, AlwaysGrounded);
 
             Assert.That(firedTicks, Is.Empty);
         }
@@ -124,7 +124,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity actor = CreateActor();
             CreateTarget();
 
-            List<uint> firedTicks = RunWholeAction(GameMatcher.DamageRequest, actor, IsGroundedByLateLandingSchedule);
+            List<uint> firedTicks = CollectRequestTicksOverWholeAction(GameMatcher.DamageRequest, actor, IsGroundedByLateLandingSchedule);
 
             Assert.That(firedTicks, Is.Empty);
         }
@@ -137,7 +137,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity actor = CreateActor();
             CreateTarget();
 
-            List<uint> firedTicks = RunWholeAction(GameMatcher.HealRequest, actor, AlwaysGrounded);
+            List<uint> firedTicks = CollectRequestTicksOverWholeAction(GameMatcher.HealRequest, actor, AlwaysGrounded);
 
             Assert.That(firedTicks, Is.EqualTo(new List<uint> { activeStartTick }));
         }
@@ -148,7 +148,7 @@ namespace _Project.Code.Tests.Combat
             UseAction(HealOnHit(), CutForTheWholeActivePhase());
             GameEntity actor = CreateActor();
 
-            List<uint> firedTicks = RunWholeAction(GameMatcher.HealRequest, actor, AlwaysGrounded);
+            List<uint> firedTicks = CollectRequestTicksOverWholeAction(GameMatcher.HealRequest, actor, AlwaysGrounded);
 
             Assert.That(firedTicks, Is.Empty);
         }
@@ -170,7 +170,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity actor = CreateActor();
             CreateTarget();
 
-            List<uint> firedTicks = RunWholeAction(GameMatcher.DamageRequest, actor, AlwaysGrounded);
+            List<uint> firedTicks = CollectRequestTicksOverWholeAction(GameMatcher.DamageRequest, actor, AlwaysGrounded);
 
             Assert.That(firedTicks, Is.Empty);
         }
@@ -195,7 +195,7 @@ namespace _Project.Code.Tests.Combat
             {
                 InputCommand input = tick == LEAP_PRESS_TICK ? PressFirstAbility(tick) : Idle(tick);
                 state = Step(state, input, world, slots);
-                WriteOwnerState(caster, state, input);
+                WriteMovementActionState(caster, state, input);
 
                 bool hasJustLanded = hasBeenAirborne && state.Movement.IsGrounded && landingTick == 0u;
                 hasBeenAirborne |= state.Movement.IsGrounded == false;
@@ -344,7 +344,7 @@ namespace _Project.Code.Tests.Combat
             _systems.Initialize();
         }
 
-        private List<uint> RunWholeAction(IMatcher<GameEntity> requestMatcher, GameEntity actor, System.Func<uint, bool> isGroundedAt)
+        private List<uint> CollectRequestTicksOverWholeAction(IMatcher<GameEntity> requestMatcher, GameEntity actor, System.Func<uint, bool> isGroundedAt)
         {
             List<uint> firedTicks = new List<uint>();
             IGroup<GameEntity> requests = _contexts.game.GetGroup(requestMatcher);
@@ -412,7 +412,7 @@ namespace _Project.Code.Tests.Combat
             return target;
         }
 
-        private static void WriteOwnerState(GameEntity entity, PlayerSimulationState state, InputCommand input)
+        private static void WriteMovementActionState(GameEntity entity, PlayerSimulationState state, InputCommand input)
         {
             entity.ReplaceInput(input);
             entity.ReplacePosition(state.Movement.Position);

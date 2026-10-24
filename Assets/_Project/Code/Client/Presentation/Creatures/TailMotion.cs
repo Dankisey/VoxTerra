@@ -43,14 +43,14 @@ namespace _Project.Code.Client.Presentation.Creatures
             // Negate yaw so the rear-facing tail lags behind a turn.
             float wantedSwing = -settings.TurnSwingDegrees * turnShare;
 
-            _liftDegrees = FootStepper.SmoothedScalar(_liftDegrees, wantedLift, deltaTime, settings.TimeConstant);
-            _swingDegrees = FootStepper.SmoothedScalar(_swingDegrees, wantedSwing, deltaTime, settings.TimeConstant);
+            _liftDegrees = FootMotionMath.SmoothedScalar(_liftDegrees, wantedLift, deltaTime, settings.TimeConstant);
+            _swingDegrees = FootMotionMath.SmoothedScalar(_swingDegrees, wantedSwing, deltaTime, settings.TimeConstant);
         }
 
         private float TurnRateOf(float yaw, float deltaTime)
         {
             bool canMeasure = _hasPreviousYaw && deltaTime > NO_TIME;
-            float turnRate = canMeasure ? FootStepper.WrappedAngle(yaw - _previousYaw) / deltaTime : NO_TURN;
+            float turnRate = canMeasure ? FootMotionMath.WrappedAngle(yaw - _previousYaw) / deltaTime : NO_TURN;
 
             _previousYaw = yaw;
             _hasPreviousYaw = true;

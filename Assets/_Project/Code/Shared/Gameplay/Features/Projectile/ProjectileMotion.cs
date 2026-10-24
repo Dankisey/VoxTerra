@@ -21,11 +21,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         )
         {
             bool isInWater = IsInWater(world, position);
-            int substeps = BeginSubsteps(definition, isInWater, isFalling, ref velocity, out float substepTicks);
+            int substeps = BeginSubsteps(definition, isInWater, isFalling, ref velocity, out float substepTickFraction);
 
             for (int index = 0; index < substeps; index++)
             {
-                float3 substep = CalculateSubstep(world, position, definition, ref velocity, substepTicks);
+                float3 substep = CalculateSubstep(world, position, definition, ref velocity, substepTickFraction);
                 float substepDistance = math.length(substep);
                 bool hasMovedFreely = TryMoveFreely(world, ref position, substep, substepDistance);
 
@@ -47,7 +47,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             bool isInWater,
             bool isFalling,
             ref float3 velocity,
-            out float substepTicks
+            out float substepTickFraction
         )
         {
             if (isInWater)
@@ -63,7 +63,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float distanceBound = math.length(speedBound) * SimulationTime.TICK_DELTA;
             float maximumSubstep = math.clamp(definition.MaxSubstep, MIN_SUBSTEP, MAX_SUBSTEP);
             int substeps = math.max(1, (int)math.ceil(distanceBound / maximumSubstep));
-            substepTicks = 1f / substeps;
+            substepTickFraction = 1f / substeps;
 
             return substeps;
         }
@@ -73,12 +73,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float3 position,
             ProjectileDefinition definition,
             ref float3 velocity,
-            float substepTicks
+            float substepTickFraction
         )
         {
-            ProjectileAirflow.Apply(world, position, definition, ref velocity, substepTicks);
+            ProjectileAirflow.Apply(world, position, definition, ref velocity, substepTickFraction);
 
-            return velocity * (substepTicks * SimulationTime.TICK_DELTA);
+            return velocity * (substepTickFraction * SimulationTime.TICK_DELTA);
         }
 
         public static bool IsInWater(IWorld world, float3 position)

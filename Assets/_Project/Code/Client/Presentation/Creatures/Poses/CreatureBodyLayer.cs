@@ -82,7 +82,7 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
             Quaternion rotation = pitched * rig.RestRotationOf(rootBone);
 
             float wantedWeight = IsAnyPairHopping() ? WAVE_OFF : WAVE_ON;
-            _body.WaveWeight = FootStepper.SmoothedScalar(_body.WaveWeight, wantedWeight, deltaTime, WAVE_FADE_TIME_CONSTANT);
+            _body.WaveWeight = FootMotionMath.SmoothedScalar(_body.WaveWeight, wantedWeight, deltaTime, WAVE_FADE_TIME_CONSTANT);
             float amplitude = _body.Species.Gaits[_body.Feet.GaitIndex].BodyWaveDegrees * _body.WaveWeight;
             _spineRotation = rig.RestLocalRotationOf(CreatureBone.Spine);
 

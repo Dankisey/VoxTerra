@@ -123,7 +123,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private static bool TryFindGroundAbove(float3 point, float feetHeight, float baseGround, LegAnimationSettings legs, IWorld world, out float ground)
         {
             float3 probeFrom = new float3(point.x, feetHeight + legs.GroundProbeDown, point.z);
-            bool hasGround = FootStepper.TryFindGround(world, probeFrom, 0f, legs.GroundProbeDown * LEDGE_PROBE_SPANS, out ground);
+            bool hasGround = FootGroundQuery.TryFindGround(world, probeFrom, 0f, legs.GroundProbeDown * LEDGE_PROBE_SPANS, out ground);
 
             return hasGround && ground > baseGround + legs.MaxFootRise;
         }

@@ -103,15 +103,15 @@ namespace _Project.Code.Shared.Net.Bridges
 
         private bool HasLiveEntity => _entity != null && _entity.isEnabled;
 
-        private bool IsOwnerPredicted => IsOwner && HasLiveEntity && _entity.isPredictedMovement;
+        private bool HasOwnerPredictedMovementState => IsOwner && HasPredictedMovementState;
 
-        private bool HasSimulationState => HasLiveEntity && _entity.isPredictedMovement;
+        private bool HasPredictedMovementState => HasLiveEntity && _entity.isPredictedMovement;
 
-        private bool ShouldPredictHere
+        private bool CanSimulateHere
         {
             get
             {
-                if (HasLiveEntity == false || _entity.isPredictedMovement == false)
+                if (HasPredictedMovementState == false)
                     return false;
 
                 if (_body.Value.Height <= 0f)
@@ -162,7 +162,7 @@ namespace _Project.Code.Shared.Net.Bridges
 
         public bool TryGetVisibleAction(out VisibleCombatAction action)
         {
-            if (IsOwnerPredicted && _entity.hasCombatActionState)
+            if (HasOwnerPredictedMovementState && _entity.hasCombatActionState)
             {
                 CombatActionState state = _entity.combatActionState.Value;
 
@@ -227,7 +227,7 @@ namespace _Project.Code.Shared.Net.Bridges
         {
             state = default(PlayerSimulationState);
 
-            if (HasSimulationState == false)
+            if (HasPredictedMovementState == false)
                 return false;
 
             state = PlayerEntityStateCopier.Read(_entity);
@@ -304,7 +304,7 @@ namespace _Project.Code.Shared.Net.Bridges
 
         public override void CreateReconcile()
         {
-            if (IsServerStarted == false || ShouldPredictHere == false)
+            if (IsServerStarted == false || CanSimulateHere == false)
                 return;
 
             PlayerSimulationState state = PlayerEntityStateCopier.Read(_entity);
@@ -332,7 +332,7 @@ namespace _Project.Code.Shared.Net.Bridges
         [Replicate]
         private void Move(InputCommand input, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
         {
-            if (ShouldPredictHere == false)
+            if (CanSimulateHere == false)
                 return;
 
             input = WithKnownLook(input, state);
@@ -366,7 +366,7 @@ namespace _Project.Code.Shared.Net.Bridges
         [Reconcile]
         private void Reconcile(PlayerReconcileSnapshot snapshot, Channel channel = Channel.Unreliable)
         {
-            if (ShouldPredictHere == false)
+            if (CanSimulateHere == false)
                 return;
 
             PlayerSimulationState state = snapshot.ToState();

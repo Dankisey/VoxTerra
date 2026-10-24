@@ -203,8 +203,8 @@ namespace _Project.Code.Tests.Characters
             {
                 motion.Step(mode, float3.zero, speed, FRAME, world, settings);
 
-                float feet = motion.RenderedPosition.y;
-                float surroundings = HighestGroundAround(world, motion.RenderedPosition, 2f * settings.FlightLookAhead);
+                float feet = motion.RenderedFeetPosition.y;
+                float surroundings = HighestGroundAround(world, motion.RenderedFeetPosition, 2f * settings.FlightLookAhead);
 
                 lowest = math.min(lowest, motion.HeightAboveGround(world, settings));
                 highestOverSurroundings = math.max(highestOverSurroundings, feet - surroundings);
@@ -221,14 +221,14 @@ namespace _Project.Code.Tests.Characters
             CreatureTestMotionSettings settings = new CreatureTestMotionSettings();
             float ground = world.SurfaceHeightAt(0, 0) + 1f;
             CreatureTestMotion motion = new CreatureTestMotion(new float3(0.5f, ground + settings.HoverHeight, 0.5f), 0f, true);
-            CreatureBody body = Assemble(motion.RenderedPosition);
+            CreatureBody body = Assemble(motion.RenderedFeetPosition);
 
             motion.Restart(settings);
 
             for (int frame = 0; frame < 240; frame++)
             {
                 motion.Step(CreatureTestRoute.Circle, float3.zero, 3.5f, FRAME, world, settings);
-                body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
+                body.Root.transform.SetPositionAndRotation(motion.RenderedFeetPosition, motion.Rotation);
                 CreaturePoser.Pose(body, false, FRAME, world);
 
                 record.Add(WristOf(body, LEFT));

@@ -54,6 +54,8 @@ These rules apply to new configs and edits to existing ones.
 
 ## Structure and values
 
+- `MobSettingsValidator.TryValidate` coordinates validation in diagnostic order. `MobPopulationValidator`, `MobAttackSettingsValidator`, and `MobNavigationSettingsValidator` own population, attack/behavior, and flight/path checks; faction/body/hitbox checks stay with the entry validator.
+
 - Kinds with different data use separate classes. MeleeWeaponDefinition, BowWeaponDefinition, and CreatureWeaponDefinition inherit WeaponDefinition and hold no fields for other weapon kinds. CreatureWeaponDefinition is only a creature's held model with a model-catalog ID, no strikes. The species attack table chooses attacks (decision 2026-10-17). Player melee weapons always use MeleeWeaponDefinition with a combo.
 - Split large settings by role. CharacterAnimationSettings references four assets for legs, arms, torso, and combat poses.
 - [Header], [Tooltip], [InspectorName]: simple English. XML comments: simple English. Use common words in names (Animation, not cue).

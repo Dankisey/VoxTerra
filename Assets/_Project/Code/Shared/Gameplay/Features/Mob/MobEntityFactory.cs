@@ -64,7 +64,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 entity.AddPersonalSpace(species.PersonalSpaceRadius);
 
             if (species.HasTurnSpeedLimit)
-                entity.AddTurnSpeedLimit(species.MaxTurnSpeed);
+                entity.AddTurnSpeedLimit(species.MaxTurnRadiansPerSecond);
 
             entity.AddBodyHitbox(species.Hitbox);
 

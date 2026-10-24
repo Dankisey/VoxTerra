@@ -87,7 +87,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Biped_KeepsTheAcceptedStepLength()
         {
-            float stepLength = 2f * FootStepper.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float stepLength = 2f * FootCadence.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.AreEqual(1.30f, stepLength, 0.01f, "step length at gameplay speed differs from expected");
         }

@@ -48,7 +48,7 @@ namespace _Project.Code.Tests.Net
         {
             List<string> mismatches = new List<string>();
 
-            foreach (int index in _catalog.Indices)
+            foreach (int index in _catalog.SortedIndexes)
             {
                 string name = GameComponentsLookup.componentNames[index];
                 string actual = HexOf(Written(_catalog.CodecOf(index), Filled(index, FIRST_SEED)));
@@ -58,7 +58,7 @@ namespace _Project.Code.Tests.Net
                     mismatches.Add($"{{ \"{name}\", \"{actual}\" }},");
             }
 
-            bool hasExtraRecords = ReplicationRecordedBytes.ByComponent.Count != _catalog.Indices.Count;
+            bool hasExtraRecords = ReplicationRecordedBytes.ByComponent.Count != _catalog.SortedIndexes.Count;
 
             Assert.That(
                 mismatches,
@@ -72,7 +72,7 @@ namespace _Project.Code.Tests.Net
         [Test]
         public void GeneratedCodec_ReadsBackEveryField()
         {
-            foreach (int index in _catalog.Indices)
+            foreach (int index in _catalog.SortedIndexes)
             {
                 string name = GameComponentsLookup.componentNames[index];
                 ReplicatedComponentCodec codec = _catalog.CodecOf(index);
@@ -91,10 +91,10 @@ namespace _Project.Code.Tests.Net
         public void GeneratedCodecs_WriteAndReadWithoutGarbage()
         {
             const int ALLOWED_ALLOCATIONS_PER_ROUND = 1;
-            Dictionary<int, IComponent> components = _catalog.Indices.ToDictionary(index => index, index => Filled(index, FIRST_SEED));
+            Dictionary<int, IComponent> components = _catalog.SortedIndexes.ToDictionary(index => index, index => Filled(index, FIRST_SEED));
             ReplicationWriter writer = new ReplicationWriter();
             WriteAll(writer, components);
-            byte[] packet = writer.Written.ToArray();
+            byte[] packet = writer.WrittenBytes.ToArray();
 
             int allocations = AllocationCounter.Count(
                 () =>
@@ -111,18 +111,18 @@ namespace _Project.Code.Tests.Net
 
         private void WriteAll(ReplicationWriter writer, Dictionary<int, IComponent> components)
         {
-            for (int position = 0; position < _catalog.Indices.Count; position++)
+            for (int position = 0; position < _catalog.SortedIndexes.Count; position++)
             {
-                int index = _catalog.Indices[position];
+                int index = _catalog.SortedIndexes[position];
                 _catalog.CodecOf(index).Write(writer, components[index]);
             }
         }
 
         private void ReadAll(ReplicationReader reader, Dictionary<int, IComponent> components)
         {
-            for (int position = 0; position < _catalog.Indices.Count; position++)
+            for (int position = 0; position < _catalog.SortedIndexes.Count; position++)
             {
-                int index = _catalog.Indices[position];
+                int index = _catalog.SortedIndexes[position];
                 _catalog.CodecOf(index).Read(reader, components[index]);
             }
         }
@@ -139,7 +139,7 @@ namespace _Project.Code.Tests.Net
             ReplicationWriter writer = new ReplicationWriter();
             codec.Write(writer, component);
 
-            return writer.Written.ToArray();
+            return writer.WrittenBytes.ToArray();
         }
 
         private static string HexOf(byte[] bytes)

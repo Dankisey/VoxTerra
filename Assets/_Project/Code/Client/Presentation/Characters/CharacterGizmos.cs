@@ -90,7 +90,7 @@ namespace _Project.Code.Client.Presentation.Characters
             MeleeWeaponDefinition katana = _combatCatalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
 
             CombatActionDefinition strike = katana == null ? null : katana.StrikeActionAt(comboIndex);
-            CombatHitShapeDefinition volume = StrikeVolumeFinder.Find(strike);
+            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindFirst(strike);
 
             if (volume == null || volume.Type != CombatHitShapeType.YawSector)
                 return;

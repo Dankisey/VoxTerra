@@ -42,7 +42,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 pose.Belly.Reset();
             }
 
-            if (pose.HitReaction.IsHitStopped(clock.Now))
+            if (pose.HitReaction.IsHitStopped(clock.UnscaledTime))
                 return;
 
             Transform rigTransform = rig.transform;
@@ -86,7 +86,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             pose.OffHandLayer.ChooseHold(input.Action, deltaTime);
             bow.ChooseHands(rigTransform);
             ShowStaggerSeat(pose);
-            pose.DamageLeanLayer.Advance(clock.Now);
+            pose.DamageLeanLayer.Advance(clock.UnscaledTime);
 
             if (input.IsDead == false)
                 pose.HeadStagger.Advance(input.IsStaggered, deltaTime, _settings.Body.HeadStagger);

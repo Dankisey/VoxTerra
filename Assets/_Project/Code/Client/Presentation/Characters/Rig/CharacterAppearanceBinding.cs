@@ -63,7 +63,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
         private void ApplyAppearance(in AppearanceSet appearance)
         {
-            if (appearance.IsFilled() == false)
+            if (appearance.HasAllMainParts() == false)
                 return;
 
             bool isAlreadyBuilt = _assembly != null && appearance.SameAs(_appliedAppearance);

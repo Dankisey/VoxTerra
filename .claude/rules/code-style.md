@@ -17,6 +17,7 @@ New and changed code follows the user's agreed style. Cube-out is the main refer
 - Use small classes with one responsibility clear from the name: `MouseLook`, `PressedInputBuffer`. Split classes with several roles.
 - Give intermediate calculations and complex conditions named local variables, even for one use. Move an `&&` chain out of an `if` into a `bool`.
 - One question, one function: before checking “alive”, “invulnerable”, or “allies”, look for an existing function. Similar code answering different questions need not be merged.
+- One method performs one logical action. Do not join separate actions with `And` in a method name; separate responsibilities instead. Returning a result of the same action does not create a second responsibility.
 - Put repeated support for an open family of types (validation, hash, execution, metadata) in handlers grouped by role. Passive data classes must not gain behavior. Game mechanics run through components/typed requests and ECS systems.
 - Before adding a type list, use an existing capability contract such as `TryGetStrikeVolume`. Local `is`/`as` checks and enum switches are allowed for narrow reads, closed state, and math. Do not build a universal type registry. Agree on new handler roles and remaining migrations separately ([decision](../decisions/architecture.md#сборки-и-ecs)).
 - A method longer than one screen or nesting deeper than three levels is a reason to check for mixed responsibilities.
@@ -60,6 +61,8 @@ AbilityDefinition.Create(KICK_ABILITY_ID, targeting, effects)
 
 - Classes, fields, and properties are nouns; methods are verbs. An active class names the actor: `SpawnPointFinder`, not `Finding`.
 - Use precise names without abbreviations, repetition, or vague `Manager` / `Helper` / `Controller`.
+- Use `Index` / `Indexes` in new or renamed identifiers. Do not rename unrelated existing identifiers as part of a local change.
+- Member names must not repeat context already clear from the owning type or object: use `character.Health`, not `character.CharacterHealth`. Keep qualifiers only when they distinguish meanings.
 - `readonly` and `static readonly` are fields, not constants.
 - Justify static classes and methods. Valid reasons: Burst job code (managed objects are unavailable), a pure stateless formula shared by systems and owner prediction (`PlayerSimulationStep`, `VoxelBox`), constants, extensions. Otherwise use a service instance injected through the system constructor; services in systems are allowed ([entitas-systems.md](entitas-systems.md)). Explain a non-obvious static use in `<remarks>`.
 

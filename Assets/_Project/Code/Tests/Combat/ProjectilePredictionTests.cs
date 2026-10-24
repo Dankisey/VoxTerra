@@ -65,7 +65,7 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void OwnerKnife_LeavesAlongTheServerKnife_FromTheSameCommand()
+        public void OwnerKnife_MatchesServerLaunch_FromSameCommand()
         {
             Assert.That(_knife, Is.Not.Null, "Knife throw has no projectile");
 

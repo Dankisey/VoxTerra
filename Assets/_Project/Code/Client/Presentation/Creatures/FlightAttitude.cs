@@ -54,7 +54,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             Vector3 shift = position - _previousRoot;
             float speed = new Vector2(shift.x, shift.z).magnitude / deltaTime;
-            float turnRate = FootStepper.WrappedAngle(yaw - _previousYaw) / deltaTime;
+            float turnRate = FootMotionMath.WrappedAngle(yaw - _previousYaw) / deltaTime;
 
             float sidewaysAcceleration = speed * turnRate;
             float wantedBank = math.clamp(sidewaysAcceleration * _settings.BankPerAcceleration, -_settings.MaxBankDegrees, _settings.MaxBankDegrees);
@@ -62,8 +62,8 @@ namespace _Project.Code.Client.Presentation.Creatures
             float wantedNoseUp = math.lerp(_settings.HoverPitchDegrees, _settings.CruisePitchDegrees, cruiseShare);
 
             _speed = speed;
-            _bankDegrees = FootStepper.SmoothedScalar(_bankDegrees, wantedBank, deltaTime, _settings.AttitudeTimeConstant);
-            _noseUpDegrees = FootStepper.SmoothedScalar(_noseUpDegrees, wantedNoseUp, deltaTime, _settings.AttitudeTimeConstant);
+            _bankDegrees = FootMotionMath.SmoothedScalar(_bankDegrees, wantedBank, deltaTime, _settings.AttitudeTimeConstant);
+            _noseUpDegrees = FootMotionMath.SmoothedScalar(_noseUpDegrees, wantedNoseUp, deltaTime, _settings.AttitudeTimeConstant);
 
             Remember(position, yaw);
         }

@@ -103,7 +103,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Vector3 point = Vector3.Lerp(_sourcePoint, target, weight);
 
             if (_reachMode == PoseReachMode.AfterBlend)
-                point = (Vector3)FootStepper.WithinJointReach(point, _joint, _reach);
+                point = (Vector3)FootReach.WithinJointReach(point, _joint, _reach);
 
             return point
                 + (Vector3)sample.WorldPointAddition * (_scale * weight)
@@ -130,7 +130,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Vector3 limited = requested;
 
             if (_reachMode == PoseReachMode.Target)
-                limited = (Vector3)FootStepper.WithinJointReach(requested, _joint, _reach);
+                limited = (Vector3)FootReach.WithinJointReach(requested, _joint, _reach);
             else if (_reachMode == PoseReachMode.SurfaceTarget)
                 limited = (Vector3)WallLimbReach.OnWallWithinReach(requested, _joint, _reach, surface);
 

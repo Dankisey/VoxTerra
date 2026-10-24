@@ -93,7 +93,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         internal void Add(int objectId, CharacterView view)
         {
-            _views.Add(objectId, view);
+            _views.AddWithoutNetwork(objectId, view);
         }
 
         private bool TryCreate(NetworkObject networkObject, out CharacterView view)

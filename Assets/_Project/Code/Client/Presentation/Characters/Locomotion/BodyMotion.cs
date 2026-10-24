@@ -116,8 +116,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float bobTarget = math.sin(gaitPhase * BOB_HALF_TURNS_PER_CYCLE * math.PI) * settings.Body.BobHeight * swingShare * body.Scale;
             float rollTarget = math.sin(gaitPhase * HALF_TURNS_PER_WAVE * math.PI) * math.radians(settings.Body.RollDegrees) * swingShare;
 
-            _bob = FootStepper.SmoothedScalar(_bob, bobTarget, deltaTime, settings.Body.SwayTimeConstant);
-            _roll = FootStepper.SmoothedScalar(_roll, rollTarget, deltaTime, settings.Body.SwayTimeConstant);
+            _bob = FootMotionMath.SmoothedScalar(_bob, bobTarget, deltaTime, settings.Body.SwayTimeConstant);
+            _roll = FootMotionMath.SmoothedScalar(_roll, rollTarget, deltaTime, settings.Body.SwayTimeConstant);
 
             HipDrop = _crouch - _bob - breath * settings.Body.BreathHeight * body.Scale;
             Roll = _roll * (WHOLE - _airShare) + DodgeRoll + _jumpRoll;
@@ -157,8 +157,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
             else
             {
-                _leftLocalHand = FootStepper.SmoothedTowards(_leftLocalHand, leftTarget, deltaTime, arms.HandTimeConstant);
-                _rightLocalHand = FootStepper.SmoothedTowards(_rightLocalHand, rightTarget, deltaTime, arms.HandTimeConstant);
+                _leftLocalHand = FootMotionMath.SmoothedTowards(_leftLocalHand, leftTarget, deltaTime, arms.HandTimeConstant);
+                _rightLocalHand = FootMotionMath.SmoothedTowards(_rightLocalHand, rightTarget, deltaTime, arms.HandTimeConstant);
             }
 
             _leftHand = root + math.mul(rotation, _leftLocalHand);
@@ -262,12 +262,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 float yawLimit = math.radians(settings.Body.MaxHeadYawDegrees);
                 float pitchLimit = math.radians(settings.Body.MaxHeadPitchDegrees);
 
-                desiredYaw = math.clamp(FootStepper.WrappedAngle(look.x - bodyYaw), -yawLimit, yawLimit);
+                desiredYaw = math.clamp(FootMotionMath.WrappedAngle(look.x - bodyYaw), -yawLimit, yawLimit);
                 desiredPitch = math.clamp(look.y, -pitchLimit, pitchLimit);
             }
 
-            _headYaw = FootStepper.SmoothedAngleTowards(_headYaw, desiredYaw, deltaTime, settings.Body.HeadTimeConstant);
-            _headPitch = FootStepper.SmoothedAngleTowards(_headPitch, desiredPitch, deltaTime, settings.Body.HeadTimeConstant);
+            _headYaw = FootMotionMath.SmoothedAngleTowards(_headYaw, desiredYaw, deltaTime, settings.Body.HeadTimeConstant);
+            _headPitch = FootMotionMath.SmoothedAngleTowards(_headPitch, desiredPitch, deltaTime, settings.Body.HeadTimeConstant);
         }
 
         private void UpdateDodgePose(bool isDodging, float bodyYaw, float dodgeYaw, float deltaTime, CharacterAnimationSettings settings)
@@ -293,7 +293,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float fromAcceleration = math.radians(acceleration * settings.Body.LeanDegreesPerAcceleration);
             float desired = math.clamp(steady + fromAcceleration, -limit, limit);
 
-            _lean = FootStepper.SmoothedAngleTowards(_lean, desired, deltaTime, settings.Body.LeanTimeConstant);
+            _lean = FootMotionMath.SmoothedAngleTowards(_lean, desired, deltaTime, settings.Body.LeanTimeConstant);
         }
 
         private void UpdateAirShare(bool isAirborne, float deltaTime, CharacterAnimationSettings settings)
@@ -320,7 +320,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 ? _jumpRollSign * math.radians(settings.Body.JumpRollDegrees) * _jumpRollShare
                 : 0f;
 
-            _jumpRoll = FootStepper.SmoothedScalar(_jumpRoll, target, deltaTime, settings.Body.JumpRollTimeConstant);
+            _jumpRoll = FootMotionMath.SmoothedScalar(_jumpRoll, target, deltaTime, settings.Body.JumpRollTimeConstant);
         }
 
         private float BreathOf(float speedShare, float deltaTime, CharacterAnimationSettings settings)
@@ -368,7 +368,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private static float SmoothedShare(float current, float target, float deltaTime, float timeConstant)
         {
-            float3 smoothed = FootStepper.SmoothedTowards(
+            float3 smoothed = FootMotionMath.SmoothedTowards(
                 new float3(current, 0f, 0f),
                 new float3(target, 0f, 0f),
                 deltaTime,

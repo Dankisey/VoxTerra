@@ -29,7 +29,7 @@ namespace _Project.Code.Shared.Net.Replication
 
         public int ComponentCount => _codecs.Length;
 
-        public IReadOnlyList<int> Indices => _indices;
+        public IReadOnlyList<int> SortedIndexes => _indices;
 
         public bool IsReplicated(int index)
         {

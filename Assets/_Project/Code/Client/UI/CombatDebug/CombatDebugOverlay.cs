@@ -3,6 +3,7 @@ using _Project.Code.Client.Net;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Breath;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -119,6 +120,14 @@ namespace _Project.Code.Client.UI.CombatDebug
         private CombatDebugContext CollectContext()
         {
             uint networkId = _bridge.NetworkId;
+            uint tick = _network.TimeManager.Tick;
+            long pingMilliseconds = (long)_network.TimeManager.RoundTripTime;
+
+            return ReadEntityDiagnostics(networkId, tick, pingMilliseconds, _bridge.Abilities);
+        }
+
+        private CombatDebugContext ReadEntityDiagnostics(uint networkId, uint tick, long pingMilliseconds, AbilitySlots abilities)
+        {
             GameEntity entity = networkId == 0u ? null : _game.GetEntityWithNetworkId(networkId);
             bool hasEntity = entity != null && entity.isEnabled;
             bool hasTeam = hasEntity && entity.hasTeamId;
@@ -130,18 +139,17 @@ namespace _Project.Code.Client.UI.CombatDebug
             uint invulnerableUntilTick = hasEntity ? CombatInvulnerability.UntilTick(entity, _definitions) : NO_TICK;
             uint parryUntilTick = hasEntity ? ParryWindowRules.UntilTick(entity, _definitions) : NO_TICK;
             uint invisibleUntilTick = hasEntity ? CombatInvisibility.UntilTick(entity, _definitions) : NO_TICK;
-            long pingMilliseconds = (long)_network.TimeManager.RoundTripTime;
             CombatLagCompensationRejectReason rejectReason = _history.LastRejectReason(networkId);
 
             return new CombatDebugContext(
-                _network.TimeManager.Tick,
+                tick,
                 networkId,
                 teamId,
                 isPvPEnabled,
                 hasTeam,
                 pingMilliseconds,
                 rejectReason,
-                _bridge.Abilities,
+                abilities,
                 hasStats,
                 CombatDamage.DealtMultiplierOf(entity),
                 CombatDamage.TakenMultiplierOf(entity),

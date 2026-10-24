@@ -196,7 +196,7 @@ namespace _Project.Code.Shared.Combat.Effects
             for (int index = 0; index < modifiers.Count; index++)
                 ordered[index] = index;
 
-            SortModifierIndices(modifiers, ordered);
+            SortModifierIndexesByStableKey(modifiers, ordered);
 
             for (int statIndex = 0; statIndex < _count; statIndex++)
                 _resolvedValues[statIndex] = ResolvedValueOf(statIndex, modifiers, ordered);
@@ -252,14 +252,14 @@ namespace _Project.Code.Shared.Combat.Effects
             return NOT_FOUND;
         }
 
-        private static void SortModifierIndices(CombatStatModifierBuffer modifiers, int* ordered)
+        private static void SortModifierIndexesByStableKey(CombatStatModifierBuffer modifiers, int* ordered)
         {
             for (int index = 1; index < modifiers.Count; index++)
             {
                 int value = ordered[index];
                 int previous = index - 1;
 
-                while (previous >= 0 && Compare(modifiers.EntryAt(ordered[previous]), modifiers.EntryAt(value)) > 0)
+                while (previous >= 0 && CompareByStableKey(modifiers.EntryAt(ordered[previous]), modifiers.EntryAt(value)) > 0)
                 {
                     ordered[previous + 1] = ordered[previous];
                     previous--;
@@ -269,7 +269,7 @@ namespace _Project.Code.Shared.Combat.Effects
             }
         }
 
-        private static int Compare(CombatStatModifierEntry left, CombatStatModifierEntry right)
+        private static int CompareByStableKey(CombatStatModifierEntry left, CombatStatModifierEntry right)
         {
             int comparison = left.StatId.CompareTo(right.StatId);
 

@@ -128,7 +128,7 @@ namespace _Project.Code.Tests.Combat
             tracker.Track(server);
             tracker.WriteEverything(packet);
             tracker.Stop();
-            ReplicatedChangeApplier.Apply(packet.Written, mirror, replicated, ReplicatedChangeApplier.NothingSkipped);
+            ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, replicated, ReplicatedChangeApplier.NothingSkipped);
 
             return mirror;
         }

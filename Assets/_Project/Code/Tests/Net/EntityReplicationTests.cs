@@ -163,7 +163,7 @@ namespace _Project.Code.Tests.Net
             server.ReplaceHealth(HURT_HEALTH, FULL_HEALTH);
             server.ReplaceTeamId(OTHER_TEAM);
             tracker.TryWriteChanges(_packet);
-            ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices);
+            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, OwnerPredictedComponents.Indices);
 
             Assert.That(ownMirror.health.Current, Is.EqualTo(FULL_HEALTH), "Reconcile handles owner health");
             Assert.That(ownMirror.teamId.Value, Is.EqualTo(OTHER_TEAM), "Replicator delivers team; prediction does not handle it");
@@ -178,7 +178,7 @@ namespace _Project.Code.Tests.Net
             ReplicatedEntityTracker tracker = Track(server);
 
             tracker.WriteEverything(_packet);
-            ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices);
+            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, OwnerPredictedComponents.Indices);
 
             Assert.That(ownMirror.health.Current, Is.EqualTo(FULL_HEALTH), "Owner health was skipped");
             Assert.That(ownMirror.hasCombatActionState, Is.False, "Owner action state was skipped");
@@ -193,8 +193,8 @@ namespace _Project.Code.Tests.Net
             GameEntity ownMirror = _client.CreateEntity();
             ReplicatedEntityTracker tracker = Track(server);
             tracker.WriteEverything(_packet);
-            int cutAtHealth = HeaderEndOf(_packet.Written, GameComponentsLookup.Health) + 1;
-            ArraySegment<byte> cut = new ArraySegment<byte>(_packet.Written.Array, 0, cutAtHealth);
+            int cutAtHealth = HeaderEndOf(_packet.WrittenBytes, GameComponentsLookup.Health) + 1;
+            ArraySegment<byte> cut = new ArraySegment<byte>(_packet.WrittenBytes.Array, 0, cutAtHealth);
 
             Assert.Throws<InvalidOperationException>(() => ReplicatedChangeApplier.Apply(cut, ownMirror, _replicated, OwnerPredictedComponents.Indices));
         }
@@ -204,7 +204,7 @@ namespace _Project.Code.Tests.Net
         {
             GameEntity server = CreateServerCombatant();
 
-            foreach (int index in _replicated.Indices)
+            foreach (int index in _replicated.SortedIndexes)
             {
                 ReplicatedComponentCodec codec = _replicated.CodecOf(index);
                 IComponent component = server.CreateComponent(index, codec.Type);
@@ -231,16 +231,21 @@ namespace _Project.Code.Tests.Net
             tracker.TryWriteChanges(_packet);
             GameEntity ownMirror = _client.CreateEntity();
             GameEntity otherMirror = _client.CreateEntity();
-            ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices);
+            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, OwnerPredictedComponents.Indices);
 
-            ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
-            ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
+            WarmUpComponentPool(otherMirror);
 
-            int skipped = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices), PACKETS);
-            int applied = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped), PACKETS);
+            int skipped = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, OwnerPredictedComponents.Indices), PACKETS);
+            int applied = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.WrittenBytes, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped), PACKETS);
 
             Assert.That(skipped, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "Skipping parses components it discards");
             Assert.That(applied, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "Applying allocates memory per field");
+        }
+
+        private void WarmUpComponentPool(GameEntity mirror)
+        {
+            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, mirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
+            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, mirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
         }
 
         [Test]
@@ -348,7 +353,7 @@ namespace _Project.Code.Tests.Net
 
         private void Apply(GameEntity mirror)
         {
-            ReplicatedChangeApplier.Apply(_packet.Written, mirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
+            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, mirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
         }
 
         private static void AssertSameStatuses(GameEntity server, GameEntity mirror)

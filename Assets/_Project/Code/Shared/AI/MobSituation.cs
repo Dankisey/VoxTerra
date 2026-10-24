@@ -60,7 +60,7 @@ namespace _Project.Code.Shared.AI
 
         public bool IsFlying;
 
-        public bool IsShotBlocked;
+        public bool IsShotBlockedByNonEnemy;
 
         public float3 ShotStepAside;
 

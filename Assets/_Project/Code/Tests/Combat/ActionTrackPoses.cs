@@ -10,11 +10,11 @@ namespace _Project.Code.Tests.Combat
 {
     internal static class ActionTrackPoses
     {
-        private const int BLADE_STEPS = 14;
+        private const int BLADE_SAMPLE_STEPS = 14;
 
         public static PoseTrackPhase StrikePhaseOf(PoseTrack track, CombatActionPhase phase)
         {
-            Assert.That(track.TryGetPhase(ActionMotionFinder.StrikeTrackPhaseOf(phase), out PoseTrackPhase trackPhase), Is.True, track.name + ": missing phase " + phase);
+            Assert.That(track.TryGetPhase(ActionPoseTiming.StrikeTrackPhaseOf(phase), out PoseTrackPhase trackPhase), Is.True, track.name + ": missing phase " + phase);
 
             return trackPhase;
         }
@@ -30,7 +30,7 @@ namespace _Project.Code.Tests.Combat
         public static BowSample SampleBow(PoseTrack track, CombatActionPhase phase, float phaseShare)
         {
             PosePartSample[] samples = new PosePartSample[PoseTrackSampler.PartCount];
-            int phaseIndex = ActionMotionFinder.BowTrackPhaseOf(phase);
+            int phaseIndex = ActionPoseTiming.BowTrackPhaseOf(phase);
 
             Assert.That(track.TryGetPhase(phaseIndex, out PoseTrackPhase trackPhase), Is.True, track.name + ": missing phase " + phase);
             PoseTrackSampler.Sample(trackPhase, phaseShare, samples);
@@ -68,7 +68,7 @@ namespace _Project.Code.Tests.Combat
             return hand.Point + hand.WeaponDirection * PoseTrackSampler.WEAPON_TIP_DISTANCE;
         }
 
-        public static float StrikePenetration(PosePartSample[] samples, float scale, bool withBlade)
+        public static float StrikePenetration(PosePartSample[] samples, float scale, bool shouldCheckBlade)
         {
             PosePartSample hand = samples[(int)PosePart.WeaponHand];
             PosePartSample freeHand = samples[(int)PosePart.FreeHand];
@@ -77,10 +77,10 @@ namespace _Project.Code.Tests.Combat
             if (freeHand.IsPosed)
                 depth = math.max(depth, CharacterBodyVolume.Penetration(freeHand.Point, CharacterBodyVolume.HAND_MARGIN, scale));
 
-            if (withBlade == false)
+            if (shouldCheckBlade == false)
                 return depth;
 
-            float blade = CharacterBodyVolume.SegmentPenetration(hand.Point, TipOf(hand), CharacterBodyVolume.BLADE_MARGIN, scale, BLADE_STEPS);
+            float blade = CharacterBodyVolume.SegmentPenetration(hand.Point, TipOf(hand), CharacterBodyVolume.BLADE_MARGIN, scale, BLADE_SAMPLE_STEPS);
 
             return math.max(depth, blade);
         }

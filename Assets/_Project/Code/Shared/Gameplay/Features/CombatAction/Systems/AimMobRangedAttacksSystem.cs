@@ -63,7 +63,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 
             MobShot shot = _shots.Find(mob, target, targeting, shotTick);
 
-            if (shot.IsBlockedByFriend)
+            if (shot.IsBlockedByNonEnemy)
             {
                 RemoveAim(mob);
 

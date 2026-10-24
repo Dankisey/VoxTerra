@@ -26,7 +26,7 @@ For technical decision discussions, follow [Workflow](../CLAUDE.md#рабочи�
 | [M8 accepted results](docs/milestones-done.md#m8-крупный-монстр) | Closed troll/gang milestone; checks and normal balance |
 | [docs/animation-principles.md](docs/animation-principles.md) | 12 animation principles for games and CubePG procedural poses |
 | [docs/plan-code-rework.md](docs/plan-code-rework.md) | Proposed rework plan: audit findings, options, and checks |
-| [docs/plan-comment-cleanup.md](docs/plan-comment-cleanup.md) | Comment cleanup: block status, measured usage, checks, and rename/split candidates |
+| [Comment translation and refactor](docs/milestones-done.md#post-translation-refactor) | Accepted cleanup, translation, refactor, and verification results |
 | [Pose and animation system](docs/milestones-done.md#система-поз-и-анимаций) | Accepted Э1–Э10; current contracts: [character-presentation.md](rules/character-presentation.md) |
 
 Describe each fact in detail in one place. Elsewhere, give a short scope statement and a link. Do not add history to root instructions. Remove fixed debts instead of collecting “done” notes. Keep useful regressions in the log or pitfalls.

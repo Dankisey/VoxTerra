@@ -59,7 +59,7 @@ namespace _Project.Code.Tests.Combat
             }
 
             CombatActionDefinition flop = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + "TrollBellyFlop.asset");
-            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindTargetVolume(flop);
+            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindFirstTargetVolume(flop);
             Assert.That(volume.Type, Is.EqualTo(CombatHitShapeType.Capsule), "Marker only draws circles");
             Assert.That(volume.Radius, Is.EqualTo(FLOP_RADIUS).Within(TOLERANCE));
         }

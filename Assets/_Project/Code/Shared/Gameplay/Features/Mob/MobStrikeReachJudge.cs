@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         public bool IsInReach(GameEntity mob, GameEntity target, CombatActionDefinition action, float margin)
         {
-            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindTargetVolume(action);
+            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindFirstTargetVolume(action);
 
             if (volume == null)
                 return false;

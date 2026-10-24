@@ -69,7 +69,7 @@ namespace _Project.Code.Tests.AI
         {
             Assert.That(_settings.IsEnabled, Is.True);
             Assert.That(_settings.RespawnTicks, Is.EqualTo(RESPAWN_TICKS));
-            WithoutPopulation();
+            ClearPopulations();
             Assert.That(Validate(), Is.True, string.Join("\n", _errors));
         }
 
@@ -337,7 +337,7 @@ namespace _Project.Code.Tests.AI
         public void DisabledSpawning_ChoosesNoCampOrWanderer()
         {
             _settings.WithEnabled(false).WithCampChance(1f).WithWandererChance(1f);
-            WithoutPopulation();
+            ClearPopulations();
 
             Assert.That(MobSpawnLayout.HasCamp(WORLD_SEED, int2.zero, _settings), Is.False);
             Assert.That(MobSpawnLayout.HasWanderer(WORLD_SEED, int2.zero, _settings), Is.False);
@@ -503,7 +503,7 @@ namespace _Project.Code.Tests.AI
             _settings.WithCampChance(0f).WithWandererChance(1f)
                 .WithMinWandererDistance(0f).WithViewAngleDegrees(angle).WithRespawnTicks(1)
                 .WithCheckIntervalTicks(1).WithMaxSpawnsPerCheck(1);
-            WithoutPopulation();
+            ClearPopulations();
 
             Assert.That(Validate(), Is.True, string.Join("\n", _errors));
         }
@@ -518,7 +518,7 @@ namespace _Project.Code.Tests.AI
         }
 
         // Omit incomplete test populations so validation isolates spawn layout settings.
-        private void WithoutPopulation()
+        private void ClearPopulations()
         {
             _settings.WithCamps().WithWanderers();
         }

@@ -28,7 +28,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float3 ConstrainToHipReach(int leg, float3 point, in CharacterProportions body)
         {
-            return FootStepper.ConstrainedToJoint(
+            return FootReach.ConstrainedToJoint(
                 point,
                 _memory.Pairs[FootLegIndices.PairOf(leg)].Hip,
                 _memory.Rotation,
@@ -57,7 +57,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             {
                 CharacterProportions body = pairs[FootLegIndices.PairOf(leg)].Body;
 
-                _memory.StateOf(leg).Rendered = FootStepper.ConstrainedToJoint(
+                _memory.StateOf(leg).Rendered = FootReach.ConstrainedToJoint(
                     _memory.StateOf(leg).Rendered,
                     _memory.Pairs[FootLegIndices.PairOf(leg)].Hip,
                     _memory.Rotation,

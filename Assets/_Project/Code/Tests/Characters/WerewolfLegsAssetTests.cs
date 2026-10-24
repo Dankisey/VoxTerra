@@ -382,7 +382,7 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 0; frame <= 900; frame++)
             {
                 motion.Step(CreatureTestRoute.Line, float3.zero, speed, FRAME, _world, settings);
-                body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
+                body.Root.transform.SetPositionAndRotation(motion.RenderedFeetPosition, motion.Rotation);
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
                 float3 forward = math.mul(motion.Rotation, math.forward());
@@ -455,7 +455,7 @@ namespace _Project.Code.Tests.Characters
             {
                 root.z += speed * FRAME;
 
-                if (FootStepper.TryFindGround(_world, root, 1.05f, 3f, out float ground))
+                if (FootGroundQuery.TryFindGround(_world, root, 1.05f, 3f, out float ground))
                     root.y = ground;
 
                 body.Root.transform.position = root;
@@ -498,7 +498,7 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 0; frame <= 900; frame++)
             {
                 motion.Step(CreatureTestRoute.Line, float3.zero, speed, FRAME, _world, settings);
-                body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
+                body.Root.transform.SetPositionAndRotation(motion.RenderedFeetPosition, motion.Rotation);
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
                 if (IsAnyPawWide(body, motion.Rotation, WIDE))
@@ -519,7 +519,7 @@ namespace _Project.Code.Tests.Characters
             CreatureTestMotionSettings settings = new CreatureTestMotionSettings();
             CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
             CreatureTestMotion motion = new CreatureTestMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
-            float3 previous = motion.RenderedPosition;
+            float3 previous = motion.RenderedFeetPosition;
             float playerWalked = 0f;
             bool wasMoving = false;
             int lastGait = 0;
@@ -538,10 +538,10 @@ namespace _Project.Code.Tests.Characters
                 float3 player = new float3(0f, MovementTestWorld.GROUND_HEIGHT, 8f + playerWalked);
 
                 motion.Step(CreatureTestRoute.FollowPlayer, player, speed, FRAME, _world, settings);
-                body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
+                body.Root.transform.SetPositionAndRotation(motion.RenderedFeetPosition, motion.Rotation);
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
-                bool isMoving = math.length((motion.RenderedPosition - previous).xz) / FRAME > MOVING_SPEED;
+                bool isMoving = math.length((motion.RenderedFeetPosition - previous).xz) / FRAME > MOVING_SPEED;
                 bool isWatched = frame >= 180;
 
                 if (isWatched && isMoving != wasMoving)
@@ -550,7 +550,7 @@ namespace _Project.Code.Tests.Characters
                 if (isWatched && body.Feet.GaitIndex != lastGait)
                     gaitSwitches++;
 
-                previous = motion.RenderedPosition;
+                previous = motion.RenderedFeetPosition;
                 wasMoving = isMoving;
                 lastGait = body.Feet.GaitIndex;
             }
@@ -585,10 +585,10 @@ namespace _Project.Code.Tests.Characters
             {
                 bool isAimedRight = (frame / FRAMES_PER_CORRECTION) % 2 == 0;
                 float aim = math.radians(isAimedRight ? correctionDegrees : -correctionDegrees);
-                float3 target = motion.Position + new float3(math.sin(aim), 0f, math.cos(aim)) * AIM_DISTANCE;
+                float3 target = motion.FeetPosition + new float3(math.sin(aim), 0f, math.cos(aim)) * AIM_DISTANCE;
 
                 motion.Step(CreatureTestRoute.ToCrosshair, target, wolf.MoveSpeed, FRAME, _world, settings);
-                body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
+                body.Root.transform.SetPositionAndRotation(motion.RenderedFeetPosition, motion.Rotation);
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
                 bool isSettled = frame >= SETTLED_FROM_FRAME;
@@ -620,13 +620,13 @@ namespace _Project.Code.Tests.Characters
             {
                 motion.Step(CreatureTestRoute.ToCrosshair, target, 3f, FRAME, _world, settings);
 
-                if (motion.Position.z > STEP_FROM_Z + 0.5f && motion.Position.z < STEP_TO_Z)
-                    wasOnStep |= math.abs(motion.Position.y - STEP_TOP) < POSITION_TOLERANCE;
+                if (motion.FeetPosition.z > STEP_FROM_Z + 0.5f && motion.FeetPosition.z < STEP_TO_Z)
+                    wasOnStep |= math.abs(motion.FeetPosition.y - STEP_TOP) < POSITION_TOLERANCE;
             }
 
             Assert.IsTrue(wasOnStep, "creature did not climb one-block step");
             Assert.IsTrue(motion.IsBlocked, "two-block wall did not stop creature");
-            Assert.Less(motion.Position.z, 12f, "creature passed through wall");
+            Assert.Less(motion.FeetPosition.z, 12f, "creature passed through wall");
         }
 
         private void PlaceStep()
@@ -697,7 +697,7 @@ namespace _Project.Code.Tests.Characters
                 float z = math.min(frame, moveFrames) * speed * FRAME;
                 float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, z);
 
-                if (FootStepper.TryFindGround(_world, root, 1.05f, 3f, out float ground))
+                if (FootGroundQuery.TryFindGround(_world, root, 1.05f, 3f, out float ground))
                     root.y = ground;
 
                 body.Root.transform.position = root;

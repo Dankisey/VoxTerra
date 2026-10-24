@@ -34,9 +34,9 @@ namespace _Project.Code.Shared.Net.Replication
             _entity.OnComponentRemoved += OnComponentChanged;
             _entity.OnComponentReplaced += OnComponentReplaced;
 
-            for (int position = 0; position < _catalog.Indices.Count; position++)
+            for (int position = 0; position < _catalog.SortedIndexes.Count; position++)
             {
-                int index = _catalog.Indices[position];
+                int index = _catalog.SortedIndexes[position];
                 _isDirty[index] = false;
                 _sentValues[index] = null;
                 RememberIfPresent(index);
@@ -61,9 +61,9 @@ namespace _Project.Code.Shared.Net.Replication
             if (IsTracking == false)
                 return false;
 
-            for (int position = 0; position < _catalog.Indices.Count; position++)
+            for (int position = 0; position < _catalog.SortedIndexes.Count; position++)
             {
-                int index = _catalog.Indices[position];
+                int index = _catalog.SortedIndexes[position];
 
                 if (_isDirty[index] == false)
                     continue;
@@ -77,9 +77,9 @@ namespace _Project.Code.Shared.Net.Replication
 
         public void WriteEverything(ReplicationWriter packet)
         {
-            for (int position = 0; position < _catalog.Indices.Count; position++)
+            for (int position = 0; position < _catalog.SortedIndexes.Count; position++)
             {
-                int index = _catalog.Indices[position];
+                int index = _catalog.SortedIndexes[position];
                 byte[] sent = _sentValues[index];
 
                 if (sent == null)
@@ -125,7 +125,7 @@ namespace _Project.Code.Shared.Net.Replication
             _scratch.Clear();
             _catalog.CodecOf(index).Write(_scratch, _entity.GetComponent(index));
 
-            return _scratch.Written;
+            return _scratch.WrittenBytes;
         }
 
         private bool IsSameAsSent(int index, ArraySegment<byte> value)

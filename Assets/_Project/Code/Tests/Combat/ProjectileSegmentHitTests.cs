@@ -233,11 +233,11 @@ namespace _Project.Code.Tests.Combat
             List<float3> ends = new List<float3> { start };
             float3 position = start;
             bool isInWater = ProjectileMotion.IsInWater(_world, position);
-            int substeps = ProjectileMotion.BeginSubsteps(_arrow, isInWater, isFalling: true, ref velocity, out float substepTicks);
+            int substeps = ProjectileMotion.BeginSubsteps(_arrow, isInWater, isFalling: true, ref velocity, out float substepTickFraction);
 
             for (int index = 0; index < substeps; index++)
             {
-                position += ProjectileMotion.CalculateSubstep(_world, position, _arrow, ref velocity, substepTicks);
+                position += ProjectileMotion.CalculateSubstep(_world, position, _arrow, ref velocity, substepTickFraction);
                 ends.Add(position);
             }
 

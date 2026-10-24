@@ -18,7 +18,7 @@ namespace _Project.Code.Server.Net.Systems
                 : state.LifetimeEndsAtTick;
             float gravity = definition?.Gravity ?? 0f;
             float lifetimeSeconds = endsAtTick > tick ? (endsAtTick - tick) * SimulationTime.TICK_DELTA : 0f;
-            int straightTicks = StraightTicksAfter(definition, projectile, tick);
+            int straightTicks = StraightTicksFromNextTick(definition, projectile, tick);
 
             return new ProjectileVisualMessage(
                 state.SourceNetworkId,
@@ -33,7 +33,7 @@ namespace _Project.Code.Server.Net.Systems
             );
         }
 
-        private static int StraightTicksAfter(ProjectileDefinition definition, GameEntity projectile, uint tick)
+        private static int StraightTicksFromNextTick(ProjectileDefinition definition, GameEntity projectile, uint tick)
         {
             if (definition == null)
                 return 0;

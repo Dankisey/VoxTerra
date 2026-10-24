@@ -89,7 +89,7 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             CombatLagCompensationRejectReason reason = TickRejectReasonOf(serverTick, claimedTick);
             bool isReplayed = reason == CombatLagCompensationRejectReason.None
                 && hasPrevious
-                && IsNewer(requestId, previous.RequestId) == false;
+                && IsNewerAcrossWrap(requestId, previous.RequestId) == false;
 
             if (isReplayed)
                 reason = CombatLagCompensationRejectReason.ReplayedRequest;
@@ -139,7 +139,7 @@ namespace _Project.Code.Shared.Combat.Hitboxes
                 : CombatLagCompensationRejectReason.None;
         }
 
-        private static bool IsNewer(ushort candidate, ushort previous)
+        private static bool IsNewerAcrossWrap(ushort candidate, ushort previous)
         {
             ushort difference = (ushort)(candidate - previous);
 

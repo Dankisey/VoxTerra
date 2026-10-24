@@ -228,8 +228,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         private bool IsCarryingToSheath(in HumanoidActionInput action, StrikeAnimation strike)
         {
-            StrikePlayback playback = _actions.Strike;
-            int finishPhase = ActionMotionFinder.StrikeTrackPhaseOf(CombatActionPhase.Finish);
+            ActionPosePlayback playback = _actions.Strike;
+            int finishPhase = ActionPoseTiming.StrikeTrackPhaseOf(CombatActionPhase.Finish);
             PoseTrackPhase finish = null;
             bool hasFinish = strike.HasMotion && strike.Track.TryGetPhase(finishPhase, out finish);
 

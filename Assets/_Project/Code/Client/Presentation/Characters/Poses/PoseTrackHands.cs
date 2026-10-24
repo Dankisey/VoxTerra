@@ -35,9 +35,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return new PoseTrackHands(weaponHand, PoseTrackGrip.EmptyHands, Quaternion.identity);
         }
 
-        public static PoseTrackHands WithoutWeapon(CreatureBone weaponHand)
+        public static PoseTrackHands WithoutHandRoleTargets(CreatureBone weaponHand)
         {
-            return new PoseTrackHands(weaponHand, PoseTrackGrip.NoHands, Quaternion.identity);
+            return new PoseTrackHands(weaponHand, PoseTrackGrip.IgnoreHandRoleTargets, Quaternion.identity);
         }
     }
 }

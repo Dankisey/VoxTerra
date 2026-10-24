@@ -12,7 +12,7 @@ namespace _Project.Code.Editor.Poses.Plays
     public sealed class PlayerStrikePlay : PlayerTrackPlay
     {
         private readonly CombatActionId _kind;
-        private readonly byte _index;
+        private readonly byte _actionIndex;
 
         public PlayerStrikePlay(
             string label,
@@ -20,14 +20,14 @@ namespace _Project.Code.Editor.Poses.Plays
             ushort weaponId,
             AbilitySlots abilities,
             CombatActionId kind,
-            byte index
+            byte actionIndex
         ) : base(label, weaponId, abilities)
         {
             _kind = kind;
-            _index = index;
+            _actionIndex = actionIndex;
             HasWeaponPose = kind == CombatActionId.Katana;
 
-            VisibleCombatAction probe = new VisibleCombatAction((ushort)kind, index, 0u, 0u, false);
+            VisibleCombatAction probe = new VisibleCombatAction((ushort)kind, actionIndex, 0u, 0u, false);
 
             if (VisibleActionDefinitionFinder.TryFind(combat, weaponId, abilities, probe, out CombatActionDefinition definition) == false)
                 return;
@@ -40,7 +40,7 @@ namespace _Project.Code.Editor.Poses.Plays
 
         protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref HumanoidPoseInput input)
         {
-            WriteAction((ushort)_kind, _index, phase, startTick, ref input.Action);
+            WriteAction((ushort)_kind, _actionIndex, phase, startTick, ref input.Action);
         }
     }
 }

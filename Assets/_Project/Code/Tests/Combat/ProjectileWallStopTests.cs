@@ -73,7 +73,7 @@ namespace _Project.Code.Tests.Combat
         [TestCase(4)]
         public void ALocalWallContactFreezesTheFlightUntilServerConfirmationAtDifferentFrameRates(int framesPerTick)
         {
-            FlyingProjectile flying = CreateFlying();
+            ProjectileView flying = CreateFlying();
             Transform visual = VisualTransform();
             AdvanceTicks(flying, FRAMES_TO_REACH_WALL, framesPerTick);
             AssertPosition(TipOf(visual), WallContact());
@@ -90,7 +90,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void AStoppedFlightTakesTheLateServerRestOnTheSameObject()
         {
-            FlyingProjectile flying = CreateFlying().WithRestEmbedDepth(EMBED_DEPTH);
+            ProjectileView flying = CreateFlying().WithRestEmbedDepth(EMBED_DEPTH);
             Transform visual = VisualTransform();
             AdvanceTicks(flying, FRAMES_TO_REACH_WALL);
             Vector3 contact = new Vector3(0.55f, 1.45f, WALL_FRONT);
@@ -109,7 +109,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void AServerSpawnBeyondTheLocalWallResumesTheSameFlight()
         {
-            FlyingProjectile flying = CreateFlying();
+            ProjectileView flying = CreateFlying();
             Transform visual = VisualTransform();
             AdvanceTicks(flying, FRAMES_TO_REACH_WALL);
             Vector3 serverPosition = new Vector3(_origin.x, _origin.y, 2.5f);
@@ -127,7 +127,7 @@ namespace _Project.Code.Tests.Combat
         public void AVisibleBodyBeforeTheWallStillStopsTheFlightFirst()
         {
             PlaneBody body = new PlaneBody(BODY_BEFORE_WALL);
-            FlyingProjectile flying = CreateFlying().WithBodyStop(body, BODY_WAIT_SECONDS);
+            ProjectileView flying = CreateFlying().WithBodyStop(body, BODY_WAIT_SECONDS);
 
             AdvanceTicks(flying, FRAMES_TO_REACH_WALL);
 
@@ -140,7 +140,7 @@ namespace _Project.Code.Tests.Combat
         public void AVisibleBodyBehindTheWallCannotStealTheWallContact()
         {
             PlaneBody body = new PlaneBody(BODY_BEHIND_WALL);
-            FlyingProjectile flying = CreateFlying().WithBodyStop(body, BODY_WAIT_SECONDS);
+            ProjectileView flying = CreateFlying().WithBodyStop(body, BODY_WAIT_SECONDS);
 
             AdvanceTicks(flying, FRAMES_TO_REACH_WALL);
 
@@ -153,7 +153,7 @@ namespace _Project.Code.Tests.Combat
         public void AFlightBornInsideABlockDoesNotEscapeThroughItsFarSide()
         {
             Vector3 inside = new Vector3(_origin.x, _origin.y, BODY_BEHIND_WALL);
-            FlyingProjectile flying = new FlyingProjectile(SpawnAt(KEY, inside), _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(SpawnAt(KEY, inside), _definition, _mesh, null);
 
             AdvanceTicks(flying, LATER_TICKS);
 
@@ -164,7 +164,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void AWallContactClearsTheVisibleLaunchOffsetInsteadOfDriftingWhileWaiting()
         {
-            FlyingProjectile flying = CreateFlying();
+            ProjectileView flying = CreateFlying();
             flying.StartFrom(_origin + Vector3.right * 2f, LIFETIME_SECONDS);
             AdvanceTicks(flying, FRAMES_TO_REACH_WALL);
             Vector3 stoppedPosition = VisualTransform().position;
@@ -180,7 +180,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void AStoppedFlightStillExpiresByItsFlightSafetyLifetimeWithoutAServerAnswer()
         {
-            FlyingProjectile flying = new FlyingProjectile(SpawnAt(KEY, _origin, SimulationTime.TICK_DELTA * 3f), _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(SpawnAt(KEY, _origin, SimulationTime.TICK_DELTA * 3f), _definition, _mesh, null);
             AdvanceTicks(flying, FRAMES_TO_REACH_WALL);
             Assert.That(flying.IsFinishedAt(0u), Is.False);
             AssertPosition(TipOf(VisualTransform()), WallContact());
@@ -196,7 +196,7 @@ namespace _Project.Code.Tests.Combat
         {
             ProjectilePresentationService service = CreatePresentation();
             DeliverTo(service, "OnProjectileSpawned", SpawnAt(KEY, _origin));
-            FlyingProjectile flying = VisualsOf(service)[VisualKey(KEY)];
+            ProjectileView flying = VisualsOf(service)[VisualKey(KEY)];
             AdvanceTicks(flying, FRAMES_TO_REACH_WALL);
 
             DeliverTo(service, "OnProjectileRested", RestAt(KEY, WallContact()));
@@ -213,9 +213,9 @@ namespace _Project.Code.Tests.Combat
             const uint NEW_KEY = KEY + 1u;
             ProjectilePresentationService service = CreatePresentation();
             DeliverTo(service, "OnProjectileRested", RestAt(KEY, new Vector3(-2f, 1f, WALL_FRONT)));
-            FlyingProjectile olderRest = VisualsOf(service)[VisualKey(KEY)];
+            ProjectileView olderRest = VisualsOf(service)[VisualKey(KEY)];
             DeliverTo(service, "OnProjectileSpawned", SpawnAt(NEW_KEY, _origin));
-            FlyingProjectile newShot = VisualsOf(service)[VisualKey(NEW_KEY)];
+            ProjectileView newShot = VisualsOf(service)[VisualKey(NEW_KEY)];
             AdvanceTicks(newShot, FRAMES_TO_REACH_WALL);
 
             DeliverTo(service, "OnProjectileRested", RestAt(NEW_KEY, WallContact()));
@@ -239,7 +239,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(world.GetBlock(unknownCell), Is.EqualTo(BlockType.Stone));
             Assert.That(world.IsSolid(unknownCell), Is.True);
             Vector3 origin = new Vector3(_origin.x, _origin.y, WorldConstants.CHUNK_SIZE - 1.5f);
-            FlyingProjectile flying = new FlyingProjectile(SpawnAt(KEY, origin), _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(SpawnAt(KEY, origin), _definition, _mesh, null);
 
             AdvanceTicksInWorld(flying, cosmeticWorld, FLIGHT_TICKS);
 
@@ -256,7 +256,7 @@ namespace _Project.Code.Tests.Combat
             ProjectileVoxelWorld cosmeticWorld = new ProjectileVoxelWorld(world);
             Vector3 origin = new Vector3(_origin.x, _origin.y, WorldConstants.CHUNK_SIZE - 1.5f);
             Vector3 wallContact = new Vector3(_origin.x, _origin.y, WorldConstants.CHUNK_SIZE - 1f);
-            FlyingProjectile flying = new FlyingProjectile(SpawnAt(KEY, origin), _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(SpawnAt(KEY, origin), _definition, _mesh, null);
 
             AdvanceTicksInWorld(flying, cosmeticWorld, FLIGHT_TICKS);
             Vector3 stoppedPosition = VisualTransform().position;
@@ -276,7 +276,7 @@ namespace _Project.Code.Tests.Combat
             ProjectileVisualMessage spawn = new ProjectileVisualMessage(
                 SOURCE_ID, KEY, DEFINITION_ID, origin, Vector3.down * SPEED, 0f, LIFETIME_SECONDS
             );
-            FlyingProjectile flying = new FlyingProjectile(spawn, _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(spawn, _definition, _mesh, null);
 
             AdvanceTicksInWorld(flying, cosmeticWorld, LATER_TICKS);
 
@@ -294,7 +294,7 @@ namespace _Project.Code.Tests.Combat
             ProjectileVisualMessage spawn = new ProjectileVisualMessage(
                 SOURCE_ID, KEY, DEFINITION_ID, origin, Vector3.up * SPEED, 0f, LIFETIME_SECONDS
             );
-            FlyingProjectile flying = new FlyingProjectile(spawn, _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(spawn, _definition, _mesh, null);
 
             AdvanceTicksInWorld(flying, cosmeticWorld, FLIGHT_TICKS);
 
@@ -303,9 +303,9 @@ namespace _Project.Code.Tests.Combat
             Assert.That(flying.IsWaitingAtBody, Is.False);
         }
 
-        private FlyingProjectile CreateFlying()
+        private ProjectileView CreateFlying()
         {
-            return new FlyingProjectile(SpawnAt(KEY, _origin), _definition, _mesh, null);
+            return new ProjectileView(SpawnAt(KEY, _origin), _definition, _mesh, null);
         }
 
         private static ProjectileVisualMessage SpawnAt(uint key, Vector3 position, float lifetimeSeconds = LIFETIME_SECONDS)
@@ -323,7 +323,7 @@ namespace _Project.Code.Tests.Combat
             return new Vector3(_origin.x, _origin.y, WALL_FRONT);
         }
 
-        private void AdvanceTicks(FlyingProjectile flying, int ticks, int framesPerTick = 1)
+        private void AdvanceTicks(ProjectileView flying, int ticks, int framesPerTick = 1)
         {
             float deltaTime = SimulationTime.TICK_DELTA / framesPerTick;
 
@@ -331,7 +331,7 @@ namespace _Project.Code.Tests.Combat
                 flying.Advance(deltaTime, _world, 0u);
         }
 
-        private static void AdvanceTicksInWorld(FlyingProjectile flying, IWorld world, int ticks)
+        private static void AdvanceTicksInWorld(ProjectileView flying, IWorld world, int ticks)
         {
             for (int tick = 0; tick < ticks; tick++)
                 flying.Advance(SimulationTime.TICK_DELTA, world, 0u);
@@ -363,12 +363,12 @@ namespace _Project.Code.Tests.Combat
             handler.Invoke(service, new object[] { message, Channel.Reliable });
         }
 
-        private static Dictionary<ulong, FlyingProjectile> VisualsOf(ProjectilePresentationService service)
+        private static Dictionary<ulong, ProjectileView> VisualsOf(ProjectilePresentationService service)
         {
             FieldInfo field = typeof(ProjectilePresentationService).GetField("_visuals", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(field, Is.Not.Null);
 
-            return (Dictionary<ulong, FlyingProjectile>)field.GetValue(service);
+            return (Dictionary<ulong, ProjectileView>)field.GetValue(service);
         }
 
         private static ulong VisualKey(uint key)

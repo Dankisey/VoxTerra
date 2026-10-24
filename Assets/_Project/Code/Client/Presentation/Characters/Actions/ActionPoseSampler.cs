@@ -13,11 +13,10 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
         private const float PHASE_END = 1f;
         private const bool BOW_ALWAYS_FINISHES = true;
 
-        private readonly CombatCatalog _combatCatalog;
-        private readonly ActionPresentationCatalog _presentationCatalog;
+        private readonly ActionPoseTrackFinder _tracks;
         private readonly CharacterAnimationSettings _settings;
-        private readonly StrikePlayback _strike = new StrikePlayback();
-        private readonly StrikePlayback _bow = new StrikePlayback();
+        private readonly ActionPosePlayback _strike = new ActionPosePlayback();
+        private readonly ActionPosePlayback _bow = new ActionPosePlayback();
 
         private PoseTrack _lastStrikeTrack;
         private CombatActionPhase _lastStrikeFinalPhase = CombatActionPhase.Finish;
@@ -30,12 +29,11 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             CharacterAnimationSettings settings
         )
         {
-            _combatCatalog = combatCatalog;
-            _presentationCatalog = presentationCatalog;
+            _tracks = new ActionPoseTrackFinder(combatCatalog, presentationCatalog);
             _settings = settings;
         }
 
-        public StrikePlayback Strike => _strike;
+        public ActionPosePlayback Strike => _strike;
 
         public float BowPhaseElapsedTicks => _bow.PhaseElapsedTicks;
 
@@ -51,11 +49,11 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
 
         public bool TryGetStrikeMoment(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
         {
-            if (action.HasVisibleAction && TryFindStrikeTrack(action, out PoseTrack track, out int phaseDurationTicks))
+            if (action.HasVisibleAction && _tracks.TryFindStrikeTrack(action, out PoseTrack track, out int phaseDurationTicks))
             {
                 _strike.Update(tick, alpha, action.VisibleAction, phaseDurationTicks);
                 _lastStrikeTrack = track;
-                _lastStrikeFinalPhase = FinalStrikePhaseOf(action);
+                _lastStrikeFinalPhase = _tracks.FinalStrikePhaseOf(action);
                 _wasLastStrikeCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
                 moment = StrikeMomentOf(track);
                 weight = FULL_WEIGHT;
@@ -68,11 +66,11 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
 
         public bool TryGetBowMoment(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
         {
-            if (action.HasVisibleAction && TryFindBowTrack(action, out PoseTrack track, out int phaseDurationTicks))
+            if (action.HasVisibleAction && _tracks.TryFindBowTrack(action, out PoseTrack track, out int phaseDurationTicks))
             {
                 _bow.Update(tick, alpha, action.VisibleAction, phaseDurationTicks);
                 _lastBowTrack = track;
-                moment = new PoseTrackMoment(track, ActionMotionFinder.BowTrackPhaseOf(_bow.Phase), _bow.Progress);
+                moment = new PoseTrackMoment(track, ActionPoseTiming.BowTrackPhaseOf(_bow.Phase), _bow.Progress);
                 weight = FULL_WEIGHT;
 
                 return true;
@@ -87,7 +85,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             if (isReleasing == false)
                 return false;
 
-            moment = new PoseTrackMoment(_lastBowTrack, ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Recovery), PHASE_END);
+            moment = new PoseTrackMoment(_lastBowTrack, ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Recovery), PHASE_END);
             weight = _bow.Weight;
 
             return true;
@@ -131,70 +129,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
 
         private PoseTrackMoment StrikeMomentOf(PoseTrack track)
         {
-            return new PoseTrackMoment(track, ActionMotionFinder.StrikeTrackPhaseOf(_strike.Phase), _strike.Progress);
-        }
-
-        private CombatActionPhase FinalStrikePhaseOf(in HumanoidActionInput action)
-        {
-            bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
-
-            if (isCreatureAttack == false)
-                return ActionMotionFinder.FinalPhaseOf(action.VisibleAction.ActionId);
-
-            return ActionMotionFinder.CreatureFinalPhaseOf(_combatCatalog?.Definitions.ActionById(action.State.DefinitionId));
-        }
-
-        private bool TryFindStrikeTrack(in HumanoidActionInput action, out PoseTrack track, out int phaseDurationTicks)
-        {
-            bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
-
-            if (isCreatureAttack)
-            {
-                return ActionMotionFinder.TryFindCreatureStrikeTrack(
-                    _combatCatalog,
-                    _presentationCatalog,
-                    action.State.DefinitionId,
-                    action.VisibleAction,
-                    out track,
-                    out phaseDurationTicks
-                );
-            }
-
-            return ActionMotionFinder.TryFindStrikeTrack(
-                _combatCatalog,
-                _presentationCatalog,
-                action.EquippedWeaponId,
-                action.Abilities,
-                action.VisibleAction,
-                out track,
-                out phaseDurationTicks
-            );
-        }
-
-        private bool TryFindBowTrack(in HumanoidActionInput action, out PoseTrack track, out int phaseDurationTicks)
-        {
-            bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
-
-            if (isCreatureAttack)
-            {
-                return ActionMotionFinder.TryFindCreatureBowTrack(
-                    _combatCatalog,
-                    _presentationCatalog,
-                    action.State.DefinitionId,
-                    action.VisibleAction,
-                    out track,
-                    out phaseDurationTicks
-                );
-            }
-
-            return ActionMotionFinder.TryFindBowTrack(
-                _combatCatalog,
-                _presentationCatalog,
-                action.EquippedWeaponId,
-                action.VisibleAction,
-                out track,
-                out phaseDurationTicks
-            );
+            return new PoseTrackMoment(track, ActionPoseTiming.StrikeTrackPhaseOf(_strike.Phase), _strike.Progress);
         }
     }
 }

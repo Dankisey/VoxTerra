@@ -21,7 +21,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         private const int INITIAL_BUFFER_CAPACITY = 32;
 
         // Multiple heights keep ledges, beams, and low walls from hiding the whole target.
-        private static readonly float[] LookHeightShares = { 0.9f, 0.6f, 0.15f };
+        private static readonly float[] _lookHeightShares = { 0.9f, 0.6f, 0.15f };
 
         private readonly List<GameEntity> _mobBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _candidateBuffer = new(INITIAL_BUFFER_CAPACITY);
@@ -172,7 +172,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                     return false;
             }
 
-            foreach (float share in LookHeightShares)
+            foreach (float share in _lookHeightShares)
             {
                 float3 towardsPoint = PointOn(candidate, share) - eye;
                 bool isBlocked = VoxelRaycast.TryFirstSolid(_world, eye, towardsPoint, math.length(towardsPoint), out _);

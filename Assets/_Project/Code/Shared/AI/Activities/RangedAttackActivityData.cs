@@ -83,7 +83,7 @@ namespace _Project.Code.Shared.AI.Activities
             {
                 decision.LookAt(situation.TargetPosition);
                 decision.GoTo(PointAtPreferredDistance(situation, away, distanceSquared), _backOffSpeedShare, STOP_DISTANCE);
-                bool canShootBack = situation.IsDrawingShot == false && situation.IsShotBlocked == false;
+                bool canShootBack = situation.IsDrawingShot == false && situation.IsShotBlockedByNonEnemy == false;
 
                 if (canShootBack)
                     AttackWhenReady(situation, away, ref decision);
@@ -115,7 +115,7 @@ namespace _Project.Code.Shared.AI.Activities
                 return;
             }
 
-            if (situation.IsShotBlocked)
+            if (situation.IsShotBlockedByNonEnemy)
             {
                 decision.LookAt(situation.TargetPosition);
                 decision.GoTo(situation.Position + situation.ShotStepAside * _stepAsideDistance, _stepAsideSpeedShare, STOP_DISTANCE);
@@ -133,7 +133,7 @@ namespace _Project.Code.Shared.AI.Activities
             decision.GoTo(PointAtPreferredDistance(situation, away, distanceSquared), _fleeSpeedShare, STOP_DISTANCE);
 
             // Keep the flee goal: stopping would clear the endpoint marker and restart fleeing.
-            bool canShootFromHere = situation.IsMoveBlocked && situation.IsShotBlocked == false;
+            bool canShootFromHere = situation.IsMoveBlocked && situation.IsShotBlockedByNonEnemy == false;
 
             if (canShootFromHere == false)
             {

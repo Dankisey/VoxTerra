@@ -12,8 +12,8 @@ namespace _Project.Code.Client.UI.Crosshair
 
         private const float SHADOW_WIDTH = 1f;
 
-        private static readonly Color LineColor = new(1f, 1f, 1f, 0.85f);
-        private static readonly Color ShadowColor = new(0f, 0f, 0f, 0.45f);
+        private static readonly Color _lineColor = new(1f, 1f, 1f, 0.85f);
+        private static readonly Color _shadowColor = new(0f, 0f, 0f, 0.45f);
 
         private Texture2D _pixel;
 
@@ -62,9 +62,9 @@ namespace _Project.Code.Client.UI.Crosshair
             Rect line = new(x, y, width, height);
             Rect shadow = new(x - SHADOW_WIDTH, y - SHADOW_WIDTH, width + SHADOW_WIDTH * 2f, height + SHADOW_WIDTH * 2f);
 
-            GUI.color = ShadowColor;
+            GUI.color = _shadowColor;
             GUI.DrawTexture(shadow, _pixel);
-            GUI.color = LineColor;
+            GUI.color = _lineColor;
             GUI.DrawTexture(line, _pixel);
             GUI.color = Color.white;
         }

@@ -34,7 +34,8 @@ namespace _Project.Code.Tests.Combat
             CrosshairAim aim = new CrosshairTargetFinder().Find(new TestWorld(), _forwardRay, RANGE, characters);
 
             Assert.That(aim.TargetNetworkId, Is.EqualTo(3u));
-            Assert.That(aim.Point.z, Is.EqualTo(5f).Within(TOLERANCE), "Midpoint of the ray through the nearer box");
+            float expectedRayPathMiddleZ = 5f;
+            Assert.That(aim.Point.z, Is.EqualTo(expectedRayPathMiddleZ).Within(TOLERANCE), "Midpoint of the ray through the nearer box");
         }
 
         [Test]

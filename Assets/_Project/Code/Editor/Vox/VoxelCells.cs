@@ -33,7 +33,7 @@ namespace _Project.Code.Editor.Vox
             }
         }
 
-        public void ChamferedBox(int x, int y, int z, int width, int height, int depth, byte color)
+        public void FillChamferedBox(int x, int y, int z, int width, int height, int depth, byte color)
         {
             for (int vx = x; vx < x + width; vx++)
             {
@@ -51,7 +51,7 @@ namespace _Project.Code.Editor.Vox
             }
         }
 
-        public void BoxWithCutVerticalEdges(int x, int y, int z, int width, int height, int depth, byte color)
+        public void FillBoxWithCutVerticalEdges(int x, int y, int z, int width, int height, int depth, byte color)
         {
             for (int vx = x; vx < x + width; vx++)
             {
@@ -69,7 +69,7 @@ namespace _Project.Code.Editor.Vox
             }
         }
 
-        public void RoundedLayer(int y, int left, int right, int back, int front, int round, byte color)
+        public void FillRoundedLayer(int y, int left, int right, int back, int front, int round, byte color)
         {
             float radius = round;
 

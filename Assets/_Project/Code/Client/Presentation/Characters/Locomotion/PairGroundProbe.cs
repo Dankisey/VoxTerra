@@ -37,7 +37,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 {
                     float3 point = root + math.mul(rotation, new float3(side * layout.GroundHalfWidth, 0f, along));
 
-                    if (FootStepper.TryFindStandableGround(world, point, settings.Legs.GirdleProbeUp, settings.Legs.GroundProbeDown, out float ground))
+                    if (FootGroundQuery.TryFindStandableGround(world, point, settings.Legs.GirdleProbeUp, settings.Legs.GroundProbeDown, out float ground))
                         highest = math.max(highest, ground);
                 }
             }
@@ -55,7 +55,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             out float shift
         )
         {
-            float reach = FootStepper.MaxStepReachOf(layout.Body) * settings.Legs.StepReachUseShare;
+            float reach = FootReach.MaxStepReachOf(layout.Body) * settings.Legs.StepReachUseShare;
 
             for (float distance = SUPPORT_SEARCH_STEP; distance <= reach; distance += SUPPORT_SEARCH_STEP)
             {
@@ -83,7 +83,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public static float GroundBelow(IWorld world, float3 point, float probeDown, float fallback)
         {
-            return FootStepper.TryFindGround(world, point, NO_PROBE_UP, probeDown, out float ground) ? ground : fallback;
+            return FootGroundQuery.TryFindGround(world, point, NO_PROBE_UP, probeDown, out float ground) ? ground : fallback;
         }
 
         private static bool IsSupportAt(float3 root, quaternion rotation, float along, float level, IWorld world, CharacterAnimationSettings settings)
@@ -93,7 +93,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             float hopHeight = settings.Legs.GirdleHopHeight;
 
-            return FootStepper.TryFindGround(world, point, hopHeight, hopHeight, out float ground)
+            return FootGroundQuery.TryFindGround(world, point, hopHeight, hopHeight, out float ground)
                 && math.abs(ground - level) <= hopHeight;
         }
     }

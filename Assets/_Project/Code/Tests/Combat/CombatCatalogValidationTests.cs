@@ -268,7 +268,7 @@ namespace _Project.Code.Tests.Combat
                 .WithActiveTicks(0)
                 .WithRecoveryTicks(6)
                 .WithFinishTicks(7);
-            MeleeWeaponDefinition weapon = MeleeWeaponDefinition.Create(1, new ComboStrike(strike, 9));
+            MeleeWeaponDefinition weapon = MeleeWeaponDefinition.Create(1, new ComboStrike(strike, 7));
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
@@ -277,6 +277,26 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("invalid strike phases"));
+        }
+
+        [Test]
+        public void Validate_ContinuationWindowOutsideFinish_Fails()
+        {
+            Fixture fixture = new Fixture();
+
+            CombatActionDefinition strike = CombatActionDefinition.Create(101)
+                .WithWindupTicks(4)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(6)
+                .WithFinishTicks(7);
+            MeleeWeaponDefinition weapon = MeleeWeaponDefinition.Create(1, new ComboStrike(strike, 9));
+
+            CombatCatalogData data = fixture.Build(
+                new[] { fixture.Ability(1, 10f) },
+                new StatusDefinition[0],
+                new WeaponDefinition[] { weapon });
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("continuation window is outside strike commitment"));
         }
 

@@ -11,7 +11,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public static bool IsGoing(ClimbState climb)
         {
             return climb.Mode == ClimbMode.Mantling
-                || climb.Mode == ClimbMode.Shifting
+                || climb.Mode == ClimbMode.WrappingCorner
                 || climb.Mode == ClimbMode.PassingOverhang
                 || climb.Mode == ClimbMode.Slipping;
         }
@@ -41,7 +41,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 case ClimbMode.PassingOverhang:
                     return PastOverhang(from, to, progress, settings);
 
-                case ClimbMode.Shifting:
+                case ClimbMode.WrappingCorner:
                     return AlongBentPath(from, climb.TransitionVia, to, progress);
 
                 default:
@@ -88,7 +88,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 case ClimbMode.Slipping:
                     return moveAxis.y / settings.SlipTicks;
 
-                case ClimbMode.Shifting:
+                case ClimbMode.WrappingCorner:
                     float pathLength = math.distance(climb.TransitionFrom, climb.TransitionVia) + math.distance(climb.TransitionVia, climb.TransitionTo);
                     float sideways = moveAxis.x * SidewaysSignOf(climb);
 

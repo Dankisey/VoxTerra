@@ -116,7 +116,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         )
         {
             _memory.IsStoppingRecovery = true;
-            _memory.StoppingSwingSeconds = FootStepper.SwingSecondsOf(previousBodySpeed, timingBody, swingShare, settings);
+            _memory.StoppingSwingSeconds = FootCadence.SwingSecondsOf(previousBodySpeed, timingBody, swingShare, settings);
             ResetStepSequence();
 
             for (int leg = 0; leg < _memory.LegCount; leg++)

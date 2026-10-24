@@ -61,7 +61,7 @@ namespace _Project.Code.Client.Presentation.Mobs
 
             CombatActionDefinition action = _combat.Definitions.ActionById(actionDefinitionId);
             bool hasPose = _presentation.TryGetPose(action, out CreatureBiteAnimation bite) && bite.HasMotion;
-            int phaseTicks = ActionMotionFinder.PhaseTicksOf(action, phase);
+            int phaseTicks = ActionPoseTiming.PhaseTicksOf(action, phase);
 
             if (hasPose == false || phaseTicks <= NO_TICKS)
                 return CreatureActionPose.Stance;

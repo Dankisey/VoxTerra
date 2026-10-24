@@ -21,15 +21,21 @@ namespace _Project.Code.Client.Features.Input
             if (keyboard == null || _network.ClientManager.Started == false)
                 return;
 
+            if (TryReadRequest(keyboard, out MobDebugRequest request))
+                _network.ClientManager.Broadcast(new MobDebugRequestMessage(request));
+        }
+
+        private static bool TryReadRequest(Keyboard keyboard, out MobDebugRequest request)
+        {
+            request = default;
             bool isCtrlHeld = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
             bool isShiftHeld = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
 
             if (keyboard.f4Key.wasPressedThisFrame)
             {
-                MobDebugRequest largeRequest = isShiftHeld ? MobDebugRequest.SpawnCampInFront : MobDebugRequest.SpawnLargeInFront;
-                _network.ClientManager.Broadcast(new MobDebugRequestMessage(largeRequest));
+                request = isShiftHeld ? MobDebugRequest.SpawnCampInFront : MobDebugRequest.SpawnLargeInFront;
 
-                return;
+                return true;
             }
 
             bool isPackPressed = keyboard.f1Key.wasPressedThisFrame && isCtrlHeld == false;
@@ -38,15 +44,15 @@ namespace _Project.Code.Client.Features.Input
             bool hasSpawnRequest = isPackPressed || isSoloPressed || isGoblinPressed;
 
             if (hasSpawnRequest == false)
-                return;
+                return false;
 
             bool isAltHeld = keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed;
             bool isOtherShortcut = (isCtrlHeld && isGoblinPressed == false) || isAltHeld;
 
             if (isOtherShortcut)
-                return;
+                return false;
 
-            MobDebugRequest request = isShiftHeld ? MobDebugRequest.SpawnFlyingInFront : MobDebugRequest.SpawnInFront;
+            request = isShiftHeld ? MobDebugRequest.SpawnFlyingInFront : MobDebugRequest.SpawnInFront;
 
             if (isPackPressed)
                 request = isShiftHeld ? MobDebugRequest.SpawnFlyingPackInFront : MobDebugRequest.SpawnPackInFront;
@@ -54,7 +60,7 @@ namespace _Project.Code.Client.Features.Input
             if (isGoblinPressed)
                 request = isShiftHeld ? MobDebugRequest.SpawnGoblinPackInFront : MobDebugRequest.SpawnGoblinInFront;
 
-            _network.ClientManager.Broadcast(new MobDebugRequestMessage(request));
+            return true;
         }
     }
 }

@@ -8,7 +8,8 @@ namespace _Project.Code.Tests.Net
     internal sealed class DistinctFieldValues
     {
         private const BindingFlags INSTANCE_FIELDS = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        private const int BLOCK_BYTE_LIMIT = 64;
+        private const int FINITE_FLOAT_BYTE_LIMIT = 64;
+        private const int INTEGER_VALUE_MODULUS = sbyte.MaxValue;
         private const int FIRST_VALUE = 1;
         private const float FLOAT_FRACTION = 0.25f;
         private const double DOUBLE_FRACTION = 0.125;
@@ -46,7 +47,7 @@ namespace _Project.Code.Tests.Net
             int number = _next++;
 
             if (type.IsEnum)
-                return Enum.ToObject(type, number % sbyte.MaxValue);
+                return Enum.ToObject(type, number % INTEGER_VALUE_MODULUS);
 
             if (type == typeof(bool))
                 return number % 2 == 1;
@@ -58,7 +59,7 @@ namespace _Project.Code.Tests.Net
                 return number + DOUBLE_FRACTION;
 
             if (type.IsPrimitive)
-                return Convert.ChangeType(number % sbyte.MaxValue, type);
+                return Convert.ChangeType(number % INTEGER_VALUE_MODULUS, type);
 
             return Create(type);
         }
@@ -70,7 +71,7 @@ namespace _Project.Code.Tests.Net
             int start = _next++;
 
             for (int index = 0; index < size; index++)
-                bytes[index] = (byte)((start + index) % BLOCK_BYTE_LIMIT);
+                bytes[index] = (byte)((start + index) % FINITE_FLOAT_BYTE_LIMIT);
 
             IntPtr memory = Marshal.AllocHGlobal(size);
 

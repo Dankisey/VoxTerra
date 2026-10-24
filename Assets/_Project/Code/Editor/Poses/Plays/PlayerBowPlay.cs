@@ -33,7 +33,7 @@ namespace _Project.Code.Editor.Poses.Plays
 
         public override int TrackPhaseOf(CombatActionPhase phase)
         {
-            return ActionMotionFinder.BowTrackPhaseOf(phase);
+            return ActionPoseTiming.BowTrackPhaseOf(phase);
         }
 
         protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref HumanoidPoseInput input)

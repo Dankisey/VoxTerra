@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -13,8 +13,8 @@ namespace _Project.Code.Tests.Net
     [TestFixture]
     public sealed class InputCommandSerializationTests
     {
-        private const int INPUT_COMMAND_BYTES = 49;
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 184;
+        private const int INPUT_COMMAND_SAMPLE_BYTES = 49;
+        private const int PLAYER_RECONCILE_SNAPSHOT_SAMPLE_BYTES = 184;
 
         [Test]
         public void InputCommand_SurvivesSerialization()
@@ -46,7 +46,7 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.CameraPosition, Is.EqualTo(source.CameraPosition));
             Assert.That(received.AimPoint, Is.EqualTo(source.AimPoint));
             Assert.That(received.AimTargetNetworkId, Is.EqualTo(source.AimTargetNetworkId));
-            Assert.That(bytes.Count, Is.EqualTo(INPUT_COMMAND_BYTES));
+            Assert.That(bytes.Count, Is.EqualTo(INPUT_COMMAND_SAMPLE_BYTES));
         }
 
         [Test]
@@ -145,7 +145,7 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.ToState().SwimSpeedShare, Is.EqualTo(state.SwimSpeedShare));
             Assert.That(received.ToState().Glide.IsOpen, Is.True);
             Assert.That(received.ToState().Glide.Speed, Is.EqualTo(state.Glide.Speed));
-            Assert.That(bytes.Count, Is.EqualTo(PLAYER_RECONCILE_SNAPSHOT_BYTES));
+            Assert.That(bytes.Count, Is.EqualTo(PLAYER_RECONCILE_SNAPSHOT_SAMPLE_BYTES));
         }
     }
 }

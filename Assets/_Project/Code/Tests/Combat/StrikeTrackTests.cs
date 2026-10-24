@@ -344,7 +344,7 @@ namespace _Project.Code.Tests.Combat
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
 
             for (int index = 0; index < katana.Strikes.Count; index++)
-                strikes[StrikeOf(presentation, katana, index)] = StrikeVolumeFinder.Find(katana.StrikeActionAt(index)).Radius;
+                strikes[StrikeOf(presentation, katana, index)] = StrikeVolumeFinder.FindFirst(katana.StrikeActionAt(index)).Radius;
 
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
 
@@ -476,7 +476,7 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(animation.HasMotion, Is.True, "Strike " + index + " has no motion");
 
                 float reach = ForwardTipReachInActivePhaseOf(animation.Track);
-                float coneRadius = StrikeVolumeFinder.Find(action).Radius;
+                float coneRadius = StrikeVolumeFinder.FindFirst(action).Radius;
 
                 Assert.That(
                     coneRadius,

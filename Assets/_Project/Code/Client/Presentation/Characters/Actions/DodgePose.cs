@@ -7,7 +7,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
     {
         public static float2 LocalDirection(float bodyYaw, float dodgeYaw)
         {
-            float relativeYaw = FootStepper.WrappedAngle(dodgeYaw - bodyYaw);
+            float relativeYaw = FootMotionMath.WrappedAngle(dodgeYaw - bodyYaw);
 
             return new float2(math.sin(relativeYaw), math.cos(relativeYaw));
         }

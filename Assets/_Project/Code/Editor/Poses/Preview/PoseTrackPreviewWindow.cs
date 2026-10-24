@@ -25,16 +25,10 @@ namespace _Project.Code.Editor.Poses.Preview
         private const float MAX_DISTANCE = 12f;
         private const float MIN_PITCH = -10f;
         private const float MAX_PITCH = 80f;
-        private const float FIELD_OF_VIEW = 30f;
-        private const float NEAR_CLIP = 0.05f;
-        private const float FAR_CLIP = 100f;
-        private const float GROUND_SIZE = 8f;
         private const int LEFT_MOUSE_BUTTON = 0;
         private const float TRACK_FIELD_WIDTH = 220f;
         private const float PLAY_BUTTON_WIDTH = 70f;
         private const float CURSOR_WIDTH = 2f;
-        private const float KEY_LIGHT_INTENSITY = 1.2f;
-        private const float FILL_LIGHT_INTENSITY = 0.6f;
         private const float START_YAW = 200f;
         private const float START_PITCH = 12f;
         private const float START_DISTANCE = 4.5f;
@@ -49,11 +43,7 @@ namespace _Project.Code.Editor.Poses.Preview
         private const float CLIMB_START_YAW = 20f;
         private const int ATTACK_PREVIEW_TICK = 36;
 
-        private static readonly Vector3 KeyLightAngles = new Vector3(40f, 40f, 0f);
-        private static readonly Color Ambient = new Color(0.35f, 0.35f, 0.38f);
-
         private static readonly Color Background = new Color(0.2f, 0.21f, 0.23f);
-        private static readonly Color GroundColor = new Color(0.36f, 0.37f, 0.35f);
         private static readonly Color[] PhaseColors =
         {
             new Color(0.35f, 0.55f, 0.85f),
@@ -78,9 +68,7 @@ namespace _Project.Code.Editor.Poses.Preview
         private readonly PoseTrackPreviewHandles _handles = new PoseTrackPreviewHandles();
         private readonly List<string> _trackProblems = new List<string>();
 
-        private PreviewRenderUtility _preview;
-        private GameObject _ground;
-        private Material _groundMaterial;
+        private PoseTrackPreviewScene _preview;
         private PoseTrackPreviewRunner _runner;
         private float _frame;
         private bool _isPlaying;
@@ -120,7 +108,7 @@ namespace _Project.Code.Editor.Poses.Preview
         private void OnEnable()
         {
             minSize = new Vector2(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT);
-            CreatePreview();
+            _preview = new PoseTrackPreviewScene(Background);
             EditorApplication.update += OnEditorUpdate;
             Undo.undoRedoPerformed += OnUndoRedo;
             _lastUpdateTime = EditorApplication.timeSinceStartup;
@@ -137,13 +125,7 @@ namespace _Project.Code.Editor.Poses.Preview
             _runner?.Dispose();
             _runner = null;
 
-            if (_ground != null)
-                DestroyImmediate(_ground);
-
-            if (_groundMaterial != null)
-                DestroyImmediate(_groundMaterial);
-
-            _preview?.Cleanup();
+            _preview?.Dispose();
             _preview = null;
         }
 
@@ -164,8 +146,8 @@ namespace _Project.Code.Editor.Poses.Preview
             using (new EditorGUILayout.HorizontalScope())
             {
                 Rect view = GUILayoutUtility.GetRect(MIN_VIEW_HEIGHT, ViewHeight, GUILayout.ExpandWidth(true));
-                PlaceCamera();
-                DrawModel(view);
+                _preview.PlaceCamera(_runner.FocusPoint, _pitch, _yaw, _distance);
+                _preview.Draw(view);
                 DrawHandles(view);
                 OrbitCamera(view);
                 DrawEditPanel();
@@ -213,7 +195,7 @@ namespace _Project.Code.Editor.Poses.Preview
             PoseTrackPlay play = CurrentPlay;
 
             if (play != null && _preview != null)
-                _runner = new PoseTrackPreviewRunner(play, root => _preview.AddSingleGO(root));
+                _runner = new PoseTrackPreviewRunner(play, root => _preview.Add(root));
 
             _frame = Mathf.Clamp(_frame, 0f, LastFrame);
             _trackVersion = _track == null ? 0 : EditorUtility.GetDirtyCount(_track);
@@ -604,7 +586,7 @@ namespace _Project.Code.Editor.Poses.Preview
 
             bool hasWeapon = CurrentPlay.HasWeaponPose && motion.Part == PosePart.WeaponHand;
 
-            if (_handles.Draw(view, _preview.camera, _edit, _phaseIndex, _partIndex, motion, space, hasWeapon, _runner.IsBow, cycle))
+            if (_handles.Draw(view, _preview.Camera, _edit, _phaseIndex, _partIndex, motion, space, hasWeapon, _runner.IsBow, cycle))
             {
                 _isPlaying = false;
                 RestartIfTrackChanged();
@@ -634,22 +616,6 @@ namespace _Project.Code.Editor.Poses.Preview
                 input.Use();
                 Repaint();
             }
-        }
-
-        private void DrawModel(Rect view)
-        {
-            if (Event.current.type != EventType.Repaint)
-                return;
-
-            _preview.BeginPreview(view, GUIStyle.none);
-            _preview.Render(true);
-            _preview.EndAndDrawPreview(view);
-        }
-
-        private void PlaceCamera()
-        {
-            Quaternion orbit = Quaternion.Euler(_pitch, _yaw, 0f);
-            _preview.camera.transform.SetPositionAndRotation(_runner.FocusPoint + orbit * new Vector3(0f, 0f, -_distance), orbit);
         }
 
         private void DrawTimeline()
@@ -705,33 +671,5 @@ namespace _Project.Code.Editor.Poses.Preview
             EditorGUI.DrawRect(new Rect(cursor - CURSOR_WIDTH / 2f, bar.y, CURSOR_WIDTH, bar.height), Color.white);
         }
 
-        private void CreatePreview()
-        {
-            _preview = new PreviewRenderUtility();
-            _preview.camera.fieldOfView = FIELD_OF_VIEW;
-            _preview.camera.nearClipPlane = NEAR_CLIP;
-            _preview.camera.farClipPlane = FAR_CLIP;
-            _preview.camera.clearFlags = CameraClearFlags.SolidColor;
-            _preview.camera.backgroundColor = Background;
-            _preview.lights[0].intensity = KEY_LIGHT_INTENSITY;
-            _preview.lights[0].transform.rotation = Quaternion.Euler(KeyLightAngles);
-            _preview.lights[1].intensity = FILL_LIGHT_INTENSITY;
-            _preview.ambientColor = Ambient;
-
-            CreateGround();
-        }
-
-        private void CreateGround()
-        {
-            _groundMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.HideAndDontSave };
-            _groundMaterial.color = GroundColor;
-
-            _ground = EditorUtility.CreateGameObjectWithHideFlags("Ground", HideFlags.HideAndDontSave, typeof(MeshFilter), typeof(MeshRenderer));
-            _ground.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
-            _ground.GetComponent<MeshRenderer>().sharedMaterial = _groundMaterial;
-            _ground.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(90f, 0f, 0f));
-            _ground.transform.localScale = Vector3.one * GROUND_SIZE;
-            _preview.AddSingleGO(_ground);
-        }
     }
 }

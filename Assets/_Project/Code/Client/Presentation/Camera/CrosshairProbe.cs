@@ -43,7 +43,7 @@ namespace _Project.Code.Client.Presentation.Camera
             CombatAimRay ray = new CombatAimRay(cameraPosition, LookDirection.Of(yaw, pitch));
             CollectVisibleCharacters();
 
-            return _targets.Find(_world, ray, ClaimedAimPoint.MAX_DISTANCE, _characters);
+            return _targets.Find(_world, ray, ClaimedAimPoint.MAX_PROBE_DISTANCE, _characters);
         }
 
         private void CollectVisibleCharacters()

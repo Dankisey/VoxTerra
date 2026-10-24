@@ -6,7 +6,7 @@ namespace _Project.Code.Shared.Combat.Targeting
 {
     public static class StrikeVolumeFinder
     {
-        public static CombatHitShapeDefinition Find(CombatActionDefinition action)
+        public static CombatHitShapeDefinition FindFirst(CombatActionDefinition action)
         {
             if (action == null)
                 return null;
@@ -24,7 +24,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return null;
         }
 
-        public static CombatHitShapeDefinition FindTargetVolume(CombatActionDefinition action)
+        public static CombatHitShapeDefinition FindFirstTargetVolume(CombatActionDefinition action)
         {
             if (action == null)
                 return null;

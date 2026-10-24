@@ -37,7 +37,7 @@ namespace _Project.Code.Tests.Characters
 
             Assert.AreEqual(1, set.AttachmentCount);
             Assert.AreEqual(7, set.Attachment(0));
-            Assert.IsTrue(set.IsFilled());
+            Assert.IsTrue(set.HasAllMainParts());
         }
 
         [Test]
@@ -58,9 +58,9 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void EmptySet_IsNotFilled()
+        public void EmptySet_DoesNotHaveAllMainParts()
         {
-            Assert.IsFalse(default(AppearanceSet).IsFilled());
+            Assert.IsFalse(default(AppearanceSet).HasAllMainParts());
         }
 
         [Test]

@@ -228,7 +228,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             for (int pair = 0; pair < _memory.PairCount; pair++)
                 _memory.Pairs[pair].Velocity = _placement.PairVelocityOf(pair, pairs[pair], velocity, deltaTime);
 
-            float turnRate = deltaTime > 0f ? FootStepper.WrappedAngle(bodyYaw - _memory.PreviousBodyYaw) / deltaTime : 0f;
+            float turnRate = deltaTime > 0f ? FootMotionMath.WrappedAngle(bodyYaw - _memory.PreviousBodyYaw) / deltaTime : 0f;
 
             Remember(root, bodyYaw);
             _memory.SteadyTurn.Track(turnRate, deltaTime, settings.Legs.SteadyTurnTimeConstant);
@@ -236,14 +236,14 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float bodySpeed = math.length(new float3(velocity.x, 0f, velocity.z));
             float previousBodySpeed = math.length(new float3(previousVelocity.x, 0f, previousVelocity.z));
             float walkingTarget = math.saturate(bodySpeed / settings.Legs.WalkingFootSpeed);
-            _memory.WalkingShare = FootStepper.SmoothedScalar(_memory.WalkingShare, walkingTarget, deltaTime, settings.Legs.WalkingFootTimeConstant);
+            _memory.WalkingShare = FootMotionMath.SmoothedScalar(_memory.WalkingShare, walkingTarget, deltaTime, settings.Legs.WalkingFootTimeConstant);
 
             _scheduler.SelectGait(bodySpeed);
 
             float swingShare = _memory.SwingShareOf(settings);
             CharacterProportions timingBody = pairs[_memory.TimingPair].Body;
-            float gaitPeriod = FootStepper.GaitPeriodOf(bodySpeed, PacingTurnRateOf(turnRate), timingBody, swingShare, settings);
-            float swingSeconds = FootStepper.SwingSecondsForPeriod(gaitPeriod, swingShare, settings);
+            float gaitPeriod = FootCadence.GaitPeriodOf(bodySpeed, PacingTurnRateOf(turnRate), timingBody, swingShare, settings);
+            float swingSeconds = FootCadence.SwingSecondsForPeriod(gaitPeriod, swingShare, settings);
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
                 _memory.StateOf(leg).SecondsSinceStep += deltaTime;

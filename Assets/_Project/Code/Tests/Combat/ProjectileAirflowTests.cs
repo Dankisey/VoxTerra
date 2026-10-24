@@ -98,11 +98,11 @@ namespace _Project.Code.Tests.Combat
             FlowWorld world = new FlowWorld(FLOW_COLUMN);
             float3 position = new float3(3.5f, 5f, 0.5f);
             float3 velocity = new float3(0f, -10f, 0f);
-            int substeps = ProjectileMotion.BeginSubsteps(_definition, false, isFalling: true, ref velocity, out float substepTicks);
+            int substeps = ProjectileMotion.BeginSubsteps(_definition, false, isFalling: true, ref velocity, out float substepTickFraction);
 
             for (int index = 0; index < substeps; index++)
             {
-                float3 displacement = ProjectileMotion.CalculateSubstep(world, position, _definition, ref velocity, substepTicks);
+                float3 displacement = ProjectileMotion.CalculateSubstep(world, position, _definition, ref velocity, substepTickFraction);
 
                 Assert.That(math.length(displacement), Is.LessThanOrEqualTo(_definition.MaxSubstep + TOLERANCE));
                 position += displacement;

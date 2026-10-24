@@ -168,14 +168,14 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         public float AdvanceAimStance(bool isAiming, float deltaTime)
         {
             float target = isAiming ? AIMING : NOT_AIMING;
-            _aimStance = FootStepper.SmoothedScalar(_aimStance, target, deltaTime, _settings.Pose.AimStanceTimeConstant);
+            _aimStance = FootMotionMath.SmoothedScalar(_aimStance, target, deltaTime, _settings.Pose.AimStanceTimeConstant);
 
             return _aimStance;
         }
 
         public float AdvanceGuardStance(float targetDegrees, float deltaTime)
         {
-            _guardStanceDegrees = FootStepper.SmoothedScalar(_guardStanceDegrees, targetDegrees, deltaTime, _settings.Pose.AimStanceTimeConstant);
+            _guardStanceDegrees = FootMotionMath.SmoothedScalar(_guardStanceDegrees, targetDegrees, deltaTime, _settings.Pose.AimStanceTimeConstant);
 
             return _guardStanceDegrees;
         }

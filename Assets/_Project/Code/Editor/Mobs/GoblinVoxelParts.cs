@@ -27,7 +27,7 @@ namespace _Project.Code.Editor.Mobs
             const int SNOUT_LENGTH = 2;
             const int FACE = HEAD_DEPTH - 1;
             VoxelCells cells = Cells(HEAD_LEFT * 2 + HEAD_WIDTH, SNOUT_DROP + HEAD_HEIGHT, HEAD_DEPTH + SNOUT_LENGTH);
-            cells.ChamferedBox(HEAD_LEFT, SNOUT_DROP, 0, HEAD_WIDTH, HEAD_HEIGHT, HEAD_DEPTH, SKIN);
+            cells.FillChamferedBox(HEAD_LEFT, SNOUT_DROP, 0, HEAD_WIDTH, HEAD_HEIGHT, HEAD_DEPTH, SKIN);
             AddSnout(cells, FACE);
             AddEars(cells);
             AddEyes(cells, FACE);
@@ -44,7 +44,7 @@ namespace _Project.Code.Editor.Mobs
             const int FRONT = DEPTH - 1;
             const float BACK_TO_PIVOT = 4f;
             VoxelCells cells = Cells(WIDTH, HEIGHT, DEPTH + BELLY);
-            cells.BoxWithCutVerticalEdges(0, 0, 0, WIDTH, HEIGHT, DEPTH, SKIN);
+            cells.FillBoxWithCutVerticalEdges(0, 0, 0, WIDTH, HEIGHT, DEPTH, SKIN);
             cells.Box(2, 2, DEPTH, 4, 3, BELLY, SKIN);
             cells.Paint(2, 2, DEPTH, 4, 1, BELLY, SKIN_SHADOW);
             cells.Paint(0, 0, 0, WIDTH, 2, DEPTH, DARK_LEATHER);
@@ -88,7 +88,7 @@ namespace _Project.Code.Editor.Mobs
             const int SNOUT_DEPTH = 1;
             const int MOUTH = 1;
             int snoutFront = face + SNOUT_DEPTH;
-            cells.BoxWithCutVerticalEdges(SNOUT_LEFT, 0, face, SNOUT_WIDTH, SNOUT_HEIGHT, SNOUT_DEPTH + 1, SKIN);
+            cells.FillBoxWithCutVerticalEdges(SNOUT_LEFT, 0, face, SNOUT_WIDTH, SNOUT_HEIGHT, SNOUT_DEPTH + 1, SKIN);
             cells.Paint(SNOUT_LEFT, 0, face, SNOUT_WIDTH, 1, SNOUT_DEPTH + 1, SKIN_SHADOW);
 
             cells.Paint(SNOUT_LEFT, MOUTH, snoutFront, SNOUT_WIDTH, 1, 1, BLACK);

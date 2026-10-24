@@ -31,7 +31,7 @@ namespace _Project.Code.Editor.Vox
             Color32[] palette = null;
             int modelCount = 0;
             int offset = main.ChildrenStart;
-            int end = ChildrenEndOf(main, bytes.Length);
+            int end = ChildrenEndWithinFile(main, bytes.Length);
 
             while (offset + VoxChunk.HEADER_SIZE <= end)
             {
@@ -124,7 +124,7 @@ namespace _Project.Code.Editor.Vox
             return true;
         }
 
-        private static int ChildrenEndOf(VoxChunk main, int fileLength)
+        private static int ChildrenEndWithinFile(VoxChunk main, int fileLength)
         {
             long declaredEnd = (long)main.ChildrenStart + main.ChildrenSize;
 

@@ -102,7 +102,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BlockRest_StopsFlightAtItsContactUntilTheExactExpiryTick()
         {
-            FlyingProjectile flying = CreateFlying();
+            ProjectileView flying = CreateFlying();
             Vector3 contact = new(2f, 4f, -6f);
             ProjectileRestMessage rest = RestAt(contact, Vector3.forward);
             flying.StartFrom(new Vector3(100f, 20f, 30f), 5f);
@@ -123,7 +123,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void HeadRest_TurnsWithTheHeadBone_NotOnlyWithTheBody()
         {
-            FlyingProjectile flying = CreateFlying();
+            ProjectileView flying = CreateFlying();
             _surface = new GameObject("ProjectileRestTestSurface");
             Transform head = new GameObject("Head").transform;
             head.SetParent(_surface.transform, false);
@@ -149,7 +149,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BodyRest_FollowsVisibleTranslationAndRotationWithoutScalingTheAnchor()
         {
-            FlyingProjectile flying = CreateFlying();
+            ProjectileView flying = CreateFlying();
             _surface = new GameObject("ProjectileRestTestSurface");
             _surface.transform.position = new Vector3(1f, 2f, 3f);
             _surface.transform.localScale = new Vector3(3f, 2f, 4f);
@@ -200,7 +200,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void DuplicateSpawnAfterRest_DoesNotRestartTheFlight()
         {
-            FlyingProjectile flying = CreateFlying();
+            ProjectileView flying = CreateFlying();
             Vector3 contact = new(2f, 4f, -6f);
             flying.ApplyRest(RestAt(contact, Vector3.forward), null, null);
 
@@ -216,7 +216,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void TemporarilyMissingBody_KeepsTheLastRestPoseUntilTheServerCancelsIt()
         {
-            FlyingProjectile flying = CreateFlying();
+            ProjectileView flying = CreateFlying();
             _surface = new GameObject("ProjectileRestTestSurface");
             _surface.transform.position = new Vector3(1f, 2f, 3f);
             ProjectileRestMessage rest = new(
@@ -286,7 +286,7 @@ namespace _Project.Code.Tests.Combat
             float3 position = new(2f, 4f, -6f);
             float3 velocity = new(10f, -5f, 20f);
             ProjectileVisualMessage spawn = new(SOURCE_ID, KEY, 2, position, velocity, GRAVITY, 5f);
-            FlyingProjectile flying = new(spawn, _definition, _mesh, null);
+            ProjectileView flying = new(spawn, _definition, _mesh, null);
 
             for (int tick = 0; tick < TICKS - 1; tick++)
                 Assert.That(ProjectileMotion.MoveThroughVoxels(world, _definition, isFalling: true, ref position, ref velocity, out float3 _), Is.False);
@@ -303,11 +303,11 @@ namespace _Project.Code.Tests.Combat
             AssertPosition(VisualTransform().position, position);
         }
 
-        private FlyingProjectile CreateFlying()
+        private ProjectileView CreateFlying()
         {
             ProjectileVisualMessage spawn = new(SOURCE_ID, KEY, 2, Vector3.zero, Vector3.forward * 12f, -4f, 2f);
 
-            return new FlyingProjectile(spawn, null, _mesh, null);
+            return new ProjectileView(spawn, null, _mesh, null);
         }
 
         private ProjectileRestMessage RestAt(Vector3 contact, Vector3 direction)

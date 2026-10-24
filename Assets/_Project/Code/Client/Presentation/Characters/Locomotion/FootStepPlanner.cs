@@ -69,7 +69,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                     ? TurnedAroundRoot(_memory.HomeOf(FootLegIndices.PartnerOf(leg)), turn)
                     : _memory.StateOf(FootLegIndices.PartnerOf(leg)).Position;
 
-                foot.SwingTo = FootStepper.ClampedBesideOther(
+                foot.SwingTo = FootReach.ClampedBesideOther(
                     foot.SwingTo,
                     partnerPlace,
                     futureRoot,
@@ -79,7 +79,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 );
             }
 
-            foot.SwingTo = FootStepper.ConstrainedToJoint(
+            foot.SwingTo = FootReach.ConstrainedToJoint(
                 foot.SwingTo,
                 futureHip,
                 rotation,
@@ -112,17 +112,17 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 return false;
 
             float drift = math.distance(foot.Position, home);
-            float yawDrift = math.abs(FootStepper.WrappedAngle(frame.BodyYaw - foot.Yaw));
-            float reach = FootStepper.StepReachOf(home, velocity, root, frame.Rotation, body);
+            float yawDrift = math.abs(FootMotionMath.WrappedAngle(frame.BodyYaw - foot.Yaw));
+            float reach = FootReach.StepReachOf(home, velocity, root, frame.Rotation, body);
             float speed = math.length(new float3(velocity.x, 0f, velocity.z));
-            float halfStep = FootStepper.HalfStepLengthOf(speed, reach, body, frame.SwingShare, settings);
+            float halfStep = FootCadence.HalfStepLengthOf(speed, reach, body, frame.SwingShare, settings);
             bool hasDrifted = drift > halfStep * driftShare;
             bool hasTurned = yawDrift > math.radians(settings.Legs.MaxFootYawDrift);
 
             if (isForced == false && hasDrifted == false && hasTurned == false)
                 return false;
 
-            bool isOutrunningTheLegs = halfStep >= FootStepper.UsableStepReachOf(reach, settings) - math.EPSILON;
+            bool isOutrunningTheLegs = halfStep >= FootReach.UsableStepReachOf(reach, settings) - math.EPSILON;
             bool isFarBehind = isOutrunningTheLegs && drift > halfStep * settings.Legs.FlightThresholdShare;
             bool waitsForPartner = isForced == false
                 && partner.Mode == FootMode.Stepping
@@ -176,7 +176,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float3 turnedPairRoot = TurnedAroundRoot(_memory.Pairs[FootLegIndices.PairOf(leg)].Root, turn);
             quaternion turnedRotation = math.mul(turn, frame.Rotation);
             float3 chordVelocity = ChordVelocityOver(midStanceSeconds, frame);
-            float reach = FootStepper.StepReachOf(turnedHome, chordVelocity, turnedPairRoot, turnedRotation, body);
+            float reach = FootReach.StepReachOf(turnedHome, chordVelocity, turnedPairRoot, turnedRotation, body);
             float halfStep = BodyHalfStepOf(reach, body, frame);
             StepLayout layout = StepLayout.Of(chordVelocity, turnedRotation, body, frame.SwingShare, frame.Settings).WithoutDiagonalSplit();
 
@@ -200,7 +200,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private float BodyHalfStepOf(float reach, in CharacterProportions body, in FootPlacementFrame frame)
         {
             float speed = math.length(new float3(_memory.BodyVelocity.x, 0f, _memory.BodyVelocity.z));
-            float usable = FootStepper.UsableStepReachOf(reach, frame.Settings);
+            float usable = FootReach.UsableStepReachOf(reach, frame.Settings);
             float stanceSeconds = math.max(frame.GaitPeriod - frame.SwingSeconds, 0f);
             float shortest = math.min(frame.Settings.Legs.MinHalfStepLength, usable);
 

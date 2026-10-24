@@ -44,6 +44,8 @@ A new consumer needs a missing API, while removing a field/component breaks old 
 
 The old workaround of handwritten Generated stubs is historical and must not be used: it violates the root rule. Edit component source, not Jenny output. If a compatible first pass is impossible, agree on a way to break the cycle with the user.
 
+`[DontGenerate]` alone still leaves an `IComponent` in `GameComponentsLookup`. For a compatible rename, first keep the old declaration with this attribute and generate the new API. Switch callers, temporarily remove `IComponent` from the old declaration (the remaining generated lookup only needs its type), compile, and generate again. Then remove the old declaration, compile, and verify a final generation is unchanged. Do not retain this compatibility declaration after the task.
+
 Do not revert others' changes. Do not move MonoBehaviour/ScriptableObject files out of Assets: this breaks GUID references. Keep an exact copy of any source content changed temporarily.
 
 <a id="перенос-типа-который-generated-называет-полным-именем"></a>

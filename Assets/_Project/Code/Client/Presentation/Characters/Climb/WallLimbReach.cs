@@ -15,7 +15,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             float depth = math.dot(offset, toWall);
 
             if (math.abs(depth) >= reach)
-                return FootStepper.WithinJointReach(target, joint, reach);
+                return FootReach.WithinJointReach(target, joint, reach);
 
             float3 alongWall = offset - toWall * depth;
             float alongLength = math.length(alongWall);

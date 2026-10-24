@@ -52,7 +52,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 
             foreach (GameEntity pack in packs)
             {
-                List<GameEntity> members = _members.Of(pack.packId.Value);
+                List<GameEntity> members = _members.GetBufferFor(pack.packId.Value);
 
                 if (members.Count == 0)
                     continue;

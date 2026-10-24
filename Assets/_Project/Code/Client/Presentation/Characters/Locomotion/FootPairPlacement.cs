@@ -91,7 +91,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             {
                 desired = PairGroundProbe.SegmentGroundOf(root, rotation, layout, world, settings, pairRoot.y);
 
-                if (FootStepper.TryFindStandableGround(world, pairRoot, legs.GirdleProbeUp, legs.GroundProbeDown, out float ground))
+                if (FootGroundQuery.TryFindStandableGround(world, pairRoot, legs.GirdleProbeUp, legs.GroundProbeDown, out float ground))
                     local = ground;
             }
 
@@ -113,7 +113,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             _memory.Pairs[pair].Height = isReset
                 ? desired
-                : FootStepper.SmoothedScalar(_memory.Pairs[pair].Height, target, deltaTime, legs.GirdleHeightTimeConstant);
+                : FootMotionMath.SmoothedScalar(_memory.Pairs[pair].Height, target, deltaTime, legs.GirdleHeightTimeConstant);
 
             bool hasLanded = _memory.Pairs[pair].IsHopping
                 && isHanging == false
@@ -179,7 +179,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             {
                 float3 foot = _memory.StateOf(leg).Rendered;
 
-                if (FootStepper.TryFindGround(world, new float3(foot.x, probeFrom, foot.z), 0f, probeDown, out float ground))
+                if (FootGroundQuery.TryFindGround(world, new float3(foot.x, probeFrom, foot.z), 0f, probeDown, out float ground))
                     highest = math.max(highest, ground);
             }
 
@@ -221,7 +221,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         )
         {
             float3 home = root + math.mul(rotation, new float3(sideOffset, 0f, 0f));
-            home.y = FootStepper.SupportedGroundOf(world, root, home, isGrounded, settings) + body.AnkleHeight;
+            home.y = FootGroundQuery.SupportedGroundOf(world, root, home, isGrounded, settings) + body.AnkleHeight;
 
             return home;
         }

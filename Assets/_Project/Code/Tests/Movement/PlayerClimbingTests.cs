@@ -281,7 +281,7 @@ namespace _Project.Code.Tests.Movement
             for (int index = 0; index < SIDEWAYS_TICKS; index++)
             {
                 state = Step(state, Sideways, true);
-                hasTurned |= state.Climb.Mode == ClimbMode.Shifting;
+                hasTurned |= state.Climb.Mode == ClimbMode.WrappingCorner;
                 AssertOutsideBlocks(state);
             }
 
@@ -376,17 +376,17 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(SIDE_WALL_X - 1, bottom + ENDLESS_WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
 
-            for (int index = 0; index < SIDEWAYS_TICKS && state.Climb.Mode != ClimbMode.Shifting; index++)
+            for (int index = 0; index < SIDEWAYS_TICKS && state.Climb.Mode != ClimbMode.WrappingCorner; index++)
                 state = Step(state, Sideways, true);
 
             state = StepMany(state, Sideways, true, TRANSITION_PART_TICKS);
-            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Shifting));
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.WrappingCorner));
             float3 heldAt = state.Movement.Position;
             float staminaWhileHeld = state.Stamina;
 
             state = StepMany(state, float2.zero, true, SHORT_RUN_TICKS);
 
-            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Shifting), "Transition does not finish without input");
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.WrappingCorner), "Transition does not finish without input");
             Assert.That(state.Movement.Position, Is.EqualTo(heldAt));
             Assert.That(state.Stamina, Is.EqualTo(staminaWhileHeld), "Hanging during a transition is free");
 

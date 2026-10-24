@@ -7,7 +7,7 @@ namespace _Project.Code.Shared.EntitasCore
 {
     public sealed class ECSRunner
     {
-        private static readonly ProfilerMarker TickMarker = new("Simulation.Tick");
+        private static readonly ProfilerMarker _tickMarker = new("Simulation.Tick");
 
         private readonly Feature _root = new("Game");
         private readonly SmoothedDuration _tickDuration = new();
@@ -35,7 +35,7 @@ namespace _Project.Code.Shared.EntitasCore
 
             _tickDuration.Begin();
 
-            using (TickMarker.Auto())
+            using (_tickMarker.Auto())
             {
                 _root.Execute();
                 _root.Cleanup();

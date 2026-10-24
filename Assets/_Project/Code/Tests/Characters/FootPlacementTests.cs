@@ -161,14 +161,14 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void StepLength_GrowsWithSpeed()
         {
-            float usable = FootStepper.UsableStepReachOf(FootStepper.MaxStepReachOf(_body), _settings);
-            float crawl = FootStepper.HalfStepLengthOf(CRAWL_SPEED, _body, _settings.Legs.SwingShare, _settings);
-            float run = FootStepper.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float usable = FootReach.UsableStepReachOf(FootReach.MaxStepReachOf(_body), _settings);
+            float crawl = FootCadence.HalfStepLengthOf(CRAWL_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float run = FootCadence.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.Greater(run, crawl, "running step must be longer");
-            Assert.LessOrEqual(run, FootStepper.MaxStepReachOf(_body) + 0.0001f, "step exceeded reach");
+            Assert.LessOrEqual(run, FootReach.MaxStepReachOf(_body) + 0.0001f, "step exceeded reach");
             Assert.AreEqual(usable, run, 0.0001f, "running step must reach allowed limit");
-            Assert.GreaterOrEqual(FootStepper.HalfStepLengthOf(0f, _body, _settings.Legs.SwingShare, _settings), _settings.Legs.MinHalfStepLength - 0.0001f);
+            Assert.GreaterOrEqual(FootCadence.HalfStepLengthOf(0f, _body, _settings.Legs.SwingShare, _settings), _settings.Legs.MinHalfStepLength - 0.0001f);
         }
 
         [TestCase(2f)]
@@ -176,9 +176,9 @@ namespace _Project.Code.Tests.Characters
         [TestCase(RUN_SPEED)]
         public void StepPeriod_IsTheLongestThatFitsTheLegReach(float speed)
         {
-            float usable = FootStepper.UsableStepReachOf(FootStepper.MaxStepReachOf(_body), _settings);
-            float period = FootStepper.StepPeriodOf(speed, _body, _settings.Legs.SwingShare, _settings);
-            float stance = period - FootStepper.SwingSecondsOf(speed, _body, _settings.Legs.SwingShare, _settings);
+            float usable = FootReach.UsableStepReachOf(FootReach.MaxStepReachOf(_body), _settings);
+            float period = FootCadence.StepPeriodOf(speed, _body, _settings.Legs.SwingShare, _settings);
+            float stance = period - FootCadence.SwingSecondsOf(speed, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.AreEqual(
                 usable,
@@ -254,7 +254,7 @@ namespace _Project.Code.Tests.Characters
 
             float cadence = plantings / SECONDS;
 
-            float expected = 2f / FootStepper.StepPeriodOf(WALK_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float expected = 2f / FootCadence.StepPeriodOf(WALK_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.Greater(cadence, expected * 0.75f, "step count is well below speed requirement");
             Assert.Less(cadence, expected * 1.35f, "step count is well above speed requirement");
@@ -352,7 +352,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void JumpAndLanding_MoveFeetSmoothly()
         {
-            float limit = FootStepper.MaxStepReachOf(_body) + _settings.Legs.SwingArcHeight + _body.LegReach;
+            float limit = FootReach.MaxStepReachOf(_body) + _settings.Legs.SwingArcHeight + _body.LegReach;
 
             Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
 
@@ -407,10 +407,10 @@ namespace _Project.Code.Tests.Characters
                 Step(root, math.degrees(bodyYaw));
 
                 if (_feet.IsLeftPlanted)
-                    largestPlantedDrift = math.max(largestPlantedDrift, math.abs(FootStepper.WrappedAngle(bodyYaw - _feet.LeftYaw)));
+                    largestPlantedDrift = math.max(largestPlantedDrift, math.abs(FootMotionMath.WrappedAngle(bodyYaw - _feet.LeftYaw)));
 
                 if (_feet.IsRightPlanted)
-                    largestPlantedDrift = math.max(largestPlantedDrift, math.abs(FootStepper.WrappedAngle(bodyYaw - _feet.RightYaw)));
+                    largestPlantedDrift = math.max(largestPlantedDrift, math.abs(FootMotionMath.WrappedAngle(bodyYaw - _feet.RightYaw)));
             }
 
             Assert.Less(
@@ -738,7 +738,7 @@ namespace _Project.Code.Tests.Characters
             float3 root = MovementTestWorld.GroundPosition(0f, 0f);
             float3 leftHome = root + new float3(-_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 rightHome = root + new float3(_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
-            float swingSeconds = FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float swingSeconds = FootCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             float3 rightLeading = StepTargetOf(rightHome, new float3(RUN_SPEED, 0f, 0f), root, leftHome, 1f, swingSeconds);
             float3 leftLeading = StepTargetOf(leftHome, new float3(-RUN_SPEED, 0f, 0f), root, rightHome, -1f, swingSeconds);
@@ -754,8 +754,8 @@ namespace _Project.Code.Tests.Characters
         private float3 StepTargetOf(float3 home, float3 velocity, float3 root, float3 otherFoot, float sideSign, float swingSeconds)
         {
             float speed = math.length(velocity);
-            float reach = FootStepper.StepReachOf(home, velocity, root, quaternion.identity, _body);
-            float halfStep = FootStepper.HalfStepLengthOf(speed, reach, _body, _settings.Legs.SwingShare, _settings);
+            float reach = FootReach.StepReachOf(home, velocity, root, quaternion.identity, _body);
+            float halfStep = FootCadence.HalfStepLengthOf(speed, reach, _body, _settings.Legs.SwingShare, _settings);
 
             return FootStepper.StepTargetOf(
                 _world,
@@ -784,7 +784,7 @@ namespace _Project.Code.Tests.Characters
             float3 leftHome = root + new float3(-_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 rightHome = root + new float3(_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 velocity = math.normalize(new float3(directionX, 0f, directionZ)) * RUN_SPEED;
-            float swingSeconds = FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float swingSeconds = FootCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             float3 left = StepTargetOf(leftHome, velocity, root, rightHome, -1f, swingSeconds);
             float3 right = StepTargetOf(rightHome, velocity, root, leftHome, 1f, swingSeconds);
@@ -837,7 +837,7 @@ namespace _Project.Code.Tests.Characters
             bool firstFootReturned = false;
 
             int returnFrames = 1 + (int)math.ceil(
-                FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings) / FRAME
+                FootCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings) / FRAME
             );
 
             for (int frame = 1; frame <= returnFrames; frame++)
@@ -1152,10 +1152,10 @@ namespace _Project.Code.Tests.Characters
             {
                 float3 root = MovementTestWorld.GroundPosition(0f, frame * FRAME * WALK_SPEED);
 
-                if (FootStepper.TryFindGround(_world, root + new float3(0f, 2f, 0f), 0.1f, 3f, out float ground))
+                if (FootGroundQuery.TryFindGround(_world, root + new float3(0f, 2f, 0f), 0.1f, 3f, out float ground))
                     root.y = ground;
 
-                renderedHeight = FootStepper.SmoothedScalar(renderedHeight, root.y, FRAME, 0.08f);
+                renderedHeight = FootMotionMath.SmoothedScalar(renderedHeight, root.y, FRAME, 0.08f);
                 float3 renderedRoot = new float3(root.x, renderedHeight, root.z);
 
                 Step(renderedRoot, 0f, true);
@@ -1163,7 +1163,7 @@ namespace _Project.Code.Tests.Characters
                 for (int leg = 0; leg < 2; leg++)
                 {
                     float3 foot = _feet.FootOf(leg);
-                    float support = FootStepper.SupportedGroundOf(_world, renderedRoot, foot, true, _settings) + ANKLE_HEIGHT;
+                    float support = FootGroundQuery.SupportedGroundOf(_world, renderedRoot, foot, true, _settings) + ANKLE_HEIGHT;
                     bool isSteady = _feet.IsPlanted(leg) && math.abs(support - previousSupport[leg]) < STEADY;
 
                     steadyFrames[leg] = isSteady ? steadyFrames[leg] + 1 : 0;
@@ -1213,7 +1213,7 @@ namespace _Project.Code.Tests.Characters
 
         private bool IsGrounded(float3 root)
         {
-            if (FootStepper.TryFindGround(_world, root, 0.05f, GROUND_TOLERANCE, out float ground) == false)
+            if (FootGroundQuery.TryFindGround(_world, root, 0.05f, GROUND_TOLERANCE, out float ground) == false)
                 return false;
 
             return root.y - ground <= GROUND_TOLERANCE;

@@ -35,7 +35,7 @@ namespace _Project.Code.Editor.Poses.Plays
             CombatActionState action = new CombatActionState { PhaseIndex = (byte)phase };
             CombatActionPhase shown = MobHumanoidPose.ActionInputOf(action, 0, isBow: true).VisiblePhase;
 
-            return ActionMotionFinder.BowTrackPhaseOf(shown);
+            return ActionPoseTiming.BowTrackPhaseOf(shown);
         }
 
         protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref MobStandFrame frame)

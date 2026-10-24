@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Actions
 {
-    public sealed class StrikePlayback
+    public sealed class ActionPosePlayback
     {
         private const int MIN_TICKS = 1;
         private const float FULL_WEIGHT = 1f;

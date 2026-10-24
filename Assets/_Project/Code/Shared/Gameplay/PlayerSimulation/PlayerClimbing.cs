@@ -37,10 +37,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             MovementSettings settings,
             DodgeDefinition dodge,
             bool canMove,
-            out bool hasMovedBody
+            out bool isMovementHandled
         )
         {
-            hasMovedBody = false;
+            isMovementHandled = false;
             ClimbSettings climbSettings = settings.Climb;
 
             if (climbSettings == null)
@@ -72,12 +72,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             if (ClimbTransition.IsGoing(state.Climb))
             {
-                hasMovedBody = true;
+                isMovementHandled = true;
 
                 return Transit(state, input, body, world, climbSettings, dodge, tick);
             }
 
-            return ClimbWall(state, input, body, world, settings, climbSettings, dodge, tick, out hasMovedBody);
+            return ClimbWall(state, input, body, world, settings, climbSettings, dodge, tick, out isMovementHandled);
         }
 
         public static float3 WithoutPushIntoLeftWall(ClimbState climb, float3 direction, uint tick)
@@ -243,10 +243,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             ClimbSettings climbSettings,
             DodgeDefinition dodge,
             uint tick,
-            out bool hasMovedBody
+            out bool isMovementHandled
         )
         {
-            hasMovedBody = false;
+            isMovementHandled = false;
             ClimbState climb = state.Climb;
 
             if (input.IsJumpHeld == false)
@@ -279,7 +279,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             if (hasReachedTheTop)
             {
-                hasMovedBody = true;
+                isMovementHandled = true;
 
                 return StartedTransition(state, input, climb, body, world, climbSettings, dodge, tick);
             }
@@ -291,7 +291,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return LetGo(state, tick);
 
             WallStep step = StepAlongWall(world, settings, climbSettings, body, feet, climb.Wall, axis);
-            hasMovedBody = true;
+            isMovementHandled = true;
             bool hasTurnedIntoCorner = step.IsSidewaysBlocked
                 && ClimbCorners.TryTurnInto(world, step.Feet, step.Sideways, body.Radius, body.Height, ref climb);
             bool hasStartedTransition = hasTurnedIntoCorner == false

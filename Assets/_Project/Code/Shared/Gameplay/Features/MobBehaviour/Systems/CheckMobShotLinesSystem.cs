@@ -56,8 +56,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
             MobShot shot = _shots.Find(mob, seen, targeting, tick);
 
-            if (shot.IsBlockedByFriend)
-                mob.ReplaceMobShotBlocked(shot.StepAside);
+            if (shot.IsBlockedByNonEnemy)
+                mob.ReplaceMobShotBlockedByNonEnemy(shot.StepAside);
             else
                 Unblock(mob);
         }
@@ -86,8 +86,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
         private static void Unblock(GameEntity mob)
         {
-            if (mob.hasMobShotBlocked)
-                mob.RemoveMobShotBlocked();
+            if (mob.hasMobShotBlockedByNonEnemy)
+                mob.RemoveMobShotBlockedByNonEnemy();
         }
     }
 }

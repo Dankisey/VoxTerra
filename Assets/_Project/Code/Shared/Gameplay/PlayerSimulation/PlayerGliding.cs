@@ -32,10 +32,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IWorld world,
             MovementSettings settings,
             bool canMove,
-            out bool hasMovedBody
+            out bool isMovementHandled
         )
         {
-            hasMovedBody = false;
+            isMovementHandled = false;
             GlideSettings glideSettings = settings.Glide;
 
             if (glideSettings == null)
@@ -81,7 +81,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 glide.JumpHeldTicks = 0;
             }
 
-            hasMovedBody = true;
+            isMovementHandled = true;
 
             return Fly(state, glide, input, body, world, settings, glideSettings);
         }

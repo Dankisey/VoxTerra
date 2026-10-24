@@ -9,7 +9,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         Mantling = 2,
 
-        Shifting = 3,
+        WrappingCorner = 3,
 
         PassingOverhang = 4,
 

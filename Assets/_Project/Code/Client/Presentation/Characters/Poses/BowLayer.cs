@@ -83,7 +83,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (isAiming == false)
                 return bodyYaw;
 
-            return bodyYaw + FootStepper.WrappedAngle(_yaw - bodyYaw) * Weight;
+            return bodyYaw + FootMotionMath.WrappedAngle(_yaw - bodyYaw) * Weight;
         }
 
         public void ChooseHands(Transform rigTransform)
@@ -95,7 +95,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             PoseTrackHands hands = _hasHeldBow
                 ? PoseTrackHands.HoldingBow(bowHand, placement)
-                : PoseTrackHands.WithoutWeapon(bowHand);
+                : PoseTrackHands.WithoutHandRoleTargets(bowHand);
             _track.ShowAt(_moment.Track, _moment.PhaseIndex, _moment.PhaseShare, Weight, hands);
 
             if (HasBow == false)
@@ -149,8 +149,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             bool isReleased = input.Action.VisiblePhase == CombatActionPhase.Release;
             bool isSmoothed = _hasAim && isReleased == false;
 
-            _pitch = isSmoothed ? FootStepper.SmoothedScalar(_pitch, pitch, deltaTime, timeConstant) : pitch;
-            _yaw = isSmoothed ? FootStepper.SmoothedAngleTowards(_yaw, yaw, deltaTime, timeConstant) : yaw;
+            _pitch = isSmoothed ? FootMotionMath.SmoothedScalar(_pitch, pitch, deltaTime, timeConstant) : pitch;
+            _yaw = isSmoothed ? FootMotionMath.SmoothedAngleTowards(_yaw, yaw, deltaTime, timeConstant) : yaw;
             _hasAim = true;
         }
     }

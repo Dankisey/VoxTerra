@@ -404,17 +404,20 @@ namespace _Project.Code.Tests.Combat
         {
             for (uint pressTick = 1u; pressTick <= 21u; pressTick++)
             {
+                bool hasSecondStrike = TryGetSecondStrikeTick(pressTick, out uint secondStrikeTick);
+                Assert.That(hasSecondStrike, Is.True, "Input at tick " + pressTick + " did not start the second hit");
+
                 Assert.That(
-                    SecondStrikeTick(pressTick),
+                    secondStrikeTick,
                     Is.InRange(15u, 21u),
                     "Input at tick " + pressTick + " did not start the second hit in the hold window"
                 );
             }
 
-            Assert.That(SecondStrikeTick(22u), Is.EqualTo(uint.MaxValue), "Action did not end on time");
+            Assert.That(TryGetSecondStrikeTick(22u, out _), Is.False, "Action did not end on time");
         }
 
-        private static uint SecondStrikeTick(uint pressTick)
+        private static bool TryGetSecondStrikeTick(uint pressTick, out uint secondStrikeTick)
         {
             MeleeWeaponDefinition katana = Katana();
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
@@ -455,7 +458,11 @@ namespace _Project.Code.Tests.Combat
                 );
 
                 if (state.Action.ComboIndex == 1 && state.Action.ActionStartedAtTick == tick)
-                    return tick;
+                {
+                    secondStrikeTick = tick;
+
+                    return true;
+                }
 
                 state = PlayerCombatActions.Advance(
                     state,
@@ -466,7 +473,9 @@ namespace _Project.Code.Tests.Combat
                 );
             }
 
-            return uint.MaxValue;
+            secondStrikeTick = default;
+
+            return false;
         }
 
         private static PlayerSimulationState InFirstStrikeFinish(uint endsAtTick)

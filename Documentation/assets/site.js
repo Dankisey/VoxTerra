@@ -1,26 +1,26 @@
 (() => {
   const groups = [
-    ["Начало", [
-      ["index.html", "Обзор"],
-      ["architecture.html", "Архитектура"],
-      ["project-map.html", "Карта проекта"]
+    ["РќР°С‡Р°Р»Рѕ", [
+      ["index.html", "РћР±Р·РѕСЂ"],
+      ["architecture.html", "РђСЂС…РёС‚РµРєС‚СѓСЂР°"],
+      ["project-map.html", "РљР°СЂС‚Р° РїСЂРѕРµРєС‚Р°"]
     ]],
-    ["Как работает игра", [
-      ["ecs.html", "ECS и сущности"],
-      ["networking.html", "FishNet и синхронизация"],
-      ["replication.html", "Репликация компонентов"],
-      ["server.html", "Сервер"],
-      ["client.html", "Клиент и отображение"],
-      ["world.html", "Воксельный мир"],
-      ["combat.html", "Бой"]
+    ["РљР°Рє СЂР°Р±РѕС‚Р°РµС‚ РёРіСЂР°", [
+      ["ecs.html", "ECS Рё СЃСѓС‰РЅРѕСЃС‚Рё"],
+      ["networking.html", "FishNet Рё СЃРёРЅС…СЂРѕРЅРёР·Р°С†РёСЏ"],
+      ["replication.html", "Р РµРїР»РёРєР°С†РёСЏ РєРѕРјРїРѕРЅРµРЅС‚РѕРІ"],
+      ["server.html", "РЎРµСЂРІРµСЂ"],
+      ["client.html", "РљР»РёРµРЅС‚ Рё РѕС‚РѕР±СЂР°Р¶РµРЅРёРµ"],
+      ["world.html", "Р’РѕРєСЃРµР»СЊРЅС‹Р№ РјРёСЂ"],
+      ["combat.html", "Р‘РѕР№"]
     ]],
-    ["Связи и справка", [
-      ["debugging.html", "Отладка и сочетания"],
-      ["flows.html", "Сквозные процессы"],
-      ["adding-feature.html", "Устройство фичи"],
-      ["decisions.html", "Принятые решения"],
-      ["glossary.html", "Словарь"],
-      ["maintenance.html", "О справочнике"]
+    ["РЎРІСЏР·Рё Рё СЃРїСЂР°РІРєР°", [
+      ["debugging.html", "РћС‚Р»Р°РґРєР° Рё СЃРѕС‡РµС‚Р°РЅРёСЏ"],
+      ["flows.html", "РЎРєРІРѕР·РЅС‹Рµ РїСЂРѕС†РµСЃСЃС‹"],
+      ["adding-feature.html", "РЈСЃС‚СЂРѕР№СЃС‚РІРѕ С„РёС‡Рё"],
+      ["decisions.html", "РџСЂРёРЅСЏС‚С‹Рµ СЂРµС€РµРЅРёСЏ"],
+      ["glossary.html", "РЎР»РѕРІР°СЂСЊ"],
+      ["maintenance.html", "Рћ СЃРїСЂР°РІРѕС‡РЅРёРєРµ"]
     ]]
   ];
 
@@ -38,6 +38,6 @@
   }
 
   document.querySelectorAll("[data-updated]").forEach(node => {
-    node.textContent = "21 October 2026";
+    node.textContent = "24 October 2026";
   });
 })();

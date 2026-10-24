@@ -260,7 +260,7 @@ namespace _Project.Code.Tests.Characters
 
         private CreatureActionPose PoseAt(CombatActionPhase phase, float progress)
         {
-            int phaseTicks = math.max(ActionMotionFinder.PhaseTicksOf(_bite, phase), 1);
+            int phaseTicks = math.max(ActionPoseTiming.PhaseTicksOf(_bite, phase), 1);
             float elapsed = progress * phaseTicks;
             uint wholeTicks = (uint)math.floor(elapsed);
             float alpha = elapsed - wholeTicks;

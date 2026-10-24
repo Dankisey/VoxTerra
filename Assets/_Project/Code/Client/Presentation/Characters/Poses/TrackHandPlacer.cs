@@ -52,9 +52,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             PosePart part = HandPartOf(bone);
             PosePartSample sample = _track.Of(part);
             bool isByRole = part == PosePart.WeaponHand || part == PosePart.FreeHand;
-            bool hasNoWeapon = isByRole && grip == PoseTrackGrip.NoHands;
+            bool areHandRoleTargetsIgnored = isByRole && grip == PoseTrackGrip.IgnoreHandRoleTargets;
 
-            if (sample.IsPosed == false || hasNoWeapon)
+            if (sample.IsPosed == false || areHandRoleTargetsIgnored)
                 return false;
 
             if (part == PosePart.FreeHand && grip == PoseTrackGrip.Bow)
@@ -68,7 +68,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Transform shoulder = frame.Rig.BoneOf(upperArm);
 
             if (sample.HasReachLimit && shoulder != null)
-                point = (Vector3)FootStepper.WithinJointReach(point, shoulder.position, frame.Body.ArmReach);
+                point = (Vector3)FootReach.WithinJointReach(point, shoulder.position, frame.Body.ArmReach);
 
             target = BoneTarget.Place(point, HandRotationOf(bone, part, sample, frame), _track.Weight);
 

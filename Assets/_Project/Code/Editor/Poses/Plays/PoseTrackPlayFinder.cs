@@ -141,7 +141,7 @@ namespace _Project.Code.Editor.Poses.Plays
 
         private PlayerMotionPlay PlayerMotionOf(string label, ushort weaponId, PosePreviewMotionKind kind, CharacterAnimationSettings animation, AbilitySlots abilities)
         {
-            PlayerStrikePlay attack = new PlayerStrikePlay("Swimming ability", _combat, weaponId, abilities, CombatActionId.Ability, AbilityRules.FIRST_SLOT);
+            PlayerStrikePlay attack = new PlayerStrikePlay("Swimming ability", _combat, weaponId, abilities, CombatActionId.Ability, actionIndex: AbilityRules.FIRST_SLOT);
 
             return new PlayerMotionPlay(label, weaponId, kind, animation, _motion).WithAttack(attack);
         }
@@ -172,7 +172,7 @@ namespace _Project.Code.Editor.Poses.Plays
                 if (isPlayingTrack)
                 {
                     string label = $"Player: {melee.StrikeActionAt(index).name}, strike {index + 1}";
-                    plays.Add(new PlayerStrikePlay(label, _combat, melee.Id, default(AbilitySlots), CombatActionId.Katana, (byte)index));
+                    plays.Add(new PlayerStrikePlay(label, _combat, melee.Id, default(AbilitySlots), CombatActionId.Katana, actionIndex: (byte)index));
                 }
             }
         }
@@ -190,7 +190,7 @@ namespace _Project.Code.Editor.Poses.Plays
                 string label = $"Player: ability {ability.name}";
 
                 if (strike.DrawsFromSheath == false)
-                    plays.Add(new PlayerStrikePlay(label, _combat, NO_WEAPON, abilities, CombatActionId.Ability, AbilityRules.FIRST_SLOT));
+                    plays.Add(new PlayerStrikePlay(label, _combat, NO_WEAPON, abilities, CombatActionId.Ability, actionIndex: AbilityRules.FIRST_SLOT));
 
                 foreach (WeaponDefinition weapon in _combat.Definitions.Weapons)
                 {
@@ -198,7 +198,7 @@ namespace _Project.Code.Editor.Poses.Plays
 
                     if (isCompatible)
                     {
-                        PoseTrackPlay play = new PlayerStrikePlay(label, _combat, weapon.Id, abilities, CombatActionId.Ability, AbilityRules.FIRST_SLOT);
+                        PoseTrackPlay play = new PlayerStrikePlay(label, _combat, weapon.Id, abilities, CombatActionId.Ability, actionIndex: AbilityRules.FIRST_SLOT);
 
                         if (strike.DrawsFromSheath)
                             play.WithWeaponPose();

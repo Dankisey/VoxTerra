@@ -19,7 +19,7 @@ namespace _Project.Code.Shared.Net.Replication
 
         public int Length => _length;
 
-        public ArraySegment<byte> Written => new ArraySegment<byte>(_buffer, 0, _length);
+        public ArraySegment<byte> WrittenBytes => new ArraySegment<byte>(_buffer, 0, _length);
 
         public void Clear()
         {

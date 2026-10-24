@@ -487,9 +487,9 @@ namespace _Project.Code.Tests.Combat
             RotateTowardsMoveDirectionSystem rotate = new RotateTowardsMoveDirectionSystem(_contexts, AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH), _catalog);
             float fullTurn = math.abs(SPIN_DEGREES_PER_SECOND) * SimulationTime.TICK_DELTA;
 
-            float first = TurnAt(troll, rotate, brakeStart);
-            float middle = TurnAt(troll, rotate, brakeStart + (uint)(BRAKE_TICKS / 2));
-            float last = TurnAt(troll, rotate, brakeStart + (uint)(BRAKE_TICKS - 1));
+            float first = MeasureTurnAt(troll, rotate, brakeStart);
+            float middle = MeasureTurnAt(troll, rotate, brakeStart + (uint)(BRAKE_TICKS / 2));
+            float last = MeasureTurnAt(troll, rotate, brakeStart + (uint)(BRAKE_TICKS - 1));
 
             Assert.That(first, Is.EqualTo(fullTurn).Within(0.01f), "Braking starts at full speed");
             Assert.That(middle, Is.EqualTo(fullTurn * 0.5f).Within(fullTurn * 0.05f), "Half speed by the midpoint");
@@ -610,7 +610,7 @@ namespace _Project.Code.Tests.Combat
             return action;
         }
 
-        private float TurnAt(GameEntity troll, RotateTowardsMoveDirectionSystem rotate, uint tick)
+        private float MeasureTurnAt(GameEntity troll, RotateTowardsMoveDirectionSystem rotate, uint tick)
         {
             RunActionFromCurrentTo(tick);
             float before = MovementStep.YawOf(troll.rotation.Value);

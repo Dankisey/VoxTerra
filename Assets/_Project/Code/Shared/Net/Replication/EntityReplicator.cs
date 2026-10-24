@@ -69,7 +69,7 @@ namespace _Project.Code.Shared.Net.Replication
 
             _packet.Clear();
             _tracker.WriteEverything(_packet);
-            ReceiveEverything(connection, _packet.Written);
+            ReceiveEverything(connection, _packet.WrittenBytes);
         }
 
         private void Awake()
@@ -88,7 +88,7 @@ namespace _Project.Code.Shared.Net.Replication
             _packet.Clear();
 
             if (_tracker != null && _tracker.TryWriteChanges(_packet))
-                ReceiveChanges(_packet.Written);
+                ReceiveChanges(_packet.WrittenBytes);
         }
 
         [ObserversRpc(ExcludeServer = true)]

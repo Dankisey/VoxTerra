@@ -93,9 +93,9 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 return false;
 
             GameEntity chosen = LivingEntityFinder.Find(_game, nearest.NetworkId);
-            bool isTracked = tick - nearest.Tick <= (uint)behaviour.TrackLostTargetTicks;
+            bool isTracked = tick - nearest.LastKnownPositionTick <= (uint)behaviour.TrackLostTargetTicks;
             float3 position = isTracked && chosen.hasPosition ? chosen.position.Value : nearest.Position;
-            choice = MobTargetChoice.Remember(nearest.NetworkId, position, nearest.Tick, nearest.IsProvoked);
+            choice = MobTargetChoice.Remember(nearest.NetworkId, position, nearest.LastKnownPositionTick, nearest.IsProvoked);
             bool clearsIgnore = mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == nearest.NetworkId;
 
             if (clearsIgnore)
@@ -108,7 +108,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         {
             GameEntity attacker = LivingEntityFinder.Find(_game, memory.NetworkId);
             bool isAlive = MobTargetMemory.CanRemember(attacker, memory.LastHitTick);
-            bool isFresh = tick - memory.Tick <= (uint)behaviour.ForgetTargetAfterTicks;
+            bool isFresh = tick - memory.LastKnownPositionTick <= (uint)behaviour.ForgetTargetAfterTicks;
             bool isIgnored = IsIgnored(mob, memory.NetworkId, tick);
             bool hasNewHit = memory.LastHitTick > mob.mobBehaviourState.EnteredAtTick;
             bool isNoticeable = isIgnored == false || hasNewHit;

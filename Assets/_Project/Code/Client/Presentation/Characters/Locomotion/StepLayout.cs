@@ -29,7 +29,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         )
         {
             float speed = math.length(new float3(velocity.x, 0f, velocity.z));
-            bool isAtReachLimit = FootStepper.IsGaitAtReachLimit(speed, body, swingShare, settings);
+            bool isAtReachLimit = FootCadence.IsGaitAtReachLimit(speed, body, swingShare, settings);
             bool isCappedDiagonal = isAtReachLimit && FootStepper.IsDiagonalMovement(velocity, rotation);
             bool isSideways = FootStepper.IsSidewaysMovement(velocity, rotation);
 

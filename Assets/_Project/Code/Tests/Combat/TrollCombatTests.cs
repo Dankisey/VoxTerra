@@ -96,7 +96,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_troll.StepHeight, Is.EqualTo(2f));
             Assert.That(_troll.CanJump, Is.False);
             Assert.That(_troll.CanSwim, Is.False);
-            Assert.That(math.degrees(_troll.MaxTurnSpeed), Is.EqualTo(TURN_DEGREES_PER_SECOND).Within(TOLERANCE));
+            Assert.That(math.degrees(_troll.MaxTurnRadiansPerSecond), Is.EqualTo(TURN_DEGREES_PER_SECOND).Within(TOLERANCE));
             Assert.That(_troll.Radius * 2f, Is.LessThan(3f), "Body fits through a three-block-wide opening");
             Assert.That(_troll.Height, Is.LessThan(4f), "Body fits under a four-block ceiling");
             Assert.That(_troll.Hitbox.HeadDamageMultiplier, Is.EqualTo(WEAK_SPOT).Within(TOLERANCE));
@@ -187,7 +187,7 @@ namespace _Project.Code.Tests.Combat
                 action = CombatActionStateMachine.AdvanceAction(action, tick, _strike);
                 packet.Clear();
                 tracker.TryWriteChanges(packet);
-                ReplicatedChangeApplier.Apply(packet.Written, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
+                ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
             }
 
             Assert.That(shapes[activeTick - 1u], Is.EqualTo(rest), "Head is high during windup");
@@ -213,7 +213,7 @@ namespace _Project.Code.Tests.Combat
             ReplicationWriter packet = new ReplicationWriter();
             tracker.Track(troll);
             tracker.WriteEverything(packet);
-            ReplicatedChangeApplier.Apply(packet.Written, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
+            ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
             tracker.Stop();
 
             float3 head = troll.position.Value + math.mul(troll.rotation.Value, _troll.Hitbox.Head.Center);

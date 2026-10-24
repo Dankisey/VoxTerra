@@ -34,7 +34,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
             if (isSteppingUp)
             {
-                MovementBody fromSurface = WithStepAbove(body, waterDepth);
+                MovementBody fromSurface = WithShoreStepHeight(body, waterDepth);
 
                 return TryContinue(world, fromSurface, feet, horizontalSpeed, isGrounded, currentStep, out stepDirection, out riseSpeed);
             }
@@ -47,7 +47,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
             float3 towardStep = flatWanted / math.length(flatWanted);
 
-            MovementBody starting = isAfloat ? WithStepAbove(body, waterDepth) : body;
+            MovementBody starting = isAfloat ? WithShoreStepHeight(body, waterDepth) : body;
 
             return TryStart(world, starting, feet, horizontalSpeed, towardStep, out stepDirection, out riseSpeed);
         }
@@ -169,7 +169,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return math.clamp(speedToTop, 0f, body.StepSpeed);
         }
 
-        private static MovementBody WithStepAbove(MovementBody body, float waterDepth)
+        private static MovementBody WithShoreStepHeight(MovementBody body, float waterDepth)
         {
             body.StepHeight += waterDepth;
 

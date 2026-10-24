@@ -95,12 +95,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         )
         {
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
-            bool isOnWall = false;
+            bool isClimbingMovementHandled = false;
 
             if (state.Glide.IsOpen == false)
-                state = PlayerClimbing.Advance(state, input, body, world, settings, dodge, capabilities.CanMove, out isOnWall);
+                state = PlayerClimbing.Advance(state, input, body, world, settings, dodge, capabilities.CanMove, out isClimbingMovementHandled);
 
-            if (isOnWall)
+            if (isClimbingMovementHandled)
             {
                 state.Movement.IsSwimming = false;
                 state.Glide = PlayerGliding.FoldedOnWall(state.Glide);
@@ -108,9 +108,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return state;
             }
 
-            state = PlayerGliding.Advance(state, input, body, world, settings, capabilities.CanMove, out bool isGliding);
+            state = PlayerGliding.Advance(state, input, body, world, settings, capabilities.CanMove, out bool isGlidingMovementHandled);
 
-            if (isGliding)
+            if (isGlidingMovementHandled)
                 return state;
 
             MovementState movement = state.Movement;

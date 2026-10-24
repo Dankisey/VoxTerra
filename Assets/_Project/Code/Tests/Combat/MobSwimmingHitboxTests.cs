@@ -101,7 +101,7 @@ namespace _Project.Code.Tests.Combat
             ReplicationWriter packet = new ReplicationWriter();
             tracker.Track(goblin);
             tracker.WriteEverything(packet);
-            ReplicatedChangeApplier.Apply(packet.Written, mirror, replicated, ReplicatedChangeApplier.NothingSkipped);
+            ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, replicated, ReplicatedChangeApplier.NothingSkipped);
             Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(_goblin.Hitbox));
 
             goblin.isSwimming = true;
@@ -166,7 +166,7 @@ namespace _Project.Code.Tests.Combat
             _record.Execute();
             packet.Clear();
             Assert.That(tracker.TryWriteChanges(packet), Is.True);
-            ReplicatedChangeApplier.Apply(packet.Written, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
+            ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
             Assert.That(_history.TryGetPose(tick, goblin.networkId.Value, out CombatHistoryPose pose), Is.True);
             Assert.That(pose.Hitbox, Is.EqualTo(goblin.bodyHitbox.Value));
             Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(pose.Hitbox));

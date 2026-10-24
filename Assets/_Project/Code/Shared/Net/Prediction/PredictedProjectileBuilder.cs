@@ -70,7 +70,7 @@ namespace _Project.Code.Shared.Net.Prediction
             List<ProjectileVisualMessage> messages
         )
         {
-            int ordinal = 0;
+            int serverProjectileIndex = 0;
 
             foreach (ActionInstructionData instruction in action.Instructions)
             {
@@ -105,11 +105,11 @@ namespace _Project.Code.Shared.Net.Prediction
 
                     if (module.TryPredictLaunch(effect, context, out ProjectileLaunch launch))
                     {
-                        uint predictionKey = ProjectilePredictionKey.OfAction(result.Action.ActionInstanceId, ordinal);
+                        uint predictionKey = ProjectilePredictionKey.OfAction(result.Action.ActionInstanceId, serverProjectileIndex);
                         messages.Add(MessageOf(sourceNetworkId, predictionKey, projectile, launch));
                     }
 
-                    ordinal++;
+                    serverProjectileIndex++;
                 }
             }
         }

@@ -43,7 +43,7 @@ namespace _Project.Code.Editor.Mobs
             int left = EAR_WIDTH;
             int face = SKULL_DEPTH - 1;
             VoxelCells cells = Cells(width, JAW_DROP + SKULL_HEIGHT, SKULL_DEPTH + JAW_OUT + NOSE_OUT);
-            cells.ChamferedBox(left, JAW_DROP, 0, SKULL_WIDTH, SKULL_HEIGHT, SKULL_DEPTH, SKIN);
+            cells.FillChamferedBox(left, JAW_DROP, 0, SKULL_WIDTH, SKULL_HEIGHT, SKULL_DEPTH, SKIN);
             cells.Paint(left, JAW_DROP + SKULL_HEIGHT - 2, 0, SKULL_WIDTH, 2, SKULL_DEPTH, SKIN_SHADOW);
 
             cells.Box(left, JAW_DROP, JAW_BACK, SKULL_WIDTH, JAW_DROP + 1, SKULL_DEPTH - JAW_BACK, 0);
@@ -69,7 +69,7 @@ namespace _Project.Code.Editor.Mobs
             int jawFront = SKULL_DEPTH - 1 + JAW_OUT;
             int jawDepth = SKULL_DEPTH - JAW_BACK + JAW_OUT;
             VoxelCells cells = Cells(width, JAW_DROP + SKULL_HEIGHT, SKULL_DEPTH + JAW_OUT + NOSE_OUT);
-            cells.BoxWithCutVerticalEdges(jawLeft, 0, JAW_BACK, JAW_WIDTH, JAW_DROP + 3, jawDepth, SKIN);
+            cells.FillBoxWithCutVerticalEdges(jawLeft, 0, JAW_BACK, JAW_WIDTH, JAW_DROP + 3, jawDepth, SKIN);
             cells.Paint(jawLeft, 0, JAW_BACK, JAW_WIDTH, 1, jawDepth, SKIN_SHADOW);
             cells.Paint(jawLeft + 2, JAW_HINGE_HEIGHT, JAW_BACK, JAW_WIDTH - 4, 1, jawDepth, BLACK);
 
@@ -93,7 +93,7 @@ namespace _Project.Code.Editor.Mobs
             foreach (TorsoLayer layer in TorsoLayers)
             {
                 for (int y = layer.From; y <= layer.To; y++)
-                    cells.RoundedLayer(bottom + y, layer.Side, TORSO_WIDTH - layer.Side, layer.Back, TORSO_DEPTH - layer.Front, layer.Round, SKIN);
+                    cells.FillRoundedLayer(bottom + y, layer.Side, TORSO_WIDTH - layer.Side, layer.Back, TORSO_DEPTH - layer.Front, layer.Round, SKIN);
             }
 
             cells.Paint(0, bottom + TORSO_HEIGHT - 6, 0, TORSO_WIDTH, 6, TORSO_DEPTH, SKIN_LIGHT);
@@ -136,7 +136,7 @@ namespace _Project.Code.Editor.Mobs
         {
             const int SIZE = 10;
             VoxelCells cells = Cells(SIZE, SIZE, SIZE + 1);
-            cells.ChamferedBox(0, 0, 0, SIZE, SIZE, SIZE, SKIN);
+            cells.FillChamferedBox(0, 0, 0, SIZE, SIZE, SIZE, SKIN);
             cells.Paint(0, 0, 0, SIZE, 2, SIZE, SKIN_SHADOW);
             cells.Paint(0, SIZE - 2, 0, SIZE, 2, SIZE, SKIN_LIGHT);
 
@@ -154,7 +154,7 @@ namespace _Project.Code.Editor.Mobs
             const int HEEL_TO_ANKLE = 6;
             const int TOE_LENGTH = 2;
             VoxelCells cells = Cells(WIDTH, HEIGHT, LENGTH);
-            cells.BoxWithCutVerticalEdges(0, 0, 0, WIDTH, HEIGHT, LENGTH - TOE_LENGTH, SKIN);
+            cells.FillBoxWithCutVerticalEdges(0, 0, 0, WIDTH, HEIGHT, LENGTH - TOE_LENGTH, SKIN);
             cells.Paint(0, 0, 0, WIDTH, 1, LENGTH, SKIN_SHADOW);
 
             for (int toe = 0; toe < 3; toe++)

@@ -41,7 +41,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             if (isGrounded == false)
                 _phase = Fraction(_phase + flapsPerSecond * deltaTime);
 
-            _foldWeight = FootStepper.SmoothedScalar(_foldWeight, wantedFold, deltaTime, _settings.FoldTimeConstant);
+            _foldWeight = FootMotionMath.SmoothedScalar(_foldWeight, wantedFold, deltaTime, _settings.FoldTimeConstant);
         }
 
         public bool TryGetTurn(CreatureBone bone, out Quaternion turnInCreatureAxes)

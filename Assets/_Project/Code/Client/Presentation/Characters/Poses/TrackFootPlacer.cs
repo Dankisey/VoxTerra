@@ -50,7 +50,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Vector3 point = _points.PointOf(sample, side, frame);
 
             if (sample.HasReachLimit && TryGetLegRoot(sample, frame, out Vector3 legRoot))
-                point = (Vector3)FootStepper.WithinJointReach(point, legRoot, frame.Body.LegReach);
+                point = (Vector3)FootReach.WithinJointReach(point, legRoot, frame.Body.LegReach);
 
             target = BoneTarget.Place(point, FootRotationOf(bone, sample, frame), WeightOf(sample));
 

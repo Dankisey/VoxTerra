@@ -40,10 +40,10 @@ namespace _Project.Code.Tests.Combat
         {
             int[] phases =
             {
-                ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Draw),
-                ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Hold),
-                ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Release),
-                ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Recovery)
+                ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Draw),
+                ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Hold),
+                ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Release),
+                ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Recovery)
             };
 
             Assert.That(phases, Is.Unique);
@@ -53,8 +53,8 @@ namespace _Project.Code.Tests.Combat
         public void TrackPhase_UnknownPhase_FallsBackToRecovery()
         {
             Assert.That(
-                ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Windup),
-                Is.EqualTo(ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Recovery))
+                ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Windup),
+                Is.EqualTo(ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Recovery))
             );
         }
 

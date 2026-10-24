@@ -245,7 +245,7 @@ namespace _Project.Code.Tests.AI
 
             foreach (GameEntity bat in bats)
             {
-                Assert.That(meter.SwungDegreesOf(bat), Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Bat #" + bat.networkId.Value + " spun during descent; " + meter.Report());
+                Assert.That(meter.ExcessTurnDegreesOf(bat), Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Bat #" + bat.networkId.Value + " spun during descent; " + meter.Report());
                 Assert.That(math.abs(meter.NetDegreesOf(bat)), Is.LessThanOrEqualTo(MAX_ALIGNMENT_TURN_DEGREES), "Bat #" + bat.networkId.Value + " turned during descent; " + meter.Report());
             }
         }
@@ -422,7 +422,7 @@ namespace _Project.Code.Tests.AI
                 return _netDegrees[bat];
             }
 
-            public float SwungDegreesOf(GameEntity bat)
+            public float ExcessTurnDegreesOf(GameEntity bat)
             {
                 return _turnedDegrees[bat] - math.abs(_netDegrees[bat]);
             }

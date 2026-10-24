@@ -366,7 +366,7 @@ namespace _Project.Code.Tests.AI
             {
                 NetworkId = attackerId,
                 Position = point,
-                Tick = START_TICK,
+                LastKnownPositionTick = START_TICK,
                 LastHitTick = START_TICK,
                 IsProvoked = false
             };

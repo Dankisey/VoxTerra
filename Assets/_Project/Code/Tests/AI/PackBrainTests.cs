@@ -612,7 +612,7 @@ namespace _Project.Code.Tests.AI
             {
                 NetworkId = attackerId,
                 Position = position,
-                Tick = tick,
+                LastKnownPositionTick = tick,
                 LastHitTick = tick,
                 IsProvoked = false
             };

@@ -12,7 +12,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float3 position,
             ProjectileDefinition definition,
             ref float3 velocity,
-            float elapsedTicks
+            float tickFraction
         )
         {
             bool isInUpdraft = world.GetBlock((int3)math.floor(position)) == BlockType.Updraft;
@@ -20,7 +20,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             if (isInUpdraft == false)
                 return;
 
-            float change = definition.UpdraftAcceleration * elapsedTicks * SimulationTime.TICK_DELTA;
+            float change = definition.UpdraftAcceleration * tickFraction * SimulationTime.TICK_DELTA;
             velocity.y = math.clamp(definition.UpdraftRiseSpeed, velocity.y - change, velocity.y + change);
         }
     }

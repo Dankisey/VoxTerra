@@ -2,12 +2,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     public readonly struct PoseClock
     {
-        public PoseClock(uint tick, float alpha, float deltaTime, float now)
+        public PoseClock(uint tick, float alpha, float deltaTime, float unscaledTime)
         {
             Tick = tick;
             Alpha = alpha;
             DeltaTime = deltaTime;
-            Now = now;
+            UnscaledTime = unscaledTime;
         }
 
         public uint Tick { get; }
@@ -16,6 +16,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public float DeltaTime { get; }
 
-        public float Now { get; }
+        public float UnscaledTime { get; }
     }
 }

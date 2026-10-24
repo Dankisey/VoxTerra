@@ -79,7 +79,7 @@ namespace _Project.Code.Editor.Poses.Plays
 
         public virtual int TrackPhaseOf(CombatActionPhase phase)
         {
-            return ActionMotionFinder.StrikeTrackPhaseOf(phase);
+            return ActionPoseTiming.StrikeTrackPhaseOf(phase);
         }
 
         public virtual bool IsPlayingTrackPhase(int index, CombatActionPhase phase)

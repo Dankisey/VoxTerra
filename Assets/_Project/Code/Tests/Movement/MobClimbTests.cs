@@ -301,7 +301,7 @@ namespace _Project.Code.Tests.Movement
             GameEntity mirror = new Contexts().game.CreateEntity();
             tracker.Track(goblin);
             tracker.WriteEverything(packet);
-            ReplicatedChangeApplier.Apply(packet.Written, mirror, catalog, ReplicatedChangeApplier.NothingSkipped);
+            ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, catalog, ReplicatedChangeApplier.NothingSkipped);
             Assert.That(mirror.climb.Value, Is.EqualTo(goblin.climb.Value));
             bool hasMantled = false;
 
@@ -311,7 +311,7 @@ namespace _Project.Code.Tests.Movement
                 packet.Clear();
 
                 if (tracker.TryWriteChanges(packet))
-                    ReplicatedChangeApplier.Apply(packet.Written, mirror, catalog, ReplicatedChangeApplier.NothingSkipped);
+                    ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, catalog, ReplicatedChangeApplier.NothingSkipped);
 
                 Assert.That(mirror.hasClimb, Is.EqualTo(goblin.hasClimb));
 

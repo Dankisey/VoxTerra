@@ -9,12 +9,12 @@ namespace _Project.Code.Editor.Content
     {
         public const string LABEL = "CubePGGenerated";
 
-        public static bool IsOn(Object asset)
+        public static bool IsAppliedTo(Object asset)
         {
             return AssetDatabase.GetLabels(asset).Contains(LABEL);
         }
 
-        public static void PutOn(Object asset)
+        public static void ApplyTo(Object asset)
         {
             string[] labels = AssetDatabase.GetLabels(asset);
 
@@ -25,14 +25,14 @@ namespace _Project.Code.Editor.Content
             AssetDatabase.SetLabels(asset, withGenerated);
         }
 
-        public static bool IsOn(string path)
+        public static bool IsAppliedTo(string path)
         {
             Object asset = AssetDatabase.LoadMainAssetAtPath(path);
 
             if (asset == null)
                 throw new ArgumentException("No asset at " + path, nameof(path));
 
-            return IsOn(asset);
+            return IsAppliedTo(asset);
         }
     }
 }

@@ -470,7 +470,7 @@ namespace _Project.Code.Tests.Combat
 
         private bool IsHitFromPresentPositions(GameEntity attacker, GameEntity target)
         {
-            CombatHitShapeDefinition firstStrikeVolume = StrikeVolumeFinder.Find(FirstStrike());
+            CombatHitShapeDefinition firstStrikeVolume = StrikeVolumeFinder.FindFirst(FirstStrike());
             CombatHitShape attack = firstStrikeVolume.ToWorld(attacker.position.Value, attacker.combatActionState.Value.LockedYaw);
             List<CombatHitShape> targetZones = new List<CombatHitShape>
             {

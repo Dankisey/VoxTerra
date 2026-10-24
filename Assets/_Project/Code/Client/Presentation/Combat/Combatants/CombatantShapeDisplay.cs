@@ -15,13 +15,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    public enum CombatantShapeMode : byte
-    {
-        Off,
-        Hitboxes,
-        Collision,
-        All
-    }
 
     public sealed class CombatantShapeDisplay : IInitializable, ILateTickable, IDisposable
     {
@@ -97,7 +90,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             bool hasAction = body.hasCombatActionState && _combat != null;
             CombatActionState action = hasAction ? body.combatActionState.Value : default(CombatActionState);
             CombatActionDefinition definition = hasAction ? _combat.Definitions.ActionById(action.DefinitionId) : null;
-            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindTargetVolume(definition);
+            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindFirstTargetVolume(definition);
 
             if (volume == null || action.ActionId == (ushort)CombatActionId.None)
                 return;

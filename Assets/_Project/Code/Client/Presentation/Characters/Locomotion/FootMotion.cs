@@ -78,8 +78,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public static void Chase(ref FootState foot, float3 desired, float bodyYaw, float deltaTime, float timeConstant)
         {
             foot.Mode = FootMode.Chasing;
-            foot.Rendered = FootStepper.SmoothedTowards(foot.Rendered, desired, deltaTime, timeConstant);
-            foot.RenderedYaw = FootStepper.SmoothedAngleTowards(foot.RenderedYaw, bodyYaw, deltaTime, timeConstant);
+            foot.Rendered = FootMotionMath.SmoothedTowards(foot.Rendered, desired, deltaTime, timeConstant);
+            foot.RenderedYaw = FootMotionMath.SmoothedAngleTowards(foot.RenderedYaw, bodyYaw, deltaTime, timeConstant);
             foot.Position = foot.Rendered;
             foot.Yaw = foot.RenderedYaw;
         }
@@ -111,9 +111,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
 
             foot.Rendered = foot.IsOverLedge
-                ? FootStepper.LedgeSwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight)
-                : FootStepper.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight);
-            foot.RenderedYaw = foot.SwingFromYaw + FootStepper.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.SwingProgress);
+                ? FootMotionMath.LedgeSwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight)
+                : FootMotionMath.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight);
+            foot.RenderedYaw = foot.SwingFromYaw + FootMotionMath.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.SwingProgress);
         }
 
         public static void ApplyPitch(ref FootState foot, float deltaTime, CharacterAnimationSettings settings)
@@ -130,7 +130,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
 
             float desired = foot.Mode == FootMode.Chasing ? math.radians(settings.Legs.AirToePitchDegrees) : FLAT;
-            foot.Pitch = FootStepper.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.Legs.PitchTimeConstant);
+            foot.Pitch = FootMotionMath.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.Legs.PitchTimeConstant);
         }
 
         // Settle only the rendered height; moving the planted point would cause sliding.
@@ -147,16 +147,16 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             if (foot.Mode != FootMode.Planted)
                 return;
 
-            float ground = FootStepper.SupportedGroundOf(world, root, foot.Position, isGrounded, settings) + body.AnkleHeight;
+            float ground = FootGroundQuery.SupportedGroundOf(world, root, foot.Position, isGrounded, settings) + body.AnkleHeight;
             float gap = ground - foot.Position.y;
 
-            foot.SettleHeight = FootStepper.SmoothedScalar(foot.SettleHeight, gap, deltaTime, settings.Legs.GroundSettleTimeConstant);
+            foot.SettleHeight = FootMotionMath.SmoothedScalar(foot.SettleHeight, gap, deltaTime, settings.Legs.GroundSettleTimeConstant);
             foot.Rendered.y = foot.Position.y + foot.SettleHeight;
         }
 
         public static bool IsOutOfReach(in FootState foot, float3 hip, quaternion rotation, in CharacterProportions body)
         {
-            float3 constrained = FootStepper.ConstrainedToJoint(
+            float3 constrained = FootReach.ConstrainedToJoint(
                 foot.Position,
                 hip,
                 rotation,

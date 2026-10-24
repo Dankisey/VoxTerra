@@ -185,7 +185,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float RestartMargin => _restartMargin;
         public float TurningSpeedShare => _turningSpeedShare;
 
-        public float MaxTurnSpeed => math.radians(_maxTurnDegreesPerSecond);
+        public float MaxTurnRadiansPerSecond => math.radians(_maxTurnDegreesPerSecond);
         public bool HasTurnSpeedLimit => _maxTurnDegreesPerSecond > 0f;
         public MobPathSettings PathSettings => _pathSettings;
 

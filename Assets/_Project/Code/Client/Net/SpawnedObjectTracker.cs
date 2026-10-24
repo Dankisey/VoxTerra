@@ -44,7 +44,7 @@ namespace _Project.Code.Client.Net
             DestroyAll();
         }
 
-        internal void Add(int objectId, T item)
+        internal void AddWithoutNetwork(int objectId, T item)
         {
             _itemsByObjectId.Add(objectId, item);
         }

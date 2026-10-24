@@ -2,7 +2,6 @@ using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
-using _Project.Code.Shared.Combat.InputRules;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Net.Bridges;
 
@@ -10,17 +9,8 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
 {
     public static class ActionMotionFinder
     {
-        private const int BOW_HOLD_CYCLE_TICKS = 30;
 
         private const int NO_TICKS = 0;
-        private const int WINDUP_TRACK_PHASE = 0;
-        private const int ACTIVE_TRACK_PHASE = 1;
-        private const int RECOVERY_TRACK_PHASE = 2;
-        private const int FINISH_TRACK_PHASE = 3;
-        private const int DRAW_TRACK_PHASE = 0;
-        private const int HOLD_TRACK_PHASE = 1;
-        private const int RELEASE_TRACK_PHASE = 2;
-        private const int BOW_RECOVERY_TRACK_PHASE = 3;
 
         public static bool TryFindStrike(
             CombatCatalog combat,
@@ -32,49 +22,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         )
         {
             return TryFindStrikeOf(combat, presentation, weaponId, abilities, action, out CombatActionDefinition _, out strike);
-        }
-
-        public static CombatActionPhase FinalPhaseOf(ushort actionId)
-        {
-            bool isAbility = actionId == (ushort)CombatActionId.Ability;
-
-            return isAbility ? CombatActionPhase.Recovery : CombatActionPhase.Finish;
-        }
-
-        public static int StrikeTrackPhaseOf(CombatActionPhase phase)
-        {
-            switch (phase)
-            {
-                case CombatActionPhase.Windup:
-                    return WINDUP_TRACK_PHASE;
-
-                case CombatActionPhase.Active:
-                    return ACTIVE_TRACK_PHASE;
-
-                case CombatActionPhase.Recovery:
-                    return RECOVERY_TRACK_PHASE;
-
-                default:
-                    return FINISH_TRACK_PHASE;
-            }
-        }
-
-        public static int BowTrackPhaseOf(CombatActionPhase phase)
-        {
-            switch (phase)
-            {
-                case CombatActionPhase.Draw:
-                    return DRAW_TRACK_PHASE;
-
-                case CombatActionPhase.Hold:
-                    return HOLD_TRACK_PHASE;
-
-                case CombatActionPhase.Release:
-                    return RELEASE_TRACK_PHASE;
-
-                default:
-                    return BOW_RECOVERY_TRACK_PHASE;
-            }
         }
 
         public static bool TryFindStrikeTrack(
@@ -103,7 +50,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (hasStrike == false || strike.HasMotion == false)
                 return false;
 
-            int ticks = PhaseTicksOf(definition, (CombatActionPhase)action.PhaseIndex);
+            int ticks = ActionPoseTiming.PhaseTicksOf(definition, (CombatActionPhase)action.PhaseIndex);
 
             if (ticks <= NO_TICKS)
                 return false;
@@ -150,7 +97,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (hasStrike == false || strike.HasMotion == false)
                 return false;
 
-            int ticks = PhaseTicksOf(definition, (CombatActionPhase)action.PhaseIndex);
+            int ticks = ActionPoseTiming.PhaseTicksOf(definition, (CombatActionPhase)action.PhaseIndex);
 
             if (ticks <= NO_TICKS)
                 return false;
@@ -159,13 +106,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             phaseDurationTicks = ticks;
 
             return true;
-        }
-
-        public static CombatActionPhase CreatureFinalPhaseOf(CombatActionDefinition definition)
-        {
-            bool hasFinish = definition != null && definition.FinishTicks > NO_TICKS;
-
-            return hasFinish ? CombatActionPhase.Finish : CombatActionPhase.Recovery;
         }
 
         public static bool TryFindCreatureBowTrack(
@@ -228,7 +168,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (presentation.TryGetBow(bow, out BowAnimation animation) == false || animation.HasMotion == false)
                 return false;
 
-            int ticks = BowPhaseTicksOf(bow, (CombatActionPhase)action.PhaseIndex);
+            int ticks = ActionPoseTiming.BowPhaseTicksOf(bow, (CombatActionPhase)action.PhaseIndex);
 
             if (ticks <= NO_TICKS)
                 return false;
@@ -237,27 +177,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             phaseDurationTicks = ticks;
 
             return true;
-        }
-
-        public static int PhaseTicksOf(CombatActionDefinition combatAction, CombatActionPhase phase)
-        {
-            if (combatAction == null)
-                return NO_TICKS;
-
-            switch (phase)
-            {
-                case CombatActionPhase.Windup:
-                    return combatAction.WindupTicks;
-
-                case CombatActionPhase.Active:
-                    return combatAction.ActiveTicks;
-
-                case CombatActionPhase.Recovery:
-                    return combatAction.RecoveryTicks;
-
-                default:
-                    return combatAction.FinishTicks;
-            }
         }
 
         private static bool TryFindStrikeOf(
@@ -282,34 +201,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             bool hasDefinition = VisibleActionDefinitionFinder.TryFind(combat, weaponId, abilities, action, out definition);
 
             return hasDefinition && presentation.TryGetPose(definition, out strike);
-        }
-
-        private static int BowPhaseTicksOf(BowWeaponDefinition bow, CombatActionPhase phase)
-        {
-            CombatActionDefinition shot = bow.Shot;
-
-            if (shot == null)
-                return NO_TICKS;
-
-            switch (phase)
-            {
-                case CombatActionPhase.Draw:
-                    ChargeHoldRuleData charge = ActionInputRules.ChargeOf(shot);
-
-                    return charge == null ? NO_TICKS : charge.MaxChargeTicks;
-
-                case CombatActionPhase.Hold:
-                    return BOW_HOLD_CYCLE_TICKS;
-
-                case CombatActionPhase.Release:
-                    return shot.ActiveTicks;
-
-                case CombatActionPhase.Recovery:
-                    return shot.RecoveryTicks;
-
-                default:
-                    return NO_TICKS;
-            }
         }
     }
 }

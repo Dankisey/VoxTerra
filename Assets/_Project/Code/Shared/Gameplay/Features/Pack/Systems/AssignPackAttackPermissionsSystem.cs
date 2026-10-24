@@ -80,7 +80,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             foreach (GameEntity pack in packs)
             {
                 uint packId = pack.packId.Value;
-                List<GameEntity> members = _members.Of(packId);
+                List<GameEntity> members = _members.GetBufferFor(packId);
 
                 if (HasLivingMember(members) == false || HasQueue(packId, queues))
                     continue;
@@ -97,7 +97,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             foreach (GameEntity queue in queues)
             {
                 uint packId = queue.packAttackCursor.PackId;
-                bool isEmpty = _game.GetEntityWithPackId(packId) == null || HasLivingMember(_members.Of(packId)) == false;
+                bool isEmpty = _game.GetEntityWithPackId(packId) == null || HasLivingMember(_members.GetBufferFor(packId)) == false;
                 bool isDuplicate = packId == keptPackId;
 
                 if (isEmpty || isDuplicate)
@@ -112,7 +112,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                     continue;
 
                 uint packId = queue.packAttackCursor.PackId;
-                List<GameEntity> members = _members.Of(packId);
+                List<GameEntity> members = _members.GetBufferFor(packId);
                 int limit = LimitOf(_game.GetEntityWithPackId(packId), members);
                 TrimWaitingTurns(members, limit);
                 Assign(queue, limit, members, tick);

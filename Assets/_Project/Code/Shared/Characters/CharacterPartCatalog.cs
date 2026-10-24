@@ -35,7 +35,7 @@ namespace _Project.Code.Shared.Characters
             return false;
         }
 
-        public CharacterPreset PresetAt(int index)
+        public CharacterPreset PresetAtWrappedIndex(int index)
         {
             int presetCount = _presets.Count;
 

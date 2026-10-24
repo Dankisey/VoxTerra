@@ -6,7 +6,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
     public static class ClaimedAimPoint
     {
-        public const float MAX_DISTANCE = 64f;
+        public const float MAX_PROBE_DISTANCE = 64f;
 
         private const float ON_RAY_TOLERANCE = 0.05f;
 

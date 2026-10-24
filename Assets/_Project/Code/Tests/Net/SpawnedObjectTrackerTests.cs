@@ -22,8 +22,8 @@ namespace _Project.Code.Tests.Net
         {
             _destroyed.Clear();
             _tracker = new SpawnedObjectTracker<int>(null, RefuseEveryObject, _destroyed.Add);
-            _tracker.Add(FIRST_OBJECT_ID, FIRST_ITEM);
-            _tracker.Add(SECOND_OBJECT_ID, SECOND_ITEM);
+            _tracker.AddWithoutNetwork(FIRST_OBJECT_ID, FIRST_ITEM);
+            _tracker.AddWithoutNetwork(SECOND_OBJECT_ID, SECOND_ITEM);
         }
 
         [Test]

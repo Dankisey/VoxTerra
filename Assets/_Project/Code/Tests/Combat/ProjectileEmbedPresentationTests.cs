@@ -117,7 +117,7 @@ namespace _Project.Code.Tests.Combat
             BodyBox torsoBox = gameplay.Hitbox.Torso;
             float backOfTorsoBox = torsoBox.Center.z - torsoBox.Size.z * 0.5f;
             Vector3 contact = new Vector3(0f, bounds.center.y, backOfTorsoBox - _arrow.Radius);
-            FlyingProjectile flying = CreateFlying(contact);
+            ProjectileView flying = CreateFlying(contact);
             Transform visual = _created[0].transform;
 
             flying.ApplyRest(RestAt(contact, Vector3.forward, SURFACE_ID), _body.Root.transform, null);
@@ -137,7 +137,7 @@ namespace _Project.Code.Tests.Combat
             _meshes.Add(mesh);
             Vector3 contact = new Vector3(-2f, 3f, 5f);
             ProjectileVisual configured = new ProjectileVisual(_arrow, "Centered test", mesh).WithRestEmbedDepth(depth);
-            FlyingProjectile flying = new FlyingProjectile(SpawnAt(contact, true), _arrow, mesh, _material)
+            ProjectileView flying = new ProjectileView(SpawnAt(contact, true), _arrow, mesh, _material)
                 .WithRestEmbedDepth(configured.RestEmbedDepth);
             Transform visual = TrackVisual(mesh);
 
@@ -147,9 +147,9 @@ namespace _Project.Code.Tests.Combat
             Assert.That(Vector3.Dot(tip - contact, Vector3.forward), Is.EqualTo(depth).Within(EPSILON));
         }
 
-        private FlyingProjectile CreateFlying(Vector3 contact)
+        private ProjectileView CreateFlying(Vector3 contact)
         {
-            FlyingProjectile flying = new FlyingProjectile(SpawnAt(contact, false), _arrow, _visual.Mesh, _material)
+            ProjectileView flying = new ProjectileView(SpawnAt(contact, false), _arrow, _visual.Mesh, _material)
                 .WithRestEmbedDepth(_visual.RestEmbedDepth);
             TrackVisual(_visual.Mesh);
 

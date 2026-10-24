@@ -76,6 +76,7 @@ If it returns, apply `.codex/tools/diagnostics/arrow-diag.patch` (`git apply`), 
 
 ### To do
 
+- **Weapon grip query separation.** Deferred: revisit extracting grip queries from `WeaponAssembly` when the weapon system expands. Queries currently depend on the same live weapon parts as placement, so splitting now adds coupling. Close by reviewing the need with that expansion; if extracted, preserve one owner of placement/lifetime and avoid duplicate state.
 - **Zoom sensitivity.** `MouseLook` divides wheel input by `WHEEL_NOTCH = 120`; `FreeZoomStep`/`CombatZoomStep = 30`. A fine wheel (~3°) gives smooth zoom; a normal wheel (120 per notch) jumps across the 3–12 m range. Decision 2026-09-03: address with settings UI, user sensitivity, and at most one notch per frame (`math.clamp(scroll / WHEEL_NOTCH, -1f, 1f)`). Show raw `mouse.scroll.ReadValue().y` for measurement.
 - **Hair/eye color.** `CharacterAssembler` gives attachments white `_Tint`; color is baked into models. With the appearance editor, add attachment tint to `AppearanceSet` and its network set, plus several hairstyles/faces.
 - **Foot after turning.** A heading change of 5° or more leaves it at the old side position until the next step. If the user reports it visually, retarget during swing.
@@ -83,6 +84,7 @@ If it returns, apply `.codex/tools/diagnostics/arrow-diag.patch` (`git apply`), 
 <a id="глазами-1"></a>
 
 ### Visual
+
 
 - **Normal ground wing folding:** 70° lowering, 150° forearm bend. Tested; bat Stagger has a separate wing-support pose. Check normal landing with the first creature that both walks and flies.
 - **Remaining Vulkan checks.** User accepted it as the main API on 2026-10-09. Check world, water, shadows, outlines, combat effects, and host/client smoothness. Mass combat, moving with chunk loading, and other target GPUs remain unchecked. Compare the same build with `-force-d3d11` or `-force-d3d12`; completed measurement conditions/results: [architecture.md](../decisions/architecture.md#графический-api-windows).
@@ -144,6 +146,7 @@ If it returns, apply `.codex/tools/diagnostics/arrow-diag.patch` (`git apply`), 
 
 ### To do
 
+- **Live code-documentation hooks.** Payload tests passed, but live Codex/Claude hook loading and firing remain unverified; Codex trust review is pending. Check both hosts in a live session and record the observed reminder before closing.
 - **Cloud config delivery.** Local Addressables need no cloud; CDN URL is unset. After choosing hosting, configure Remote.BuildPath/Remote.LoadPath and remote catalog; publish initial bundles and an update while retaining content state. Close with a build check: first load, cached restart, updated balance before a session, compatible host/client combat hash.
 - Finished weapon art and user-facing UI are missing; stages are in the roadmap.
 - **Combat content inspector.** User feedback on 2026-10-05: ability settings (`ReferencePicker` fields in SaintsField) have too much visual clutter. After the behavior-brick picker drawer (M7 step 7.1), show whether it fits combat assets and ask what specifically gets in the way.

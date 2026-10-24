@@ -66,7 +66,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     {
         public uint NetworkId;
         public float3 Position;
-        public uint Tick;
+        public uint LastKnownPositionTick;
         public uint LastHitTick;
         public bool IsProvoked;
     }
@@ -79,10 +79,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     }
 
     [Game]
-    public sealed class MobShotBlockedComponent : IComponent
+    public sealed class MobShotBlockedByNonEnemyComponent : IComponent
     {
         public float3 StepAside;
     }
+
 
     [Game]
     public sealed class MobMoveGoalComponent : IComponent

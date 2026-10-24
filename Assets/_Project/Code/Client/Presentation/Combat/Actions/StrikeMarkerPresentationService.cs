@@ -104,7 +104,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (isMarked == false || StrikeMarkerTiming.TryGetFillShare(action, tick, out fillShare) == false)
                 return false;
 
-            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindTargetVolume(definition);
+            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindFirstTargetVolume(definition);
 
             if (IsRound(volume) == false)
             {

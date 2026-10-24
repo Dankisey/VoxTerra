@@ -196,7 +196,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(enemy.moveSpeed.Value, Is.LessThan(BASE_MOVE_SPEED));
 
-            StopAction(caster);
+            ResetActionToIdle(caster);
 
             for (uint tick = 2u; tick <= 1u + (uint)TRAP_PERIOD_TICKS; tick++)
                 ExecuteAndClean(tick);
@@ -232,11 +232,11 @@ namespace _Project.Code.Tests.Combat
 
             StartAbility(caster, PARRY_ID, 0);
             ExecuteAndClean(1u);
-            StopAction(caster);
+            ResetActionToIdle(caster);
 
             StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
             ExecuteAndClean(2u);
-            StopAction(enemy);
+            ResetActionToIdle(enemy);
             ExecuteAndClean(3u);
 
             Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "Parry let damage through");
@@ -252,11 +252,11 @@ namespace _Project.Code.Tests.Combat
 
             StartAbility(caster, PUSHING_PARRY_ID, 0);
             ExecuteAndClean(1u);
-            StopAction(caster);
+            ResetActionToIdle(caster);
 
             StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
             ExecuteAndClean(2u);
-            StopAction(enemy);
+            ResetActionToIdle(enemy);
             ExecuteAndClean(3u);
 
             Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "Parry let damage through");
@@ -272,7 +272,7 @@ namespace _Project.Code.Tests.Combat
 
             StartAbility(caster, PARRY_ID, 0);
             ExecuteAndClean(1u);
-            StopAction(caster);
+            ResetActionToIdle(caster);
 
             StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
             ExecuteAndClean(2u);
@@ -283,7 +283,7 @@ namespace _Project.Code.Tests.Combat
                 "Window stayed open after catching a hit"
             );
 
-            StopAction(enemy);
+            ResetActionToIdle(enemy);
             StartAbility(enemy, DASH_STRIKE_ID, 0, 3u);
             ExecuteAndClean(3u);
 
@@ -338,7 +338,7 @@ namespace _Project.Code.Tests.Combat
 
             StartMark(enemy, caster, 1u);
             ExecuteAndClean(1u);
-            StopAction(enemy);
+            ResetActionToIdle(enemy);
 
             Assert.That(
                 caster.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken),
@@ -348,7 +348,7 @@ namespace _Project.Code.Tests.Combat
 
             StartAbility(caster, BATTLE_CRY_ID, 0, 2u);
             ExecuteAndClean(2u);
-            StopAction(caster);
+            ResetActionToIdle(caster);
 
             StartAbility(caster, SECOND_WIND_ID, 0, 3u);
             ExecuteAndClean(3u);
@@ -385,7 +385,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "Smoke did not block the hit");
 
-            StopAction(caster);
+            ResetActionToIdle(caster);
 
             StartAbility(enemy, DASH_STRIKE_ID, 0, 20u);
             ExecuteAndClean(20u);
@@ -657,7 +657,7 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void Ability_WithoutCharges_DoesNotStart()
+        public void Ability_WithoutChargesBeforeCooldown_DoesNotStart()
         {
             PlayerSimulationState state = NeutralState();
             state.AbilityOneCharges = 0;
@@ -721,7 +721,7 @@ namespace _Project.Code.Tests.Combat
                     : Idle(tick);
 
                 state = Step(state, input);
-                WriteOwnerState(caster, state, input);
+                WriteCombatInputState(caster, state, input);
                 ExecuteAndClean(tick);
             }
 
@@ -732,7 +732,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static void WriteOwnerState(GameEntity entity, PlayerSimulationState state, InputCommand input)
+        private static void WriteCombatInputState(GameEntity entity, PlayerSimulationState state, InputCommand input)
         {
             entity.ReplaceInput(input);
             entity.ReplaceCombatActionState(state.Action);
@@ -1113,7 +1113,7 @@ namespace _Project.Code.Tests.Combat
             caster.ReplaceCombatActionTarget(target.networkId.Value);
         }
 
-        private static void StopAction(GameEntity entity)
+        private static void ResetActionToIdle(GameEntity entity)
         {
             entity.ReplaceCombatActionState(CombatActionStateMachine.Idle);
         }

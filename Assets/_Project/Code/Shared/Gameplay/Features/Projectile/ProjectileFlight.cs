@@ -75,11 +75,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float3 velocity = projectile.velocity.Value;
             bool isInWater = ProjectileMotion.IsInWater(_world, position);
             bool isFalling = ProjectileFall.IsFallingAt(definition, projectile, tick, isInWater);
-            int substeps = ProjectileMotion.BeginSubsteps(definition, isInWater, isFalling, ref velocity, out float substepTicks);
+            int substeps = ProjectileMotion.BeginSubsteps(definition, isInWater, isFalling, ref velocity, out float substepTickFraction);
 
             for (int index = 0; index < substeps; index++)
             {
-                float3 substep = ProjectileMotion.CalculateSubstep(_world, position, definition, ref velocity, substepTicks);
+                float3 substep = ProjectileMotion.CalculateSubstep(_world, position, definition, ref velocity, substepTickFraction);
                 float substepDistance = math.length(substep);
                 float3 start = position;
                 bool hasMovedFreely = ProjectileMotion.TryMoveFreely(_world, ref position, substep, substepDistance);

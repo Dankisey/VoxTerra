@@ -30,7 +30,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
         private readonly SpawnedObjectTracker<PlayerNetworkBridge> _bridges;
         private readonly CombatantViews _combatants;
         private readonly VisibleBodyFinder _bodies;
-        private readonly Dictionary<ulong, FlyingProjectile> _visuals = new Dictionary<ulong, FlyingProjectile>();
+        private readonly Dictionary<ulong, ProjectileView> _visuals = new Dictionary<ulong, ProjectileView>();
         private readonly List<ulong> _expiredKeys = new List<ulong>();
         private readonly BodyRestFitter _restFitter = new BodyRestFitter();
         private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Projectile");
@@ -86,7 +86,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             _expiredKeys.Clear();
             uint tick = _network.TimeManager.Tick;
 
-            foreach (KeyValuePair<ulong, FlyingProjectile> pair in _visuals)
+            foreach (KeyValuePair<ulong, ProjectileView> pair in _visuals)
             {
                 pair.Value.Advance(deltaTime, _world, tick);
                 bool hasExpired = pair.Value.IsFinishedAt(tick);
@@ -101,7 +101,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
 
         public void LateTick()
         {
-            foreach (FlyingProjectile flying in _visuals.Values)
+            foreach (ProjectileView flying in _visuals.Values)
                 flying.FollowRest(SurfaceOf(flying.SurfaceNetworkId));
         }
 
@@ -124,7 +124,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
         {
             ulong key = KeyOf(message.SourceNetworkId, message.PredictionKey);
 
-            if (_visuals.TryGetValue(key, out FlyingProjectile predicted))
+            if (_visuals.TryGetValue(key, out ProjectileView predicted))
             {
                 predicted.Apply(message);
 
@@ -157,7 +157,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             }
 
             ProjectileDefinition definition = _combatCatalog.Definitions.ProjectileById(message.DefinitionId);
-            FlyingProjectile flying = new FlyingProjectile(message, definition, visual.Mesh, _material)
+            ProjectileView flying = new ProjectileView(message, definition, visual.Mesh, _material)
                 .WithRestEmbedDepth(visual.RestEmbedDepth);
             _visuals.Add(key, flying);
 
@@ -186,14 +186,14 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
                 return;
             }
 
-            if (_visuals.TryGetValue(key, out FlyingProjectile flying) == false)
+            if (_visuals.TryGetValue(key, out ProjectileView flying) == false)
             {
                 ProjectileVisualMessage spawn = new(
                     message.SourceNetworkId, message.PredictionKey, message.DefinitionId,
                     message.Position, Vector3.zero, 0f, 0f
                 );
                 ProjectileDefinition definition = _combatCatalog.Definitions.ProjectileById(message.DefinitionId);
-                flying = new FlyingProjectile(spawn, definition, visual.Mesh, _material)
+                flying = new ProjectileView(spawn, definition, visual.Mesh, _material)
                     .WithRestEmbedDepth(visual.RestEmbedDepth);
                 _visuals.Add(key, flying);
             }
@@ -264,7 +264,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
 
         private void RemoveVisual(ulong key)
         {
-            if (_visuals.TryGetValue(key, out FlyingProjectile flying) == false)
+            if (_visuals.TryGetValue(key, out ProjectileView flying) == false)
                 return;
 
             flying.Destroy();
@@ -273,7 +273,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
 
         private void DestroyAll()
         {
-            foreach (FlyingProjectile flying in _visuals.Values)
+            foreach (ProjectileView flying in _visuals.Values)
                 flying.Destroy();
 
             _visuals.Clear();

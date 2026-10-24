@@ -201,7 +201,7 @@ namespace _Project.Code.Tests.AI
                 tracker.Track(mob);
                 tracker.WriteEverything(packet);
                 tracker.Stop();
-                ReplicatedChangeApplier.Apply(packet.Written, viewer, replicated, ReplicatedChangeApplier.NothingSkipped);
+                ReplicatedChangeApplier.Apply(packet.WrittenBytes, viewer, replicated, ReplicatedChangeApplier.NothingSkipped);
 
                 Assert.That(viewer.mobFaction.Value, Is.EqualTo(MobFaction.Wildlife));
                 Assert.That(viewer.mobFaction.FriendlyFactions, Is.EqualTo(MobFactionRules.BitOf(MobFaction.Wildlife)));

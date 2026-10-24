@@ -62,11 +62,11 @@ namespace _Project.Code.Client.Presentation.Creatures
         public static CreatureActionPose Smoothed(CreatureActionPose current, CreatureActionPose wanted, float deltaTime, float timeConstant)
         {
             return new CreatureActionPose(
-                FootStepper.SmoothedScalar(current._bodyForward, wanted._bodyForward, deltaTime, timeConstant),
-                FootStepper.SmoothedScalar(current._chestPitchDegrees, wanted._chestPitchDegrees, deltaTime, timeConstant),
-                FootStepper.SmoothedScalar(current._neckPitchDegrees, wanted._neckPitchDegrees, deltaTime, timeConstant),
-                FootStepper.SmoothedScalar(current._headPitchDegrees, wanted._headPitchDegrees, deltaTime, timeConstant),
-                FootStepper.SmoothedScalar(current._jawOpenDegrees, wanted._jawOpenDegrees, deltaTime, timeConstant)
+                FootMotionMath.SmoothedScalar(current._bodyForward, wanted._bodyForward, deltaTime, timeConstant),
+                FootMotionMath.SmoothedScalar(current._chestPitchDegrees, wanted._chestPitchDegrees, deltaTime, timeConstant),
+                FootMotionMath.SmoothedScalar(current._neckPitchDegrees, wanted._neckPitchDegrees, deltaTime, timeConstant),
+                FootMotionMath.SmoothedScalar(current._headPitchDegrees, wanted._headPitchDegrees, deltaTime, timeConstant),
+                FootMotionMath.SmoothedScalar(current._jawOpenDegrees, wanted._jawOpenDegrees, deltaTime, timeConstant)
             );
         }
     }

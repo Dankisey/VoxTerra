@@ -143,7 +143,7 @@ namespace _Project.Code.Shared.Characters
             return true;
         }
 
-        public bool IsFilled()
+        public bool HasAllMainParts()
         {
             for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
             {

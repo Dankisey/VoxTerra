@@ -70,7 +70,7 @@ namespace _Project.Code.Tests.Combat
             uint expectedTick = activeStartTick + FIFTH_TICK_OF_PHASE;
 
             CreateActor();
-            List<uint> firedTicks = RunWholeAction(GameMatcher.HealRequest);
+            List<uint> firedTicks = CollectRequestTicksOverWholeAction(GameMatcher.HealRequest);
 
             Assert.That(activeStartTick, Is.EqualTo(ACTION_STARTED_AT_TICK + WINDUP_TICKS));
             Assert.That(firedTicks, Is.EqualTo(new List<uint> { expectedTick }));
@@ -89,7 +89,7 @@ namespace _Project.Code.Tests.Combat
 
             CreateActor();
             CreateTarget();
-            List<uint> firedTicks = RunWholeAction(GameMatcher.DamageRequest);
+            List<uint> firedTicks = CollectRequestTicksOverWholeAction(GameMatcher.DamageRequest);
 
             Assert.That(firedTicks, Is.EqualTo(new List<uint> { activeStartTick }));
         }
@@ -106,7 +106,7 @@ namespace _Project.Code.Tests.Combat
             uint activeStartTick = CombatActionTimeline.PhaseStartTickOf(action, ACTION_STARTED_AT_TICK, ActionTriggerPhase.Active);
 
             CreateActor();
-            List<uint> firedTicks = RunWholeAction(GameMatcher.HealRequest);
+            List<uint> firedTicks = CollectRequestTicksOverWholeAction(GameMatcher.HealRequest);
 
             Assert.That(firedTicks, Is.EqualTo(new List<uint> { activeStartTick }));
         }
@@ -132,7 +132,7 @@ namespace _Project.Code.Tests.Combat
             return action;
         }
 
-        private List<uint> RunWholeAction(IMatcher<GameEntity> requestMatcher)
+        private List<uint> CollectRequestTicksOverWholeAction(IMatcher<GameEntity> requestMatcher)
         {
             List<uint> firedTicks = new List<uint>();
             IGroup<GameEntity> requests = _contexts.game.GetGroup(requestMatcher);

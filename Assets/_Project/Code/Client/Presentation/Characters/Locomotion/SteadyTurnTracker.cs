@@ -12,7 +12,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public void Track(float turnRate, float deltaTime, float timeConstant)
         {
-            _smoothedTurnRate = FootStepper.SmoothedScalar(_smoothedTurnRate, turnRate, deltaTime, timeConstant);
+            _smoothedTurnRate = FootMotionMath.SmoothedScalar(_smoothedTurnRate, turnRate, deltaTime, timeConstant);
 
             bool isTurningTheSameWay = _smoothedTurnRate * turnRate > NO_TURN;
 

@@ -13,10 +13,10 @@ namespace _Project.Code.Client.UI.Vitals
         private const float BUBBLE_GAP = 4f;
         private const float ROW_GAP = 6f;
 
-        private static readonly Color BackColor = new(0f, 0f, 0f, 0.55f);
-        private static readonly Color HealthColor = new(0.85f, 0.18f, 0.16f, 0.95f);
-        private static readonly Color BubbleColor = new(0.55f, 0.82f, 1f, 0.95f);
-        private static readonly Color SpentBubbleColor = new(0.55f, 0.82f, 1f, 0.15f);
+        private static readonly Color _backColor = new(0f, 0f, 0f, 0.55f);
+        private static readonly Color _healthColor = new(0.85f, 0.18f, 0.16f, 0.95f);
+        private static readonly Color _bubbleColor = new(0.55f, 0.82f, 1f, 0.95f);
+        private static readonly Color _spentBubbleColor = new(0.55f, 0.82f, 1f, 0.15f);
 
         private Texture2D _pixel;
         private float _healthShare;
@@ -73,8 +73,8 @@ namespace _Project.Code.Client.UI.Vitals
             Rect back = new(left - BORDER, top - BORDER, BAR_WIDTH + BORDER * 2f, BAR_HEIGHT + BORDER * 2f);
             Rect fill = new(left, top, BAR_WIDTH * _healthShare, BAR_HEIGHT);
 
-            Draw(back, BackColor);
-            Draw(fill, HealthColor);
+            Draw(back, _backColor);
+            Draw(fill, _healthColor);
         }
 
         private void DrawBubbles(float left, float top)
@@ -87,7 +87,7 @@ namespace _Project.Code.Client.UI.Vitals
                 Rect bubble = new(x, top, BUBBLE_SIZE, BUBBLE_SIZE);
                 bool isFull = index < fullBubbles;
 
-                Draw(bubble, isFull ? BubbleColor : SpentBubbleColor);
+                Draw(bubble, isFull ? _bubbleColor : _spentBubbleColor);
             }
         }
 

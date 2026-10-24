@@ -187,6 +187,16 @@ PoseTrack describes actions, exact cycles, blending, and climbing transitions; o
 
 Current contracts: [mob-behaviour.md](../rules/mob-behaviour.md), [combat.md](../rules/combat.md), [character-presentation.md](../rules/character-presentation.md), [combat-presentation.md](../rules/combat-presentation.md). The unreproduced turning jitter and deferred player-count scaling remain in [debts.md](debts.md); closing M8 does not resolve unrelated debts. Next: **M9, session and menus**; implementation has not started. The closed step plan is retained in git history.
 
+<a id="post-translation-refactor"></a>
+
+## Comment translation and follow-up refactor
+
+**Accepted by the user on 2026-10-24.** All nine comment-cleanup blocks and string translation are complete. The follow-up review covered 80 inventory rows: 71 implemented, eight rejected, and weapon grip query extraction deferred in debts. Clearer names, separate validation/pose/math/preview responsibilities, standalone type files, and focused test helpers preserve gameplay, arithmetic order, network formats, balance, and asset references. Naming preferences are in `code-style.md`; current ownership is in the area rules.
+
+**[auto], 2026-10-24:** fresh Editor compilation; EditMode **2705/2705**, 56.48 s (baseline 2704/2704, 58.8 s; one validation case split); stable Jenny output across 144 files; 242 authored asset hashes unchanged; 179 ScriptableObjects/489 managed references and six prefabs loaded without missing types/scripts. Editor host reached one player, 449 chunks, and 13 mobs including a requested troll; no new warnings/errors through Play exit. Windows x64 Development/Mono build succeeded, **0 errors, 151 warnings**, 193304627 bytes, 67.27 s. The first build hit a transient Win32 IO 1224 settings-file lock; retry succeeded, with no package/config workaround. No separate-client check is claimed by this pass.
+
+The user closed the remaining visual acceptance. No balance or pose-reference values changed. Independent code reviews and mirror/link/navigation/whitespace checks passed. Local evidence: `Logs/Codex/2026-10-24/post-translation-refactor/`. Live agent-hook loading remains a separate debt; payload tests do not prove loading.
+
 <a id="архив-планов"></a>
 
 ## Plan archive

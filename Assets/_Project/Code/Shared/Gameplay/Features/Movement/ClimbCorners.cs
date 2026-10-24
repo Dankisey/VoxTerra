@@ -93,7 +93,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             if (canHold == false)
                 return false;
 
-            StartTransition(ref climb, ClimbMode.Shifting, wall, sideFace, feet, pastTheEdge, target);
+            StartTransition(ref climb, ClimbMode.WrappingCorner, wall, sideFace, feet, pastTheEdge, target);
 
             return true;
         }

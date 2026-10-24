@@ -39,7 +39,7 @@ namespace _Project.Code.Tests.AI
 
             Stopwatch stopwatch = Stopwatch.StartNew();
             double worstTickMilliseconds = 0d;
-            long allocatedBytes = 0L;
+            long heapGrowthBytes = 0L;
             int ticksWithCollection = 0;
 
             for (int tick = 0; tick < MEASURED_TICKS; tick++)
@@ -56,11 +56,11 @@ namespace _Project.Code.Tests.AI
                 if (hasCollected)
                     ticksWithCollection++;
                 else
-                    allocatedBytes += math.max(0L, usedAfter - usedBefore);
+                    heapGrowthBytes += math.max(0L, usedAfter - usedBefore);
             }
 
             stopwatch.Stop();
-            string report = ReportOf(scene, wolves, stopwatch.Elapsed.TotalMilliseconds, worstTickMilliseconds, allocatedBytes, ticksWithCollection);
+            string report = ReportOf(scene, wolves, stopwatch.Elapsed.TotalMilliseconds, worstTickMilliseconds, heapGrowthBytes, ticksWithCollection);
             Debug.Log(report);
             TestContext.WriteLine(report);
         }
@@ -110,7 +110,7 @@ namespace _Project.Code.Tests.AI
             List<GameEntity> wolves,
             double totalMilliseconds,
             double worstTickMilliseconds,
-            long allocatedBytes,
+            long heapGrowthBytes,
             int ticksWithCollection
         )
         {
@@ -124,7 +124,7 @@ namespace _Project.Code.Tests.AI
 
             StringBuilder report = new StringBuilder();
             report.AppendLine($"[MobDecisionCostProbe] wolves {wolves.Count}, with target {inCombat}, ticks {MEASURED_TICKS}, outcome {OutcomeHashOf(wolves):X8}");
-            report.AppendLine($"tick avg {totalMilliseconds / MEASURED_TICKS:F4} ms, worst {worstTickMilliseconds:F4} ms, heap growth {allocatedBytes} bytes, ticks with GC {ticksWithCollection}");
+            report.AppendLine($"tick avg {totalMilliseconds / MEASURED_TICKS:F4} ms, worst {worstTickMilliseconds:F4} ms, heap growth {heapGrowthBytes} bytes, ticks with GC {ticksWithCollection}");
             AppendAiSystems(scene.Simulation.Root, report);
 
             return report.ToString();

@@ -86,19 +86,19 @@ namespace _Project.Code.Shared.Infrastructure
 
             _active.Remove(lease);
 
-            if (item.Instance.Instance == null)
+            if (item.AssetInstance.Instance == null)
             {
-                item.Instance.Dispose();
+                item.AssetInstance.Dispose();
                 return true;
             }
 
-            GameObject instance = item.Instance.Instance;
+            GameObject instance = item.AssetInstance.Instance;
             instance.SetActive(false);
             bool canCache = _isDisposed == false && instance != null;
 
             if (canCache == false)
             {
-                item.Instance.Dispose();
+                item.AssetInstance.Dispose();
                 return true;
             }
 
@@ -107,11 +107,11 @@ namespace _Project.Code.Shared.Infrastructure
 
             if (canCache == false)
             {
-                item.Instance.Dispose();
+                item.AssetInstance.Dispose();
                 return true;
             }
 
-            item.Inactive.Push(item.Instance);
+            item.Inactive.Push(item.AssetInstance);
             return true;
         }
 
@@ -131,7 +131,7 @@ namespace _Project.Code.Shared.Infrastructure
             foreach (KeyValuePair<GameObjectLease, PoolItem> active in activeItems)
             {
                 active.Key.TryClose(this);
-                active.Value.Instance.Dispose();
+                active.Value.AssetInstance.Dispose();
             }
 
             foreach (Stack<AssetGameObject> inactive in _inactiveByAddress.Values)
@@ -224,12 +224,12 @@ namespace _Project.Code.Shared.Infrastructure
 
         private sealed class PoolItem
         {
-            public readonly AssetGameObject Instance;
+            public readonly AssetGameObject AssetInstance;
             public readonly Stack<AssetGameObject> Inactive;
 
             public PoolItem(AssetGameObject instance, Stack<AssetGameObject> inactive)
             {
-                Instance = instance;
+                AssetInstance = instance;
                 Inactive = inactive;
             }
         }

@@ -93,7 +93,7 @@ public static class GameComponentsLookup {
     public const int MobIgnoredTarget = 82;
     public const int MobLookGoal = 83;
     public const int MobMoveGoal = 84;
-    public const int MobShotBlocked = 85;
+    public const int MobShotBlockedByNonEnemy = 85;
     public const int MobSight = 86;
     public const int MobStatusSelfRequest = 87;
     public const int MobTarget = 88;
@@ -234,7 +234,7 @@ public static class GameComponentsLookup {
         "MobIgnoredTarget",
         "MobLookGoal",
         "MobMoveGoal",
-        "MobShotBlocked",
+        "MobShotBlockedByNonEnemy",
         "MobSight",
         "MobStatusSelfRequest",
         "MobTarget",
@@ -374,7 +374,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobIgnoredTargetComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobLookGoalComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobMoveGoalComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobShotBlockedComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobShotBlockedByNonEnemyComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobSightComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobStatusSelfRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobTargetComponent),

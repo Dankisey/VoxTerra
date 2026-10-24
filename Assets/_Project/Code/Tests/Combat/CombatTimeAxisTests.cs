@@ -68,10 +68,10 @@ namespace _Project.Code.Tests.Combat
         public void StartedAction_StampsPhaseWithClaimedTick_NotLocalTick()
         {
             PlayerSimulationState state = new PlayerSimulationState();
-            state = PlayerCombatActions.AcceptInput(state, Command(PlayerInputButtons.Dodge), new PlayerCombatContent(DodgeDefinition.Default));
+            state = PlayerCombatActions.AcceptInput(state, CommandWithFarClaimedTick(PlayerInputButtons.Dodge), new PlayerCombatContent(DodgeDefinition.Default));
             state.Stamina = DodgeDefinition.Default.StaminaMax;
 
-            PlayerCombatActions.TryStartBufferedAction(ref state, Command(), new PlayerCombatContent(DodgeDefinition.Default));
+            PlayerCombatActions.TryStartBufferedAction(ref state, CommandWithFarClaimedTick(), new PlayerCombatContent(DodgeDefinition.Default));
 
             Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
             Assert.That(state.Action.PhaseStartedAtTick, Is.EqualTo(NETWORK_TICK));
@@ -87,7 +87,7 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState state = new PlayerSimulationState();
 
-            state = PlayerCombatActions.AcceptInput(state, Command(PlayerInputButtons.PrimaryAttack), new PlayerCombatContent(DodgeDefinition.Default));
+            state = PlayerCombatActions.AcceptInput(state, CommandWithFarClaimedTick(PlayerInputButtons.PrimaryAttack), new PlayerCombatContent(DodgeDefinition.Default));
 
             Assert.That(
                 state.BufferedInputUntilTick,
@@ -95,7 +95,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static InputCommand Command(PlayerInputButtons pressed = PlayerInputButtons.None)
+        private static InputCommand CommandWithFarClaimedTick(PlayerInputButtons pressed = PlayerInputButtons.None)
         {
             return new InputCommand(
                 LOCAL_TICK,

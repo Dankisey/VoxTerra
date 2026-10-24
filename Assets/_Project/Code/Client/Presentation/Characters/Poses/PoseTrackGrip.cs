@@ -8,6 +8,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         Bow = 2,
 
-        NoHands = 3
+        IgnoreHandRoleTargets = 3
     }
 }

@@ -22,7 +22,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack
                 ListOf(mob.mobPackId.Value).Add(mob);
         }
 
-        public List<GameEntity> Of(uint packId)
+        public List<GameEntity> GetBufferFor(uint packId)
         {
             return _membersByPackId.TryGetValue(packId, out List<GameEntity> members) ? members : _noMembers;
         }

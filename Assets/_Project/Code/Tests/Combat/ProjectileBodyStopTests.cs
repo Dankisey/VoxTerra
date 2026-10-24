@@ -47,7 +47,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void PredictedArrow_StopsAtTheFirstBodyContact_InsteadOfFlyingThrough()
         {
-            FlyingProjectile flying = CreatePredicted(new BoxBody());
+            ProjectileView flying = CreatePredicted(new BoxBody());
 
             for (int frame = 0; frame < 8; frame++)
                 flying.Advance(SimulationTime.TICK_DELTA, null, 0u);
@@ -61,7 +61,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void PredictedArrow_WithoutAServerAnswer_FliesOnThroughTheBodyAfterTheWait()
         {
-            FlyingProjectile flying = CreatePredicted(new BoxBody());
+            ProjectileView flying = CreatePredicted(new BoxBody());
 
             for (int frame = 0; frame < 45; frame++)
                 flying.Advance(SimulationTime.TICK_DELTA, null, 0u);
@@ -73,7 +73,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void PredictedArrow_ServerRestWhileWaiting_TakesTheServerPose()
         {
-            FlyingProjectile flying = CreatePredicted(new BoxBody());
+            ProjectileView flying = CreatePredicted(new BoxBody());
 
             for (int frame = 0; frame < 8; frame++)
                 flying.Advance(SimulationTime.TICK_DELTA, null, 0u);
@@ -85,11 +85,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(flying.IsWaitingAtBody, Is.False);
         }
 
-        private FlyingProjectile CreatePredicted(IProjectileBodyFinder bodies)
+        private ProjectileView CreatePredicted(IProjectileBodyFinder bodies)
         {
             ProjectileVisualMessage spawn = new ProjectileVisualMessage(SOURCE_ID, KEY, 2, new Vector3(0f, 1f, 0f), Vector3.forward * SPEED, 0f, 3f);
 
-            return new FlyingProjectile(spawn, null, _mesh, null).WithBodyStop(bodies, WAIT_SECONDS);
+            return new ProjectileView(spawn, null, _mesh, null).WithBodyStop(bodies, WAIT_SECONDS);
         }
 
         private Transform VisualTransform()

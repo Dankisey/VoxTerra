@@ -75,13 +75,13 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
                 MobAttackerMemory updated = entry;
                 bool knowsTarget = mob.hasMobTarget && mob.mobTarget.NetworkId == entry.NetworkId
-                    && mob.mobTarget.LastSeenTick >= entry.Tick;
+                    && mob.mobTarget.LastSeenTick >= entry.LastKnownPositionTick;
 
                 if (knowsTarget)
                 {
                     updated.Position = mob.mobTarget.LastSeenPosition;
-                    updated.Tick = mob.mobTarget.LastSeenTick;
-                    hasChanged |= updated.Tick != entry.Tick || updated.Position.Equals(entry.Position) == false;
+                    updated.LastKnownPositionTick = mob.mobTarget.LastSeenTick;
+                    hasChanged |= updated.LastKnownPositionTick != entry.LastKnownPositionTick || updated.Position.Equals(entry.Position) == false;
                 }
 
                 _attackerBuffer.Add(updated);
@@ -137,7 +137,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             {
                 NetworkId = attacker.networkId.Value,
                 Position = attacker.position.Value,
-                Tick = tick,
+                LastKnownPositionTick = tick,
                 LastHitTick = tick,
                 IsProvoked = isProvoked
             });

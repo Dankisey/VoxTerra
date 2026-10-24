@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    public sealed class FlyingProjectile
+    public sealed class ProjectileView
     {
         private const float NO_DEPTH = 0f;
         private const uint NO_BODY = 0u;
@@ -42,7 +42,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
         private float _waitedSeconds;
         private uint _passedBodyNetworkId;
 
-        public FlyingProjectile(ProjectileVisualMessage message, ProjectileDefinition definition, Mesh mesh, Material material)
+        public ProjectileView(ProjectileVisualMessage message, ProjectileDefinition definition, Mesh mesh, Material material)
         {
             _definition = definition;
             _sourceNetworkId = message.SourceNetworkId;
@@ -61,14 +61,14 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
 
         public bool IsWaitingAtBody => _isWaitingAtBody;
 
-        public FlyingProjectile WithRestEmbedDepth(float depth)
+        public ProjectileView WithRestEmbedDepth(float depth)
         {
             _restEmbedDepth = Mathf.Max(depth, NO_DEPTH);
 
             return this;
         }
 
-        public FlyingProjectile WithBodyStop(IProjectileBodyFinder bodies, float waitSeconds)
+        public ProjectileView WithBodyStop(IProjectileBodyFinder bodies, float waitSeconds)
         {
             _bodies = bodies;
             _bodyWaitSeconds = Mathf.Max(waitSeconds, 0f);
@@ -237,11 +237,11 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             float3 velocity = _velocity;
             bool isInWater = ProjectileMotion.IsInWater(world, _arcPosition);
             bool isFalling = isInWater || isStraight == false;
-            int substeps = ProjectileMotion.BeginSubsteps(_definition, isInWater, isFalling, ref velocity, out float substepTicks);
+            int substeps = ProjectileMotion.BeginSubsteps(_definition, isInWater, isFalling, ref velocity, out float substepTickFraction);
 
             for (int index = 0; index < substeps; index++)
             {
-                float3 substep = ProjectileMotion.CalculateSubstep(world, _arcPosition, _definition, ref velocity, substepTicks);
+                float3 substep = ProjectileMotion.CalculateSubstep(world, _arcPosition, _definition, ref velocity, substepTickFraction);
                 _velocity = velocity;
 
                 if (TryAdvanceSubstep(world, substep, tick) == false)

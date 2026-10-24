@@ -233,7 +233,7 @@ namespace _Project.Code.Tests.Combat
                 GameEntity mirror = _game.CreateEntity();
                 mirror.AddNetworkId(TARGET_ID);
                 mirror.AddRotation(rotation);
-                ReplicatedChangeApplier.Apply(packet.Written, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
+                ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
                 Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(past.Hitbox));
                 List<CombatHitShape> recordedZones = new List<CombatHitShape>();
                 past.Hitbox.AddZonesTo(recordedZones, past.Position, past.Rotation, WHOLE_BODY, FULL_DAMAGE);
@@ -301,7 +301,7 @@ namespace _Project.Code.Tests.Combat
                 mirror.AddNetworkId(TARGET_ID);
                 mirror.AddCapsuleShape(goblin.Radius, goblin.Height);
                 mirror.AddRotation(rotation);
-                ReplicatedChangeApplier.Apply(packet.Written, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
+                ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
                 Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(server.bodyHitbox.Value));
 
                 float3 localPoint = atLyingTorso ? new float3(0f, 1.1f, -0.47f) : new float3(0f, 0.63f, 0f);

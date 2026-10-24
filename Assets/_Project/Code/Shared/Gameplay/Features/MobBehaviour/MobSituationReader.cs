@@ -72,8 +72,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 HasArrived = mob.isMobArrived,
                 IsMoveBlocked = IsMoveBlocked(mob),
                 IsFlying = mob.hasFlight,
-                IsShotBlocked = mob.hasMobShotBlocked,
-                ShotStepAside = mob.hasMobShotBlocked ? mob.mobShotBlocked.StepAside : float3.zero
+                IsShotBlockedByNonEnemy = mob.hasMobShotBlockedByNonEnemy,
+                ShotStepAside = mob.hasMobShotBlockedByNonEnemy ? mob.mobShotBlockedByNonEnemy.StepAside : float3.zero
             };
         }
 

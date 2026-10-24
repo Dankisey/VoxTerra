@@ -129,7 +129,8 @@ namespace _Project.Code.Shared.Navigation
                 if (visitedRegions >= MAX_VISITED_REGIONS)
                     return PathGraphAnswer.Unknown;
 
-                hasTouchedUnknown |= OfferLinks(graph, ref open, nodeIndex, node, agent, heightBlocks, goal.Center);
+                QueueLinks(graph, ref open, nodeIndex, node, agent, heightBlocks, goal.Center, out bool hasReachedUnknownRegion);
+                hasTouchedUnknown |= hasReachedUnknownRegion;
             }
 
             if (hasTouchedUnknown)
@@ -184,20 +185,21 @@ namespace _Project.Code.Shared.Navigation
             return hasClosest;
         }
 
-        private bool OfferLinks(
+        private void QueueLinks(
             PathGraphView graph,
             ref PathOpenList open,
             int nodeIndex,
             PathCorridorNode node,
             PathAgent agent,
             int heightBlocks,
-            float3 goalCenter
+            float3 goalCenter,
+            out bool hasReachedUnknownRegion
         )
         {
-            bool hasTouchedUnknown = false;
+            hasReachedUnknownRegion = false;
 
             if (graph.TryGetFirstLink(node.Key, out PathGraphLink link, out NativeParallelMultiHashMapIterator<int3> iterator) == false)
-                return false;
+                return;
 
             do
             {
@@ -206,7 +208,7 @@ namespace _Project.Code.Shared.Navigation
 
                 if (graph.TryGetRegion(link.To, out PathGraphRegion target) == false)
                 {
-                    hasTouchedUnknown = true;
+                    hasReachedUnknownRegion = true;
 
                     continue;
                 }
@@ -215,7 +217,6 @@ namespace _Project.Code.Shared.Navigation
             }
             while (graph.TryGetNextLink(out link, ref iterator));
 
-            return hasTouchedUnknown;
         }
 
         private void Offer(ref PathOpenList open, int parent, float cost, PathGraphRegion region, float3 goalCenter)

@@ -122,4 +122,4 @@ Pass commit: `Rewrite <area> in the new code style`, without a co-author. Curren
 
 ## Comment cleanup, 2026-10-21
 
-The first three blocks are complete. Scope, measured results, checks, remaining blocks, and file-level rename/split candidates are in the [comment cleanup plan](plan-comment-cleanup.md). No refactor was performed.
+Comment cleanup, string translation, and the follow-up refactor were accepted on 2026-10-24. Results and checks: [accepted summary](milestones-done.md#post-translation-refactor).
