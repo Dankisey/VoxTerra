@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Creatures.Poses;
@@ -8,6 +7,7 @@ using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Movement;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -60,10 +60,7 @@ namespace _Project.Code.Tests.Creatures
             PoseLayerKind.Idle, PoseLayerKind.StaggerHead, PoseLayerKind.Stepper, PoseLayerKind.Swim
         };
 
-        private readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private readonly MethodInfo _setTarget;
-        private readonly MethodInfo _getTarget;
-        private readonly MethodInfo _clearTarget;
+        private readonly PreviewObjectCreator _previewObjectCreator;
         private readonly Vector3 _lowerOffset = new Vector3(0.13f, 0.17f, 0.23f);
         private readonly Quaternion _lowerTurn = Quaternion.Euler(12f, 14f, 16f);
         private readonly List<CreatureBody> _bodies = new List<CreatureBody>();
@@ -75,28 +72,20 @@ namespace _Project.Code.Tests.Creatures
         private CreatureSpecies _species;
         private string _sourceBefore;
         private bool _sourceWasDirty;
-        private SceneState[] _scenes;
+        private OpenScenesSnapshot _openScenes;
         private readonly CreatureLayerOrderFactory _creatureLayerOrderFactory;
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public CreaturePoseComposerTests()
         {
-            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
-            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
-            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
+            _previewObjectCreator = _testComposition.Get<PreviewObjectCreator>();
             _creatureLayerOrderFactory = _testComposition.Get<CreatureLayerOrderFactory>();
         }
 
         [SetUp]
         public void SetUp()
         {
-            Assert.NotNull(_setTarget);
-            Assert.NotNull(_getTarget);
-            Assert.NotNull(_clearTarget);
-            _scenes = new SceneState[SceneManager.sceneCount];
-
-            for (int index = 0; index < _scenes.Length; index++)
-                _scenes[index] = new SceneState(SceneManager.GetSceneAt(index));
+            _openScenes = new OpenScenesSnapshot();
 
             _source = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
             _sourceBefore = EditorJsonUtility.ToJson(_source);
@@ -121,8 +110,7 @@ namespace _Project.Code.Tests.Creatures
             Assert.AreEqual(_sourceBefore, EditorJsonUtility.ToJson(_source));
             Assert.AreEqual(_sourceWasDirty, EditorUtility.IsDirty(_source));
 
-            foreach (SceneState scene in _scenes)
-                scene.AssertUnchanged();
+            _openScenes.AssertUnchanged();
         }
 
         [Test]
@@ -347,26 +335,14 @@ namespace _Project.Code.Tests.Creatures
 
         private CreatureBody Assemble()
         {
-            Scene previous = (Scene)_getTarget.Invoke(null, null);
-
-            try
+            return _previewObjectCreator.CreateIn(_preview, () =>
             {
-                _setTarget.Invoke(null, new object[] { _preview });
                 CreatureBody body = new CreatureAssembler(null, _objects, bonePlacementDependency: _testComposition.Get<BonePlacement>(), creatureLayerOrderFactoryDependency: _creatureLayerOrderFactory, creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(), creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(), footCadenceDependency: _testComposition.Get<FootCadence>(), footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(), footLegIndicesDependency: _testComposition.Get<FootLegIndices>(), footMotionDependency: _testComposition.Get<FootMotion>(), footMotionMathDependency: _testComposition.Get<FootMotionMath>(), footPairTargetsDependency: _testComposition.Get<FootPairTargets>(), footReachDependency: _testComposition.Get<FootReach>(), footReachLimitDependency: _testComposition.Get<FootReachLimit>(), footStepperDependency: _testComposition.Get<FootStepper>(), footTurnRulesDependency: _testComposition.Get<FootTurnRules>(), genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(), groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(), movementStepDependency: _testComposition.Get<MovementStep>(), pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(), stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(), wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(), boneBlenderDependency: _testComposition.Get<BoneBlender>(), dodgePoseDependency: _dodgePose, container: new AuthoringComposition().Container).Assemble(_species, StartRoot(), Quaternion.identity);
                 _bodies.Add(body);
                 Assert.AreEqual(_preview, body.Root.scene);
 
                 return body;
-            }
-            finally
-            {
-                bool hasOtherTarget = previous != SceneManager.GetActiveScene() && previous.IsValid() && previous.isLoaded;
-
-                if (hasOtherTarget)
-                    _setTarget.Invoke(null, new object[] { previous });
-                else
-                    _clearTarget.Invoke(null, null);
-            }
+            });
         }
 
         private void Drive(CreatureBody body, bool grounded, bool staggered = false, bool swimming = false)
@@ -561,26 +537,6 @@ namespace _Project.Code.Tests.Creatures
                 LocalPosition = transform.localPosition;
                 LocalRotation = transform.localRotation;
                 Scale = transform.localScale;
-            }
-        }
-
-        private sealed class SceneState
-        {
-            private readonly Scene _scene;
-            private readonly bool _dirty;
-            private readonly int _roots;
-
-            public SceneState(Scene scene)
-            {
-                _scene = scene;
-                _dirty = scene.isDirty;
-                _roots = scene.rootCount;
-            }
-
-            public void AssertUnchanged()
-            {
-                Assert.AreEqual(_dirty, _scene.isDirty, _scene.name);
-                Assert.AreEqual(_roots, _scene.rootCount, _scene.name);
             }
         }
     }

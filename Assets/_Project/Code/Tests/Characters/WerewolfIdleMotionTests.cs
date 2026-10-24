@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Client.Presentation.Combat.Stagger;
@@ -9,6 +8,7 @@ using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Movement;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -38,10 +38,7 @@ namespace _Project.Code.Tests.Characters
         private const float QUARTER_CYCLE = 0.25f;
         private const float HALF_CYCLE = 0.5f;
 
-        private readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private readonly MethodInfo _setTarget;
-        private readonly MethodInfo _getTarget;
-        private readonly MethodInfo _clearTarget;
+        private readonly PreviewObjectCreator _previewObjectCreator;
         private readonly List<GameObject> _created = new List<GameObject>();
         private readonly List<CreatureBody> _bodies = new List<CreatureBody>();
         private readonly PoseComposer _composer;
@@ -58,9 +55,7 @@ namespace _Project.Code.Tests.Characters
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public WerewolfIdleMotionTests()
         {
-            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
-            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
-            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
+            _previewObjectCreator = _testComposition.Get<PreviewObjectCreator>();
             _composer = new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>());
             _creaturePoser = _testComposition.Get<CreaturePoser>();
         }
@@ -68,9 +63,6 @@ namespace _Project.Code.Tests.Characters
         [SetUp]
         public void SetUp()
         {
-            Assert.NotNull(_setTarget);
-            Assert.NotNull(_getTarget);
-            Assert.NotNull(_clearTarget);
             _activeScene = SceneManager.GetActiveScene();
             _activeRootCount = _activeScene.rootCount;
             _activeWasDirty = _activeScene.isDirty;
@@ -390,11 +382,8 @@ namespace _Project.Code.Tests.Characters
 
         private CreatureBody Assemble()
         {
-            Scene previous = (Scene)_getTarget.Invoke(null, null);
-
-            try
+            return _previewObjectCreator.CreateIn(_preview, () =>
             {
-                _setTarget.Invoke(null, new object[] { _preview });
                 Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
                 GameObject networkRoot = new GameObject("Idle test network root");
                 _created.Add(networkRoot);
@@ -432,16 +421,7 @@ namespace _Project.Code.Tests.Characters
                 body.Root.transform.localPosition = Vector3.zero;
 
                 return body;
-            }
-            finally
-            {
-                bool hasOtherTarget = previous != SceneManager.GetActiveScene() && previous.IsValid() && previous.isLoaded;
-
-                if (hasOtherTarget)
-                    _setTarget.Invoke(null, new object[] { previous });
-                else
-                    _clearTarget.Invoke(null, null);
-            }
+            });
         }
 
         private void PoseFrames(CreatureBody body, int frameCount)

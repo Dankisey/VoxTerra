@@ -52,6 +52,10 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
 
             _creatureRigValidator.TryValidateRig(species.Rig, errors);
+
+            if (species.Model != null)
+                _creatureRigValidator.TryValidateModel(species.Rig, species.Model.transform, title, errors);
+
             ValidateParts(species, title, errors);
             ValidateGaits(species, title, errors);
             ValidateWings(species, title, errors);

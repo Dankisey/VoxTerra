@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -22,10 +22,7 @@ namespace _Project.Code.Tests.Characters
         private const float ROOT_SCALE = 2f;
         private const float SCALE_TOLERANCE = 0.000001f;
 
-        private readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private readonly MethodInfo _setTarget;
-        private readonly MethodInfo _getTarget;
-        private readonly MethodInfo _clearTarget;
+        private readonly PreviewObjectCreator _previewObjectCreator;
         private GameObject _root;
         private CreatureRigDefinition _definition;
         private CreatureRigView _rig;
@@ -35,32 +32,14 @@ namespace _Project.Code.Tests.Characters
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public PoseComposerTests()
         {
-            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
-            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
-            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
+            _previewObjectCreator = _testComposition.Get<PreviewObjectCreator>();
         }
 
         [SetUp]
         public void SetUp()
         {
             _preview = EditorSceneManager.NewPreviewScene();
-            Scene previousTarget = (Scene)_getTarget.Invoke(null, null);
-            Scene activeScene = SceneManager.GetActiveScene();
-            _setTarget.Invoke(null, new object[] { _preview });
-
-            try
-            {
-                AssembleRig();
-            }
-            finally
-            {
-                bool hasOtherTarget = previousTarget != activeScene && previousTarget.IsValid() && previousTarget.isLoaded;
-
-                if (hasOtherTarget)
-                    _setTarget.Invoke(null, new object[] { previousTarget });
-                else
-                    _clearTarget.Invoke(null, null);
-            }
+            _previewObjectCreator.RunIn(_preview, AssembleRig);
         }
 
         private void AssembleRig()

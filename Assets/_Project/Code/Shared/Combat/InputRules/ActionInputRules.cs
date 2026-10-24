@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.InputRules;
 using _Project.Code.Shared.Combat.Triggers;
@@ -18,8 +19,11 @@ namespace _Project.Code.Shared.Combat.InputRules
             if (definition == null)
                 return false;
 
-            foreach (ActionPressRuleData rule in definition.PressRules)
+            IReadOnlyList<ActionPressRuleData> rules = definition.PressRules;
+
+            for (int index = 0; index < rules.Count; index++)
             {
+                ActionPressRuleData rule = rules[index];
                 ActionPressRuleModule module = null;
                 bool hasModule = rule != null && _actionInputRuleModules.TryGetPress(rule.GetType(), out module);
 
@@ -35,8 +39,11 @@ namespace _Project.Code.Shared.Combat.InputRules
             if (definition == null)
                 return null;
 
-            foreach (ActionHoldRuleData rule in definition.HoldRules)
+            IReadOnlyList<ActionHoldRuleData> rules = definition.HoldRules;
+
+            for (int index = 0; index < rules.Count; index++)
             {
+                ActionHoldRuleData rule = rules[index];
                 ActionHoldRuleModule module = null;
                 bool hasModule = rule != null && _actionInputRuleModules.TryGetHold(rule.GetType(), out module);
 
@@ -62,8 +69,11 @@ namespace _Project.Code.Shared.Combat.InputRules
             if (definition == null)
                 return false;
 
-            foreach (ActionHoldRuleData rule in definition.HoldRules)
+            IReadOnlyList<ActionHoldRuleData> rules = definition.HoldRules;
+
+            for (int index = 0; index < rules.Count; index++)
             {
+                ActionHoldRuleData rule = rules[index];
                 ActionHoldRuleModule module = null;
                 bool hasModule = rule != null && _actionInputRuleModules.TryGetHold(rule.GetType(), out module);
 
@@ -79,8 +89,11 @@ namespace _Project.Code.Shared.Combat.InputRules
             if (definition == null)
                 return true;
 
-            foreach (ActionReleaseRuleData rule in definition.ReleaseRules)
+            IReadOnlyList<ActionReleaseRuleData> rules = definition.ReleaseRules;
+
+            for (int index = 0; index < rules.Count; index++)
             {
+                ActionReleaseRuleData rule = rules[index];
                 ActionReleaseRuleModule module = null;
                 bool hasModule = rule != null && _actionInputRuleModules.TryGetRelease(rule.GetType(), out module);
 
@@ -98,8 +111,11 @@ namespace _Project.Code.Shared.Combat.InputRules
             if (definition == null)
                 return false;
 
-            foreach (ActionReleaseRuleData rule in definition.ReleaseRules)
+            IReadOnlyList<ActionReleaseRuleData> rules = definition.ReleaseRules;
+
+            for (int index = 0; index < rules.Count; index++)
             {
+                ActionReleaseRuleData rule = rules[index];
                 ActionReleaseRuleModule module = null;
                 bool hasModule = rule != null && _actionInputRuleModules.TryGetRelease(rule.GetType(), out module);
 

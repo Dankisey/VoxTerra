@@ -10,6 +10,7 @@ namespace _Project.Code.Editor.Net
     {
         private const string REMOVE_DUPLICATES_METHOD = "RemoveDuplicateNetworkObjects";
         private const string RESERIALIZE_METHOD = "ReserializeEditorSetValues";
+        private const string SET_HASHES_METHOD = "SetAssetPathHashes";
         private const bool SET_WAS_ACTIVE_DURING_EDIT = true;
         private const bool SET_SCENE_ID = false;
         private const bool CHECK_FOR_DUPLICATES = true;
@@ -21,6 +22,7 @@ namespace _Project.Code.Editor.Net
         {
             RequireNetworkMethod(REMOVE_DUPLICATES_METHOD);
             RequireNetworkMethod(RESERIALIZE_METHOD);
+            RequirePrefabCollectionMethod(SET_HASHES_METHOD);
         }
 
         public void Reserialize(NetworkObject prefab)
@@ -36,10 +38,11 @@ namespace _Project.Code.Editor.Net
             collection.AddObject(prefab, CHECK_FOR_DUPLICATES, NOT_INITIALIZED_HERE);
 
             int index = IndexOf(collection, prefab);
-            MethodInfo setHashes = typeof(DefaultPrefabObjects).GetMethod("SetAssetPathHashes", INTERNAL_INSTANCE);
 
-            if (setHashes != null && index != NOT_FOUND)
-                setHashes.Invoke(collection, new object[] { index });
+            if (index == NOT_FOUND)
+                throw new InvalidOperationException("FishNet did not add " + prefab.name + " to the network prefabs: has FishNet changed?");
+
+            RequirePrefabCollectionMethod(SET_HASHES_METHOD).Invoke(collection, new object[] { index });
 
             EditorUtility.SetDirty(collection);
         }
@@ -62,10 +65,20 @@ namespace _Project.Code.Editor.Net
 
         private MethodInfo RequireNetworkMethod(string methodName)
         {
-            MethodInfo method = typeof(NetworkObject).GetMethod(methodName, INTERNAL_INSTANCE);
+            return RequireMethod(typeof(NetworkObject), methodName);
+        }
+
+        private MethodInfo RequirePrefabCollectionMethod(string methodName)
+        {
+            return RequireMethod(typeof(DefaultPrefabObjects), methodName);
+        }
+
+        private MethodInfo RequireMethod(Type owner, string methodName)
+        {
+            MethodInfo method = owner.GetMethod(methodName, INTERNAL_INSTANCE);
 
             if (method == null)
-                throw new InvalidOperationException("NetworkObject has no method " + methodName + ": has FishNet changed?");
+                throw new InvalidOperationException(owner.Name + " has no method " + methodName + ": has FishNet changed?");
 
             return method;
         }

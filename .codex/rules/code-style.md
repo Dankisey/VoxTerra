@@ -37,6 +37,8 @@ abilityCreator.Create(KICK_ABILITY_ID, targeting, effects)
 - One input `Validate...` system checks request shape. Read target state again at the point of use: the target may die between systems in the same tick.
 - Use a rejection-reason enum if debug tools show the reason. Otherwise use an early return with a named condition.
 - Give numbers names through `const` or fields. Literal `0` is allowed when its meaning is clear, such as an empty collection.
+- Strings the code depends on (serialized field paths, shader and property names, asset paths, bone and object names, reflection member names) use a named constant. For own fields, declare it in the owning class through `nameof`, so a rename updates it. Human-facing text (`Tooltip`, `Header`, `MenuItem`, log and error messages) stays inline; extract only text repeated in several places. Tests reach content through `GameplayAssets` references or `AssetDatabase.FindAssets("t:Type")` before a path constant. Existing code migrates in a separate step ([debts](../docs/debts.md)).
+- Code that runs every tick or frame does not `foreach` over a collection typed as an interface (`IReadOnlyList<T>`, `IEnumerable<T>`): the enumerator is boxed and allocates on every loop. Use an index loop or the concrete collection type.
 - Extract repeated blocks into methods. Give calculations before `Debug.Log` and string interpolation a local variable.
 - Variable, parameter, field, method, and type names use simple, common English words: `Animation`, not `cue`. Widely used algorithm, animation, and game-design terms are allowed (`Path`, `Cooldown`, `Hitbox`). Replace rare or narrow terms with common words. Inspector text and XML comments use simple English.
 
@@ -119,3 +121,5 @@ return new InputCommand(
 - Test names state the rule: `SmokeInvulnerability_BlocksKatanaHit`.
 - For a found bug, first write a test that proves the cause, then fix it.
 - Refactoring preserves tested behavior. Update call forms with the code.
+- Count allocations with `Tests/Infrastructure/AllocationCounter` (`Recorder("GC.Alloc")`) after warmup calls. `GC.GetAllocatedBytesForCurrentThread` always returns 0 in the Unity Editor ([pitfall](../pitfalls/unity-editor.md#счётчик-аллокаций-потока-всегда-ноль)).
+- Create test objects in a `PreviewScene` through `Tests/Infrastructure/PreviewObjectCreator` and check open scenes with `OpenScenesSnapshot`; do not copy the target-scene reflection.

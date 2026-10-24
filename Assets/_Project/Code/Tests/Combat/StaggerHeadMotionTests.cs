@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Client.Presentation.Combat.Stagger;
 using _Project.Code.Client.Presentation.Creatures.Poses;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -25,10 +25,7 @@ namespace _Project.Code.Tests.Combat
         private const int REPEATED_FRAMES = 120;
         private const int SWAY_FRAMES = 240;
 
-        private readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private readonly MethodInfo _setTarget;
-        private readonly MethodInfo _getTarget;
-        private readonly MethodInfo _clearTarget;
+        private readonly PreviewObjectCreator _previewObjectCreator;
         private readonly List<Object> _created = new List<Object>();
         private readonly PoseComposer _composer;
 
@@ -47,18 +44,13 @@ namespace _Project.Code.Tests.Combat
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public StaggerHeadMotionTests()
         {
-            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
-            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
-            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
+            _previewObjectCreator = _testComposition.Get<PreviewObjectCreator>();
             _composer = new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>());
         }
 
         [SetUp]
         public void SetUp()
         {
-            Assert.NotNull(_setTarget);
-            Assert.NotNull(_getTarget);
-            Assert.NotNull(_clearTarget);
             _activeScene = SceneManager.GetActiveScene();
             _activeRootCount = _activeScene.rootCount;
             _activeWasDirty = _activeScene.isDirty;
@@ -359,26 +351,14 @@ namespace _Project.Code.Tests.Combat
 
         private GameObject CreateObject(string name)
         {
-            Scene previous = (Scene)_getTarget.Invoke(null, null);
-
-            try
+            return _previewObjectCreator.CreateIn(_preview, () =>
             {
-                _setTarget.Invoke(null, new object[] { _preview });
                 GameObject instance = new GameObject(name);
                 _created.Add(instance);
                 Assert.AreEqual(_preview, instance.scene);
 
                 return instance;
-            }
-            finally
-            {
-                bool hasOtherTarget = previous != SceneManager.GetActiveScene() && previous.IsValid() && previous.isLoaded;
-
-                if (hasOtherTarget)
-                    _setTarget.Invoke(null, new object[] { previous });
-                else
-                    _clearTarget.Invoke(null, null);
-            }
+            });
         }
 
         private void Compose()

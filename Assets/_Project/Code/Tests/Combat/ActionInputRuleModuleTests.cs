@@ -9,6 +9,7 @@ using _Project.Code.Shared.Combat.InputRules;
 using _Project.Code.Shared.Combat.Triggers;
 using _Project.Code.Shared.Combat.Validation;
 using _Project.Code.Tests.Combat.Defaults;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -42,6 +43,7 @@ namespace _Project.Code.Tests.Combat
         private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
         private readonly CombatAimParamsCreator _combatAimParamsCreator;
         private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly AllocationCounter _allocationCounter;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public ActionInputRuleModuleTests()
         {
@@ -58,6 +60,7 @@ namespace _Project.Code.Tests.Combat
             _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
             _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
             _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _allocationCounter = _testComposition.Get<AllocationCounter>();
         }
 
         [SetUp]
@@ -443,6 +446,38 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(RuleListHash(family, null), Is.EqualTo(UNKNOWN_LIST_HASH));
             Assert.That(RuleListHash(family, unknown), Is.EqualTo(UNKNOWN_LIST_HASH));
+        }
+
+        [Test]
+        public void InputRuleAnswers_AllocateNoManagedMemoryOnTheirWarmedHotPath()
+        {
+            const int WARMUP_CALLS = 64;
+            const int MEASURED_CALLS = 256;
+            const int EXPECTED_PER_CALL = 5;
+            _action.WithPressRules(new StartActionPressRuleData())
+                .WithHoldRules(new ContinueComboHoldRuleData(), Charge())
+                .WithReleaseRules(new CancelBelowChargeReleaseRuleData(MIN_CHARGE), new GoToPhaseReleaseRuleData(ActionTriggerPhase.Recovery));
+
+            for (int call = 0; call < WARMUP_CALLS; call++)
+                ReadEveryInputRuleAnswer();
+
+            int total = 0;
+            int allocations = _allocationCounter.Count(() => total += ReadEveryInputRuleAnswer(), MEASURED_CALLS);
+
+            Assert.That(total, Is.EqualTo(MEASURED_CALLS * EXPECTED_PER_CALL));
+            Assert.That(allocations, Is.Zero, "Allocations made by " + MEASURED_CALLS + " calls");
+        }
+
+        private int ReadEveryInputRuleAnswer()
+        {
+            uint fullCharge = MAX_CHARGE;
+            int total = _actionInputRules.StartsOnPress(_action) ? 1 : 0;
+            total += _actionInputRules.ChargeOf(_action) != null ? 1 : 0;
+            total += _actionInputRules.ContinuesComboOnHold(_action) ? 1 : 0;
+            total += _actionInputRules.IsCancelledOnRelease(_action, fullCharge) ? 0 : 1;
+            total += _actionInputRules.TryGetReleasePhase(_action, out _) ? 1 : 0;
+
+            return total;
         }
 
         private bool FindModule(Type dataType, out ActionInputRuleModule module)

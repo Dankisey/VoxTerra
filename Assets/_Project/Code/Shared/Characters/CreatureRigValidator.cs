@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
@@ -34,6 +35,29 @@ namespace _Project.Code.Shared.Characters
             return errors.Count == countBefore;
         }
 
+        public bool TryValidateModel(CreatureRigDefinition rig, Transform model, string modelTitle, List<string> errors)
+        {
+            int countBefore = errors.Count;
+            Dictionary<string, int> countsByName = CountNodesByName(model);
+
+            for (int index = 0; index < rig.Slots.Count; index++)
+            {
+                string boneName = rig.Slots[index].BoneName;
+
+                if (string.IsNullOrEmpty(boneName))
+                    continue;
+
+                countsByName.TryGetValue(boneName, out int count);
+
+                if (count == 0)
+                    errors.Add(modelTitle + ": bone " + boneName + " of rig " + rig.RigName + " is missing from the model");
+                else if (count > 1)
+                    errors.Add(modelTitle + ": bone " + boneName + " of rig " + rig.RigName + " appears " + count + " times in the model");
+            }
+
+            return errors.Count == countBefore;
+        }
+
         public bool TryValidateCatalog(IReadOnlyList<CreatureRigDefinition> rigs, List<string> errors)
         {
             int countBefore = errors.Count;
@@ -53,6 +77,21 @@ namespace _Project.Code.Shared.Characters
             }
 
             return errors.Count == countBefore;
+        }
+
+        private Dictionary<string, int> CountNodesByName(Transform model)
+        {
+            Transform[] nodes = model.GetComponentsInChildren<Transform>(true);
+            Dictionary<string, int> countsByName = new Dictionary<string, int>(nodes.Length);
+
+            for (int index = 0; index < nodes.Length; index++)
+            {
+                string nodeName = nodes[index].name;
+                countsByName.TryGetValue(nodeName, out int count);
+                countsByName[nodeName] = count + 1;
+            }
+
+            return countsByName;
         }
 
         private void ValidateSlots(CreatureRigDefinition rig, string title, List<string> errors)

@@ -129,7 +129,13 @@ Without Unity focus, eval and Play see different device buffers. True for Keyboa
 
 2026-10-13: after `ClearTargetSceneForNewGameObjects`, `GetTargetSceneForNewGameObjects` returns the active scene, not an empty Scene. Restoring this fallback through `SetTargetSceneForNewGameObjects(previous)` pinned the temporary TestRunner scene. After it closed, the next run crashed before tests in `UnityScene::AddRootToScene` → `CreateBootstrapSceneTask.NewScene`.
 
-In `finally`, clear the target if the old target was the active scene. Restore only another valid loaded target from a nested scope. Objects must still be created directly in PreviewScene. Check by switching the active empty scene after scope and rerunning tests. TestRunner cannot create an Additive scene while Untitled is unsaved, and PreviewScene cannot be active. Test switching separately without saving the test scene.
+`Tests/Infrastructure/PreviewObjectCreator` implements this rule; use it instead of copying the reflection. In `finally`, clear the target if the old target was the active scene. Restore only another valid loaded target from a nested scope. Objects must still be created directly in PreviewScene. Check by switching the active empty scene after scope and rerunning tests. TestRunner cannot create an Additive scene while Untitled is unsaved, and PreviewScene cannot be active. Test switching separately without saving the test scene.
+
+<a id="счётчик-аллокаций-потока-всегда-ноль"></a>
+
+## Thread allocation counter is always zero
+
+**Symptom:** a zero-allocation test passes even for code that clearly allocates. **Cause:** in the Unity 6000.3.22f1 Editor (Mono), `GC.GetAllocatedBytesForCurrentThread()` returned 0 before and after 4096 `new byte[64]` (2026-10-25); `Recorder("GC.Alloc")` counted 4097 allocations. **Action:** count with `Tests/Infrastructure/AllocationCounter`; first prove the test fails on code that allocates.
 
 <a id="test_status-показал-0-тестов-после-полного-прогона"></a>
 

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -27,14 +27,11 @@ namespace _Project.Code.Tests.Characters
         private const string SHAPE_HEIGHT_FIELD = "_capsuleHeight";
         private const float RIG_VOXELS = 32f;
 
-        private readonly BindingFlags _sceneMethodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private readonly MethodInfo _setTarget;
-        private readonly MethodInfo _getTarget;
-        private readonly MethodInfo _clearTarget;
+        private readonly PreviewObjectCreator _previewObjectCreator;
         private CharacterPartCatalog _catalog;
         private GameObject _rig;
         private Scene _preview;
-        private SceneState[] _scenes;
+        private OpenScenesSnapshot _openScenes;
         private readonly CharacterCatalogValidator _characterCatalogValidator;
         private readonly CharacterRigConstants _characterRigConstants;
         private readonly CreatureRigBinder _creatureRigBinder;
@@ -42,9 +39,7 @@ namespace _Project.Code.Tests.Characters
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public CharacterCatalogAssetTests()
         {
-            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _sceneMethodFlags, null, new[] { typeof(Scene) }, null);
-            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _sceneMethodFlags);
-            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _sceneMethodFlags);
+            _previewObjectCreator = _testComposition.Get<PreviewObjectCreator>();
             _characterCatalogValidator = _testComposition.Get<CharacterCatalogValidator>();
             _characterRigConstants = _testComposition.Get<CharacterRigConstants>();
             _creatureRigBinder = _testComposition.Get<CreatureRigBinder>();
@@ -54,13 +49,7 @@ namespace _Project.Code.Tests.Characters
         [SetUp]
         public void SetUp()
         {
-            Assert.NotNull(_setTarget);
-            Assert.NotNull(_getTarget);
-            Assert.NotNull(_clearTarget);
-            _scenes = new SceneState[SceneManager.sceneCount];
-
-            for (int index = 0; index < _scenes.Length; index++)
-                _scenes[index] = new SceneState(SceneManager.GetSceneAt(index));
+            _openScenes = new OpenScenesSnapshot();
 
             _catalog = AssetDatabase.LoadAssetAtPath<CharacterPartCatalog>(CATALOG_PATH);
             _preview = EditorSceneManager.NewPreviewScene();
@@ -75,8 +64,7 @@ namespace _Project.Code.Tests.Characters
             _rig = null;
             EditorSceneManager.ClosePreviewScene(_preview);
 
-            foreach (SceneState scene in _scenes)
-                scene.AssertUnchanged();
+            _openScenes.AssertUnchanged();
         }
 
         [Test]
@@ -190,6 +178,16 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
+        public void RigModel_HasEachBoneOfTheRigDefinitionExactlyOnce()
+        {
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(RIG_PATH);
+            List<string> errors = new List<string>();
+
+            Assert.IsNotNull(model, RIG_PATH);
+            Assert.IsTrue(_creatureRigValidator.TryValidateModel(LoadRigDefinition(), model.transform, RIG_PATH, errors), string.Join("; ", errors));
+        }
+
+        [Test]
         public void RigHeightConstant_MatchesBlenderScript()
         {
             string path = Path.Combine(Application.dataPath, "..", RIG_SCRIPT_PATH);
@@ -292,45 +290,10 @@ namespace _Project.Code.Tests.Characters
 
         private GameObject CreateInPreview(System.Func<GameObject> create)
         {
-            Scene previous = (Scene)_getTarget.Invoke(null, null);
+            GameObject created = _previewObjectCreator.CreateIn(_preview, create);
+            Assert.AreEqual(_preview, created.scene);
 
-            try
-            {
-                _setTarget.Invoke(null, new object[] { _preview });
-                GameObject created = create();
-                Assert.AreEqual(_preview, created.scene);
-
-                return created;
-            }
-            finally
-            {
-                bool hasOtherTarget = previous != SceneManager.GetActiveScene() && previous.IsValid() && previous.isLoaded;
-
-                if (hasOtherTarget)
-                    _setTarget.Invoke(null, new object[] { previous });
-                else
-                    _clearTarget.Invoke(null, null);
-            }
-        }
-
-        private sealed class SceneState
-        {
-            private readonly Scene _scene;
-            private readonly bool _dirty;
-            private readonly int _roots;
-
-            public SceneState(Scene scene)
-            {
-                _scene = scene;
-                _dirty = scene.isDirty;
-                _roots = scene.rootCount;
-            }
-
-            public void AssertUnchanged()
-            {
-                Assert.AreEqual(_dirty, _scene.isDirty, _scene.name);
-                Assert.AreEqual(_roots, _scene.rootCount, _scene.name);
-            }
+            return created;
         }
     }
 }

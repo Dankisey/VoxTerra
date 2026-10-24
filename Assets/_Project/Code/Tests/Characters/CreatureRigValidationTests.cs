@@ -1,8 +1,13 @@
 using System.Collections.Generic;
 using System.Reflection;
+using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
@@ -10,12 +15,26 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class CreatureRigValidationTests
     {
+        private const string SPECIES_SEARCH = "t:" + nameof(CreatureSpecies);
+        private const string MODEL_NAME = "Test model";
+
         private readonly List<CreatureRigDefinition> _created = new List<CreatureRigDefinition>();
         private readonly CreatureRigValidator _creatureRigValidator;
+        private readonly PreviewObjectCreator _previewObjectCreator;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private OpenScenesSnapshot _openScenes;
+        private Scene _preview;
         public CreatureRigValidationTests()
         {
             _creatureRigValidator = _testComposition.Get<CreatureRigValidator>();
+            _previewObjectCreator = _testComposition.Get<PreviewObjectCreator>();
+        }
+
+        [SetUp]
+        public void SetUp()
+        {
+            _openScenes = new OpenScenesSnapshot();
+            _preview = EditorSceneManager.NewPreviewScene();
         }
 
         [TearDown]
@@ -25,6 +44,64 @@ namespace _Project.Code.Tests.Characters
                 Object.DestroyImmediate(_created[index]);
 
             _created.Clear();
+            EditorSceneManager.ClosePreviewScene(_preview);
+            _openScenes.AssertUnchanged();
+        }
+
+        [Test]
+        public void Model_WithEveryRigBoneOnce_IsValid()
+        {
+            CreatureRigDefinition rig = Biped();
+            List<string> errors = new List<string>();
+
+            Assert.IsTrue(_creatureRigValidator.TryValidateModel(rig, ModelWith(BoneNamesOf(rig)), MODEL_NAME, errors), string.Join("; ", errors));
+        }
+
+        [Test]
+        public void Model_WithoutARigBone_IsRejected()
+        {
+            CreatureRigDefinition rig = Biped();
+            List<string> boneNames = BoneNamesOf(rig);
+            boneNames.Remove("LeftFoot");
+            List<string> errors = new List<string>();
+
+            Assert.IsFalse(_creatureRigValidator.TryValidateModel(rig, ModelWith(boneNames), MODEL_NAME, errors));
+            Assert.That(errors, Has.Count.EqualTo(1));
+            StringAssert.Contains("LeftFoot", errors[0]);
+        }
+
+        [Test]
+        public void Model_WithARigBoneNameTwice_IsRejected()
+        {
+            CreatureRigDefinition rig = Biped();
+            List<string> boneNames = BoneNamesOf(rig);
+            boneNames.Add("Hips");
+            List<string> errors = new List<string>();
+
+            Assert.IsFalse(_creatureRigValidator.TryValidateModel(rig, ModelWith(boneNames), MODEL_NAME, errors));
+            Assert.That(errors, Has.Count.EqualTo(1));
+            StringAssert.Contains("Hips", errors[0]);
+        }
+
+        [Test]
+        public void EveryCreatureSpeciesModel_HasEachRigBoneExactlyOnce()
+        {
+            string[] guids = AssetDatabase.FindAssets(SPECIES_SEARCH);
+            List<string> errors = new List<string>();
+
+            Assert.IsNotEmpty(guids);
+
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(path);
+
+                Assert.IsNotNull(species.Rig, path);
+                Assert.IsNotNull(species.Model, path);
+                _creatureRigValidator.TryValidateModel(species.Rig, species.Model.transform, path, errors);
+            }
+
+            Assert.IsEmpty(errors, string.Join("; ", errors));
         }
 
         [Test]
@@ -183,6 +260,31 @@ namespace _Project.Code.Tests.Characters
             );
 
             return rig;
+        }
+
+        private List<string> BoneNamesOf(CreatureRigDefinition rig)
+        {
+            List<string> boneNames = new List<string>();
+
+            foreach (CreatureRigSlot slot in rig.Slots)
+                boneNames.Add(slot.BoneName);
+
+            return boneNames;
+        }
+
+        private Transform ModelWith(List<string> nodeNames)
+        {
+            return _previewObjectCreator.CreateIn(_preview, () =>
+            {
+                Transform model = new GameObject(MODEL_NAME).transform;
+
+                foreach (string nodeName in nodeNames)
+                    new GameObject(nodeName).transform.SetParent(model, false);
+
+                Assert.AreEqual(_preview, model.gameObject.scene);
+
+                return model;
+            });
         }
 
         private List<CreatureRigSlot> Slots(CreatureRigDefinition rig)

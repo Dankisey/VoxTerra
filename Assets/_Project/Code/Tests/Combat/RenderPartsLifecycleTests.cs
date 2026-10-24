@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -35,6 +35,7 @@ namespace _Project.Code.Tests.Combat
         private BodyStatePainter _painter;
         private CombatantBodyHider _hider;
         private int _changes;
+        private readonly PreviewObjectCreator _previewObjectCreator = new PreviewObjectCreator();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
 
@@ -237,11 +238,6 @@ namespace _Project.Code.Tests.Combat
         public void FailedCreatureAssembly_RollsBackAlreadyRegisteredParts()
         {
             const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset";
-            BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-            MethodInfo setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", flags, null, new[] { typeof(Scene) }, null);
-            MethodInfo getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", flags);
-            MethodInfo clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", flags);
-            Scene previous = (Scene)getTarget.Invoke(null, null);
             GameObjectFactory objects = new GameObjectFactory(new PreloadedAssetsLoader());
             bool shouldFail = true;
             System.Action failOnce = () =>
@@ -255,52 +251,48 @@ namespace _Project.Code.Tests.Combat
 
             try
             {
-                setTarget.Invoke(null, new object[] { _scene });
-                _parts.Changed += failOnce;
-                CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
-                Material material = AssetDatabase.LoadAssetAtPath<Material>(BODY_PATH);
-                CreatureAssembler assembler = new CreatureAssembler(material, objects,
-                    bonePlacementDependency: _testComposition.Get<BonePlacement>(),
-                    creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
-                    creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
-                    creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
-                    footCadenceDependency: _testComposition.Get<FootCadence>(),
-                    footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
-                    footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
-                    footMotionDependency: _testComposition.Get<FootMotion>(),
-                    footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
-                    footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
-                    footReachDependency: _testComposition.Get<FootReach>(),
-                    footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                    footStepperDependency: _testComposition.Get<FootStepper>(),
-                    footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
-                    genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
-                    groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
-                    humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
-                    movementStepDependency: _testComposition.Get<MovementStep>(),
-                    pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
-                    stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
-                    wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
-                    boneBlenderDependency: _testComposition.Get<BoneBlender>(),
-                    dodgePoseDependency: _dodgePose,
-                    container: new AuthoringComposition().Container
-                );
+                _previewObjectCreator.RunIn(_scene, () =>
+                {
+                    _parts.Changed += failOnce;
+                    CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+                    Material material = AssetDatabase.LoadAssetAtPath<Material>(BODY_PATH);
+                    CreatureAssembler assembler = new CreatureAssembler(material, objects,
+                        bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                        creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
+                        creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                        creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                        footCadenceDependency: _testComposition.Get<FootCadence>(),
+                        footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                        footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                        footMotionDependency: _testComposition.Get<FootMotion>(),
+                        footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                        footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                        footReachDependency: _testComposition.Get<FootReach>(),
+                        footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                        footStepperDependency: _testComposition.Get<FootStepper>(),
+                        footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                        genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                        groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                        humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                        movementStepDependency: _testComposition.Get<MovementStep>(),
+                        pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                        stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                        wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                        boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                        dodgePoseDependency: _dodgePose,
+                        container: new AuthoringComposition().Container
+                    );
 
-                Assert.Throws<System.InvalidOperationException>(() => assembler.Assemble(species, Vector3.zero, Quaternion.identity, _parts));
-                Assert.That(shouldFail, Is.False);
-                Assert.That(_parts.Items, Is.Empty);
-                Assert.That(_parts.BodyRenderers, Is.Empty);
+                    Assert.Throws<System.InvalidOperationException>(() => assembler.Assemble(species, Vector3.zero, Quaternion.identity, _parts));
+                    Assert.That(shouldFail, Is.False);
+                    Assert.That(_parts.Items, Is.Empty);
+                    Assert.That(_parts.BodyRenderers, Is.Empty);
+                });
             }
             finally
             {
                 _parts.Changed -= failOnce;
                 objects.Dispose();
-                bool hasTarget = previous.IsValid() && previous.isLoaded && previous != SceneManager.GetActiveScene();
-
-                if (hasTarget)
-                    setTarget.Invoke(null, new object[] { previous });
-                else
-                    clearTarget.Invoke(null, null);
             }
         }
 

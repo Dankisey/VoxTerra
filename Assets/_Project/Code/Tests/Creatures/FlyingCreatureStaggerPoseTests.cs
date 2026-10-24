@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Client.Presentation.Combat.Stagger;
@@ -37,16 +36,13 @@ namespace _Project.Code.Tests.Creatures
         private const float FOLDED_SHARE = 0.99f;
         private const float OPEN_SHARE = 0.01f;
 
-        private readonly BindingFlags _sceneMethodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private readonly MethodInfo _setTarget;
-        private readonly MethodInfo _getTarget;
-        private readonly MethodInfo _clearTarget;
+        private readonly PreviewObjectCreator _previewObjectCreator;
         private readonly List<GameObject> _created = new List<GameObject>();
         private readonly List<CreatureBody> _bodies = new List<CreatureBody>();
         private readonly StaggerHeadSettings _headSettings = new StaggerHeadSettings();
 
         private Scene _preview;
-        private SceneState[] _scenes;
+        private OpenScenesSnapshot _openScenes;
         private CreatureSpecies _source;
         private CreatureSpecies _species;
         private string _sourceBefore;
@@ -59,9 +55,7 @@ namespace _Project.Code.Tests.Creatures
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public FlyingCreatureStaggerPoseTests()
         {
-            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _sceneMethodFlags, null, new[] { typeof(Scene) }, null);
-            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _sceneMethodFlags);
-            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _sceneMethodFlags);
+            _previewObjectCreator = _testComposition.Get<PreviewObjectCreator>();
             _creatureLayerOrderFactory = _testComposition.Get<CreatureLayerOrderFactory>();
             _creaturePoser = _testComposition.Get<CreaturePoser>();
         }
@@ -69,13 +63,7 @@ namespace _Project.Code.Tests.Creatures
         [SetUp]
         public void SetUp()
         {
-            Assert.NotNull(_setTarget);
-            Assert.NotNull(_getTarget);
-            Assert.NotNull(_clearTarget);
-            _scenes = new SceneState[SceneManager.sceneCount];
-
-            for (int index = 0; index < _scenes.Length; index++)
-                _scenes[index] = new SceneState(SceneManager.GetSceneAt(index));
+            _openScenes = new OpenScenesSnapshot();
 
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _source = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
@@ -107,8 +95,7 @@ namespace _Project.Code.Tests.Creatures
             Assert.AreEqual(_sourceBefore, EditorJsonUtility.ToJson(_source));
             Assert.AreEqual(_sourceWasDirty, EditorUtility.IsDirty(_source));
 
-            foreach (SceneState scene in _scenes)
-                scene.AssertUnchanged();
+            _openScenes.AssertUnchanged();
         }
 
         [Test]
@@ -389,11 +376,8 @@ namespace _Project.Code.Tests.Creatures
 
         private CreatureBody Assemble(bool isAirborne)
         {
-            Scene previous = (Scene)_getTarget.Invoke(null, null);
-
-            try
+            return _previewObjectCreator.CreateIn(_preview, () =>
             {
-                _setTarget.Invoke(null, new object[] { _preview });
                 Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT + (isAirborne ? FLIGHT_HEIGHT : 0f), 0f);
                 GameObject networkRoot = new GameObject("Flying stagger network root");
                 _created.Add(networkRoot);
@@ -434,16 +418,7 @@ namespace _Project.Code.Tests.Creatures
                 Assert.AreEqual(_preview, body.Root.scene);
 
                 return body;
-            }
-            finally
-            {
-                bool hasOtherTarget = previous != SceneManager.GetActiveScene() && previous.IsValid() && previous.isLoaded;
-
-                if (hasOtherTarget)
-                    _setTarget.Invoke(null, new object[] { previous });
-                else
-                    _clearTarget.Invoke(null, null);
-            }
+            });
         }
 
         private void PoseFrames(CreatureBody body, bool isGrounded, bool isStaggered, int frames)
@@ -601,26 +576,6 @@ namespace _Project.Code.Tests.Creatures
                     Assert.That(Vector3.Distance(_targets[index].Position, bone.localPosition), Is.LessThan(POSITION_TOLERANCE));
                     Assert.That(Quaternion.Angle(_targets[index].Rotation, bone.localRotation), Is.LessThan(ANGLE_TOLERANCE));
                 }
-            }
-        }
-
-        private sealed class SceneState
-        {
-            private readonly Scene _scene;
-            private readonly bool _dirty;
-            private readonly int _roots;
-
-            public SceneState(Scene scene)
-            {
-                _scene = scene;
-                _dirty = scene.isDirty;
-                _roots = scene.rootCount;
-            }
-
-            public void AssertUnchanged()
-            {
-                Assert.AreEqual(_dirty, _scene.isDirty, _scene.name);
-                Assert.AreEqual(_roots, _scene.rootCount, _scene.name);
             }
         }
     }

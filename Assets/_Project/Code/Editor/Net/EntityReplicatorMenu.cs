@@ -24,6 +24,7 @@ namespace _Project.Code.Editor.Net
         public void RunAddToCombatantPrefabs()
         {
             List<string> report = new List<string>();
+            _fishNetPrefabAuthoring.RequireSupportedFishNet();
 
             foreach (string path in _combatantPrefabPaths)
             {
