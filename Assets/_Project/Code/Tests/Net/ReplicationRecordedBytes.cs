@@ -6,6 +6,9 @@ namespace _Project.Code.Tests.Net
     {
         public static readonly Dictionary<string, string> ByComponent = new Dictionary<string, string>
         {
+            { "AbilityLoadout", "010002000300" },
+            { "Appearance", "020304050607030405060708090a0b0c0d0e0f101112131415161718191a0405060708090a0b05" },
+            { "JumpSpeed", "0000a03f" },
             { "HeldBody", "0100000000005040000088400000a8400000e84000000441000014410a0000000b000000" },
             { "ThrownBody", "01000000020003000400000001" },
             { "BodyHitbox", "000088400000a8400000c84000000441000014410000244100005441000064410000744100008a410000924100009a410000a241" },
@@ -22,6 +25,7 @@ namespace _Project.Code.Tests.Net
             { "Grounded", "" },
             { "Health", "0000a03f00001040" },
             { "LastDamagedTick", "01000000" },
+            { "Look", "0000104000005040" },
             { "MobAimPoint", "00001040000050400000884005000000" },
             { "MobAlert", "" },
             { "MobCombatPhase", "01" },
@@ -31,6 +35,7 @@ namespace _Project.Code.Tests.Net
             { "ParryCaughtAtTick", "01000000" },
             { "Player", "" },
             { "PvPEnabled", "01" },
+            { "StepUp", "0000a03f00001040" },
             { "SteppingUp", "000010400000504000008840" },
             { "Swimming", "" },
             { "TeamId", "01" },

@@ -16,28 +16,28 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             PlayerCombatContent combatContent
         )
         {
-            bool canRegenerate = tick >= state.StaminaRegenBlockedUntilTick;
+            bool canRegenerate = tick >= state.Stamina.RegenBlockedUntilTick;
 
             if (canRegenerate)
-                state.Stamina = math.min(combatContent.Dodge.StaminaMax, state.Stamina + combatContent.Dodge.StaminaRegenPerTick);
+                state.Stamina.Current = math.min(combatContent.Dodge.StaminaMax, state.Stamina.Current + combatContent.Dodge.StaminaRegenPerTick);
 
             state = AbilityRules.Recharge(state, combatContent.Abilities, tick);
 
-            if (CombatActionStateMachine.IsStaggered(state.Action))
-                return WithAction(state, CombatActionStateMachine.AdvanceStagger(state.Action, tick));
+            if (CombatActionStateMachine.IsStaggered(state.Combat.Action))
+                return WithAction(state, CombatActionStateMachine.AdvanceStagger(state.Combat.Action, tick));
 
-            switch ((CombatActionId)state.Action.ActionId)
+            switch ((CombatActionId)state.Combat.Action.ActionId)
             {
                 case CombatActionId.None:
                     return state;
 
                 case CombatActionId.Dodge:
-                    return WithAction(state, EndedIfPhaseIsOver(state.Action, tick));
+                    return WithAction(state, EndedIfPhaseIsOver(state.Combat.Action, tick));
 
                 default:
-                    CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
+                    CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Combat.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
 
-                    return WithAction(state, AdvanceCombatAction(state.Action, input, tick, playingAction));
+                    return WithAction(state, AdvanceCombatAction(state.Combat.Action, input, tick, playingAction));
             }
         }
 
@@ -60,13 +60,13 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         private static PlayerSimulationState WithAction(PlayerSimulationState state, CombatActionState action)
         {
-            state.Action = action;
+            state.Combat.Action = action;
 
             bool hasEnded = action.ActionId == (ushort)CombatActionId.None
                 && action.PhaseIndex == (byte)CombatActionPhase.Neutral;
 
             if (hasEnded)
-                state.ActionTargetNetworkId = AimedTargetRules.NO_TARGET;
+                state.Combat.ActionTargetNetworkId = AimedTargetRules.NO_TARGET;
 
             return state;
         }

@@ -1,8 +1,6 @@
 using System;
-using _Project.Code.Client.Net;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Gameplay.Features.Breath;
-using _Project.Code.Shared.Net.Bridges;
-using FishNet.Managing;
 using Zenject;
 using Object = UnityEngine.Object;
 
@@ -13,16 +11,13 @@ namespace _Project.Code.Client.UI.Vitals
         private const string OBJECT_NAME = "PlayerVitals";
         private const float FULL_SHARE = 1f;
 
-        private readonly NetworkManager _network;
-        private readonly GameContext _game;
+        private readonly LocalPlayerEntity _localPlayer;
 
         private PlayerVitalsView _view;
-        private PlayerNetworkBridge _bridge;
 
-        public PlayerVitalsHud(NetworkManager network, Contexts contexts)
+        public PlayerVitalsHud(Contexts contexts)
         {
-            _network = network;
-            _game = contexts.game;
+            _localPlayer = new LocalPlayerEntity(contexts.game);
         }
 
         public void Initialize()
@@ -44,8 +39,8 @@ namespace _Project.Code.Client.UI.Vitals
             if (_view == null)
                 return;
 
-            GameEntity player = FindOwnPlayer();
-            bool hasHealth = player != null && player.hasHealth && player.health.Max > 0f && player.isDead == false;
+            GameEntity player = _localPlayer.Entity;
+            bool hasHealth = player != null && player.isEnabled && player.hasHealth && player.health.Max > 0f && player.isDead == false;
 
             if (hasHealth == false)
             {
@@ -61,18 +56,6 @@ namespace _Project.Code.Client.UI.Vitals
             bool isBreathShown = hasBreath && breathShare < FULL_SHARE;
 
             _view.Show(healthShare, breathShare, isBreathShown);
-        }
-
-        private GameEntity FindOwnPlayer()
-        {
-            bool hasBridge = _network != null && (_bridge != null || OwnedNetworkObjects.TryFind(_network, out _bridge));
-
-            if (hasBridge == false || _bridge == null)
-                return null;
-
-            uint networkId = _bridge.NetworkId;
-
-            return networkId == 0u ? null : _game.GetEntityWithNetworkId(networkId);
         }
     }
 }

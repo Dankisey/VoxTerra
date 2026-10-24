@@ -42,7 +42,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return state;
 
             GlideState glide = WithJumpTracked(state.Glide, state.Movement, input);
-            bool isPushed = math.lengthsq(state.PendingImpulse) > 0f;
+            bool isPushed = math.lengthsq(state.Movement.PendingImpulse) > 0f;
             bool isHeldUp = IsHeldUp(state.Movement);
             bool isNewPress = input.IsJumpHeld && glide.HasReleasedJump;
 
@@ -60,7 +60,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             else
             {
                 glide.JumpHeldTicks = isNewPress ? (byte)math.min(glide.JumpHeldTicks + 1, byte.MaxValue) : (byte)0;
-                bool isIdle = state.Action.ActionId == (ushort)CombatActionId.None;
+                bool isIdle = state.Combat.Action.ActionId == (ushort)CombatActionId.None;
                 bool isHeldLongEnough = glide.JumpHeldTicks >= glideSettings.OpenHoldTicks;
                 bool canOpen = isNewPress
                     && isHeldLongEnough
@@ -115,7 +115,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             bool hasCrashed = speedTakenByWall >= glideSettings.CrashSpeed;
 
             if (hasCrashed)
-                state.Action = CombatActionStateMachine.Staggered(state.Action, input.ClaimedTick, glideSettings.CrashStaggerTicks);
+                state.Combat.Action = CombatActionStateMachine.Staggered(state.Combat.Action, input.ClaimedTick, glideSettings.CrashStaggerTicks);
 
             movement.IsGrounded = VoxelBox.IsSupported(world, movement.Position, body.Radius);
             movement.IsSwimming = SwimStep.IsSwimming(settings.Swim, WaterDepth.Of(world, movement.Position), body.Height);

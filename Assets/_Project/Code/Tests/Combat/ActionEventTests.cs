@@ -416,7 +416,7 @@ namespace _Project.Code.Tests.Combat
         {
             entity.ReplaceInput(input);
             entity.ReplacePosition(state.Movement.Position);
-            entity.ReplaceCombatActionState(state.Action);
+            entity.ReplaceCombatActionState(state.Combat.Action);
             entity.isGrounded = state.Movement.IsGrounded;
         }
 
@@ -451,10 +451,10 @@ namespace _Project.Code.Tests.Combat
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
-                EquippedWeaponId = (ushort)CombatActionId.Katana,
-                Stamina = DodgeDefinition.Default.StaminaMax,
-                AbilityOneCharges = 1,
-                MoveSpeed = BASE_MOVE_SPEED
+                Stats = { MoveSpeed = BASE_MOVE_SPEED },
+                Combat = { EquippedWeaponId = (ushort)CombatActionId.Katana },
+                Stamina = { Current = DodgeDefinition.Default.StaminaMax },
+                Abilities = { SlotOneCharges = 1 },
             };
         }
 

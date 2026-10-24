@@ -55,8 +55,8 @@ namespace _Project.Code.Tests.Movement
                     IsGrounded = true
                 },
                 CombatModeUntilTick = 90u,
-                Stamina = 70f,
-                AbilityOneCharges = 2
+                Stamina = { Current = 70f },
+                Abilities = { SlotOneCharges = 2 },
             };
             MovementBody body = new MovementBody
             {
@@ -88,8 +88,8 @@ namespace _Project.Code.Tests.Movement
             Assert.That(first.Movement.Velocity, Is.EqualTo(replay.Movement.Velocity));
             Assert.That(first.Movement.Yaw, Is.EqualTo(replay.Movement.Yaw));
             Assert.That(first.CombatModeUntilTick, Is.EqualTo(source.CombatModeUntilTick));
-            Assert.That(first.Stamina, Is.EqualTo(source.Stamina + DodgeDefinition.Default.StaminaRegenPerTick));
-            Assert.That(first.AbilityOneCharges, Is.EqualTo(source.AbilityOneCharges));
+            Assert.That(first.Stamina.Current, Is.EqualTo(source.Stamina.Current + DodgeDefinition.Default.StaminaRegenPerTick));
+            Assert.That(first.Abilities.SlotOneCharges, Is.EqualTo(source.Abilities.SlotOneCharges));
         }
 
         [Test]
@@ -104,8 +104,8 @@ namespace _Project.Code.Tests.Movement
             PlayerCombatContent combatContent = new PlayerCombatContent(DodgeDefinition.Default)
                 .WithInputBufferTicks(BUFFER_TICKS);
             PlayerSimulationState source = StaggeredState();
-            source.Action.PhaseEndsAtTick = CLAIMED_TICK + BUFFER_TICKS + STAGGER_EXTRA_TICKS;
-            source.Stamina = DodgeDefinition.Default.StaminaMax;
+            source.Combat.Action.PhaseEndsAtTick = CLAIMED_TICK + BUFFER_TICKS + STAGGER_EXTRA_TICKS;
+            source.Stamina.Current = DodgeDefinition.Default.StaminaMax;
             InputCommand press = new InputCommand(
                 LOCAL_TICK,
                 float2.zero,
@@ -121,8 +121,8 @@ namespace _Project.Code.Tests.Movement
 
             PlayerSimulationState buffered = Execute(source, press, combatContent);
 
-            Assert.That(buffered.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
-            Assert.That(buffered.BufferedInputUntilTick, Is.EqualTo(CLAIMED_TICK + BUFFER_TICKS));
+            Assert.That(buffered.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
+            Assert.That(buffered.Combat.BufferedInputUntilTick, Is.EqualTo(CLAIMED_TICK + BUFFER_TICKS));
 
             InputCommand beforeExpiry = new InputCommand(LOCAL_TICK + BUFFER_TICKS - 1u, float2.zero, 0f, 0f, false)
             {
@@ -130,8 +130,8 @@ namespace _Project.Code.Tests.Movement
             };
             PlayerSimulationState stillBuffered = Execute(buffered, beforeExpiry, combatContent);
 
-            Assert.That(stillBuffered.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
-            Assert.That(stillBuffered.BufferedInputUntilTick, Is.EqualTo(CLAIMED_TICK + BUFFER_TICKS));
+            Assert.That(stillBuffered.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
+            Assert.That(stillBuffered.Combat.BufferedInputUntilTick, Is.EqualTo(CLAIMED_TICK + BUFFER_TICKS));
 
             InputCommand atExpiry = new InputCommand(LOCAL_TICK + BUFFER_TICKS, float2.zero, 0f, 0f, false)
             {
@@ -139,8 +139,8 @@ namespace _Project.Code.Tests.Movement
             };
             PlayerSimulationState expired = Execute(stillBuffered, atExpiry, combatContent);
 
-            Assert.That(expired.BufferedButtons, Is.EqualTo(PlayerInputButtons.None));
-            Assert.That(expired.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger));
+            Assert.That(expired.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.None));
+            Assert.That(expired.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger));
         }
 
         [Test]
@@ -179,10 +179,9 @@ namespace _Project.Code.Tests.Movement
                         Rotation = quaternion.identity,
                         IsGrounded = true
                     },
-                    EquippedWeaponId = (ushort)CombatActionId.Bow,
-                    Stamina = STAMINA,
-                    StaminaRegenBlockedUntilTick = CLAIMED_TICK + COOLDOWN_TICKS,
-                    AbilityOneReadyAtTick = CLAIMED_TICK + 1u
+                    Combat = { EquippedWeaponId = (ushort)CombatActionId.Bow },
+                    Stamina = { Current = STAMINA, RegenBlockedUntilTick = CLAIMED_TICK + COOLDOWN_TICKS },
+                    Abilities = { SlotOneReadyAtTick = CLAIMED_TICK + 1u },
                 };
                 InputCommand start = new InputCommand(
                     LOCAL_TICK,
@@ -198,13 +197,13 @@ namespace _Project.Code.Tests.Movement
                 );
                 PlayerSimulationState snapshot = Execute(source, start, combatContent);
 
-                Assert.That(snapshot.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
-                Assert.That(snapshot.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
-                Assert.That(snapshot.Action.ActionStartedAtTick, Is.EqualTo(CLAIMED_TICK));
-                Assert.That(snapshot.Action.RequestId, Is.EqualTo(REQUEST_ID));
+                Assert.That(snapshot.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
+                Assert.That(snapshot.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
+                Assert.That(snapshot.Combat.Action.ActionStartedAtTick, Is.EqualTo(CLAIMED_TICK));
+                Assert.That(snapshot.Combat.Action.RequestId, Is.EqualTo(REQUEST_ID));
                 Assert.That(snapshot.Movement.Velocity.z, Is.EqualTo(SPEED * draw.MovementMultiplier).Within(TOLERANCE));
-                Assert.That(snapshot.Stamina, Is.EqualTo(STAMINA));
-                Assert.That(snapshot.AbilityOneCharges, Is.EqualTo(0));
+                Assert.That(snapshot.Stamina.Current, Is.EqualTo(STAMINA));
+                Assert.That(snapshot.Abilities.SlotOneCharges, Is.EqualTo(0));
 
                 uint releasedAtTick = CLAIMED_TICK + (uint)draw.MinChargeTicks;
                 InputCommand[] commands = new InputCommand[draw.MinChargeTicks];
@@ -236,19 +235,19 @@ namespace _Project.Code.Tests.Movement
                     expected[index] = first;
 
                     if (index < commands.Length - 1)
-                        Assert.That(first.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
+                        Assert.That(first.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
                 }
 
-                Assert.That(expected[0].Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
-                Assert.That(expected[0].AbilityOneCharges, Is.EqualTo(1));
-                Assert.That(first.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Release));
-                Assert.That(first.Action.PhaseStartedAtTick, Is.EqualTo(releasedAtTick));
-                Assert.That(first.Action.ReleasedAtTick, Is.EqualTo(releasedAtTick));
-                Assert.That(first.Action.ActionStartedAtTick, Is.EqualTo(CLAIMED_TICK));
-                Assert.That(first.Action.RequestId, Is.EqualTo(REQUEST_ID));
-                Assert.That(first.Stamina, Is.EqualTo(STAMINA));
-                Assert.That(first.AbilityOneCharges, Is.EqualTo(1));
-                Assert.That(first.AbilityOneReadyAtTick, Is.EqualTo(CLAIMED_TICK + 1u + COOLDOWN_TICKS));
+                Assert.That(expected[0].Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
+                Assert.That(expected[0].Abilities.SlotOneCharges, Is.EqualTo(1));
+                Assert.That(first.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Release));
+                Assert.That(first.Combat.Action.PhaseStartedAtTick, Is.EqualTo(releasedAtTick));
+                Assert.That(first.Combat.Action.ReleasedAtTick, Is.EqualTo(releasedAtTick));
+                Assert.That(first.Combat.Action.ActionStartedAtTick, Is.EqualTo(CLAIMED_TICK));
+                Assert.That(first.Combat.Action.RequestId, Is.EqualTo(REQUEST_ID));
+                Assert.That(first.Stamina.Current, Is.EqualTo(STAMINA));
+                Assert.That(first.Abilities.SlotOneCharges, Is.EqualTo(1));
+                Assert.That(first.Abilities.SlotOneReadyAtTick, Is.EqualTo(CLAIMED_TICK + 1u + COOLDOWN_TICKS));
 
                 PlayerSimulationState replay = snapshot;
 
@@ -468,9 +467,9 @@ namespace _Project.Code.Tests.Movement
                 {
                     Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
                     Rotation = quaternion.identity,
-                    IsGrounded = true
-                },
-                PendingImpulse = new float3(0f, LIFT, PUSH)
+                    IsGrounded = true,
+                    PendingImpulse = new float3(0f, LIFT, PUSH)
+                }
             };
             MovementBody body = Body();
             InputCommand input = new InputCommand(1u, float2.zero, 0f, 0f, false);
@@ -485,8 +484,8 @@ namespace _Project.Code.Tests.Movement
             );
 
             Assert.That(first.Movement.IsGrounded, Is.False, "Leap must lift the character off the ground");
-            Assert.That(first.PendingImpulse.y, Is.EqualTo(0f), "Vertical impulse applies once");
-            Assert.That(first.PendingImpulse.z, Is.EqualTo(PUSH), "Horizontal impulse does not decay in air");
+            Assert.That(first.Movement.PendingImpulse.y, Is.EqualTo(0f), "Vertical impulse applies once");
+            Assert.That(first.Movement.PendingImpulse.z, Is.EqualTo(PUSH), "Horizontal impulse does not decay in air");
 
             PlayerSimulationState second = PlayerSimulationStep.Execute(
                 first,
@@ -511,9 +510,9 @@ namespace _Project.Code.Tests.Movement
                 {
                     Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
                     Rotation = quaternion.identity,
-                    IsGrounded = true
-                },
-                PendingImpulse = new float3(0f, 0f, PUSH)
+                    IsGrounded = true,
+                    PendingImpulse = new float3(0f, 0f, PUSH)
+                }
             };
 
             PlayerSimulationState result = PlayerSimulationStep.Execute(
@@ -527,7 +526,7 @@ namespace _Project.Code.Tests.Movement
 
             Assert.That(result.Movement.IsGrounded, Is.True);
             Assert.That(
-                result.PendingImpulse.z,
+                result.Movement.PendingImpulse.z,
                 Is.EqualTo(PUSH * _world.MovementSettings.KnockbackKeptPerTick).Within(0.001f)
             );
         }
@@ -554,7 +553,7 @@ namespace _Project.Code.Tests.Movement
             Assert.That(result.Movement.Direction, Is.EqualTo(float3.zero));
             Assert.That(result.Movement.IsGrounded, Is.True);
             Assert.That(result.Movement.IsJumpRequested, Is.False);
-            Assert.That(result.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger));
+            Assert.That(result.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger));
         }
 
         [Test]
@@ -593,7 +592,7 @@ namespace _Project.Code.Tests.Movement
             const float LIFT = 4f;
 
             PlayerSimulationState source = StaggeredState();
-            source.PendingImpulse = new float3(PUSH, LIFT, 0f);
+            source.Movement.PendingImpulse = new float3(PUSH, LIFT, 0f);
             InputCommand input = new InputCommand(INPUT_TICK, new float2(0f, 1f), 0f, 0f, true);
 
             PlayerSimulationState first = PlayerSimulationStep.Execute(
@@ -618,8 +617,8 @@ namespace _Project.Code.Tests.Movement
             Assert.That(first.Movement.Velocity.y, Is.EqualTo(LIFT).Within(TOLERANCE));
             Assert.That(first.Movement.Position.x, Is.GreaterThan(source.Movement.Position.x));
             Assert.That(first.Movement.Position.z, Is.EqualTo(source.Movement.Position.z));
-            Assert.That(first.PendingImpulse.y, Is.EqualTo(0f));
-            Assert.That(first.PendingImpulse.x, Is.EqualTo(PUSH));
+            Assert.That(first.Movement.PendingImpulse.y, Is.EqualTo(0f));
+            Assert.That(first.Movement.PendingImpulse.x, Is.EqualTo(PUSH));
             Assert.That(second.Movement.Velocity.x, Is.EqualTo(PUSH).Within(TOLERANCE));
             Assert.That(second.Movement.Velocity.y, Is.EqualTo(expectedSecondLift).Within(TOLERANCE));
         }
@@ -630,13 +629,13 @@ namespace _Project.Code.Tests.Movement
             const float AIR_HEIGHT = 10f;
 
             PlayerSimulationState source = StaggeredState();
-            source.IsDead = true;
+            source.Health.IsDead = true;
             source.Movement.Position += new float3(0f, AIR_HEIGHT, 0f);
             source.Movement.Velocity = new float3(SPEED, -JUMP_SPEED, SPEED);
             source.Movement.Direction = new float3(1f, 0f, 0f);
             source.Movement.IsGrounded = false;
             source.Movement.IsJumpRequested = true;
-            source.PendingImpulse = new float3(SPEED, JUMP_SPEED, SPEED);
+            source.Movement.PendingImpulse = new float3(SPEED, JUMP_SPEED, SPEED);
             InputCommand input = new InputCommand(INPUT_TICK, new float2(1f, 1f), 0f, 0f, true);
 
             PlayerSimulationState result = PlayerSimulationStep.Execute(
@@ -652,14 +651,14 @@ namespace _Project.Code.Tests.Movement
             Assert.That(result.Movement.Velocity, Is.EqualTo(float3.zero));
             Assert.That(result.Movement.Direction, Is.EqualTo(float3.zero));
             Assert.That(result.Movement.IsJumpRequested, Is.False);
-            Assert.That(result.PendingImpulse, Is.EqualTo(float3.zero));
+            Assert.That(result.Movement.PendingImpulse, Is.EqualTo(float3.zero));
         }
 
         [Test]
         public void Execute_DodgeBufferedDuringStaggerKeepsTheRequestedForwardDirection()
         {
             PlayerSimulationState source = StaggeredState();
-            source.Stamina = DodgeDefinition.Default.StaminaMax;
+            source.Stamina.Current = DodgeDefinition.Default.StaminaMax;
             source.CombatModeUntilTick = STAGGER_END_TICK + CombatModeRules.ACTION_DURATION_TICKS;
             InputCommand pressBeforeEnd = new InputCommand(
                 STAGGER_END_TICK - 1u,
@@ -693,11 +692,11 @@ namespace _Project.Code.Tests.Movement
             Assert.That(buffered.Movement.Position, Is.EqualTo(source.Movement.Position));
             Assert.That(buffered.Movement.Direction, Is.EqualTo(float3.zero));
             Assert.That(buffered.Movement.Velocity, Is.EqualTo(float3.zero));
-            Assert.That(buffered.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
-            Assert.That(buffered.BufferedActionYaw, Is.EqualTo(0f).Within(TOLERANCE));
-            Assert.That(dodging.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
-            Assert.That(dodging.Action.ActionStartedAtTick, Is.EqualTo(STAGGER_END_TICK));
-            Assert.That(dodging.Action.LockedYaw, Is.EqualTo(0f).Within(TOLERANCE));
+            Assert.That(buffered.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
+            Assert.That(buffered.Combat.BufferedActionYaw, Is.EqualTo(0f).Within(TOLERANCE));
+            Assert.That(dodging.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
+            Assert.That(dodging.Combat.Action.ActionStartedAtTick, Is.EqualTo(STAGGER_END_TICK));
+            Assert.That(dodging.Combat.Action.LockedYaw, Is.EqualTo(0f).Within(TOLERANCE));
             Assert.That(dodging.Movement.Position.z, Is.GreaterThan(buffered.Movement.Position.z));
             Assert.That(dodging.Movement.Position.x, Is.EqualTo(buffered.Movement.Position.x).Within(TOLERANCE));
         }
@@ -724,10 +723,13 @@ namespace _Project.Code.Tests.Movement
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
-                Action = new CombatActionState
+                Combat =
                 {
-                    PhaseIndex = (byte)CombatActionPhase.Stagger,
-                    PhaseEndsAtTick = STAGGER_END_TICK
+                    Action = new CombatActionState
+                    {
+                        PhaseIndex = (byte)CombatActionPhase.Stagger,
+                        PhaseEndsAtTick = STAGGER_END_TICK
+                    }
                 }
             };
         }

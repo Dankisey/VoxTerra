@@ -64,7 +64,7 @@ namespace _Project.Code.Tests.Combat
             PlayerSimulationState state = RechargedAt(player, SWAP_TICK);
 
             Assert.That(player.abilityLoadout.AbilityOneId, Is.EqualTo(SINGLE_CHARGE_ID));
-            Assert.That(state.AbilityOneCharges, Is.EqualTo(0));
+            Assert.That(state.Abilities.SlotOneCharges, Is.EqualTo(0));
         }
 
         [Test]
@@ -88,8 +88,8 @@ namespace _Project.Code.Tests.Combat
             AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _singleCharge, SWAP_TICK);
 
             Assert.That(player.abilityCooldowns.AbilityOneReadyAtTick, Is.EqualTo(RUNNING_COOLDOWN_READY_AT_TICK));
-            Assert.That(RechargedAt(player, RUNNING_COOLDOWN_READY_AT_TICK - 1u).AbilityOneCharges, Is.EqualTo(0));
-            Assert.That(RechargedAt(player, RUNNING_COOLDOWN_READY_AT_TICK).AbilityOneCharges, Is.EqualTo(ONE_CHARGE));
+            Assert.That(RechargedAt(player, RUNNING_COOLDOWN_READY_AT_TICK - 1u).Abilities.SlotOneCharges, Is.EqualTo(0));
+            Assert.That(RechargedAt(player, RUNNING_COOLDOWN_READY_AT_TICK).Abilities.SlotOneCharges, Is.EqualTo(ONE_CHARGE));
         }
 
         [Test]
@@ -101,8 +101,8 @@ namespace _Project.Code.Tests.Combat
             AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _singleCharge, SWAP_TICK);
 
             Assert.That(player.abilityCooldowns.AbilityOneReadyAtTick, Is.EqualTo(readyAtTick));
-            Assert.That(RechargedAt(player, readyAtTick - 1u).AbilityOneCharges, Is.EqualTo(0));
-            Assert.That(RechargedAt(player, readyAtTick).AbilityOneCharges, Is.EqualTo(ONE_CHARGE));
+            Assert.That(RechargedAt(player, readyAtTick - 1u).Abilities.SlotOneCharges, Is.EqualTo(0));
+            Assert.That(RechargedAt(player, readyAtTick).Abilities.SlotOneCharges, Is.EqualTo(ONE_CHARGE));
         }
 
         [Test]
@@ -112,7 +112,7 @@ namespace _Project.Code.Tests.Combat
 
             AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _instant, SWAP_TICK);
 
-            Assert.That(RechargedAt(player, SWAP_TICK + 1u).AbilityOneCharges, Is.EqualTo(ONE_CHARGE));
+            Assert.That(RechargedAt(player, SWAP_TICK + 1u).Abilities.SlotOneCharges, Is.EqualTo(ONE_CHARGE));
         }
 
         [Test]
@@ -173,12 +173,7 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState state = new PlayerSimulationState
             {
-                AbilityOneCharges = player.abilityCharges.AbilityOne,
-                AbilityTwoCharges = player.abilityCharges.AbilityTwo,
-                AbilityThreeCharges = player.abilityCharges.AbilityThree,
-                AbilityOneReadyAtTick = player.abilityCooldowns.AbilityOneReadyAtTick,
-                AbilityTwoReadyAtTick = player.abilityCooldowns.AbilityTwoReadyAtTick,
-                AbilityThreeReadyAtTick = player.abilityCooldowns.AbilityThreeReadyAtTick
+                Abilities = { SlotOneCharges = player.abilityCharges.AbilityOne, SlotTwoCharges = player.abilityCharges.AbilityTwo, SlotThreeCharges = player.abilityCharges.AbilityThree, SlotOneReadyAtTick = player.abilityCooldowns.AbilityOneReadyAtTick, SlotTwoReadyAtTick = player.abilityCooldowns.AbilityTwoReadyAtTick, SlotThreeReadyAtTick = player.abilityCooldowns.AbilityThreeReadyAtTick },
             };
 
             AbilitySlots slots = new AbilitySlots(

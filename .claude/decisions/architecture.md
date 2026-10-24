@@ -21,6 +21,8 @@ User choice on 2026-10-15 for Weapons/player modes: “1 now, leave 2 for M10.�
 
 Separate Weapon IDs/mode, multiple weapon instances, Switch+Primary in one tick/replay, and the active action/DefinitionId source for presentation are M10 planning questions, not a selected design. Remaining work is in the existing [“Weapon in hand” debt](../docs/debts.md#бой-и-прогрессия); current criteria and acceptance are in R24.
 
+User choice on 2026-10-24: use instance classes and methods by default, even for stateless calculators. Static use must provide a concrete benefit or satisfy a language/framework contract; having no state or causing no immediate harm is insufficient. Burst compatibility and multithreading must be checked per use, not used as blanket exemptions. This replaces the broad pure-formula exception in the style rule. Existing uses require an audit and separately agreed migration; this decision does not authorize a bulk rewrite. Execution rule: [code-style.md](../rules/code-style.md#структура-и-имена).
+
 <a id="сервер-и-fishnet"></a>
 
 ## Server and FishNet
@@ -66,6 +68,10 @@ Systems/views read components without knowing the replicator. The old SyncVars, 
 Owner prediction still uses input/reconcile. Hits, parries, projectile spawns, and zones use one-time messages.
 
 Only the server assigns NetworkId; the factory writes EntityReplicator._networkId before spawn. ObjectId, ClientId, and creationIndex are not substitutes.
+
+Player presentation data, user choices on 2026-10-24 (R08): appearance and look moved from bridge SyncVars to `[Replicated]` components, so one delivery path also serves live appearance change and late observers. Player views read the entity through one reader, which holds the only owner/observer difference; the bridge keeps no presentation API. The view hides the character until shape and appearance arrive instead of showing a default model that could flash and rebuild.
+
+Player spawn data, user choices on 2026-10-24 (R09): the bridge keeps no SyncVars; body, step-up, jump speed, and ability loadout are `[Replicated]` components, like mob data, so one delivery path serves spawn, late observers, and later changes. `EntityReplicator._networkId` stays the only SyncVar: the mirror needs it from the first frame to link components. Prediction runs in a plain `PlayerPredictionRunner`; the bridge keeps only FishNet callbacks. Server factory and client mirror completion share one `PlayerStartingStateWriter` with side extras instead of two lists.
 
 Codecs: user choice on 2026-10-09 (R29). A Roslyn source generator writes direct read/write calls for each component on every Shared compilation: no manual step or stale files, compatible with IL2CPP. Netcode for Entities also generates serialization. Rejected options: reflection boxes/allocates per field every tick; FishNet IL weaving would break the component/FishNet boundary (invariant 5), and its generator does not accept our value types with readonly fields; a Jenny plugin reads an already compiled DLL, needs a manual run, and leaves stale files. Declare a struct with private fields or a fixed-size buffer partial, so the generator can add read/write code inside it.
 

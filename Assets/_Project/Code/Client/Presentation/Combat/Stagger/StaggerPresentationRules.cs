@@ -1,28 +1,15 @@
-using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Client.Presentation.Combat.Death;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
-using _Project.Code.Shared.Gameplay.PlayerSimulation;
 
 namespace _Project.Code.Client.Presentation.Combat.Stagger
 {
     public static class StaggerPresentationRules
     {
-        public static bool IsActiveAt(ICombatantView view, GameEntity combatant, uint tick)
+        public static bool IsActiveAt(GameEntity combatant, uint tick, out bool isDead)
         {
-            return IsActiveAt(view, combatant, tick, out _);
-        }
-
-        public static bool IsActiveAt(ICombatantView view, GameEntity combatant, uint tick, out bool isDead)
-        {
-            isDead = CombatantDeathRules.IsDead(view, combatant);
-            CharacterView character = view as CharacterView;
-            PlayerSimulationState state = default(PlayerSimulationState);
-            bool hasOwnState = character != null && character.IsOwner && character.TryGetSimulationState(out state);
-
-            if (hasOwnState)
-                return IsActiveAt(state.Action, isDead, tick);
+            isDead = CombatantDeathRules.IsDead(combatant);
 
             return IsActiveAt(combatant, tick);
         }

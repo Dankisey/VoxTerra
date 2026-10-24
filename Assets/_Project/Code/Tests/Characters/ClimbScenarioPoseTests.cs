@@ -251,7 +251,7 @@ namespace _Project.Code.Tests.Characters
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
-                Stamina = FULL_STAMINA
+                Stamina = { Current = FULL_STAMINA },
             };
 
             return RunAndAssertFinite(standing, moveAxis, ticks);

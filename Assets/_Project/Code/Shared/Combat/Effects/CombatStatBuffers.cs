@@ -148,6 +148,13 @@ namespace _Project.Code.Shared.Combat.Effects
             return IsStored(index) ? _resolvedValues[index] : MISSING_AMOUNT;
         }
 
+        public float BaseOf(CombatStatKind kind)
+        {
+            int index = IndexOf(kind);
+
+            return index != NOT_FOUND ? _baseValues[index] : MISSING_AMOUNT;
+        }
+
         public float ValueOf(CombatStatKind kind)
         {
             int index = IndexOf(kind);

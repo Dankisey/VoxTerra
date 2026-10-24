@@ -21,6 +21,7 @@ using UnityEditor;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Tests.Characters;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -361,7 +362,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity entity = contexts.game.CreateEntity();
             entity.AddNetworkId(SOURCE_ID);
             bridge.LinkEntity(entity, contexts.game, null, null, _combatCatalog);
-            CharacterView character = new(rig, bridge, null, null, null, _combatCatalog, null, null);
+            CharacterView character = new(rig, new PlayerPresentationReader(new FixedPlayerEntity(entity), _combatCatalog), bridge, null, null, null, _combatCatalog, null, null);
             CharacterViewRegistry characters = new CharacterViewRegistry(null, null, null, null, null, _combatCatalog, null, null, contexts);
             characters.Add(0, character);
             _mobCatalog = ScriptableObject.CreateInstance<MobVisualCatalog>();

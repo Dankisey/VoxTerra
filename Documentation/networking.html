@@ -23,7 +23,7 @@
 <tr><td>Сервер → владелец</td><td><code>[Reconcile]</code>, Unreliable</td><td><code>PlayerReconcileSnapshot</code>: состояние для исправления и переигрывания.</td></tr>
 <tr><td>Сервер → зрители сущности</td><td><a href="replication.html">EntityReplicator</a>, Reliable RPC</td><td>Компоненты <code>[Replicated]</code>: здоровье, статусы, действие, оружие, сторона, скорость, флаги.</td></tr>
 <tr><td>Сервер → положение чужого объекта</td><td><code>NetworkTransform</code></td><td>Transform с интерполяцией на удалённом клиенте.</td></tr>
-<tr><td>Данные игрока для запуска и отображения</td><td>SyncVar в <code>PlayerNetworkBridge</code></td><td><code>MovementBody</code>, yaw/pitch взгляда, внешность, три номера способностей.</td></tr>
+<tr><td>Данные игрока для запуска</td><td>Реплицируемые компоненты</td><td>Тело (<code>CapsuleShape</code>, <code>StepUp</code>, <code>JumpSpeed</code>), <code>CombatStats</code>, <code>AbilityLoadout</code>, <code>Appearance</code>, <code>Look</code>. Шаг предсказания собирает тело из компонентов через <code>MovementBodyReader</code>.</td></tr>
 <tr><td>Данные сессии и разовые факты</td><td>Broadcast/message либо RPC</td><td>Сид мира, hash контента, запросы внешности/отладки, попадание, парирование, появление и отмена снаряда или зоны.</td></tr>
 </tbody></table></div>
 <p>Положение не входит в пакет репликатора. Постоянное состояние и событие тоже различаются: компонент здоровья сообщает, сколько осталось, а сообщение попадания — где показать цифру и вспышку.</p>
@@ -50,17 +50,17 @@
 <h2 id="prediction">Предсказание и сверка владельца</h2>
 <div class="flow"><div class="flow-step"><strong>Ввод</strong><small><code>DesktopInputSource</code> собирает команду на тик.</small></div><div class="flow-step"><strong>Шаг</strong><small>Владелец и сервер вызывают один <code>PlayerSimulationStep.Execute</code>.</small></div><div class="flow-step"><strong>Снимок</strong><small>Сервер возвращает полный <code>PlayerReconcileSnapshot</code>.</small></div><div class="flow-step"><strong>Replay</strong><small>FishNet восстанавливает снимок и повторяет последующие сохранённые команды.</small></div></div>
 <p><code>PlayerEntityStateCopier</code> переносит компоненты в состояние шага и обратно. Снимок содержит данные, влияющие на следующий тик: движение (включая начатый подъём на ступень), действие, буфер, стамину, здоровье, защиту и сроки. Предсказываемые компоненты владельца исключены из применения пакетов репликации; их исправляет reconcile. Производные флаги <code>CanMove</code>, <code>CanPerformCombatActions</code>, <code>CanJump</code>, <code>Alive</code> не передаются: шаг владельца выводит разрешения из уже восстановленных смерти и действия теми же <a href="ecs.html#character-capabilities">чистыми правилами</a>, что серверная ECS.</p>
+<p><code>PlayerSimulationState</code> группирует предсказываемые поля по фичам: движение вместе с накопленным толчком, статы скорости, лазание, планер, боевой режим, боевое действие с буфером ввода, выносливость, здоровье и откаты способностей. <code>PlayerReconcileSnapshot</code> — это тик плюс это состояние без полей, которые шаг восстанавливает сам (направление, поворот из yaw). <code>PlayerPredictionSchemaTests</code> заполняет каждое поле и падает, если копировщик, сериализатор или компаратор его пропускает.</p>
 <p>Мост записывает Transform внутри Replicate/Reconcile. Чужого игрока на удалённом клиенте интерполирует NetworkTransform. На хосте для чужого игрока и моба работает presentation-слой <code>RigSmoothing</code>, потому что серверный NetworkTransform интерполяцию не выполняет.</p>
 
 <h2 id="bridge">Что осталось в PlayerNetworkBridge</h2>
 <div class="table-wrap"><table><thead><tr><th>Часть</th><th>Назначение</th></tr></thead><tbody>
-<tr><td><code>LinkEntity</code>, <code>BecomePredictedIfOwnMirror</code></td><td>Связь с ECS и подготовка владельца к предсказанию.</td></tr>
-<tr><td><code>Move</code>, <code>CreateReconcile</code>, <code>Reconcile</code></td><td>Вызов общего шага, перенос снимка, восстановление Transform.</td></tr>
-<tr><td>SyncVar body / look / appearance / ability IDs</td><td>Габариты и подвижность, взгляд, внешность и выбранные слоты способностей.</td></tr>
-<tr><td>Визуальные RPC</td><td>Доставка появления/отмены снаряда и зоны к клиентским сервисам.</td></tr>
-<tr><td>Запросы видимого состояния</td><td>Чтение компонентов сущности, например действия, Grounded и боевого режима.</td></tr>
+<tr><td><code>LinkEntity</code>, <code>CompleteOwnMirrorIfReady</code></td><td>Создание <code>PlayerPredictionRunner</code> и подготовка своего зеркала к предсказанию, когда пришли нужные компоненты.</td></tr>
+<tr><td><code>Move</code>, <code>CreateReconcile</code>, <code>Reconcile</code></td><td>Обёртки FishNet: передают ввод и снимок в <code>PlayerPredictionRunner</code> и ставят Transform.</td></tr>
+<tr><td><code>PredictedProjectileSpawned</code></td><td>Событие с предсказанным снарядом владельца для клиентского сервиса снарядов. Серверные снаряды и зоны рассылает <code>CombatVisualBroadcaster</code>.</td></tr>
+<tr><td>Запись взгляда и метки своего игрока</td><td>Взгляд из настоящих серверных команд пишется в <code>Look</code>; на хосте своя серверная сущность получает флаг <code>LocalPlayer</code>. Отображение читает сущность через <code>PlayerPresentationReader</code>, а не через мост.</td></tr>
 </tbody></table></div>
-<p>Формулы движения и боя находятся в Shared. Здоровье, сторона, статусы, действие, оружие и скорость зрителя доставляются репликатором; отдельной копии этих значений в SyncVar моста больше нет.</p>
+<p>Формулы движения и боя находятся в Shared. Здоровье, сторона, статусы, действие, оружие и скорость зрителя доставляются репликатором; SyncVar в мосте нет.</p>
 
 <h2 id="ticks">Одна ось игрового времени</h2>
 <div class="table-wrap"><table><thead><tr><th>Номер</th><th>Смысл</th></tr></thead><tbody>

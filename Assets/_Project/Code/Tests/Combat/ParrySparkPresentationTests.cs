@@ -16,6 +16,7 @@ using FishNet.Transporting;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Tests.Characters;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -157,12 +158,13 @@ namespace _Project.Code.Tests.Combat
             // Set ownership after linking so prediction and network callbacks do not start.
             if (owner != null)
             {
+                entity.isLocalPlayer = true;
                 SetProperty(networkObject, nameof(NetworkObject.Owner), owner);
                 SetProperty(networkObject, nameof(NetworkObject.IsClientInitialized), true);
                 Assert.That(networkObject.IsClientOnlyInitialized, Is.True);
             }
 
-            return new CharacterView(rig, bridge, null, null, null, _combat, _presentation, null);
+            return new CharacterView(rig, new PlayerPresentationReader(new FixedPlayerEntity(entity), _combat), bridge, null, null, null, _combat, _presentation, null);
         }
 
         private CombatParryMessage Message(bool reactsOnSource)

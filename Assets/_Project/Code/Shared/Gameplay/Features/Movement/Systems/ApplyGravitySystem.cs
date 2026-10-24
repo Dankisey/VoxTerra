@@ -72,7 +72,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             float riseSpeed = 0f;
             bool isRising = canStep && StepUpRules.TryRise(
                 _world,
-                BodyOf(entity),
+                MovementBodyReader.Read(entity),
                 entity.position.Value,
                 horizontalSpeed,
                 entity.direction.Value,
@@ -109,17 +109,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             float3 velocity = entity.velocity.Value;
             velocity.y = SwimStep.VerticalSpeedOf(velocity.y, waterDepth, bodyHeight, WANTS_RISE, WANTS_DIVE, _settings.Swim);
             entity.ReplaceVelocity(velocity);
-        }
-
-        private static MovementBody BodyOf(GameEntity entity)
-        {
-            return new MovementBody
-            {
-                Radius = entity.capsuleShape.Radius,
-                Height = entity.capsuleShape.Height,
-                StepHeight = entity.stepUp.MaxHeight,
-                StepSpeed = entity.stepUp.Speed
-            };
         }
     }
 }

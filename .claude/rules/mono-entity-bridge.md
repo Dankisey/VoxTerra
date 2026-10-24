@@ -17,7 +17,7 @@ Pitfalls: `.claude/pitfalls/fishnet.md`. Network bridges: `net-layer.md`. Models
 - If a system needs to call a `GameObject` directly, stop and agree with the user.
 - Components must not hold Unity object references. An external registry maps objects to entities; the network key is `NetworkId`.
 - Views and cosmetics read entity components, not bridge or replicator fields. Shared combatant cosmetics use the same data for players and mobs.
-- Exception until R08 ([rework plan](../docs/plan-code-rework.md#r08-единый-источник-данных-отображения)): `CharacterView` reads player body shape and appearance from `PlayerNetworkBridge` SyncVars (`Body`, `Appearance`). The server `Appearance` component is not replicated. Do not add new bridge reads in views.
+- Player presentation reads the entity through `PlayerPresentationReader`; it is the only place that chooses owner input over replicated data (look, action start tick). `CharacterView` finds its entity by `EntityReplicator.NetworkId`; local UI (camera, crosshair, vitals, debug overlay, chunk borders) uses `LocalPlayerEntity`, the `LocalPlayer` flag. Like `MobView`, the view takes only the root transform and `NeedsOwnSmoothing` from the bridge. Before both `CapsuleShape` and a full `Appearance` arrive, the view builds no parts or weapons and is not posed.
 - Presentation may use `Time.deltaTime`; it is not part of replay.
 
 <a id="позиция-и-форма"></a>

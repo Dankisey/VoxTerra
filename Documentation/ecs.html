@@ -290,7 +290,7 @@ NetworkSyncFeature</code></pre>
 
     <h3>Клиентское зеркало</h3>
     <p>На отдельном клиенте <code>ClientEntityMirror</code> слушает spawned objects и создаёт сущность с <code>ClientMirror</code> для любого объекта с <code>EntityReplicator</code>. Репликатор записывает серверный NetworkId из своего синхронизированного поля и применяет пакеты компонентов. FishNet ObjectId служит ключом клиентского реестра, а игровой NetworkId не заменяет.</p>
-    <p>Если объект принадлежит этому клиенту, <code>PlayerNetworkBridge.BecomePredictedIfOwnMirror</code> через <code>PredictedEntityCompleter</code> достраивает зеркало: Position/Rotation/Velocity/Direction/Input/BodyYaw, LocalPlayer, PredictedMovement, combat/dodge/health state и server body. На хосте зеркала не создаются вообще — там уже есть серверные сущности.</p>
+    <p>Если объект принадлежит этому клиенту, <code>PlayerPredictionRunner.CompleteOwnMirrorIfReady</code> достраивает зеркало, как только пришли <code>CapsuleShape</code>, <code>StepUp</code>, <code>JumpSpeed</code>, <code>CombatStats</code> и <code>AbilityLoadout</code>: Position/Rotation/Velocity/Direction/Input/BodyYaw, LocalPlayer, PredictedMovement, combat/dodge/health state, скорость и заряды. Мост повторяет попытку каждый тик. Состояние пишет общий с сервером <code>PlayerStartingStateWriter</code>; уже пришедшие компоненты он не трогает. На хосте зеркала не создаются вообще — там уже есть серверные сущности.</p>
 
     <h3>Короткоживущие сущности</h3>
     <div class="grid three">

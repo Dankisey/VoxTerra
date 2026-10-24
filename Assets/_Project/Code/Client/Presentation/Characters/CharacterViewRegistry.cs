@@ -8,6 +8,7 @@ using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
 using FishNet.Managing;
 using FishNet.Object;
@@ -103,6 +104,9 @@ namespace _Project.Code.Client.Presentation.Characters
             if (networkObject.TryGetComponent(out PlayerNetworkBridge bridge) == false)
                 return false;
 
+            EntityReplicator replicator = networkObject.GetComponent<EntityReplicator>();
+            PlayerPresentationReader reader = new PlayerPresentationReader(new NetworkPlayerEntity(replicator, _game), _combatCatalog);
+
             CreatureRigView rig = networkObject.GetComponentInChildren<CreatureRigView>(true);
 
             if (rig == null)
@@ -111,6 +115,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _assembler.BindRig(rig);
             view = new CharacterView(
                 rig,
+                reader,
                 bridge,
                 _assembler,
                 _weaponAssembler,

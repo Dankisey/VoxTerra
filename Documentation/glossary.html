@@ -45,7 +45,7 @@
 <tr><td><strong>Reconcile</strong></td><td>Авторитетный серверный snapshot, исправляющий predicted state.</td></tr>
 <tr><td><strong>Replay</strong></td><td>Повтор локально сохранённых input commands после reconcile.</td></tr>
 <tr><td><strong>Rollback</strong></td><td>Возврат к прошлому snapshot для пересчёта; не равен визуальному smoothing.</td></tr>
-<tr><td><strong>SyncVar</strong></td><td>Поле NetworkBehaviour, которое FishNet синхронизирует зрителям. У EntityReplicator переносит NetworkId; у PlayerNetworkBridge остаются специализированные данные тела, взгляда, внешности и слотов. Основное игровое состояние передаётся компонентами.</td></tr>
+<tr><td><strong>SyncVar</strong></td><td>Поле NetworkBehaviour, которое FishNet синхронизирует зрителям. Остался один: NetworkId у EntityReplicator. Основное игровое состояние передаётся компонентами.</td></tr>
 <tr><td><strong>NetworkTransform</strong></td><td>Отдельный канал позиции и поворота Unity-объекта с интерполяцией. Не переносит здоровье, статусы или фазу действия.</td></tr>
 <tr><td><strong>RPC</strong></td><td>Удалённый вызов метода. В проекте чаще служит косметическому событию, не игровой истине.</td></tr>
 <tr><td><strong>Entity</strong></td><td>Идентичность Entitas без поведения; её смысл задаёт набор компонентов.</td></tr>

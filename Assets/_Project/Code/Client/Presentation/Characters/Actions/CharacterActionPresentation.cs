@@ -5,7 +5,6 @@ using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
-using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net.Bridges;
 using _Project.Code.Shared.Net.Input;
 using _Project.Code.Shared.World;
@@ -16,15 +15,17 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
 {
     public sealed class CharacterActionPresentation
     {
-        private readonly PlayerNetworkBridge _bridge;
+        private readonly PlayerPresentationReader _reader;
+        private readonly Transform _root;
         private readonly CombatCatalog _combatCatalog;
         private readonly HumanoidPose _pose;
 
         private bool _hasAppliedDamageFlash;
 
-        public CharacterActionPresentation(PlayerNetworkBridge bridge, CombatCatalog combatCatalog, HumanoidPose pose)
+        public CharacterActionPresentation(PlayerPresentationReader reader, Transform root, CombatCatalog combatCatalog, HumanoidPose pose)
         {
-            _bridge = bridge;
+            _reader = reader;
+            _root = root;
             _combatCatalog = combatCatalog;
             _pose = pose;
         }
@@ -48,12 +49,12 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             action = default(VisibleCombatAction);
             definition = null;
 
-            bool hasAction = _bridge != null && _bridge.TryGetVisibleAction(out action);
+            bool hasAction = _reader != null && _reader.TryGetVisibleAction(out action);
 
             return hasAction && VisibleActionDefinitionFinder.TryFind(
                 _combatCatalog,
-                _bridge.EquippedWeaponId,
-                _bridge.Abilities,
+                _reader.EquippedWeaponId,
+                _reader.Abilities,
                 action,
                 out definition
             );
@@ -76,38 +77,38 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             if (combatContent.IsValidated == false || bow == null)
                 return false;
 
-            return BowAim.TryGetShotPoint(world, combatContent.Aim, bow.Shot, action.State, (float3)_bridge.transform.position, AimCommand(), out point, out projectile);
+            return BowAim.TryGetShotPoint(world, combatContent.Aim, bow.Shot, action.State, (float3)_root.position, AimCommand(), out point, out projectile);
         }
 
         public bool IsShootingBow()
         {
-            return _bridge.TryGetVisibleAction(out VisibleCombatAction action)
+            return _reader.TryGetVisibleAction(out VisibleCombatAction action)
                 && action.ActionId == (ushort)CombatActionId.Bow;
         }
 
         public HumanoidActionInput ReadActionInput(uint tick)
         {
-            bool hasVisibleAction = _bridge.TryGetVisibleAction(out VisibleCombatAction visibleAction);
+            bool hasVisibleAction = _reader.TryGetVisibleAction(out VisibleCombatAction visibleAction);
 
             return new HumanoidActionInput
             {
                 HasVisibleAction = hasVisibleAction,
                 VisibleAction = visibleAction,
-                State = _bridge.ActionState,
-                IsCombatMode = _bridge.IsInCombatMode(tick),
-                IsDodging = _bridge.IsDodging(tick),
-                DodgeYaw = _bridge.DodgeYaw,
-                EquippedWeaponId = _bridge.EquippedWeaponId,
-                Abilities = _bridge.Abilities
+                State = _reader.ActionState,
+                IsCombatMode = _reader.IsInCombatMode(tick),
+                IsDodging = _reader.IsDodging(tick),
+                DodgeYaw = _reader.DodgeYaw,
+                EquippedWeaponId = _reader.EquippedWeaponId,
+                Abilities = _reader.Abilities
             };
         }
 
         private InputCommand AimCommand()
         {
-            if (_bridge.TryGetFreshInput(out InputCommand input))
+            if (_reader.TryGetFreshInput(out InputCommand input))
                 return input;
 
-            float2 look = _bridge.Look;
+            float2 look = _reader.Look;
 
             return new InputCommand(0u, float2.zero, look.x, look.y, false);
         }

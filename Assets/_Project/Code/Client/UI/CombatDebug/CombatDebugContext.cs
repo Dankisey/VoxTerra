@@ -27,6 +27,8 @@ namespace _Project.Code.Client.UI.CombatDebug
 
         public readonly int MaxBreathTicks;
 
+        public readonly int StatusCount;
+
         public CombatDebugContext(
             uint tick,
             uint networkId,
@@ -44,7 +46,8 @@ namespace _Project.Code.Client.UI.CombatDebug
             uint parryUntilTick = 0u,
             uint invisibleUntilTick = 0u,
             int breathTicksLeft = -1,
-            int maxBreathTicks = 0
+            int maxBreathTicks = 0,
+            int statusCount = 0
         )
         {
             Tick = tick;
@@ -64,6 +67,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             InvisibleUntilTick = invisibleUntilTick;
             BreathTicksLeft = breathTicksLeft;
             MaxBreathTicks = maxBreathTicks;
+            StatusCount = statusCount;
         }
     }
 }

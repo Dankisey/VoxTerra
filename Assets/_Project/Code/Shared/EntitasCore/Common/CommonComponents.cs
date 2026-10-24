@@ -49,12 +49,19 @@ namespace _Project.Code.Shared.EntitasCore.Common
         public InputCommand Value;
     }
 
+    // Yaw and pitch of the latest real command, for observers' head and aim poses.
+    [Game, Replicated]
+    public sealed class LookComponent : IComponent
+    {
+        public float2 Value;
+    }
+
     [Game, Replicated]
     public sealed class PlayerComponent : IComponent
     {
     }
 
-    [Game]
+    [Game, Replicated]
     public sealed class AppearanceComponent : IComponent
     {
         public AppearanceSet Value;

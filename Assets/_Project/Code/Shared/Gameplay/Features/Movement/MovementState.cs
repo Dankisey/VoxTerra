@@ -22,6 +22,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         public bool IsJumpRequested;
 
+        public float3 PendingImpulse;
+
         public bool IsSteppingUp => math.lengthsq(StepUpDirection) > 0f;
     }
 }

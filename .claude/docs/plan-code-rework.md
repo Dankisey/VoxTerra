@@ -66,7 +66,7 @@ Choice after R06 on 2026-10-09: option A — order by need, but take on all main
 
 **Current rework step:** R12 implemented, automatically checked, and accepted on 2026-10-15 (“okay, commit”). Normal GoblinBowShot.WindupTicks **36** and content hash **7001264534949003181** restored; fresh normal Server/Player builds Succeeded, 0 errors (see R12). Goblin retreat/fleeing (user choice on 2026-10-16) accepted on 2026-10-16 (“accepted”): while drawing or caught within 2 m, back away facing the enemy at `BackOffSpeedShare` 0.5 and defend by shooting; at 2–6 m without drawing, flee facing away at `FleeSpeedShare` 1; sidestep uses `StepAsideSpeedShare` 0.6. GoblinBowShot.WindupTicks restored to **36** (hash **7001264534949003181**); full EditMode **2505/2505** (60.46 s); normal Server 181637338 bytes and Player 192542710 bytes builds Succeeded, 0 errors. R16 implemented and accepted on 2026-10-16 (“all okay, continue”); no test values. R27 part 2 (folders/movement components) implemented and accepted on 2026-10-16 (“checked — all okay, commit”); no test values (see R27). R10 implemented and accepted on 2026-10-16 (see R10). M8 closed on 2026-10-21; [results](milestones-done.md#m8-крупный-монстр). Next milestone: M9. Agreed R24 scope accepted on 2026-10-16 (“I accept R24”); full Weapons/player modes remains M10, search is separate R16.
 
-After R10, **4 topics** remain open: R03, R07–R09; R29 stage 3 is also deferred to R03. On 2026-10-24 the user scheduled R07–R09 as [M9 step 1](plan-m9.md#шаги) and R03 with R29 stage 3 as step 2. M1–M8 accepted; M9 not started. R12, R16, R27, R10 implemented and accepted.
+Open topics: R03 (R07–R09 accepted on 2026-10-24); R29 stage 3 is also deferred to R03. On 2026-10-24 the user scheduled R07–R09 as [M9 step 1](plan-m9.md#шаги) and R03 with R29 stage 3 as step 2. M1–M8 accepted; M9 in progress. R12, R16, R27, R10 implemented and accepted.
 
 <a id="конкретные-задачи"></a>
 
@@ -206,9 +206,11 @@ PlayerEntityStateCopier, PlayerReconcileSnapshot, and its serializer repeat stat
 
 **Evidence:** [PlayerEntityStateCopier.cs](../../Assets/_Project/Code/Shared/Net/Prediction/PlayerEntityStateCopier.cs):16, 62; [PlayerReconcileSnapshot.cs](../../Assets/_Project/Code/Shared/Net/Prediction/PlayerReconcileSnapshot.cs); [PlayerReconcileSnapshotSerializer.cs](../../Assets/_Project/Code/Shared/Net/Prediction/PlayerReconcileSnapshotSerializer.cs):11, 56, 101, 155–283.
 
-**Work:** group state by role; keep snapshot an explicit FishNet adapter; verify mapping/compare/serialization coverage through one description or schema test. Generation is a separate option. PredictedStatusCount deliberately differs from the full status buffer; preserve this distinction.
+**Work:** group state by role; keep snapshot an explicit FishNet adapter; verify mapping/compare/serialization coverage through one description or schema test. Generation is a separate option.
 
-**Acceptance:** entity → state → snapshot → bytes → state → entity; distinctive values for every field, comparison checks for every field change; wire order/replay behavior preserved.
+**Acceptance:** entity → state → snapshot → bytes → state → entity; distinctive values for every field, comparison checks for every field change; replay behavior preserved. User choice on 2026-10-24: wire order may follow the new groups (both sides run one build).
+
+**Result, 2026-10-24, accepted by the user on 2026-10-24.** Option C chosen by the user: `PlayerSimulationState` grouped by feature (`MovementStats`, `PlayerCombatState`, `StaminaState`, `HealthState`, `AbilityCooldownState`; `PendingImpulse` moved into `MovementState`). The snapshot is `Tick` + state; its duplicate fields, constructor mapping, and `ToState` were removed. `PredictedStatusCount` was removed with user approval: `Write` never applied it, and only the debug overlay read it, now from `CombatDebugContext.StatusCount`. `PlayerPredictionSchemaTests` (two seeds, so every bool takes both values) checks the full path, local/received snapshot equality, and the comparer per field; dropping `IsDead` from the serializer turned all three red. Moving the impulse exposed the [movement copy pitfall](../pitfalls/fishnet.md#копия-movement-затирает-запись) in `PlayerSimulationStep`, fixed. Full EditMode 2708/2708 (2026-10-24). Manual host/client check is handed over with step 1.
 
 <a id="r08-единый-источник-данных-отображения"></a>
 
@@ -224,6 +226,8 @@ CharacterView reads shape/appearance through PlayerNetworkBridge, whose Body/App
 
 **Acceptance:** different shape/appearance/loadout arrival orders, host/client/remote, reconcile during a pose, appearance/ability changes; correct remote-action time axis.
 
+**Result, 2026-10-24, accepted by the user on 2026-10-24.** User choices: full scope (B), appearance and look as `[Replicated]` components (A, A), hide until shape and appearance arrive (A); `_body` stays for R09. `PlayerPresentationReader` (entity source `NetworkPlayerEntity` by `EntityReplicator.NetworkId` or `LocalPlayerEntity` by the `LocalPlayer` flag, now also set on the host's own entity) replaced every presentation read of the bridge in `CharacterView`, `CharacterActionPresentation`, camera binder, crosshair, vitals, debug overlay, chunk borders. Redundant owner-state branches in death/stagger rules and `KatanaHitPredictor` were removed: the owner's predicted state is the same entity's components. The bridge lost 160 lines of presentation API, `_look`, `_appearance`, `WriteAppearance`. `ReplicationRecordedBytes` gained `Appearance` and `Look` rows. Tests: `PlayerPresentationReaderTests` (arrival orders, partial appearance, owner/observer start tick, look source, appearance/look change through replication) and `CharacterPresentationLifetimeTests.View_BuildsNoBodyPartsUntilShapeAndAppearanceArrive`. Full EditMode 2714/2714 (2026-10-24). For R09: on clients `CapsuleShape` has two writers with one value (replicator and `_body` SyncVar).
+
 <a id="r09-playernetworkbridge-оставляет-транспорт-и-callbacks"></a>
 
 ### R09. PlayerNetworkBridge keeps transport and callbacks
@@ -237,6 +241,8 @@ CharacterView reads shape/appearance through PlayerNetworkBridge, whose Body/App
 **Work after R04/R07/R08:** extract prediction execution adapter and linking state. Bridge keeps FishNet callbacks and required transport state. Do not scatter callbacks across independent MonoBehaviours. Also compare common player initialization in PlayerFactory/PredictedEntityCompleter: extract matching initial data, preserve distinct authoritative/predicted duties.
 
 **Acceptance:** owner/server/replay/remote/host, movement/aim/reconcile, owner projectile exactly once, early linking. After network-component changes, check reserialized prefab/build.
+
+**Result, 2026-10-24, accepted by the user on 2026-10-24.** User choices: remove all bridge SyncVars (A), one plain runner (A), one shared starting-state writer (A); `EntityReplicator._networkId` stays the only SyncVar. `StepUp`, `JumpSpeed`, `AbilityLoadout` became `[Replicated]`; the player entity now has `StepUp` like mobs; `MovementBodyReader` builds the body from components for the owner step and `ApplyGravitySystem`. `PlayerPredictionRunner` holds link data and runs step/restore/look/projectile prediction; the bridge (297 → 175 lines) keeps FishNet callbacks and wrappers. `PlayerStartingStateWriter` replaced `PredictedEntityCompleter` and the matching part of `PlayerFactory`; own-mirror completion waits for body, stats, and loadout and is retried every tick, which closed the “owner charges at linking” debt. Removed: `MovementBodySerializer`, body/loadout parts of `SyncedFieldWriter`, `CombatDebugAuthority` bridge write, unlinked `BridgeCombatContent`. Tests: `PlayerStartingStateTests` (every arrival order, kept mirror data, body mapping); `ReplicationRecordedBytes` gained three rows, existing bytes unchanged. Full EditMode 2722/2722 (2026-10-24). Player prefab reserialized without changes. Development builds Succeeded: Server 182405412 bytes, Player 193319936 bytes. Manual host/client check is handed over with step 1.
 
 <a id="r10-общий-lifecycle-сетевого-представления"></a>
 

@@ -69,15 +69,15 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState state = new PlayerSimulationState();
             state = PlayerCombatActions.AcceptInput(state, CommandWithFarClaimedTick(PlayerInputButtons.Dodge), new PlayerCombatContent(DodgeDefinition.Default));
-            state.Stamina = DodgeDefinition.Default.StaminaMax;
+            state.Stamina.Current = DodgeDefinition.Default.StaminaMax;
 
             PlayerCombatActions.TryStartBufferedAction(ref state, CommandWithFarClaimedTick(), new PlayerCombatContent(DodgeDefinition.Default));
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
-            Assert.That(state.Action.PhaseStartedAtTick, Is.EqualTo(NETWORK_TICK));
-            Assert.That(state.Action.ActionStartedAtTick, Is.EqualTo(NETWORK_TICK));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
+            Assert.That(state.Combat.Action.PhaseStartedAtTick, Is.EqualTo(NETWORK_TICK));
+            Assert.That(state.Combat.Action.ActionStartedAtTick, Is.EqualTo(NETWORK_TICK));
             Assert.That(
-                state.Action.PhaseEndsAtTick,
+                state.Combat.Action.PhaseEndsAtTick,
                 Is.EqualTo(NETWORK_TICK + (uint)DodgeDefinition.Default.DurationTicks)
             );
         }
@@ -90,7 +90,7 @@ namespace _Project.Code.Tests.Combat
             state = PlayerCombatActions.AcceptInput(state, CommandWithFarClaimedTick(PlayerInputButtons.PrimaryAttack), new PlayerCombatContent(DodgeDefinition.Default));
 
             Assert.That(
-                state.BufferedInputUntilTick,
+                state.Combat.BufferedInputUntilTick,
                 Is.EqualTo(NETWORK_TICK + PlayerCombatActions.INPUT_BUFFER_TICKS)
             );
         }

@@ -89,7 +89,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             if (isStateKnown == false)
                 return;
 
-            bool isDead = CombatantDeathRules.IsDead(view, combatant);
+            bool isDead = CombatantDeathRules.IsDead(combatant);
             bool wasSeen = _deadByView.TryGetValue(view, out bool wasDead);
             _deadByView[view] = isDead;
 

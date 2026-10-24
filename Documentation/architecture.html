@@ -116,7 +116,7 @@
         <tr><td>Разовая косметика</td><td>Broadcast снарядов, зон, урона и парирования</td><td>Клиентские presentation services; источник бывает игроком или мобом, сообщения не заменяют компоненты здоровья и действия.</td></tr>
       </tbody>
     </table></div>
-    <p>В <code>PlayerNetworkBridge</code> остаются SyncVar тела (<code>_body</code>), взгляда (<code>_look</code>), внешности (<code>_appearance</code>) и трёх номеров способностей. Здоровье, сторона, статусы, действие, оружие, скорость, grounded и боевой режим приходят из компонентов. <code>EntityReplicator</code> отдельно доставляет серверный <code>NetworkId</code> вместе со спавном; FishNet <code>ObjectId</code> — номер из другого пространства. Детали — <a href="replication.html">в описании репликации</a>.</p>
+    <p>В <code>PlayerNetworkBridge</code> нет SyncVar: тело (<code>CapsuleShape</code>, <code>StepUp</code>, <code>JumpSpeed</code>), набор способностей <code>AbilityLoadout</code>, внешность, взгляд, здоровье, сторона, статусы, действие, оружие, скорость, grounded и боевой режим приходят из компонентов. <code>EntityReplicator</code> отдельно доставляет серверный <code>NetworkId</code> вместе со спавном; FishNet <code>ObjectId</code> — номер из другого пространства. Детали — <a href="replication.html">в описании репликации</a>.</p>
 
     <h2 id="lifecycles">Четыре разных жизненных цикла</h2>
     <div class="table-wrap"><table>

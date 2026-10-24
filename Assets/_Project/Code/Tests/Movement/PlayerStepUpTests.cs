@@ -78,7 +78,7 @@ namespace _Project.Code.Tests.Movement
             Assert.That(state.Movement.Position.y, Is.EqualTo(GroundHeightPlus(1)).Within(TOLERANCE));
             Assert.That(state.Movement.Position.z, Is.GreaterThan(STEP_Z));
             Assert.That(state.Movement.IsGrounded, Is.True);
-            Assert.That(state.Stamina, Is.EqualTo(FULL_STAMINA));
+            Assert.That(state.Stamina.Current, Is.EqualTo(FULL_STAMINA));
         }
 
         [Test]
@@ -229,7 +229,7 @@ namespace _Project.Code.Tests.Movement
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
-                Stamina = FULL_STAMINA
+                Stamina = { Current = FULL_STAMINA },
             };
         }
 

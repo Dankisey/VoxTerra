@@ -85,7 +85,7 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
         private void Present(ICombatantView view, uint tick)
         {
             GameEntity combatant = view.ExistsInScene ? _game.GetEntityWithNetworkId(view.NetworkId) : null;
-            bool isStaggered = StaggerPresentationRules.IsActiveAt(view, combatant, tick);
+            bool isStaggered = StaggerPresentationRules.IsActiveAt(combatant, tick);
             bool hasStars = _stars.TryGetValue(view, out StaggerStars stars);
 
             if (isStaggered == false)

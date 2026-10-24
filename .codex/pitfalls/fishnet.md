@@ -78,7 +78,13 @@ CombatContentReceiver.StopConnection may stop it on a combat hash mismatch; the 
 
 ## Pure-step field does not survive a tick
 
-PlayerEntityStateCopier reads components again every tick. A field present only in PlayerSimulationState/reconcile resets to zero. Full chain: component → Read → Write → snapshot serializer. Pure-step tests without the bridge miss this loss; search for every use of the field name.
+PlayerEntityStateCopier reads components again every tick. A field present only in PlayerSimulationState/reconcile resets to zero. Full chain: component → Read → Write → snapshot serializer. Pure-step tests without the bridge miss this loss; search for every use of the field name. `PlayerPredictionSchemaTests` now catches a field missing from the copier, serializer, or comparer.
+
+<a id="копия-movement-затирает-запись"></a>
+
+## Movement copy overwrites a state write
+
+Step code copies `MovementState movement = state.Movement`, changes the copy, and ends with `state.Movement = movement`. A write to `state.Movement.X` in between (for example `PendingImpulse`) is lost, and the old value returns. Inside such a block, read and write only the local copy.
 
 <a id="после-боя-персонаж-довернулся-на-z"></a>
 

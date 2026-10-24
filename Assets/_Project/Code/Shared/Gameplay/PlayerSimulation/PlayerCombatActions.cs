@@ -17,7 +17,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             PlayerCombatContent combatContent
         )
         {
-            CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
+            CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Combat.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
 
             return PlayerInputBufferFiller.Fill(state, input, combatContent.InputBufferTicks, playingAction);
         }
@@ -25,16 +25,16 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         public static PlayerSimulationState SwitchWeaponIfPressedAtRest(PlayerSimulationState state, InputCommand input)
         {
             bool wantsSwitch = (input.PressedButtons & PlayerInputButtons.SwitchWeapon) != PlayerInputButtons.None;
-            bool isNeutral = state.Action.ActionId == (ushort)CombatActionId.None;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
+            bool isNeutral = state.Combat.Action.ActionId == (ushort)CombatActionId.None;
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             bool canSwitch = wantsSwitch && isNeutral && capabilities.CanPerformCombatActions;
 
             if (canSwitch == false)
                 return state;
 
-            bool holdsKatana = state.EquippedWeaponId == (ushort)CombatActionId.Katana;
-            state.EquippedWeaponId = holdsKatana ? (ushort)CombatActionId.Bow : (ushort)CombatActionId.Katana;
+            bool holdsKatana = state.Combat.EquippedWeaponId == (ushort)CombatActionId.Katana;
+            state.Combat.EquippedWeaponId = holdsKatana ? (ushort)CombatActionId.Bow : (ushort)CombatActionId.Katana;
 
             return state;
         }
@@ -60,12 +60,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         public static float3 HorizontalVelocity(PlayerSimulationState state, float3 velocity, uint tick, DodgeDefinition dodge)
         {
-            bool isDodging = state.Action.ActionId == (ushort)CombatActionId.Dodge && tick < state.Action.PhaseEndsAtTick;
+            bool isDodging = state.Combat.Action.ActionId == (ushort)CombatActionId.Dodge && tick < state.Combat.Action.PhaseEndsAtTick;
 
             if (isDodging == false)
                 return velocity;
 
-            float3 forward = math.mul(quaternion.RotateY(state.Action.LockedYaw), new float3(0f, 0f, 1f));
+            float3 forward = math.mul(quaternion.RotateY(state.Combat.Action.LockedYaw), new float3(0f, 0f, 1f));
 
             return new float3(forward.x * dodge.Speed, velocity.y, forward.z * dodge.Speed);
         }

@@ -39,7 +39,7 @@ Excluded: gates and barriers, tiered regions, world edits and saving, second cla
 | M6. Creature bodies | Shared avatar-free path, rigs, gaits | Accepted 2026-09-29 |
 | M7. Mobs and AI | Navigation, behavior, packs, camps, three types | Fully accepted 2026-10-08 |
 | M8. Large monster | Telegraphs, area attacks, health phases | Accepted 2026-10-21, [results](milestones-done.md#m8-крупный-монстр) |
-| M9. Session and menus | Session lifecycle, menus, joining, character editor, races, HUD, party/PvP, settings, cheats | Planned |
+| M9. Session and menus | Session lifecycle, menus, joining, character editor, races, HUD, party/PvP, settings, cheats | In progress |
 | M10. Loot and inventory | Drops, pickup, equipment, weapon swapping, related windows | Not started |
 | M11. Progression | Levels, points, ranks, two specializations, ability window | Not started |
 | **MVP** | **Co-op slice acceptance** | |

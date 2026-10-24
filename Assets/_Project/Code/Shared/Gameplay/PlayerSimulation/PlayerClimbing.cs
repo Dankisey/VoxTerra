@@ -48,7 +48,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             uint tick = input.ClaimedTick;
             bool isOnWall = IsOnWall(state.Climb);
-            bool isPushedOff = isOnWall && math.lengthsq(state.PendingImpulse) > 0f;
+            bool isPushedOff = isOnWall && math.lengthsq(state.Movement.PendingImpulse) > 0f;
             bool mustLetGo = isOnWall && (canMove == false || isPushedOff);
 
             if (mustLetGo)
@@ -67,7 +67,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                     return state;
 
                 state.Climb = grabbed;
-                state.PendingImpulse = float3.zero;
+                state.Movement.PendingImpulse = float3.zero;
             }
 
             if (ClimbTransition.IsGoing(state.Climb))
@@ -106,7 +106,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             grabbed = state.Climb;
             MovementState movement = state.Movement;
             bool isRising = movement.Velocity.y > 0f;
-            bool isBusy = state.Action.ActionId != (ushort)CombatActionId.None;
+            bool isBusy = state.Combat.Action.ActionId != (ushort)CombatActionId.None;
             bool isGrabBlocked = tick < state.Climb.GrabBlockedUntilTick;
             bool canGrab = movement.IsGrounded == false
                 && isRising == false
@@ -126,7 +126,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return true;
 
             bool canHold = WallFinder.IsHolding(world, movement.Position, side, body.Radius, body.Height);
-            bool canClimb = canHold && input.IsJumpHeld && state.Stamina > NO_STAMINA;
+            bool canClimb = canHold && input.IsJumpHeld && state.Stamina.Current > NO_STAMINA;
 
             if (canClimb == false)
                 return false;
@@ -153,7 +153,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             grabbed = state.Climb;
             MovementState movement = state.Movement;
             bool isAfloat = SwimStep.IsAtSurface(swim, waterDepth, body.Height);
-            bool isBusy = state.Action.ActionId != (ushort)CombatActionId.None;
+            bool isBusy = state.Combat.Action.ActionId != (ushort)CombatActionId.None;
             bool isGrabBlocked = tick < state.Climb.GrabBlockedUntilTick;
             bool isDiving = (input.HeldButtons & PlayerInputButtons.SwimDown) != PlayerInputButtons.None;
             bool canClimbOut = isAfloat
@@ -186,7 +186,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             float previousProgress = climb.TransitionProgress;
             bool isMoving = isMantle == false && math.lengthsq(input.MoveAxis) > 0f;
 
-            if (isMoving && state.Stamina <= NO_STAMINA)
+            if (isMoving && state.Stamina.Current <= NO_STAMINA)
                 return LetGo(state, tick);
 
             climb.TransitionProgress = ClimbTransition.AdvancedProgress(climb, input.MoveAxis, settings);
@@ -262,7 +262,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             float2 axis = math.clamp(input.MoveAxis, -1f, 1f);
             bool isMoving = math.lengthsq(axis) > 0f;
 
-            if (isMoving && state.Stamina <= NO_STAMINA)
+            if (isMoving && state.Stamina.Current <= NO_STAMINA)
                 return LetGo(state, tick);
 
             float3 feet = state.Movement.Position;
@@ -422,8 +422,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         {
             float staminaCost = isMoving ? settings.StaminaPerMovingTick : settings.StaminaPerHoldingTick;
             uint regenBlockedUntilTick = tick + (uint)dodge.StaminaRegenBlockTicks;
-            state.Stamina = math.max(NO_STAMINA, state.Stamina - staminaCost);
-            state.StaminaRegenBlockedUntilTick = math.max(state.StaminaRegenBlockedUntilTick, regenBlockedUntilTick);
+            state.Stamina.Current = math.max(NO_STAMINA, state.Stamina.Current - staminaCost);
+            state.Stamina.RegenBlockedUntilTick = math.max(state.Stamina.RegenBlockedUntilTick, regenBlockedUntilTick);
 
             return state;
         }
@@ -434,8 +434,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             MovementState movement = state.Movement;
             movement.Velocity = new float3(0f, settings.LeapUpSpeed, 0f);
             state.Movement = movement;
-            state.PendingImpulse += awayFromWall * settings.LeapAwaySpeed;
-            state.Stamina = math.max(NO_STAMINA, state.Stamina - settings.LeapStaminaCost);
+            state.Movement.PendingImpulse += awayFromWall * settings.LeapAwaySpeed;
+            state.Stamina.Current = math.max(NO_STAMINA, state.Stamina.Current - settings.LeapStaminaCost);
 
             ClimbState climb = state.Climb;
             climb.Mode = ClimbMode.None;

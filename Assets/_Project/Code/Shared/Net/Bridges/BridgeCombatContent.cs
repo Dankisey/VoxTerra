@@ -2,7 +2,6 @@ using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
-using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 
@@ -10,27 +9,16 @@ namespace _Project.Code.Shared.Net.Bridges
 {
     internal sealed class BridgeCombatContent
     {
-        public static readonly BridgeCombatContent Unlinked = new BridgeCombatContent();
-
-        private const float FULL_SPEED_SHARE = 1f;
-
         private readonly CombatCatalog _catalog;
         private readonly DodgeDefinition _dodge;
-        private readonly HealthDefinition _health;
-
-        private BridgeCombatContent()
-        {
-        }
 
         public BridgeCombatContent(CombatCatalog catalog)
         {
             _catalog = catalog;
             _dodge = catalog.Definitions.Dodge;
-            _health = catalog.Definitions.Health;
             Katana = catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
             Bow = catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow);
             Aim = catalog.Aim;
-            SwimSpeedShare = CombatStatBuffer.FromDefinitions(catalog.Definitions.Stats).MultiplierOf(CombatStatKind.SwimSpeedShare);
         }
 
         public MeleeWeaponDefinition Katana { get; }
@@ -39,15 +27,9 @@ namespace _Project.Code.Shared.Net.Bridges
 
         public CombatAimParams Aim { get; }
 
-        public float SwimSpeedShare { get; } = FULL_SPEED_SHARE;
-
         public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
 
-        public HealthDefinition Health => _health ?? HealthDefinition.Default;
-
-        public int InputBufferTicks => _catalog != null
-            ? _catalog.Definitions.InputBufferTicks
-            : CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
+        public int InputBufferTicks => _catalog.Definitions.InputBufferTicks;
 
         public PlayerCombatContent CreatePlayerContent(GameEntity entity, IAimTargetFilter aimTargets)
         {
@@ -61,8 +43,7 @@ namespace _Project.Code.Shared.Net.Bridges
 
         public AbilitySlots AbilitiesOf(GameEntity entity)
         {
-            bool hasLoadout = _catalog != null
-                && entity != null
+            bool hasLoadout = entity != null
                 && entity.isEnabled
                 && entity.hasAbilityLoadout;
 

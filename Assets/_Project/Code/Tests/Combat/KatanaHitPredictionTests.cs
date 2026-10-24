@@ -395,7 +395,7 @@ namespace _Project.Code.Tests.Combat
         private bool PredictGeometry(CombatHitShape attack, ICombatantView target)
         {
             Type contextType = typeof(KatanaHitPredictor).GetNestedType("StrikeContext", BindingFlags.NonPublic);
-            CharacterView owner = new CharacterView(null, null, null, null, null, _catalog, null, null);
+            CharacterView owner = new CharacterView(null, new PlayerPresentationReader(null, _catalog), null, null, null, null, _catalog, null, null);
             object context = Activator.CreateInstance(contextType, new object[]
             {
                 owner, null, default(PlayerSimulationState), null, 0, attack, 100u

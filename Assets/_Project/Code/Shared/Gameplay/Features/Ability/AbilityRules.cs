@@ -34,11 +34,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         {
             return slot switch
             {
-                FIRST_SLOT => state.AbilityOneReadyAtTick,
+                FIRST_SLOT => state.Abilities.SlotOneReadyAtTick,
 
-                SECOND_SLOT => state.AbilityTwoReadyAtTick,
+                SECOND_SLOT => state.Abilities.SlotTwoReadyAtTick,
 
-                THIRD_SLOT => state.AbilityThreeReadyAtTick,
+                THIRD_SLOT => state.Abilities.SlotThreeReadyAtTick,
 
                 _ => uint.MaxValue
             };
@@ -49,15 +49,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             switch (slot)
             {
                 case FIRST_SLOT:
-                    state.AbilityOneReadyAtTick = tick;
+                    state.Abilities.SlotOneReadyAtTick = tick;
                     break;
 
                 case SECOND_SLOT:
-                    state.AbilityTwoReadyAtTick = tick;
+                    state.Abilities.SlotTwoReadyAtTick = tick;
                     break;
 
                 case THIRD_SLOT:
-                    state.AbilityThreeReadyAtTick = tick;
+                    state.Abilities.SlotThreeReadyAtTick = tick;
                     break;
             }
 
@@ -68,11 +68,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         {
             return slot switch
             {
-                FIRST_SLOT => state.AbilityOneCharges,
+                FIRST_SLOT => state.Abilities.SlotOneCharges,
 
-                SECOND_SLOT => state.AbilityTwoCharges,
+                SECOND_SLOT => state.Abilities.SlotTwoCharges,
 
-                THIRD_SLOT => state.AbilityThreeCharges,
+                THIRD_SLOT => state.Abilities.SlotThreeCharges,
 
                 _ => 0
             };
@@ -85,15 +85,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             switch (slot)
             {
                 case FIRST_SLOT:
-                    state.AbilityOneCharges = value;
+                    state.Abilities.SlotOneCharges = value;
                     break;
 
                 case SECOND_SLOT:
-                    state.AbilityTwoCharges = value;
+                    state.Abilities.SlotTwoCharges = value;
                     break;
 
                 case THIRD_SLOT:
-                    state.AbilityThreeCharges = value;
+                    state.Abilities.SlotThreeCharges = value;
                     break;
             }
 
@@ -110,7 +110,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public static bool CanUse(PlayerSimulationState state, AbilitySlots slots, int slot)
         {
             AbilityDefinition ability = slots.At(slot);
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             return ability != null && CharacterCapabilityRules.CanStart(capabilities, ability) && Charges(state, slot) > 0;
         }
@@ -133,20 +133,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
 
         public static PlayerSimulationState WithSelfImpulse(PlayerSimulationState state, AbilitySlots slots, InputCommand input)
         {
-            if (state.Action.ActionId != (ushort)CombatActionId.Ability)
+            if (state.Combat.Action.ActionId != (ushort)CombatActionId.Ability)
                 return state;
 
-            AbilityDefinition definition = slots.At(state.Action.ComboIndex);
+            AbilityDefinition definition = slots.At(state.Combat.Action.ComboIndex);
             bool hasSelfImpulse = definition != null && definition.SelfImpulse.Speed > 0f;
 
             if (hasSelfImpulse == false)
                 return state;
 
-            bool hasActivePhase = CombatActionTimeline.TryGetPhaseStartTick(definition, state.Action, ActionTriggerPhase.Active, out uint activeStartTick);
+            bool hasActivePhase = CombatActionTimeline.TryGetPhaseStartTick(definition, state.Combat.Action, ActionTriggerPhase.Active, out uint activeStartTick);
             bool isActiveStartTick = hasActivePhase && activeStartTick == input.ClaimedTick;
 
             if (isActiveStartTick)
-                state.PendingImpulse += definition.SelfImpulse.Of(state.Action.LockedYaw, input.Pitch);
+                state.Movement.PendingImpulse += definition.SelfImpulse.Of(state.Combat.Action.LockedYaw, input.Pitch);
 
             return state;
         }

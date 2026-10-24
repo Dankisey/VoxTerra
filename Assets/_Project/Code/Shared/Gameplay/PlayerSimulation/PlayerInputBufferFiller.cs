@@ -20,24 +20,24 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         public static PlayerSimulationState Fill(PlayerSimulationState state, InputCommand input, uint bufferTicks, CombatActionDefinition playingAction)
         {
-            bool hasExpired = input.ClaimedTick >= state.BufferedInputUntilTick;
+            bool hasExpired = input.ClaimedTick >= state.Combat.BufferedInputUntilTick;
 
             if (hasExpired)
             {
-                state.BufferedButtons = PlayerInputButtons.None;
-                state.BufferedActionYaw = 0f;
+                state.Combat.BufferedButtons = PlayerInputButtons.None;
+                state.Combat.BufferedActionYaw = 0f;
             }
 
             PlayerInputButtons pressed = HighestPriorityButton(input.PressedButtons);
             bool isHoldRepeat = pressed == PlayerInputButtons.None && IsEmpty(state) && IsHoldingTheCombo(state, input, playingAction);
 
             if (isHoldRepeat)
-                pressed = PlayerPlayingAction.ButtonOf(state.Action);
+                pressed = PlayerPlayingAction.ButtonOf(state.Combat.Action);
 
             if (pressed == PlayerInputButtons.None)
                 return state;
 
-            bool isAtLeastAsImportant = IsEmpty(state) || PriorityOf(pressed) <= PriorityOf(state.BufferedButtons);
+            bool isAtLeastAsImportant = IsEmpty(state) || PriorityOf(pressed) <= PriorityOf(state.Combat.BufferedButtons);
 
             if (isAtLeastAsImportant == false)
                 return state;
@@ -47,31 +47,31 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             float3 inputDirection = MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw);
 
-            state.BufferedButtons = pressed;
-            state.BufferedInputUntilTick = input.ClaimedTick + lifetimeTicks;
-            state.BufferedActionYaw = ActionYaw(pressed, inputDirection, state.Movement.Yaw, input.Yaw, isCombatMode);
+            state.Combat.BufferedButtons = pressed;
+            state.Combat.BufferedInputUntilTick = input.ClaimedTick + lifetimeTicks;
+            state.Combat.BufferedActionYaw = ActionYaw(pressed, inputDirection, state.Movement.Yaw, input.Yaw, isCombatMode);
 
             return state;
         }
 
         public static PlayerSimulationState Clear(PlayerSimulationState state)
         {
-            state.BufferedButtons = PlayerInputButtons.None;
-            state.BufferedInputUntilTick = 0u;
-            state.BufferedActionYaw = 0f;
+            state.Combat.BufferedButtons = PlayerInputButtons.None;
+            state.Combat.BufferedInputUntilTick = 0u;
+            state.Combat.BufferedActionYaw = 0f;
 
             return state;
         }
 
         private static bool IsEmpty(PlayerSimulationState state)
         {
-            return state.BufferedButtons == PlayerInputButtons.None;
+            return state.Combat.BufferedButtons == PlayerInputButtons.None;
         }
 
         private static bool IsHoldingTheCombo(PlayerSimulationState state, InputCommand input, CombatActionDefinition playingAction)
         {
             bool continuesOnHold = ActionInputRules.ContinuesComboOnHold(playingAction);
-            bool isButtonHeld = PlayerPlayingAction.IsButtonHeld(input, state.Action);
+            bool isButtonHeld = PlayerPlayingAction.IsButtonHeld(input, state.Combat.Action);
 
             return continuesOnHold && isButtonHeld;
         }

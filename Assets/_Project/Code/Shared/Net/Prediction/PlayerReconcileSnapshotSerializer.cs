@@ -1,5 +1,11 @@
 using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Dodge;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Stats;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net.Input;
 using FishNet.CodeGenerating;
 using FishNet.Serializing;
@@ -12,159 +18,120 @@ namespace _Project.Code.Shared.Net.Prediction
         [CustomComparer]
         public static bool ComparePlayerReconcileSnapshot(PlayerReconcileSnapshot left, PlayerReconcileSnapshot right)
         {
-            return left.Tick == right.Tick
-                && left.Position.x == right.Position.x
-                && left.Position.y == right.Position.y
-                && left.Position.z == right.Position.z
-                && left.Velocity.x == right.Velocity.x
-                && left.Velocity.y == right.Velocity.y
-                && left.Velocity.z == right.Velocity.z
-                && left.IsGrounded == right.IsGrounded
-                && left.IsSwimming == right.IsSwimming
-                && left.StepUpDirection.Equals(right.StepUpDirection)
-                && left.Yaw == right.Yaw
-                && left.CombatModeUntilTick == right.CombatModeUntilTick
-                && left.EquippedWeaponId == right.EquippedWeaponId
-                && AreEqual(left.Action, right.Action)
-                && left.ActionTargetNetworkId == right.ActionTargetNetworkId
-                && left.BufferedInputUntilTick == right.BufferedInputUntilTick
-                && left.BufferedButtons == right.BufferedButtons
-                && left.BufferedActionYaw == right.BufferedActionYaw
-                && left.Stamina == right.Stamina
-                && left.StaminaRegenBlockedUntilTick == right.StaminaRegenBlockedUntilTick
-                && left.HealthCurrent == right.HealthCurrent
-                && left.HealthMax == right.HealthMax
-                && left.LastDamagedTick == right.LastDamagedTick
-                && left.DeathTick == right.DeathTick
-                && left.RespawnAtTick == right.RespawnAtTick
-                && left.IsDead == right.IsDead
-                && left.AbilityOneCharges == right.AbilityOneCharges
-                && left.AbilityTwoCharges == right.AbilityTwoCharges
-                && left.AbilityThreeCharges == right.AbilityThreeCharges
-                && left.AbilityOneReadyAtTick == right.AbilityOneReadyAtTick
-                && left.AbilityTwoReadyAtTick == right.AbilityTwoReadyAtTick
-                && left.AbilityThreeReadyAtTick == right.AbilityThreeReadyAtTick
-                && left.PredictedStatusCount == right.PredictedStatusCount
-                && left.MoveSpeed == right.MoveSpeed
-                && left.SwimSpeedShare == right.SwimSpeedShare
-                && left.PendingImpulse.x == right.PendingImpulse.x
-                && left.PendingImpulse.y == right.PendingImpulse.y
-                && left.PendingImpulse.z == right.PendingImpulse.z
-                && AreEqual(left.Climb, right.Climb)
-                && AreEqual(left.Glide, right.Glide);
+            return left.Tick == right.Tick && AreEqual(left.State, right.State);
         }
 
         public static void WritePlayerReconcileSnapshot(this Writer writer, PlayerReconcileSnapshot value)
         {
             writer.WriteUInt32(value.Tick);
-            writer.WriteSingle(value.Position.x);
-            writer.WriteSingle(value.Position.y);
-            writer.WriteSingle(value.Position.z);
-            writer.WriteSingle(value.Velocity.x);
-            writer.WriteSingle(value.Velocity.y);
-            writer.WriteSingle(value.Velocity.z);
-            writer.WriteBoolean(value.IsGrounded);
-            writer.WriteBoolean(value.IsSwimming);
-            WriteFloat3(writer, value.StepUpDirection);
-            writer.WriteSingle(value.Yaw);
-            writer.WriteUInt32(value.CombatModeUntilTick);
-            writer.WriteUInt16(value.EquippedWeaponId);
-            WriteAction(writer, value.Action);
-            writer.WriteUInt32(value.ActionTargetNetworkId);
-            writer.WriteUInt32(value.BufferedInputUntilTick);
-            writer.WriteUInt8Unpacked((byte)value.BufferedButtons);
-            writer.WriteSingle(value.BufferedActionYaw);
-            writer.WriteSingle(value.Stamina);
-            writer.WriteUInt32(value.StaminaRegenBlockedUntilTick);
-            writer.WriteSingle(value.HealthCurrent);
-            writer.WriteSingle(value.HealthMax);
-            writer.WriteUInt32(value.LastDamagedTick);
-            writer.WriteUInt32(value.DeathTick);
-            writer.WriteUInt32(value.RespawnAtTick);
-            writer.WriteBoolean(value.IsDead);
-            writer.WriteUInt8Unpacked(value.AbilityOneCharges);
-            writer.WriteUInt8Unpacked(value.AbilityTwoCharges);
-            writer.WriteUInt8Unpacked(value.AbilityThreeCharges);
-            writer.WriteUInt32(value.AbilityOneReadyAtTick);
-            writer.WriteUInt32(value.AbilityTwoReadyAtTick);
-            writer.WriteUInt32(value.AbilityThreeReadyAtTick);
-            writer.WriteUInt8Unpacked(value.PredictedStatusCount);
-            writer.WriteSingle(value.MoveSpeed);
-            writer.WriteSingle(value.SwimSpeedShare);
-            writer.WriteSingle(value.PendingImpulse.x);
-            writer.WriteSingle(value.PendingImpulse.y);
-            writer.WriteSingle(value.PendingImpulse.z);
-            WriteClimb(writer, value.Climb);
-            WriteGlide(writer, value.Glide);
+            WriteState(writer, value.State);
         }
 
         public static PlayerReconcileSnapshot ReadPlayerReconcileSnapshot(this Reader reader)
         {
-            return new PlayerReconcileSnapshot
+            uint tick = reader.ReadUInt32();
+            PlayerSimulationState state = ReadState(reader);
+
+            return new PlayerReconcileSnapshot(tick, state);
+        }
+
+        private static bool AreEqual(PlayerSimulationState left, PlayerSimulationState right)
+        {
+            return AreEqual(left.Movement, right.Movement)
+                && AreEqual(left.Stats, right.Stats)
+                && AreEqual(left.Climb, right.Climb)
+                && AreEqual(left.Glide, right.Glide)
+                && left.CombatModeUntilTick == right.CombatModeUntilTick
+                && AreEqual(left.Combat, right.Combat)
+                && AreEqual(left.Stamina, right.Stamina)
+                && AreEqual(left.Health, right.Health)
+                && AreEqual(left.Abilities, right.Abilities);
+        }
+
+        private static void WriteState(Writer writer, PlayerSimulationState state)
+        {
+            WriteMovement(writer, state.Movement);
+            WriteStats(writer, state.Stats);
+            WriteClimb(writer, state.Climb);
+            WriteGlide(writer, state.Glide);
+            writer.WriteUInt32(state.CombatModeUntilTick);
+            WriteCombat(writer, state.Combat);
+            WriteStamina(writer, state.Stamina);
+            WriteHealth(writer, state.Health);
+            WriteAbilities(writer, state.Abilities);
+        }
+
+        private static PlayerSimulationState ReadState(Reader reader)
+        {
+            return new PlayerSimulationState
             {
-                Tick = reader.ReadUInt32(),
-                Position = new float3(
-                    reader.ReadSingle(),
-                    reader.ReadSingle(),
-                    reader.ReadSingle()
-                ),
-                Velocity = new float3(
-                    reader.ReadSingle(),
-                    reader.ReadSingle(),
-                    reader.ReadSingle()
-                ),
-                IsGrounded = reader.ReadBoolean(),
-                IsSwimming = reader.ReadBoolean(),
-                StepUpDirection = ReadFloat3(reader),
-                Yaw = reader.ReadSingle(),
-                CombatModeUntilTick = reader.ReadUInt32(),
-                EquippedWeaponId = reader.ReadUInt16(),
-                Action = ReadAction(reader),
-                ActionTargetNetworkId = reader.ReadUInt32(),
-                BufferedInputUntilTick = reader.ReadUInt32(),
-                BufferedButtons = (PlayerInputButtons)reader.ReadUInt8Unpacked(),
-                BufferedActionYaw = reader.ReadSingle(),
-                Stamina = reader.ReadSingle(),
-                StaminaRegenBlockedUntilTick = reader.ReadUInt32(),
-                HealthCurrent = reader.ReadSingle(),
-                HealthMax = reader.ReadSingle(),
-                LastDamagedTick = reader.ReadUInt32(),
-                DeathTick = reader.ReadUInt32(),
-                RespawnAtTick = reader.ReadUInt32(),
-                IsDead = reader.ReadBoolean(),
-                AbilityOneCharges = reader.ReadUInt8Unpacked(),
-                AbilityTwoCharges = reader.ReadUInt8Unpacked(),
-                AbilityThreeCharges = reader.ReadUInt8Unpacked(),
-                AbilityOneReadyAtTick = reader.ReadUInt32(),
-                AbilityTwoReadyAtTick = reader.ReadUInt32(),
-                AbilityThreeReadyAtTick = reader.ReadUInt32(),
-                PredictedStatusCount = reader.ReadUInt8Unpacked(),
-                MoveSpeed = reader.ReadSingle(),
-                SwimSpeedShare = reader.ReadSingle(),
-                PendingImpulse = new float3(
-                    reader.ReadSingle(),
-                    reader.ReadSingle(),
-                    reader.ReadSingle()
-                ),
+                Movement = ReadMovement(reader),
+                Stats = ReadStats(reader),
                 Climb = ReadClimb(reader),
-                Glide = ReadGlide(reader)
+                Glide = ReadGlide(reader),
+                CombatModeUntilTick = reader.ReadUInt32(),
+                Combat = ReadCombat(reader),
+                Stamina = ReadStamina(reader),
+                Health = ReadHealth(reader),
+                Abilities = ReadAbilities(reader)
             };
         }
 
-        private static bool AreEqual(CombatActionState left, CombatActionState right)
+        private static bool AreEqual(MovementState left, MovementState right)
         {
-            return left.ActionId == right.ActionId
-                && left.DefinitionId == right.DefinitionId
-                && left.PhaseIndex == right.PhaseIndex
-                && left.PhaseStartedAtTick == right.PhaseStartedAtTick
-                && left.PhaseEndsAtTick == right.PhaseEndsAtTick
-                && left.ActionStartedAtTick == right.ActionStartedAtTick
-                && left.ReleasedAtTick == right.ReleasedAtTick
-                && left.ActionInstanceId == right.ActionInstanceId
-                && left.ComboIndex == right.ComboIndex
-                && left.LockedYaw == right.LockedYaw
-                && left.ClaimedTick == right.ClaimedTick
-                && left.RequestId == right.RequestId;
+            return AreEqual(left.Position, right.Position)
+                && AreEqual(left.Velocity, right.Velocity)
+                && left.Yaw == right.Yaw
+                && left.IsGrounded == right.IsGrounded
+                && left.IsSwimming == right.IsSwimming
+                && AreEqual(left.StepUpDirection, right.StepUpDirection)
+                && AreEqual(left.PendingImpulse, right.PendingImpulse);
+        }
+
+        private static void WriteMovement(Writer writer, MovementState movement)
+        {
+            WriteFloat3(writer, movement.Position);
+            WriteFloat3(writer, movement.Velocity);
+            writer.WriteSingle(movement.Yaw);
+            writer.WriteBoolean(movement.IsGrounded);
+            writer.WriteBoolean(movement.IsSwimming);
+            WriteFloat3(writer, movement.StepUpDirection);
+            WriteFloat3(writer, movement.PendingImpulse);
+        }
+
+        private static MovementState ReadMovement(Reader reader)
+        {
+            return new MovementState
+            {
+                Position = ReadFloat3(reader),
+                Velocity = ReadFloat3(reader),
+                Yaw = reader.ReadSingle(),
+                IsGrounded = reader.ReadBoolean(),
+                IsSwimming = reader.ReadBoolean(),
+                StepUpDirection = ReadFloat3(reader),
+                PendingImpulse = ReadFloat3(reader)
+            };
+        }
+
+        private static bool AreEqual(MovementStats left, MovementStats right)
+        {
+            return left.MoveSpeed == right.MoveSpeed
+                && left.SwimSpeedShare == right.SwimSpeedShare;
+        }
+
+        private static void WriteStats(Writer writer, MovementStats stats)
+        {
+            writer.WriteSingle(stats.MoveSpeed);
+            writer.WriteSingle(stats.SwimSpeedShare);
+        }
+
+        private static MovementStats ReadStats(Reader reader)
+        {
+            return new MovementStats
+            {
+                MoveSpeed = reader.ReadSingle(),
+                SwimSpeedShare = reader.ReadSingle()
+            };
         }
 
         private static bool AreEqual(ClimbState left, ClimbState right)
@@ -174,10 +141,10 @@ namespace _Project.Code.Shared.Net.Prediction
                 && left.FromWall == right.FromWall
                 && left.HasReleasedJump == right.HasReleasedJump
                 && left.GrabBlockedUntilTick == right.GrabBlockedUntilTick
-                && left.TransitionProgress.Equals(right.TransitionProgress)
-                && left.TransitionFrom.Equals(right.TransitionFrom)
-                && left.TransitionVia.Equals(right.TransitionVia)
-                && left.TransitionTo.Equals(right.TransitionTo);
+                && left.TransitionProgress == right.TransitionProgress
+                && AreEqual(left.TransitionFrom, right.TransitionFrom)
+                && AreEqual(left.TransitionVia, right.TransitionVia)
+                && AreEqual(left.TransitionTo, right.TransitionTo);
         }
 
         private static void WriteClimb(Writer writer, ClimbState climb)
@@ -216,10 +183,10 @@ namespace _Project.Code.Shared.Net.Prediction
                 && left.JumpHeldTicks == right.JumpHeldTicks
                 && left.IsJumpLocked == right.IsJumpLocked
                 && left.IsStalled == right.IsStalled
-                && left.Pitch.Equals(right.Pitch)
-                && left.Bank.Equals(right.Bank)
-                && left.Speed.Equals(right.Speed)
-                && left.Lift.Equals(right.Lift);
+                && left.Pitch == right.Pitch
+                && left.Bank == right.Bank
+                && left.Speed == right.Speed
+                && left.Lift == right.Lift;
         }
 
         private static void WriteGlide(Writer writer, GlideState glide)
@@ -251,16 +218,53 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static void WriteFloat3(Writer writer, float3 value)
+        private static bool AreEqual(PlayerCombatState left, PlayerCombatState right)
         {
-            writer.WriteSingle(value.x);
-            writer.WriteSingle(value.y);
-            writer.WriteSingle(value.z);
+            return left.EquippedWeaponId == right.EquippedWeaponId
+                && AreEqual(left.Action, right.Action)
+                && left.ActionTargetNetworkId == right.ActionTargetNetworkId
+                && left.BufferedInputUntilTick == right.BufferedInputUntilTick
+                && left.BufferedButtons == right.BufferedButtons
+                && left.BufferedActionYaw == right.BufferedActionYaw;
         }
 
-        private static float3 ReadFloat3(Reader reader)
+        private static void WriteCombat(Writer writer, PlayerCombatState combat)
         {
-            return new float3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+            writer.WriteUInt16(combat.EquippedWeaponId);
+            WriteAction(writer, combat.Action);
+            writer.WriteUInt32(combat.ActionTargetNetworkId);
+            writer.WriteUInt32(combat.BufferedInputUntilTick);
+            writer.WriteUInt8Unpacked((byte)combat.BufferedButtons);
+            writer.WriteSingle(combat.BufferedActionYaw);
+        }
+
+        private static PlayerCombatState ReadCombat(Reader reader)
+        {
+            return new PlayerCombatState
+            {
+                EquippedWeaponId = reader.ReadUInt16(),
+                Action = ReadAction(reader),
+                ActionTargetNetworkId = reader.ReadUInt32(),
+                BufferedInputUntilTick = reader.ReadUInt32(),
+                BufferedButtons = (PlayerInputButtons)reader.ReadUInt8Unpacked(),
+                BufferedActionYaw = reader.ReadSingle()
+            };
+        }
+
+        private static bool AreEqual(CombatActionState left, CombatActionState right)
+        {
+            return left.ActionId == right.ActionId
+                && left.DefinitionId == right.DefinitionId
+                && left.PhaseIndex == right.PhaseIndex
+                && left.PhaseStartedAtTick == right.PhaseStartedAtTick
+                && left.PhaseEndsAtTick == right.PhaseEndsAtTick
+                && left.ActionStartedAtTick == right.ActionStartedAtTick
+                && left.ReleasedAtTick == right.ReleasedAtTick
+                && left.ActionInstanceId == right.ActionInstanceId
+                && left.ComboIndex == right.ComboIndex
+                && left.LockedYaw == right.LockedYaw
+                && left.ClaimedTick == right.ClaimedTick
+                && left.RequestId == right.RequestId;
         }
 
         private static void WriteAction(Writer writer, CombatActionState action)
@@ -296,6 +300,112 @@ namespace _Project.Code.Shared.Net.Prediction
                 ClaimedTick = reader.ReadUInt32(),
                 RequestId = reader.ReadUInt16()
             };
+        }
+
+        private static bool AreEqual(StaminaState left, StaminaState right)
+        {
+            return left.Current == right.Current
+                && left.RegenBlockedUntilTick == right.RegenBlockedUntilTick;
+        }
+
+        private static void WriteStamina(Writer writer, StaminaState stamina)
+        {
+            writer.WriteSingle(stamina.Current);
+            writer.WriteUInt32(stamina.RegenBlockedUntilTick);
+        }
+
+        private static StaminaState ReadStamina(Reader reader)
+        {
+            return new StaminaState
+            {
+                Current = reader.ReadSingle(),
+                RegenBlockedUntilTick = reader.ReadUInt32()
+            };
+        }
+
+        private static bool AreEqual(HealthState left, HealthState right)
+        {
+            return left.Current == right.Current
+                && left.Max == right.Max
+                && left.LastDamagedTick == right.LastDamagedTick
+                && left.DeathTick == right.DeathTick
+                && left.RespawnAtTick == right.RespawnAtTick
+                && left.IsDead == right.IsDead;
+        }
+
+        private static void WriteHealth(Writer writer, HealthState health)
+        {
+            writer.WriteSingle(health.Current);
+            writer.WriteSingle(health.Max);
+            writer.WriteUInt32(health.LastDamagedTick);
+            writer.WriteUInt32(health.DeathTick);
+            writer.WriteUInt32(health.RespawnAtTick);
+            writer.WriteBoolean(health.IsDead);
+        }
+
+        private static HealthState ReadHealth(Reader reader)
+        {
+            return new HealthState
+            {
+                Current = reader.ReadSingle(),
+                Max = reader.ReadSingle(),
+                LastDamagedTick = reader.ReadUInt32(),
+                DeathTick = reader.ReadUInt32(),
+                RespawnAtTick = reader.ReadUInt32(),
+                IsDead = reader.ReadBoolean()
+            };
+        }
+
+        private static bool AreEqual(AbilityCooldownState left, AbilityCooldownState right)
+        {
+            return left.SlotOneCharges == right.SlotOneCharges
+                && left.SlotTwoCharges == right.SlotTwoCharges
+                && left.SlotThreeCharges == right.SlotThreeCharges
+                && left.SlotOneReadyAtTick == right.SlotOneReadyAtTick
+                && left.SlotTwoReadyAtTick == right.SlotTwoReadyAtTick
+                && left.SlotThreeReadyAtTick == right.SlotThreeReadyAtTick;
+        }
+
+        private static void WriteAbilities(Writer writer, AbilityCooldownState abilities)
+        {
+            writer.WriteUInt8Unpacked(abilities.SlotOneCharges);
+            writer.WriteUInt8Unpacked(abilities.SlotTwoCharges);
+            writer.WriteUInt8Unpacked(abilities.SlotThreeCharges);
+            writer.WriteUInt32(abilities.SlotOneReadyAtTick);
+            writer.WriteUInt32(abilities.SlotTwoReadyAtTick);
+            writer.WriteUInt32(abilities.SlotThreeReadyAtTick);
+        }
+
+        private static AbilityCooldownState ReadAbilities(Reader reader)
+        {
+            return new AbilityCooldownState
+            {
+                SlotOneCharges = reader.ReadUInt8Unpacked(),
+                SlotTwoCharges = reader.ReadUInt8Unpacked(),
+                SlotThreeCharges = reader.ReadUInt8Unpacked(),
+                SlotOneReadyAtTick = reader.ReadUInt32(),
+                SlotTwoReadyAtTick = reader.ReadUInt32(),
+                SlotThreeReadyAtTick = reader.ReadUInt32()
+            };
+        }
+
+        private static bool AreEqual(float3 left, float3 right)
+        {
+            return left.x == right.x
+                && left.y == right.y
+                && left.z == right.z;
+        }
+
+        private static void WriteFloat3(Writer writer, float3 value)
+        {
+            writer.WriteSingle(value.x);
+            writer.WriteSingle(value.y);
+            writer.WriteSingle(value.z);
+        }
+
+        private static float3 ReadFloat3(Reader reader)
+        {
+            return new float3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
         }
     }
 }

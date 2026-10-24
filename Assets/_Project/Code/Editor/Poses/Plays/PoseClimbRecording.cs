@@ -3,6 +3,7 @@ using _Project.Code.Client.Presentation.Characters.Climb;
 using _Project.Code.Editor.Poses.Editing;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Dodge;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
@@ -61,7 +62,7 @@ namespace _Project.Code.Editor.Poses.Plays
             PlayerSimulationState state = new PlayerSimulationState
             {
                 Movement = new MovementState { Position = new float3(START_X, 0f, START_Z), Rotation = quaternion.identity, IsGrounded = true },
-                Stamina = FULL_STAMINA
+                Stamina = new StaminaState { Current = FULL_STAMINA }
             };
             PlayerCombatContent combat = new PlayerCombatContent(DodgeDefinition.Default);
             bool sawTransition = false;

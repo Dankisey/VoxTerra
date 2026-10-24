@@ -10,6 +10,7 @@ using _Project.Code.Shared.Gameplay.Features.Breath;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net.Bridges;
 using _Project.Code.Shared.Net.Input;
 using _Project.Code.Shared.World;
@@ -34,6 +35,7 @@ namespace _Project.Code.Server.Features.Players
         private readonly SpawnPointFinder _spawnPoints;
         private readonly PlayerPrefabProvider _prefabs;
         private readonly PlayerTeamPicker _teams;
+        private readonly PlayerStartingStateWriter _startingState;
 
         public PlayerFactory(
             Contexts contexts,
@@ -60,6 +62,7 @@ namespace _Project.Code.Server.Features.Players
             _spawnPoints = new SpawnPointFinder(seed, spawn);
             _prefabs = new PlayerPrefabProvider(network);
             _teams = new PlayerTeamPicker(contexts);
+            _startingState = new PlayerStartingStateWriter(combatCatalog.Definitions);
 
             StartingAbilitiesValidator.Require(settings.StartingAbilities, combatCatalog.Definitions);
         }
@@ -77,7 +80,7 @@ namespace _Project.Code.Server.Features.Players
                 entity,
                 _prefabs.Prefab,
                 connection,
-                bridge => PrepareBridge(bridge, entity, appearance)
+                bridge => PrepareBridge(bridge, entity)
             );
         }
 
@@ -91,25 +94,9 @@ namespace _Project.Code.Server.Features.Players
             _spawner.Despawn(entity);
         }
 
-        private void PrepareBridge(PlayerNetworkBridge bridge, GameEntity entity, AppearanceSet appearance)
+        private void PrepareBridge(PlayerNetworkBridge bridge, GameEntity entity)
         {
             bridge.LinkEntity(entity, _game, _world, _movement, _combatCatalog);
-            bridge.WriteAbilityLoadout(_settings.StartingAbilities);
-            bridge.WriteBody(CreateBody());
-            bridge.WriteAppearance(appearance);
-        }
-
-        private MovementBody CreateBody()
-        {
-            return new MovementBody
-            {
-                Radius = _settings.CapsuleRadius,
-                Height = _settings.CapsuleHeight,
-                Speed = _settings.Speed,
-                JumpSpeed = _settings.JumpSpeed,
-                StepHeight = _settings.StepHeight,
-                StepSpeed = _settings.StepSpeed
-            };
         }
 
         private GameEntity CreateEntity(uint networkId, int clientId, float3 spawnPosition, AppearanceSet appearance, byte teamId)
@@ -120,56 +107,36 @@ namespace _Project.Code.Server.Features.Players
             entity.AddOwnerConnectionId(clientId);
             entity.isPlayer = true;
             entity.AddAppearance(appearance);
+            entity.AddTeamId(teamId);
+            entity.AddPvPEnabled(PVP_ENABLED_ON_SPAWN);
 
-            AddMovement(entity, spawnPosition);
-            AddCombatAction(entity, teamId);
-            AddHealth(entity, spawnPosition);
+            AddBody(entity);
             AddStatsAndAbilities(entity);
+            _startingState.Write(entity, spawnPosition, quaternion.identity);
             GiveSpawnProtection(entity);
 
             return entity;
         }
 
-        private void AddMovement(GameEntity entity, float3 spawnPosition)
+        private void AddBody(GameEntity entity)
         {
-            entity.AddPosition(spawnPosition);
-            entity.AddRotation(quaternion.identity);
-            entity.AddBodyYaw(0f);
-            entity.AddVelocity(float3.zero);
-            entity.AddDirection(float3.zero);
-            entity.AddJumpSpeed(_settings.JumpSpeed);
             entity.AddCapsuleShape(_settings.CapsuleRadius, _settings.CapsuleHeight);
-            entity.AddInput(default(InputCommand));
-            entity.AddPendingImpulse(float3.zero);
-            entity.AddClimb(default(ClimbState));
-            entity.AddGlide(default(GlideState));
-            entity.isPredictedMovement = true;
-            entity.isGrounded = false;
+            entity.AddStepUp(_settings.StepHeight, _settings.StepSpeed);
+            entity.AddJumpSpeed(_settings.JumpSpeed);
+            entity.AddLook(float2.zero);
         }
 
-        private void AddCombatAction(GameEntity entity, byte teamId)
+        private void AddStatsAndAbilities(GameEntity entity)
         {
-            float maxStamina = _combatCatalog.Definitions.Dodge.StaminaMax;
+            AbilityLoadout loadout = _settings.StartingAbilities;
+            CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(_combatCatalog.Definitions.Stats);
+            stats.SetBaseIfPresent(CombatStatKind.MoveSpeed, _settings.Speed);
+            stats.Resolve(default(CombatStatModifierBuffer));
 
-            entity.AddCombatModeUntilTick(0u);
-            entity.AddEquippedWeaponId((ushort)CombatActionId.Katana);
-            entity.AddCombatActionState(CombatActionStateMachine.Idle);
-            entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
-            entity.AddStamina(maxStamina);
-            entity.AddStaminaRegenBlockedUntilTick(0u);
-            entity.AddTeamId(teamId);
-            entity.AddPvPEnabled(PVP_ENABLED_ON_SPAWN);
-        }
-
-        private void AddHealth(GameEntity entity, float3 spawnPosition)
-        {
-            HealthDefinition health = _combatCatalog.Definitions.Health;
-
-            entity.AddHealth(health.MaxHealth, health.MaxHealth);
-            entity.AddLastDamagedTick(0u);
-            entity.AddDeathTick(0u);
-            entity.AddRespawnAtTick(0u);
-            entity.AddSpawnPosition(spawnPosition);
+            entity.AddCombatStats(stats);
+            entity.AddCombatStatModifiers(default(CombatStatModifierBuffer));
+            entity.AddBreath(BreathRules.MaxTicksOf(stats), 0u);
+            entity.AddAbilityLoadout(loadout.FirstId, loadout.SecondId, loadout.ThirdId);
         }
 
         // Spawn protection needs initialized stats and status buffers.
@@ -178,36 +145,6 @@ namespace _Project.Code.Server.Features.Players
             uint currentTick = (uint)_game.simulationTick.Value;
 
             SpawnProtectionGiver.Give(entity, _combatCatalog.Definitions.Health, currentTick);
-        }
-
-        private void AddStatsAndAbilities(GameEntity entity)
-        {
-            CombatCatalogData definitions = _combatCatalog.Definitions;
-            AbilityLoadout loadout = _settings.StartingAbilities;
-            CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(definitions.Stats);
-            stats.SetBaseIfPresent(CombatStatKind.MoveSpeed, _settings.Speed);
-            stats.Resolve(default(CombatStatModifierBuffer));
-
-            entity.AddCombatStats(stats);
-            entity.AddCombatStatModifiers(default(CombatStatModifierBuffer));
-            entity.AddCombatStatuses(default(CombatStatusBuffer));
-            entity.AddMoveSpeed(stats.ValueOf(CombatStatKind.MoveSpeed));
-            entity.AddSwimSpeedShare(stats.MultiplierOf(CombatStatKind.SwimSpeedShare));
-            entity.AddBreath(BreathRules.MaxTicksOf(stats), 0u);
-            entity.AddAbilityLoadout(loadout.FirstId, loadout.SecondId, loadout.ThirdId);
-            entity.AddAbilityCooldowns(0u, 0u, 0u);
-            entity.AddAbilityCharges(
-                FullChargesOf(definitions, loadout.FirstId),
-                FullChargesOf(definitions, loadout.SecondId),
-                FullChargesOf(definitions, loadout.ThirdId)
-            );
-        }
-
-        private static byte FullChargesOf(CombatCatalogData definitions, ushort abilityId)
-        {
-            AbilityDefinition definition = definitions.AbilityById(abilityId);
-
-            return definition == null ? (byte)0 : (byte)definition.MaxCharges;
         }
     }
 }

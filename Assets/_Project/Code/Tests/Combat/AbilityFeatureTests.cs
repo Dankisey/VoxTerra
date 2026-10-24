@@ -318,7 +318,7 @@ namespace _Project.Code.Tests.Combat
             state = Step(state, PressAbility(1u, PlayerInputButtons.AbilityOne), slots);
 
             Assert.That(
-                math.length(state.PendingImpulse),
+                math.length(state.Movement.PendingImpulse),
                 Is.EqualTo(0f).Within(0.0001f),
                 "Rebound started on the input tick without windup"
             );
@@ -597,11 +597,11 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, PressAbility(1u, PlayerInputButtons.AbilityOne), MarkInFirstSlot());
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
-            Assert.That(state.AbilityOneReadyAtTick, Is.EqualTo(0u));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Abilities.SlotOneCharges, Is.EqualTo(1));
+            Assert.That(state.Abilities.SlotOneReadyAtTick, Is.EqualTo(0u));
             Assert.That(state.CombatModeUntilTick, Is.EqualTo(0u), "Failed ability took over the camera");
-            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.None), "Missed attack stayed buffered waiting for a target");
+            Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.None), "Missed attack stayed buffered waiting for a target");
         }
 
         [Test]
@@ -612,9 +612,9 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, press, MarkInFirstSlot());
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
-            Assert.That(state.AbilityOneCharges, Is.EqualTo(0));
-            Assert.That(state.ActionTargetNetworkId, Is.EqualTo(2u));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(state.Abilities.SlotOneCharges, Is.EqualTo(0));
+            Assert.That(state.Combat.ActionTargetNetworkId, Is.EqualTo(2u));
         }
 
         [Test]
@@ -626,8 +626,8 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, press, MarkInFirstSlot());
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Abilities.SlotOneCharges, Is.EqualTo(1));
         }
 
         [Test]
@@ -639,8 +639,8 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, press, MarkInFirstSlot(), aimTargets);
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Abilities.SlotOneCharges, Is.EqualTo(1));
         }
 
         [Test]
@@ -652,20 +652,20 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, press, MarkInFirstSlot(), aimTargets);
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
-            Assert.That(state.ActionTargetNetworkId, Is.EqualTo(2u));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(state.Combat.ActionTargetNetworkId, Is.EqualTo(2u));
         }
 
         [Test]
         public void Ability_WithoutChargesBeforeCooldown_DoesNotStart()
         {
             PlayerSimulationState state = NeutralState();
-            state.AbilityOneCharges = 0;
-            state.AbilityOneReadyAtTick = 50u;
+            state.Abilities.SlotOneCharges = 0;
+            state.Abilities.SlotOneReadyAtTick = 50u;
 
             state = Step(state, PressAbility(1u, PlayerInputButtons.AbilityOne));
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
         }
 
         [Test]
@@ -676,16 +676,16 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, PressAbility(1u, PlayerInputButtons.AbilityOne));
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
-            Assert.That(state.AbilityOneCharges, Is.EqualTo(dashStrike.MaxCharges - 1));
-            Assert.That(state.AbilityOneReadyAtTick, Is.EqualTo(1u + (uint)dashStrike.CooldownTicks));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(state.Abilities.SlotOneCharges, Is.EqualTo(dashStrike.MaxCharges - 1));
+            Assert.That(state.Abilities.SlotOneReadyAtTick, Is.EqualTo(1u + (uint)dashStrike.CooldownTicks));
 
             for (uint tick = 2u; tick < 20u; tick++)
                 state = Step(state, Idle(tick));
 
             state = Step(state, PressAbility(20u, PlayerInputButtons.AbilityOne));
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
         }
 
         [Test]
@@ -702,7 +702,7 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, PressAbility(readyTick, PlayerInputButtons.AbilityOne));
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
         }
 
         [Test]
@@ -735,8 +735,8 @@ namespace _Project.Code.Tests.Combat
         private static void WriteCombatInputState(GameEntity entity, PlayerSimulationState state, InputCommand input)
         {
             entity.ReplaceInput(input);
-            entity.ReplaceCombatActionState(state.Action);
-            entity.ReplaceCombatActionTarget(state.ActionTargetNetworkId);
+            entity.ReplaceCombatActionState(state.Combat.Action);
+            entity.ReplaceCombatActionTarget(state.Combat.ActionTargetNetworkId);
         }
 
         private AbilitySlots MarkInFirstSlot()
@@ -1170,12 +1170,10 @@ namespace _Project.Code.Tests.Combat
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
-                EquippedWeaponId = (ushort)CombatActionId.Katana,
-                Stamina = DodgeDefinition.Default.StaminaMax,
-                AbilityOneCharges = 1,
-                AbilityTwoCharges = 1,
-                AbilityThreeCharges = 1,
-                MoveSpeed = BASE_MOVE_SPEED
+                Stats = { MoveSpeed = BASE_MOVE_SPEED },
+                Combat = { EquippedWeaponId = (ushort)CombatActionId.Katana },
+                Stamina = { Current = DodgeDefinition.Default.StaminaMax },
+                Abilities = { SlotOneCharges = 1, SlotTwoCharges = 1, SlotThreeCharges = 1 },
             };
         }
 

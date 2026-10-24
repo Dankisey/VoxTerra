@@ -293,7 +293,7 @@ namespace _Project.Code.Tests.Movement
             for (int index = 0; index < LEVEL_FLIGHT_TICKS && hasCrashed == false; index++)
             {
                 state = Step(state, float2.zero, true);
-                hasCrashed = CombatActionStateMachine.IsStaggered(state.Action);
+                hasCrashed = CombatActionStateMachine.IsStaggered(state.Combat.Action);
             }
 
             float feetAtCrash = state.Movement.Position.y;
@@ -343,7 +343,7 @@ namespace _Project.Code.Tests.Movement
         public void Stagger_FoldsTheGlider()
         {
             PlayerSimulationState state = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), float2.zero, false, JUMP_HOLD_TICKS);
-            state.Action = CombatActionStateMachine.Staggered(state.Action, _tick + 1u, STAGGER_TICKS);
+            state.Combat.Action = CombatActionStateMachine.Staggered(state.Combat.Action, _tick + 1u, STAGGER_TICKS);
 
             state = Step(state, float2.zero, true);
 
@@ -354,15 +354,15 @@ namespace _Project.Code.Tests.Movement
         public void Glider_NeitherStrikesNorUsesAbilities()
         {
             PlayerSimulationState state = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), float2.zero, false, JUMP_HOLD_TICKS);
-            state.AbilityOneCharges = 1;
+            state.Abilities.SlotOneCharges = 1;
 
             PlayerSimulationState striking = Press(state, PlayerInputButtons.PrimaryAttack);
             PlayerSimulationState kicking = Press(state, PlayerInputButtons.AbilityOne);
 
-            Assert.That(striking.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(striking.BufferedButtons, Is.EqualTo(PlayerInputButtons.None), "Press is not buffered");
-            Assert.That(kicking.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(kicking.AbilityOneCharges, Is.EqualTo(1));
+            Assert.That(striking.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(striking.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.None), "Press is not buffered");
+            Assert.That(kicking.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(kicking.Abilities.SlotOneCharges, Is.EqualTo(1));
             Assert.That(striking.Glide.IsOpen, Is.True);
         }
 
@@ -449,7 +449,7 @@ namespace _Project.Code.Tests.Movement
                     Yaw = ALONG_X,
                     IsGrounded = true
                 },
-                Stamina = FULL_STAMINA
+                Stamina = { Current = FULL_STAMINA },
             };
         }
 
@@ -464,7 +464,7 @@ namespace _Project.Code.Tests.Movement
                     Rotation = quaternion.RotateY(ALONG_X),
                     Yaw = ALONG_X
                 },
-                Stamina = FULL_STAMINA,
+                Stamina = { Current = FULL_STAMINA },
                 Glide = new GlideState { HasReleasedJump = true }
             };
         }

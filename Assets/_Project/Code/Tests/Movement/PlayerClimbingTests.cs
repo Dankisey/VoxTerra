@@ -95,7 +95,7 @@ namespace _Project.Code.Tests.Movement
             Assert.That(state.Movement.Position.z, Is.GreaterThan(WALL_Z));
             Assert.That(state.Movement.IsGrounded, Is.True);
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.None));
-            Assert.That(state.Stamina, Is.EqualTo(FULL_STAMINA), "Mantling costs no stamina");
+            Assert.That(state.Stamina.Current, Is.EqualTo(FULL_STAMINA), "Mantling costs no stamina");
         }
 
         [Test]
@@ -127,7 +127,7 @@ namespace _Project.Code.Tests.Movement
             {
                 state = Step(state, Forward, true);
                 hasClimbed |= state.Climb.Mode == ClimbMode.Climbing;
-                lowestStamina = math.min(lowestStamina, state.Stamina);
+                lowestStamina = math.min(lowestStamina, state.Stamina.Current);
             }
 
             Assert.That(hasClimbed, Is.True);
@@ -174,7 +174,7 @@ namespace _Project.Code.Tests.Movement
 
             Assert.That(hasClimbed, Is.True);
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.None));
-            Assert.That(state.Stamina, Is.EqualTo(0f).Within(TOLERANCE));
+            Assert.That(state.Stamina.Current, Is.EqualTo(0f).Within(TOLERANCE));
 
             state = StepMany(state, float2.zero, false, SHORT_RUN_TICKS);
 
@@ -189,14 +189,14 @@ namespace _Project.Code.Tests.Movement
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
 
             state = Step(state, Forward, false);
-            float staminaBeforeLeap = state.Stamina;
+            float staminaBeforeLeap = state.Stamina.Current;
             float wallDistanceBeforeLeap = WALL_Z - state.Movement.Position.z;
 
             state = StepMany(state, Forward, true, LEAP_TICKS);
 
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.None));
             Assert.That(WALL_Z - state.Movement.Position.z, Is.GreaterThan(wallDistanceBeforeLeap));
-            Assert.That(state.Stamina, Is.LessThanOrEqualTo(staminaBeforeLeap - _climb.LeapStaminaCost + TOLERANCE));
+            Assert.That(state.Stamina.Current, Is.LessThanOrEqualTo(staminaBeforeLeap - _climb.LeapStaminaCost + TOLERANCE));
         }
 
         [Test]
@@ -222,7 +222,7 @@ namespace _Project.Code.Tests.Movement
             );
             state = PlayerSimulationStep.Execute(state, attack, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default).WithKatana(katana));
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
         }
 
@@ -237,7 +237,7 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState replay = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
 
             Assert.That(first.Movement.Position, Is.EqualTo(replay.Movement.Position));
-            Assert.That(first.Stamina, Is.EqualTo(replay.Stamina));
+            Assert.That(first.Stamina.Current, Is.EqualTo(replay.Stamina.Current));
             Assert.That(first.Climb.Mode, Is.EqualTo(replay.Climb.Mode));
         }
 
@@ -247,12 +247,12 @@ namespace _Project.Code.Tests.Movement
             PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
-            float staminaBeforeHanging = state.Stamina;
+            float staminaBeforeHanging = state.Stamina.Current;
 
             state = StepMany(state, float2.zero, true, LONG_RUN_TICKS);
 
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
-            Assert.That(state.Stamina, Is.EqualTo(staminaBeforeHanging));
+            Assert.That(state.Stamina.Current, Is.EqualTo(staminaBeforeHanging));
         }
 
         [Test]
@@ -382,13 +382,13 @@ namespace _Project.Code.Tests.Movement
             state = StepMany(state, Sideways, true, TRANSITION_PART_TICKS);
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.WrappingCorner));
             float3 heldAt = state.Movement.Position;
-            float staminaWhileHeld = state.Stamina;
+            float staminaWhileHeld = state.Stamina.Current;
 
             state = StepMany(state, float2.zero, true, SHORT_RUN_TICKS);
 
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.WrappingCorner), "Transition does not finish without input");
             Assert.That(state.Movement.Position, Is.EqualTo(heldAt));
-            Assert.That(state.Stamina, Is.EqualTo(staminaWhileHeld), "Hanging during a transition is free");
+            Assert.That(state.Stamina.Current, Is.EqualTo(staminaWhileHeld), "Hanging during a transition is free");
 
             state = StepMany(state, -Sideways, true, SHORT_RUN_TICKS);
 
@@ -532,7 +532,7 @@ namespace _Project.Code.Tests.Movement
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
-                Stamina = FULL_STAMINA
+                Stamina = { Current = FULL_STAMINA },
             };
         }
 

@@ -47,7 +47,7 @@ namespace _Project.Code.Client.UI.CombatDebug
                 + StaminaLine(state, context) + "\n"
                 + AbilityLine(state, context) + "\n"
                 + StatsLine(context) + "\n"
-                + TeamLine(state, context) + "\n"
+                + TeamLine(context) + "\n"
                 + NetworkLine(state, context) + "\n"
                 + RejectLine(context);
         }
@@ -56,7 +56,7 @@ namespace _Project.Code.Client.UI.CombatDebug
         {
             string position = VectorText(state.Movement.Position);
             string velocity = VectorText(state.Movement.Velocity);
-            string moveSpeed = Number(state.MoveSpeed, SPEED_FORMAT);
+            string moveSpeed = Number(state.Stats.MoveSpeed, SPEED_FORMAT);
             string ground = YesNo(state.Movement.IsGrounded);
             string swim = YesNo(state.Movement.IsSwimming);
             string breath = context.BreathTicksLeft < 0 ? NO_VALUE : context.BreathTicksLeft + "/" + context.MaxBreathTicks + " t";
@@ -72,37 +72,37 @@ namespace _Project.Code.Client.UI.CombatDebug
 
         private static string HealthLine(PlayerSimulationState state, CombatDebugContext context)
         {
-            string health = Number(state.HealthCurrent, VALUE_FORMAT) + "/" + Number(state.HealthMax, VALUE_FORMAT);
-            string dead = YesNo(state.IsDead);
-            string respawn = Remaining(state.RespawnAtTick, context.Tick);
+            string health = Number(state.Health.Current, VALUE_FORMAT) + "/" + Number(state.Health.Max, VALUE_FORMAT);
+            string dead = YesNo(state.Health.IsDead);
+            string respawn = Remaining(state.Health.RespawnAtTick, context.Tick);
 
             return $"health {health} · dead {dead} · respawn {respawn}";
         }
 
         private static string ActionLine(PlayerSimulationState state, CombatDebugContext context)
         {
-            CombatActionId action = (CombatActionId)state.Action.ActionId;
-            CombatActionPhase phase = (CombatActionPhase)state.Action.PhaseIndex;
-            string phaseEnds = Remaining(state.Action.PhaseEndsAtTick, context.Tick);
+            CombatActionId action = (CombatActionId)state.Combat.Action.ActionId;
+            CombatActionPhase phase = (CombatActionPhase)state.Combat.Action.PhaseIndex;
+            string phaseEnds = Remaining(state.Combat.Action.PhaseEndsAtTick, context.Tick);
 
             return $"action {action} / {phase} · ends {phaseEnds}\n"
-                + $"combo {state.Action.ComboIndex} · instance {state.Action.ActionInstanceId}";
+                + $"combo {state.Combat.Action.ComboIndex} · instance {state.Combat.Action.ActionInstanceId}";
         }
 
         private static string BufferLine(PlayerSimulationState state, CombatDebugContext context)
         {
-            bool hasBufferedInput = state.BufferedInputUntilTick > context.Tick;
-            string buffered = hasBufferedInput ? state.BufferedButtons.ToString() : NO_VALUE;
-            string bufferLeft = Remaining(state.BufferedInputUntilTick, context.Tick);
+            bool hasBufferedInput = state.Combat.BufferedInputUntilTick > context.Tick;
+            string buffered = hasBufferedInput ? state.Combat.BufferedButtons.ToString() : NO_VALUE;
+            string bufferLeft = Remaining(state.Combat.BufferedInputUntilTick, context.Tick);
 
             return $"buffered {buffered} for {bufferLeft}\n"
-                + $"claimed tick {state.Action.ClaimedTick} · request {state.Action.RequestId}";
+                + $"claimed tick {state.Combat.Action.ClaimedTick} · request {state.Combat.Action.RequestId}";
         }
 
         private static string StaminaLine(PlayerSimulationState state, CombatDebugContext context)
         {
-            string stamina = Number(state.Stamina, VALUE_FORMAT);
-            string regenBlocked = Remaining(state.StaminaRegenBlockedUntilTick, context.Tick);
+            string stamina = Number(state.Stamina.Current, VALUE_FORMAT);
+            string regenBlocked = Remaining(state.Stamina.RegenBlockedUntilTick, context.Tick);
             string untouchable = Remaining(context.InvulnerableUntilTick, context.Tick);
             string parry = Remaining(context.ParryUntilTick, context.Tick);
             string unseen = Remaining(context.InvisibleUntilTick, context.Tick);
@@ -127,9 +127,9 @@ namespace _Project.Code.Client.UI.CombatDebug
 
         private static string AbilityLine(PlayerSimulationState state, CombatDebugContext context)
         {
-            string first = SlotText(context, FIRST_SLOT, state.AbilityOneCharges, state.AbilityOneReadyAtTick);
-            string second = SlotText(context, SECOND_SLOT, state.AbilityTwoCharges, state.AbilityTwoReadyAtTick);
-            string third = SlotText(context, THIRD_SLOT, state.AbilityThreeCharges, state.AbilityThreeReadyAtTick);
+            string first = SlotText(context, FIRST_SLOT, state.Abilities.SlotOneCharges, state.Abilities.SlotOneReadyAtTick);
+            string second = SlotText(context, SECOND_SLOT, state.Abilities.SlotTwoCharges, state.Abilities.SlotTwoReadyAtTick);
+            string third = SlotText(context, THIRD_SLOT, state.Abilities.SlotThreeCharges, state.Abilities.SlotThreeReadyAtTick);
 
             return $"Q {first}\nE {second}\nR {third}";
         }
@@ -162,18 +162,18 @@ namespace _Project.Code.Client.UI.CombatDebug
             return $"stats damage dealt x{dealt} · damage taken x{taken}\nmodifiers {modifiers}";
         }
 
-        private static string TeamLine(PlayerSimulationState state, CombatDebugContext context)
+        private static string TeamLine(CombatDebugContext context)
         {
             string pvp = context.IsPvPEnabled ? "on" : "off";
             string team = context.HasTeam ? $"{context.TeamId}, pvp {pvp}" : NO_VALUE;
 
-            return $"team {team} · statuses {state.PredictedStatusCount}";
+            return $"team {team} · statuses {context.StatusCount}";
         }
 
         private static string NetworkLine(PlayerSimulationState state, CombatDebugContext context)
         {
             string combatMode = Remaining(state.CombatModeUntilTick, context.Tick);
-            string weapon = WeaponName(state.EquippedWeaponId);
+            string weapon = WeaponName(state.Combat.EquippedWeaponId);
 
             return $"combat mode {combatMode} · weapon {weapon}\n"
                 + $"ping {context.PingMilliseconds} ms · own tick {context.Tick} · id {context.NetworkId}";

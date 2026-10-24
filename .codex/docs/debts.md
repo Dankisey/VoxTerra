@@ -18,7 +18,6 @@ Delete closed entries. Accepted results belong in `milestones-done.md`; decision
 
 ### To do
 
-- **Owner charges at linking.** `LinkEntity` reads the ability loadout from bridge fields. If fields have not arrived, charges stay zero until reconcile. Arrival order is untested; check a separate client.
 - **Parry window start.** Statuses already replicate `AppliedAtTick`, but predicted cosmetics in `ParryWindowRules.IsStrikeParried` check only the end. A strike before opening can look parried while the server applies damage. Read both status boundaries and test a strike before opening.
 - **Predicted child projectile.** A projectile emitted by another projectile's hit on the owner's ability-start tick may share its prediction key. No such content exists; when added, split keys and test confirmation.
 - **Event visuals.** Clients do not receive hit/land events for other actors' actions. Add a one-time network fact with event and action instance when first needed, following `CombatParryMessage`.

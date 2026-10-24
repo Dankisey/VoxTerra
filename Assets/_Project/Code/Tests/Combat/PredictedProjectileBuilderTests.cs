@@ -195,7 +195,7 @@ namespace _Project.Code.Tests.Combat
         public void ReplayingABuiltInstanceClearsTheOutputAndANewInstanceBuildsAgain(uint instance)
         {
             PlayerSimulationState state = AbilityState();
-            state.Action.ActionInstanceId = instance;
+            state.Combat.Action.ActionInstanceId = instance;
             InputCommand input = Command(FIRING_TICK);
 
             Build(state, input);
@@ -205,7 +205,7 @@ namespace _Project.Code.Tests.Combat
             Build(state, input);
             Assert.That(_messages, Is.Empty);
 
-            state.Action.ActionInstanceId = instance + 1u;
+            state.Combat.Action.ActionInstanceId = instance + 1u;
             Build(state, input);
             Assert.That(_messages.Count, Is.EqualTo(1));
             Assert.That(_messages[0].PredictionKey, Is.EqualTo(ProjectilePredictionKey.OfAction(instance + 1u, 0)));
@@ -229,12 +229,12 @@ namespace _Project.Code.Tests.Combat
             ChargeHoldRuleData charge = ActionInputRules.ChargeOf(_bowShot);
             uint releasedAt = BOW_STARTED_AT + (uint)charge.MaxChargeTicks;
             PlayerSimulationState state = BowState(releasedAt);
-            state.Action.PhaseIndex = (byte)CombatActionPhase.Draw;
+            state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Draw;
 
             Build(state, Command(releasedAt));
             Assert.That(_messages, Is.Empty);
 
-            state.Action.PhaseIndex = (byte)CombatActionPhase.Release;
+            state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Release;
             Build(state, Command(releasedAt));
             Assert.That(_messages.Count, Is.EqualTo(1));
         }
@@ -348,7 +348,7 @@ namespace _Project.Code.Tests.Combat
                 _world,
                 _content.Aim,
                 _ability,
-                AbilityState().Action,
+                AbilityState().Combat.Action,
                 _ability.Instructions[0].Targeting,
                 _feet,
                 BODY_HEIGHT,
@@ -361,16 +361,19 @@ namespace _Project.Code.Tests.Combat
             return new PlayerSimulationState
             {
                 Movement = new MovementState { Position = _feet },
-                Action = new CombatActionState
+                Combat =
                 {
-                    ActionId = (ushort)CombatActionId.Ability,
-                    DefinitionId = _ability.Id,
-                    ActionInstanceId = ACTION_INSTANCE,
-                    ActionStartedAtTick = FIRING_TICK - (uint)_ability.WindupTicks,
-                    PhaseIndex = (byte)CombatActionPhase.Active,
-                    PhaseStartedAtTick = FIRING_TICK,
-                    PhaseEndsAtTick = FIRING_TICK + (uint)_ability.ActiveTicks,
-                    LockedYaw = LOCKED_YAW
+                    Action = new CombatActionState
+                    {
+                        ActionId = (ushort)CombatActionId.Ability,
+                        DefinitionId = _ability.Id,
+                        ActionInstanceId = ACTION_INSTANCE,
+                        ActionStartedAtTick = FIRING_TICK - (uint)_ability.WindupTicks,
+                        PhaseIndex = (byte)CombatActionPhase.Active,
+                        PhaseStartedAtTick = FIRING_TICK,
+                        PhaseEndsAtTick = FIRING_TICK + (uint)_ability.ActiveTicks,
+                        LockedYaw = LOCKED_YAW
+                    }
                 }
             };
         }
@@ -380,17 +383,20 @@ namespace _Project.Code.Tests.Combat
             return new PlayerSimulationState
             {
                 Movement = new MovementState { Position = _feet },
-                Action = new CombatActionState
+                Combat =
                 {
-                    ActionId = (ushort)CombatActionId.Bow,
-                    DefinitionId = _bowShot.Id,
-                    ActionInstanceId = ACTION_INSTANCE,
-                    ActionStartedAtTick = BOW_STARTED_AT,
-                    ReleasedAtTick = releasedAt,
-                    PhaseIndex = (byte)CombatActionPhase.Release,
-                    PhaseStartedAtTick = releasedAt,
-                    PhaseEndsAtTick = releasedAt + (uint)_bowShot.ActiveTicks,
-                    LockedYaw = LOCKED_YAW
+                    Action = new CombatActionState
+                    {
+                        ActionId = (ushort)CombatActionId.Bow,
+                        DefinitionId = _bowShot.Id,
+                        ActionInstanceId = ACTION_INSTANCE,
+                        ActionStartedAtTick = BOW_STARTED_AT,
+                        ReleasedAtTick = releasedAt,
+                        PhaseIndex = (byte)CombatActionPhase.Release,
+                        PhaseStartedAtTick = releasedAt,
+                        PhaseEndsAtTick = releasedAt + (uint)_bowShot.ActiveTicks,
+                        LockedYaw = LOCKED_YAW
+                    }
                 }
             };
         }

@@ -17,7 +17,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float3 Value;
     }
 
-    [Game]
+    [Game, Replicated]
     public sealed class JumpSpeedComponent : IComponent
     {
         public float Value;
@@ -50,7 +50,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float VerticalAcceleration;
     }
 
-    [Game]
+    [Game, Replicated]
     public sealed class StepUpComponent : IComponent
     {
         public float MaxHeight;

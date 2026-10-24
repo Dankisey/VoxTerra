@@ -170,7 +170,7 @@ namespace _Project.Code.Tests.Movement
                     Rotation = quaternion.identity,
                     StepUpDirection = OldStep
                 },
-                Stamina = FULL_STAMINA
+                Stamina = { Current = FULL_STAMINA },
             };
             MovementState[] states = new MovementState[REPLAY_TICKS];
 

@@ -10,7 +10,7 @@ VoxTerra is a co-op action RPG in an infinite, editable voxel world: “Terraria
 
 The shared world allows block destruction only. Building is on a personal island in a separate instance. Instances are required before MVP; placing them in M17 after MVP conflicts with this requirement. Agree on timing with the user; see [debts.md](.codex/docs/debts.md). Game concept: [concept.md](.codex/docs/concept.md). Stack and versions: [project-setup.md](.codex/rules/project-setup.md).
 
-M1–M8 are accepted. The user closed M8 on 2026-10-21; results, checks, and normal balance: [milestones-done.md](.codex/docs/milestones-done.md#m8-крупный-монстр). Next milestone: M9, session and menus; implementation has not started. Sequence: [roadmap-to-mvp.md](.codex/docs/roadmap-to-mvp.md). Open work: [debts.md](.codex/docs/debts.md).
+M1–M8 are accepted. The user closed M8 on 2026-10-21; results, checks, and normal balance: [milestones-done.md](.codex/docs/milestones-done.md#m8-крупный-монстр). Current milestone: M9, session and menus; step 1 (rework R07–R09) accepted on 2026-10-24. Sequence: [roadmap-to-mvp.md](.codex/docs/roadmap-to-mvp.md). Open work: [debts.md](.codex/docs/debts.md).
 
 <a id="обязательные-ограничения"></a>
 
@@ -33,7 +33,7 @@ Shapes have separate roles: `CapsuleShape`/`MovementBody` for movement and separ
 
 Adding a library or replacing an installed one requires explicit user approval after explaining its purpose, alternatives, and estimated cost. Do not use ready-made voxel engines. R3 is only for UI/meta/services; UniTask for async work; the new Input System for input. Creature animation is procedural only: no Animator/Humanoid/clips. All humanoid and creature poses use one frame assembler ([pose rules](.codex/rules/character-presentation.md)).
 
-One task uses one solution path. A second path for the same job (copied logic, a parallel scheme, or temporarily keeping the old way) needs a strong reason recorded in decisions and a deadline for unification.
+One task uses one solution path. A second path for the same job (copied logic, a parallel scheme, or temporarily keeping the old way) needs a strong reason recorded in decisions and a deadline for unification. When the client and server do the same job (for example, building an entity's starting state), use one shared part and add only each side's own extras.
 
 <a id="где-работать"></a>
 
@@ -107,7 +107,7 @@ Codex does not load frontmatter paths automatically. Before editing, read all ru
 
 Use the user's language for chat replies and task discussions. Be brief and clear. Bad news first. Preserve numbers, names, and paths exactly.
 
-All project text is written in English: documentation, code comments and XML comments, names, UI text, diagnostics, and commit messages. Use simple, common words and standard technical terms. Be concise and factual; preserve meaning and omit filler.
+All project text is written in English, except the HTML site in `Documentation/`, which is Russian only: documentation, code comments and XML comments, names, UI text, diagnostics, and commit messages. Use simple, common words and standard technical terms. Be concise and factual; preserve meaning and omit filler.
 
 - [auto] — show an observed result: compilation, tests, entity data, or command output. success: true and ExecuteMenuItem(true) prove only that a call was made.
 - [visual] — list what “needs your check”: geometry, behavior near walls/slopes, and control feel. Do not mark these complete yourself.

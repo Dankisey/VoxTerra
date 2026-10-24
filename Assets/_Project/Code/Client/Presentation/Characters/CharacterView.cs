@@ -15,7 +15,6 @@ using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
-using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net.Bridges;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
@@ -30,6 +29,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly CombatantRenderParts _renderParts = new CombatantRenderParts();
         private readonly Renderer[] _modelRenderers;
         private readonly CreatureRigView _rig;
+        private readonly PlayerPresentationReader _reader;
         private readonly PlayerNetworkBridge _bridge;
         private readonly CharacterAppearanceBinding _appearance;
         private readonly CharacterActionPresentation _actions;
@@ -38,6 +38,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public CharacterView(
             CreatureRigView rig,
+            PlayerPresentationReader reader,
             PlayerNetworkBridge bridge,
             CharacterAssembler assembler,
             WeaponAssembler weaponAssembler,
@@ -48,6 +49,7 @@ namespace _Project.Code.Client.Presentation.Characters
         )
         {
             _rig = rig;
+            _reader = reader;
             _bridge = bridge;
             _modelRenderers = rig != null ? rig.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
 
@@ -56,10 +58,12 @@ namespace _Project.Code.Client.Presentation.Characters
 
             _appearance = new CharacterAppearanceBinding(rig, assembler, _renderParts);
             HumanoidPose pose = new HumanoidPose(rig, weaponAssembler, gliderAssembler, combatCatalog, presentationCatalog, settings, _renderParts);
-            _actions = new CharacterActionPresentation(bridge, combatCatalog, pose);
+            _actions = new CharacterActionPresentation(reader, bridge != null ? bridge.transform : null, combatCatalog, pose);
         }
 
         public bool ExistsInScene => _isDestroyed == false && _rig != null && _bridge != null;
+
+        public bool IsReady => ExistsInScene && _reader.IsReady;
 
         public CreatureRigView Rig => _rig;
 
@@ -67,14 +71,14 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public HumanoidPose Pose => _actions.Pose;
 
-        public ClimbState Climb => ExistsInScene ? _bridge.Climb : default(ClimbState);
+        public ClimbState Climb => ExistsInScene ? _reader.Climb : default(ClimbState);
 
-        public GlideState Glide => ExistsInScene ? _bridge.Glide : default(GlideState);
+        public GlideState Glide => ExistsInScene ? _reader.Glide : default(GlideState);
 
-        public float2 Look => ExistsInScene ? _bridge.Look : float2.zero;
+        public float2 Look => ExistsInScene ? _reader.Look : float2.zero;
 
-        public bool IsOwner => ExistsInScene && _bridge.IsOwner;
-        public uint NetworkId => ExistsInScene ? _bridge.NetworkId : 0u;
+        public bool IsOwner => ExistsInScene && _reader.IsOwner;
+        public uint NetworkId => ExistsInScene ? _reader.NetworkId : 0u;
 
         public float3 FeetPosition => ExistsInScene ? (float3)_bridge.transform.position : float3.zero;
 
@@ -116,68 +120,32 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
-        public ushort EquippedWeaponId => ExistsInScene ? _bridge.EquippedWeaponId : (ushort)0;
+        public ushort EquippedWeaponId => ExistsInScene ? _reader.EquippedWeaponId : (ushort)0;
 
-        public float DodgeYaw => ExistsInScene ? _bridge.DodgeYaw : 0f;
+        public float DodgeYaw => ExistsInScene ? _reader.DodgeYaw : 0f;
 
-        public bool IsGrounded
-        {
-            get
-            {
-                if (ExistsInScene == false)
-                    return false;
+        public bool IsGrounded => ExistsInScene && _reader.IsGrounded;
 
-                PlayerSimulationState state = default(PlayerSimulationState);
-                bool hasOwnState = IsOwner && TryGetSimulationState(out state);
+        public bool IsSwimming => ExistsInScene && _reader.IsSwimming;
 
-                return hasOwnState ? state.Movement.IsGrounded : _bridge.IsGrounded;
-            }
-        }
+        public float3 StepUpDirection => ExistsInScene ? _reader.StepUpDirection : float3.zero;
 
-        public bool IsSwimming
-        {
-            get
-            {
-                if (ExistsInScene == false)
-                    return false;
-
-                PlayerSimulationState state = default(PlayerSimulationState);
-                bool hasOwnState = IsOwner && TryGetSimulationState(out state);
-
-                return hasOwnState ? state.Movement.IsSwimming : _bridge.IsSwimming;
-            }
-        }
-
-        public float3 StepUpDirection
-        {
-            get
-            {
-                if (ExistsInScene == false)
-                    return float3.zero;
-
-                PlayerSimulationState state = default(PlayerSimulationState);
-                bool hasOwnState = IsOwner && TryGetSimulationState(out state);
-
-                return hasOwnState ? state.Movement.StepUpDirection : _bridge.StepUpDirection;
-            }
-        }
-
-        public MovementBody Shape => ExistsInScene ? _bridge.Body : default(MovementBody);
+        public MovementBody Shape => ExistsInScene ? _reader.Shape : default(MovementBody);
 
         public bool IsCombatMode(uint tick)
         {
-            return ExistsInScene && _bridge.IsInCombatMode(tick);
+            return ExistsInScene && _reader.IsInCombatMode(tick);
         }
 
         public bool IsDodging(uint tick)
         {
-            return ExistsInScene && _bridge.IsDodging(tick);
+            return ExistsInScene && _reader.IsDodging(tick);
         }
 
         public bool TryGetCombatAction(out ushort actionId, out byte phaseIndex, out byte comboIndex, out float lockedYaw)
         {
             if (ExistsInScene)
-                return _bridge.TryGetCombatAction(out actionId, out phaseIndex, out comboIndex, out lockedYaw);
+                return _reader.TryGetCombatAction(out actionId, out phaseIndex, out comboIndex, out lockedYaw);
 
             actionId = 0;
             phaseIndex = 0;
@@ -212,13 +180,6 @@ namespace _Project.Code.Client.Presentation.Characters
             position = boneTransform.position + rotation * offset;
 
             return true;
-        }
-
-        public bool TryGetSimulationState(out PlayerSimulationState state)
-        {
-            state = default(PlayerSimulationState);
-
-            return ExistsInScene && _bridge.TryGetSimulationState(out state);
         }
 
         public void ApplyHitStop(float now, float durationSeconds)
@@ -279,10 +240,10 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void Update(uint tick)
         {
-            if (ExistsInScene == false)
+            if (IsReady == false)
                 return;
 
-            _appearance.Refresh(_bridge.Body, _bridge.Appearance);
+            _appearance.Refresh(_reader.Shape, _reader.Appearance);
             _actions.Refresh(tick, _appearance, Time.unscaledTime);
             _appearance.FitTorso();
         }

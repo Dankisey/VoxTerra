@@ -1,8 +1,9 @@
 using Entitas;
+using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    [Game]
+    [Game, Replicated]
     public sealed class AbilityLoadoutComponent : IComponent
     {
         public ushort AbilityOneId;

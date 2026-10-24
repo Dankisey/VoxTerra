@@ -639,8 +639,8 @@ namespace _Project.Code.Tests.Characters
                         Rotation = quaternion.identity,
                         IsGrounded = true
                     },
-                    Stamina = FULL_STAMINA,
-                    SwimSpeedShare = SWIM_SPEED_SHARE
+                    Stats = { SwimSpeedShare = SWIM_SPEED_SHARE },
+                    Stamina = { Current = FULL_STAMINA },
                 };
             }
 

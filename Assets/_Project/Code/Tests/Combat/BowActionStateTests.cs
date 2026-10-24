@@ -52,8 +52,8 @@ namespace _Project.Code.Tests.Combat
             state = Execute(state, Command(0u, true, PlayerInputButtons.PrimaryAttack));
             state = Execute(state, Command((uint)_draw.MinChargeTicks - 1u, false));
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
         }
 
         [Test]
@@ -63,14 +63,14 @@ namespace _Project.Code.Tests.Combat
 
             state = Execute(state, Command(0u, true, PlayerInputButtons.PrimaryAttack, new float2(0f, 1f)));
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
-            Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
+            Assert.That(state.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
             Assert.That(state.Movement.Velocity.z, Is.EqualTo(SPEED * _draw.MovementMultiplier).Within(0.0001f));
 
             state = Execute(state, Command((uint)_draw.MinChargeTicks, false));
 
-            Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Release));
-            Assert.That(state.Action.PhaseStartedAtTick, Is.EqualTo((uint)_draw.MinChargeTicks));
+            Assert.That(state.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Release));
+            Assert.That(state.Combat.Action.PhaseStartedAtTick, Is.EqualTo((uint)_draw.MinChargeTicks));
         }
 
         [Test]
@@ -171,8 +171,8 @@ namespace _Project.Code.Tests.Combat
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
-                EquippedWeaponId = (ushort)CombatActionId.Bow,
-                Stamina = DodgeDefinition.Default.StaminaMax
+                Combat = { EquippedWeaponId = (ushort)CombatActionId.Bow },
+                Stamina = { Current = DodgeDefinition.Default.StaminaMax },
             };
         }
     }

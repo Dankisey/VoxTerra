@@ -187,7 +187,7 @@ namespace _Project.Code.Tests.Combat
 
             PlayerSimulationState state = PlayerInputBufferFiller.Fill(idle, Held(STARTED_AT_TICK), BUFFER_TICKS, null);
 
-            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.None));
+            Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.None));
         }
 
         [Test]
@@ -197,21 +197,21 @@ namespace _Project.Code.Tests.Combat
 
             PlayerSimulationState state = PlayerInputBufferFiller.Fill(striking, Held(STARTED_AT_TICK), BUFFER_TICKS, _comboStrike);
 
-            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.PrimaryAttack));
-            Assert.That(state.BufferedInputUntilTick, Is.EqualTo(STARTED_AT_TICK + 1u));
+            Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.PrimaryAttack));
+            Assert.That(state.Combat.BufferedInputUntilTick, Is.EqualTo(STARTED_AT_TICK + 1u));
         }
 
         [Test]
         public void Hold_LeavesAFullBufferAsItIs()
         {
             PlayerSimulationState striking = Striking(_comboStrike);
-            striking.BufferedButtons = PlayerInputButtons.Dodge;
-            striking.BufferedInputUntilTick = STARTED_AT_TICK + BUFFER_TICKS;
+            striking.Combat.BufferedButtons = PlayerInputButtons.Dodge;
+            striking.Combat.BufferedInputUntilTick = STARTED_AT_TICK + BUFFER_TICKS;
 
             PlayerSimulationState state = PlayerInputBufferFiller.Fill(striking, Held(STARTED_AT_TICK), BUFFER_TICKS, _comboStrike);
 
-            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
-            Assert.That(state.BufferedInputUntilTick, Is.EqualTo(STARTED_AT_TICK + BUFFER_TICKS));
+            Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
+            Assert.That(state.Combat.BufferedInputUntilTick, Is.EqualTo(STARTED_AT_TICK + BUFFER_TICKS));
         }
 
         [Test]
@@ -221,7 +221,7 @@ namespace _Project.Code.Tests.Combat
 
             PlayerSimulationState state = PlayerInputBufferFiller.Fill(striking, Held(STARTED_AT_TICK), BUFFER_TICKS, _plainStrike);
 
-            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.None));
+            Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.None));
         }
 
         [Test]
@@ -259,7 +259,7 @@ namespace _Project.Code.Tests.Combat
         {
             return new PlayerSimulationState
             {
-                Action = CombatActionStateMachine.StartedAction(CombatActionStateMachine.Idle, CombatActionId.Katana, strike, STARTED_AT_TICK - 1u)
+                Combat = { Action = CombatActionStateMachine.StartedAction(CombatActionStateMachine.Idle, CombatActionId.Katana, strike, STARTED_AT_TICK - 1u) },
             };
         }
 

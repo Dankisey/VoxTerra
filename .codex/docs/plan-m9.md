@@ -2,7 +2,7 @@
 
 # M9 plan: session and menus
 
-Agreed with the user on 2026-10-24. Status: **planned, implementation not started.** One milestone with a separate user acceptance after each step. Do not start a step before the previous one is accepted. Roadmap entry: [roadmap-to-mvp.md](roadmap-to-mvp.md#m9-сессия-и-меню). Decision reasons: [architecture](../decisions/architecture.md#сессия-и-подключение), [presentation](../decisions/presentation.md#ui-stack-и-масштаб). Rework items: [R03, R07–R09](plan-code-rework.md).
+Agreed with the user on 2026-10-24. Status: **in progress:** step 1 (R07–R09) accepted by the user on 2026-10-24; next is step 2. One milestone with a separate user acceptance after each step. Do not start a step before the previous one is accepted. Roadmap entry: [roadmap-to-mvp.md](roadmap-to-mvp.md#m9-сессия-и-меню). Decision reasons: [architecture](../decisions/architecture.md#сессия-и-подключение), [presentation](../decisions/presentation.md#ui-stack-и-масштаб). Rework items: [R03, R07–R09](plan-code-rework.md).
 
 <a id="цель-и-итоговая-приёмка"></a>
 

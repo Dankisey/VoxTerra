@@ -313,14 +313,14 @@ namespace _Project.Code.Tests.Movement
         {
             PlayerSimulationState afloat = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
             PlayerSimulationState withBow = afloat;
-            withBow.EquippedWeaponId = (ushort)CombatActionId.Bow;
+            withBow.Combat.EquippedWeaponId = (ushort)CombatActionId.Bow;
 
             PlayerSimulationState striking = Press(afloat, PlayerInputButtons.PrimaryAttack);
             PlayerSimulationState shooting = Press(withBow, PlayerInputButtons.PrimaryAttack);
 
             Assert.That(afloat.Movement.IsSwimming, Is.True);
-            Assert.That(striking.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
-            Assert.That(shooting.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
+            Assert.That(striking.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
+            Assert.That(shooting.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
         }
 
         [Test]
@@ -328,20 +328,20 @@ namespace _Project.Code.Tests.Movement
         {
             PlayerSimulationState afloat = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
             PlayerSimulationState onLand = Standing(MovementTestWorld.GroundPosition(0.5f, DRY_GROUND_Z));
-            afloat.AbilityOneCharges = 1;
-            onLand.AbilityOneCharges = 1;
+            afloat.Abilities.SlotOneCharges = 1;
+            onLand.Abilities.SlotOneCharges = 1;
 
             PlayerSimulationState dodgingInWater = Press(afloat, PlayerInputButtons.Dodge);
             PlayerSimulationState kickingInWater = Press(afloat, PlayerInputButtons.AbilityOne);
             PlayerSimulationState dodgingOnLand = Press(onLand, PlayerInputButtons.Dodge);
             PlayerSimulationState kickingOnLand = Press(onLand, PlayerInputButtons.AbilityOne);
 
-            Assert.That(dodgingInWater.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(dodgingInWater.Stamina, Is.EqualTo(FULL_STAMINA));
-            Assert.That(kickingInWater.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(kickingInWater.AbilityOneCharges, Is.EqualTo(1));
-            Assert.That(dodgingOnLand.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
-            Assert.That(kickingOnLand.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(dodgingInWater.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(dodgingInWater.Stamina.Current, Is.EqualTo(FULL_STAMINA));
+            Assert.That(kickingInWater.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(kickingInWater.Abilities.SlotOneCharges, Is.EqualTo(1));
+            Assert.That(dodgingOnLand.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
+            Assert.That(kickingOnLand.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
         }
 
         private PlayerSimulationState Press(PlayerSimulationState state, PlayerInputButtons button)
@@ -376,7 +376,7 @@ namespace _Project.Code.Tests.Movement
         private float SwimAdvancePerTick(float swimSpeedShare)
         {
             PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
-            state.SwimSpeedShare = swimSpeedShare;
+            state.Stats.SwimSpeedShare = swimSpeedShare;
             state = Step(state, Forward, false, false);
             float zBefore = state.Movement.Position.z;
             state = Step(state, Forward, false, false);
@@ -404,8 +404,8 @@ namespace _Project.Code.Tests.Movement
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
-                Stamina = FULL_STAMINA,
-                SwimSpeedShare = SWIM_SPEED_SHARE
+                Stats = { SwimSpeedShare = SWIM_SPEED_SHARE },
+                Stamina = { Current = FULL_STAMINA },
             };
         }
 

@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Server.Net;
 using _Project.Code.Shared.Characters;
-using _Project.Code.Shared.Net.Bridges;
 using _Project.Code.Shared.Net.Messages;
 using FishNet.Connection;
 using FishNet.Managing;
@@ -17,21 +15,18 @@ namespace _Project.Code.Server.Features.Players
         private readonly List<string> _errors = new();
         private readonly NetworkManager _network;
         private readonly GameContext _game;
-        private readonly NetworkObjectRegistry _objects;
         private readonly CharacterPartCatalog _catalog;
         private readonly IAppearanceStorage _storage;
 
         public AppearanceAuthority(
             NetworkManager network,
             Contexts contexts,
-            NetworkObjectRegistry objects,
             CharacterPartCatalog catalog,
             IAppearanceStorage storage
         )
         {
             _network = network;
             _game = contexts.game;
-            _objects = objects;
             _catalog = catalog;
             _storage = storage;
         }
@@ -75,11 +70,10 @@ namespace _Project.Code.Server.Features.Players
 
             GameEntity entity = _game.GetEntityWithOwnerConnectionId(clientId);
 
-            if (entity == null || _objects.TryGetBridge(entity.networkId.Value, out PlayerNetworkBridge bridge) == false)
+            if (entity == null)
                 return;
 
             entity.ReplaceAppearance(appearance);
-            bridge.WriteAppearance(appearance);
             _storage.Save(clientId, appearance);
         }
     }

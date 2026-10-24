@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Server.Net;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Health;
-using _Project.Code.Shared.Net.Bridges;
 using _Project.Code.Shared.Net.Messages;
 using FishNet.Connection;
 using FishNet.Managing;
@@ -24,15 +22,13 @@ namespace _Project.Code.Server.Features.Combat
 
         private readonly NetworkManager _network;
         private readonly GameContext _game;
-        private readonly NetworkObjectRegistry _objects;
         private readonly CombatCatalog _catalog;
         private readonly PlayerTeamPicker _teams;
 
-        public CombatDebugAuthority(NetworkManager network, Contexts contexts, NetworkObjectRegistry objects, CombatCatalog catalog)
+        public CombatDebugAuthority(NetworkManager network, Contexts contexts, CombatCatalog catalog)
         {
             _network = network;
             _game = contexts.game;
-            _objects = objects;
             _catalog = catalog;
             _teams = new PlayerTeamPicker(contexts);
         }
@@ -98,11 +94,6 @@ namespace _Project.Code.Server.Features.Combat
             AbilityDefinition next = _catalog.Definitions.AbilityById(nextId);
 
             AbilitySlotSwapper.PutInSlot(entity, slot, next, tick);
-
-            AbilityLoadoutComponent loadout = entity.abilityLoadout;
-
-            if (_objects.TryGetBridge(entity.networkId.Value, out PlayerNetworkBridge bridge))
-                bridge.WriteAbilityLoadout(new AbilityLoadout(loadout.AbilityOneId, loadout.AbilityTwoId, loadout.AbilityThreeId));
         }
 
         private static ushort NextAbilityId(IReadOnlyList<AbilityDefinition> abilities, ushort current)

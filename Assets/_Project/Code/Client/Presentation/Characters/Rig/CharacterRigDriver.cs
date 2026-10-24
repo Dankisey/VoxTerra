@@ -50,12 +50,12 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
         private void DriveIfInScene(CharacterView character, in PoseClock clock)
         {
-            if (character.ExistsInScene == false)
+            if (character.IsReady == false)
                 return;
 
             HumanoidPoseInput input = character.ReadPoseInput(clock, _world, _combatContent);
             GameEntity entity = _game.GetEntityWithNetworkId(character.NetworkId);
-            input.IsStaggered = StaggerPresentationRules.IsActiveAt(character, entity, clock.Tick, out input.IsDead);
+            input.IsStaggered = StaggerPresentationRules.IsActiveAt(entity, clock.Tick, out input.IsDead);
 
             _poseDriver.Drive(character.Pose, input);
         }

@@ -42,7 +42,7 @@ namespace _Project.Code.Tests.Combat
             CreatureRigView rig = _root.AddComponent<CreatureRigView>();
             rig.Bind(definition);
             PlayerNetworkBridge bridge = _root.AddComponent<PlayerNetworkBridge>();
-            _character = new CharacterView(rig, bridge, null, null, null, null, null, null);
+            _character = new CharacterView(rig, new PlayerPresentationReader(null, null), bridge, null, null, null, null, null, null);
             ActionVisualPoint point = new ActionVisualPoint(CreatureBone.RightHand, Vector3.forward);
             _visual = new PrefabActionVisualData(point, _prefab, LIFETIME_SECONDS);
         }

@@ -1,5 +1,5 @@
 using System;
-using _Project.Code.Client.Net;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Hitboxes;
@@ -7,7 +7,6 @@ using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Breath;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
-using _Project.Code.Shared.Net.Bridges;
 using FishNet.Managing;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -30,10 +29,10 @@ namespace _Project.Code.Client.UI.CombatDebug
         private readonly ICombatHistory _history;
         private readonly GameContext _game;
         private readonly CombatCatalogData _definitions;
+        private readonly PlayerPresentationReader _localPlayer;
 
         private DebugOverlayView _view;
         private DebugOverlayView _movementView;
-        private PlayerNetworkBridge _bridge;
         private float _refreshCountdown;
 
         public CombatDebugOverlay(NetworkManager network, ICombatHistory history, Contexts contexts, CombatCatalog catalog)
@@ -42,6 +41,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             _history = history;
             _game = contexts.game;
             _definitions = catalog.Definitions;
+            _localPlayer = new PlayerPresentationReader(new LocalPlayerEntity(_game), catalog);
         }
 
         public void Initialize()
@@ -90,18 +90,16 @@ namespace _Project.Code.Client.UI.CombatDebug
 
         private void RefreshText()
         {
-            bool hasBridge = _bridge != null || OwnedNetworkObjects.TryFind(_network, out _bridge);
-
-            if (hasBridge == false)
+            if (_localPlayer.HasEntity == false)
             {
                 SetWaitingText("waiting for the player object");
 
                 return;
             }
 
-            if (_bridge.TryGetSimulationState(out PlayerSimulationState state) == false)
+            if (_localPlayer.TryGetSimulationState(out PlayerSimulationState state) == false)
             {
-                SetWaitingText("player object has no entity yet");
+                SetWaitingText("player entity is not predicted yet");
 
                 return;
             }
@@ -119,11 +117,11 @@ namespace _Project.Code.Client.UI.CombatDebug
 
         private CombatDebugContext CollectContext()
         {
-            uint networkId = _bridge.NetworkId;
+            uint networkId = _localPlayer.NetworkId;
             uint tick = _network.TimeManager.Tick;
             long pingMilliseconds = (long)_network.TimeManager.RoundTripTime;
 
-            return ReadEntityDiagnostics(networkId, tick, pingMilliseconds, _bridge.Abilities);
+            return ReadEntityDiagnostics(networkId, tick, pingMilliseconds, _localPlayer.Abilities);
         }
 
         private CombatDebugContext ReadEntityDiagnostics(uint networkId, uint tick, long pingMilliseconds, AbilitySlots abilities)
@@ -158,7 +156,8 @@ namespace _Project.Code.Client.UI.CombatDebug
                 parryUntilTick,
                 invisibleUntilTick,
                 hasEntity && entity.hasBreath ? entity.breath.TicksLeft : NO_BREATH,
-                hasEntity && entity.hasCombatStats ? BreathRules.MaxTicksOf(entity.combatStats.Value) : 0
+                hasEntity && entity.hasCombatStats ? BreathRules.MaxTicksOf(entity.combatStats.Value) : 0,
+                hasEntity && entity.hasCombatStatuses ? entity.combatStatuses.Value.Count : 0
             );
         }
     }

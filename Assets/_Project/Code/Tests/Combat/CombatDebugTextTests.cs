@@ -2,6 +2,7 @@ using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
@@ -136,27 +137,26 @@ namespace _Project.Code.Tests.Combat
             return new PlayerSimulationState
             {
                 CombatModeUntilTick = TICK + 90u,
-                EquippedWeaponId = 1,
-                Action = new CombatActionState
+                Stats = { MoveSpeed = 6f },
+                Combat = new PlayerCombatState
                 {
-                    ActionId = (ushort)CombatActionId.Katana,
-                    PhaseIndex = (byte)CombatActionPhase.Windup,
-                    PhaseEndsAtTick = TICK + 12u,
-                    ActionInstanceId = 17u,
-                    ComboIndex = 1,
-                    ClaimedTick = TICK - 6u,
-                    RequestId = 42
+                    EquippedWeaponId = 1,
+                    Action = new CombatActionState
+                    {
+                        ActionId = (ushort)CombatActionId.Katana,
+                        PhaseIndex = (byte)CombatActionPhase.Windup,
+                        PhaseEndsAtTick = TICK + 12u,
+                        ActionInstanceId = 17u,
+                        ComboIndex = 1,
+                        ClaimedTick = TICK - 6u,
+                        RequestId = 42
+                    },
+                    BufferedInputUntilTick = TICK + 4u,
+                    BufferedButtons = PlayerInputButtons.PrimaryAttack
                 },
-                BufferedInputUntilTick = TICK + 4u,
-                BufferedButtons = PlayerInputButtons.PrimaryAttack,
-                Stamina = 70f,
-                StaminaRegenBlockedUntilTick = TICK + 5u,
-                HealthCurrent = 80f,
-                HealthMax = 100f,
-                AbilityOneCharges = 2,
-                AbilityOneReadyAtTick = TICK + 18u,
-                PredictedStatusCount = 2,
-                MoveSpeed = 6f
+                Stamina = { Current = 70f, RegenBlockedUntilTick = TICK + 5u },
+                Health = { Current = 80f, Max = 100f },
+                Abilities = { SlotOneCharges = 2, SlotOneReadyAtTick = TICK + 18u },
             };
         }
     }

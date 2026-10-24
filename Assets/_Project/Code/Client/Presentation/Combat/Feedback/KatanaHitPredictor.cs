@@ -15,6 +15,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net.Messages;
+using _Project.Code.Shared.Net.Prediction;
 using _Project.Code.Shared.World;
 using FishNet.Managing;
 using Unity.Mathematics;
@@ -69,19 +70,22 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         public void Predict(List<CombatFeedbackMessage> hits, List<CombatParryMessage> parries)
         {
             CharacterView owner = OwnerView();
+            GameEntity ownerEntity = owner != null ? _game.GetEntityWithNetworkId(owner.NetworkId) : null;
+            bool isPredicted = ownerEntity != null && ownerEntity.isEnabled && ownerEntity.isPredictedMovement;
 
-            if (owner == null || owner.TryGetSimulationState(out PlayerSimulationState state) == false)
+            if (isPredicted == false)
                 return;
 
-            bool isWeaponStrike = state.Action.ActionId == (ushort)CombatActionId.Katana;
+            PlayerSimulationState state = PlayerEntityStateCopier.Read(ownerEntity);
+
+            bool isWeaponStrike = state.Combat.Action.ActionId == (ushort)CombatActionId.Katana;
 
             if (isWeaponStrike == false)
                 return;
 
-            CombatActionDefinition strike = _combatCatalog.Definitions.ActionById(state.Action.DefinitionId);
-            GameEntity ownerEntity = _game.GetEntityWithNetworkId(owner.NetworkId);
+            CombatActionDefinition strike = _combatCatalog.Definitions.ActionById(state.Combat.Action.DefinitionId);
 
-            if (strike == null || ownerEntity == null)
+            if (strike == null)
                 return;
 
             uint tick = ActionStepTiming.JudgedTickOf(ownerEntity, _network.TimeManager.Tick);
@@ -90,17 +94,17 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
                 return;
 
             _lastJudgedTick = tick;
-            ForgetTargetsOfPreviousAction(state.Action.ActionInstanceId);
+            ForgetTargetsOfPreviousAction(state.Combat.Action.ActionInstanceId);
             CollectTargets(owner.NetworkId);
 
             for (int index = 0; index < strike.Instructions.Count; index++)
             {
                 ActionInstructionData instruction = strike.Instructions[index];
 
-                if (TryGetCutAt(strike, instruction, state.Action.ActionStartedAtTick, tick, out CombatHitShapeDefinition cutVolume) == false)
+                if (TryGetCutAt(strike, instruction, state.Combat.Action.ActionStartedAtTick, tick, out CombatHitShapeDefinition cutVolume) == false)
                     continue;
 
-                CombatHitShape attack = cutVolume.ToWorld(owner.FeetPosition, state.Action.LockedYaw);
+                CombatHitShape attack = cutVolume.ToWorld(owner.FeetPosition, state.Combat.Action.LockedYaw);
                 StrikeContext context = new StrikeContext(owner, ownerEntity, state, instruction, index, attack, tick);
 
                 foreach (ICombatantView target in _targets)
@@ -211,7 +215,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             if (CombatHitQuery.TryHit(strike.Attack, pose, out hit) == false)
                 return false;
 
-            float3 eye = CombatAimOrigin.EyeOf(strike.Owner.FeetPosition, strike.State.Action.LockedYaw, _combatCatalog.Aim);
+            float3 eye = CombatAimOrigin.EyeOf(strike.Owner.FeetPosition, strike.State.Combat.Action.LockedYaw, _combatCatalog.Aim);
 
             return CombatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
         }
@@ -241,7 +245,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
                     strike.Owner.NetworkId,
                     target.NetworkId,
                     CombatSourceKind.Action,
-                    strike.State.Action.ActionId,
+                    strike.State.Combat.Action.ActionId,
                     (ushort)effectIndex,
                     strike.Tick,
                     amount,

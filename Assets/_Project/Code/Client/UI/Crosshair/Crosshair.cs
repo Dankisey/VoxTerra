@@ -1,6 +1,5 @@
 using System;
-using _Project.Code.Client.Net;
-using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Client.Presentation.Characters;
 using FishNet.Managing;
 using UnityEngine;
 using Zenject;
@@ -13,13 +12,14 @@ namespace _Project.Code.Client.UI.Crosshair
         private const string OBJECT_NAME = "Crosshair";
 
         private readonly NetworkManager _network;
+        private readonly PlayerPresentationReader _localPlayer;
 
         private CrosshairView _view;
-        private PlayerNetworkBridge _bridge;
 
-        public Crosshair(NetworkManager network)
+        public Crosshair(NetworkManager network, Contexts contexts)
         {
             _network = network;
+            _localPlayer = new PlayerPresentationReader(new LocalPlayerEntity(contexts.game), null);
         }
 
         public void Initialize()
@@ -45,9 +45,9 @@ namespace _Project.Code.Client.UI.Crosshair
         private bool IsOwnerReadyToAim()
         {
             bool hasClock = _network != null && _network.TimeManager != null;
-            bool hasBridge = hasClock && (_bridge != null || OwnedNetworkObjects.TryFind(_network, out _bridge));
+            bool isInCombatMode = hasClock && _localPlayer.IsInCombatMode(_network.TimeManager.Tick);
 
-            return hasBridge && _bridge.IsInCombatMode(_network.TimeManager.Tick) && _bridge.CanPerformCombatActions;
+            return isInCombatMode && _localPlayer.CanPerformCombatActions;
         }
     }
 }

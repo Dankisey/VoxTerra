@@ -1,8 +1,7 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using _Project.Code.Client.Features.Input;
-using _Project.Code.Client.Net;
-using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.World.Chunks;
 using FishNet.Managing;
 using Unity.Mathematics;
@@ -19,8 +18,8 @@ namespace _Project.Code.Client.Presentation.WorldDebug
         private readonly GameContext _game;
         private readonly Material _material;
         private readonly MobCampBoundaries _camps;
+        private readonly LocalPlayerEntity _localPlayer;
 
-        private PlayerNetworkBridge _bridge;
         private ChunkBoundaryView _view;
         private bool _isVisible;
 
@@ -30,6 +29,7 @@ namespace _Project.Code.Client.Presentation.WorldDebug
             _game = contexts.game;
             _material = material;
             _camps = new MobCampBoundaries(_game, material);
+            _localPlayer = new LocalPlayerEntity(_game);
         }
 
         public void Initialize()
@@ -70,12 +70,7 @@ namespace _Project.Code.Client.Presentation.WorldDebug
         private bool TryGetFeet(out float3 feet)
         {
             feet = default;
-            bool hasBridge = _bridge != null || OwnedNetworkObjects.TryFind(_network, out _bridge);
-
-            if (hasBridge == false)
-                return false;
-
-            GameEntity player = _game.GetEntityWithNetworkId(_bridge.NetworkId);
+            GameEntity player = _localPlayer.Entity;
             bool hasPosition = player != null && player.isEnabled && player.hasPosition;
 
             if (hasPosition == false)

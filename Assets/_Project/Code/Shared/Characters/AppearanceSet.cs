@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    public unsafe struct AppearanceSet
+    public unsafe partial struct AppearanceSet
     {
         private const int GREEN_SHIFT = 8;
         private const int BLUE_SHIFT = 16;

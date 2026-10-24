@@ -69,21 +69,21 @@ namespace _Project.Code.Tests.Net
 
             PlayerCombatContent originalContent = bridgeContent.CreatePlayerContent(player, null);
             PlayerSimulationState original = Step(world, player, SWAP_TICK, originalContent);
-            Assert.That(original.Action.DefinitionId, Is.EqualTo(FIRST_ABILITY_ID));
+            Assert.That(original.Combat.Action.DefinitionId, Is.EqualTo(FIRST_ABILITY_ID));
 
             AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _newAbility, SWAP_TICK);
             uint readyAtTick = SWAP_TICK + (uint)NEW_COOLDOWN_TICKS;
             PlayerCombatContent currentContent = bridgeContent.CreatePlayerContent(player, null);
 
             PlayerSimulationState waiting = Step(world, player, readyAtTick - 1u, currentContent);
-            Assert.That(waiting.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(waiting.AbilityOneCharges, Is.EqualTo(0));
+            Assert.That(waiting.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(waiting.Abilities.SlotOneCharges, Is.EqualTo(0));
 
             PlayerSimulationState started = Step(world, player, readyAtTick, currentContent);
-            Assert.That(started.Action.DefinitionId, Is.EqualTo(NEW_ABILITY_ID));
-            Assert.That(started.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
-            Assert.That(started.AbilityOneCharges, Is.EqualTo(0));
-            Assert.That(started.AbilityOneReadyAtTick, Is.EqualTo(readyAtTick + (uint)NEW_COOLDOWN_TICKS));
+            Assert.That(started.Combat.Action.DefinitionId, Is.EqualTo(NEW_ABILITY_ID));
+            Assert.That(started.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(started.Abilities.SlotOneCharges, Is.EqualTo(0));
+            Assert.That(started.Abilities.SlotOneReadyAtTick, Is.EqualTo(readyAtTick + (uint)NEW_COOLDOWN_TICKS));
         }
 
         private static PlayerSimulationState Step(
@@ -101,9 +101,8 @@ namespace _Project.Code.Tests.Net
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
-                Stamina = combatContent.Dodge.StaminaMax,
-                AbilityOneCharges = player.abilityCharges.AbilityOne,
-                AbilityOneReadyAtTick = player.abilityCooldowns.AbilityOneReadyAtTick
+                Stamina = { Current = combatContent.Dodge.StaminaMax },
+                Abilities = { SlotOneCharges = player.abilityCharges.AbilityOne, SlotOneReadyAtTick = player.abilityCooldowns.AbilityOneReadyAtTick },
             };
             InputCommand input = new InputCommand(tick, float2.zero, 0f, 0f, false)
             {

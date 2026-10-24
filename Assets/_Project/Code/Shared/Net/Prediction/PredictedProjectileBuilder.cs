@@ -42,12 +42,12 @@ namespace _Project.Code.Shared.Net.Prediction
         {
             messages.Clear();
 
-            bool isAlreadyBuilt = _hasBuiltAny && _lastBuiltActionInstance == result.Action.ActionInstanceId;
+            bool isAlreadyBuilt = _hasBuiltAny && _lastBuiltActionInstance == result.Combat.Action.ActionInstanceId;
 
             if (isAlreadyBuilt)
                 return;
 
-            CombatActionDefinition action = PlayerPlayingAction.Of(result.Action, content.Katana, content.Bow, abilities);
+            CombatActionDefinition action = PlayerPlayingAction.Of(result.Combat.Action, content.Katana, content.Bow, abilities);
 
             if (action != null)
                 AddFiringProjectiles(action, result, input, world, content, body, sourceNetworkId, messages);
@@ -55,7 +55,7 @@ namespace _Project.Code.Shared.Net.Prediction
             if (messages.Count == 0)
                 return;
 
-            _lastBuiltActionInstance = result.Action.ActionInstanceId;
+            _lastBuiltActionInstance = result.Combat.Action.ActionInstanceId;
             _hasBuiltAny = true;
         }
 
@@ -75,7 +75,7 @@ namespace _Project.Code.Shared.Net.Prediction
             foreach (ActionInstructionData instruction in action.Instructions)
             {
                 bool firesNow = instruction != null
-                    && ActionTriggerClock.FiresAt(instruction.Trigger, action, result.Action, input.ClaimedTick);
+                    && ActionTriggerClock.FiresAt(instruction.Trigger, action, result.Combat.Action, input.ClaimedTick);
 
                 if (firesNow == false)
                     continue;
@@ -84,7 +84,7 @@ namespace _Project.Code.Shared.Net.Prediction
                     world,
                     content.Aim,
                     action,
-                    result.Action,
+                    result.Combat.Action,
                     instruction.Targeting,
                     result.Movement.Position,
                     body.Height,
@@ -105,7 +105,7 @@ namespace _Project.Code.Shared.Net.Prediction
 
                     if (module.TryPredictLaunch(effect, context, out ProjectileLaunch launch))
                     {
-                        uint predictionKey = ProjectilePredictionKey.OfAction(result.Action.ActionInstanceId, serverProjectileIndex);
+                        uint predictionKey = ProjectilePredictionKey.OfAction(result.Combat.Action.ActionInstanceId, serverProjectileIndex);
                         messages.Add(MessageOf(sourceNetworkId, predictionKey, projectile, launch));
                     }
 

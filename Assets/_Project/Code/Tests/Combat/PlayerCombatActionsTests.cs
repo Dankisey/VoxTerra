@@ -39,69 +39,69 @@ namespace _Project.Code.Tests.Combat
         public void TryStartBufferedAction_DodgeCancelsKatanaFinishToo()
         {
             PlayerSimulationState finish = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
-            finish.Action.ActionId = (ushort)CombatActionId.Katana;
-            finish.Action.PhaseIndex = (byte)CombatActionPhase.Finish;
-            finish.Stamina = DodgeDefinition.Default.StaminaMax;
+            finish.Combat.Action.ActionId = (ushort)CombatActionId.Katana;
+            finish.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Finish;
+            finish.Stamina.Current = DodgeDefinition.Default.StaminaMax;
 
             finish = PlayerCombatActions.AcceptInput(finish, Command(0u, PlayerInputButtons.Dodge), DodgeContent());
             PlayerCombatActions.TryStartBufferedAction(ref finish, Command(0u), DodgeContent());
 
-            Assert.That(finish.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
+            Assert.That(finish.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
         }
 
         [Test]
         public void TryStartBufferedAction_DodgeCancelsKatanaRecoveryButNotActive()
         {
             PlayerSimulationState active = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
-            active.Action.ActionId = (ushort)CombatActionId.Katana;
-            active.Action.PhaseIndex = (byte)CombatActionPhase.Active;
-            active.BufferedButtons = PlayerInputButtons.Dodge;
-            active.BufferedInputUntilTick = 10u;
+            active.Combat.Action.ActionId = (ushort)CombatActionId.Katana;
+            active.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Active;
+            active.Combat.BufferedButtons = PlayerInputButtons.Dodge;
+            active.Combat.BufferedInputUntilTick = 10u;
 
             PlayerSimulationState blocked = active;
             PlayerCombatActions.TryStartBufferedAction(ref blocked, Command(5u), DodgeContent());
 
-            Assert.That(blocked.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
+            Assert.That(blocked.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
 
-            active.Action.PhaseIndex = (byte)CombatActionPhase.Recovery;
+            active.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Recovery;
 
             PlayerSimulationState allowed = active;
             PlayerCombatActions.TryStartBufferedAction(ref allowed, Command(5u), DodgeContent());
 
-            Assert.That(allowed.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
+            Assert.That(allowed.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
         }
 
         [Test]
         public void AcceptInput_HigherPriorityRemainsWhenTwoButtonsAreBuffered()
         {
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
-            state.Action.ActionId = (ushort)CombatActionId.Katana;
-            state.Action.PhaseIndex = (byte)CombatActionPhase.Active;
+            state.Combat.Action.ActionId = (ushort)CombatActionId.Katana;
+            state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Active;
 
             state = PlayerCombatActions.AcceptInput(state, Command(5u, PlayerInputButtons.PrimaryAttack), DodgeContent());
             state = PlayerCombatActions.AcceptInput(state, Command(6u, PlayerInputButtons.Dodge), DodgeContent());
 
-            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
+            Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
 
-            state.Action.ActionId = (ushort)CombatActionId.None;
-            state.Action.PhaseIndex = (byte)CombatActionPhase.Neutral;
+            state.Combat.Action.ActionId = (ushort)CombatActionId.None;
+            state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Neutral;
             PlayerCombatActions.TryStartBufferedAction(ref state, Command(6u), DodgeContent());
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
         }
 
         [Test]
         public void Advance_ExpiredOrZeroDurationActionReturnsToNeutral()
         {
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
-            state.Action.ActionId = (ushort)CombatActionId.Dodge;
-            state.Action.PhaseIndex = (byte)CombatActionPhase.Dodge;
-            state.Action.PhaseEndsAtTick = 5u;
+            state.Combat.Action.ActionId = (ushort)CombatActionId.Dodge;
+            state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Dodge;
+            state.Combat.Action.PhaseEndsAtTick = 5u;
 
             PlayerSimulationState result = PlayerCombatActions.Advance(state, default(InputCommand), 5u, DodgeContent());
 
-            Assert.That(result.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(result.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
+            Assert.That(result.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(result.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
         }
 
         [Test]
@@ -116,12 +116,12 @@ namespace _Project.Code.Tests.Combat
                 state = Execute(state, Command(tick, pressed), body);
             }
 
-            Assert.That(state.Stamina, Is.EqualTo(10f));
+            Assert.That(state.Stamina.Current, Is.EqualTo(10f));
 
             state = Execute(state, Command(36u, PlayerInputButtons.Dodge), body);
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(state.Stamina, Is.EqualTo(10f));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Stamina.Current, Is.EqualTo(10f));
         }
 
         [Test]
@@ -145,8 +145,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(first.Movement.Position.z, Is.LessThanOrEqualTo(1.6f));
             Assert.That(first.Movement.Position, Is.EqualTo(replay.Movement.Position));
             Assert.That(first.Movement.Velocity, Is.EqualTo(replay.Movement.Velocity));
-            Assert.That(first.Action.PhaseEndsAtTick, Is.EqualTo(replay.Action.PhaseEndsAtTick));
-            Assert.That(first.Stamina, Is.EqualTo(replay.Stamina));
+            Assert.That(first.Combat.Action.PhaseEndsAtTick, Is.EqualTo(replay.Combat.Action.PhaseEndsAtTick));
+            Assert.That(first.Stamina.Current, Is.EqualTo(replay.Stamina.Current));
         }
 
         [Test]
@@ -159,7 +159,7 @@ namespace _Project.Code.Tests.Combat
             PlayerSimulationState started = Execute(state, press, body);
             PlayerSimulationState continued = Execute(started, Command(1u), body);
 
-            Assert.That(started.Action.LockedYaw, Is.EqualTo(math.radians(90f)).Within(0.0001f));
+            Assert.That(started.Combat.Action.LockedYaw, Is.EqualTo(math.radians(90f)).Within(0.0001f));
             Assert.That(started.CombatModeUntilTick, Is.EqualTo(0u));
             Assert.That(continued.Movement.Position.x, Is.GreaterThan(started.Movement.Position.x));
             Assert.That(continued.Movement.Position.z, Is.EqualTo(started.Movement.Position.z).Within(0.0001f));
@@ -185,23 +185,23 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(Katana())
             );
 
-            Assert.That(started.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
-            Assert.That(started.Action.LockedYaw, Is.EqualTo(0f).Within(0.0001f));
+            Assert.That(started.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
+            Assert.That(started.Combat.Action.LockedYaw, Is.EqualTo(0f).Within(0.0001f));
         }
 
         [Test]
         public void TryStartBufferedAction_RegenDelayUsesAbsoluteTicks()
         {
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
-            state.BufferedButtons = PlayerInputButtons.Dodge;
-            state.BufferedInputUntilTick = 16u;
-            state.StaminaRegenBlockedUntilTick = 30u;
+            state.Combat.BufferedButtons = PlayerInputButtons.Dodge;
+            state.Combat.BufferedInputUntilTick = 16u;
+            state.Stamina.RegenBlockedUntilTick = 30u;
 
             PlayerCombatActions.TryStartBufferedAction(ref state, Command(10u), DodgeContent());
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
-            Assert.That(state.Action.ActionStartedAtTick, Is.EqualTo(10u));
-            Assert.That(state.StaminaRegenBlockedUntilTick, Is.EqualTo(30u));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
+            Assert.That(state.Combat.Action.ActionStartedAtTick, Is.EqualTo(10u));
+            Assert.That(state.Stamina.RegenBlockedUntilTick, Is.EqualTo(30u));
         }
 
         [Test]
@@ -218,9 +218,9 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(katana)
             );
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(0));
-            Assert.That(state.Action.PhaseEndsAtTick, Is.EqualTo(6u));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
+            Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(0));
+            Assert.That(state.Combat.Action.PhaseEndsAtTick, Is.EqualTo(6u));
 
             state = PlayerCombatActions.Advance(
                 state,
@@ -229,7 +229,7 @@ namespace _Project.Code.Tests.Combat
                 DodgeContent()
                     .WithKatana(katana)
             );
-            Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Active));
+            Assert.That(state.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Active));
 
             state = PlayerCombatActions.Advance(
                 state,
@@ -238,7 +238,7 @@ namespace _Project.Code.Tests.Combat
                 DodgeContent()
                     .WithKatana(katana)
             );
-            Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Recovery));
+            Assert.That(state.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Recovery));
 
             state = PlayerCombatActions.Advance(
                 state,
@@ -247,8 +247,8 @@ namespace _Project.Code.Tests.Combat
                 DodgeContent()
                     .WithKatana(katana)
             );
-            Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
-            Assert.That(state.Action.PhaseEndsAtTick, Is.EqualTo(30u), "First hit hold ends at the wrong time");
+            Assert.That(state.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
+            Assert.That(state.Combat.Action.PhaseEndsAtTick, Is.EqualTo(30u), "First hit hold ends at the wrong time");
 
             state = PlayerCombatActions.AcceptInput(
                 state,
@@ -262,7 +262,7 @@ namespace _Project.Code.Tests.Combat
                 DodgeContent()
                     .WithKatana(katana)
             );
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(0), "Second hit started over the first hit hold");
+            Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(0), "Second hit started over the first hit hold");
 
             PlayerCombatActions.TryStartBufferedAction(
 
@@ -271,9 +271,9 @@ namespace _Project.Code.Tests.Combat
                 DodgeContent()
                     .WithKatana(katana)
             );
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(1));
-            Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Windup));
-            Assert.That(state.Action.ActionInstanceId, Is.EqualTo(2u));
+            Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(1));
+            Assert.That(state.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Windup));
+            Assert.That(state.Combat.Action.ActionInstanceId, Is.EqualTo(2u));
         }
 
         private PlayerSimulationState Execute(PlayerSimulationState state, InputCommand input, MovementBody body)
@@ -310,8 +310,8 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(Katana())
             );
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(1));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
+            Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(1));
         }
 
         [Test]
@@ -332,9 +332,9 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(Katana())
             );
 
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(0), "Second hit started before the window");
-            Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
-            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.PrimaryAttack), "Input was lost");
+            Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(0), "Second hit started before the window");
+            Assert.That(state.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
+            Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.PrimaryAttack), "Input was lost");
         }
 
         [Test]
@@ -355,15 +355,15 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(Katana())
             );
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(0));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
+            Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(0));
         }
 
         [Test]
         public void TryStartBufferedAction_StartsNewComboAfterLastStrike()
         {
             PlayerSimulationState state = InFirstStrikeFinish(22u);
-            state.Action.ComboIndex = 2;
+            state.Combat.Action.ComboIndex = 2;
 
             state = PlayerCombatActions.AcceptInput(
                 state,
@@ -378,8 +378,8 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(Katana())
             );
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(0));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
+            Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(0));
         }
 
         [Test]
@@ -395,8 +395,8 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(Katana())
             );
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(0));
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
+            Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(0));
         }
 
         [Test]
@@ -421,7 +421,7 @@ namespace _Project.Code.Tests.Combat
         {
             MeleeWeaponDefinition katana = Katana();
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
-            state.EquippedWeaponId = (ushort)CombatActionId.Katana;
+            state.Combat.EquippedWeaponId = (ushort)CombatActionId.Katana;
 
             state = PlayerCombatActions.AcceptInput(
                 state,
@@ -436,7 +436,7 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(katana)
             );
 
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(0), "First hit did not start");
+            Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(0), "First hit did not start");
 
             for (uint tick = 1u; tick <= 60u; tick++)
             {
@@ -457,7 +457,7 @@ namespace _Project.Code.Tests.Combat
                         .WithKatana(katana)
                 );
 
-                if (state.Action.ComboIndex == 1 && state.Action.ActionStartedAtTick == tick)
+                if (state.Combat.Action.ComboIndex == 1 && state.Combat.Action.ActionStartedAtTick == tick)
                 {
                     secondStrikeTick = tick;
 
@@ -481,11 +481,11 @@ namespace _Project.Code.Tests.Combat
         private static PlayerSimulationState InFirstStrikeFinish(uint endsAtTick)
         {
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
-            state.Action.ActionId = (ushort)CombatActionId.Katana;
-            state.Action.PhaseIndex = (byte)CombatActionPhase.Finish;
-            state.Action.PhaseEndsAtTick = endsAtTick;
-            state.Action.ComboIndex = 0;
-            state.EquippedWeaponId = (ushort)CombatActionId.Katana;
+            state.Combat.Action.ActionId = (ushort)CombatActionId.Katana;
+            state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Finish;
+            state.Combat.Action.PhaseEndsAtTick = endsAtTick;
+            state.Combat.Action.ComboIndex = 0;
+            state.Combat.EquippedWeaponId = (ushort)CombatActionId.Katana;
 
             return state;
         }
@@ -538,7 +538,7 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(katana)
             );
 
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(0));
+            Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(0));
 
             for (uint tick = 1u; tick <= 20u; tick++)
             {
@@ -566,7 +566,7 @@ namespace _Project.Code.Tests.Combat
                 );
             }
 
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(1), "Holding did not continue the combo");
+            Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(1), "Holding did not continue the combo");
         }
 
         [Test]
@@ -594,7 +594,7 @@ namespace _Project.Code.Tests.Combat
                 );
             }
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None), "Holding started a hit on its own");
+            Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None), "Holding started a hit on its own");
         }
 
         [Test]
@@ -641,7 +641,7 @@ namespace _Project.Code.Tests.Combat
                 );
             }
 
-            Assert.That(state.Action.ActionInstanceId, Is.EqualTo(1u), "Single click caused more than one hit");
+            Assert.That(state.Combat.Action.ActionInstanceId, Is.EqualTo(1u), "Single click caused more than one hit");
         }
 
         [Test]
@@ -663,7 +663,7 @@ namespace _Project.Code.Tests.Combat
 
             MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = Staggered(STAGGER_ENDS_AT_TICK);
-            state.EquippedWeaponId = (ushort)CombatActionId.Bow;
+            state.Combat.EquippedWeaponId = (ushort)CombatActionId.Bow;
             uint firstDrawTick = FirstActionTickWhenPressedEveryTick(state, katana, PlayerInputButtons.PrimaryAttack);
 
             Assert.That(firstDrawTick, Is.EqualTo(STAGGER_ENDS_AT_TICK), "Bow drawn during interruption");
@@ -676,15 +676,15 @@ namespace _Project.Code.Tests.Combat
             const uint SWITCH_TICK = 10u;
 
             PlayerSimulationState source = Staggered(STAGGER_ENDS_AT_TICK);
-            source.EquippedWeaponId = (ushort)CombatActionId.Katana;
+            source.Combat.EquippedWeaponId = (ushort)CombatActionId.Katana;
 
             PlayerSimulationState result = PlayerCombatActions.SwitchWeaponIfPressedAtRest(
                 source,
                 Command(SWITCH_TICK, PlayerInputButtons.SwitchWeapon)
             );
 
-            Assert.That(result.EquippedWeaponId, Is.EqualTo(source.EquippedWeaponId));
-            Assert.That(result.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger));
+            Assert.That(result.Combat.EquippedWeaponId, Is.EqualTo(source.Combat.EquippedWeaponId));
+            Assert.That(result.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger));
         }
 
         [Test]
@@ -693,15 +693,15 @@ namespace _Project.Code.Tests.Combat
             const uint SWITCH_TICK = 10u;
 
             PlayerSimulationState source = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
-            source.IsDead = true;
-            source.EquippedWeaponId = (ushort)CombatActionId.Katana;
+            source.Health.IsDead = true;
+            source.Combat.EquippedWeaponId = (ushort)CombatActionId.Katana;
 
             PlayerSimulationState result = PlayerCombatActions.SwitchWeaponIfPressedAtRest(
                 source,
                 Command(SWITCH_TICK, PlayerInputButtons.SwitchWeapon)
             );
 
-            Assert.That(result.EquippedWeaponId, Is.EqualTo(source.EquippedWeaponId));
+            Assert.That(result.Combat.EquippedWeaponId, Is.EqualTo(source.Combat.EquippedWeaponId));
         }
 
         [Test]
@@ -710,14 +710,14 @@ namespace _Project.Code.Tests.Combat
             const uint SWITCH_TICK = 10u;
 
             PlayerSimulationState source = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
-            source.EquippedWeaponId = (ushort)CombatActionId.Katana;
+            source.Combat.EquippedWeaponId = (ushort)CombatActionId.Katana;
 
             PlayerSimulationState result = PlayerCombatActions.SwitchWeaponIfPressedAtRest(
                 source,
                 Command(SWITCH_TICK, PlayerInputButtons.SwitchWeapon)
             );
 
-            Assert.That(result.EquippedWeaponId, Is.EqualTo((ushort)CombatActionId.Bow));
+            Assert.That(result.Combat.EquippedWeaponId, Is.EqualTo((ushort)CombatActionId.Bow));
         }
 
         private static uint FirstActionTickWhenPressedEveryTick(PlayerSimulationState state, MeleeWeaponDefinition katana, PlayerInputButtons button)
@@ -745,7 +745,7 @@ namespace _Project.Code.Tests.Combat
                         .WithBow(bow)
                 );
 
-                bool hasStarted = state.Action.ActionId != (ushort)CombatActionId.None;
+                bool hasStarted = state.Combat.Action.ActionId != (ushort)CombatActionId.None;
 
                 if (hasStarted)
                     return tick;
@@ -771,8 +771,8 @@ namespace _Project.Code.Tests.Combat
         private static PlayerSimulationState Staggered(uint endsAtTick)
         {
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
-            state.Action.PhaseIndex = (byte)CombatActionPhase.Stagger;
-            state.Action.PhaseEndsAtTick = endsAtTick;
+            state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Stagger;
+            state.Combat.Action.PhaseEndsAtTick = endsAtTick;
 
             return state;
         }
@@ -797,7 +797,7 @@ namespace _Project.Code.Tests.Combat
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
-                Stamina = DodgeDefinition.Default.StaminaMax
+                Stamina = { Current = DodgeDefinition.Default.StaminaMax },
             };
         }
     }

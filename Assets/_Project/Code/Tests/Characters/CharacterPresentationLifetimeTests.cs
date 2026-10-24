@@ -38,6 +38,7 @@ namespace _Project.Code.Tests.Characters
         private CreatureRigView _rig;
         private CharacterView _view;
         private CharacterAppearanceBinding _appearance;
+        private GameEntity _entity;
         private CharacterAnimationSettings _animation;
         private AppearanceSet _set;
         private Material _material;
@@ -55,8 +56,10 @@ namespace _Project.Code.Tests.Characters
             _material = Load<Material>(MATERIAL_PATH);
             _animation = Load<CharacterAnimationSettings>(ANIMATION_PATH);
             CharacterAssembler assembler = new CharacterAssembler(parts, _material);
+            _entity = new Contexts().game.CreateEntity();
             _view = new CharacterView(
                 _rig,
+                new PlayerPresentationReader(new FixedPlayerEntity(_entity), null),
                 _root.GetComponent<PlayerNetworkBridge>(),
                 assembler,
                 new WeaponAssembler(Load<WeaponVisualCatalog>(WEAPONS_PATH), _material),
@@ -77,6 +80,26 @@ namespace _Project.Code.Tests.Characters
             _view.Destroy();
             _appearance.Destroy();
             EditorSceneManager.ClosePreviewScene(_scene);
+        }
+
+        [Test]
+        public void View_BuildsNoBodyPartsUntilShapeAndAppearanceArrive()
+        {
+            _view.Update(0u);
+
+            Assert.That(_view.IsReady, Is.False);
+            Assert.That(_view.RenderParts.BodyRenderers.Count, Is.Zero, "Nothing is shown before any data");
+
+            _entity.AddCapsuleShape(CharacterRigConstants.SHAPE_HEIGHT / 4f, CharacterRigConstants.SHAPE_HEIGHT);
+            _view.Update(0u);
+
+            Assert.That(_view.RenderParts.BodyRenderers.Count, Is.Zero, "Shape alone does not show an empty body");
+
+            _entity.AddAppearance(_set);
+            _view.Update(0u);
+
+            Assert.That(_view.IsReady, Is.True);
+            Assert.That(_view.RenderParts.BodyRenderers.Count, Is.GreaterThanOrEqualTo(CharacterCatalogLimits.MAIN_SLOT_COUNT));
         }
 
         [Test]
