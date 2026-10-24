@@ -10,6 +10,7 @@ using _Project.Code.Shared.Combat.Triggers;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Net.Input;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -243,18 +244,11 @@ namespace _Project.Code.Tests.Combat
                 _resolver.Resolve(firing, _candidates);
 
             int totalTargets = 0;
-            long before = GC.GetAllocatedBytesForCurrentThread();
-
-            for (int call = 0; call < MEASURED_CALLS; call++)
-            {
-                AbilityTargetBuffer result = _resolver.Resolve(firing, _candidates);
-                totalTargets += result.Count;
-            }
-
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            AllocationCounter allocationCounter = _testComposition.Get<AllocationCounter>();
+            int allocations = allocationCounter.Count(() => totalTargets += _resolver.Resolve(firing, _candidates).Count, MEASURED_CALLS);
 
             Assert.That(totalTargets, Is.EqualTo(MEASURED_CALLS * EXPECTED_TARGETS_PER_CALL));
-            Assert.That(allocated, Is.Zero, "Repeated targeting resolution must reuse its services and buffers.");
+            Assert.That(allocations, Is.Zero, "Repeated targeting resolution must reuse its services and buffers.");
         }
 
         [TestCase(false)]

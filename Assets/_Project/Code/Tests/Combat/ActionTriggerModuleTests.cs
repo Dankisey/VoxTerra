@@ -12,6 +12,7 @@ using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Combat.Triggers;
 using _Project.Code.Shared.Combat.Validation;
 using _Project.Code.Tests.Combat.Defaults;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -441,15 +442,11 @@ namespace _Project.Code.Tests.Combat
                 ReadHotClock(delay, whole, state);
 
             int total = 0;
-            long before = GC.GetAllocatedBytesForCurrentThread();
-
-            for (int call = 0; call < MEASURED_CALLS; call++)
-                total += ReadHotClock(delay, whole, state);
-
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            AllocationCounter allocationCounter = _testComposition.Get<AllocationCounter>();
+            int allocations = allocationCounter.Count(() => total += ReadHotClock(delay, whole, state), MEASURED_CALLS);
 
             Assert.That(total, Is.EqualTo(MEASURED_CALLS * EXPECTED_PER_CALL));
-            Assert.That(allocated, Is.Zero);
+            Assert.That(allocations, Is.Zero);
         }
 
         private int ReadHotClock(ActionTriggerData delay, ActionTriggerData whole, CombatActionState state)
