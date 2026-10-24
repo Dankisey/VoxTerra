@@ -272,7 +272,7 @@ namespace _Project.Code.Tests.Combat
             );
 
             Assert.That(arrow.position.Value, Is.EqualTo(fromCommandFeet.Position));
-            Assert.That(arrow.position.Value.x, Is.LessThan(1f), "вылет не из позы истории в x = 3");
+            Assert.That(arrow.position.Value.x, Is.LessThan(1f), "Launch is not from the historical pose at x = 3");
             systems.TearDown();
         }
 
@@ -400,8 +400,8 @@ namespace _Project.Code.Tests.Combat
 
             float closest = ClosestFlightDistanceTo(_arrow, launch, aimPoint);
 
-            Assert.That(_arrow.StraightDistance, Is.GreaterThanOrEqualTo(distance), "тест рассчитан на дальность в пределах прямого участка");
-            Assert.That(closest, Is.LessThan(0.01f), "стрела обязана прийти в перекрестие, а не под него");
+            Assert.That(_arrow.StraightDistance, Is.GreaterThanOrEqualTo(distance), "Test expects range within the straight segment");
+            Assert.That(closest, Is.LessThan(0.01f), "Arrow must reach the crosshair rather than pass below");
         }
 
         [TestCase(6f, 0f)]
@@ -417,7 +417,7 @@ namespace _Project.Code.Tests.Combat
 
             float closest = ClosestFlightDistanceTo(_arrow, launch, target);
 
-            Assert.That(closest, Is.LessThan(0.15f), "дуга обязана пройти через цель");
+            Assert.That(closest, Is.LessThan(0.15f), "Arc must pass through the target");
         }
 
         [Test]
@@ -486,8 +486,8 @@ namespace _Project.Code.Tests.Combat
             ProjectileDefinition trapDart = _catalog.Definitions.ProjectileById(3);
             ZoneDefinition trapZone = _catalog.Definitions.ZoneById(1);
 
-            Assert.That(trapDart, Is.Not.Null, "в каталоге нет снаряда ловушки");
-            Assert.That(trapZone, Is.Not.Null, "в каталоге нет зоны ловушки");
+            Assert.That(trapDart, Is.Not.Null, "Catalog lacks trap projectile");
+            Assert.That(trapZone, Is.Not.Null, "Catalog lacks trap zone");
 
             Systems systems = new Systems();
             systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
@@ -533,7 +533,7 @@ namespace _Project.Code.Tests.Combat
             ProjectileDefinition trapDart = _catalog.Definitions.ProjectileById(3);
 
             Assert.That(trapDart, Is.Not.Null);
-            Assert.That(trapDart.HitsCharacters, Is.False, "снаряд ловушки не должен замечать персонажей");
+            Assert.That(trapDart.HitsCharacters, Is.False, "Trap projectile must ignore characters");
 
             Systems systems = new Systems();
             systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog));
@@ -548,8 +548,8 @@ namespace _Project.Code.Tests.Combat
 
             systems.Execute();
 
-            Assert.That(_contexts.game.GetGroup(GameMatcher.ZoneSpawnRequest).count, Is.EqualTo(0), "зона не ставится на персонаже");
-            Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.EqualTo(1), "снаряд летит дальше");
+            Assert.That(_contexts.game.GetGroup(GameMatcher.ZoneSpawnRequest).count, Is.EqualTo(0), "Zone is not placed on a character");
+            Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.EqualTo(1), "Projectile keeps flying");
             systems.TearDown();
         }
 
@@ -558,7 +558,7 @@ namespace _Project.Code.Tests.Combat
         {
             AbilityDefinition smokeScreen = _catalog.Definitions.AbilityById(7);
 
-            Assert.That(smokeScreen, Is.Not.Null, "в каталоге нет дымовой завесы");
+            Assert.That(smokeScreen, Is.Not.Null, "Catalog lacks smoke screen");
 
             int invulnerableTicks = 0;
             int invisibleTicks = 0;
@@ -582,11 +582,11 @@ namespace _Project.Code.Tests.Combat
             }
 
             Assert.That(invulnerableTicks, Is.GreaterThan(0));
-            Assert.That(cloud, Is.Not.Null, "дымовая завеса не ставит облако");
-            Assert.That(cloud.EnterEffects.Count, Is.EqualTo(0), "облако ничего не делает, оно показывает");
-            Assert.That(cloud.StayEffects.Count, Is.EqualTo(0), "облако ничего не делает, оно показывает");
+            Assert.That(cloud, Is.Not.Null, "Smoke screen does not create a cloud");
+            Assert.That(cloud.EnterEffects.Count, Is.EqualTo(0), "Cloud only provides visuals");
+            Assert.That(cloud.StayEffects.Count, Is.EqualTo(0), "Cloud only provides visuals");
             Assert.That(cloud.LifetimeTicks, Is.EqualTo(invulnerableTicks));
-            Assert.That(invisibleTicks, Is.GreaterThan(invulnerableTicks), "прятать дым обязан дольше, чем прикрывать");
+            Assert.That(invisibleTicks, Is.GreaterThan(invulnerableTicks), "Smoke must hide longer than it protects");
         }
 
         private static float DistanceToSegment(float3 point, float3 from, float3 to)

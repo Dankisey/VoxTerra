@@ -56,7 +56,7 @@ namespace _Project.Code.Editor.Net
             NetworkObject networkObject = prefab == null ? null : prefab.GetComponent<NetworkObject>();
 
             if (networkObject == null)
-                throw new InvalidOperationException("Нет сетевого префаба " + path + ".");
+                throw new InvalidOperationException("Missing network prefab " + path + ".");
 
             FishNetPrefabAuthoring.Reserialize(networkObject);
         }

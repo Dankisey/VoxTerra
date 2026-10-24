@@ -101,8 +101,8 @@ namespace _Project.Code.Tests.Movement
 
             float riseLimit = _species.StepSpeed * SimulationTime.TICK_DELTA;
             Assert.That(largestRise, Is.GreaterThan(0f));
-            Assert.That(largestRise, Is.LessThanOrEqualTo(riseLimit + TOLERANCE), "подъём не должен быть телепортом");
-            Assert.That(highestFeet, Is.LessThanOrEqualTo(MovementTestWorld.GROUND_HEIGHT + 1f + TOLERANCE), "подскока над ступенью нет");
+            Assert.That(largestRise, Is.LessThanOrEqualTo(riseLimit + TOLERANCE), "Rise must not teleport");
+            Assert.That(highestFeet, Is.LessThanOrEqualTo(MovementTestWorld.GROUND_HEIGHT + 1f + TOLERANCE), "No overshoot above the step");
         }
 
         [Test]

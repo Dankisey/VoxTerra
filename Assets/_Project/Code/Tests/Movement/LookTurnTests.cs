@@ -44,8 +44,8 @@ namespace _Project.Code.Tests.Movement
         {
             const float MARGIN_DEGREES = 0.1f;
 
-            Assert.AreEqual(0f, TurnWhileStanding(0f, DEAD_ZONE_DEGREES - MARGIN_DEGREES), TOLERANCE_DEGREES, "внутри зоны корпус стоит");
-            Assert.AreEqual(MAX_TURN_DEGREES, TurnWhileStanding(0f, DEAD_ZONE_DEGREES + MARGIN_DEGREES), TOLERANCE_DEGREES, "за зоной корпус идёт");
+            Assert.AreEqual(0f, TurnWhileStanding(0f, DEAD_ZONE_DEGREES - MARGIN_DEGREES), TOLERANCE_DEGREES, "Body stays still inside the zone");
+            Assert.AreEqual(MAX_TURN_DEGREES, TurnWhileStanding(0f, DEAD_ZONE_DEGREES + MARGIN_DEGREES), TOLERANCE_DEGREES, "Body turns outside the zone");
         }
 
         [Test]
@@ -58,8 +58,8 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void FlickBeyondHalfTurn_KeepsTheDirectionOfTheFlick()
         {
-            Assert.Less(TurnWhileStanding(0f, -200f), 0f, "рывок влево — корпус влево");
-            Assert.Greater(TurnWhileStanding(0f, 200f), 0f, "рывок вправо — корпус вправо");
+            Assert.Less(TurnWhileStanding(0f, -200f), 0f, "Left flick turns the body left");
+            Assert.Greater(TurnWhileStanding(0f, 200f), 0f, "Right flick turns the body right");
         }
 
         [Test]
@@ -108,7 +108,7 @@ namespace _Project.Code.Tests.Movement
             {
                 float next = TurnWhileStanding(bodyDegrees, LOOK_DEGREES);
 
-                Assert.LessOrEqual(math.abs(next - bodyDegrees), MAX_TURN_DEGREES + TOLERANCE_DEGREES, "тик " + tick);
+                Assert.LessOrEqual(math.abs(next - bodyDegrees), MAX_TURN_DEGREES + TOLERANCE_DEGREES, "tick " + tick);
 
                 bodyDegrees = next;
             }
@@ -127,7 +127,7 @@ namespace _Project.Code.Tests.Movement
             {
                 bodyDegrees = TurnWhileStanding(bodyDegrees, LOOK_DEGREES);
 
-                Assert.LessOrEqual(bodyDegrees, LOOK_DEGREES + TOLERANCE_DEGREES, "тик " + tick + ": корпус проскочил взгляд");
+                Assert.LessOrEqual(bodyDegrees, LOOK_DEGREES + TOLERANCE_DEGREES, "tick " + tick + ": body turned past look yaw");
             }
         }
 
@@ -146,7 +146,7 @@ namespace _Project.Code.Tests.Movement
         {
             Assert.AreEqual(30f, TurnWhileMoving(0f, 30f), TOLERANCE_DEGREES);
             Assert.AreEqual(-DEAD_ZONE_DEGREES + 1f, TurnWhileMoving(0f, -DEAD_ZONE_DEGREES + 1f), TOLERANCE_DEGREES);
-            Assert.AreEqual(400f, TurnWhileMoving(0f, 400f), TOLERANCE_DEGREES, "несвёрнутый угол взгляда обязан дойти целиком");
+            Assert.AreEqual(400f, TurnWhileMoving(0f, 400f), TOLERANCE_DEGREES, "Unwrapped look angle must be followed in full");
         }
 
         private float TurnWhileStanding(float bodyDegrees, float lookDegrees)

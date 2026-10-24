@@ -75,7 +75,7 @@ namespace _Project.Code.Tests.Combat
             _assembly = new CharacterAssembler(parts, null).Assemble(_rig, AppearanceSet.FromPreset(parts.DefaultPreset));
             _body = CharacterProportions.Of(_rig, 1f, _animation);
             _settings = _animation.Body.StaggerPose;
-            Assert.IsNotNull(_settings.Seat, "посадке не назначена дорожка");
+            Assert.IsNotNull(_settings.Seat, "Seated pose has no track");
 
             _fader = new StaggerSeatFader();
             _layer = new PoseTrackLayer(PoseLayerKind.StaggerSeat, new FootPlacement());
@@ -132,11 +132,11 @@ namespace _Project.Code.Tests.Combat
             {
                 Vector3 footInRoot = _root.transform.InverseTransformPoint(_rig.BoneOf(footBone).position);
 
-                Assert.Greater(footInRoot.z, 0f, "стопа не вынесена вперёд");
+                Assert.Greater(footInRoot.z, 0f, "Foot is not forward");
             }
 
             AssertReachLimits();
-            Assert.AreEqual(rootPosition, _root.transform.position, "поза двигает корень");
+            Assert.AreEqual(rootPosition, _root.transform.position, "Pose moves the root");
             Assert.LessOrEqual(Quaternion.Angle(rootRotation, _root.transform.rotation), ANGLE_TOLERANCE);
         }
 
@@ -148,7 +148,7 @@ namespace _Project.Code.Tests.Combat
             Transform chest = _rig.BoneOf(CreatureBone.UpperChest);
             float lean = Vector3.Angle(_root.transform.up, chest.position - hips.position);
 
-            Assert.That(lean, Is.GreaterThan(10f).And.LessThan(40f), "посадка должна слегка откидывать корпус, а не укладывать его");
+            Assert.That(lean, Is.GreaterThan(10f).And.LessThan(40f), "Seated pose should lean back slightly rather than lie down");
             AssertSupportingHand(CreatureBone.LeftHand, "HandLeft", 1f);
             AssertSupportingHand(CreatureBone.RightHand, "HandRight", 1f);
         }
@@ -202,7 +202,7 @@ namespace _Project.Code.Tests.Combat
             float moved = Vector3.Distance(stretched, _rig.BoneOf(CreatureBone.RightHand).position);
 
             Assert.Greater(Vector3.Distance(stretched, _rig.BoneOf(CreatureBone.RightUpperArm).position), _body.ArmReach);
-            Assert.LessOrEqual(moved, _fader.Weight * MAX_SEAT_HAND_DISTANCE, "кисть дёрнулась в начале посадки");
+            Assert.LessOrEqual(moved, _fader.Weight * MAX_SEAT_HAND_DISTANCE, "Hand snapped at the start of sitting");
         }
 
         [Test]
@@ -228,11 +228,11 @@ namespace _Project.Code.Tests.Combat
             _fader.Advance(false, true, false, 1f, FRAME, _settings);
             ShowSeat();
 
-            Assert.AreEqual(0f, _fader.Weight, "сидячая добавка перебивает новое действие");
-            Assert.IsFalse(_fader.IsSupportingGround, "новое действие не может взять оружие");
+            Assert.AreEqual(0f, _fader.Weight, "Seated layer overrides the new action");
+            Assert.IsFalse(_fader.IsSupportingGround, "New action cannot take the weapon");
 
             foreach (CreatureBone bone in _bones)
-                Assert.IsFalse(_layer.TryGetTarget(bone, Frame(), out _), "посадка держит кость " + bone);
+                Assert.IsFalse(_layer.TryGetTarget(bone, Frame(), out _), "Seated pose holds bone " + bone);
         }
 
         [Test]
@@ -249,7 +249,7 @@ namespace _Project.Code.Tests.Combat
 
             _fader.Advance(true, true, false, 0f, _settings.SitDownSeconds, _settings);
 
-            Assert.AreEqual(1f, _fader.Weight, "приземлившийся ошеломлённый персонаж не садится");
+            Assert.AreEqual(1f, _fader.Weight, "Grounded staggered character does not sit");
         }
 
         [Test]
@@ -288,7 +288,7 @@ namespace _Project.Code.Tests.Combat
             IPoseLayer[] seatedLayers = { _layer, new StaggerHeadLayer(headMotion) };
             _composer.Compose(seatedLayers, Frame(), CreatureBone.RightHand);
 
-            Assert.Greater(Quaternion.Angle(seatedHead, head.rotation), ANGLE_TOLERANCE, "сидячая поза погасила круговое движение головы");
+            Assert.Greater(Quaternion.Angle(seatedHead, head.rotation), ANGLE_TOLERANCE, "Seated pose suppressed circular head motion");
 
             headMotion.Reset();
             _fader.Reset();
@@ -343,8 +343,8 @@ namespace _Project.Code.Tests.Combat
             Vector3 handInRoot = _root.transform.InverseTransformPoint(hand.position);
             MeshRenderer part = FindPart(partName);
 
-            Assert.Less(handInRoot.z, 0f, "кисть не за спиной");
-            Assert.That(part.bounds.min.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(POSITION_TOLERANCE * scale), "ладонь не на земле");
+            Assert.Less(handInRoot.z, 0f, "Hand is not behind the back");
+            Assert.That(part.bounds.min.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(POSITION_TOLERANCE * scale), "Palm is not on the ground");
         }
 
         private MeshRenderer FindPart(string partName)
@@ -355,7 +355,7 @@ namespace _Project.Code.Tests.Combat
                     return renderer;
             }
 
-            Assert.Fail("нет части " + partName);
+            Assert.Fail("Missing part " + partName);
 
             return null;
         }
@@ -372,7 +372,7 @@ namespace _Project.Code.Tests.Combat
         {
             float distance = Vector3.Distance(_rig.BoneOf(endpoint).position, _rig.BoneOf(joint).position);
 
-            Assert.LessOrEqual(distance, reach + POSITION_TOLERANCE, "растянута конечность " + endpoint);
+            Assert.LessOrEqual(distance, reach + POSITION_TOLERANCE, "Limb is stretched: " + endpoint);
         }
 
         private PoseSnapshot[] Snapshot()
@@ -395,8 +395,8 @@ namespace _Project.Code.Tests.Combat
             {
                 Transform bone = _rig.BoneOf(_bones[index]);
 
-                Assert.LessOrEqual(Vector3.Distance(expected[index].Position, bone.localPosition), POSITION_TOLERANCE, "позиция " + _bones[index]);
-                Assert.LessOrEqual(Quaternion.Angle(expected[index].Rotation, bone.localRotation), ANGLE_TOLERANCE, "поворот " + _bones[index]);
+                Assert.LessOrEqual(Vector3.Distance(expected[index].Position, bone.localPosition), POSITION_TOLERANCE, "Position " + _bones[index]);
+                Assert.LessOrEqual(Quaternion.Angle(expected[index].Rotation, bone.localRotation), ANGLE_TOLERANCE, "Rotation " + _bones[index]);
             }
         }
 

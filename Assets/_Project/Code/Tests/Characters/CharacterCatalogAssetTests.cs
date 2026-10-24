@@ -135,7 +135,7 @@ namespace _Project.Code.Tests.Characters
             Transform[] bones = BindRig();
 
             foreach (CharacterPart part in _catalog.Parts)
-                Assert.IsNotNull(CreatureRigBinder.BoneOf(bones, part.Bone), part.Name + " ссылается на кость " + part.Bone);
+                Assert.IsNotNull(CreatureRigBinder.BoneOf(bones, part.Bone), part.Name + " refers to bone " + part.Bone);
         }
 
         [Test]
@@ -169,7 +169,7 @@ namespace _Project.Code.Tests.Characters
             {
                 Assert.IsNotNull(
                     CreatureRigBinder.BoneOf(bones, slot.Slot),
-                    "в арматуре нет кости " + slot.BoneName + " для слота " + slot.Slot
+                    "rig has no bone " + slot.BoneName + " for slot " + slot.Slot
                 );
             }
         }
@@ -184,7 +184,7 @@ namespace _Project.Code.Tests.Characters
             string script = File.ReadAllText(path);
             int start = script.IndexOf(RIG_HEIGHT_KEY, System.StringComparison.Ordinal);
 
-            Assert.AreNotEqual(-1, start, "В скрипте нет строки с ростом арматуры");
+            Assert.AreNotEqual(-1, start, "Script has no rig height line");
 
             start += RIG_HEIGHT_KEY.Length;
 
@@ -204,7 +204,7 @@ namespace _Project.Code.Tests.Characters
             float height = ShapeHeightFromSettings();
 
             Assert.AreEqual(CharacterRigConstants.SHAPE_HEIGHT, height, 0.0001f,
-                "Высота формы в PlayerSettings разъехалась с высотой, под которую собрана арматура"
+                "PlayerSettings shape height differs from rig design height"
             );
         }
 
@@ -219,13 +219,13 @@ namespace _Project.Code.Tests.Characters
         {
             float voxels = CharacterRigConstants.RIG_HEIGHT / CharacterCatalogLimits.ART_VOXEL_SIZE;
 
-            Assert.AreEqual(RIG_VOXELS, voxels, 0.0001f, "Рост арматуры перестал быть целым числом арт-вокселей");
-            Assert.Less(CharacterRigConstants.SHAPE_HEIGHT, 2f, "Форма столкновений не проходит под потолком в два блока");
+            Assert.AreEqual(RIG_VOXELS, voxels, 0.0001f, "Rig height is no longer a whole number of art voxels");
+            Assert.Less(CharacterRigConstants.SHAPE_HEIGHT, 2f, "Collision shape cannot fit under a two-block ceiling");
             Assert.AreEqual(
                 CharacterCatalogLimits.ART_VOXEL_SIZE,
                 CharacterRigConstants.RIG_HEIGHT - CharacterRigConstants.SHAPE_HEIGHT,
                 0.0001f,
-                "Запас между моделью и формой перестал быть ровно вокселем"
+                "Model-to-shape clearance is no longer exactly one voxel"
             );
         }
 

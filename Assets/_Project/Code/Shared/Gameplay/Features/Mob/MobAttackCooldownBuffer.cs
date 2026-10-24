@@ -34,7 +34,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             bool isOutside = index < 0 || index >= CAPACITY;
 
             if (isOutside)
-                throw new ArgumentOutOfRangeException(nameof(index), index, $"В таблице атак не больше {CAPACITY} строк");
+                throw new ArgumentOutOfRangeException(nameof(index), index, $"Attack table supports at most {CAPACITY} rows");
         }
     }
 }

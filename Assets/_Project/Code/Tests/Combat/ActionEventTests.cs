@@ -214,10 +214,10 @@ namespace _Project.Code.Tests.Combat
                 }
             }
 
-            Assert.That(landingTick, Is.Not.EqualTo(0u), "скачок не приземлился за время теста");
-            Assert.That(caster.combatActionState.Value.DefinitionId, Is.EqualTo(LEAP_SLAM_ID), "действие кончилось раньше приземления");
+            Assert.That(landingTick, Is.Not.EqualTo(0u), "Leap did not land within the test");
+            Assert.That(caster.combatActionState.Value.DefinitionId, Is.EqualTo(LEAP_SLAM_ID), "Action ended before landing");
             Assert.That(damageTicks, Is.EqualTo(new List<uint> { landingTick }));
-            Assert.That(damagedTargets, Is.EqualTo(new List<uint> { TARGET_ID }), "удар при приземлении задел не того");
+            Assert.That(damagedTargets, Is.EqualTo(new List<uint> { TARGET_ID }), "Landing hit affected the wrong target");
         }
 
         [Test]
@@ -243,7 +243,7 @@ namespace _Project.Code.Tests.Combat
 
             CombatActionValidator.Validate(action, "Test", knownIds, errors);
 
-            Assert.That(string.Join(ERROR_SEPARATOR, errors), Does.Contain("снаряд по событию"));
+            Assert.That(string.Join(ERROR_SEPARATOR, errors), Does.Contain("event projectile"));
 
             Object.DestroyImmediate(action);
             Object.DestroyImmediate(projectile);

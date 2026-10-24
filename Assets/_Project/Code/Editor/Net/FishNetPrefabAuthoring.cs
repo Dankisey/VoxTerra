@@ -65,7 +65,7 @@ namespace _Project.Code.Editor.Net
             MethodInfo method = typeof(NetworkObject).GetMethod(methodName, INTERNAL_INSTANCE);
 
             if (method == null)
-                throw new InvalidOperationException("У NetworkObject нет метода " + methodName + ": FishNet обновился?");
+                throw new InvalidOperationException("NetworkObject has no method " + methodName + ": has FishNet changed?");
 
             return method;
         }

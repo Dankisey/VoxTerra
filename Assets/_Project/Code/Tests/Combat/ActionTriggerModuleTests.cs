@@ -36,7 +36,7 @@ namespace _Project.Code.Tests.Combat
         private const uint RELEASE_TICK = 30u;
         private const byte UNKNOWN_VALUE = 250;
         private const string OWNER = "Test action";
-        private const string INSTRUCTION_OWNER = OWNER + ", инструкция 0: ";
+        private const string INSTRUCTION_OWNER = OWNER + ", instruction 0: ";
 
         private readonly HashSet<CombatDefinition> _owned = new HashSet<CombatDefinition>();
         private readonly List<string> _errors = new List<string>();
@@ -335,13 +335,13 @@ namespace _Project.Code.Tests.Combat
             Assert.That(ActionTriggerClock.FiringCountOf(trigger, _action), Is.EqualTo(isWhole ? FINISH_TICKS : 1));
         }
 
-        [TestCase(InvalidTrigger.Missing, "триггер не задан или потерян")]
-        [TestCase(InvalidTrigger.Unknown, "триггер неизвестного вида")]
-        [TestCase(InvalidTrigger.NegativeDelay, "задержка выводит срабатывание за конец фазы Active")]
-        [TestCase(InvalidTrigger.OutsideDelay, "задержка выводит срабатывание за конец фазы Active")]
-        [TestCase(InvalidTrigger.MissingDelayPhase, "фазы Active у действия нет, срабатывать не в чем")]
-        [TestCase(InvalidTrigger.MissingWholePhase, "фазы Finish у действия нет, срабатывать не в чем")]
-        [TestCase(InvalidTrigger.UndefinedEvent, "событие 250 неизвестного вида")]
+        [TestCase(InvalidTrigger.Missing, "trigger is missing")]
+        [TestCase(InvalidTrigger.Unknown, "unknown trigger kind")]
+        [TestCase(InvalidTrigger.NegativeDelay, "delay moves the trigger past the end of phase Active")]
+        [TestCase(InvalidTrigger.OutsideDelay, "delay moves the trigger past the end of phase Active")]
+        [TestCase(InvalidTrigger.MissingDelayPhase, "phase Active is missing from the action; trigger cannot fire")]
+        [TestCase(InvalidTrigger.MissingWholePhase, "phase Finish is missing from the action; trigger cannot fire")]
+        [TestCase(InvalidTrigger.UndefinedEvent, "event 250 has an unknown kind")]
         public void TriggerValidation_KeepsTheExactFailure(InvalidTrigger kind, string expected)
         {
             ActionTriggerData trigger;
@@ -385,7 +385,7 @@ namespace _Project.Code.Tests.Combat
 
             Validate(new WholePhaseActionTriggerData(ActionTriggerPhase.Windup));
 
-            Assert.That(_errors, Is.EqualTo(new[] { INSTRUCTION_OWNER + "фаза Windup лежит до отпускания, у действия с зарядом её нет" }));
+            Assert.That(_errors, Is.EqualTo(new[] { INSTRUCTION_OWNER + "phase Windup occurs before release and is absent from a charged action" }));
         }
 
         [Test]
@@ -401,7 +401,7 @@ namespace _Project.Code.Tests.Combat
 
             CombatActionValidator.Validate(_action, OWNER, _known, _errors);
 
-            Assert.That(_errors, Is.EqualTo(new[] { INSTRUCTION_OWNER + "снаряд по событию владелец не предскажет — он не знает, в какой тик событие случится" }));
+            Assert.That(_errors, Is.EqualTo(new[] { INSTRUCTION_OWNER + "owner cannot predict an event projectile because its event tick is unknown" }));
         }
 
         [Test]

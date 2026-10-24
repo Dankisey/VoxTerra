@@ -87,7 +87,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(hasHit, Is.False);
             Assert.That(position.x, Is.GreaterThan(10f));
-            Assert.That(velocity.y, Is.GreaterThan(0f), "точки начала и конца тика вне потока, но столбец нельзя пропустить");
+            Assert.That(velocity.y, Is.GreaterThan(0f), "Tick endpoints are outside the updraft, but its column must not be skipped");
             Assert.That(velocity.x, Is.EqualTo(300f));
         }
 

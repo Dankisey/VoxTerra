@@ -101,18 +101,18 @@ namespace _Project.Code.Tests.Characters
             Transform head = CreatureRigBinder.BoneOf(bones, CreatureBone.Head);
             Transform jaw = CreatureRigBinder.BoneOf(bones, CreatureBone.Jaw);
 
-            Assert.IsNotNull(head, "нет кости головы");
-            Assert.IsNotNull(jaw, "нет кости челюсти");
-            Assert.AreSame(head, jaw.parent, "челюсть не ребёнок головы");
+            Assert.IsNotNull(head, "missing head bone");
+            Assert.IsNotNull(jaw, "missing jaw bone");
+            Assert.AreSame(head, jaw.parent, "jaw is not a child of head");
 
             Vector3 headJoint = model.transform.InverseTransformPoint(head.position);
             Vector3 hinge = model.transform.InverseTransformPoint(jaw.position);
 
-            Assert.AreEqual(WerewolfRigConstants.HEAD_JOINT_FORWARD, headJoint.z, POSITION_TOLERANCE, "затылок вперёд");
-            Assert.AreEqual(WerewolfRigConstants.HEAD_JOINT_HEIGHT, headJoint.y, POSITION_TOLERANCE, "затылок ввысь");
-            Assert.AreEqual(WerewolfRigConstants.JAW_HINGE_FORWARD, hinge.z, POSITION_TOLERANCE, "шарнир вперёд");
-            Assert.AreEqual(WerewolfRigConstants.JAW_HINGE_HEIGHT, hinge.y, POSITION_TOLERANCE, "шарнир ввысь");
-            Assert.AreEqual(0f, hinge.x, POSITION_TOLERANCE, "шарнир не на средней линии");
+            Assert.AreEqual(WerewolfRigConstants.HEAD_JOINT_FORWARD, headJoint.z, POSITION_TOLERANCE, "back of head forward");
+            Assert.AreEqual(WerewolfRigConstants.HEAD_JOINT_HEIGHT, headJoint.y, POSITION_TOLERANCE, "back of head height");
+            Assert.AreEqual(WerewolfRigConstants.JAW_HINGE_FORWARD, hinge.z, POSITION_TOLERANCE, "hinge forward");
+            Assert.AreEqual(WerewolfRigConstants.JAW_HINGE_HEIGHT, hinge.y, POSITION_TOLERANCE, "hinge height");
+            Assert.AreEqual(0f, hinge.x, POSITION_TOLERANCE, "hinge is not on centerline");
         }
 
         [Test]
@@ -121,12 +121,12 @@ namespace _Project.Code.Tests.Characters
             Mesh jaw = PartMeshOn(CreatureBone.Jaw);
             Mesh head = PartMeshOn(CreatureBone.Head);
 
-            Assert.IsNotNull(jaw, "у вида нет части на кости челюсти");
-            Assert.IsNotNull(head, "у вида нет части на кости головы");
-            Assert.AreNotSame(head, jaw, "голова и челюсть — один меш");
-            Assert.AreEqual(0f, jaw.bounds.max.y, POSITION_TOLERANCE, "верх челюсти не на шарнире");
-            Assert.AreEqual(0f, jaw.bounds.min.z, POSITION_TOLERANCE, "челюсть начинается не от шарнира");
-            Assert.AreEqual(0f, jaw.bounds.center.x, POSITION_TOLERANCE, "челюсть не на средней линии");
+            Assert.IsNotNull(jaw, "species has no part on jaw bone");
+            Assert.IsNotNull(head, "species has no part on head bone");
+            Assert.AreNotSame(head, jaw, "head and jaw share one mesh");
+            Assert.AreEqual(0f, jaw.bounds.max.y, POSITION_TOLERANCE, "jaw top is not at hinge");
+            Assert.AreEqual(0f, jaw.bounds.min.z, POSITION_TOLERANCE, "jaw does not start at hinge");
+            Assert.AreEqual(0f, jaw.bounds.center.x, POSITION_TOLERANCE, "jaw is not on centerline");
         }
 
         [Test]
@@ -141,16 +141,16 @@ namespace _Project.Code.Tests.Characters
             Transform hips = CreatureRigBinder.BoneOf(bones, CreatureBone.Hips);
             Transform tail = CreatureRigBinder.BoneOf(bones, CreatureBone.Tail);
 
-            Assert.IsNotNull(tail, "нет кости хвоста");
-            Assert.AreSame(hips, tail.parent, "хвост не ребёнок таза");
-            Assert.AreSame(_species.Rig, rig, "у вида другое описание арматуры");
-            Assert.IsNotNull(PartMeshOn(CreatureBone.Tail), "у вида нет части на кости хвоста");
+            Assert.IsNotNull(tail, "missing tail bone");
+            Assert.AreSame(hips, tail.parent, "tail is not a child of pelvis");
+            Assert.AreSame(_species.Rig, rig, "species has a different rig definition");
+            Assert.IsNotNull(PartMeshOn(CreatureBone.Tail), "species has no part on tail bone");
 
             Vector3 root = model.transform.InverseTransformPoint(tail.position);
 
-            Assert.AreEqual(-WerewolfRigConstants.TAIL_ROOT_BACK, root.z, POSITION_TOLERANCE, "корень хвоста назад");
-            Assert.AreEqual(WerewolfRigConstants.TAIL_ROOT_HEIGHT, root.y, POSITION_TOLERANCE, "корень хвоста ввысь");
-            Assert.AreEqual(0f, root.x, POSITION_TOLERANCE, "корень хвоста не на средней линии");
+            Assert.AreEqual(-WerewolfRigConstants.TAIL_ROOT_BACK, root.z, POSITION_TOLERANCE, "tail root backward");
+            Assert.AreEqual(WerewolfRigConstants.TAIL_ROOT_HEIGHT, root.y, POSITION_TOLERANCE, "tail root height");
+            Assert.AreEqual(0f, root.x, POSITION_TOLERANCE, "tail root is not on centerline");
         }
 
         [Test]
@@ -177,16 +177,16 @@ namespace _Project.Code.Tests.Characters
             float runningLift = TailTurnFromRestDegreesOf(body);
             float runningSlack = tail.StrideBobDegrees + ANGLE_TOLERANCE;
 
-            Assert.LessOrEqual(standingLift, _species.Idle.TailYawDegrees + ANGLE_TOLERANCE, "стоящий волк качает хвост сильнее idle-настройки");
-            Assert.AreEqual(tail.RunLiftDegrees, runningLift, runningSlack, "бегущий волк держит хвост не на том подъёме");
+            Assert.LessOrEqual(standingLift, _species.Idle.TailYawDegrees + ANGLE_TOLERANCE, "standing wolf swings tail beyond idle setting");
+            Assert.AreEqual(tail.RunLiftDegrees, runningLift, runningSlack, "running wolf has wrong tail lift");
         }
 
         [Test]
         public void Bite_StartsAndEndsInTheStance()
         {
-            Assert.IsTrue(PoseAt(CombatActionPhase.Windup, 0f).IsStance, "замах начинается не со стойки");
-            Assert.IsTrue(PoseAt(CombatActionPhase.Finish, 1f).IsStance, "фиксация кончается не стойкой");
-            Assert.IsTrue(PoseAt(CombatActionPhase.Stagger, 0.5f).IsStance, "прерывание рисуется позой укуса");
+            Assert.IsTrue(PoseAt(CombatActionPhase.Windup, 0f).IsStance, "windup does not start in stance");
+            Assert.IsTrue(PoseAt(CombatActionPhase.Finish, 1f).IsStance, "finish does not end in stance");
+            Assert.IsTrue(PoseAt(CombatActionPhase.Stagger, 0.5f).IsStance, "stagger uses bite pose");
         }
 
         [Test]
@@ -220,7 +220,7 @@ namespace _Project.Code.Tests.Characters
             {
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
-                Assert.LessOrEqual(JawOpenFromRestDegreesOf(body), _species.JawBreathDegrees + ANGLE_TOLERANCE, "кадр " + frame);
+                Assert.LessOrEqual(JawOpenFromRestDegreesOf(body), _species.JawBreathDegrees + ANGLE_TOLERANCE, "frame " + frame);
             }
         }
 
@@ -236,7 +236,7 @@ namespace _Project.Code.Tests.Characters
                 Vector3 headCenter = head.transform.TransformPoint(head.sharedMesh.bounds.center);
                 Vector3 headInTorso = torso.transform.InverseTransformPoint(headCenter);
 
-                Assert.IsFalse(torso.sharedMesh.bounds.Contains(headInTorso), phase + " " + progress.ToString("F1") + ": голова внутри торса");
+                Assert.IsFalse(torso.sharedMesh.bounds.Contains(headInTorso), phase + " " + progress.ToString("F1") + ": head inside torso");
             });
         }
 
@@ -254,8 +254,8 @@ namespace _Project.Code.Tests.Characters
 
             float reachAtTheBite = SnoutReachOf(body, networkRoot);
 
-            Assert.LessOrEqual(farthest, sectorReach + POSITION_TOLERANCE, "морда дальше сектора укуса");
-            Assert.GreaterOrEqual(reachAtTheBite * MAX_SECTOR_OVER_REACH, sectorReach, "сектор накрывает больше чем на 40% сверх морды: " + reachAtTheBite.ToString("F2") + " м");
+            Assert.LessOrEqual(farthest, sectorReach + POSITION_TOLERANCE, "snout extends beyond bite sector");
+            Assert.GreaterOrEqual(reachAtTheBite * MAX_SECTOR_OVER_REACH, sectorReach, "sector extends more than 40% beyond snout: " + reachAtTheBite.ToString("F2") + " m");
         }
 
         private CreatureActionPose PoseAt(CombatActionPhase phase, float progress)
@@ -326,7 +326,7 @@ namespace _Project.Code.Tests.Characters
                     return part;
             }
 
-            Assert.Fail("нет части " + partName);
+            Assert.Fail("missing part " + partName);
 
             return null;
         }
@@ -376,7 +376,7 @@ namespace _Project.Code.Tests.Characters
                     return volume.Volume.Radius;
             }
 
-            Assert.Fail("у укуса нет объёма целей");
+            Assert.Fail("bite has no target volume");
 
             return 0f;
         }

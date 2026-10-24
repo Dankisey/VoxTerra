@@ -47,11 +47,11 @@ namespace _Project.Code.Tests.Combat
 
             second.ReplaceTeamId(_teams.NextTeamFor(second));
 
-            Assert.That(TeamRelation.AreAllies(first, second), Is.True, "первое нажатие ставит к другому игроку");
+            Assert.That(TeamRelation.AreAllies(first, second), Is.True, "First press joins the other player's team");
 
             second.ReplaceTeamId(_teams.NextTeamFor(second));
 
-            Assert.That(TeamRelation.AreAllies(first, second), Is.False, "второе возвращает в свою команду");
+            Assert.That(TeamRelation.AreAllies(first, second), Is.False, "Second press returns to the original team");
         }
 
         [Test]

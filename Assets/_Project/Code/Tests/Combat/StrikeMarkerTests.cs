@@ -32,7 +32,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(first, Is.GreaterThan(0f).And.LessThan(middle));
             Assert.That(middle, Is.LessThan(last));
-            Assert.That(last, Is.EqualTo(1f).Within(TOLERANCE), "к удару круг залит до края");
+            Assert.That(last, Is.EqualTo(1f).Within(TOLERANCE), "Circle is filled to the edge by impact");
         }
 
         [Test]
@@ -41,9 +41,9 @@ namespace _Project.Code.Tests.Combat
             VisibleCombatAction windup = Phase(CombatActionPhase.Windup);
             VisibleCombatAction active = Phase(CombatActionPhase.Active);
 
-            Assert.That(StrikeMarkerTiming.TryGetFillShare(windup, WINDUP_START - 1u, out _), Is.False, "машина фаз пишет фазу заранее");
+            Assert.That(StrikeMarkerTiming.TryGetFillShare(windup, WINDUP_START - 1u, out _), Is.False, "State machine writes the phase early");
             Assert.That(StrikeMarkerTiming.TryGetFillShare(windup, WINDUP_START + WINDUP_TICKS, out _), Is.False);
-            Assert.That(StrikeMarkerTiming.TryGetFillShare(active, WINDUP_START, out _), Is.False, "удар уже пришёл");
+            Assert.That(StrikeMarkerTiming.TryGetFillShare(active, WINDUP_START, out _), Is.False, "Hit has already arrived");
         }
 
         [Test]
@@ -60,7 +60,7 @@ namespace _Project.Code.Tests.Combat
 
             CombatActionDefinition flop = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + "TrollBellyFlop.asset");
             CombatHitShapeDefinition volume = StrikeVolumeFinder.FindTargetVolume(flop);
-            Assert.That(volume.Type, Is.EqualTo(CombatHitShapeType.Capsule), "метка рисует только круг");
+            Assert.That(volume.Type, Is.EqualTo(CombatHitShapeType.Capsule), "Marker only draws circles");
             Assert.That(volume.Radius, Is.EqualTo(FLOP_RADIUS).Within(TOLERANCE));
         }
 
@@ -74,11 +74,11 @@ namespace _Project.Code.Tests.Combat
             {
                 float distance = new Vector2(vertex.x, vertex.z).magnitude;
                 farthest = Mathf.Max(farthest, distance);
-                Assert.That(distance, Is.LessThanOrEqualTo(FLOP_RADIUS + TOLERANCE), "плитка за краем круга");
+                Assert.That(distance, Is.LessThanOrEqualTo(FLOP_RADIUS + TOLERANCE), "Tile is outside the circle");
             }
 
             Object.DestroyImmediate(disc);
-            Assert.That(farthest, Is.GreaterThan(FLOP_RADIUS - TILE_SIZE * 2f), "заливка доходит до кольца");
+            Assert.That(farthest, Is.GreaterThan(FLOP_RADIUS - TILE_SIZE * 2f), "Fill reaches the ring");
         }
 
         private static VisibleCombatAction Phase(CombatActionPhase phase)

@@ -75,9 +75,9 @@ namespace _Project.Code.Tests.Combat
             float3 fromNockToBow = sample.BowHand - BowMotion.ArrowNock(sample);
 
             Assert.That(math.length(math.cross(fromNockToBow, aim)), Is.LessThan(1e-4f),
-                "стрела не проходит через середину лука"
+                "Arrow does not pass through the bow center"
             );
-            Assert.That(math.dot(fromNockToBow, aim), Is.GreaterThan(0f), "стрела направлена от лука назад");
+            Assert.That(math.dot(fromNockToBow, aim), Is.GreaterThan(0f), "Arrow points backward from the bow");
             Assert.That(math.length(fromNockToBow), Is.EqualTo(BowMotion.DrawLength(sample)).Within(1e-4f));
         }
 
@@ -86,8 +86,8 @@ namespace _Project.Code.Tests.Combat
         {
             BowWeaponDefinition bow = LoadBow();
 
-            Assert.That(LoadPresentation().TryGetBow(bow, out BowAnimation animation), Is.True, "у лука нет ответа отображения");
-            Assert.That(animation.HasMotion, Is.True, "поза лука без движения");
+            Assert.That(LoadPresentation().TryGetBow(bow, out BowAnimation animation), Is.True, "Bow has no presentation entry");
+            Assert.That(animation.HasMotion, Is.True, "Bow pose has no motion");
         }
 
         [Test]
@@ -110,7 +110,7 @@ namespace _Project.Code.Tests.Combat
                     );
                 }
 
-                Assert.That(worst, Is.LessThan(ALLOWED_PENETRATION), PHASES[index] + ": кисть в теле");
+                Assert.That(worst, Is.LessThan(ALLOWED_PENETRATION), PHASES[index] + ": hand is inside the body");
             }
         }
 
@@ -122,7 +122,7 @@ namespace _Project.Code.Tests.Combat
             float start = BowMotion.DrawLength(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 0f));
             float full = BowMotion.DrawLength(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f));
 
-            Assert.That(full, Is.GreaterThan(start + 0.2f), "натяжение не читается");
+            Assert.That(full, Is.GreaterThan(start + 0.2f), "Draw is not visible");
         }
 
         [Test]
@@ -144,9 +144,9 @@ namespace _Project.Code.Tests.Combat
             float3 guard = BowMotion.AimDirection(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 0f));
             float3 full = BowMotion.AimDirection(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f));
 
-            Assert.That(math.abs(math.degrees(math.atan2(guard.x, guard.z))), Is.LessThan(5f), "в стойке лук уже развёрнут");
+            Assert.That(math.abs(math.degrees(math.atan2(guard.x, guard.z))), Is.LessThan(5f), "Bow is already turned in guard stance");
             Assert.That(math.degrees(math.atan2(full.x, full.z)), Is.GreaterThan(2f),
-                "линия стрелы не довернулась от персонажа к центру прицела"
+                "Arrow line did not turn from body heading toward crosshair center"
             );
         }
 
@@ -161,7 +161,7 @@ namespace _Project.Code.Tests.Combat
                 {
                     float3 hand = ActionTrackPoses.SampleBow(track, PHASES[index], (float)sample / SAMPLES).BowHand;
 
-                    Assert.That(hand.z, Is.GreaterThan(MIN_BOW_HAND_FORWARD), PHASES[index] + ": лук ушёл за корпус");
+                    Assert.That(hand.z, Is.GreaterThan(MIN_BOW_HAND_FORWARD), PHASES[index] + ": bow moved behind the body");
                 }
             }
         }
@@ -178,7 +178,7 @@ namespace _Project.Code.Tests.Combat
                     BowSample pose = ActionTrackPoses.SampleBow(track, PHASES[index], (float)sample / SAMPLES);
 
                     Assert.That(pose.BowHand.x, Is.LessThanOrEqualTo(MAX_BOW_HAND_HORIZONTAL),
-                        PHASES[index] + ": кисть с луком ушла вправо дальше предела"
+                        PHASES[index] + ": bow hand moved right past the limit"
                     );
                 }
             }
@@ -190,7 +190,7 @@ namespace _Project.Code.Tests.Combat
             BowSample fullDraw = ActionTrackPoses.SampleBow(LoadBowTrack(), CombatActionPhase.Draw, 1f);
 
             Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.LessThan(fullDraw.BowHand.x - 0.02f),
-                "на полном натяжении правая кисть должна оставаться левее левой"
+                "At full draw the right hand must stay left of the left hand"
             );
         }
 
@@ -201,7 +201,7 @@ namespace _Project.Code.Tests.Combat
             BowSample fullDraw = ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f);
 
             Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.EqualTo(fullDraw.StringHand.x).Within(0.03f),
-                "фактическая правая кисть уехала от авторской точки"
+                "Actual right hand moved away from the authored point"
             );
         }
 
@@ -228,7 +228,7 @@ namespace _Project.Code.Tests.Combat
         {
             CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
 
-            Assert.That(combat, Is.Not.Null, "боевой каталог не найден");
+            Assert.That(combat, Is.Not.Null, "Combat catalog not found");
 
             return combat.Definitions.BowWeaponById(BOW_WEAPON_ID);
         }
@@ -238,7 +238,7 @@ namespace _Project.Code.Tests.Combat
             ActionPresentationCatalog presentation =
                 AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
 
-            Assert.That(presentation, Is.Not.Null, "каталог отображения не найден");
+            Assert.That(presentation, Is.Not.Null, "Presentation catalog not found");
 
             return presentation;
         }

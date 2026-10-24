@@ -106,7 +106,7 @@ namespace _Project.Code.Tests.Characters
         public string FirstDifferenceFrom(HumanoidPoseRecording expected)
         {
             if (_frames.Count != expected._frames.Count)
-                return $"записано {_frames.Count} кадров, в эталоне {expected._frames.Count}";
+                return $"recorded {_frames.Count} frames, reference has {expected._frames.Count}";
 
             for (int frame = 0; frame < _frames.Count; frame++)
             {
@@ -196,7 +196,7 @@ namespace _Project.Code.Tests.Characters
                 string[] parts = line.TrimEnd(RETURN).Split(' ');
 
                 if (parts.Length != NUMBERS_PER_LINE)
-                    throw new FormatException($"кадр {Index}: в строке «{line}» не {NUMBERS_PER_LINE} чисел");
+                    throw new FormatException($"frame {Index}: line «{line}» does not contain {NUMBERS_PER_LINE} numbers");
 
                 Vector3 position = new Vector3(NumberAt(parts, 0), NumberAt(parts, 1), NumberAt(parts, 2));
                 Quaternion rotation = new Quaternion(NumberAt(parts, 3), NumberAt(parts, 4), NumberAt(parts, 5), NumberAt(parts, 6));
@@ -206,10 +206,10 @@ namespace _Project.Code.Tests.Characters
             public string FirstDifferenceFrom(RecordedFrame expected)
             {
                 if (Index != expected.Index)
-                    return $"кадр {Index} записан там, где в эталоне кадр {expected.Index}";
+                    return $"frame {Index} recorded where reference has frame {expected.Index}";
 
                 if (SamePaths(Paths, expected.Paths) == false)
-                    return $"кадр {Index}: состав объектов арматуры другой — {Paths.Count} против {expected.Paths.Count} в эталоне";
+                    return $"frame {Index}: rig objects differ; {Paths.Count} versus {expected.Paths.Count} in reference";
 
                 for (int index = 0; index < Positions.Count; index++)
                 {
@@ -218,7 +218,7 @@ namespace _Project.Code.Tests.Characters
                     bool isSame = shift <= POSITION_TOLERANCE && turn <= ROTATION_TOLERANCE_DEGREES;
 
                     if (isSame == false)
-                        return $"кадр {Index}, {Paths[index]}: сдвиг {shift:F6} м, поворот {turn:F4}°";
+                        return $"frame {Index}, {Paths[index]}: shift {shift:F6} m, turn {turn:F4}°";
                 }
 
                 return null;

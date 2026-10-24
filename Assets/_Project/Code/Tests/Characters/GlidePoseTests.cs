@@ -77,8 +77,8 @@ namespace _Project.Code.Tests.Characters
             GlideFrames(Open(0f, 0f), SETTLE_FRAMES);
 
             Assert.That(TorsoLeanDegrees(), Is.EqualTo(HipsLeanDegrees()).Within(LEAN_TOLERANCE_DEGREES));
-            Assert.That(Bone(CreatureBone.Head).position.z, Is.GreaterThan(Bone(CreatureBone.Hips).position.z), "голова впереди");
-            Assert.That(_pose.WingPosition.y, Is.GreaterThan(Bone(CreatureBone.Chest).position.y), "крыло над телом");
+            Assert.That(Bone(CreatureBone.Head).position.z, Is.GreaterThan(Bone(CreatureBone.Hips).position.z), "head ahead");
+            Assert.That(_pose.WingPosition.y, Is.GreaterThan(Bone(CreatureBone.Chest).position.y), "wing above body");
         }
 
         [Test]
@@ -108,7 +108,7 @@ namespace _Project.Code.Tests.Characters
             GlideFrames(Open(0f, BANK_DEGREES), SETTLE_FRAMES);
 
             Vector3 wingRight = _pose.WingRotation * Vector3.right;
-            Assert.That(wingRight.y, Is.LessThan(0f), "правое крыло ниже");
+            Assert.That(wingRight.y, Is.LessThan(0f), "right wing lower");
             Assert.That(Bone(CreatureBone.RightHand).position.y, Is.LessThan(Bone(CreatureBone.LeftHand).position.y));
         }
 
@@ -137,7 +137,7 @@ namespace _Project.Code.Tests.Characters
         {
             GlideFrames(Open(NOSE_UP_DEGREES, BANK_DEGREES), SETTLE_FRAMES);
 
-            Assert.That(_rig.transform.position.y, Is.EqualTo(0f).Within(POSITION_TOLERANCE), "корень слой не двигает");
+            Assert.That(_rig.transform.position.y, Is.EqualTo(0f).Within(POSITION_TOLERANCE), "layer does not move root");
         }
 
         private static GlideState Open(float noseUpDegrees, float bankDegrees)

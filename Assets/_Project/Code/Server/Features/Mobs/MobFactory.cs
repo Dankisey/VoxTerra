@@ -86,7 +86,7 @@ namespace _Project.Code.Server.Features.Mobs
 
             string reasons = string.Join("\n", errors);
 
-            throw new InvalidOperationException("Настройки мобов не прошли проверку:\n" + reasons);
+            throw new InvalidOperationException("Mob settings validation failed:\n" + reasons);
         }
     }
 }

@@ -16,7 +16,7 @@ namespace _Project.Code.Shared.Combat.Validation
         )
         {
             if (effects.Count == 0)
-                errors.Add(owner + ": список эффектов пуст");
+                errors.Add(owner + ": effect list is empty");
 
             Validate(effects, owner, knownIds, errors);
         }
@@ -34,7 +34,7 @@ namespace _Project.Code.Shared.Combat.Validation
 
                 if (effect == null)
                 {
-                    errors.Add(owner + ": эффект " + i + " потерян или не задан");
+                    errors.Add(owner + ": effect " + i + " is missing");
 
                     continue;
                 }
@@ -53,15 +53,15 @@ namespace _Project.Code.Shared.Combat.Validation
         {
             if (definition == null)
             {
-                errors.Add(owner + ": не задана ссылка на " + kind);
+                errors.Add(owner + ": missing reference to " + kind);
 
                 return;
             }
 
             if (knownIds.TryGetValue(definition.Id, out CombatDefinition known) == false)
-                errors.Add(owner + ": ссылка на " + kind + " " + definition.Id + " не перечислена в каталоге");
+                errors.Add(owner + ": reference to " + kind + " " + definition.Id + " is not listed in the catalog");
             else if (known != definition)
-                errors.Add(owner + ": ссылка на " + kind + " " + definition.Id + " ведёт на другой экземпляр вне каталога");
+                errors.Add(owner + ": reference to " + kind + " " + definition.Id + " points to a different instance outside the catalog");
         }
 
         private static void ValidateEffect(
@@ -74,7 +74,7 @@ namespace _Project.Code.Shared.Combat.Validation
         {
             if (CombatEffectModules.Default.TryGet(effect.GetType(), out CombatEffectModule module) == false)
             {
-                errors.Add(owner + ": эффект " + index + " неизвестного типа");
+                errors.Add(owner + ": effect " + index + " has an unknown type");
 
                 return;
             }

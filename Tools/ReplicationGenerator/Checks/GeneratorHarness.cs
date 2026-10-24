@@ -125,7 +125,7 @@ namespace Other { public struct Foreign { public int Value; } }
                 Microsoft.CodeAnalysis.Emit.EmitResult result = library.Emit(image);
 
                 if (result.Success == false)
-                    throw new InvalidOperationException("Не собралась библиотека образцов: " + string.Join("; ", result.Diagnostics));
+                    throw new InvalidOperationException("Could not compile the sample library: " + string.Join("; ", result.Diagnostics));
 
                 return MetadataReference.CreateFromImage(image.ToArray());
             }

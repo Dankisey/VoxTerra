@@ -74,7 +74,7 @@ namespace _Project.Code.Tests.Movement
                 hasMantled |= state.Climb.Mode != ClimbMode.None;
             }
 
-            Assert.That(hasMantled, Is.False, "ступень проходится шагом, а не подтягиванием");
+            Assert.That(hasMantled, Is.False, "Step uses step-up movement, not mantling");
             Assert.That(state.Movement.Position.y, Is.EqualTo(GroundHeightPlus(1)).Within(TOLERANCE));
             Assert.That(state.Movement.Position.z, Is.GreaterThan(STEP_Z));
             Assert.That(state.Movement.IsGrounded, Is.True);
@@ -100,8 +100,8 @@ namespace _Project.Code.Tests.Movement
 
             float riseLimit = STEP_SPEED * SimulationTime.TICK_DELTA;
             Assert.That(largestRise, Is.GreaterThan(0f));
-            Assert.That(largestRise, Is.LessThanOrEqualTo(riseLimit + TOLERANCE), "подъём не должен быть телепортом");
-            Assert.That(highestFeet, Is.LessThanOrEqualTo(GroundHeightPlus(1) + TOLERANCE), "подскока над ступенью нет");
+            Assert.That(largestRise, Is.LessThanOrEqualTo(riseLimit + TOLERANCE), "Rise must not teleport");
+            Assert.That(highestFeet, Is.LessThanOrEqualTo(GroundHeightPlus(1) + TOLERANCE), "No overshoot above the step");
             Assert.That(state.Movement.Velocity.y, Is.EqualTo(0f));
             Assert.That(state.Movement.IsSteppingUp, Is.False);
         }
@@ -147,7 +147,7 @@ namespace _Project.Code.Tests.Movement
                 highestFeet = math.max(highestFeet, state.Movement.Position.y);
             }
 
-            Assert.That(highestFeet, Is.GreaterThan(GroundHeightPlus(1) + JUMP_CLEARANCE_OVER_STEP), "прыжок не должен обрезаться до подъёма на ступень");
+            Assert.That(highestFeet, Is.GreaterThan(GroundHeightPlus(1) + JUMP_CLEARANCE_OVER_STEP), "Jump must not be cut short by step-up");
             Assert.That(state.Movement.Position.y, Is.EqualTo(GroundHeightPlus(1)).Within(TOLERANCE));
         }
 
@@ -169,7 +169,7 @@ namespace _Project.Code.Tests.Movement
 
             float fullAdvance = SPEED * SimulationTime.TICK_DELTA;
             Assert.That(hasSteppedUp, Is.True);
-            Assert.That(slowestAdvance, Is.EqualTo(fullAdvance).Within(TOLERANCE), "тело упёрлось в стену, прежде чем подняться");
+            Assert.That(slowestAdvance, Is.EqualTo(fullAdvance).Within(TOLERANCE), "Body hit the wall before rising");
             Assert.That(state.Movement.Position.y, Is.EqualTo(GroundHeightPlus(1)).Within(TOLERANCE));
         }
 
@@ -182,7 +182,7 @@ namespace _Project.Code.Tests.Movement
             for (int index = 0; index < WALK_TICKS && state.Movement.IsSteppingUp == false; index++)
                 state = Step(state, Forward, false);
 
-            Assert.That(state.Movement.IsSteppingUp, Is.True, "подъём так и не начался");
+            Assert.That(state.Movement.IsSteppingUp, Is.True, "Step-up never started");
 
             float lowestAfterRelease = state.Movement.Position.y;
             float previousHeight = state.Movement.Position.y;
@@ -196,7 +196,7 @@ namespace _Project.Code.Tests.Movement
                 lowestAfterRelease = math.min(lowestAfterRelease, state.Movement.Position.y);
             }
 
-            Assert.That(hasDropped, Is.False, "отпущенный подъём уронил тело");
+            Assert.That(hasDropped, Is.False, "Releasing input during step-up dropped the body");
             Assert.That(state.Movement.Position.y, Is.EqualTo(GroundHeightPlus(1)).Within(TOLERANCE));
             Assert.That(state.Movement.IsGrounded, Is.True);
             Assert.That(state.Movement.IsSteppingUp, Is.False);
@@ -248,7 +248,7 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState next = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
             bool isInsideBlocks = VoxelBox.IsBlocked(_world, next.Movement.Position, _body.Radius, _body.Height, out _, out _);
 
-            Assert.That(isInsideBlocks, Is.False, $"тик {_tick}: тело в блоках на {next.Movement.Position}");
+            Assert.That(isInsideBlocks, Is.False, $"tick {_tick}: body inside blocks at {next.Movement.Position}");
 
             return next;
         }

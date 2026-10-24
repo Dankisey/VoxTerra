@@ -40,8 +40,8 @@ namespace _Project.Code.Tests.Combat
             bool isHitByBody = IsHit(strikeAtSnout, wolf.Hitbox);
             bool isHitByMovementCapsule = IsHit(strikeAtSnout, BodyHitbox.Standing(wolf.Radius, wolf.Height));
 
-            Assert.That(isHitByMovementCapsule, Is.False, "сценарий не воспроизводит отзыв: капсула движения и так достаёт до морды");
-            Assert.That(isHitByBody, Is.True, "удар в морду проходит мимо");
+            Assert.That(isHitByMovementCapsule, Is.False, "Scenario does not reproduce the issue: movement capsule already reaches the muzzle");
+            Assert.That(isHitByBody, Is.True, "Hit misses the muzzle");
         }
 
         [Test]
@@ -63,7 +63,7 @@ namespace _Project.Code.Tests.Combat
             CombatHitShape arrowAtBody = Sphere(new float3(0f, 0.31f, -0.2f), 0.05f);
             CombatHitShape arrowAtHead = Sphere(new float3(0f, 0.4f, 0.45f), 0.05f);
 
-            Assert.That(IsHit(arrowAtWingTip, bat.Hitbox), Is.False, "крыло больше не ловит стрелу в пустоте");
+            Assert.That(IsHit(arrowAtWingTip, bat.Hitbox), Is.False, "Wing no longer catches arrows in empty space");
             Assert.That(ZoneOf(arrowAtBody, bat.Hitbox), Is.EqualTo(BodyHitbox.TORSO_ZONE));
             Assert.That(ZoneOf(arrowAtHead, bat.Hitbox), Is.EqualTo(BodyHitbox.HEAD_ZONE));
         }
@@ -83,8 +83,8 @@ namespace _Project.Code.Tests.Combat
             Bounds head = HeadBoundsOf(assembled, body);
             assembled.Destroy();
 
-            AssertBoxCovers(species.Hitbox.Torso, torso, "торс");
-            AssertBoxCovers(species.Hitbox.Head, head, "голова");
+            AssertBoxCovers(species.Hitbox.Torso, torso, "torso");
+            AssertBoxCovers(species.Hitbox.Head, head, "head");
         }
 
         [Test]
@@ -98,20 +98,20 @@ namespace _Project.Code.Tests.Combat
             player.AddCapsuleShape(0.4f, 1.9375f);
 
             system.Execute();
-            AssertStanding(player.bodyHitbox.Value, "на суше стоит");
+            AssertStanding(player.bodyHitbox.Value, "Standing on land");
 
             player.isSwimming = true;
             system.Execute();
-            AssertLying(player.bodyHitbox.Value, movement.Swim.LyingHitboxCenterHeight, "в воде лежит");
+            AssertLying(player.bodyHitbox.Value, movement.Swim.LyingHitboxCenterHeight, "Lying in water");
 
             player.isSwimming = false;
             player.AddGlide(new GlideState { IsOpen = true });
             system.Execute();
-            AssertLying(player.bodyHitbox.Value, movement.Glide.LyingHitboxCenterHeight, "на планере лежит");
+            AssertLying(player.bodyHitbox.Value, movement.Glide.LyingHitboxCenterHeight, "Lying on the glider");
 
             player.ReplaceGlide(new GlideState { IsOpen = false });
             system.Execute();
-            AssertStanding(player.bodyHitbox.Value, "сложив планер, снова стоит");
+            AssertStanding(player.bodyHitbox.Value, "Standing after folding the glider");
         }
 
         [Test]
@@ -121,8 +121,8 @@ namespace _Project.Code.Tests.Combat
             quaternion facingRight = quaternion.RotateY(math.PI * 0.5f);
             CombatHitShape capsuleAtTheSide = CombatHitShape.Capsule(new float3(0.9f, 0f, 0f), 0.1f, 1f, ZONE, FULL);
 
-            Assert.That(IsHit(capsuleAtTheSide, longBody, quaternion.identity), Is.False, "сбоку от узкого тела пусто");
-            Assert.That(IsHit(capsuleAtTheSide, longBody, facingRight), Is.True, "повёрнутое тело вытянуто вбок");
+            Assert.That(IsHit(capsuleAtTheSide, longBody, quaternion.identity), Is.False, "Space beside the narrow body is empty");
+            Assert.That(IsHit(capsuleAtTheSide, longBody, facingRight), Is.True, "Rotated body extends sideways");
         }
 
         [Test]
@@ -144,9 +144,9 @@ namespace _Project.Code.Tests.Combat
 
         private static void AssertLying(BodyHitbox hitbox, float pivotHeight, string message)
         {
-            Assert.That(hitbox.Torso.Size.z, Is.GreaterThan(hitbox.Torso.Size.y), message + ": торс вдоль курса");
-            Assert.That(hitbox.Head.Center.z, Is.GreaterThan(hitbox.Torso.Center.z), message + ": голова впереди");
-            Assert.That(hitbox.Torso.Center.y, Is.EqualTo(pivotHeight).Within(0.0001f), message + ": на высоте позы");
+            Assert.That(hitbox.Torso.Size.z, Is.GreaterThan(hitbox.Torso.Size.y), message + ": torso follows heading");
+            Assert.That(hitbox.Head.Center.z, Is.GreaterThan(hitbox.Torso.Center.z), message + ": head is forward");
+            Assert.That(hitbox.Torso.Center.y, Is.EqualTo(pivotHeight).Within(0.0001f), message + ": at pose height");
         }
 
         private static void AssertBoxCovers(BodyBox box, Bounds part, string name)
@@ -154,11 +154,11 @@ namespace _Project.Code.Tests.Combat
             float3 minimum = box.Center - box.Size * 0.5f;
             float3 maximum = box.Center + box.Size * 0.5f;
 
-            Assert.That(math.abs(minimum.y - part.min.y), Is.LessThanOrEqualTo(PART_TOLERANCE), name + ": низ");
-            Assert.That(math.abs(maximum.y - part.max.y), Is.LessThanOrEqualTo(PART_TOLERANCE), name + ": верх");
-            Assert.That(math.abs(minimum.z - part.min.z), Is.LessThanOrEqualTo(PART_TOLERANCE), name + ": зад");
-            Assert.That(math.abs(maximum.z - part.max.z), Is.LessThanOrEqualTo(PART_TOLERANCE), name + ": перед");
-            Assert.That(maximum.x, Is.LessThanOrEqualTo(part.max.x + PART_TOLERANCE), name + ": не шире части");
+            Assert.That(math.abs(minimum.y - part.min.y), Is.LessThanOrEqualTo(PART_TOLERANCE), name + ": bottom");
+            Assert.That(math.abs(maximum.y - part.max.y), Is.LessThanOrEqualTo(PART_TOLERANCE), name + ": top");
+            Assert.That(math.abs(minimum.z - part.min.z), Is.LessThanOrEqualTo(PART_TOLERANCE), name + ": back");
+            Assert.That(math.abs(maximum.z - part.max.z), Is.LessThanOrEqualTo(PART_TOLERANCE), name + ": front");
+            Assert.That(maximum.x, Is.LessThanOrEqualTo(part.max.x + PART_TOLERANCE), name + ": no wider than the part");
         }
 
         private static Bounds TorsoBoundsOf(CreatureBody body, CreatureSpecies species)
@@ -191,7 +191,7 @@ namespace _Project.Code.Tests.Combat
                 hasBounds = true;
             }
 
-            Assert.That(hasBounds, Is.True, "у модели нет нужной части");
+            Assert.That(hasBounds, Is.True, "Model lacks the required part");
 
             return bounds;
         }

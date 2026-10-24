@@ -64,7 +64,7 @@ namespace _Project.Code.Tests.Characters
             Transform[] bones = CreatureRigBinder.Bind(model.transform, rig);
 
             foreach (CreatureRigSlot slot in rig.Slots)
-                Assert.IsNotNull(CreatureRigBinder.BoneOf(bones, slot.Slot), "нет кости " + slot.BoneName);
+                Assert.IsNotNull(CreatureRigBinder.BoneOf(bones, slot.Slot), "missing bone " + slot.BoneName);
 
             Vector3 hips = PointOf(model, bones, CreatureBone.LeftUpperLeg);
             Vector3 ankle = PointOf(model, bones, CreatureBone.LeftFoot);
@@ -72,12 +72,12 @@ namespace _Project.Code.Tests.Characters
             Vector3 rightWingRoot = PointOf(model, bones, CreatureBone.RightWingUpper);
             Vector3 leftWrist = PointOf(model, bones, CreatureBone.LeftWingTip);
 
-            Assert.AreEqual(WingedRigConstants.HIP_HEIGHT, hips.y, POSITION_TOLERANCE, "таз");
-            Assert.AreEqual(WingedRigConstants.ANKLE_HEIGHT, ankle.y, POSITION_TOLERANCE, "щиколотка");
-            Assert.AreEqual(WingedRigConstants.WING_HEIGHT, leftWingRoot.y, POSITION_TOLERANCE, "плечо крыла");
-            Assert.AreEqual(-WingedRigConstants.WING_ROOT_SIDE, leftWingRoot.x, POSITION_TOLERANCE, "левое крыло не слева");
-            Assert.AreEqual(WingedRigConstants.WING_ROOT_SIDE, rightWingRoot.x, POSITION_TOLERANCE, "правое крыло не справа");
-            Assert.Less(leftWrist.x, leftWingRoot.x, "кисть левого крыла не дальше от тела, чем плечо");
+            Assert.AreEqual(WingedRigConstants.HIP_HEIGHT, hips.y, POSITION_TOLERANCE, "pelvis");
+            Assert.AreEqual(WingedRigConstants.ANKLE_HEIGHT, ankle.y, POSITION_TOLERANCE, "ankle");
+            Assert.AreEqual(WingedRigConstants.WING_HEIGHT, leftWingRoot.y, POSITION_TOLERANCE, "wing shoulder");
+            Assert.AreEqual(-WingedRigConstants.WING_ROOT_SIDE, leftWingRoot.x, POSITION_TOLERANCE, "left wing is not on left");
+            Assert.AreEqual(WingedRigConstants.WING_ROOT_SIDE, rightWingRoot.x, POSITION_TOLERANCE, "right wing is not on right");
+            Assert.Less(leftWrist.x, leftWingRoot.x, "left wing wrist is not farther from body than shoulder");
         }
 
         [Test]
@@ -93,12 +93,12 @@ namespace _Project.Code.Tests.Characters
         {
             CreatureBody body = Assemble(new float3(0f, 20f, 0f));
 
-            Assert.IsTrue(body.HasWings, "крыльев нет");
+            Assert.IsTrue(body.HasWings, "no wings");
             Assert.AreEqual(2, body.FootBones.Length);
             Assert.AreEqual(1, body.Pairs.Length);
 
             foreach (CreaturePart part in _species.Parts)
-                Assert.IsNotNull(body.Rig.BoneOf(part.Bone), "часть " + part.Name + " висит на отсутствующей кости");
+                Assert.IsNotNull(body.Rig.BoneOf(part.Bone), "part " + part.Name + " hangs on a missing bone");
         }
 
         [Test]
@@ -126,7 +126,7 @@ namespace _Project.Code.Tests.Characters
                     upStrokeReach = math.min(upStrokeReach, reach);
             }
 
-            Assert.Less(upStrokeReach, downStrokeReach * 0.75f, "на взмахе вверх крыло не сложено: " + upStrokeReach.ToString("F2") + " против " + downStrokeReach.ToString("F2"));
+            Assert.Less(upStrokeReach, downStrokeReach * 0.75f, "wing not folded on upstroke: " + upStrokeReach.ToString("F2") + " versus " + downStrokeReach.ToString("F2"));
         }
 
         [Test]
@@ -149,8 +149,8 @@ namespace _Project.Code.Tests.Characters
                 lowest = math.min(lowest, wristAboveShoulder);
             }
 
-            Assert.Greater(highest, ENOUGH, "запястье не поднимается выше плеча");
-            Assert.Less(lowest, -ENOUGH, "запястье не опускается ниже плеча");
+            Assert.Greater(highest, ENOUGH, "wrist does not rise above shoulder");
+            Assert.Less(lowest, -ENOUGH, "wrist does not fall below shoulder");
         }
 
         [Test]
@@ -162,7 +162,7 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(first.Count, second.Count);
 
             for (int index = 0; index < first.Count; index++)
-                Assert.AreEqual(first[index], second[index], "точка " + index);
+                Assert.AreEqual(first[index], second[index], "point " + index);
         }
 
         [Test]
@@ -176,8 +176,8 @@ namespace _Project.Code.Tests.Characters
 
             float reach = math.abs(body.Root.transform.InverseTransformPoint(WristOf(body, LEFT)).x);
 
-            Assert.AreEqual(1f, body.Wings.FoldWeight, 0.01f, "крылья не сложились");
-            Assert.Less(reach, WingedRigConstants.WING_TIP_SIDE * 0.5f, "сложенное крыло торчит в сторону");
+            Assert.AreEqual(1f, body.Wings.FoldWeight, 0.01f, "wings did not fold");
+            Assert.Less(reach, WingedRigConstants.WING_TIP_SIDE * 0.5f, "folded wing sticks out sideways");
         }
 
         [TestCase(2f, CreatureTestRoute.Line)]
@@ -210,8 +210,8 @@ namespace _Project.Code.Tests.Characters
                 highestOverSurroundings = math.max(highestOverSurroundings, feet - surroundings);
             }
 
-            Assert.GreaterOrEqual(lowest, settings.MinClearance - POSITION_TOLERANCE, "ступни опустились к земле на " + lowest.ToString("F2") + " м");
-            Assert.LessOrEqual(highestOverSurroundings, settings.HoverHeight + ABOVE_TOLERANCE, "поднялось над рельефом на " + highestOverSurroundings.ToString("F2") + " м");
+            Assert.GreaterOrEqual(lowest, settings.MinClearance - POSITION_TOLERANCE, "feet lowered toward ground by " + lowest.ToString("F2") + " m");
+            Assert.LessOrEqual(highestOverSurroundings, settings.HoverHeight + ABOVE_TOLERANCE, "rose above terrain by " + highestOverSurroundings.ToString("F2") + " m");
         }
 
         private List<float3> RecordFlight()

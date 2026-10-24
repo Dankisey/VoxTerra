@@ -13,7 +13,7 @@ namespace _Project.Code.Shared.Combat.LastingEffects
         protected override void Validate(ParryWindowLastingEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (effect.Reply != null)
-                CombatEffectsValidator.ValidateReference(effect.Reply, "ответ парирования", owner, knownIds.EffectSets, errors);
+                CombatEffectsValidator.ValidateReference(effect.Reply, "parry reply", owner, knownIds.EffectSets, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, ParryWindowLastingEffectData effect)

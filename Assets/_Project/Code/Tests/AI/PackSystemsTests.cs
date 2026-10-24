@@ -101,7 +101,7 @@ namespace _Project.Code.Tests.AI
                     if (mob.hasPackAttackPermission == false)
                         continue;
 
-                    Assert.That(served.Add(mob.networkId.Value), Is.True, "Повтор раньше полного круга");
+                    Assert.That(served.Add(mob.networkId.Value), Is.True, "Repeated before a full round");
                     mob.ReplaceCombatActionState(new CombatActionState { ActionId = (ushort)CombatActionId.CreatureAttack });
                 }
 
@@ -272,7 +272,7 @@ namespace _Project.Code.Tests.AI
                 }
 
                 Assert.That(highestAttackingCount, Is.GreaterThan(0));
-                Assert.That(attackingIds.Count, Is.EqualTo(MOB_COUNT), "Каждый должен дождаться своей атаки");
+                Assert.That(attackingIds.Count, Is.EqualTo(MOB_COUNT), "Every member must get its attack turn");
             }
         }
 
@@ -363,8 +363,8 @@ namespace _Project.Code.Tests.AI
                     }
                 }
 
-                Assert.That(hasAttacked, Is.True, "прогон должен содержать атаки");
-                Assert.That(hasChangedTurn, Is.True, "прогон должен передать освободившееся место другому участнику");
+                Assert.That(hasAttacked, Is.True, "The run must include attacks");
+                Assert.That(hasChangedTurn, Is.True, "The run must pass the freed slot to another member");
 
                 return record;
             }

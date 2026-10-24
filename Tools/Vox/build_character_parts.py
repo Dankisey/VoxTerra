@@ -37,7 +37,7 @@ HAIR_DARK = (104, 63, 34)
 
 
 def write_vox(path, voxels, size=None):
-    """voxels: словарь (x, y, z) -> цвет RGB в осях файла. Палитра собирается из самих цветов."""
+    """voxels: (x, y, z) -> RGB color in file axes. Build the palette from these colors."""
     colors = sorted(set(voxels.values()))
     index_of = {color: index + 1 for index, color in enumerate(colors)}
 
@@ -59,7 +59,7 @@ HEAD_DEPTH = 11
 
 
 def is_skull(x, y, z):
-    """Клетка черепа: коробка 10 x 10 x 11 со срезанными рёбрами и челюстью уже лба."""
+    """Skull cell: a 10 x 10 x 11 box with beveled edges and a jaw narrower than the forehead."""
     is_inside = x in SKULL_X and y in SKULL_Y and z in SKULL_Z
 
     if is_inside is False:
@@ -150,7 +150,7 @@ def face():
 
 
 def is_above_hairline(x, y, z):
-    """Где волосам можно расти: над лбом, над ушами по бокам и низко на затылке."""
+    """Hair grows above the forehead and ears, and lower at the back of the head."""
     is_front = y >= SKULL_Y[-1]
     is_face_side_lock = x <= SKULL_X[0] or x >= SKULL_X[-1]
 
@@ -164,7 +164,7 @@ def is_above_hairline(x, y, z):
 
 
 def hair_thickness(x, y, z):
-    """Насколько далеко от черепа тянутся волосы: у шеи облегают, к макушке пышнее, на темени шапкой."""
+    """Hair reach from the skull: close at the neck, fuller toward the crown, domed on top."""
     if z >= SKULL_Z[-1]:
         crown = 1.0 - ((x - 5.5) / 6.5) ** 2 - ((y - 4.0) / 6.5) ** 2
         return 1.7 + 1.3 * max(crown, 0.0)

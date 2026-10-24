@@ -116,9 +116,9 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(trap.EnterEffects.Count, Is.EqualTo(0));
             Assert.That(trap.StayEffects.Count, Is.EqualTo(TRAP_STAY_EFFECT_COUNT));
-            Assert.That(damage, Is.Not.Null, "первый эффект пребывания ловушки не урон");
+            Assert.That(damage, Is.Not.Null, "First trap stay effect is not damage");
             Assert.That(damage.Amount, Is.EqualTo(TRAP_DAMAGE));
-            Assert.That(damage.IsIndirect, Is.True, "урон ловушки перестал быть непрямым");
+            Assert.That(damage.IsIndirect, Is.True, "Trap damage is no longer indirect");
         }
 
         [Test]
@@ -130,7 +130,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(dodge.IframeStatus, Is.Not.Null);
             Assert.That(dodge.IframeStartTick + dodge.IframeStatus.DurationTicks, Is.EqualTo(DODGE_IFRAME_END_TICK));
             Assert.That(dodge.IframeStatus.TryGetLastingEffect(out InvulnerabilityLastingEffectData invulnerability), Is.True);
-            Assert.That(invulnerability.IsBrokenByAttacking, Is.False, "свой удар кадры рывка не снимает");
+            Assert.That(invulnerability.IsBrokenByAttacking, Is.False, "Attacking does not remove dodge invulnerability");
         }
 
         [Test]
@@ -155,7 +155,7 @@ namespace _Project.Code.Tests.Combat
         {
             ApplyStatusCombatEffectData applyStatus = effects[index] as ApplyStatusCombatEffectData;
 
-            Assert.That(applyStatus, Is.Not.Null, "эффект " + index + " не накладывает статус");
+            Assert.That(applyStatus, Is.Not.Null, "Effect " + index + " does not apply a status");
 
             return applyStatus.Status;
         }
@@ -170,7 +170,7 @@ namespace _Project.Code.Tests.Combat
                     return ((ModifyStatLastingEffectData)effect).Multiply;
             }
 
-            Assert.Fail("в статусе нет модификатора " + kind);
+            Assert.Fail("Status lacks modifier " + kind);
 
             return 0f;
         }

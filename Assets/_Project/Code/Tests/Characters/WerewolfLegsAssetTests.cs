@@ -80,7 +80,7 @@ namespace _Project.Code.Tests.Characters
             Transform[] bones = CreatureRigBinder.Bind(model.transform, rig);
 
             foreach (CreatureRigSlot slot in rig.Slots)
-                Assert.IsNotNull(CreatureRigBinder.BoneOf(bones, slot.Slot), "нет кости " + slot.BoneName);
+                Assert.IsNotNull(CreatureRigBinder.BoneOf(bones, slot.Slot), "missing bone " + slot.BoneName);
 
             AssertJoint(model, bones, CreatureBone.LeftFrontUpperLeg, -1f, 1f);
             AssertJoint(model, bones, CreatureBone.RightFrontUpperLeg, 1f, 1f);
@@ -89,7 +89,7 @@ namespace _Project.Code.Tests.Characters
 
             Vector3 ankle = model.transform.InverseTransformPoint(CreatureRigBinder.BoneOf(bones, CreatureBone.LeftFrontFoot).position);
 
-            Assert.AreEqual(WerewolfRigConstants.ANKLE_HEIGHT, ankle.y, POSITION_TOLERANCE, "щиколотка");
+            Assert.AreEqual(WerewolfRigConstants.ANKLE_HEIGHT, ankle.y, POSITION_TOLERANCE, "ankle");
         }
 
         [Test]
@@ -108,31 +108,31 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(4, body.FootBones.Length);
 
             foreach (CreatureBone foot in body.FootBones)
-                Assert.IsNotNull(body.Rig.BoneOf(foot), "нет кости стопы " + foot);
+                Assert.IsNotNull(body.Rig.BoneOf(foot), "missing foot bone " + foot);
 
             foreach (CreaturePart part in _species.Parts)
-                Assert.IsNotNull(body.Rig.BoneOf(part.Bone), "часть " + part.Name + " висит на отсутствующей кости");
+                Assert.IsNotNull(body.Rig.BoneOf(part.Bone), "part " + part.Name + " hangs on a missing bone");
 
             Assert.AreEqual(2, body.Pairs.Length);
-            Assert.AreEqual(WerewolfRigConstants.GIRDLE_OFFSET, body.Pairs[0].ForwardOffset, POSITION_TOLERANCE, "передний пояс");
-            Assert.AreEqual(-WerewolfRigConstants.GIRDLE_OFFSET, body.Pairs[1].ForwardOffset, POSITION_TOLERANCE, "задний пояс");
-            Assert.AreEqual(WerewolfRigConstants.JOINT_HEIGHT, body.Pairs[0].Body.HipHeight, POSITION_TOLERANCE, "высота сустава");
-            Assert.AreEqual(WerewolfRigConstants.ANKLE_HEIGHT, body.Pairs[0].Body.AnkleHeight, POSITION_TOLERANCE, "высота щиколотки");
+            Assert.AreEqual(WerewolfRigConstants.GIRDLE_OFFSET, body.Pairs[0].ForwardOffset, POSITION_TOLERANCE, "front girdle");
+            Assert.AreEqual(-WerewolfRigConstants.GIRDLE_OFFSET, body.Pairs[1].ForwardOffset, POSITION_TOLERANCE, "rear girdle");
+            Assert.AreEqual(WerewolfRigConstants.JOINT_HEIGHT, body.Pairs[0].Body.HipHeight, POSITION_TOLERANCE, "joint height");
+            Assert.AreEqual(WerewolfRigConstants.ANKLE_HEIGHT, body.Pairs[0].Body.AnkleHeight, POSITION_TOLERANCE, "ankle height");
         }
 
-        [TestCase(1.5f, "шаг")]
-        [TestCase(4f, "рысь")]
+        [TestCase(1.5f, "walk")]
+        [TestCase(4f, "trot")]
         public void WalkingOverAStep_KeepsTheLegRules(float speed, string gait)
         {
             PlaceStep();
 
             CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
 
-            Run(body, speed, PAST_THE_STEP_Z, (frame, feet) => AssertLegRules(body, gait + ", кадр " + frame));
+            Run(body, speed, PAST_THE_STEP_Z, (frame, feet) => AssertLegRules(body, gait + ", frame " + frame));
         }
 
-        [TestCase(1.2f, "шаг")]
-        [TestCase(4f, "рысь")]
+        [TestCase(1.2f, "walk")]
+        [TestCase(4f, "trot")]
         public void WalkingOverAStep_KeepsTheBodyOutOfTheGround(float speed, string gait)
         {
             PlaceStep();
@@ -153,7 +153,7 @@ namespace _Project.Code.Tests.Characters
                     if (isFoot || isTail)
                         continue;
 
-                    AssertOutsideBlocks(part, gait + ", кадр " + frame);
+                    AssertOutsideBlocks(part, gait + ", frame " + frame);
                 }
             });
         }
@@ -171,7 +171,7 @@ namespace _Project.Code.Tests.Characters
             {
                 float footY = body.Rig.BoneOf(body.FootBones[leg]).position.y;
 
-                Assert.AreEqual(STEP_TOP + WerewolfRigConstants.ANKLE_HEIGHT, footY, 0.02f, "стопа " + leg + " не на ступеньке");
+                Assert.AreEqual(STEP_TOP + WerewolfRigConstants.ANKLE_HEIGHT, footY, 0.02f, "foot " + leg + " is not on step");
             }
         }
 
@@ -186,7 +186,7 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(first.Count, second.Count);
 
             for (int index = 0; index < first.Count; index++)
-                Assert.IsTrue(first[index].Equals(second[index]), "поза разошлась на записи " + index);
+                Assert.IsTrue(first[index].Equals(second[index]), "pose differs at recording " + index);
         }
 
         [TestCase(1.2f, false)]
@@ -230,14 +230,14 @@ namespace _Project.Code.Tests.Characters
                     if (frame > 0 && wasPlanted[leg] && body.Feet.IsPlanted(leg) && slide > worst)
                     {
                         worst = slide;
-                        worstAt = "кадр " + frame + ", нога " + leg;
+                        worstAt = "frame " + frame + ", leg " + leg;
                     }
 
                     wasPlanted[leg] = body.Feet.IsPlanted(leg);
                 }
             }
 
-            Assert.LessOrEqual(worst, ALLOWED_SLIDE, "опорная стопа уехала на " + worst.ToString("F3") + " м за кадр: " + worstAt);
+            Assert.LessOrEqual(worst, ALLOWED_SLIDE, "planted foot slid by " + worst.ToString("F3") + " m per frame: " + worstAt);
         }
 
         [Test]
@@ -291,10 +291,10 @@ namespace _Project.Code.Tests.Characters
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
                 if (frame == RUN_FRAMES - 1)
-                    Assert.AreEqual(1, body.Feet.GaitIndex, "до отхода волк не успел перейти в галоп");
+                    Assert.AreEqual(1, body.Feet.GaitIndex, "wolf did not reach gallop before retreat");
 
                 if (isAfterRun)
-                    AssertLegRules(body, "кадр " + frame);
+                    AssertLegRules(body, "frame " + frame);
 
                 int planted = 0;
 
@@ -315,26 +315,26 @@ namespace _Project.Code.Tests.Characters
 
                     Vector3 paw = body.Rig.BoneOf(body.FootBones[leg]).position;
 
-                    Assert.Less(paw.y - root.y, ALLOWED_PAW_HEIGHT, "кадр " + frame + ": лапа " + leg + " задрана у задней стены");
+                    Assert.Less(paw.y - root.y, ALLOWED_PAW_HEIGHT, "frame " + frame + ": paw " + leg + " raised at rear wall");
                     wasPlanted[leg] = isPlanted;
                 }
 
                 if (isSteady)
                 {
-                    Assert.AreEqual(-BACKWARD_SPEED, body.Feet.BodyVelocity.z, 0.001f, "ровный участок отхода оборвался");
-                    Assert.AreEqual(0, body.Feet.GaitIndex, "на отходе 2 м/с остался галоп");
-                    Assert.GreaterOrEqual(planted, MIN_PLANTED_PAWS, "кадр " + frame + ": на отходе потеряны две опоры");
+                    Assert.AreEqual(-BACKWARD_SPEED, body.Feet.BodyVelocity.z, 0.001f, "steady retreat segment ended early");
+                    Assert.AreEqual(0, body.Feet.GaitIndex, "gallop remained during retreat at 2 m/s");
+                    Assert.GreaterOrEqual(planted, MIN_PLANTED_PAWS, "frame " + frame + ": retreat lost two supports");
                 }
 
                 rhythm.Record(body.Feet, frame, isSteady);
             }
 
             for (int leg = 0; leg < lifts.Length; leg++)
-                Assert.GreaterOrEqual(lifts[leg], MIN_LIFTS_PER_PAW, "лапа " + leg + " почти не шагала назад");
+                Assert.GreaterOrEqual(lifts[leg], MIN_LIFTS_PER_PAW, "paw " + leg + " barely stepped backward");
 
-            Assert.LessOrEqual(rhythm.Spread, ALLOWED_RHYTHM_SPREAD_FRAMES, "ритм отхода разошёлся на " + rhythm.Spread + " кадров");
-            Assert.LessOrEqual(worstSlide, ALLOWED_SLIDE, "опорная лапа на отходе уехала на " + worstSlide.ToString("F3") + " м за кадр");
-            Assert.AreEqual(wallStop, root.z, POSITION_TOLERANCE, "волк не дошёл задним поясом до стены");
+            Assert.LessOrEqual(rhythm.Spread, ALLOWED_RHYTHM_SPREAD_FRAMES, "retreat rhythm differs by " + rhythm.Spread + " frames");
+            Assert.LessOrEqual(worstSlide, ALLOWED_SLIDE, "planted retreat paw slid by " + worstSlide.ToString("F3") + " m per frame");
+            Assert.AreEqual(wallStop, root.z, POSITION_TOLERANCE, "wolf did not reach wall with rear girdle");
         }
 
         [Test]
@@ -355,7 +355,7 @@ namespace _Project.Code.Tests.Characters
 
                 if (frame > 120)
                 {
-                    Assert.AreEqual(1, body.Feet.GaitIndex, "на 5 м/с идёт не быстрая походка");
+                    Assert.AreEqual(1, body.Feet.GaitIndex, "not using fast gait at 5 m/s");
 
                     if (isFrontInAir && wasFrontInAir == false)
                         pairedLifts++;
@@ -364,7 +364,7 @@ namespace _Project.Code.Tests.Characters
                 wasFrontInAir = isFrontInAir;
             }
 
-            Assert.GreaterOrEqual(pairedLifts, 5, "передние лапы почти не отрывались парой");
+            Assert.GreaterOrEqual(pairedLifts, 5, "front paws barely lifted in pairs");
         }
 
         [TestCase(1.2f)]
@@ -396,7 +396,7 @@ namespace _Project.Code.Tests.Characters
 
                     float gap = math.dot(body.Feet.FootOf(side) - body.Feet.FootOf(hind), forward);
 
-                    Assert.GreaterOrEqual(gap, body.Pairs[1].Body.MinFootSeparation - 0.001f, "кадр " + frame + ", сторона " + side + ": задняя лапа в " + gap.ToString("F2") + " м от передней");
+                    Assert.GreaterOrEqual(gap, body.Pairs[1].Body.MinFootSeparation - 0.001f, "frame " + frame + ", side " + side + ": rear paw is " + gap.ToString("F2") + " m from front paw");
                 }
             }
 
@@ -418,13 +418,13 @@ namespace _Project.Code.Tests.Characters
                 if (frame < 270)
                     continue;
 
-                Assert.AreEqual(1, body.Feet.GaitIndex, "на 5 м/с идёт не быстрая походка");
+                Assert.AreEqual(1, body.Feet.GaitIndex, "not using fast gait at 5 m/s");
 
                 if (body.Feet.IsPlanted(0) != body.Feet.IsPlanted(1) || body.Feet.IsPlanted(2) != body.Feet.IsPlanted(3))
                     splitFrames++;
             }
 
-            Assert.AreEqual(0, splitFrames, "через полторы секунды после смены походки пары всё ещё рваные");
+            Assert.AreEqual(0, splitFrames, "pairs still broken one and a half seconds after gait change");
         }
 
         [TestCase(1.2f, 0.05f)]
@@ -467,7 +467,7 @@ namespace _Project.Code.Tests.Characters
                 {
                     isAnyPlanted |= body.Feet.IsPlanted(leg);
 
-                    Assert.IsFalse(_world.IsSolid((int3)math.floor(body.Feet.FootOf(leg))), "кадр " + frames + ": стопа " + leg + " в блоке");
+                    Assert.IsFalse(_world.IsSolid((int3)math.floor(body.Feet.FootOf(leg))), "frame " + frames + ": foot " + leg + " in block");
                 }
 
                 frames++;
@@ -478,7 +478,7 @@ namespace _Project.Code.Tests.Characters
 
             float share = allInAir / (float)frames;
 
-            Assert.LessOrEqual(share, allowedAllInAir, "все лапы в воздухе " + (share * 100f).ToString("F0") + "% пути");
+            Assert.LessOrEqual(share, allowedAllInAir, "all paws airborne over " + (share * 100f).ToString("F0") + "% of route");
         }
 
         [TestCase(1.2f)]
@@ -505,7 +505,7 @@ namespace _Project.Code.Tests.Characters
                     wideFrames++;
             }
 
-            Assert.LessOrEqual(wideFrames, ALLOWED_WIDE_FRAMES, "лапы шире " + WIDE + " м в " + wideFrames + " кадрах");
+            Assert.LessOrEqual(wideFrames, ALLOWED_WIDE_FRAMES, "paws wider than " + WIDE + " m in " + wideFrames + " frames");
         }
 
         [TestCase(5f)]
@@ -555,8 +555,8 @@ namespace _Project.Code.Tests.Characters
                 lastGait = body.Feet.GaitIndex;
             }
 
-            Assert.LessOrEqual(startsAndStops, ALLOWED_STARTS_AND_STOPS, "существо дёргается: стартов и остановок " + startsAndStops);
-            Assert.LessOrEqual(gaitSwitches, ALLOWED_GAIT_SWITCHES, "походка переключается на каждом рывке: " + gaitSwitches);
+            Assert.LessOrEqual(startsAndStops, ALLOWED_STARTS_AND_STOPS, "creature jerks; starts and stops: " + startsAndStops);
+            Assert.LessOrEqual(gaitSwitches, ALLOWED_GAIT_SWITCHES, "gait switches on every burst: " + gaitSwitches);
         }
 
         [TestCase(1.5f)]
@@ -599,9 +599,9 @@ namespace _Project.Code.Tests.Characters
                 rhythm.Record(body.Feet, frame, isSettled);
             }
 
-            Assert.AreEqual(1, body.Feet.GaitIndex, "на скорости волка идёт не галоп");
-            Assert.LessOrEqual(splayedFrames, ALLOWED_SPLAYED_FRAMES, "лапы враскоряку в " + splayedFrames + " кадрах");
-            Assert.LessOrEqual(rhythm.Spread, ALLOWED_RHYTHM_SPREAD_FRAMES, "промежутки между отрывами одной лапы разошлись на " + rhythm.Spread + " кадров");
+            Assert.AreEqual(1, body.Feet.GaitIndex, "not galloping at wolf speed");
+            Assert.LessOrEqual(splayedFrames, ALLOWED_SPLAYED_FRAMES, "paws splayed in " + splayedFrames + " frames");
+            Assert.LessOrEqual(rhythm.Spread, ALLOWED_RHYTHM_SPREAD_FRAMES, "intervals between one paw's takeoffs differ by " + rhythm.Spread + " frames");
         }
 
         [Test]
@@ -624,9 +624,9 @@ namespace _Project.Code.Tests.Characters
                     wasOnStep |= math.abs(motion.Position.y - STEP_TOP) < POSITION_TOLERANCE;
             }
 
-            Assert.IsTrue(wasOnStep, "на ступеньку в один блок существо не поднялось");
-            Assert.IsTrue(motion.IsBlocked, "стена в два блока существо не остановила");
-            Assert.Less(motion.Position.z, 12f, "существо прошло сквозь стену");
+            Assert.IsTrue(wasOnStep, "creature did not climb one-block step");
+            Assert.IsTrue(motion.IsBlocked, "two-block wall did not stop creature");
+            Assert.Less(motion.Position.z, 12f, "creature passed through wall");
         }
 
         private void PlaceStep()
@@ -662,8 +662,8 @@ namespace _Project.Code.Tests.Characters
                     Vector3 paw = body.Rig.BoneOf(body.FootBones[leg]).position;
                     float3 probe = (float3)paw + new float3(0f, 0.02f, 0f);
 
-                    Assert.IsFalse(_world.IsSolid((int3)math.floor(probe)), "кадр " + frame + ": лапа " + leg + " в стене");
-                    Assert.That(paw.y - root.y, Is.LessThan(RAISED), "кадр " + frame + ": лапа " + leg + " закинута на стену");
+                    Assert.IsFalse(_world.IsSolid((int3)math.floor(probe)), "frame " + frame + ": paw " + leg + " in wall");
+                    Assert.That(paw.y - root.y, Is.LessThan(RAISED), "frame " + frame + ": paw " + leg + " lifted onto wall");
                 }
             }
         }
@@ -765,9 +765,9 @@ namespace _Project.Code.Tests.Characters
                 float limit = proportions.LegReach + proportions.MinFootSeparation * 0.5f + 0.001f;
                 int3 block = (int3)math.floor(foot);
 
-                Assert.LessOrEqual(foot.y, hip.y - proportions.FootClearance + 0.001f, message + ": стопа " + leg + " выше сустава");
-                Assert.LessOrEqual(math.distance(hip, foot), limit, message + ": стопа " + leg + " дальше длины ноги");
-                Assert.IsFalse(_world.IsSolid(block), message + ": стопа " + leg + " в блоке " + block);
+                Assert.LessOrEqual(foot.y, hip.y - proportions.FootClearance + 0.001f, message + ": foot " + leg + " above joint");
+                Assert.LessOrEqual(math.distance(hip, foot), limit, message + ": foot " + leg + " beyond leg length");
+                Assert.IsFalse(_world.IsSolid(block), message + ": foot " + leg + " in block " + block);
             }
         }
 
@@ -788,7 +788,7 @@ namespace _Project.Code.Tests.Characters
                         float3 point = toWorld.MultiplyPoint3x4(new Vector3(x, y, z));
                         int3 block = (int3)math.floor(point);
 
-                        Assert.IsFalse(_world.IsSolid(block), message + ": часть " + part.name + " в блоке " + block);
+                        Assert.IsFalse(_world.IsSolid(block), message + ": part " + part.name + " in block " + block);
                     }
                 }
             }
@@ -798,9 +798,9 @@ namespace _Project.Code.Tests.Characters
         {
             Vector3 joint = model.transform.InverseTransformPoint(CreatureRigBinder.BoneOf(bones, bone).position);
 
-            Assert.AreEqual(side * WerewolfRigConstants.LEG_SIDE, joint.x, POSITION_TOLERANCE, bone + ": сторона");
-            Assert.AreEqual(WerewolfRigConstants.JOINT_HEIGHT, joint.y, POSITION_TOLERANCE, bone + ": высота");
-            Assert.AreEqual(girdle * WerewolfRigConstants.GIRDLE_OFFSET, joint.z, POSITION_TOLERANCE, bone + ": пояс");
+            Assert.AreEqual(side * WerewolfRigConstants.LEG_SIDE, joint.x, POSITION_TOLERANCE, bone + ": side");
+            Assert.AreEqual(WerewolfRigConstants.JOINT_HEIGHT, joint.y, POSITION_TOLERANCE, bone + ": height");
+            Assert.AreEqual(girdle * WerewolfRigConstants.GIRDLE_OFFSET, joint.z, POSITION_TOLERANCE, bone + ": girdle");
         }
 
         private sealed class LiftRhythm

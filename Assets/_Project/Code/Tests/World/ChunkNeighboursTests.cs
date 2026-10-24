@@ -15,7 +15,7 @@ namespace _Project.Code.Tests.World
             HashSet<int3> offsets = new HashSet<int3>();
 
             for (int index = 0; index < ChunkNeighbours.COUNT; index++)
-                Assert.That(offsets.Add(ChunkNeighbours.OffsetOf(index)), Is.True, "Индекс " + index);
+                Assert.That(offsets.Add(ChunkNeighbours.OffsetOf(index)), Is.True, "Index " + index);
 
             Assert.That(offsets.Count, Is.EqualTo(ChunkNeighbours.COUNT));
         }
@@ -27,8 +27,8 @@ namespace _Project.Code.Tests.World
             {
                 int3 offset = ChunkNeighbours.OffsetOf(index);
 
-                Assert.That(math.all(math.abs(offset) <= 1), Is.True, "Индекс " + index);
-                Assert.That(math.all(offset == int3.zero), Is.False, "Индекс " + index);
+                Assert.That(math.all(math.abs(offset) <= 1), Is.True, "Index " + index);
+                Assert.That(math.all(offset == int3.zero), Is.False, "Index " + index);
             }
         }
 

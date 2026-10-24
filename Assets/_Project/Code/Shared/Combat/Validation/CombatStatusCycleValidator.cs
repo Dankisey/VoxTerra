@@ -45,7 +45,7 @@ namespace _Project.Code.Shared.Combat.Validation
 
             if (visiting.Add(id) == false)
             {
-                errors.Add("Статусы: циклическая ссылка через " + id);
+                errors.Add("Statuses: cyclic reference through " + id);
 
                 return;
             }

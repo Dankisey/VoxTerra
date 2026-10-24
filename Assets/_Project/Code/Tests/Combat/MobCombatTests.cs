@@ -143,8 +143,8 @@ namespace _Project.Code.Tests.Combat
             GameEntity second = CreateMob(new float3(-3f, 0f, 0f));
             HashSet<uint> ids = new HashSet<uint> { player.networkId.Value };
 
-            Assert.That(ids.Add(first.networkId.Value), Is.True, "первый моб получил номер игрока");
-            Assert.That(ids.Add(second.networkId.Value), Is.True, "второй моб повторил чужой номер");
+            Assert.That(ids.Add(first.networkId.Value), Is.True, "First mob received the player's ID");
+            Assert.That(ids.Add(second.networkId.Value), Is.True, "Second mob reused another actor's ID");
             Assert.That(_contexts.game.GetEntityWithNetworkId(first.networkId.Value), Is.SameAs(first));
             Assert.That(_contexts.game.GetEntityWithNetworkId(player.networkId.Value), Is.SameAs(player));
         }
@@ -159,7 +159,7 @@ namespace _Project.Code.Tests.Combat
             RunWholeBite();
 
             Assert.That(isStarted, Is.True);
-            Assert.That(player.health.Current, Is.LessThan(PLAYER_HEALTH), "укус не дошёл до игрока");
+            Assert.That(player.health.Current, Is.LessThan(PLAYER_HEALTH), "Bite did not reach the player");
         }
 
         [Test]
@@ -274,7 +274,7 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(species);
             Object.DestroyImmediate(shapeless);
 
-            Assert.That(errors.Exists(error => error.Contains("досягаемость не проверить")), Is.True, string.Join("\n", errors));
+            Assert.That(errors.Exists(error => error.Contains("cannot check reach")), Is.True, string.Join("\n", errors));
         }
 
         [TestCase(1.5f, 10)]
@@ -294,7 +294,7 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(species);
             Object.DestroyImmediate(attack);
 
-            Assert.That(errors.Exists(error => error.Contains("доля упреждения")), Is.True, string.Join("\n", errors));
+            Assert.That(errors.Exists(error => error.Contains("lead share")), Is.True, string.Join("\n", errors));
         }
 
         [Test]
@@ -329,7 +329,7 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(settings);
 
             Assert.That(isValid, Is.False);
-            Assert.That(errors, Has.Some.Contains("поведение не задано"));
+            Assert.That(errors, Has.Some.Contains("behavior is missing"));
         }
 
         [Test]
@@ -344,7 +344,7 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(settings);
 
             Assert.That(isValid, Is.False);
-            Assert.That(errors, Has.Some.Contains("настройки пути"));
+            Assert.That(errors, Has.Some.Contains("path settings"));
         }
 
         [Test]
@@ -361,7 +361,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(mob.hasPathAgent, Is.True);
             Assert.That(mob.pathAgent.Value.Radius, Is.EqualTo(_species.Radius));
             Assert.That(mob.pathAgent.Value.Height, Is.EqualTo(_species.Height));
-            Assert.That(mob.pathAgent.Value.StepBlocks, Is.EqualTo(1), "ступень пути совпадает со ступенью движения");
+            Assert.That(mob.pathAgent.Value.StepBlocks, Is.EqualTo(1), "Path step matches movement step");
             Assert.That(mob.pathAgent.Value.FallBlocks, Is.EqualTo(2));
             Assert.That(mob.pathAgent.Value.JumpBlocks, Is.EqualTo(3));
         }
@@ -379,8 +379,8 @@ namespace _Project.Code.Tests.Combat
             {
                 Tick(tick);
 
-                Assert.That(mob.isCanPerformCombatActions, Is.False, "тик " + tick);
-                Assert.That(TryStartBite(mob, tick), Is.False, "укус начался до конца прерывания");
+                Assert.That(mob.isCanPerformCombatActions, Is.False, "tick " + tick);
+                Assert.That(TryStartBite(mob, tick), Is.False, "Bite started before interruption ended");
             }
 
             Tick(endsAtTick);
@@ -438,7 +438,7 @@ namespace _Project.Code.Tests.Combat
                     return action;
             }
 
-            Assert.Fail("в стартовом каталоге нет действия " + actionName);
+            Assert.Fail("Starter catalog lacks action " + actionName);
 
             return null;
         }

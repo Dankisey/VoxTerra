@@ -33,7 +33,7 @@ COLOR_INDEX = {name: index + 1 for index, name in enumerate(PALETTE)}
 
 
 def write_vox(path, voxels):
-    """voxels: словарь (x, y, z) -> имя цвета, координаты файла. Размер — по габариту."""
+    """voxels: (x, y, z) -> color name in file axes. Derive size from bounds."""
     size = vox_writer.size_of(voxels)
     records = [(x, y, z, COLOR_INDEX[color]) for (x, y, z), color in sorted(voxels.items())]
     palette = vox_writer.palette_with({index: PALETTE[name] + (255,) for name, index in COLOR_INDEX.items()})
@@ -43,7 +43,7 @@ def write_vox(path, voxels):
 
 
 def cell_noise(x, y, z):
-    """Детерминированный шум клетки в [0, 1): целочисленное перемешивание, без полос по осям."""
+    """Deterministic cell noise in [0, 1): integer mixing without axis-aligned bands."""
     value = (x * 374761393 + y * 668265263 + z * 2147483647) & 0xFFFFFFFF
     value = ((value ^ (value >> 13)) * 1274126177) & 0xFFFFFFFF
     value ^= value >> 16
@@ -51,7 +51,7 @@ def cell_noise(x, y, z):
 
 
 def dithered(x, y, z, first, second, share=0.35):
-    """Шум меха: одна и та же клетка всегда одного цвета."""
+    """Fur noise: each cell always has the same color."""
     return second if cell_noise(x, y, z) < share else first
 
 
@@ -177,7 +177,7 @@ def point_in_polygon(point, polygon):
 
 
 def bowed(start, end, sagitta, samples=8):
-    """Точки провисающего края от start до end: середина уведена к запястью на sagitta."""
+    """Sagging edge points from start to end: shift the midpoint toward the wrist by sagitta."""
     (x1, y1), (x2, y2) = start, end
     mid_x, mid_y = (x1 + x2) / 2.0, (y1 + y2) / 2.0
     length = math.hypot(x2 - x1, y2 - y1)
@@ -206,10 +206,10 @@ def line_cells(start, end):
 
 
 def membrane(outline, trailing, length, fingers, has_arm, has_thumb):
-    """Пластина крыла в координатах (u — от тела вдоль кости, v — назад от передней кромки).
+    """Wing plate coordinates: u runs from the body along the bone; v runs back from the leading edge.
 
-    Возвращает воксели правой пластины в осях файла; левую зеркалит mirrored().
-    Слои по высоте файла: 0 — пальцы снизу, 1 — перепонка, 2 — мех руки поверх передней кромки.
+    Return right-plate voxels in file axes; mirrored() creates the left plate.
+    File height layers: 0 = fingers below, 1 = membrane, 2 = arm fur above the leading edge.
     """
     polygon = outline
     depth = int(math.ceil(max(v for _, v in polygon))) + 1
@@ -257,7 +257,7 @@ def membrane(outline, trailing, length, fingers, has_arm, has_thumb):
 
 
 def polyline_distance(point, polyline):
-    """Расстояние до заднего края. Стыки с соседними костями и передняя кромка краем на просвет не считаются."""
+    """Distance to the trailing edge. Bone joins and the leading edge are not backlit edges."""
     px, py = point
     best = float("inf")
 
@@ -323,7 +323,7 @@ def write_meta(name, pivot_unity):
     path = os.path.join(OUTPUT_DIR, name + ".vox.meta")
 
     if os.path.isfile(path) is False:
-        print("  нет .meta у %s — Unity создаст его при импорте, запусти скрипт ещё раз" % name)
+        print("  no .meta for %s; Unity will create it on import, then run the script again" % name)
         return
 
     with open(path, encoding="utf-8") as file:
@@ -375,7 +375,7 @@ def main():
         old = os.path.join(OUTPUT_DIR, "WingedWingTip" + side + ".vox")
 
         if os.path.isfile(old):
-            print("  устаревшая часть %s — удалить вместе с .meta" % old)
+            print("  obsolete part %s; delete it with its .meta" % old)
 
 
 if __name__ == "__main__":

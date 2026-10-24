@@ -19,7 +19,7 @@ namespace _Project.Code.Shared.EntitasCore
         public void Initialize(IEnumerable<Feature> features)
         {
             if (IsInitialized)
-                throw new InvalidOperationException($"{nameof(ECSRunner)} уже инициализирован.");
+                throw new InvalidOperationException($"{nameof(ECSRunner)} is already initialized.");
 
             foreach (Feature feature in features)
                 _root.Add(feature);

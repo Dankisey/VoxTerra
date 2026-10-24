@@ -95,7 +95,7 @@ namespace _Project.Code.Tests.Movement
             Assert.That(state.Movement.Position.z, Is.GreaterThan(WALL_Z));
             Assert.That(state.Movement.IsGrounded, Is.True);
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.None));
-            Assert.That(state.Stamina, Is.EqualTo(FULL_STAMINA), "подтягивание стамину не тратит");
+            Assert.That(state.Stamina, Is.EqualTo(FULL_STAMINA), "Mantling costs no stamina");
         }
 
         [Test]
@@ -111,7 +111,7 @@ namespace _Project.Code.Tests.Movement
                 state = Step(state, Forward, false);
                 bool isInsideBlocks = VoxelBox.IsBlocked(_world, state.Movement.Position, _body.Radius, _body.Height, out _, out _);
 
-                Assert.That(isInsideBlocks, Is.False, $"тик {index}: тело в блоках на {state.Movement.Position}");
+                Assert.That(isInsideBlocks, Is.False, $"tick {index}: body inside blocks at {state.Movement.Position}");
             }
         }
 
@@ -308,8 +308,8 @@ namespace _Project.Code.Tests.Movement
                 AssertOutsideBlocks(state);
             }
 
-            Assert.That(overhangTicks, Is.EqualTo(_climb.OverhangTicks - 1), "перелезание идёт своим медленным ходом");
-            Assert.That(highestFeet, Is.GreaterThanOrEqualTo(OverhangTop() - TOLERANCE), "персонаж выбрался на карниз");
+            Assert.That(overhangTicks, Is.EqualTo(_climb.OverhangTicks - 1), "Overhang traversal uses its own slow pace");
+            Assert.That(highestFeet, Is.GreaterThanOrEqualTo(OverhangTop() - TOLERANCE), "Character reached the overhang");
         }
 
         [Test]
@@ -331,7 +331,7 @@ namespace _Project.Code.Tests.Movement
 
             Assert.That(hasSlipped, Is.True);
             Assert.That(hasFallenOff, Is.True);
-            Assert.That(state.Movement.Position.y, Is.LessThan(OverhangTop() - 2f), "под глубоким карнизом наверх не выбраться");
+            Assert.That(state.Movement.Position.y, Is.LessThan(OverhangTop() - 2f), "Cannot climb past a deep overhang");
 
             state = StepMany(state, float2.zero, false, SHORT_RUN_TICKS);
 
@@ -364,8 +364,8 @@ namespace _Project.Code.Tests.Movement
             }
 
             float wallFront = WALL_Z - MovementTestWorld.CHARACTER_RADIUS;
-            Assert.That(hasGoneUnder, Is.True, "спуск ушёл под кромку");
-            Assert.That(state.Movement.Position.z, Is.EqualTo(wallFront).Within(WallFinder.PROBE_DISTANCE), "тело снова у стены под карнизом");
+            Assert.That(hasGoneUnder, Is.True, "Descent moved below the edge");
+            Assert.That(state.Movement.Position.z, Is.EqualTo(wallFront).Within(WallFinder.PROBE_DISTANCE), "Body is back at the wall below the overhang");
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
         }
 
@@ -386,14 +386,14 @@ namespace _Project.Code.Tests.Movement
 
             state = StepMany(state, float2.zero, true, SHORT_RUN_TICKS);
 
-            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Shifting), "без ввода переход не доигрывается сам");
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Shifting), "Transition does not finish without input");
             Assert.That(state.Movement.Position, Is.EqualTo(heldAt));
-            Assert.That(state.Stamina, Is.EqualTo(staminaWhileHeld), "висеть на переходе бесплатно");
+            Assert.That(state.Stamina, Is.EqualTo(staminaWhileHeld), "Hanging during a transition is free");
 
             state = StepMany(state, -Sideways, true, SHORT_RUN_TICKS);
 
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
-            Assert.That(state.Climb.Wall, Is.EqualTo(ClimbWallSide.PositiveZ), "обратный ввод вернул на прежнюю стену");
+            Assert.That(state.Climb.Wall, Is.EqualTo(ClimbWallSide.PositiveZ), "Reverse input returned to the old wall");
             Assert.That(state.Movement.Position.x, Is.LessThan(SIDE_WALL_X));
         }
 
@@ -414,14 +414,14 @@ namespace _Project.Code.Tests.Movement
 
             state = StepMany(state, float2.zero, true, SHORT_RUN_TICKS);
 
-            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.PassingOverhang), "без ввода тело висит под кромкой");
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.PassingOverhang), "Without input, body hangs below the edge");
             Assert.That(state.Movement.Position, Is.EqualTo(heldAt));
 
             for (int index = 0; index < _climb.OverhangTicks && state.Climb.Mode == ClimbMode.PassingOverhang; index++)
                 state = Step(state, Backward, true);
 
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
-            Assert.That(state.Movement.Position, Is.EqualTo(startedAt), "обратный ввод вернул к стене под карнизом");
+            Assert.That(state.Movement.Position, Is.EqualTo(startedAt), "Reverse input returned to the wall below the overhang");
         }
 
         [Test]
@@ -440,13 +440,13 @@ namespace _Project.Code.Tests.Movement
 
             state = StepMany(state, float2.zero, true, LONG_RUN_TICKS);
 
-            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Slipping), "отпустил — тело не падает и не возвращается");
-            Assert.That(state.Climb.TransitionProgress, Is.EqualTo(tilt), "наклон запомнен");
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Slipping), "Releasing input neither drops nor returns the body");
+            Assert.That(state.Climb.TransitionProgress, Is.EqualTo(tilt), "Tilt is retained");
 
             for (int index = 0; index < _climb.SlipTicks && state.Climb.Mode == ClimbMode.Slipping; index++)
                 state = Step(state, Backward, true);
 
-            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing), "вниз — тело вернулось к стене");
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing), "Down input returns the body to the wall");
             Assert.That(state.Climb.Wall, Is.EqualTo(ClimbWallSide.PositiveZ));
         }
 
@@ -458,7 +458,7 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(SIDE_WALL_X, bottom, -WALL_HALF_WIDTH), new int3(SIDE_WALL_X + 3, bottom + ENDLESS_WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
             float facingWall = WallFinder.YawFacing(ClimbWallSide.PositiveZ);
-            Assert.That(state.Movement.Yaw, Is.EqualTo(facingWall).Within(TOLERANCE), "вдали от угла лицом в стену");
+            Assert.That(state.Movement.Yaw, Is.EqualTo(facingWall).Within(TOLERANCE), "Face the wall away from the corner");
             float previousYaw = state.Movement.Yaw;
 
             for (int index = 0; index < SIDEWAYS_TICKS && state.Climb.Wall == ClimbWallSide.PositiveZ; index++)
@@ -466,13 +466,13 @@ namespace _Project.Code.Tests.Movement
 
             float diagonal = facingWall + math.PI * 0.25f;
             Assert.That(state.Climb.Wall, Is.EqualTo(ClimbWallSide.PositiveX));
-            Assert.That(state.Movement.Yaw, Is.EqualTo(diagonal).Within(CORNER_YAW_TOLERANCE), "в углу корпус смотрит в диагональ");
+            Assert.That(state.Movement.Yaw, Is.EqualTo(diagonal).Within(CORNER_YAW_TOLERANCE), "Face diagonally into the corner");
 
             for (int index = 0; index < SIDEWAYS_TICKS; index++)
                 state = StepTurningSmoothly(state, ref previousYaw, index);
 
             float facingSideWall = WallFinder.YawFacing(ClimbWallSide.PositiveX);
-            Assert.That(state.Movement.Yaw, Is.EqualTo(facingSideWall).Within(TOLERANCE), "уйдя из угла по новой стене, лицом в неё");
+            Assert.That(state.Movement.Yaw, Is.EqualTo(facingSideWall).Within(TOLERANCE), "Face the new wall after leaving the corner");
         }
 
         [Test]
@@ -492,11 +492,11 @@ namespace _Project.Code.Tests.Movement
         {
             bool isInsideBlocks = VoxelBox.IsBlocked(_world, state.Movement.Position, _body.Radius, _body.Height, out _, out _);
 
-            Assert.That(isInsideBlocks, Is.False, $"тело в блоках на {state.Movement.Position}");
+            Assert.That(isInsideBlocks, Is.False, $"Body inside blocks at {state.Movement.Position}");
 
             bool isClimbing = state.Climb.Mode == ClimbMode.Climbing;
             bool isHolding = WallFinder.IsHolding(_world, state.Movement.Position, state.Climb.Wall, _body.Radius, _body.Height);
-            Assert.That(isClimbing == false || isHolding, Is.True, $"лазание по воздуху на {state.Movement.Position}");
+            Assert.That(isClimbing == false || isHolding, Is.True, $"Climbing in air at {state.Movement.Position}");
         }
 
         private PlayerSimulationState StepTurningSmoothly(PlayerSimulationState state, ref float previousYaw, int index)
@@ -504,8 +504,8 @@ namespace _Project.Code.Tests.Movement
             state = Step(state, Sideways, true);
             float turnPerTick = math.abs(state.Movement.Yaw - previousYaw);
 
-            Assert.That(turnPerTick, Is.LessThan(MAX_CORNER_TURN_PER_TICK), $"тик {index}: рывок курса у угла");
-            Assert.That(state.Movement.Yaw, Is.GreaterThanOrEqualTo(previousYaw - TOLERANCE), "у угла корпус поворачивается в одну сторону");
+            Assert.That(turnPerTick, Is.LessThan(MAX_CORNER_TURN_PER_TICK), $"tick {index}: heading snapped at the corner");
+            Assert.That(state.Movement.Yaw, Is.GreaterThanOrEqualTo(previousYaw - TOLERANCE), "Body turns in one direction at the corner");
             previousYaw = state.Movement.Yaw;
 
             return state;

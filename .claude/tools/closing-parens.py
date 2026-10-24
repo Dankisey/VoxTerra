@@ -1,7 +1,7 @@
-"""Переносит закрывающую скобку многострочного вызова или сигнатуры на свою строку.
+"""Move a multiline call or signature closing parenthesis to its own line.
 
-Только вызовы, конструкторы и сигнатуры (перед '(' стоит имя, '>' или ']'), не условия if/while/for.
-Скобка после '}' (лямбда-блок) не трогается. Режим --dry печатает статистику и примеры.
+Handle calls, constructors, and signatures (name, '>', or ']' before '('), not if/while/for conditions.
+Leave parentheses after '}' (lambda blocks) unchanged. --dry prints counts and examples.
 """
 import re
 import sys
@@ -11,7 +11,7 @@ KEYWORDS = {'if', 'while', 'for', 'foreach', 'switch', 'using', 'catch', 'lock',
 
 
 def scan(text):
-    """Возвращает список пар (open_index, close_index) для скобок-вызовов, пропуская строки и комментарии."""
+    """Return (open_index, close_index) pairs for call parentheses, skipping strings and comments."""
     pairs = []
     stack = []
     i = 0

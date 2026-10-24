@@ -100,9 +100,9 @@ namespace _Project.Code.Tests.Characters
                     rightOnLedgeFrame = frame;
             });
 
-            Assert.That(leftOnLedgeFrame, Is.Not.EqualTo(NOT_YET), "левая стопа так и не встала на уступ");
-            Assert.That(rightOnLedgeFrame, Is.Not.EqualTo(NOT_YET), "правая стопа так и не встала на уступ");
-            Assert.That(leftOnLedgeFrame, Is.Not.EqualTo(rightOnLedgeFrame), "стопы встали на уступ разом — это прыжок, а не шаг");
+            Assert.That(leftOnLedgeFrame, Is.Not.EqualTo(NOT_YET), "left foot never reached ledge");
+            Assert.That(rightOnLedgeFrame, Is.Not.EqualTo(NOT_YET), "right foot never reached ledge");
+            Assert.That(leftOnLedgeFrame, Is.Not.EqualTo(rightOnLedgeFrame), "feet reached ledge together; a jump instead of a step");
         }
 
         [Test]
@@ -117,10 +117,10 @@ namespace _Project.Code.Tests.Characters
 
                 steppingFrames++;
 
-                Assert.That(_feet.IsAirborne, Is.False, "подъём на ступень показан полётом");
+                Assert.That(_feet.IsAirborne, Is.False, "step-up shown as flight");
             });
 
-            Assert.That(steppingFrames, Is.GreaterThan(0), "симуляция так и не всходила на ступень");
+            Assert.That(steppingFrames, Is.GreaterThan(0), "simulation never stepped up");
         }
 
         [Test]
@@ -130,10 +130,10 @@ namespace _Project.Code.Tests.Characters
             {
                 float3 hip = root + new float3(0f, HIP_HEIGHT, 0f);
 
-                AssertOutsideBlocks(_feet.LeftFoot, "левая");
-                AssertOutsideBlocks(_feet.RightFoot, "правая");
-                Assert.That(_feet.LeftFoot.y, Is.LessThanOrEqualTo(hip.y - _body.FootClearance + 0.001f), "левая стопа выше таза");
-                Assert.That(_feet.RightFoot.y, Is.LessThanOrEqualTo(hip.y - _body.FootClearance + 0.001f), "правая стопа выше таза");
+                AssertOutsideBlocks(_feet.LeftFoot, "left");
+                AssertOutsideBlocks(_feet.RightFoot, "right");
+                Assert.That(_feet.LeftFoot.y, Is.LessThanOrEqualTo(hip.y - _body.FootClearance + 0.001f), "left foot above pelvis");
+                Assert.That(_feet.RightFoot.y, Is.LessThanOrEqualTo(hip.y - _body.FootClearance + 0.001f), "right foot above pelvis");
             });
         }
 
@@ -154,7 +154,7 @@ namespace _Project.Code.Tests.Characters
                 bool isLeftStanding = _feet.IsLeftPlanted && IsAtEither(_feet.LeftFoot.y, onFloor, onLedge);
                 bool isRightStanding = _feet.IsRightPlanted && IsAtEither(_feet.RightFoot.y, onFloor, onLedge);
 
-                Assert.That(isLeftStanding || isRightStanding, Is.True, "кадр подъёма без опоры: " + _feet.LeftFoot + " / " + _feet.RightFoot);
+                Assert.That(isLeftStanding || isRightStanding, Is.True, "step-up frame without support: " + _feet.LeftFoot + " / " + _feet.RightFoot);
             });
 
             Assert.That(steppingFrames, Is.GreaterThan(0));
@@ -206,7 +206,7 @@ namespace _Project.Code.Tests.Characters
         {
             int3 cell = (int3)math.floor(foot);
 
-            Assert.That(_world.IsSolid(cell), Is.False, side + " стопа в блоке: " + foot);
+            Assert.That(_world.IsSolid(cell), Is.False, side + " foot in block: " + foot);
         }
     }
 }

@@ -171,7 +171,7 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
             EffectSetDefinition effects = _definitions.EffectSetById(id);
 
             if (effects == null)
-                Debug.LogError($"Набора эффектов {id} для брошенного тела нет в боевом каталоге");
+                Debug.LogError($"Thrown body effect set {id} is missing from the combat catalog");
 
             return effects;
         }

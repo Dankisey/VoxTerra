@@ -128,7 +128,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
             Assert.That(decision.SpeedShare, Is.EqualTo(FLEE_SPEED_SHARE).Within(EPSILON));
             Assert.That(decision.StopDistance, Is.EqualTo(0.5f).Within(EPSILON));
-            Assert.That(decision.LooksWhileMoving, Is.False, "убегая, корпус следует пути, спиной к врагу");
+            Assert.That(decision.LooksWhileMoving, Is.False, "When fleeing, the body follows the path with its back to the enemy");
             Assert.That(decision.WantsAttack, Is.False);
             AssertPoint(decision.Goal, new float3(0f, 0f, -7f));
             AssertPoint(decision.LookGoal, situation.TargetPosition);
@@ -142,8 +142,8 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
             Assert.That(decision.SpeedShare, Is.EqualTo(BACK_OFF_SPEED_SHARE).Within(EPSILON));
-            Assert.That(decision.LooksWhileMoving, Is.True, "догнанный стрелок поворачивается к врагу");
-            Assert.That(decision.WantsAttack, Is.True, "догнанный стрелок отбивается выстрелом");
+            Assert.That(decision.LooksWhileMoving, Is.True, "A cornered archer turns toward the enemy");
+            Assert.That(decision.WantsAttack, Is.True, "A cornered archer fights back by shooting");
             Assert.That(decision.AttackYaw, Is.EqualTo(0f).Within(EPSILON));
             AssertPoint(decision.Goal, new float3(0f, 0f, CAUGHT_UP_DISTANCE - PREFERRED_DISTANCE));
             AssertPoint(decision.LookGoal, situation.TargetPosition);
@@ -177,7 +177,7 @@ namespace _Project.Code.Tests.AI
             MobBehaviourValidator.Validate(behaviour, "test", errors);
             Object.DestroyImmediate(behaviour);
 
-            Assert.That(errors, Has.Some.Contains("догнали"));
+            Assert.That(errors, Has.Some.Contains("cornered distance"));
         }
 
         [Test]
@@ -253,7 +253,7 @@ namespace _Project.Code.Tests.AI
             MobDecision decision = Decide(situation);
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
-            Assert.That(decision.SpeedShare, Is.EqualTo(BACK_OFF_SPEED_SHARE).Within(EPSILON), "натягивая, пятится долей отхода, а не убегает");
+            Assert.That(decision.SpeedShare, Is.EqualTo(BACK_OFF_SPEED_SHARE).Within(EPSILON), "While drawing, back off at the retreat share instead of fleeing");
             Assert.That(decision.LooksWhileMoving, Is.True);
             Assert.That(decision.WantsAttack, Is.False);
             AssertPoint(decision.Goal, new float3(0f, 0f, -7f));
@@ -271,7 +271,7 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
             Assert.That(decision.LooksWhileMoving, Is.True);
-            Assert.That(decision.WantsAttack, Is.True, "не ждёт недоступных 6 м до врага");
+            Assert.That(decision.WantsAttack, Is.True, "Do not wait for an unreachable 6 m enemy distance");
         }
 
         [TestCase(false, true, false, false)]

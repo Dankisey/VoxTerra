@@ -59,7 +59,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<CharacterPart> parts = new List<CharacterPart>
             {
-                new CharacterPart(1, "Пустая", CharacterSlot.Head, CreatureBone.Head, Vector3.zero, Vector3.zero, null)
+                new CharacterPart(1, "Empty", CharacterSlot.Head, CreatureBone.Head, Vector3.zero, Vector3.zero, null)
             };
 
             Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
@@ -151,7 +151,7 @@ namespace _Project.Code.Tests.Characters
 
         private CharacterPart PartOf(byte id, CharacterSlot slot, float width)
         {
-            return new CharacterPart(id, "Часть " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf(width));
+            return new CharacterPart(id, "Part " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf(width));
         }
 
         private static CharacterPreset PresetOf(byte[] slotParts, byte[] attachments)
@@ -161,7 +161,7 @@ namespace _Project.Code.Tests.Characters
             for (int tint = 0; tint < tints.Length; tint++)
                 tints[tint] = Color.white;
 
-            return new CharacterPreset("Тест", slotParts, attachments, tints);
+            return new CharacterPreset("Test", slotParts, attachments, tints);
         }
 
         private Mesh MeshOf(float width)

@@ -86,7 +86,7 @@ namespace _Project.Code.Tests.Movement
 
             RunTicks(WALK_TICKS);
 
-            string state = "ступни " + troll.position.Value + ", скорость " + troll.velocity.Value + ", опора " + troll.isGrounded + ", подъём " + troll.hasSteppingUp;
+            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded + ", stepping up " + troll.hasSteppingUp;
             Assert.That(troll.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + 2f).Within(TOLERANCE), state);
             Assert.That(troll.position.Value.x, Is.GreaterThan(STEP_X + 0.5f), state);
         }
@@ -101,7 +101,7 @@ namespace _Project.Code.Tests.Movement
 
             RunTicks(WALK_TICKS * 2);
 
-            string state = "ступни " + troll.position.Value + ", скорость " + troll.velocity.Value + ", опора " + troll.isGrounded + ", подъём " + troll.hasSteppingUp;
+            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded + ", stepping up " + troll.hasSteppingUp;
             Assert.That(troll.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE), state);
             Assert.That(troll.position.Value.x, Is.LessThan(STEP_X - _troll.Radius), state);
         }
@@ -113,7 +113,7 @@ namespace _Project.Code.Tests.Movement
 
             Find(_troll.ToPathAgent(), Feet(STEP_X + PLATEAU_LENGTH / 2, 0, GROUND + 2), Feet(-8, 0, GROUND));
 
-            Assert.That(_result.ReachesGoal, Is.True, "с уступа вниз");
+            Assert.That(_result.ReachesGoal, Is.True, "Down from the ledge");
         }
 
         [TestCase(1)]
@@ -126,7 +126,7 @@ namespace _Project.Code.Tests.Movement
 
             RunTicks(WALK_TICKS);
 
-            string state = "ступни " + troll.position.Value + ", скорость " + troll.velocity.Value + ", опора " + troll.isGrounded + ", подъём " + troll.hasSteppingUp + ", плывёт " + troll.isSwimming;
+            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded + ", stepping up " + troll.hasSteppingUp + ", swimming " + troll.isSwimming;
             Assert.That(troll.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + bankHeight).Within(TOLERANCE), state);
             Assert.That(troll.position.Value.x, Is.GreaterThan(STEP_X + 0.5f), state);
         }
@@ -140,7 +140,7 @@ namespace _Project.Code.Tests.Movement
 
             Find(_troll.ToPathAgent(), Feet(-6, 0, GROUND), Feet(STEP_X + 8, 0, GROUND + bankHeight));
 
-            Assert.That(_result.ReachesGoal, Is.True, "из воды на берег " + bankHeight);
+            Assert.That(_result.ReachesGoal, Is.True, "From water onto bank " + bankHeight);
         }
 
         [Test]
@@ -151,7 +151,7 @@ namespace _Project.Code.Tests.Movement
 
             RunTicks(WALK_TICKS * 2);
 
-            string state = "ступни " + troll.position.Value + ", скорость " + troll.velocity.Value + ", опора " + troll.isGrounded + ", подъём " + troll.hasSteppingUp + ", плывёт " + troll.isSwimming;
+            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded + ", stepping up " + troll.hasSteppingUp + ", swimming " + troll.isSwimming;
             Assert.That(troll.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + 2f).Within(TOLERANCE), state);
             Assert.That(troll.position.Value.x, Is.GreaterThan(TERRACE_X + TERRACE_LENGTH + 0.5f), state);
         }
@@ -189,7 +189,7 @@ namespace _Project.Code.Tests.Movement
                     failures.Add(x.ToString("F2"));
             }
 
-            Assert.That(failures, Is.Empty, "нет пути со ступней x = " + string.Join(", ", failures));
+            Assert.That(failures, Is.Empty, "No path from feet x = " + string.Join(", ", failures));
         }
 
         [Test]
@@ -200,7 +200,7 @@ namespace _Project.Code.Tests.Movement
 
             Find(_troll.ToPathAgent(), Feet(-4, 0, GROUND), Feet(TERRACE_X + TERRACE_LENGTH + 8, 0, GROUND + 2));
 
-            Assert.That(_result.ReachesGoal, Is.True, "с графом: ответ " + _result.GraphAnswer + ", клеток " + _result.VisitedNodes);
+            Assert.That(_result.ReachesGoal, Is.True, "With graph: answer " + _result.GraphAnswer + ", cells " + _result.VisitedNodes);
         }
 
         [Test]
@@ -213,7 +213,7 @@ namespace _Project.Code.Tests.Movement
 
             float againstTheWall = STEP_X - _troll.Radius;
             Assert.That(troll.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
-            Assert.That(troll.position.Value.x, Is.EqualTo(againstTheWall).Within(0.01f), "дошёл до стены и встал");
+            Assert.That(troll.position.Value.x, Is.EqualTo(againstTheWall).Within(0.01f), "Reached the wall and stopped");
         }
 
         [Test]
@@ -229,7 +229,7 @@ namespace _Project.Code.Tests.Movement
             Assert.That(_result.ReachesGoal, Is.True);
 
             foreach (int3 cell in _result.Cells)
-                Assert.That(PathStepRules.IsStandable(_world, agent, cell), Is.True, "клетка " + cell);
+                Assert.That(PathStepRules.IsStandable(_world, agent, cell), Is.True, "cell " + cell);
         }
 
         [Test]
@@ -254,13 +254,13 @@ namespace _Project.Code.Tests.Movement
 
             Find(PathGraphLimits.BodyOfSize(1, 2), start, goal);
 
-            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.NoRoute), "граф устарел и не видит пути");
-            Assert.That(_result.ReachesGoal, Is.False, "узкому телу граф по-прежнему отвечает сразу");
+            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.NoRoute), "Graph is stale and sees no route");
+            Assert.That(_result.ReachesGoal, Is.False, "Graph still answers immediately for a narrow body");
 
             Find(_troll.ToPathAgent(), start, goal);
 
-            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.Unknown), "широкому телу «пути нет» узкого графа не доказательство");
-            Assert.That(_result.ReachesGoal, Is.True, "и подробный поиск находит путь");
+            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.Unknown), "A narrow graph cannot prove no route for a wide body");
+            Assert.That(_result.ReachesGoal, Is.True, "Detailed search finds a path");
         }
 
         [Test]
@@ -268,11 +268,11 @@ namespace _Project.Code.Tests.Movement
         {
             PlaceRiver(depth: 2);
             Find(_troll.ToPathAgent(), Feet(5, 0, GROUND), Feet(5, 20, GROUND));
-            Assert.That(_result.ReachesGoal, Is.True, "брод: вода до пояса");
+            Assert.That(_result.ReachesGoal, Is.True, "Wading: waist-deep water");
 
             PlaceRiver(depth: 4);
             Find(_troll.ToPathAgent(), Feet(5, 0, GROUND), Feet(5, 20, GROUND));
-            Assert.That(_result.ReachesGoal, Is.False, "не плавает: вода с головой закрыта");
+            Assert.That(_result.ReachesGoal, Is.False, "Cannot swim: fully submerged water is blocked");
         }
 
         private GameEntity CreateWalkingTroll()

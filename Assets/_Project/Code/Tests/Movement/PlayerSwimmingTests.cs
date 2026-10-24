@@ -106,7 +106,7 @@ namespace _Project.Code.Tests.Movement
             }
 
             Assert.That(state.Movement.Position.y, Is.EqualTo(restingFeet).Within(TOLERANCE));
-            Assert.That(highestFeet, Is.LessThanOrEqualTo(restingFeet + TOLERANCE), "подскока над глубиной покоя нет");
+            Assert.That(highestFeet, Is.LessThanOrEqualTo(restingFeet + TOLERANCE), "No overshoot above resting depth");
             Assert.That(state.Movement.Velocity.y, Is.EqualTo(0f).Within(TOLERANCE));
             Assert.That(state.Movement.IsSwimming, Is.True);
         }
@@ -134,7 +134,7 @@ namespace _Project.Code.Tests.Movement
             }
 
             float riseLimit = _swim.RiseSpeed * SimulationTime.TICK_DELTA;
-            Assert.That(largestRise, Is.EqualTo(riseLimit).Within(TOLERANCE), "под водой пробел поднимает, а не прыгает со дна");
+            Assert.That(largestRise, Is.EqualTo(riseLimit).Within(TOLERANCE), "Underwater space raises the body without jumping off the bottom");
         }
 
         [Test]
@@ -191,7 +191,7 @@ namespace _Project.Code.Tests.Movement
             float zBefore = state.Movement.Position.z;
             state = Step(state, Forward, false, false);
 
-            Assert.That(state.Movement.IsSwimming, Is.False, "вода по колено — брод");
+            Assert.That(state.Movement.IsSwimming, Is.False, "Knee-deep water is wading");
             Assert.That(state.Movement.Position.z - zBefore, Is.EqualTo(SPEED * SimulationTime.TICK_DELTA).Within(TOLERANCE));
         }
 
@@ -207,7 +207,7 @@ namespace _Project.Code.Tests.Movement
                 hasMantled |= state.Climb.Mode == ClimbMode.Mantling;
             }
 
-            Assert.That(hasMantled, Is.True, "из воды игрок выбирается подтягиванием");
+            Assert.That(hasMantled, Is.True, "Player mantles out of water");
             Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
             Assert.That(state.Movement.Position.z, Is.GreaterThan(POOL_FAR_Z + 1));
             Assert.That(state.Movement.IsGrounded, Is.True);
@@ -239,7 +239,7 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
             state = StepMany(state, Forward, false, false, SWIM_TICKS * 2);
 
-            Assert.That(state.Movement.IsSwimming, Is.True, "без прыжка высокий берег не проходится");
+            Assert.That(state.Movement.IsSwimming, Is.True, "High bank requires a jump");
 
             bool hasMantled = false;
 
@@ -425,7 +425,7 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState next = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
             bool isInsideBlocks = VoxelBox.IsBlocked(_world, next.Movement.Position, _body.Radius, _body.Height, out _, out _);
 
-            Assert.That(isInsideBlocks, Is.False, $"тик {_tick}: тело в блоках на {next.Movement.Position}");
+            Assert.That(isInsideBlocks, Is.False, $"tick {_tick}: body inside blocks at {next.Movement.Position}");
 
             return next;
         }

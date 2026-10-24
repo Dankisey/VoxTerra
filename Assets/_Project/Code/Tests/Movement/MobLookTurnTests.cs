@@ -62,13 +62,13 @@ namespace _Project.Code.Tests.Movement
 
             _systems.Execute();
 
-            Assert.That(mob.isCanMove, Is.True, "Обычное движение во время укуса разрешено");
-            Assert.AreEqual(LOCKED_YAW, MovementStep.YawOf(mob.rotation.Value), YAW_TOLERANCE, "Морда должна сохранять курс серверного сектора укуса");
+            Assert.That(mob.isCanMove, Is.True, "Normal movement is allowed during a bite");
+            Assert.AreEqual(LOCKED_YAW, MovementStep.YawOf(mob.rotation.Value), YAW_TOLERANCE, "Head must keep the server bite sector heading");
 
             mob.ReplaceCombatActionState(CombatActionStateMachine.Idle);
             _systems.Execute();
 
-            Assert.Greater(MovementStep.YawOf(mob.rotation.Value), LOCKED_YAW + YAW_TOLERANCE, "После укуса существо снова доворачивается к врагу справа");
+            Assert.Greater(MovementStep.YawOf(mob.rotation.Value), LOCKED_YAW + YAW_TOLERANCE, "After biting, turn toward the enemy on the right");
         }
 
         [Test]
@@ -80,8 +80,8 @@ namespace _Project.Code.Tests.Movement
 
             _systems.Execute();
 
-            Assert.That(mob.isCanMove, Is.False, "Прерывание запрещает управление");
-            Assert.AreEqual(LOCKED_YAW, MovementStep.YawOf(mob.rotation.Value), YAW_TOLERANCE, "Прерванное существо не поворачивается вслед за врагом");
+            Assert.That(mob.isCanMove, Is.False, "Stagger blocks control");
+            Assert.AreEqual(LOCKED_YAW, MovementStep.YawOf(mob.rotation.Value), YAW_TOLERANCE, "A staggered creature does not turn toward the enemy");
         }
 
         [TestCase(CombatActionPhase.Windup)]

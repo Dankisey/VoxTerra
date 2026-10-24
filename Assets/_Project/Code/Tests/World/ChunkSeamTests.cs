@@ -38,15 +38,15 @@ namespace _Project.Code.Tests.World
             MeshTriangles seam = MeshAt(shape, seamOrigin);
             MeshTriangles inside = MeshAt(shape, insideOrigin);
 
-            Assert.That(inside.OpaqueTriangles, Is.Not.Empty, "Контрольный участок должен содержать сушу или дно.");
+            Assert.That(inside.OpaqueTriangles, Is.Not.Empty, "Reference area must contain land or a lake bed.");
 
             if (shape == SurfaceShape.FlatLand)
                 Assert.That(inside.WaterTriangles, Is.Empty);
             else
-                Assert.That(inside.WaterTriangles, Is.Not.Empty, "Контрольный участок должен содержать поверхность воды.");
+                Assert.That(inside.WaterTriangles, Is.Not.Empty, "Reference area must contain a water surface.");
 
-            Assert.That(seam.OpaqueTriangles, Is.EqualTo(inside.OpaqueTriangles), "Непрозрачный меш изменился на стыке чанков.");
-            Assert.That(seam.WaterTriangles, Is.EqualTo(inside.WaterTriangles), "Меш воды изменился на стыке чанков.");
+            Assert.That(seam.OpaqueTriangles, Is.EqualTo(inside.OpaqueTriangles), "Opaque mesh changed at a chunk seam.");
+            Assert.That(seam.WaterTriangles, Is.EqualTo(inside.WaterTriangles), "Water mesh changed at a chunk seam.");
         }
 
         private MeshTriangles MeshAt(SurfaceShape shape, int3 patchOrigin)
@@ -184,7 +184,7 @@ namespace _Project.Code.Tests.World
         private void AssertStoredBlocks(ChunkStoreView world, Dictionary<int3, BlockType> blocks)
         {
             foreach (KeyValuePair<int3, BlockType> block in blocks)
-                Assert.That(world.GetBlock(block.Key), Is.EqualTo(block.Value), "Блок " + block.Key);
+                Assert.That(world.GetBlock(block.Key), Is.EqualTo(block.Value), "Block " + block.Key);
         }
 
         private void AssertResidentNeighbours(ChunkStore store, int3 chunk)
@@ -192,7 +192,7 @@ namespace _Project.Code.Tests.World
             for (int neighbour = 0; neighbour < ChunkNeighbours.COUNT; neighbour++)
             {
                 int3 coordinate = chunk + ChunkNeighbours.OffsetOf(neighbour);
-                Assert.That(store.IsResident(coordinate), Is.True, "Отсутствует сосед " + coordinate);
+                Assert.That(store.IsResident(coordinate), Is.True, "Missing neighbour " + coordinate);
             }
         }
 

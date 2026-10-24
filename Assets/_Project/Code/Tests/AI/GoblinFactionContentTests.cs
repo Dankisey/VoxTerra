@@ -30,7 +30,7 @@ namespace _Project.Code.Tests.AI
 
             bool started = MobAttackStarter.TryStart(mob, species.Attacks[0].Action, 100u, 0f);
 
-            Assert.That(started, Is.True, "поставляемое действие гоблина разрешено в воде");
+            Assert.That(started, Is.True, "The supplied goblin action is allowed in water");
             Assert.That(mob.combatActionState.Value.DefinitionId, Is.EqualTo(species.Attacks[0].Action.Id));
         }
 

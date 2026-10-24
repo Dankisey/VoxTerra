@@ -220,7 +220,7 @@ namespace _Project.Code.Tests.Combat
                     return index;
             }
 
-            Assert.Fail("у катаны нет инструкции удара");
+            Assert.Fail("Katana has no strike instruction");
 
             return 0;
         }

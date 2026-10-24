@@ -73,7 +73,7 @@ namespace _Project.Code.Tests.Infrastructure
         private void Start(List<Feature> features)
         {
             if (_features.Count > 0)
-                throw new InvalidOperationException("Тик уже собран.");
+                throw new InvalidOperationException("Tick is already assembled.");
 
             foreach (Feature feature in features)
             {

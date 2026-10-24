@@ -128,8 +128,8 @@ namespace _Project.Code.Tests.Combat
 
             CombatCameraPose resolved = CombatCameraMath.ResolveCollision(world, desired, 0.1f);
 
-            Assert.AreEqual(desired.Position.z, resolved.Position.z, TOLERANCE, "камера не приблизилась к игроку");
-            Assert.Less(resolved.Position.y, CEILING_Y, "камера ниже потолка");
+            Assert.AreEqual(desired.Position.z, resolved.Position.z, TOLERANCE, "Camera did not move toward the player");
+            Assert.Less(resolved.Position.y, CEILING_Y, "Camera is below the ceiling");
             Assert.IsFalse(VoxelRaycast.TryFirstSolid(world, desired.Pivot, resolved.Position - desired.Pivot, math.distance(resolved.Position, desired.Pivot), out _));
         }
 

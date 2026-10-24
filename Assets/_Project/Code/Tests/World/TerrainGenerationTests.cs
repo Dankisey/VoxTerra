@@ -44,7 +44,7 @@ namespace _Project.Code.Tests.World
             try
             {
                 for (int block = 0; block < first.Length; block++)
-                    Assert.That(second[block], Is.EqualTo(first[block]), "Воксель " + block);
+                    Assert.That(second[block], Is.EqualTo(first[block]), "Voxel " + block);
             }
             finally
             {
@@ -129,7 +129,7 @@ namespace _Project.Code.Tests.World
             const int HILL_SURFACE = 80;
 
             for (int y = HILL_SURFACE + 1; y < WorldConstants.WORLD_HEIGHT_BLOCKS; y++)
-                Assert.That(TerrainShape.BlockAt(y, HILL_SURFACE, Terrain), Is.EqualTo(BlockType.Air), "Высота " + y);
+                Assert.That(TerrainShape.BlockAt(y, HILL_SURFACE, Terrain), Is.EqualTo(BlockType.Air), "Height " + y);
         }
 
         [Test]
@@ -269,16 +269,16 @@ namespace _Project.Code.Tests.World
             course.TestCourse = TestCourse.ON;
             int pad = TerrainShape.SurfaceHeight(float2.zero, GOLDEN_SEED, Terrain);
 
-            Assert.That(TerrainShape.SurfaceHeight(new float2(5f, 0f), GOLDEN_SEED, course), Is.EqualTo(pad), "площадка");
-            Assert.That(TerrainShape.SurfaceHeight(new float2(17f, 0f), GOLDEN_SEED, course), Is.EqualTo(pad + 2), "уступ для подтягивания");
-            Assert.That(TerrainShape.SurfaceHeight(new float2(33f, -5f), GOLDEN_SEED, course), Is.EqualTo(pad + 6), "стена для лазания");
-            Assert.That(TerrainShape.SurfaceHeight(new float2(17f, 9f), GOLDEN_SEED, course), Is.EqualTo(pad), "обход стены сбоку");
+            Assert.That(TerrainShape.SurfaceHeight(new float2(5f, 0f), GOLDEN_SEED, course), Is.EqualTo(pad), "Platform");
+            Assert.That(TerrainShape.SurfaceHeight(new float2(17f, 0f), GOLDEN_SEED, course), Is.EqualTo(pad + 2), "Mantle ledge");
+            Assert.That(TerrainShape.SurfaceHeight(new float2(33f, -5f), GOLDEN_SEED, course), Is.EqualTo(pad + 6), "Climbing wall");
+            Assert.That(TerrainShape.SurfaceHeight(new float2(17f, 9f), GOLDEN_SEED, course), Is.EqualTo(pad), "Side route around the wall");
 
             float2 outside = new float2(80f, 0f);
             Assert.That(
                 TerrainShape.SurfaceHeight(outside, GOLDEN_SEED, course),
                 Is.EqualTo(TerrainShape.SurfaceHeight(outside, GOLDEN_SEED, Terrain)),
-                "за полигоном рельеф прежний"
+                "Terrain outside the course is unchanged"
             );
         }
 
@@ -297,9 +297,9 @@ namespace _Project.Code.Tests.World
                 int3 origin = ChunkCoordinates.ToWorldOrigin(chunk);
 
                 for (int depth = 0; depth < 4; depth++)
-                    Assert.That(BlockAt(blocks, surface - new int3(0, depth, 0) - origin), Is.EqualTo(BlockType.Water), "вода на глубине " + depth);
+                    Assert.That(BlockAt(blocks, surface - new int3(0, depth, 0) - origin), Is.EqualTo(BlockType.Water), "Water at depth " + depth);
 
-                Assert.That(BlockAt(blocks, surface + new int3(0, 1, 0) - origin), Is.EqualTo(BlockType.Air), "над водой воздух");
+                Assert.That(BlockAt(blocks, surface + new int3(0, 1, 0) - origin), Is.EqualTo(BlockType.Air), "Air above water");
             }
             finally
             {
@@ -338,10 +338,10 @@ namespace _Project.Code.Tests.World
             int pad = TerrainShape.TestCoursePadHeight(GOLDEN_SEED, Terrain);
             int overhangY = pad + 6;
 
-            Assert.That(IsSolidInCourse(new int3(53, overhangY, -3), course), Is.True, "карниз в блок");
-            Assert.That(IsSolidInCourse(new int3(52, overhangY, -3), course), Is.False, "карниз в блок не глубже");
-            Assert.That(IsSolidInCourse(new int3(52, overhangY, 3), course), Is.True, "карниз в два блока");
-            Assert.That(IsSolidInCourse(new int3(53, overhangY - 1, -3), course), Is.False, "под карнизом пусто");
+            Assert.That(IsSolidInCourse(new int3(53, overhangY, -3), course), Is.True, "One-block overhang");
+            Assert.That(IsSolidInCourse(new int3(52, overhangY, -3), course), Is.False, "One-block overhang is no deeper");
+            Assert.That(IsSolidInCourse(new int3(52, overhangY, 3), course), Is.True, "Two-block overhang");
+            Assert.That(IsSolidInCourse(new int3(53, overhangY - 1, -3), course), Is.False, "Empty below the overhang");
         }
 
         [Test]
@@ -351,9 +351,9 @@ namespace _Project.Code.Tests.World
             course.TestCourse = TestCourse.ON;
             int pad = TerrainShape.TestCoursePadHeight(GOLDEN_SEED, Terrain);
 
-            Assert.That(BlockInCourse(new int3(33, pad + 20, 20), course), Is.EqualTo(BlockType.Updraft), "столб над землёй");
-            Assert.That(BlockInCourse(new int3(33, pad + 41, 20), course), Is.EqualTo(BlockType.Air), "выше столба воздух");
-            Assert.That(BlockInCourse(new int3(33, pad + 20, 0), course), Is.EqualTo(BlockType.Air), "над площадкой потока нет");
+            Assert.That(BlockInCourse(new int3(33, pad + 20, 20), course), Is.EqualTo(BlockType.Updraft), "Pillar above ground");
+            Assert.That(BlockInCourse(new int3(33, pad + 41, 20), course), Is.EqualTo(BlockType.Air), "Air above the pillar");
+            Assert.That(BlockInCourse(new int3(33, pad + 20, 0), course), Is.EqualTo(BlockType.Air), "No updraft above the platform");
         }
 
         [Test]
@@ -369,10 +369,10 @@ namespace _Project.Code.Tests.World
                 Assert.That(BlockInCourse(new int3(47, pad - depth, 10), course), Is.EqualTo(BlockType.Air));
             }
 
-            Assert.That(BlockInCourse(new int3(46, pad - 4, 10), course), Is.EqualTo(BlockType.Stone), "дно ниже разрешённого схода");
-            Assert.That(IsSolidInCourse(new int3(45, pad, 10), course), Is.True, "отрыв");
-            Assert.That(IsSolidInCourse(new int3(48, pad, 10), course), Is.True, "посадка");
-            Assert.That(IsSolidInCourse(new int3(46, pad, 7), course), Is.True, "ров начинается сбоку от стен");
+            Assert.That(BlockInCourse(new int3(46, pad - 4, 10), course), Is.EqualTo(BlockType.Stone), "Bottom is below the allowed drop");
+            Assert.That(IsSolidInCourse(new int3(45, pad, 10), course), Is.True, "Takeoff");
+            Assert.That(IsSolidInCourse(new int3(48, pad, 10), course), Is.True, "Landing");
+            Assert.That(IsSolidInCourse(new int3(46, pad, 7), course), Is.True, "Ditch starts beside the walls");
         }
 
         private static BlockType BlockInCourse(int3 worldPosition, TerrainParams course)

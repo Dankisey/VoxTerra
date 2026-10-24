@@ -18,7 +18,7 @@ namespace _Project.Code.Tests.Characters
         public void Scenario_MatchesTheRecordedPose(string scenario)
         {
             string path = ReferencePathOf(scenario);
-            Assert.That(File.Exists(path), Is.True, $"нет эталона {path}: запиши его пунктом меню");
+            Assert.That(File.Exists(path), Is.True, $"missing reference {path}: record it using the menu");
 
             HumanoidPoseRecording expected = HumanoidPoseRecording.Parse(File.ReadAllText(path));
             HumanoidPoseRecording actual = HumanoidPoseScenarios.Record(scenario);
@@ -36,7 +36,7 @@ namespace _Project.Code.Tests.Characters
             {
                 HumanoidPoseRecording recording = HumanoidPoseScenarios.Record(scenario);
                 File.WriteAllText(ReferencePathOf(scenario), recording.ToText());
-                Debug.Log($"Эталон позы «{scenario}»: {recording.FrameCount} кадров");
+                Debug.Log($"Pose reference «{scenario}»: {recording.FrameCount} frames");
             }
 
             AssetDatabase.Refresh();

@@ -16,12 +16,12 @@ namespace _Project.Code.Shared.Combat.InputRules
             bool hasInvalidTicks = rule.MinChargeTicks < 0 || rule.MaxChargeTicks < rule.MinChargeTicks;
 
             if (hasInvalidTicks)
-                errors.Add(owner + ": неверные тики заряда в правиле удержания " + index);
+                errors.Add(owner + ": invalid charge ticks in hold rule " + index);
 
             bool hasInvalidMovement = rule.MovementMultiplier < 0f || rule.MovementMultiplier > MAX_MOVEMENT_MULTIPLIER;
 
             if (hasInvalidMovement)
-                errors.Add(owner + ": доля скорости при заряде вне 0..1 в правиле удержания " + index);
+                errors.Add(owner + ": charge speed share is outside 0..1 in hold rule " + index);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, ChargeHoldRuleData rule)

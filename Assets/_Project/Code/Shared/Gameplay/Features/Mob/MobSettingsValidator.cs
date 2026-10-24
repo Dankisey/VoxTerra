@@ -21,7 +21,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             if (settings == null)
             {
-                errors.Add("Настройки мобов не заданы");
+                errors.Add("Mob settings are missing");
 
                 return false;
             }
@@ -49,18 +49,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             foreach (MobCampDefinition camp in spawning.Camps)
             {
                 if (camp == null)
-                    errors.Add("Спавн мобов: пустая ссылка в списке лагерей");
+                    errors.Add("Mob spawning: null reference in camp list");
                 else
                     ValidateCamp(camp, settings, errors);
             }
 
-            ValidateChances(spawning.Wanderers, "Бродячие", settings, errors);
+            ValidateChances(spawning.Wanderers, "Wanderers", settings, errors);
 
             if (settings.DebugGoblinSpecies != null && IsListed(settings.DebugGoblinSpecies, settings) == false)
-                errors.Add("Отладка мобов: гоблин " + settings.DebugGoblinSpecies.name + " не входит в список видов");
+                errors.Add("Mob debug: goblin " + settings.DebugGoblinSpecies.name + " is not in the species list");
 
             if (settings.DebugLargeSpecies != null && IsListed(settings.DebugLargeSpecies, settings) == false)
-                errors.Add("Отладка мобов: крупный вид " + settings.DebugLargeSpecies.name + " не входит в список видов");
+                errors.Add("Mob debug: large species " + settings.DebugLargeSpecies.name + " is not in the species list");
 
             if (settings.DebugCamp != null)
                 ValidateCamp(settings.DebugCamp, settings, errors);
@@ -68,10 +68,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         private static void ValidateCamp(MobCampDefinition camp, MobSettings settings, List<string> errors)
         {
-            string owner = "Лагерь " + camp.name;
+            string owner = "Camp " + camp.name;
 
             if (camp.Weight < 0 || camp.AttackBudget < 1)
-                errors.Add(owner + ": вес не отрицательный, бюджет очереди положительный");
+                errors.Add(owner + ": weight must be nonnegative and queue budget positive");
 
             int maxCount = camp.CanHaveLeader ? 1 : 0;
 
@@ -79,7 +79,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             {
                 if (group == null)
                 {
-                    errors.Add(owner + ": пустая строка состава");
+                    errors.Add(owner + ": null roster row");
 
                     continue;
                 }
@@ -87,24 +87,24 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 bool hasValidCount = group.MinCount >= 0 && group.MaxCount >= group.MinCount;
 
                 if (hasValidCount == false)
-                    errors.Add(owner + ": границы числа мест в строке идут по возрастанию от 0");
+                    errors.Add(owner + ": row slot count bounds must increase from 0");
 
                 maxCount += group.MaxCount;
                 ValidateChances(group.Species, owner, settings, errors);
                 bool canFillPlaces = group.MaxCount == 0 || MobSpeciesChance.TotalWeightOf(group.Species) > 0;
 
                 if (canFillPlaces == false)
-                    errors.Add(owner + ": в строке с местами нет вида с положительным весом");
+                    errors.Add(owner + ": row has slots but no species with positive weight");
             }
 
             if (maxCount < 1 || maxCount > ushort.MaxValue)
-                errors.Add(owner + ": в лагере от 1 до " + ushort.MaxValue + " мест");
+                errors.Add(owner + ": camp must have from 1 to " + ushort.MaxValue + " slots");
 
             if (camp.Leader != null && IsListed(camp.Leader, settings) == false)
-                errors.Add(owner + ": вожак " + camp.Leader.name + " не входит в список видов");
+                errors.Add(owner + ": leader " + camp.Leader.name + " is not in the species list");
 
             if (IsInFiniteRange(camp.LeaderChance, 0f, 1f) == false)
-                errors.Add(owner + ": шанс вожака — конечное число от 0 до 1");
+                errors.Add(owner + ": leader chance must be finite and from 0 to 1");
         }
 
         private static void ValidateChances(IReadOnlyList<MobSpeciesChance> chances, string owner, MobSettings settings, List<string> errors)
@@ -113,16 +113,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             {
                 if (chance == null || chance.Species == null)
                 {
-                    errors.Add(owner + ": строка вида без вида");
+                    errors.Add(owner + ": species row has no species");
 
                     continue;
                 }
 
                 if (chance.Weight < 0)
-                    errors.Add(owner + ": вес вида " + chance.Species.name + " отрицательный");
+                    errors.Add(owner + ": weight of species " + chance.Species.name + " is negative");
 
                 if (IsListed(chance.Species, settings) == false)
-                    errors.Add(owner + ": вид " + chance.Species.name + " не входит в список видов");
+                    errors.Add(owner + ": species " + chance.Species.name + " is not in the species list");
             }
         }
 
@@ -144,14 +144,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             bool isOrdered = settings.AttackStartMargin >= 0f && settings.AttackCancelMargin >= settings.AttackStartMargin;
 
             if (areFinite == false || isOrdered == false)
-                errors.Add("Атаки мобов: запасы досягаемости конечные, неотрицательные, запас отмены не меньше запаса старта");
+                errors.Add("Mob attacks: reach margins must be finite and nonnegative; cancel margin must be at least start margin");
         }
 
         private static void ValidateSpawning(MobSpawnSettings spawning, List<string> errors)
         {
             if (spawning == null)
             {
-                errors.Add("Настройки появления мобов не заданы");
+                errors.Add("Mob spawning settings are missing");
 
                 return;
             }
@@ -160,24 +160,24 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 && IsInFiniteRange(spawning.WandererChance, 0f, 1f);
 
             if (hasValidChances == false)
-                errors.Add("Спавн мобов: вероятности должны быть конечными числами от 0 до 1");
+                errors.Add("Mob spawning: probabilities must be finite and from 0 to 1");
 
             bool hasValidDistances = IsPositiveFinite(spawning.MobSpacing)
                 && IsInFiniteRange(spawning.MinWandererDistance, 0f, float.MaxValue);
 
             if (hasValidDistances == false)
-                errors.Add("Спавн мобов: шаг размещения должен быть положительным, минимальная дистанция — неотрицательной; оба числа конечные");
+                errors.Add("Mob spawning: placement step must be positive and minimum distance nonnegative; both must be finite");
 
             if (IsInFiniteRange(spawning.ViewAngleDegrees, 0f, 360f) == false)
-                errors.Add("Спавн мобов: угол зрения должен быть конечным числом от 0 до 360 градусов");
+                errors.Add("Mob spawning: view angle must be finite and from 0 to 360 degrees");
 
             bool hasValidTicks = spawning.RespawnTicks >= 1 && spawning.CheckIntervalTicks >= 1;
 
             if (hasValidTicks == false)
-                errors.Add("Спавн мобов: сроки восстановления и проверки должны быть положительными целыми тиками");
+                errors.Add("Mob spawning: recovery and check periods must be positive integer ticks");
 
             if (spawning.MaxSpawnsPerCheck < 1)
-                errors.Add("Спавн мобов: бюджет появления за проверку должен быть положительным");
+                errors.Add("Mob spawning: spawn budget per check must be positive");
         }
 
         private static bool IsInFiniteRange(float value, float minimum, float maximum)
@@ -193,20 +193,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             {
                 if (faction == null || MobFactionRules.IsKnown(faction.Faction) == false)
                 {
-                    errors.Add("Фракция мобов потеряна или неизвестна");
+                    errors.Add("Mob faction is missing or unknown");
 
                     continue;
                 }
 
                 if (factions.Add(faction.Faction) == false)
-                    errors.Add("Фракция мобов " + faction.Faction + ": повторяется в настройках");
+                    errors.Add("Mob faction " + faction.Faction + ": duplicate settings entry");
 
                 if (MobFactionRules.IsKnownRelation(faction.WithinFactionRelation) == false)
-                    errors.Add("Фракция мобов " + faction.Faction + ": неизвестное отношение внутри фракции");
+                    errors.Add("Mob faction " + faction.Faction + ": unknown relation within faction");
             }
 
             if (factions.Contains(MobFaction.Players) == false)
-                errors.Add("Общая фракция Players для всех игроков не задана");
+                errors.Add("Shared Players faction is missing");
 
             HashSet<int> pairs = new HashSet<int>();
 
@@ -218,7 +218,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         {
             if (pair == null)
             {
-                errors.Add("Отношение между фракциями потеряно");
+                errors.Add("Faction relation is missing");
 
                 return;
             }
@@ -226,10 +226,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             bool haveFactions = factions.Contains(pair.First) && factions.Contains(pair.Second);
 
             if (haveFactions == false)
-                errors.Add("Отношение между фракциями ссылается на неизвестную фракцию");
+                errors.Add("Faction relation references an unknown faction");
 
             if (pair.First == pair.Second)
-                errors.Add("Отношение внутри фракции задаётся в её настройках, отдельно от пар");
+                errors.Add("Set the relation within a faction in its settings, separately from pairs");
 
             int first = (int)pair.First;
             int second = (int)pair.Second;
@@ -237,32 +237,32 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             int key = System.Math.Min(first, second) * FACTION_KEY_WIDTH + System.Math.Max(first, second);
 
             if (pairs.Add(key) == false)
-                errors.Add("Пара фракций повторяется, в том числе в обратном порядке");
+                errors.Add("Duplicate faction pair, including reversed order");
 
             if (MobFactionRules.IsKnownRelation(pair.Relation) == false)
-                errors.Add("Неизвестное отношение между фракциями");
+                errors.Add("Unknown faction relation");
         }
 
         private static void Validate(MobSpeciesDefinition species, MobSettings settings, CombatCatalogData definitions, HashSet<ushort> ids, List<string> errors)
         {
             if (species == null)
             {
-                errors.Add("Вид существа потерян или не задан");
+                errors.Add("Creature species is missing");
 
                 return;
             }
 
-            string owner = "Вид существа " + species.Id;
+            string owner = "Creature species " + species.Id;
             bool hasMobFaction = MobFactionRules.IsKnown(species.Faction)
                 && settings.FactionById(species.Faction) != null;
 
             if (hasMobFaction == false)
-                errors.Add(owner + ": фракция моба неизвестна или отсутствует в настройках");
+                errors.Add(owner + ": mob faction is unknown or missing from settings");
 
             if (species.Id == NO_ID)
-                errors.Add(owner + ": номер ноль зарезервирован под «вида нет»");
+                errors.Add(owner + ": ID zero is reserved for no species");
             else if (ids.Add(species.Id) == false)
-                errors.Add(owner + ": номер повторяется");
+                errors.Add(owner + ": duplicate ID");
 
             ValidateBody(species, owner, errors);
             ValidateHitbox(species, owner, errors);
@@ -271,10 +271,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             bool hasValidPersonalSpace = species.PersonalSpaceRadius >= 0f && species.PersonalSpaceRadius < float.PositiveInfinity;
 
             if (hasValidPersonalSpace == false)
-                errors.Add(owner + ": радиус личной дистанции должен быть неотрицательным конечным числом");
+                errors.Add(owner + ": personal space radius must be nonnegative and finite");
 
             if (species.PathSettings == null)
-                errors.Add(owner + ": настройки пути не заданы — существо не найдёт дорогу");
+                errors.Add(owner + ": path settings are missing; the creature cannot find a route");
             else
                 ValidatePathLimits(species.ToPathAgent(), owner, errors);
 
@@ -290,26 +290,26 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 && species.LaterPhaseCooldownShare >= 0f && species.LaterPhaseCooldownShare <= 1f;
 
             if (hasValidCooldownShare == false)
-                errors.Add(owner + ": доля отката поздней фазы должна быть конечным числом от 0 до 1");
+                errors.Add(owner + ": late phase cooldown share must be finite and from 0 to 1");
 
             if (species.Attacks.Count == 0)
             {
-                errors.Add(owner + ": таблица атак пуста");
+                errors.Add(owner + ": attack table is empty");
 
                 return;
             }
 
             if (species.Attacks.Count > MobSpeciesDefinition.MAX_ATTACKS)
-                errors.Add(owner + ": в таблице атак больше " + MobSpeciesDefinition.MAX_ATTACKS + " строк");
+                errors.Add(owner + ": attack table exceeds " + MobSpeciesDefinition.MAX_ATTACKS + " rows");
 
             for (int index = 0; index < species.Attacks.Count; index++)
             {
                 MobAttackOption option = species.Attacks[index];
-                string row = owner + ": атака " + index;
+                string row = owner + ": attack " + index;
 
                 if (option?.Action == null)
                 {
-                    errors.Add(row + " не задана");
+                    errors.Add(row + " is missing");
 
                     continue;
                 }
@@ -317,35 +317,35 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 bool isAttackKnown = definitions != null && definitions.ActionById(option.Action.Id) == option.Action;
 
                 if (isAttackKnown == false)
-                    errors.Add(row + " (" + option.Action.Id + ") нет в боевом каталоге");
+                    errors.Add(row + " (" + option.Action.Id + ") is missing from the combat catalog");
 
                 CombatActionDefinition followUp = option.Action.HitFollowUp;
                 bool isFollowUpKnown = followUp == null || (definitions != null && definitions.ActionById(followUp.Id) == followUp);
 
                 if (isFollowUpKnown == false)
-                    errors.Add(row + ": ответного действия при попадании (" + followUp.Id + ") нет в боевом каталоге");
+                    errors.Add(row + ": hit reply action (" + followUp.Id + ") is missing from the combat catalog");
 
                 bool hasValidBand = IsPositiveFinite(option.MaxDistance) && option.MinDistance <= option.MaxDistance;
 
                 if (hasValidBand == false)
-                    errors.Add(row + ": дистанция должна быть конечной, с началом не дальше конца");
+                    errors.Add(row + ": distance must be finite with start no greater than end");
 
                 if (option.Weight < 1 || option.CooldownTicks < 0)
-                    errors.Add(row + ": вес не меньше 1, откат не меньше 0");
+                    errors.Add(row + ": weight must be at least 1 and cooldown at least 0");
 
                 if (option.HasMaxCombatPhase && option.MinCombatPhase > option.MaxCombatPhase)
-                    errors.Add(row + ": первая фаза боя не должна быть позже последней");
+                    errors.Add(row + ": first combat phase must not exceed last");
 
                 bool hasReachVolume = StrikeVolumeFinder.FindTargetVolume(option.Action) != null;
 
                 if (option.IsReachChecked && hasReachVolume == false)
-                    errors.Add(row + ": досягаемость не проверить — у действия нет объёма поиска целей");
+                    errors.Add(row + ": cannot check reach; action has no target search volume");
 
                 bool hasValidLead = math.isfinite(option.LeadShare) && option.LeadShare >= 0f && option.LeadShare <= 1f
                     && option.MaxLeadTicks >= 0;
 
                 if (hasValidLead == false)
-                    errors.Add(row + ": доля упреждения от 0 до 1, предел тиков не меньше 0");
+                    errors.Add(row + ": lead share must be from 0 to 1 and tick limit at least 0");
             }
 
             ValidatePhaseActions(species, owner, errors);
@@ -372,14 +372,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                         hasRow = true;
 
                         if (row.FitsCombatPhase(phase.Phase) == false)
-                            errors.Add(owner + ", состояние «" + state.Name + "»: действие перехода недоступно в целевой фазе боя");
+                            errors.Add(owner + ", state '" + state.Name + "': transition action is unavailable in the target combat phase");
                     }
 
                     if (hasRow == false)
-                        errors.Add(owner + ", состояние «" + state.Name + "»: действия перехода фазы нет в таблице атак");
+                        errors.Add(owner + ", state '" + state.Name + "': phase transition action is missing from the attack table");
 
                     if (phase.Phase == 0)
-                        errors.Add(owner + ", состояние «" + state.Name + "»: переход должен вести в фазу после начальной");
+                        errors.Add(owner + ", state '" + state.Name + "': transition must lead to a phase after the initial phase");
                 }
             }
         }
@@ -399,21 +399,21 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 bool isKnown = definitions != null && definitions.StatusById(status.Id) == status;
 
                 if (isKnown == false)
-                    errors.Add(owner + ", состояние «" + state.Name + "»: статуса " + status.Id + " нет в боевом каталоге");
+                    errors.Add(owner + ", state '" + state.Name + "': status " + status.Id + " is missing from the combat catalog");
             }
         }
 
         private static void ValidatePack(MobSpeciesDefinition species, string owner, List<string> errors)
         {
             if (species.PackAttackLimit < 1 || species.PackTurnCost < 1 || species.AttackTurnTicks < 1)
-                errors.Add(owner + ": размер очереди, цена места и срок подхода должны быть положительными");
+                errors.Add(owner + ": queue size, slot cost and approach time must be positive");
 
             bool hasValidDistances = IsPositiveFinite(species.AttackWaitDistance)
                 && IsPositiveFinite(species.AttackApproachDistance)
                 && species.AttackApproachDistance > species.AttackWaitDistance;
 
             if (hasValidDistances == false)
-                errors.Add(owner + ": дистанция подхода должна быть больше положительной дистанции ожидания");
+                errors.Add(owner + ": approach distance must exceed positive waiting distance");
         }
 
         private static void ValidateBody(MobSpeciesDefinition species, string owner, List<string> errors)
@@ -421,7 +421,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             bool hasValidBody = IsPositiveFinite(species.Radius) && IsPositiveFinite(species.Height);
 
             if (hasValidBody == false)
-                errors.Add(owner + ": реальные радиус и высота должны быть положительными конечными числами");
+                errors.Add(owner + ": body radius and height must be positive and finite");
         }
 
         private static void ValidateHitbox(MobSpeciesDefinition species, string owner, List<string> errors)
@@ -430,10 +430,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             bool isHeadOff = hitbox.Head.Size.Equals(float3.zero);
 
             if (IsValidBox(hitbox.Torso) == false)
-                errors.Add(owner + ": коробка торса должна иметь конечный центр и положительные размеры");
+                errors.Add(owner + ": torso box must have a finite center and positive dimensions");
 
             if (isHeadOff == false && IsValidBox(hitbox.Head) == false)
-                errors.Add(owner + ": коробка головы должна иметь конечный центр и положительные размеры либо нулевой размер");
+                errors.Add(owner + ": head box must have a finite center and positive dimensions or zero size");
         }
 
         private static bool IsValidBox(BodyBox box)
@@ -449,59 +449,59 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             bool isKnownLocomotion = species.Locomotion == MobLocomotion.Ground || species.Locomotion == MobLocomotion.Flying;
 
             if (isKnownLocomotion == false)
-                errors.Add(owner + ": неизвестный способ передвижения");
+                errors.Add(owner + ": unknown movement mode");
 
             if (species.IsFlying == false)
                 return;
 
             if (IsPositiveFinite(species.HoverHeight) == false)
-                errors.Add(owner + ": высота появления в полёте должна быть положительным конечным числом");
+                errors.Add(owner + ": flight spawn height must be positive and finite");
 
             if (IsPositiveFinite(species.VerticalSpeed) == false)
-                errors.Add(owner + ": вертикальная скорость полёта должна быть положительным конечным числом");
+                errors.Add(owner + ": vertical flight speed must be positive and finite");
 
             if (IsPositiveFinite(species.VerticalAcceleration) == false)
-                errors.Add(owner + ": вертикальное ускорение полёта должно быть положительным конечным числом");
+                errors.Add(owner + ": vertical flight acceleration must be positive and finite");
 
             FlightNavigationSettings flight = species.FlightNavigation;
             bool hasSurfaceLimits = flight.SurfaceRiseBlocks > 0 && flight.SurfaceDropBlocks > 0 && flight.SurfaceSearchDepth > 0;
 
             if (hasSurfaceLimits == false)
-                errors.Add(owner + ": пределы поиска поверхности полёта должны быть положительными");
+                errors.Add(owner + ": flight surface search limits must be positive");
 
             bool hasClearance = IsPositiveFinite(flight.GroundClearance) && flight.GroundClearance <= species.HoverHeight;
 
             if (hasClearance == false)
-                errors.Add(owner + ": зазор полёта должен быть положительным и не превышать высоту зависания");
+                errors.Add(owner + ": flight clearance must be positive and no greater than hover height");
 
             bool hasLocalRadius = IsPositiveFinite(flight.LocalRadius) && flight.LocalRadius >= 1f;
 
             if (hasLocalRadius == false)
-                errors.Add(owner + ": радиус ближнего полёта должен быть конечным и не меньше блока");
+                errors.Add(owner + ": near flight radius must be finite and at least one block");
 
             bool hasHeightOffset = math.isfinite(flight.GoalHeightOffset);
             bool hasTolerance = IsPositiveFinite(flight.LevelTolerance) && flight.LevelTolerance <= flight.GroundClearance;
 
             if (hasHeightOffset == false || hasTolerance == false)
-                errors.Add(owner + ": высота у цели должна быть конечной, допуск положительным и не больше зазора полёта");
+                errors.Add(owner + ": target height must be finite; tolerance must be positive and no greater than flight clearance");
         }
 
         private static void ValidatePathLimits(PathAgent agent, string owner, List<string> errors)
         {
             if (agent.StepBlocks < 1 || agent.FallBlocks < 1)
-                errors.Add(owner + ": ступень и сход должны быть не меньше блока — граф связности считает их доступными всем");
+                errors.Add(owner + ": step-up and drop must be at least one block; the connectivity graph assumes all can traverse them");
 
             if (agent.FallBlocks > PathGraphLimits.MAX_FALL)
-                errors.Add(owner + ": сход глубже " + PathGraphLimits.MAX_FALL + " блоков граф не знает");
+                errors.Add(owner + ": the graph does not support drops deeper than " + PathGraphLimits.MAX_FALL + " blocks");
 
             if (agent.JumpBlocks > PathGraphLimits.MAX_JUMP)
-                errors.Add(owner + ": прыжок длиннее " + PathGraphLimits.MAX_JUMP + " блоков граф не знает");
+                errors.Add(owner + ": the graph does not support jumps longer than " + PathGraphLimits.MAX_JUMP + " blocks");
 
             if (math.max(agent.HighestRise, agent.ClimbBlocks) > PathGraphLimits.MAX_RISE)
-                errors.Add(owner + ": подъём выше " + PathGraphLimits.MAX_RISE + " блоков граф не знает");
+                errors.Add(owner + ": the graph does not support climbs higher than " + PathGraphLimits.MAX_RISE + " blocks");
 
             if (agent.Width > PathGraphLimits.MAX_WIDTH || PathGraphLimits.HeightBlocksOf(agent) > PathGraphLimits.MAX_HEIGHT)
-                errors.Add(owner + ": тело крупнее " + PathGraphLimits.MAX_WIDTH + "×" + PathGraphLimits.MAX_HEIGHT + " блоков граф не проверяет");
+                errors.Add(owner + ": the graph does not check bodies larger than " + PathGraphLimits.MAX_WIDTH + "×" + PathGraphLimits.MAX_HEIGHT + " blocks");
         }
 
         private static bool IsPositiveFinite(float value)

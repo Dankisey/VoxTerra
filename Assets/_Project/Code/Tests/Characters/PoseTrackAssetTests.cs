@@ -20,7 +20,7 @@ namespace _Project.Code.Tests.Characters
             List<string> problems = new List<string>();
             string[] guids = AssetDatabase.FindAssets("t:" + nameof(PoseTrack));
 
-            Assert.IsNotEmpty(guids, "дорожек нет");
+            Assert.IsNotEmpty(guids, "no tracks");
 
             foreach (string guid in guids)
             {
@@ -41,10 +41,10 @@ namespace _Project.Code.Tests.Characters
                 PoseTrack track = AssetDatabase.LoadAssetAtPath<PoseTrack>(AssetDatabase.GUIDToAssetPath(guid));
                 List<PoseTrackPlay> plays = finder.FindPlaysOf(track);
 
-                Assert.IsNotEmpty(plays, track.name + ": дорожку никто не играет");
+                Assert.IsNotEmpty(plays, track.name + ": track is never played");
 
                 foreach (PoseTrackPlay play in plays)
-                    Assert.Greater(play.ActionTicks, 0, play.Label + ": у действия нет фаз");
+                    Assert.Greater(play.ActionTicks, 0, play.Label + ": action has no phases");
             }
         }
 
@@ -54,7 +54,7 @@ namespace _Project.Code.Tests.Characters
             CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
             PoseTrack seat = animation.Body.StaggerPose.Seat;
 
-            Assert.IsNotNull(seat, "посадке не назначена дорожка");
+            Assert.IsNotNull(seat, "landing has no track");
             Assert.IsTrue(seat.TryGetPhase(CharacterStaggerPoseSettings.SEAT_PHASE, out _));
         }
 

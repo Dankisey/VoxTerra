@@ -38,7 +38,7 @@ namespace _Project.Code.Tests.Combat
             float firstQuarter = (offset.At(0f) - offset.At(quarter)).magnitude;
             float lastQuarter = (offset.At(CATCH_UP_SECONDS - quarter) - offset.At(CATCH_UP_SECONDS)).magnitude;
 
-            Assert.Greater(firstQuarter, lastQuarter * 2f, "снаряд должен догонять дугу в первые кадры, а не в конце");
+            Assert.Greater(firstQuarter, lastQuarter * 2f, "Projectile must catch up with the arc in the first frames rather than at the end");
         }
 
         [Test]
@@ -53,7 +53,7 @@ namespace _Project.Code.Tests.Combat
         {
             float distance = (expected - actual).magnitude;
 
-            Assert.LessOrEqual(distance, TOLERANCE, $"ожидалось {expected}, получено {actual}");
+            Assert.LessOrEqual(distance, TOLERANCE, $"Expected {expected}, got {actual}");
         }
     }
 }

@@ -13,20 +13,20 @@ namespace _Project.Code.Shared.Characters
 
             if (rig == null)
             {
-                errors.Add("Арматура: пустая ссылка в каталоге");
+                errors.Add("Rig: null catalog reference");
 
                 return false;
             }
 
-            string title = "Арматура " + rig.RigName;
+            string title = "Rig " + rig.RigName;
 
             if (rig.Id == NO_RIG)
-                errors.Add(title + ": ноль зарезервирован под «арматуры нет»");
+                errors.Add(title + ": zero is reserved for no rig");
 
             ValidateSlots(rig, title, errors);
 
             if (rig.HasSlot(rig.RootBone) == false)
-                errors.Add(title + ": корневой кости " + rig.RootBone + " нет среди слотов");
+                errors.Add(title + ": root bone " + rig.RootBone + " is missing from the slots");
 
             ValidateLimbBones(rig, title, errors);
             ValidateLegPairs(rig, title, errors);
@@ -49,7 +49,7 @@ namespace _Project.Code.Shared.Characters
                     continue;
 
                 if (seenIds.Add(rig.Id) == false)
-                    errors.Add("Арматура " + rig.RigName + ": номер " + rig.Id + " уже занят");
+                    errors.Add("Rig " + rig.RigName + ": ID " + rig.Id + " is already used");
             }
 
             return errors.Count == countBefore;
@@ -65,14 +65,14 @@ namespace _Project.Code.Shared.Characters
                 CreatureRigSlot slot = rig.Slots[index];
 
                 if (slot.Slot == CreatureBone.None)
-                    errors.Add(title + ": пустой слот в списке костей");
+                    errors.Add(title + ": empty slot in bone list");
                 else if (seenSlots.Add(slot.Slot) == false)
-                    errors.Add(title + ": слот " + slot.Slot + " занят дважды");
+                    errors.Add(title + ": slot " + slot.Slot + " is used twice");
 
                 if (string.IsNullOrEmpty(slot.BoneName))
-                    errors.Add(title + ": у слота " + slot.Slot + " не задано имя кости");
+                    errors.Add(title + ": slot " + slot.Slot + " has no bone name");
                 else if (seenBoneNames.Add(slot.BoneName) == false)
-                    errors.Add(title + ": кость " + slot.BoneName + " стоит в двух слотах");
+                    errors.Add(title + ": bone " + slot.BoneName + " is used in two slots");
             }
         }
 
@@ -81,12 +81,12 @@ namespace _Project.Code.Shared.Characters
             for (int index = 0; index < rig.Limbs.Count; index++)
             {
                 CreatureLimb limb = rig.Limbs[index];
-                string limbTitle = title + ", конечность " + limb.Name;
+                string limbTitle = title + ", limb " + limb.Name;
                 bool hasBones = limb.Bones != null && limb.Bones.Length > 0;
 
                 if (hasBones == false)
                 {
-                    errors.Add(limbTitle + ": нет ни одной кости");
+                    errors.Add(limbTitle + ": no bones");
 
                     continue;
                 }
@@ -94,7 +94,7 @@ namespace _Project.Code.Shared.Characters
                 foreach (CreatureBone bone in limb.Bones)
                 {
                     if (rig.HasSlot(bone) == false)
-                        errors.Add(limbTitle + ": кости " + bone + " нет среди слотов");
+                        errors.Add(limbTitle + ": bone " + bone + " is missing from the slots");
                 }
             }
         }
@@ -114,7 +114,7 @@ namespace _Project.Code.Shared.Characters
                 CreatureBodySide expectedSide = isFirstOfPair ? CreatureBodySide.Left : CreatureBodySide.Right;
 
                 if (limb.Side != expectedSide)
-                    errors.Add(title + ", нога " + limb.Name + ": ноги идут парами «левая, правая», а тут сторона " + limb.Side);
+                    errors.Add(title + ", leg " + limb.Name + ": legs must form left-right pairs; found side " + limb.Side);
 
                 legCount++;
             }
@@ -122,7 +122,7 @@ namespace _Project.Code.Shared.Characters
             bool hasUnpairedLeg = legCount % LEGS_PER_PAIR != 0;
 
             if (hasUnpairedLeg)
-                errors.Add(title + ": ног " + legCount + ", а шагатель раскладывает их парами");
+                errors.Add(title + ": leg count is " + legCount + ", but the stepper requires pairs");
         }
     }
 }

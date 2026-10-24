@@ -161,7 +161,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(decision.ForgetsTarget, Is.True);
             Assert.That(decision.Goal, Is.EqualTo(float3.zero));
             Assert.That(_brain.IgnoresEnemies(_wolf, decision.StateIndex), Is.True);
-            Assert.That(decision.ApplyStatusId, Is.EqualTo(_shield.Id), "по дороге домой — под щитом");
+            Assert.That(decision.ApplyStatusId, Is.EqualTo(_shield.Id), "Shielded on the way home");
             Assert.That(decision.HealsFully, Is.False);
         }
 
@@ -213,8 +213,8 @@ namespace _Project.Code.Tests.AI
             MobDecision decision = DecideIn(MobBehaviourDefaults.RETURN_HOME, situation);
 
             Assert.That(NameOf(decision), Is.EqualTo(MobBehaviourDefaults.IDLE));
-            Assert.That(decision.DispelStatusId, Is.EqualTo(_shield.Id), "дома щит снимается");
-            Assert.That(decision.HealsFully, Is.True, "дома — полное здоровье");
+            Assert.That(decision.DispelStatusId, Is.EqualTo(_shield.Id), "The shield is removed at home");
+            Assert.That(decision.HealsFully, Is.True, "Full health at home");
         }
 
         [Test]
@@ -258,8 +258,8 @@ namespace _Project.Code.Tests.AI
             float3 offset = trySpot.Goal - enemy;
 
             Assert.That(NameOf(trySpot), Is.EqualTo(MobBehaviourDefaults.FIND_WAY));
-            Assert.That(tryEnemy.Goal, Is.EqualTo(enemy), "чётный шаг — снова путь к самому врагу");
-            Assert.That(trySpot.Goal, Is.Not.EqualTo(enemy), "нечётный — к точке рядом с ним");
+            Assert.That(tryEnemy.Goal, Is.EqualTo(enemy), "An even step paths to the enemy again");
+            Assert.That(trySpot.Goal, Is.Not.EqualTo(enemy), "An odd step paths to a nearby point");
             Assert.That(math.abs(offset.x), Is.LessThanOrEqualTo(5f));
             Assert.That(math.abs(offset.z), Is.LessThanOrEqualTo(5f));
         }
@@ -341,7 +341,7 @@ namespace _Project.Code.Tests.AI
             MobBehaviourValidator.Validate(broken, "test", errors);
             Object.DestroyImmediate(broken);
 
-            Assert.That(errors, Has.Some.Contains("состояние, которого нет"));
+            Assert.That(errors, Has.Some.Contains("state missing from this behavior"));
         }
 
         [Test]

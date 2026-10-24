@@ -103,14 +103,14 @@ namespace _Project.Code.Tests.Movement
             _systems.TearDown();
             _systems = CreateSystems(true);
             _systems.Initialize();
-            Assert.That(_goblin.Behaviour, Is.Not.Null, "работает сохранённый граф GoblinArcher");
+            Assert.That(_goblin.Behaviour, Is.Not.Null, "Saved GoblinArcher graph is active");
             GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(new float3(startX, GROUND, TARGET_Z), -math.PI * 0.5f));
             GameEntity player = CreatePlayer(new float3(startX - VISIBLE_TARGET_DISTANCE, GROUND, TARGET_Z));
-            Assert.That(goblin.hasMobMoveGoal, Is.False, "намерение должен выбрать настоящий граф");
+            Assert.That(goblin.hasMobMoveGoal, Is.False, "The real graph must choose the intent");
             RunTicks(1);
-            Assert.That(goblin.hasMobSight, Is.True, "сначала игрок действительно виден");
+            Assert.That(goblin.hasMobSight, Is.True, "Player is initially visible");
             Assert.That(goblin.mobSight.NetworkId, Is.EqualTo(player.networkId.Value));
-            Assert.That(goblin.hasMobTarget, Is.True, "память записывает Decide, а не тест");
+            Assert.That(goblin.hasMobTarget, Is.True, "Decide records memory, not the test");
             float3 firstKnownPoint = goblin.mobTarget.LastSeenPosition;
             float3 hiddenPoint = new float3(TARGET_X, GROUND + wallHeight, TARGET_Z);
             player.ReplacePosition(hiddenPoint);
@@ -129,9 +129,9 @@ namespace _Project.Code.Tests.Movement
 
                 if (isHidden && goblin.hasMobMoveGoal)
                 {
-                    Assert.That(goblin.mobTarget.LastSeenPosition, Is.EqualTo(hiddenPoint), "штатное чутьё обновило видимую точку после укрытия");
-                    Assert.That(goblin.mobMoveGoal.Point, Is.EqualTo(hiddenPoint), "от скрытой цели ближе6м не должен отходить");
-                    Assert.That(goblin.position.Value.x, Is.GreaterThanOrEqualTo(startX - TOLERANCE), "до хвата не уходит от стены");
+                    Assert.That(goblin.mobTarget.LastSeenPosition, Is.EqualTo(hiddenPoint), "Normal sensing updated the visible point after cover");
+                    Assert.That(goblin.mobMoveGoal.Point, Is.EqualTo(hiddenPoint), "Do not retreat from a hidden target within 6 m");
+                    Assert.That(goblin.position.Value.x, Is.GreaterThanOrEqualTo(startX - TOLERANCE), "Stay at the wall until grabbing it");
                 }
 
                 reachedTop = goblin.position.Value.y >= GROUND + wallHeight - TOLERANCE && goblin.hasClimb == false;
@@ -141,9 +141,9 @@ namespace _Project.Code.Tests.Movement
             }
 
             Assert.That(firstKnownPoint, Is.Not.EqualTo(hiddenPoint));
-            Assert.That(sawHiddenTarget, Is.True, "стена должна закрыть уже известного игрока");
-            Assert.That(sawClimb, Is.True, "погоня должна начать фактический хват");
-            Assert.That(reachedTop, Is.True, "гоблин должен завершить подтягивание на верх стены");
+            Assert.That(sawHiddenTarget, Is.True, "Wall must hide the known player");
+            Assert.That(sawClimb, Is.True, "Chase must start a wall grab");
+            Assert.That(reachedTop, Is.True, "Goblin must finish mantling onto the wall");
             Assert.That(goblin.position.Value.x, Is.GreaterThan(WALL_X));
             Assert.That(goblin.position.Value.y, Is.EqualTo(GROUND + wallHeight).Within(TOLERANCE));
         }
@@ -171,13 +171,13 @@ namespace _Project.Code.Tests.Movement
                 hasMantled |= goblin.hasClimb && goblin.climb.Value.Mode == ClimbMode.Mantling;
 
                 if (goblin.hasClimb)
-                    Assert.That(goblin.isCanPerformCombatActions, Is.False, "руки на стене заняты: натяжения быть не может");
+                    Assert.That(goblin.isCanPerformCombatActions, Is.False, "Hands are busy climbing: bow draw is blocked");
             }
 
-            Assert.That(hasClimbed, Is.True, "маршрут действительно исполнен лазанием");
-            Assert.That(hasMantled, Is.True, "выход наверх через общую позу подтягивания");
+            Assert.That(hasClimbed, Is.True, "Route was completed by climbing");
+            Assert.That(hasMantled, Is.True, "Use the shared mantle pose to reach the top");
             Assert.That(goblin.position.Value.y, Is.EqualTo(GROUND + wallHeight).Within(TOLERANCE));
-            Assert.That(goblin.isMobArrived, Is.True, "путь, найденный для гоблина, должен довести его до цели");
+            Assert.That(goblin.isMobArrived, Is.True, "The goblin path must reach the goal");
             Assert.That(goblin.hasClimb, Is.False);
             Assert.That(goblin.isGrounded, Is.True);
             Assert.That(goblin.isCanPerformCombatActions, Is.True);
@@ -194,7 +194,7 @@ namespace _Project.Code.Tests.Movement
 
             RunTicks(WALK_TICKS);
 
-            Assert.That(goblin.position.Value.y, Is.EqualTo(GROUND + WALL_HEIGHT).Within(TOLERANCE), "торможение у близкой верхней точки не выключает хват");
+            Assert.That(goblin.position.Value.y, Is.EqualTo(GROUND + WALL_HEIGHT).Within(TOLERANCE), "Slowing near the top waypoint keeps the wall grab");
             Assert.That(goblin.isMobArrived, Is.True);
         }
 
@@ -250,7 +250,7 @@ namespace _Project.Code.Tests.Movement
                 hasReleased |= goblin.hasClimb == false;
             }
 
-            Assert.That(hasReleased, Is.True, "занятый путь прекращает подтягивание");
+            Assert.That(hasReleased, Is.True, "A blocked route stops mantling");
             Assert.That(goblin.position.Value.y, Is.LessThan(destination.y));
         }
 
@@ -323,8 +323,8 @@ namespace _Project.Code.Tests.Movement
             }
 
             tracker.Stop();
-            Assert.That(hasMantled, Is.True, "зрителю едут прогресс и точки пути подтягивания");
-            Assert.That(mirror.hasClimb, Is.False, "снятие хвата доезжает тем же репликатором");
+            Assert.That(hasMantled, Is.True, "Observer receives mantle progress and waypoints");
+            Assert.That(mirror.hasClimb, Is.False, "The same replicator delivers wall release");
         }
 
         [Test]
@@ -351,9 +351,9 @@ namespace _Project.Code.Tests.Movement
             for (int index = 0; index < WALK_TICKS; index++)
             {
                 RunTicks(1);
-                Assert.That(second.position.Value, Is.EqualTo(positions[index]), "позиция на тике " + index);
+                Assert.That(second.position.Value, Is.EqualTo(positions[index]), "Position at tick " + index);
                 ClimbState actual = second.hasClimb ? second.climb.Value : default(ClimbState);
-                Assert.That(actual, Is.EqualTo(climbs[index]), "хват на тике " + index);
+                Assert.That(actual, Is.EqualTo(climbs[index]), "Wall grab at tick " + index);
             }
         }
 
@@ -433,7 +433,7 @@ namespace _Project.Code.Tests.Movement
         {
             GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(new float3(0.5f, GROUND, 0.5f), math.PI * 0.5f));
             Assert.That(goblin.hasPathAgent, Is.True);
-            Assert.That(goblin.pathAgent.Value.CanClimb, Is.True, "у гоблина должны быть отдельные настройки лазания");
+            Assert.That(goblin.pathAgent.Value.CanClimb, Is.True, "Goblin must have separate climb settings");
             goblin.AddMobMoveGoal(new float3(7.5f, GROUND + wallHeight, 0.5f), FULL_SPEED, STOP_DISTANCE, false);
 
             return goblin;
@@ -465,13 +465,13 @@ namespace _Project.Code.Tests.Movement
                     return;
             }
 
-            Assert.Fail("гоблин не начал " + mode + "; ступни " + goblin.position.Value);
+            Assert.Fail("Goblin did not start " + mode + "; feet " + goblin.position.Value);
         }
 
         private void AssertFree(GameEntity goblin)
         {
             bool isBlocked = VoxelBox.IsBlocked(_world, goblin.position.Value, goblin.capsuleShape.Radius, goblin.capsuleShape.Height, out _, out _);
-            Assert.That(isBlocked, Is.False, "тело пересекает блок на тике " + _tick + ": " + goblin.position.Value);
+            Assert.That(isBlocked, Is.False, "Body intersects a block at tick " + _tick + ": " + goblin.position.Value);
         }
     }
 }

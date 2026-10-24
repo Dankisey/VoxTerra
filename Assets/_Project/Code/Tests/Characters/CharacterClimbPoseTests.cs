@@ -105,7 +105,7 @@ namespace _Project.Code.Tests.Characters
             float laterPath = path + SMALL_PATH_STEP;
             float after = laterPath + ClimbLimbCycle.HeightOffset(laterPath, 0f, STRIDE, PLANT_SHARE);
 
-            Assert.That(after, Is.EqualTo(before).Within(POSITION_TOLERANCE), "стоящая конечность не едет по стене");
+            Assert.That(after, Is.EqualTo(before).Within(POSITION_TOLERANCE), "planted limb stays fixed on wall");
         }
 
         [Test]
@@ -130,11 +130,11 @@ namespace _Project.Code.Tests.Characters
             {
                 float distanceToWall = wallZ - _rig.BoneOf(limb).position.z;
 
-                Assert.That(distanceToWall, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), $"{limb} не у стены");
+                Assert.That(distanceToWall, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), $"{limb} is not at wall");
             }
 
             float leftHandHeight = _rig.BoneOf(CreatureBone.LeftHand).position.y;
-            Assert.That(leftHandHeight, Is.GreaterThan(_body.ShoulderHeight), "кисти тянутся вверх по стене");
+            Assert.That(leftHandHeight, Is.GreaterThan(_body.ShoulderHeight), "hands reach up wall");
         }
 
         [Test]
@@ -155,11 +155,11 @@ namespace _Project.Code.Tests.Characters
                 foreach (CreatureBone hand in _hands)
                 {
                     float handGap = wallZ - _rig.BoneOf(hand).position.z;
-                    Assert.That(handGap, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), $"кадр {frame}: {hand} отлип от стены");
+                    Assert.That(handGap, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), $"frame {frame}: {hand} left wall");
                 }
 
                 float headGap = wallZ - _rig.BoneOf(CreatureBone.Head).position.z;
-                Assert.That(headGap, Is.GreaterThan(HEAD_CLEARANCE), $"кадр {frame}: голова в стене");
+                Assert.That(headGap, Is.GreaterThan(HEAD_CLEARANCE), $"frame {frame}: head in wall");
             }
         }
 
@@ -174,7 +174,7 @@ namespace _Project.Code.Tests.Characters
             SettlePose(Climbing(), world);
 
             foreach (CreatureBone hand in _hands)
-                Assert.That(_rig.BoneOf(hand).position.y, Is.LessThanOrEqualTo(wallTop + POSITION_TOLERANCE), $"{hand} выше края стены");
+                Assert.That(_rig.BoneOf(hand).position.y, Is.LessThanOrEqualTo(wallTop + POSITION_TOLERANCE), $"{hand} above wall edge");
         }
 
         [Test]
@@ -191,8 +191,8 @@ namespace _Project.Code.Tests.Characters
             {
                 Vector3 position = _rig.BoneOf(foot).position;
 
-                Assert.That(position.y, Is.LessThan(lipBottom), $"{foot} не ниже кромки");
-                Assert.That(WALL_FACE_Z - position.z, Is.GreaterThan(HANGING_GAP), $"{foot} упирается в воздух у стены");
+                Assert.That(position.y, Is.LessThan(lipBottom), $"{foot} is not below edge");
+                Assert.That(WALL_FACE_Z - position.z, Is.GreaterThan(HANGING_GAP), $"{foot} presses against air near wall");
             }
         }
 
@@ -213,9 +213,9 @@ namespace _Project.Code.Tests.Characters
 
             Vector3 rightHand = _rig.BoneOf(CreatureBone.RightHand).position;
             Vector3 leftHand = _rig.BoneOf(CreatureBone.LeftHand).position;
-            Assert.That(SIDE_WALL_X - rightHand.x, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), "правая кисть на боковой стене");
-            Assert.That(WALL_FACE_Z - rightHand.z, Is.GreaterThan(WALL_TOLERANCE), "и не на основной");
-            Assert.That(WALL_FACE_Z - leftHand.z, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), "левая кисть на основной стене");
+            Assert.That(SIDE_WALL_X - rightHand.x, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), "right hand on side wall");
+            Assert.That(WALL_FACE_Z - rightHand.z, Is.GreaterThan(WALL_TOLERANCE), "and not on main wall");
+            Assert.That(WALL_FACE_Z - leftHand.z, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), "left hand on main wall");
         }
 
         [Test]
@@ -232,7 +232,7 @@ namespace _Project.Code.Tests.Characters
             SettlePose(Climbing(), world);
 
             Vector3 leftHandAfter = _rig.BoneOf(CreatureBone.LeftHand).position;
-            Assert.That(Vector3.Distance(leftHandAfter, leftHandBefore), Is.LessThan(WALL_TOLERANCE), "стоящая кисть не едет вместе с поворотом тела");
+            Assert.That(Vector3.Distance(leftHandAfter, leftHandBefore), Is.LessThan(WALL_TOLERANCE), "planted hand stays fixed as body turns");
         }
 
         [Test]

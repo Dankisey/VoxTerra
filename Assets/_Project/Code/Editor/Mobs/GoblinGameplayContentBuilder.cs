@@ -35,7 +35,7 @@ namespace _Project.Code.Editor.Mobs
         private const float ATTACK_APPROACH_DISTANCE = 18f;
         private const int CLIMB_BLOCKS = 6;
         private const string PATHS_PATH = "Assets/_Project/Settings/Mobs/Paths/GoblinPaths.asset";
-        private const string GOBLIN_DEPENDENCY = "зависимость контента гоблина";
+        private const string GOBLIN_DEPENDENCY = "goblin content dependency";
         private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
         private const string BEHAVIOUR_PATH = "Assets/_Project/Settings/Mobs/Behaviours/GoblinArcherBehaviour.asset";
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";

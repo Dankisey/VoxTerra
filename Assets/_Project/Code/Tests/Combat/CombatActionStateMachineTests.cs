@@ -62,7 +62,7 @@ namespace _Project.Code.Tests.Combat
             {
                 action = CombatActionStateMachine.AdvanceStagger(action, tick);
 
-                Assert.That(CombatActionStateMachine.CanStartAction(action), Is.False, "прерывание кончилось на тике " + tick);
+                Assert.That(CombatActionStateMachine.CanStartAction(action), Is.False, "Interruption ended at tick " + tick);
             }
 
             action = CombatActionStateMachine.AdvanceStagger(action, lastStaggerTick);

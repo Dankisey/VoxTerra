@@ -33,7 +33,7 @@ namespace _Project.Code.Shared.World
 
         private string MismatchMessage(int seed)
         {
-            return $"Сид мира уже был назначен как {_value}, а пришёл {seed}. Часть мира посчитана от прежнего сида.";
+            return $"World seed was already set to {_value}, but received {seed}. Part of the world uses the old seed.";
         }
     }
 }

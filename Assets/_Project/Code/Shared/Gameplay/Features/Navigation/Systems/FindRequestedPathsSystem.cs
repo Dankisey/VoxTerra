@@ -85,7 +85,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
             if (species == null)
             {
                 uint networkId = entity.networkId.Value;
-                Debug.LogError($"Летун {networkId} без вида: не знаю высоты зависания и полёта, путь не ищется");
+                Debug.LogError($"Flyer {networkId} has no species: hover and flight heights are unknown; path search skipped");
 
                 return false;
             }

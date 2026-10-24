@@ -219,9 +219,9 @@ namespace _Project.Code.Tests.Combat
             ExecuteAndClean(1u);
 
             Assert.That(target.health.Current, Is.EqualTo(80f));
-            Assert.That(CombatInvisibility.IsHidden(target, Definitions, 1u), Is.False, "получивший урон обязан проявиться");
-            Assert.That(CombatInvisibility.IsHidden(source, Definitions, 1u), Is.False, "ударивший обязан проявиться");
-            Assert.That(target.combatStatuses.Value.Count, Is.EqualTo(0), "снимается статус целиком");
+            Assert.That(CombatInvisibility.IsHidden(target, Definitions, 1u), Is.False, "Damaged actor must become visible");
+            Assert.That(CombatInvisibility.IsHidden(source, Definitions, 1u), Is.False, "Attacker must become visible");
+            Assert.That(target.combatStatuses.Value.Count, Is.EqualTo(0), "Entire status is removed");
         }
 
         [Test]
@@ -254,7 +254,7 @@ namespace _Project.Code.Tests.Combat
             ExecuteAndClean(2u);
 
             Assert.That(victim.health.Current, Is.EqualTo(80f));
-            Assert.That(attacker.health.Current, Is.EqualTo(80f), "ответный удар обязан пройти");
+            Assert.That(attacker.health.Current, Is.EqualTo(80f), "Counterattack must land");
         }
 
         [Test]
@@ -287,10 +287,10 @@ namespace _Project.Code.Tests.Combat
             CreateDamageRequest(struck.networkId.Value, attacker.networkId.Value, 10f, 1u);
             ExecuteAndClean(1u);
 
-            Assert.That(drowning.health.Current, Is.EqualTo(90f), "урон прошёл");
-            Assert.That(CombatModeRules.IsActive(drowning.combatModeUntilTick.Value, 1u), Is.False, "утопление не включает бой");
-            Assert.That(CombatModeRules.IsActive(burning.combatModeUntilTick.Value, 1u), Is.False, "горение и ловушка тоже");
-            Assert.That(CombatModeRules.IsActive(struck.combatModeUntilTick.Value, 1u), Is.True, "удар включает");
+            Assert.That(drowning.health.Current, Is.EqualTo(90f), "Damage was applied");
+            Assert.That(CombatModeRules.IsActive(drowning.combatModeUntilTick.Value, 1u), Is.False, "Drowning does not enter combat");
+            Assert.That(CombatModeRules.IsActive(burning.combatModeUntilTick.Value, 1u), Is.False, "Neither do burning and traps");
+            Assert.That(CombatModeRules.IsActive(struck.combatModeUntilTick.Value, 1u), Is.True, "Hit enters combat");
         }
 
         [Test]
@@ -342,8 +342,8 @@ namespace _Project.Code.Tests.Combat
             systems.Execute();
             systems.Cleanup();
 
-            Assert.That(CombatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u), "невидимость обязана кончаться");
-            Assert.That(ParryWindowRules.UntilTick(target, Definitions), Is.EqualTo(28u), "окно парирования обязано закрываться");
+            Assert.That(CombatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u), "Invisibility must end");
+            Assert.That(ParryWindowRules.UntilTick(target, Definitions), Is.EqualTo(28u), "Parry window must close");
             systems.TearDown();
         }
 
@@ -357,7 +357,7 @@ namespace _Project.Code.Tests.Combat
             OpenParryWindow(parry, defender, PARRY_OPENED_AT_TICK);
             StrikeWithKatana(parry, attacker, defender, claimedTick: 20u, arrivalTick: 30u);
 
-            Assert.That(defender.health.Current, Is.EqualTo(100f), "удар внутри окна обязан быть пойман");
+            Assert.That(defender.health.Current, Is.EqualTo(100f), "Hit inside the window must be caught");
             parry.TearDown();
         }
 
@@ -371,7 +371,7 @@ namespace _Project.Code.Tests.Combat
             OpenParryWindow(parry, defender, PARRY_OPENED_AT_TICK);
             StrikeWithKatana(parry, attacker, defender, claimedTick: 5u, arrivalTick: 12u);
 
-            Assert.That(defender.health.Current, Is.EqualTo(80f), "удар до открытия окна не парируется");
+            Assert.That(defender.health.Current, Is.EqualTo(80f), "Hit before window opens is not parried");
             parry.TearDown();
         }
 
@@ -385,12 +385,12 @@ namespace _Project.Code.Tests.Combat
             OpenParryWindow(parry, defender, PARRY_OPENED_AT_TICK);
             StrikeWithKatana(parry, attacker, defender, claimedTick: 15u, arrivalTick: 15u);
 
-            Assert.That(defender.health.Current, Is.EqualTo(100f), "первый удар пойман");
-            Assert.That(ParryWindowRules.UntilTick(defender, Definitions), Is.EqualTo(0u), "пойманный удар снимает статус окна");
+            Assert.That(defender.health.Current, Is.EqualTo(100f), "First hit was caught");
+            Assert.That(ParryWindowRules.UntilTick(defender, Definitions), Is.EqualTo(0u), "Caught hit removes the window status");
 
             StrikeWithKatana(parry, attacker, defender, claimedTick: 12u, arrivalTick: 16u);
 
-            Assert.That(defender.health.Current, Is.EqualTo(80f), "второй удар прошёл мимо израсходованного окна");
+            Assert.That(defender.health.Current, Is.EqualTo(80f), "Second hit passed through the spent window");
             parry.TearDown();
         }
 
@@ -403,11 +403,11 @@ namespace _Project.Code.Tests.Combat
 
             OpenParryWindow(parry, defender, PARRY_OPENED_AT_TICK);
 
-            Assert.That(ParryWindowRules.CaughtAtTick(defender), Is.EqualTo(ParryWindowRules.NEVER_CAUGHT), "окно ещё ничего не ловило");
+            Assert.That(ParryWindowRules.CaughtAtTick(defender), Is.EqualTo(ParryWindowRules.NEVER_CAUGHT), "Window has not caught anything yet");
 
             StrikeWithKatana(parry, attacker, defender, claimedTick: 20u, arrivalTick: 30u);
 
-            Assert.That(ParryWindowRules.CaughtAtTick(defender), Is.EqualTo(20u), "окно обязано запомнить тик пойманного удара");
+            Assert.That(ParryWindowRules.CaughtAtTick(defender), Is.EqualTo(20u), "Window must remember the caught hit tick");
             parry.TearDown();
         }
 
@@ -421,8 +421,8 @@ namespace _Project.Code.Tests.Combat
             bool isCaughtStrikeParried = ParryWindowRules.IsStrikeParriedAt(closedWindowUntilTick, caughtAtTick, caughtAtTick);
             bool isNextStrikeParried = ParryWindowRules.IsStrikeParriedAt(closedWindowUntilTick, caughtAtTick, nextTick);
 
-            Assert.That(isCaughtStrikeParried, Is.True, "пойманный удар остаётся отбитым после закрытия окна");
-            Assert.That(isNextStrikeParried, Is.False, "закрытое окно не отбивает следующий удар");
+            Assert.That(isCaughtStrikeParried, Is.True, "Caught hit stays parried after the window closes");
+            Assert.That(isNextStrikeParried, Is.False, "Closed window does not parry the next hit");
         }
 
         [Test]
@@ -436,8 +436,8 @@ namespace _Project.Code.Tests.Combat
             bool isStrikeInOpenWindowParried = ParryWindowRules.IsStrikeParriedAt(openWindowUntilTick, ParryWindowRules.NEVER_CAUGHT, strikeTick);
             bool isFirstTickParriedWithoutWindow = ParryWindowRules.IsStrikeParriedAt(noWindowUntilTick, ParryWindowRules.NEVER_CAUGHT, firstTick);
 
-            Assert.That(isStrikeInOpenWindowParried, Is.True, "удар внутри открытого окна отбит");
-            Assert.That(isFirstTickParriedWithoutWindow, Is.False, "«не ловило» не должно совпасть с нулевым тиком удара");
+            Assert.That(isStrikeInOpenWindowParried, Is.True, "Hit inside the open window is parried");
+            Assert.That(isFirstTickParriedWithoutWindow, Is.False, "No-catch value must differ from a hit at tick zero");
         }
 
         [Test]
@@ -455,8 +455,8 @@ namespace _Project.Code.Tests.Combat
             attacker.ReplaceCombatActionState(heavyBlow);
             StrikeWithKatana(parry, attacker, defender, claimedTick: 20u, arrivalTick: 20u);
 
-            Assert.That(defender.health.Current, Is.EqualTo(80f), "непарируемый удар проходит сквозь окно");
-            Assert.That(ParryWindowRules.UntilTick(defender, Definitions), Is.GreaterThan(0u), "окно не потрачено");
+            Assert.That(defender.health.Current, Is.EqualTo(80f), "Unparryable hit passes through the window");
+            Assert.That(ParryWindowRules.UntilTick(defender, Definitions), Is.GreaterThan(0u), "Window is not spent");
             parry.TearDown();
         }
 

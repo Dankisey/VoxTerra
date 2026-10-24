@@ -117,7 +117,7 @@ namespace _Project.Code.Tests.Combat
             CombatStatusEntry status = target.combatStatuses.Value.EntryAt(0);
 
             Assert.That(status.ExpiresAtTick, Is.EqualTo(1u + BURN_DURATION_TICKS + BURN_DURATION_TICKS));
-            Assert.That(status.AppliedAtTick, Is.EqualTo(1u), "продление не начинает статус заново");
+            Assert.That(status.AppliedAtTick, Is.EqualTo(1u), "Extension does not restart the status");
             Assert.That(status.Stacks, Is.EqualTo(1));
         }
 
@@ -212,7 +212,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(target.combatStatuses.Value.Count, Is.EqualTo(CombatRuntimeLimits.STATUS_CAPACITY));
 
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Набор статусов переполнен"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Status buffer is full"));
             RequestStatus(target.networkId.Value, 100u, 1f);
             ExecuteAndClean(2u);
 

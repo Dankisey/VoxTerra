@@ -10,7 +10,7 @@ namespace _Project.Code.Shared.Combat.Content
         {
             if (localCatalog == null)
             {
-                error = "У клиента не задан CombatCatalog. Бой отключён.";
+                error = "Client CombatCatalog is missing. Combat disabled.";
 
                 return false;
             }
@@ -21,7 +21,7 @@ namespace _Project.Code.Shared.Combat.Content
             if (isLocalCatalogValid == false)
             {
                 string joinedErrors = string.Join("; ", errors);
-                error = "CombatCatalog клиента невалиден: " + joinedErrors;
+                error = "Client CombatCatalog is invalid: " + joinedErrors;
 
                 return false;
             }
@@ -31,7 +31,7 @@ namespace _Project.Code.Shared.Combat.Content
 
             if (isHashMatching == false)
             {
-                error = "Combat content hash не совпал: сервер " + serverMessage.Hash + ", клиент " + localHash + ". Бой отключён.";
+                error = "Combat content hash mismatch: server " + serverMessage.Hash + ", client " + localHash + ". Combat disabled.";
 
                 return false;
             }

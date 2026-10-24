@@ -106,7 +106,7 @@ namespace _Project.Code.Tests.AI
             float3 ray = top - command.CameraPosition;
             bool isTopHidden = VoxelRaycast.TryFirstSolid(_world, command.CameraPosition, ray, math.length(ray), out _);
 
-            Assert.That(isTopHidden, Is.False, "Верхний край тела открыт над стеной");
+            Assert.That(isTopHidden, Is.False, "The upper body edge is exposed above the wall");
             Assert.That(IsAllowed(feet), Is.False);
         }
 

@@ -109,7 +109,7 @@ namespace _Project.Code.Shared.Gameplay.Features
                 bool isKnown = Array.IndexOf(_order, featureType) >= 0;
 
                 if (isKnown == false)
-                    throw new ArgumentException($"{featureType.Name} не входит в тик симуляции.", nameof(featureTypes));
+                    throw new ArgumentException($"{featureType.Name} is not part of the simulation tick.", nameof(featureTypes));
             }
         }
     }

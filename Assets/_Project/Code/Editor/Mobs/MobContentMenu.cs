@@ -78,10 +78,10 @@ namespace _Project.Code.Editor.Mobs
                 PATH_SEARCH_ROOT_FIELD
             );
 
-            CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "восстанови боевой ассет укуса и добавь его в CombatCatalog");
-            CreatureSpecies werewolf = ContentAssetStore.LoadRequired<CreatureSpecies>(WEREWOLF_BODY_PATH, "сначала CubePG > Creatures > Build Werewolf Content");
-            CreatureSpecies batBody = ContentAssetStore.LoadRequired<CreatureSpecies>(BAT_BODY_PATH, "нужен собранный крылатый вид");
-            DefaultPrefabObjects networkPrefabs = ContentAssetStore.LoadRequired<DefaultPrefabObjects>(NETWORK_PREFABS_PATH, "коллекция сетевых префабов FishNet");
+            CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "restore the bite combat asset and add it to CombatCatalog");
+            CreatureSpecies werewolf = ContentAssetStore.LoadRequired<CreatureSpecies>(WEREWOLF_BODY_PATH, "first run CubePG > Creatures > Build Werewolf Content");
+            CreatureSpecies batBody = ContentAssetStore.LoadRequired<CreatureSpecies>(BAT_BODY_PATH, "build the winged species first");
+            DefaultPrefabObjects networkPrefabs = ContentAssetStore.LoadRequired<DefaultPrefabObjects>(NETWORK_PREFABS_PATH, "FishNet network prefab collection");
             RequireNetworkPrefab();
             RequireWolfBehaviourDependency();
             GoblinGameplayContentBuilder.RequireDependencies();
@@ -225,11 +225,11 @@ namespace _Project.Code.Editor.Mobs
 
         private static StatusDefinition RequireReturnHomeShield()
         {
-            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_CATALOG_PATH, "создай CombatCatalog и добавь определения в Inspector");
+            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_CATALOG_PATH, "create CombatCatalog and add definitions in the Inspector");
             StatusDefinition shield = MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions);
 
             if (shield == null)
-                throw new InvalidOperationException("В боевом каталоге нет щита дороги домой: восстанови его ассет и добавь в Statuses.");
+                throw new InvalidOperationException("The combat catalog has no return-home shield: restore its asset and add it to Statuses.");
 
             return shield;
         }
@@ -285,7 +285,7 @@ namespace _Project.Code.Editor.Mobs
             SerializedProperty field = serialized.FindProperty(fieldName);
 
             if (field == null)
-                throw new InvalidOperationException(component.GetType().Name + " не содержит поле " + fieldName + ": FishNet обновился?");
+                throw new InvalidOperationException(component.GetType().Name + " has no field " + fieldName + ": has FishNet changed?");
 
             field.boolValue = value;
             serialized.ApplyModifiedPropertiesWithoutUndo();

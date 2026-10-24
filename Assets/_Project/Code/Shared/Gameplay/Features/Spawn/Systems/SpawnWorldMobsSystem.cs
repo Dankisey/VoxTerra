@@ -197,7 +197,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 
                 if (place.Species == null)
                 {
-                    Debug.LogError($"Месту {key.Slot} группы {key.Kind} в колонке {key.Column} не выпал вид: проверь составы и бродячих в настройках мобов");
+                    Debug.LogError($"Slot {key.Slot} of group {key.Kind} in column {key.Column} has no selected species: check rosters and wanderers in mob settings");
 
                     return false;
                 }

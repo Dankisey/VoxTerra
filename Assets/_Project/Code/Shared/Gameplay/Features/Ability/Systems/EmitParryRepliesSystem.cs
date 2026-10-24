@@ -47,7 +47,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 
             if (effectSet == null)
             {
-                Debug.LogError($"Ответа на парирование {reply.EffectSetId} нет в боевом каталоге");
+                Debug.LogError($"Parry reply {reply.EffectSetId} is missing from the combat catalog");
 
                 return;
             }

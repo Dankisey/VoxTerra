@@ -124,7 +124,7 @@ namespace _Project.Code.Tests.Movement
             state = Step(state, float2.zero, false);
             state = StepMany(state, float2.zero, true, _glide.OpenHoldTicks);
 
-            Assert.That(hasOpenedWhileHeld, Is.False, "пробел, которым прыгнули, планер не раскрывает");
+            Assert.That(hasOpenedWhileHeld, Is.False, "The jump press does not open the glider");
             Assert.That(state.Movement.IsGrounded, Is.False);
             Assert.That(state.Glide.IsOpen, Is.True);
         }
@@ -139,7 +139,7 @@ namespace _Project.Code.Tests.Movement
 
             state = StepMany(state, float2.zero, true, _glide.OpenHoldTicks);
 
-            Assert.That(state.Glide.IsOpen, Is.True, "отсчёт удержания начинается заново с нового нажатия");
+            Assert.That(state.Glide.IsOpen, Is.True, "A new press restarts the hold timer");
         }
 
         [Test]
@@ -148,17 +148,17 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState state = StepMany(Falling(new float3(SPEED, 0f, 0f)), float2.zero, true, _glide.OpenHoldTicks);
             state = StepMany(state, float2.zero, false, LEVEL_FLIGHT_TICKS / 2);
 
-            Assert.That(state.Glide.IsOpen, Is.True, "отпущенный пробел планер не складывает");
+            Assert.That(state.Glide.IsOpen, Is.True, "Releasing space keeps the glider open");
 
             float sinkWhileGliding = state.Movement.Velocity.y;
             state = Step(state, float2.zero, true);
 
-            Assert.That(state.Glide.IsOpen, Is.False, "новое нажатие складывает сразу");
+            Assert.That(state.Glide.IsOpen, Is.False, "A new press closes it at once");
 
             state = StepMany(state, float2.zero, true, JUMP_HOLD_TICKS);
 
-            Assert.That(state.Glide.IsOpen, Is.False, "нажатие, которым сложили, снова не раскрывает");
-            Assert.That(state.Movement.Velocity.y, Is.LessThan(sinkWhileGliding - 1f), "сложенный падает под гравитацией");
+            Assert.That(state.Glide.IsOpen, Is.False, "The closing press does not reopen it");
+            Assert.That(state.Movement.Velocity.y, Is.LessThan(sinkWhileGliding - 1f), "A closed glider falls under gravity");
         }
 
         [Test]
@@ -185,8 +185,8 @@ namespace _Project.Code.Tests.Movement
                 state = Step(state, float2.zero, false);
                 float3 moved = state.Movement.Position - before;
 
-                Assert.That(moved.x, Is.EqualTo(_glide.LevelSpeed * SimulationTime.TICK_DELTA).Within(TOLERANCE), $"тик {index}");
-                Assert.That(moved.y, Is.EqualTo(-_glide.SinkSpeed * SimulationTime.TICK_DELTA).Within(TOLERANCE), $"тик {index}");
+                Assert.That(moved.x, Is.EqualTo(_glide.LevelSpeed * SimulationTime.TICK_DELTA).Within(TOLERANCE), $"tick {index}");
+                Assert.That(moved.y, Is.EqualTo(-_glide.SinkSpeed * SimulationTime.TICK_DELTA).Within(TOLERANCE), $"tick {index}");
             }
 
             Assert.That(state.Glide.IsOpen, Is.True);
@@ -207,9 +207,9 @@ namespace _Project.Code.Tests.Movement
                 largestRise = math.max(largestRise, state.Movement.Position.y - lowestFeet);
             }
 
-            Assert.That(diveSpeed, Is.GreaterThan(_glide.LevelSpeed + DIVE_SPEED_GAIN), "пике разгоняет");
-            Assert.That(largestRise, Is.GreaterThan(PULL_UP_RISE), "подъём носа после пике поднимает тело");
-            Assert.That(state.Glide.Speed, Is.LessThan(diveSpeed), "высота куплена скоростью");
+            Assert.That(diveSpeed, Is.GreaterThan(_glide.LevelSpeed + DIVE_SPEED_GAIN), "Diving gains speed");
+            Assert.That(largestRise, Is.GreaterThan(PULL_UP_RISE), "Pulling up after a dive raises the body");
+            Assert.That(state.Glide.Speed, Is.LessThan(diveSpeed), "Gaining height spends speed");
         }
 
         [Test]
@@ -228,9 +228,9 @@ namespace _Project.Code.Tests.Movement
                 hasDroppedTheNose |= state.Glide.IsStalled && state.Glide.Pitch < 0f;
             }
 
-            Assert.That(hasStalled, Is.True, "нос вверх на малой скорости сваливает планер");
+            Assert.That(hasStalled, Is.True, "Pitching up at low speed stalls the glider");
             Assert.That(hasDroppedTheNose, Is.True);
-            Assert.That(hasRecovered, Is.True, "набрав скорость в пике, планер снова слушается");
+            Assert.That(hasRecovered, Is.True, "Dive speed restores glider control");
         }
 
         [Test]
@@ -239,9 +239,9 @@ namespace _Project.Code.Tests.Movement
             float slowTurn = TurnAfterBanking(_glide.LevelSpeed);
             float fastTurn = TurnAfterBanking(FAST_SPEED);
 
-            Assert.That(slowTurn, Is.GreaterThan(0f), "крен вправо поворачивает вправо");
+            Assert.That(slowTurn, Is.GreaterThan(0f), "Banking right turns right");
             Assert.That(fastTurn, Is.GreaterThan(0f));
-            Assert.That(fastTurn, Is.LessThan(slowTurn), "быстрый планер поворачивает шире");
+            Assert.That(fastTurn, Is.LessThan(slowTurn), "A fast glider turns wider");
         }
 
         [Test]
@@ -271,12 +271,12 @@ namespace _Project.Code.Tests.Movement
                 highestFeet = math.max(highestFeet, state.Movement.Position.y);
             }
 
-            Assert.That(highestFeet, Is.EqualTo(landedFeet).Within(TOLERANCE), "удержанный пробел после посадки не прыгает");
+            Assert.That(highestFeet, Is.EqualTo(landedFeet).Within(TOLERANCE), "Held space after landing does not jump");
 
             state = Step(state, float2.zero, false);
             state = StepMany(state, float2.zero, true, AFTER_LANDING_TICKS);
 
-            Assert.That(state.Movement.Position.y, Is.GreaterThan(landedFeet + 0.5f), "новое нажатие прыгает");
+            Assert.That(state.Movement.Position.y, Is.GreaterThan(landedFeet + 0.5f), "A new press jumps");
         }
 
         [Test]
@@ -299,10 +299,10 @@ namespace _Project.Code.Tests.Movement
             float feetAtCrash = state.Movement.Position.y;
             state = StepMany(state, float2.zero, true, _glide.CrashStaggerTicks / 2);
 
-            Assert.That(hasCrashed, Is.True, "удар о стену прерывает игрока");
+            Assert.That(hasCrashed, Is.True, "Hitting a wall staggers the player");
             Assert.That(state.Glide.IsOpen, Is.False);
-            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.None), "за стену после аварии не хватается");
-            Assert.That(state.Movement.Position.y, Is.LessThan(feetAtCrash - 1f), "тело падает");
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.None), "No wall grab after a crash");
+            Assert.That(state.Movement.Position.y, Is.LessThan(feetAtCrash - 1f), "Body falls");
         }
 
         [Test]
@@ -322,8 +322,8 @@ namespace _Project.Code.Tests.Movement
             }
 
             float windLimit = (_glide.UpdraftRiseSpeed - _glide.SinkSpeed) * SimulationTime.TICK_DELTA;
-            Assert.That(highestFeet, Is.GreaterThan(UPDRAFT_TOP - 1f), "поток поднял планер к своему верху");
-            Assert.That(highestFeet, Is.LessThan(UPDRAFT_TOP + 1f + OVERSHOOT_ABOVE_UPDRAFT), "над потоком подъём гаснет");
+            Assert.That(highestFeet, Is.GreaterThan(UPDRAFT_TOP - 1f), "Updraft raised the glider near its top");
+            Assert.That(highestFeet, Is.LessThan(UPDRAFT_TOP + 1f + OVERSHOOT_ABOVE_UPDRAFT), "Lift fades above the updraft");
             Assert.That(largestRise, Is.LessThanOrEqualTo(windLimit + TOLERANCE));
         }
 
@@ -336,7 +336,7 @@ namespace _Project.Code.Tests.Movement
             state = StepMany(state, float2.zero, false, FALL_THROUGH_TICKS);
 
             Assert.That(state.Glide.IsOpen, Is.False);
-            Assert.That(state.Movement.Velocity.y, Is.LessThan(-_glide.UpdraftRiseSpeed), "сложенного поток не держит");
+            Assert.That(state.Movement.Velocity.y, Is.LessThan(-_glide.UpdraftRiseSpeed), "Updraft does not support a closed glider");
         }
 
         [Test]
@@ -360,7 +360,7 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState kicking = Press(state, PlayerInputButtons.AbilityOne);
 
             Assert.That(striking.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(striking.BufferedButtons, Is.EqualTo(PlayerInputButtons.None), "нажатие не копится");
+            Assert.That(striking.BufferedButtons, Is.EqualTo(PlayerInputButtons.None), "Press is not buffered");
             Assert.That(kicking.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
             Assert.That(kicking.AbilityOneCharges, Is.EqualTo(1));
             Assert.That(striking.Glide.IsOpen, Is.True);
@@ -492,7 +492,7 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState next = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
             bool isInsideBlocks = VoxelBox.IsBlocked(_world, next.Movement.Position, _body.Radius, _body.Height, out _, out _);
 
-            Assert.That(isInsideBlocks, Is.False, $"тик {_tick}: тело в блоках на {next.Movement.Position}");
+            Assert.That(isInsideBlocks, Is.False, $"tick {_tick}: body inside blocks at {next.Movement.Position}");
 
             return next;
         }

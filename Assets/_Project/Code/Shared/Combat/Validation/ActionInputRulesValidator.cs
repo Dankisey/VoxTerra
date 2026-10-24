@@ -23,7 +23,7 @@ namespace _Project.Code.Shared.Combat.Validation
 
                 if (rule == null)
                 {
-                    errors.Add(owner + ": правило нажатия " + index + " потеряно или не задано");
+                    errors.Add(owner + ": press rule " + index + " is missing");
 
                     continue;
                 }
@@ -31,7 +31,7 @@ namespace _Project.Code.Shared.Combat.Validation
                 if (ActionInputRuleModules.Default.TryGetPress(rule.GetType(), out ActionPressRuleModule module))
                     module.Validate(rule, action, index, owner, errors);
                 else
-                    errors.Add(owner + ": правило нажатия " + index + " неизвестного вида");
+                    errors.Add(owner + ": press rule " + index + " has an unknown kind");
             }
         }
 
@@ -47,14 +47,14 @@ namespace _Project.Code.Shared.Combat.Validation
 
                 if (rule == null)
                 {
-                    errors.Add(owner + ": правило удержания " + index + " потеряно или не задано");
+                    errors.Add(owner + ": hold rule " + index + " is missing");
 
                     continue;
                 }
 
                 if (ActionInputRuleModules.Default.TryGetHold(rule.GetType(), out ActionHoldRuleModule module) == false)
                 {
-                    errors.Add(owner + ": правило удержания " + index + " неизвестного вида");
+                    errors.Add(owner + ": hold rule " + index + " has an unknown kind");
 
                     continue;
                 }
@@ -69,10 +69,10 @@ namespace _Project.Code.Shared.Combat.Validation
             }
 
             if (charges > 1)
-                errors.Add(owner + ": заряд задан больше одного раза");
+                errors.Add(owner + ": charge is defined more than once");
 
             if (charges > 0 && comboContinues > 0)
-                errors.Add(owner + ": удержание не может и копить заряд, и продолжать связку");
+                errors.Add(owner + ": hold cannot both build charge and continue a combo");
         }
 
         private static void ValidateReleaseRules(CombatActionDefinition action, string owner, List<string> errors)
@@ -81,7 +81,7 @@ namespace _Project.Code.Shared.Combat.Validation
             bool isCharged = ActionInputRules.IsCharged(action);
 
             if (isCharged == false && rules.Count > 0)
-                errors.Add(owner + ": правила отпускания у действия, которое заряд не копит, не сработают никогда");
+                errors.Add(owner + ": release rules never run on an action without charge");
 
             for (int index = 0; index < rules.Count; index++)
             {
@@ -89,7 +89,7 @@ namespace _Project.Code.Shared.Combat.Validation
 
                 if (rule == null)
                 {
-                    errors.Add(owner + ": правило отпускания " + index + " потеряно или не задано");
+                    errors.Add(owner + ": release rule " + index + " is missing");
 
                     continue;
                 }
@@ -97,13 +97,13 @@ namespace _Project.Code.Shared.Combat.Validation
                 if (ActionInputRuleModules.Default.TryGetRelease(rule.GetType(), out ActionReleaseRuleModule module))
                     module.Validate(rule, action, index, owner, errors);
                 else
-                    errors.Add(owner + ": правило отпускания " + index + " неизвестного вида");
+                    errors.Add(owner + ": release rule " + index + " has an unknown kind");
             }
 
             bool hasReleasePhase = ActionInputRules.TryGetReleasePhase(action, out _);
 
             if (isCharged && hasReleasePhase == false)
-                errors.Add(owner + ": действие с зарядом никуда не переходит по отпусканию и кончится ничем");
+                errors.Add(owner + ": charged action has no release transition and will do nothing");
         }
     }
 }

@@ -10,7 +10,7 @@ using Debug = UnityEngine.Debug;
 
 namespace _Project.Code.Tests.AI
 {
-    [Explicit("Замер, запускается вручную")]
+    [Explicit("Measurement, run manually")]
     public sealed class MobDecisionCostProbe
     {
         private const int SEED = 7;

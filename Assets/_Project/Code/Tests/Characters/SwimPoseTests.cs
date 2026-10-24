@@ -132,8 +132,8 @@ namespace _Project.Code.Tests.Characters
             SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, NO_ACTION, halfStrokeFrames);
             float leftAfter = AlongTorso(CreatureBone.LeftHand);
 
-            Assert.That(Mathf.Abs(leftAfter - leftBefore), Is.GreaterThan(STROKE_TRAVEL), "рука гребёт вдоль тела");
-            Assert.That(Mathf.Abs(rightBefore - leftBefore), Is.GreaterThan(STROKE_TRAVEL), "руки в противофазе");
+            Assert.That(Mathf.Abs(leftAfter - leftBefore), Is.GreaterThan(STROKE_TRAVEL), "arm strokes along body");
+            Assert.That(Mathf.Abs(rightBefore - leftBefore), Is.GreaterThan(STROKE_TRAVEL), "arms are out of phase");
         }
 
         [Test]
@@ -160,7 +160,7 @@ namespace _Project.Code.Tests.Characters
 
             Assert.That(_pose.LegsWeight, Is.EqualTo(1f));
             float kickDegrees = MotionOf(_pose.SecondPhase, PosePart.LeftFoot).AngleCycles[0].PositiveAmplitude;
-            Assert.That(widestTurn, Is.GreaterThan(kickDegrees), "стопа бьёт поворотом и во время удара");
+            Assert.That(widestTurn, Is.GreaterThan(kickDegrees), "foot rotates during kick");
         }
 
         [Test]
@@ -204,7 +204,7 @@ namespace _Project.Code.Tests.Characters
             }
 
             float bobHeight = MotionOf(_pose.FirstPhase, PosePart.Hips).PointCycles[0].PositiveAmplitude.y;
-            Assert.That(highest - lowest, Is.GreaterThan(bobHeight), "тело не стоит в воде столбом");
+            Assert.That(highest - lowest, Is.GreaterThan(bobHeight), "body does not stand upright in water");
         }
 
         [Test]
@@ -223,7 +223,7 @@ namespace _Project.Code.Tests.Characters
             }
 
             float kickTravel = MotionOf(_pose.SecondPhase, PosePart.LeftFoot).PointCycles[0].PositiveAmplitude.z;
-            Assert.That(highest - lowest, Is.GreaterThan(kickTravel), "стопа ходит, а не только поворачивается");
+            Assert.That(highest - lowest, Is.GreaterThan(kickTravel), "foot moves as well as rotates");
         }
 
         [Test]
@@ -250,7 +250,7 @@ namespace _Project.Code.Tests.Characters
                 maxZ = Mathf.Max(maxZ, foot.z);
             }
 
-            Assert.That(maxX - minX, Is.GreaterThan(maxZ - minZ), "не приставной шаг вдоль корня");
+            Assert.That(maxX - minX, Is.GreaterThan(maxZ - minZ), "not a sidestep along root");
         }
 
         [Test]
@@ -262,7 +262,7 @@ namespace _Project.Code.Tests.Characters
             SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, FULL_ACTION, 1);
 
             Assert.That(before, Is.EqualTo(1f));
-            Assert.That(_pose.Weight, Is.GreaterThan(0.9f), "за один кадр корпус почти не выпрямляется");
+            Assert.That(_pose.Weight, Is.GreaterThan(0.9f), "body barely straightens in one frame");
         }
 
         [Test]
@@ -306,12 +306,12 @@ namespace _Project.Code.Tests.Characters
             }
 
             Assert.That(wolf.Swim.Weight, Is.EqualTo(1f));
-            Assert.That(highest - lowest, Is.GreaterThan(species.Swim.FrontLift), "передняя лапа гребёт вверх-вниз");
-            Assert.That(highest - lowest, Is.LessThan(species.Swim.FrontReach), "но в основном вперёд-назад, почти на одной высоте");
-            Assert.That(forwardWhileHigh, Is.GreaterThan(backwardWhileHigh * 2), "вверху лапа идёт вперёд, гребок — внизу назад");
+            Assert.That(highest - lowest, Is.GreaterThan(species.Swim.FrontLift), "front paw strokes up and down");
+            Assert.That(highest - lowest, Is.LessThan(species.Swim.FrontReach), "but mainly back and forth at nearly the same height");
+            Assert.That(forwardWhileHigh, Is.GreaterThan(backwardWhileHigh * 2), "paw moves forward at top and strokes backward at bottom");
 
             Vector3 toes = frontPaw.rotation * Quaternion.Inverse(wolf.Rig.RestRotationOf(wolf.FootBones[0])) * Vector3.forward;
-            Assert.That(toes.y, Is.LessThan(-0.3f), "в воде лапа смотрит носком вниз");
+            Assert.That(toes.y, Is.LessThan(-0.3f), "paw points toes down in water");
         }
 
         private void PlaceIfShown()

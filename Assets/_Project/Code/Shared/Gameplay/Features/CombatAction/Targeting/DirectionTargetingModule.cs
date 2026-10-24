@@ -13,7 +13,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
         protected override void Validate(DirectionCombatTargetingData targeting, string owner, List<string> errors)
         {
             if (targeting.Distance <= 0f)
-                errors.Add(owner + ": direction distance должен быть положительным");
+                errors.Add(owner + ": direction distance must be positive");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, DirectionCombatTargetingData targeting)

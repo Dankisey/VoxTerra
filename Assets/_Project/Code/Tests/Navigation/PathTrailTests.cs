@@ -50,7 +50,7 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(_followerResult.JoinsTrail, Is.True);
             Assert.That(_followerResult.ReachesGoal, Is.True);
             Assert.That(Last(_followerResult), Is.EqualTo(Last(_leaderResult)));
-            Assert.That(_followerResult.VisitedNodes, Is.LessThan(_leaderResult.VisitedNodes), "последователь ищет меньше вожака");
+            Assert.That(_followerResult.VisitedNodes, Is.LessThan(_leaderResult.VisitedNodes), "Follower searches fewer cells than the leader");
             AssertWalkableChain(wolf, _followerResult);
         }
 
@@ -89,13 +89,13 @@ namespace _Project.Code.Tests.Navigation
             for (int index = 0; index < result.Cells.Count; index++)
             {
                 int3 cell = result.Cells[index];
-                Assert.That(PathStepRules.IsStandable(_world, agent, cell), Is.True, "клетка " + cell);
+                Assert.That(PathStepRules.IsStandable(_world, agent, cell), Is.True, "cell " + cell);
 
                 if (index == 0)
                     continue;
 
                 int3 step = math.abs(cell - result.Cells[index - 1]);
-                Assert.That(math.cmax(step.xz), Is.EqualTo(1), "клетки " + (index - 1) + " и " + index);
+                Assert.That(math.cmax(step.xz), Is.EqualTo(1), "cells " + (index - 1) + " and " + index);
             }
         }
 

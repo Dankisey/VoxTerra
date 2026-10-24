@@ -45,8 +45,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Status
             uint carrierNetworkId = carrier.hasNetworkId ? carrier.networkId.Value : NO_NETWORK_ID;
 
             Debug.LogError(
-                $"Набор статусов переполнен: сущность {carrierNetworkId} "
-                + $"не приняла статус {definition.Id}"
+                $"Status buffer is full: entity {carrierNetworkId} "
+                + $"could not accept status {definition.Id}"
             );
         }
     }

@@ -274,7 +274,7 @@ namespace _Project.Code.Tests.AI
             AssertTogether(first, second);
             AssertTogether(first, firstNeighbor);
             GameEntity merged = _contexts.game.GetEntityWithPackId(first.mobPackId.Value);
-            Assert.That(merged.packTarget.SeenAtTick, Is.EqualTo(newerTick), "слияние не считается новым взглядом");
+            Assert.That(merged.packTarget.SeenAtTick, Is.EqualTo(newerTick), "Merging does not count as a new sighting");
             Assert.That(merged.packTarget.Position, Is.EqualTo(observedPosition));
         }
 
@@ -360,7 +360,7 @@ namespace _Project.Code.Tests.AI
             for (int round = 0; round < members.Count; round++)
             {
                 _permissions.Execute();
-                Assert.That(PermissionCount(members), Is.EqualTo(COMMON_LIMIT), "K общий для всей совместимой стаи");
+                Assert.That(PermissionCount(members), Is.EqualTo(COMMON_LIMIT), "K is shared by the whole compatible pack");
                 Assert.That(_contexts.game.GetGroup(GameMatcher.PackAttackCursor).count, Is.EqualTo(1));
 
                 foreach (GameEntity mob in members)
@@ -368,7 +368,7 @@ namespace _Project.Code.Tests.AI
                     if (mob.hasPackAttackPermission == false)
                         continue;
 
-                    Assert.That(served.Add(mob.networkId.Value), Is.True, "участник повторил атаку до полного круга");
+                    Assert.That(served.Add(mob.networkId.Value), Is.True, "A member repeated its attack before a full round");
                     mob.ReplaceCombatActionState(new CombatActionState { ActionId = (ushort)CombatActionId.CreatureAttack });
                 }
 
@@ -426,7 +426,7 @@ namespace _Project.Code.Tests.AI
             {
                 Assert.That(mob.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.CreatureAttack));
                 Assert.That(mob.packAttackPermission.HasStarted, Is.True);
-                Assert.That(mob.packAttackPermission.GrantedAtTick, Is.EqualTo(TICK), "слияние не выдаёт новый срок старой атаке");
+                Assert.That(mob.packAttackPermission.GrantedAtTick, Is.EqualTo(TICK), "Merging does not extend an old attack deadline");
             }
 
             active[0].ReplaceCombatActionState(CombatActionStateMachine.Idle);
@@ -435,7 +435,7 @@ namespace _Project.Code.Tests.AI
             active[1].ReplaceCombatActionState(CombatActionStateMachine.Idle);
             _permissions.Execute();
             Assert.That(PermissionCount(members), Is.EqualTo(LIMIT));
-            Assert.That(members[2].hasPackAttackPermission, Is.False, "при active == K нового места ещё нет");
+            Assert.That(members[2].hasPackAttackPermission, Is.False, "No new slot while active == K");
             active[2].ReplaceCombatActionState(CombatActionStateMachine.Idle);
 
             _permissions.Execute();
@@ -507,8 +507,8 @@ namespace _Project.Code.Tests.AI
             UpdateMembership();
 
             AssertTogether(first, other);
-            Assert.That(first.hasPackAttackPermission, Is.False, "HasStarted переживает смену состава и закрывает старое разрешение");
-            Assert.That(waiting.hasPackAttackPermission, Is.True, "слияние сохраняет позицию общего круга после последнего старта");
+            Assert.That(first.hasPackAttackPermission, Is.False, "HasStarted survives membership changes and closes the old permission");
+            Assert.That(waiting.hasPackAttackPermission, Is.True, "Merging preserves the shared round position after the last start");
         }
 
         private MobSpeciesDefinition CreateSpecies(ushort id)

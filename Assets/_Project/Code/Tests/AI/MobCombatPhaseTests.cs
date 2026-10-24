@@ -102,7 +102,7 @@ namespace _Project.Code.Tests.AI
             MobDecision approaching = Decide(MobBehaviourDefaults.CHASE, situation);
 
             Assert.That(StateName(approaching), Is.EqualTo(MobBehaviourDefaults.WAIT_ATTACK));
-            Assert.That(approaching.Move, Is.EqualTo(MobMoveOrder.GoTo), "вне дистанции очереди продолжает подходить");
+            Assert.That(approaching.Move, Is.EqualTo(MobMoveOrder.GoTo), "Keep approaching outside queue range");
             Assert.That(approaching.Goal.z, Is.GreaterThan(situation.Position.z));
             Assert.That(approaching.ChangesCombatPhase, Is.False);
 
@@ -234,8 +234,8 @@ namespace _Project.Code.Tests.AI
                 while (scene.Tick < startedAt + duration - 2)
                 {
                     scene.RunTicks(1);
-                    Assert.That(troll.combatActionState.Value.ActionInstanceId, Is.EqualTo(instance), "текущее действие не оборвано");
-                    Assert.That(troll.hasMobCombatPhase, Is.False, "фаза не меняется до завершения отхода");
+                    Assert.That(troll.combatActionState.Value.ActionInstanceId, Is.EqualTo(instance), "The current action was not interrupted");
+                    Assert.That(troll.hasMobCombatPhase, Is.False, "The phase stays unchanged until retreat ends");
                 }
 
                 for (int tick = 0; tick < 5 && troll.hasMobCombatPhase == false; tick++)
@@ -248,7 +248,7 @@ namespace _Project.Code.Tests.AI
                 scene.RunTicks(roarTicks + 10);
 
                 Assert.That(troll.mobCombatPhase.Value, Is.EqualTo(LATER_PHASE));
-                Assert.That(troll.combatActionState.Value.DefinitionId, Is.Not.EqualTo(roar.Id), "рёв не запускается повторно");
+                Assert.That(troll.combatActionState.Value.DefinitionId, Is.Not.EqualTo(roar.Id), "The roar is not restarted");
                 Assert.That(troll.combatActionState.Value.ActionInstanceId, Is.GreaterThanOrEqualTo(roarInstance));
             }
         }
@@ -268,14 +268,14 @@ namespace _Project.Code.Tests.AI
 
                 scene.RunTicks(30);
 
-                Assert.That(troll.position.Value.z, Is.GreaterThan(feet.z + 0.5f), "идёт к врагу, а не замирает снаружи очереди");
-                Assert.That(troll.hasMobCombatPhase, Is.False, "пока дальше дальности выдачи места");
+                Assert.That(troll.position.Value.z, Is.GreaterThan(feet.z + 0.5f), "Approach the enemy instead of stopping outside the queue");
+                Assert.That(troll.hasMobCombatPhase, Is.False, "Still beyond slot grant range");
 
                 for (int tick = 0; tick < 180 && troll.hasMobCombatPhase == false; tick++)
                     scene.RunTicks(1);
 
                 CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
-                Assert.That(troll.hasMobCombatPhase, Is.True, "подошёл, получил очередь и начал рёв");
+                Assert.That(troll.hasMobCombatPhase, Is.True, "Approached, received a turn, and started roaring");
                 Assert.That(troll.mobCombatPhase.Value, Is.EqualTo(LATER_PHASE));
                 Assert.That(troll.combatActionState.Value.DefinitionId, Is.EqualTo(roar.Id));
                 Assert.That(troll.hasPackAttackPermission, Is.True);
@@ -298,7 +298,7 @@ namespace _Project.Code.Tests.AI
                 scene.RunTicks(1);
 
                 Assert.That(troll.isMobFullHealSelfRequest, Is.True);
-                Assert.That(troll.mobCombatPhase.Value, Is.EqualTo(LATER_PHASE), "лечение ещё не обработано");
+                Assert.That(troll.mobCombatPhase.Value, Is.EqualTo(LATER_PHASE), "Healing has not been processed yet");
                 Assert.That(troll.health.Current, Is.LessThan(troll.health.Max));
 
                 scene.RunTicks(1);

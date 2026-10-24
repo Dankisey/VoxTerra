@@ -17,8 +17,8 @@ namespace _Project.Code.Tests.AI
         private const ushort ATTACK_ID = 301;
         private const string IDLE_STATE = "Idle";
         private const ushort OTHER_SPECIES_ID = 2;
-        private const string NOT_LISTED = "не входит в список видов";
-        private const string TURN_COST = "цена места";
+        private const string NOT_LISTED = "is not in the species list";
+        private const string TURN_COST = "slot cost";
 
         private CombatActionDefinition _attack;
         private CombatCatalogData _definitions;
@@ -109,7 +109,7 @@ namespace _Project.Code.Tests.AI
             _species.WithAttacks(MobAttackOption.Create(_attack, 5f).WithCombatPhases(0, 0).WithOnlyFromBehaviour());
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains("недоступно в целевой фазе"));
+            Assert.That(_errors, Has.Some.Contains("unavailable in the target combat phase"));
 
             _species.WithAttacks(MobAttackOption.Create(_attack, 5f).WithOnlyFromBehaviour());
             _errors.Clear();

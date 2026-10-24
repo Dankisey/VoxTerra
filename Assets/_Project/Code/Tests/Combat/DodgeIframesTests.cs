@@ -58,7 +58,7 @@ namespace _Project.Code.Tests.Combat
                 bool isProtected = CombatInvulnerability.IsInvulnerable(dodger, _catalog.Definitions, tick);
                 bool shouldBeProtected = tick >= FIRST_PROTECTED_TICK && tick < FIRST_UNPROTECTED_TICK;
 
-                Assert.That(isProtected, Is.EqualTo(shouldBeProtected), "тик " + tick);
+                Assert.That(isProtected, Is.EqualTo(shouldBeProtected), "tick " + tick);
             }
         }
 

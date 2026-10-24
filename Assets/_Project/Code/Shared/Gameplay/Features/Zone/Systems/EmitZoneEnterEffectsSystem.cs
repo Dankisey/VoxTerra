@@ -52,7 +52,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
             ZoneDefinition definition = _catalog.Definitions.ZoneById(state.DefinitionId);
 
             if (definition == null)
-                throw new InvalidOperationException($"Зона {state.DefinitionId} создана без определения");
+                throw new InvalidOperationException($"Zone {state.DefinitionId} was created without a definition");
 
             bool greetsArrivals = definition.EnterEffects.Count > 0;
 

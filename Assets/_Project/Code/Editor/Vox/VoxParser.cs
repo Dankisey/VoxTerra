@@ -39,7 +39,7 @@ namespace _Project.Code.Editor.Vox
 
                 if (chunk.IsInside(end) == false)
                 {
-                    error = $"Чанк {chunk.Id} выходит за границы файла";
+                    error = $"Chunk {chunk.Id} extends beyond the file";
 
                     return false;
                 }
@@ -61,14 +61,14 @@ namespace _Project.Code.Editor.Vox
 
             if (modelCount == 0)
             {
-                error = "В файле нет чанка SIZE";
+                error = "The file has no SIZE chunk";
 
                 return false;
             }
 
             if (voxels == null)
             {
-                error = "В файле нет чанка XYZI";
+                error = "The file has no XYZI chunk";
 
                 return false;
             }
@@ -87,14 +87,14 @@ namespace _Project.Code.Editor.Vox
 
             if (isLongEnough == false)
             {
-                error = "Файл короче заголовка .vox";
+                error = "The file is shorter than the .vox header";
 
                 return false;
             }
 
             if (VoxByteReader.ReadId(bytes, 0) != MAGIC)
             {
-                error = "Файл не начинается с сигнатуры VOX";
+                error = "The file does not start with the VOX signature";
 
                 return false;
             }
@@ -103,7 +103,7 @@ namespace _Project.Code.Editor.Vox
 
             if (main.Id != MAIN_ID)
             {
-                error = "После заголовка нет чанка MAIN";
+                error = "No MAIN chunk after the header";
 
                 return false;
             }
@@ -114,7 +114,7 @@ namespace _Project.Code.Editor.Vox
 
             if (isContentInside == false)
             {
-                error = "Длины чанка MAIN не помещаются в файл";
+                error = "MAIN chunk lengths exceed the file size";
 
                 return false;
             }
@@ -135,7 +135,7 @@ namespace _Project.Code.Editor.Vox
         {
             if (chunk.ContentSize < VoxByteReader.INT_SIZE * SIZE_COMPONENT_COUNT)
             {
-                error = "Чанк SIZE короче трёх целых";
+                error = "The SIZE chunk is shorter than three integers";
 
                 return false;
             }
@@ -156,7 +156,7 @@ namespace _Project.Code.Editor.Vox
 
             if (chunk.ContentSize < VoxByteReader.INT_SIZE)
             {
-                error = "Чанк XYZI короче счётчика вокселей";
+                error = "The XYZI chunk is shorter than the voxel count";
 
                 return false;
             }
@@ -166,7 +166,7 @@ namespace _Project.Code.Editor.Vox
 
             if (fitsInChunk == false)
             {
-                error = "Счётчик вокселей в XYZI не сходится с длиной чанка";
+                error = "The XYZI voxel count does not match the chunk length";
 
                 return false;
             }
@@ -191,7 +191,7 @@ namespace _Project.Code.Editor.Vox
 
             if (chunk.ContentSize < PALETTE_SIZE * BYTES_PER_COLOR)
             {
-                error = "Чанк RGBA короче 256 цветов";
+                error = "The RGBA chunk has fewer than 256 colors";
 
                 return false;
             }

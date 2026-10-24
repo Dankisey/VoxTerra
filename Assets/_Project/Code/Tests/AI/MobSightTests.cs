@@ -101,12 +101,12 @@ namespace _Project.Code.Tests.AI
             GameEntity wolf = CreateWolf();
             float3 offset = isAbove ? new float3(0f, FAR_DISTANCE, 0f) : new float3(0f, 0f, FAR_DISTANCE);
             GameEntity player = CreatePlayer(wolf.position.Value + offset);
-            Assert.That(HasBlockedRay(wolf, player, CHEST_SHARE), Is.False, "отказ должен быть от дальности, а не от неизвестного мира");
+            Assert.That(HasBlockedRay(wolf, player, CHEST_SHARE), Is.False, "Rejection must be due to range, not unknown world data");
 
             Tick(START_TICK);
 
             Assert.That(wolf.hasMobSight, Is.False);
-            Assert.That(wolf.hasMobTarget, Is.False, "дальняя открытая цель ещё неизвестна");
+            Assert.That(wolf.hasMobTarget, Is.False, "The distant exposed target is still unknown");
         }
 
         [TestCase(false)]
@@ -125,7 +125,7 @@ namespace _Project.Code.Tests.AI
             {
                 Tick(tick);
                 AssertSees(wolf, player);
-                Assert.That(wolf.mobTarget.LastSeenTick, Is.EqualTo(tick), "открытый луч продлевает память на каждом решении");
+                Assert.That(wolf.mobTarget.LastSeenTick, Is.EqualTo(tick), "A clear ray refreshes memory on every decision");
             }
 
             Assert.That(wolf.mobTarget.LastSeenTick, Is.GreaterThan(START_TICK + (uint)_behaviour.ForgetTargetAfterTicks));
@@ -138,7 +138,7 @@ namespace _Project.Code.Tests.AI
             GameEntity player = AcquireEnemy(wolf);
             player.ReplacePosition(wolf.position.Value - new float3(0f, 0f, NEAR_DISTANCE));
             float3 forward = math.mul(wolf.rotation.Value, math.forward());
-            Assert.That(math.dot(forward, player.position.Value - wolf.position.Value), Is.LessThan(0f), "враг действительно сзади");
+            Assert.That(math.dot(forward, player.position.Value - wolf.position.Value), Is.LessThan(0f), "The enemy is actually behind");
 
             Tick(START_TICK + DECISION_STEP);
 
@@ -152,7 +152,7 @@ namespace _Project.Code.Tests.AI
             GameEntity player = CreatePlayer(wolf.position.Value - new float3(0f, 0f, BEHIND_DISTANCE));
             Assert.That(HasBlockedRay(wolf, player, CHEST_SHARE), Is.False);
             Tick(START_TICK);
-            Assert.That(wolf.hasMobSight, Is.False, "дальний враг сзади не обнаружен личным зрением");
+            Assert.That(wolf.hasMobSight, Is.False, "Personal sight did not detect the distant enemy behind");
             Assert.That(wolf.hasMobTarget, Is.False);
             wolf.AddMobTarget(player.networkId.Value, player.position.Value, START_TICK, false);
 
@@ -170,9 +170,9 @@ namespace _Project.Code.Tests.AI
             player.ReplacePosition(wolf.position.Value + new float3(0f, 0f, FAR_DISTANCE));
             int beamY = (int)MovementTestWorld.GROUND_HEIGHT + 1;
             _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, beamY, WALL_Z), new int3(WALL_HALF_WIDTH, beamY, WALL_Z), BlockType.Stone);
-            Assert.That(HasBlockedRay(wolf, player, HEAD_SHARE), Is.True, "балка закрывает голову");
-            Assert.That(HasBlockedRay(wolf, player, CHEST_SHARE), Is.True, "балка закрывает грудь");
-            Assert.That(HasBlockedRay(wolf, player, FEET_SHARE), Is.False, "ноги открыты — не все лучи перекрыты");
+            Assert.That(HasBlockedRay(wolf, player, HEAD_SHARE), Is.True, "The beam blocks the head");
+            Assert.That(HasBlockedRay(wolf, player, CHEST_SHARE), Is.True, "The beam blocks the chest");
+            Assert.That(HasBlockedRay(wolf, player, FEET_SHARE), Is.False, "Feet are exposed: not all rays are blocked");
 
             Tick(START_TICK + DECISION_STEP);
 
@@ -196,17 +196,17 @@ namespace _Project.Code.Tests.AI
             Tick(lastSeenTick + DECISION_STEP);
 
             Assert.That(wolf.hasMobSight, Is.False);
-            Assert.That(wolf.hasMobTarget, Is.True, "укрытие не стирает память сразу");
+            Assert.That(wolf.hasMobTarget, Is.True, "Cover does not erase memory immediately");
             Assert.That(wolf.mobTarget.LastSeenTick, Is.EqualTo(lastSeenTick));
             uint forgottenTick = lastSeenTick + (uint)_behaviour.ForgetTargetAfterTicks + DECISION_STEP;
             Tick(forgottenTick);
-            Assert.That(wolf.hasMobTarget, Is.False, "за стеной истёк настоящий срок забывания");
+            Assert.That(wolf.hasMobTarget, Is.False, "The full forget period elapsed behind the wall");
             PlaceFullWall(BlockType.Air);
             Assert.That(HasBlockedRay(wolf, player, CHEST_SHARE), Is.False);
 
             Tick(forgottenTick + DECISION_STEP);
 
-            Assert.That(wolf.hasMobSight, Is.False, "забытый дальний враг вновь требует первого обнаружения");
+            Assert.That(wolf.hasMobSight, Is.False, "A forgotten distant enemy requires initial detection again");
             Assert.That(wolf.hasMobTarget, Is.False);
         }
 
@@ -239,7 +239,7 @@ namespace _Project.Code.Tests.AI
 
             Tick(START_TICK + DECISION_STEP + DECISION_STEP);
 
-            Assert.That(wolf.hasMobSight, Is.False, "удержание не отменяет правило " + rule);
+            Assert.That(wolf.hasMobSight, Is.False, "Retention does not override the rule " + rule);
         }
 
         [TestCase(MobFactionRelation.Neutral)]
@@ -292,7 +292,7 @@ namespace _Project.Code.Tests.AI
             GameEntity player = CreatePlayer(wolf.position.Value + new float3(0f, 0f, NEAR_DISTANCE));
             Tick(START_TICK);
             AssertSees(wolf, player);
-            Assert.That(wolf.mobTarget.LastSeenTick, Is.EqualTo(START_TICK), "было настоящее первое обнаружение");
+            Assert.That(wolf.mobTarget.LastSeenTick, Is.EqualTo(START_TICK), "Real initial detection occurred");
 
             return player;
         }
@@ -315,7 +315,7 @@ namespace _Project.Code.Tests.AI
 
         private void AssertSees(GameEntity wolf, GameEntity player)
         {
-            Assert.That(wolf.hasMobSight, Is.True, "открытый известный враг потерян");
+            Assert.That(wolf.hasMobSight, Is.True, "An exposed known enemy was lost");
             Assert.That(wolf.mobSight.NetworkId, Is.EqualTo(player.networkId.Value));
             Assert.That(wolf.hasMobTarget, Is.True);
             Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
@@ -369,7 +369,7 @@ namespace _Project.Code.Tests.AI
                         return;
                     }
 
-                    Assert.Fail("в графе нет возврата домой");
+                    Assert.Fail("The graph has no return-home state");
                     break;
             }
         }
@@ -389,7 +389,7 @@ namespace _Project.Code.Tests.AI
                 }
             }
 
-            Assert.Fail("в каталоге нет невидимости");
+            Assert.Fail("The catalog has no invisibility");
         }
 
         private CombatActionDefinition FindBite()
@@ -400,7 +400,7 @@ namespace _Project.Code.Tests.AI
                     return action;
             }
 
-            Assert.Fail("в каталоге нет WolfBite");
+            Assert.Fail("The catalog has no WolfBite");
 
             return null;
         }

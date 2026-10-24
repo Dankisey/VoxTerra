@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
             bool isVolumeMissingOrOverLimit = targeting.Volume == null || CombatTargetingValidator.IsTargetLimitOutOfRange(targeting.MaxTargets);
 
             if (isVolumeMissingOrOverLimit)
-                errors.Add(owner + ": volume не задан или max targets вне предела");
+                errors.Add(owner + ": volume is missing or max targets is out of range");
             else
                 CombatHitShapeValidator.ValidateSize(targeting.Volume, owner + " targeting", errors);
         }

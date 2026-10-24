@@ -22,13 +22,13 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
                 && targeting.LeadShare <= 1f && targeting.MaxLeadTicks >= 0;
 
             if (hasValidLead == false)
-                errors.Add(owner + ": снаряд упреждения не задан или его доля/срок некорректны");
+                errors.Add(owner + ": lead projectile is missing or its share/duration is invalid");
 
             bool hasValidBodyAim = targeting.HeadAimChance >= 0f && targeting.HeadAimChance <= 1f
                 && targeting.AimOffsetShare >= 0f && targeting.AimOffsetShare <= 1f;
 
             if (hasValidBodyAim == false)
-                errors.Add(owner + ": шанс выстрела в голову и доля сдвига прицела должны быть от 0 до 1");
+                errors.Add(owner + ": headshot chance and aim shift share must be from 0 to 1");
         }
 
         protected override void ValidateInstruction(TrackedProjectileCombatTargetingData targeting, ActionInstructionData instruction, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
@@ -48,7 +48,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
             bool hasInvalidProjectile = matchesCatalog == false || hasMatchingEffect == false;
 
             if (hasInvalidProjectile)
-                errors.Add(owner + ": упреждение должно использовать тот же снаряд каталога, что выпускает инструкция");
+                errors.Add(owner + ": lead must use the same catalog projectile as the instruction");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, TrackedProjectileCombatTargetingData targeting)

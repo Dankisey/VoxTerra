@@ -64,7 +64,7 @@ namespace _Project.Code.Tests.Characters
             _world = new MovementTestWorld();
 
             Assert.IsNotNull(_species, SPECIES_PATH);
-            Assert.IsTrue(_species.Idle.IsEnabled, "idle должен быть включён в ассете волколака");
+            Assert.IsTrue(_species.Idle.IsEnabled, "idle must be enabled in werewolf asset");
         }
 
         [TearDown]
@@ -133,14 +133,14 @@ namespace _Project.Code.Tests.Characters
                 headTurn = Mathf.Max(headTurn, Quaternion.Angle(headAtStart, head.localRotation));
                 tailTurn = Mathf.Max(tailTurn, Quaternion.Angle(tailAtStart, tail.localRotation));
 
-                Assert.LessOrEqual(Vector3.Distance(rootPosition, body.Root.transform.position), POSITION_TOLERANCE, "idle сдвигает корень");
+                Assert.LessOrEqual(Vector3.Distance(rootPosition, body.Root.transform.position), POSITION_TOLERANCE, "idle moves root");
                 AssertPlantedFeet(body, plantedFeet);
             }
 
-            Assert.Greater(maximumX - minimumX, _species.Idle.WeightShiftDistance, "перенос веса не виден");
-            Assert.Greater(maximumY - minimumY, _species.Idle.BreathHeight * 0.5f, "тело не дышит");
-            Assert.Greater(headTurn, _species.Idle.HeadYawDegrees * 0.5f, "голова не оглядывается");
-            Assert.Greater(tailTurn, _species.Idle.TailYawDegrees * 0.5f, "хвост замер");
+            Assert.Greater(maximumX - minimumX, _species.Idle.WeightShiftDistance, "weight shift is not visible");
+            Assert.Greater(maximumY - minimumY, _species.Idle.BreathHeight * 0.5f, "body does not breathe");
+            Assert.Greater(headTurn, _species.Idle.HeadYawDegrees * 0.5f, "head does not look around");
+            Assert.Greater(tailTurn, _species.Idle.TailYawDegrees * 0.5f, "tail is still");
         }
 
         [Test]
@@ -159,25 +159,25 @@ namespace _Project.Code.Tests.Characters
 
             CreaturePoser.Pose(body, true, FRAME, _world);
 
-            Assert.That(body.Idle.Weight, Is.InRange(0.1f, 0.99f), "idle должен гаснуть плавно");
+            Assert.That(body.Idle.Weight, Is.InRange(0.1f, 0.99f), "idle must fade smoothly");
 
             PoseFrames(body, RELEASE_FRAMES);
             PoseFrames(reference, RELEASE_FRAMES);
 
-            Assert.AreEqual(0f, body.Idle.Weight, "idle остался в атаке");
+            Assert.AreEqual(0f, body.Idle.Weight, "idle remained during attack");
 
             foreach (CreatureBone bone in new[] { CreatureBone.Spine, CreatureBone.Chest, CreatureBone.Neck, CreatureBone.Head, CreatureBone.Jaw, CreatureBone.Tail })
             {
                 float difference = Quaternion.Angle(body.Rig.BoneOf(bone).localRotation, reference.Rig.BoneOf(bone).localRotation);
 
-                Assert.LessOrEqual(difference, ANGLE_TOLERANCE, "idle изменяет боевую кость " + bone);
+                Assert.LessOrEqual(difference, ANGLE_TOLERANCE, "idle changes combat bone " + bone);
             }
 
             body.IsPerformingAction = false;
             body.ActionPose = CreatureActionPose.Stance;
             PoseFrames(body, SETTLE_FRAMES);
 
-            Assert.AreEqual(1f, body.Idle.Weight, "idle не вернулся после атаки");
+            Assert.AreEqual(1f, body.Idle.Weight, "idle did not return after attack");
         }
 
         [Test]
@@ -195,11 +195,11 @@ namespace _Project.Code.Tests.Characters
                 CreaturePoser.Pose(body, true, FRAME, _world);
             }
 
-            Assert.AreEqual(0f, body.Idle.Weight, "idle остался на бегу");
+            Assert.AreEqual(0f, body.Idle.Weight, "idle remained while running");
 
             PoseFrames(body, SETTLE_FRAMES);
 
-            Assert.AreEqual(1f, body.Idle.Weight, "idle не вернулся после остановки");
+            Assert.AreEqual(1f, body.Idle.Weight, "idle did not return after stopping");
         }
 
         [Test]
@@ -213,14 +213,14 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 0; frame < RELEASE_FRAMES; frame++)
                 CreaturePoser.Pose(body, true, FRAME, _world, true, settings);
 
-            Assert.AreEqual(0f, body.Idle.Weight, "idle спорит с ошеломлением");
-            Assert.Greater(body.HeadStagger.Weight, 0f, "голова не показывает ошеломление");
+            Assert.AreEqual(0f, body.Idle.Weight, "idle conflicts with stagger");
+            Assert.Greater(body.HeadStagger.Weight, 0f, "head does not show stagger");
 
             for (int frame = 0; frame < SETTLE_FRAMES; frame++)
                 CreaturePoser.Pose(body, true, FRAME, _world, false, settings);
 
-            Assert.AreEqual(1f, body.Idle.Weight, "idle не вернулся после ошеломления");
-            Assert.AreEqual(0f, body.HeadStagger.Weight, "ошеломление осталось после своей фазы");
+            Assert.AreEqual(1f, body.Idle.Weight, "idle did not return after stagger");
+            Assert.AreEqual(0f, body.HeadStagger.Weight, "stagger remained after its phase");
         }
 
         [Test]
@@ -454,7 +454,7 @@ namespace _Project.Code.Tests.Characters
             {
                 Vector3 foot = body.Rig.BoneOf(body.FootBones[index]).position;
 
-                Assert.LessOrEqual(Vector3.Distance(plantedFeet[index], foot), POSITION_TOLERANCE, "idle сдвигает лапу " + index);
+                Assert.LessOrEqual(Vector3.Distance(plantedFeet[index], foot), POSITION_TOLERANCE, "idle moves paw " + index);
             }
         }
 

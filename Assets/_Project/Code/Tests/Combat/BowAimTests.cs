@@ -51,7 +51,7 @@ namespace _Project.Code.Tests.Combat
             bool isFound = TryGetShotPitch(new WallWorld(float.MaxValue), Drawing(), out float pitch);
 
             Assert.That(isFound, Is.True);
-            Assert.That(math.abs(math.degrees(pitch)), Is.LessThan(OPEN_SKY_MAX_PARALLAX_DEGREES), "без поправки на дальность стрела уходит по взгляду");
+            Assert.That(math.abs(math.degrees(pitch)), Is.LessThan(OPEN_SKY_MAX_PARALLAX_DEGREES), "Without range correction the arrow follows the look direction");
         }
 
         [Test]

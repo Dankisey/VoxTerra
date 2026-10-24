@@ -226,8 +226,8 @@ namespace _Project.Code.Tests.Combat
             List<string> errors = new();
 
             Assert.That(CombatCatalogValidator.TryValidate(_definitions, CombatAimParams.Default, errors), Is.False);
-            Assert.That(string.Join("\n", errors), Does.Contain("неизвестного типа"));
-            LogAssert.Expect(LogType.Error, new Regex("неизвестного типа"));
+            Assert.That(string.Join("\n", errors), Does.Contain("unknown type"));
+            LogAssert.Expect(LogType.Error, new Regex("unknown type"));
             Emit(new CombatEffectData[] { new UnknownEffect() }, Targets(FIRST_TARGET_ID), Context());
             Assert.That(OrderedRequests(), Is.Empty);
         }

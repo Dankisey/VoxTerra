@@ -30,13 +30,13 @@ namespace _Project.Code.Shared.Combat.Validation
             bool hasInvalidSize = hasInvalidVolume || hitShape.DamageMultiplier < 0f;
 
             if (hasInvalidSize)
-                errors.Add(owner + ": неверные размеры или множитель фигуры попадания");
+                errors.Add(owner + ": invalid hit shape dimensions or multiplier");
 
             bool isSector = hitShape.Type == CombatHitShapeType.YawSector;
             bool hasInvalidAngle = hitShape.HalfAngleDegrees <= 0f || hitShape.HalfAngleDegrees > MAX_HALF_ANGLE_DEGREES;
 
             if (isSector && hasInvalidAngle)
-                errors.Add(owner + ": неверный угол сектора попадания");
+                errors.Add(owner + ": invalid hit sector angle");
         }
 
         private static bool HasDamage(IReadOnlyList<CombatEffectData> effects)

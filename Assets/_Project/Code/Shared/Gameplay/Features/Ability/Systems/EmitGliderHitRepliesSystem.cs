@@ -57,7 +57,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             EffectSetDefinition effectSet = _catalog.Definitions.EffectSetById(hitEffects.Id);
 
             if (effectSet == null)
-                Debug.LogError($"Ответа планера на попадание {hitEffects.name} нет в боевом каталоге");
+                Debug.LogError($"Glider hit reply {hitEffects.name} is missing from the combat catalog");
 
             return effectSet;
         }

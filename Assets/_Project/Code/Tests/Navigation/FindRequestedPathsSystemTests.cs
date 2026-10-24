@@ -60,7 +60,7 @@ namespace _Project.Code.Tests.Navigation
 
             Assert.That(requesters[0].hasPath, Is.True);
             Assert.That(requesters[1].hasPath, Is.True);
-            Assert.That(requesters[2].hasPath, Is.False, "остальные ждут следующего тика");
+            Assert.That(requesters[2].hasPath, Is.False, "Others wait for the next tick");
             Assert.That(requesters[2].hasFindPathSelfRequest, Is.True);
 
             _system.Execute();
@@ -131,11 +131,11 @@ namespace _Project.Code.Tests.Navigation
         {
             GameEntity flyer = CreateRequester(0, REQUEST_TICK);
             flyer.AddFlight(GROUND + 1.5f, 3f, 12f);
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("без вида"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("no species"));
 
             _system.Execute();
 
-            Assert.That(flyer.hasPath, Is.False, "без высоты зависания путь летуна не ищется");
+            Assert.That(flyer.hasPath, Is.False, "No flight path without hover height");
             Assert.That(flyer.hasFindPathSelfRequest, Is.False);
         }
 

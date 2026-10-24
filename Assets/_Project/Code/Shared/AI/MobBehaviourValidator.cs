@@ -9,14 +9,14 @@ namespace _Project.Code.Shared.AI
         {
             if (behaviour == null)
             {
-                errors.Add(owner + ": поведение не задано — существо будет стоять");
+                errors.Add(owner + ": behavior is missing; the creature will stand still");
 
                 return;
             }
 
             if (behaviour.StateCount == 0)
             {
-                errors.Add(owner + ": в поведении нет ни одного состояния");
+                errors.Add(owner + ": behavior has no states");
 
                 return;
             }
@@ -26,12 +26,12 @@ namespace _Project.Code.Shared.AI
                 && float.IsInfinity(behaviour.ChaseDistance) == false;
 
             if (hasValidChaseDistance == false)
-                errors.Add(owner + ": дальность погони должна быть положительным конечным числом");
+                errors.Add(owner + ": chase distance must be positive and finite");
 
             HashSet<string> keys = new HashSet<string>();
 
             for (int i = 0; i < behaviour.StateCount; i++)
-                ValidateState(behaviour, behaviour.StateAt(i), owner + ", состояние " + i, keys, errors);
+                ValidateState(behaviour, behaviour.StateAt(i), owner + ", state " + i, keys, errors);
         }
 
         private static void ValidateState(
@@ -44,7 +44,7 @@ namespace _Project.Code.Shared.AI
         {
             if (state == null)
             {
-                errors.Add(owner + ": пустая запись");
+                errors.Add(owner + ": null entry");
 
                 return;
             }
@@ -52,39 +52,39 @@ namespace _Project.Code.Shared.AI
             string named = owner + " «" + state.Name + "»";
 
             if (string.IsNullOrEmpty(state.Key))
-                errors.Add(named + ": нет ключа — переходы не смогут на него сослаться");
+                errors.Add(named + ": missing key; transitions cannot reference this state");
             else if (keys.Add(state.Key) == false)
-                errors.Add(named + ": ключ повторяется");
+                errors.Add(named + ": duplicate key");
 
             if (state.Activity == null)
-                errors.Add(named + ": не выбрано, что делать в состоянии");
+                errors.Add(named + ": state activity is missing");
 
             if (state.Activity is RangedAttackActivityData ranged)
                 ValidateRanged(ranged, named, errors);
 
             if (state.DecisionPeriodTicks < 1)
-                errors.Add(named + ": период решений должен быть не меньше тика");
+                errors.Add(named + ": decision period must be at least one tick");
 
             for (int i = 0; i < state.Transitions.Count; i++)
-                ValidateTransition(behaviour, state.Transitions[i], named + ", переход " + i, errors);
+                ValidateTransition(behaviour, state.Transitions[i], named + ", transition " + i, errors);
         }
 
         private static void ValidateTransition(MobBehaviourDefinition behaviour, MobTransitionData transition, string owner, List<string> errors)
         {
             if (transition == null)
             {
-                errors.Add(owner + ": пустая запись");
+                errors.Add(owner + ": null entry");
 
                 return;
             }
 
             if (transition.Condition == null)
-                errors.Add(owner + ": не выбрано условие");
+                errors.Add(owner + ": condition is missing");
 
             int targetIndex = behaviour.IndexOfKey(transition.TargetStateKey);
 
             if (behaviour.HasState(targetIndex) == false)
-                errors.Add(owner + ": ведёт в состояние, которого нет в этом поведении");
+                errors.Add(owner + ": references a state missing from this behavior");
         }
 
         private static void ValidateRanged(RangedAttackActivityData ranged, string owner, List<string> errors)
@@ -95,12 +95,12 @@ namespace _Project.Code.Shared.AI
                 && float.IsInfinity(ranged.MaximumDistance) == false;
 
             if (hasValidBand == false)
-                errors.Add(owner + ": дистанции стрелка должны задавать конечную полосу min < preferred < max");
+                errors.Add(owner + ": ranged distances must be finite with min < preferred < max");
 
             bool isCornerInsideMinimum = ranged.CornerDistance >= 0f && ranged.CornerDistance <= ranged.MinimumDistance;
 
             if (isCornerInsideMinimum == false)
-                errors.Add(owner + ": дистанция, на которой стрелка догнали, не должна превышать минимальную");
+                errors.Add(owner + ": cornered distance must not exceed minimum distance");
         }
     }
 }

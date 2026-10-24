@@ -16,7 +16,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 
         protected override void Validate(SpawnProjectileCombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction)
         {
-            CombatEffectsValidator.ValidateReference(effect.Projectile, "снаряд", owner, knownIds.Projectiles, errors);
+            CombatEffectsValidator.ValidateReference(effect.Projectile, "projectile", owner, knownIds.Projectiles, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, SpawnProjectileCombatEffectData effect)

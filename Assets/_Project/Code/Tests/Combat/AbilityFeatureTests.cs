@@ -191,8 +191,8 @@ namespace _Project.Code.Tests.Combat
             StartAbility(caster, TRAP_ID, 0);
             ExecuteAndClean(1u);
 
-            Assert.That(ZoneCount(), Is.EqualTo(1), "ловушка не встала");
-            Assert.That(enemy.health.Current, Is.EqualTo(100f - TRAP_DAMAGE).Within(0.0001f), "ловушка не сработала сразу");
+            Assert.That(ZoneCount(), Is.EqualTo(1), "Trap was not created");
+            Assert.That(enemy.health.Current, Is.EqualTo(100f - TRAP_DAMAGE).Within(0.0001f), "Trap did not trigger immediately");
 
             Assert.That(enemy.moveSpeed.Value, Is.LessThan(BASE_MOVE_SPEED));
 
@@ -204,13 +204,13 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 enemy.health.Current,
                 Is.EqualTo(100f - TRAP_DAMAGE * 2f).Within(0.0001f),
-                "ловушка не тикнула во второй раз ровно через свой период"
+                "Trap did not tick again at its exact period"
             );
 
             for (uint tick = 2u + (uint)TRAP_PERIOD_TICKS; tick <= 2u + (uint)TRAP_LIFETIME_TICKS; tick++)
                 ExecuteAndClean(tick);
 
-            Assert.That(ZoneCount(), Is.EqualTo(0), "ловушка не исчезла по своему сроку");
+            Assert.That(ZoneCount(), Is.EqualTo(0), "Trap did not expire on time");
         }
 
         [Test]
@@ -239,8 +239,8 @@ namespace _Project.Code.Tests.Combat
             StopAction(enemy);
             ExecuteAndClean(3u);
 
-            Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "парирование пропустило урон");
-            Assert.That(enemy.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger), "атакующий не получил ответа");
+            Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "Parry let damage through");
+            Assert.That(enemy.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger), "Attacker received no reply");
             Assert.That(enemy.combatActionState.Value.PhaseEndsAtTick, Is.EqualTo(3u + (uint)PARRY_STAGGER_TICKS));
         }
 
@@ -259,9 +259,9 @@ namespace _Project.Code.Tests.Combat
             StopAction(enemy);
             ExecuteAndClean(3u);
 
-            Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "парирование пропустило урон");
-            Assert.That(enemy.pendingImpulse.Value.z, Is.LessThan(0f), "атакующего не оттолкнуло от парировавшего");
-            Assert.That(CombatActionStateMachine.IsStaggered(enemy.combatActionState.Value), Is.False, "ответ прервал, хотя в данных его нет");
+            Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "Parry let damage through");
+            Assert.That(enemy.pendingImpulse.Value.z, Is.LessThan(0f), "Attacker was not pushed away from the defender");
+            Assert.That(CombatActionStateMachine.IsStaggered(enemy.combatActionState.Value), Is.False, "Reply interrupted despite having no interruption in its data");
         }
 
         [Test]
@@ -280,14 +280,14 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 ParryWindowRules.UntilTick(caster, _catalog.Definitions),
                 Is.LessThanOrEqualTo(2u),
-                "окно осталось открытым после пойманного удара"
+                "Window stayed open after catching a hit"
             );
 
             StopAction(enemy);
             StartAbility(enemy, DASH_STRIKE_ID, 0, 3u);
             ExecuteAndClean(3u);
 
-            Assert.That(caster.health.Current, Is.LessThan(100f), "закрытое окно продолжает гасить удары");
+            Assert.That(caster.health.Current, Is.LessThan(100f), "Closed window still blocks hits");
         }
 
         [Test]
@@ -305,7 +305,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 caster.combatActionState.Value.ActionId,
                 Is.EqualTo((ushort)CombatActionId.None),
-                "стойка защиты осталась стоять после пойманного удара"
+                "Guard stance remained after catching a hit"
             );
         }
 
@@ -320,14 +320,14 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 math.length(state.PendingImpulse),
                 Is.EqualTo(0f).Within(0.0001f),
-                "отскок сработал прямо в тик нажатия, не отстояв замах"
+                "Rebound started on the input tick without windup"
             );
 
             state = Step(state, Idle(2u), slots);
 
-            Assert.That(state.Movement.Velocity.z, Is.LessThan(0f), "отскок не унёс исполнителя назад");
-            Assert.That(state.Movement.Velocity.y, Is.GreaterThan(0f), "отскок не оторвал исполнителя от земли");
-            Assert.That(math.abs(state.Movement.Velocity.x), Is.LessThan(0.001f), "отскок увёл исполнителя вбок");
+            Assert.That(state.Movement.Velocity.z, Is.LessThan(0f), "Rebound did not move the caster backward");
+            Assert.That(state.Movement.Velocity.y, Is.GreaterThan(0f), "Rebound did not move the caster upward");
+            Assert.That(math.abs(state.Movement.Velocity.x), Is.LessThan(0.001f), "Rebound moved the caster sideways");
         }
 
         [Test]
@@ -343,7 +343,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 caster.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken),
                 Is.EqualTo(MARK_DAMAGE_TAKEN_MULTIPLIER).Within(0.0001f),
-                "метка не встала, и снимать нечего"
+                "Mark was not applied, so there is nothing to remove"
             );
 
             StartAbility(caster, BATTLE_CRY_ID, 0, 2u);
@@ -356,12 +356,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 caster.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken),
                 Is.EqualTo(1f).Within(0.0001f),
-                "второе дыхание не сняло чужую метку"
+                "Second Wind did not remove another actor's mark"
             );
             Assert.That(
                 caster.moveSpeed.Value,
                 Is.EqualTo(BASE_MOVE_SPEED * BATTLE_CRY_SPEED_MULTIPLIER).Within(0.0001f),
-                "второе дыхание сняло собственный клич"
+                "Second Wind removed its own rally"
             );
         }
 
@@ -383,7 +383,7 @@ namespace _Project.Code.Tests.Combat
             StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
             ExecuteAndClean(2u);
 
-            Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "дым не спас от удара");
+            Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "Smoke did not block the hit");
 
             StopAction(caster);
 
@@ -419,7 +419,7 @@ namespace _Project.Code.Tests.Combat
             StartMark(caster, target, 1u);
             ExecuteAndClean(1u);
 
-            Assert.That(target.health.Current, Is.EqualTo(100f).Within(0.0001f), "метка сама по себе ранит");
+            Assert.That(target.health.Current, Is.EqualTo(100f).Within(0.0001f), "Mark deals damage on its own");
 
             StartAbility(caster, DASH_STRIKE_ID, 0, 2u);
             ExecuteAndClean(2u);
@@ -558,7 +558,7 @@ namespace _Project.Code.Tests.Combat
             StartAbility(caster, DASH_STRIKE_ID, 0, CLAIMED_TICK);
             ExecuteAndClean(ARRIVAL_TICK);
 
-            Assert.That(target.health.Current, Is.EqualTo(100f), "слишком старый тик не должен проверять нынешнее тело цели");
+            Assert.That(target.health.Current, Is.EqualTo(100f), "An outdated tick must not check the target's current body");
         }
 
         [Test]
@@ -600,8 +600,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
             Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
             Assert.That(state.AbilityOneReadyAtTick, Is.EqualTo(0u));
-            Assert.That(state.CombatModeUntilTick, Is.EqualTo(0u), "несостоявшаяся способность отобрала камеру");
-            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.None), "промах остался ждать цели в буфере");
+            Assert.That(state.CombatModeUntilTick, Is.EqualTo(0u), "Failed ability took over the camera");
+            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.None), "Missed attack stayed buffered waiting for a target");
         }
 
         [Test]
@@ -728,7 +728,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 target.health.Current,
                 Is.EqualTo(100f - DASH_STRIKE_DAMAGE).Within(0.0001f),
-                "способность с активной фазой в один тик не выпустила эффекты ровно один раз"
+                "Ability with a one-tick active phase did not emit effects exactly once"
             );
         }
 

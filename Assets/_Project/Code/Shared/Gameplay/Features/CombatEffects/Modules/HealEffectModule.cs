@@ -14,7 +14,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         protected override void Validate(HealCombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction)
         {
             if (effect.Amount < 0f)
-                errors.Add(owner + ": лечение " + index + " не может быть отрицательным");
+                errors.Add(owner + ": healing " + index + " cannot be negative");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, HealCombatEffectData effect)

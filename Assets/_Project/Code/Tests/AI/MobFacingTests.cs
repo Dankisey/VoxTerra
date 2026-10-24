@@ -94,8 +94,8 @@ namespace _Project.Code.Tests.AI
                     }
                 }
 
-                Assert.That(attackingIds.Count, Is.GreaterThan(0), "Наблюдалась хотя бы одна настоящая атака");
-                Assert.That(retreatTicks, Is.GreaterThan(0), "Наблюдался отход в Wait после собственной атаки");
+                Assert.That(attackingIds.Count, Is.GreaterThan(0), "At least one real attack was observed");
+                Assert.That(retreatTicks, Is.GreaterThan(0), "Retreat in Wait after its own attack was observed");
                 Assert.That(worstFacingDot, Is.GreaterThanOrEqualTo(MIN_FACING_DOT), worstWitness + "; retreat ticks " + retreatTicks);
             }
         }
@@ -118,11 +118,11 @@ namespace _Project.Code.Tests.AI
             activity.Act(situation, ref approach);
 
             Assert.That(retreat.Move, Is.EqualTo(MobMoveOrder.GoTo));
-            Assert.That(retreat.Goal.z, Is.LessThan(-RETREAT_START_DISTANCE), "Близкий ожидающий отступает");
-            Assert.That(retreat.SpeedShare, Is.EqualTo(RETREAT_SPEED_SHARE), "Отход спиной медленнее обычного бега");
+            Assert.That(retreat.Goal.z, Is.LessThan(-RETREAT_START_DISTANCE), "A nearby waiting mob retreats");
+            Assert.That(retreat.SpeedShare, Is.EqualTo(RETREAT_SPEED_SHARE), "Backing away is slower than normal running");
             Assert.That(approach.Move, Is.EqualTo(MobMoveOrder.GoTo));
-            Assert.That(approach.Goal.z, Is.GreaterThan(-APPROACH_START_DISTANCE), "Дальний ожидающий подходит к врагу");
-            Assert.That(approach.SpeedShare, Is.EqualTo(APPROACH_SPEED_SHARE), "Подход сохраняет полную скорость");
+            Assert.That(approach.Goal.z, Is.GreaterThan(-APPROACH_START_DISTANCE), "A distant waiting mob approaches the enemy");
+            Assert.That(approach.SpeedShare, Is.EqualTo(APPROACH_SPEED_SHARE), "Approach keeps full speed");
         }
 
         [Test]
@@ -139,8 +139,8 @@ namespace _Project.Code.Tests.AI
                 int stoppedTicks = ObserveRememberedTarget(scene, wolf, player, REMEMBER_TICKS);
 
                 Assert.That(player.position.Value, Is.EqualTo(playerFeet));
-                Assert.That(stoppedTicks, Is.GreaterThanOrEqualTo(MIN_STOPPED_TICKS), "Волк действительно остановился под игроком");
-                Assert.That(wolf.mobTarget.LastSeenTick, Is.GreaterThan(firstSeenTick + FORGET_TICKS), "Память обновилась после полного срока забывания");
+                Assert.That(stoppedTicks, Is.GreaterThanOrEqualTo(MIN_STOPPED_TICKS), "The wolf actually stopped under the player");
+                Assert.That(wolf.mobTarget.LastSeenTick, Is.GreaterThan(firstSeenTick + FORGET_TICKS), "Memory refreshed after the full forget period");
                 Assert.That(wolf.hasMobSight, Is.True, Describe(scene, wolf, player));
             }
         }
@@ -158,7 +158,7 @@ namespace _Project.Code.Tests.AI
                 scene.RunTicks(INITIAL_TURN_TICKS);
                 float2 firstForward = UnitForward(bat);
                 float3 beforeFlight = bat.position.Value;
-                Assert.That(FacingDot(bat, player), Is.GreaterThanOrEqualTo(MIN_FACING_DOT), "Перед пролётом враг перед мордой");
+                Assert.That(FacingDot(bat, player), Is.GreaterThanOrEqualTo(MIN_FACING_DOT), "The enemy is in front before flying past");
 
                 for (int step = 1; step <= FLY_STEPS; step++)
                 {
@@ -169,13 +169,13 @@ namespace _Project.Code.Tests.AI
                 }
 
                 float2 afterFlight = math.normalizesafe(player.position.Value.xz - center.xz);
-                Assert.That(math.dot(firstForward, afterFlight), Is.LessThanOrEqualTo(-MIN_FACING_DOT), "Враг пересёк переднее полупространство и остановился сзади");
-                Assert.That(math.distance(bat.position.Value, beforeFlight), Is.LessThanOrEqualTo(MOVEMENT_EPSILON), "Во время пролёта мышь стояла");
+                Assert.That(math.dot(firstForward, afterFlight), Is.LessThanOrEqualTo(-MIN_FACING_DOT), "The enemy crossed the front half-space and stopped behind");
+                Assert.That(math.distance(bat.position.Value, beforeFlight), Is.LessThanOrEqualTo(MOVEMENT_EPSILON), "The bat was stationary during the flyby");
                 Assert.That(player.position.Value.y, Is.EqualTo(bat.position.Value.y).Within(MOVEMENT_EPSILON));
                 int stoppedTicks = ObserveRememberedTarget(scene, bat, player, SETTLE_TICKS);
                 stoppedTicks += ObserveRememberedTarget(scene, bat, player, REMEMBER_TICKS);
 
-                Assert.That(stoppedTicks, Is.GreaterThanOrEqualTo(FORGET_TICKS), "Проверка включает остановившуюся мышь дольше срока забывания");
+                Assert.That(stoppedTicks, Is.GreaterThanOrEqualTo(FORGET_TICKS), "The check includes a bat stopped longer than the forget period");
                 Assert.That(bat.hasMobSight, Is.True, Describe(scene, bat, player));
                 Assert.That(FacingDot(bat, player), Is.GreaterThanOrEqualTo(MIN_FACING_DOT), Describe(scene, bat, player));
             }
@@ -213,9 +213,9 @@ namespace _Project.Code.Tests.AI
                 for (int tick = 0; tick < REMEMBER_TICKS; tick++)
                 {
                     scene.RunTicks(1);
-                    Assert.That(SightDistance(mob, player), Is.GreaterThan(SIGHT_DISTANCE), "цель оставалась за пределом первого обнаружения");
+                    Assert.That(SightDistance(mob, player), Is.GreaterThan(SIGHT_DISTANCE), "The target stayed beyond initial detection range");
                     Assert.That(mob.hasMobSight, Is.False, Describe(scene, mob, player));
-                    Assert.That(mob.hasMobTarget, Is.False, "неизвестный дальний враг ещё не обнаружен: " + Describe(scene, mob, player));
+                    Assert.That(mob.hasMobTarget, Is.False, "The unknown distant enemy is not detected yet: " + Describe(scene, mob, player));
                 }
             }
         }
@@ -257,7 +257,7 @@ namespace _Project.Code.Tests.AI
                     return;
             }
 
-            Assert.Fail("Не было начального обнаружения: " + Describe(scene, mob, player));
+            Assert.Fail("No initial detection: " + Describe(scene, mob, player));
         }
 
         private int ObserveRememberedTarget(MobTestScene scene, GameEntity mob, GameEntity player, int ticks)
@@ -268,7 +268,7 @@ namespace _Project.Code.Tests.AI
             {
                 float3 previousFeet = mob.position.Value;
                 scene.RunTicks(1);
-                Assert.That(mob.hasMobTarget, Is.True, "Забыл близкого неподвижного врага: " + Describe(scene, mob, player));
+                Assert.That(mob.hasMobTarget, Is.True, "Forgot a nearby stationary enemy: " + Describe(scene, mob, player));
                 Assert.That(mob.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
                 bool isStopped = math.distance(previousFeet, mob.position.Value) <= MOVEMENT_EPSILON
                     && math.lengthsq(mob.direction.Value.xz) <= STOP_DIRECTION_SQUARED;

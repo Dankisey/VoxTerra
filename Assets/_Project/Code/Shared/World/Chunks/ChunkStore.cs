@@ -190,14 +190,14 @@ namespace _Project.Code.Shared.World.Chunks
 
         private string SlotsExhaustedMessage(int3 chunkCoordinate)
         {
-            return $"Свободных слотов чанков не осталось, ёмкость хранилища — {_slotCapacity}. Чанк {chunkCoordinate} положен как сплошной камень.";
+            return $"No free chunk slots; storage capacity is {_slotCapacity}. Chunk {chunkCoordinate} was stored as solid stone.";
         }
 
         private static string PaletteOverflowMessage(int3 chunkCoordinate)
         {
             int maximum = WorldConstants.MAX_PALETTE_SIZE;
 
-            return $"В чанке {chunkCoordinate} больше {maximum} типов блоков, палитра не вмещает их. Чанк положен как сплошной камень.";
+            return $"Chunk {chunkCoordinate} exceeds {maximum} block types; its palette is full. The chunk was stored as solid stone.";
         }
 
         private int TakeFreeSlot()

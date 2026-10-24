@@ -109,15 +109,15 @@ namespace _Project.Code.Tests.Navigation
 
             Assert.That(_result.ReachesGoal, Is.False);
             Assert.That(_result.Failure, Is.EqualTo(PathFailure.Unreachable));
-            Assert.That(Last(_result.Cells), Is.EqualTo(new int3(33, top, 3)), "эталонная область не доказывает, что широкое тело прошло щель");
+            Assert.That(Last(_result.Cells), Is.EqualTo(new int3(33, top, 3)), "Reference region does not prove a wide body fits the gap");
             Assert.That(_result.VisitedNodes, Is.LessThanOrEqualTo(RETREAT_SEARCH_NODES));
             AssertEveryCellStandable(wide);
 
             if (hasGraph)
-                Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.Unknown), "широкому телу граф «пути нет» не доказывает: щель проверил подробный поиск");
+                Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.Unknown), "Graph cannot prove no route for a wide body: detailed search checked the gap");
 
             foreach (int3 cell in _result.Cells)
-                Assert.That(cell.x, Is.LessThan(35), "частичный путь остаётся по доступную сторону стены");
+                Assert.That(cell.x, Is.LessThan(35), "Partial path stays on the reachable side of the wall");
         }
 
         [Test]
@@ -131,7 +131,7 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(_result.ReachesGoal, Is.True);
             AssertEveryCellStandable(wolf);
             AssertNeighbouringCells();
-            Assert.That(_result.Cells, Has.Some.Matches<int3>(cell => math.abs(cell.z) > 5), "путь обходит стену с края");
+            Assert.That(_result.Cells, Has.Some.Matches<int3>(cell => math.abs(cell.z) > 5), "Path goes around the wall edge");
         }
 
         [Test]
@@ -174,8 +174,8 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(_result.Failure, Is.EqualTo(PathFailure.Unreachable));
             int3 last = Last(_result.Cells);
             Assert.That(last.y, Is.EqualTo(GROUND));
-            Assert.That(last.x, Is.InRange(4, 16), "конец пути у подножия скалы");
-            Assert.That(last.z, Is.InRange(-6, 6), "конец пути у подножия скалы");
+            Assert.That(last.x, Is.InRange(4, 16), "Path ends at the cliff base");
+            Assert.That(last.z, Is.InRange(-6, 6), "Path ends at the cliff base");
         }
 
         [Test]
@@ -184,10 +184,10 @@ namespace _Project.Code.Tests.Navigation
             PlaceWallAcrossTheWorld(gapFromX: 5, gapToX: 5);
 
             Find(Wolf(), Feet(5, 0), Feet(5, 20), WHOLE_WORLD_NODES);
-            Assert.That(_result.ReachesGoal, Is.True, "проход в блок пропускает узкое тело");
+            Assert.That(_result.ReachesGoal, Is.True, "A narrow body fits a one-block gap");
 
             Find(Wide(), Feet(5, 0), Feet(5, 20), WHOLE_WORLD_NODES);
-            Assert.That(_result.ReachesGoal, Is.False, "тело в три блока шириной в проход в блок не проходит");
+            Assert.That(_result.ReachesGoal, Is.False, "A three-block-wide body cannot fit a one-block gap");
             Assert.That(_result.Failure, Is.EqualTo(PathFailure.Unreachable));
         }
 
@@ -241,7 +241,7 @@ namespace _Project.Code.Tests.Navigation
             Find(Wolf(), Feet(0, 0), Feet(0, 18));
 
             Assert.That(_result.ReachesGoal, Is.True);
-            Assert.That(_result.Cells, Has.None.Matches<int3>(IsInWater), "сухой мост рядом дешевле брода");
+            Assert.That(_result.Cells, Has.None.Matches<int3>(IsInWater), "Nearby dry bridge is cheaper than wading");
         }
 
         [Test]
@@ -252,7 +252,7 @@ namespace _Project.Code.Tests.Navigation
             Find(Wolf(), Feet(0, 0), Feet(0, 18));
 
             Assert.That(_result.ReachesGoal, Is.True);
-            Assert.That(_result.Cells, Has.Some.Matches<int3>(IsInWater), "далёкий мост дороже брода");
+            Assert.That(_result.Cells, Has.Some.Matches<int3>(IsInWater), "Distant bridge costs more than wading");
         }
 
         [Test]
@@ -281,7 +281,7 @@ namespace _Project.Code.Tests.Navigation
             AssertEveryCellStandable(jumper);
 
             Find(Wolf(), Feet(0, 0), Feet(0, 18), WHOLE_WORLD_NODES);
-            Assert.That(_result.ReachesGoal, Is.False, "без прыжка ров в пять блоков не перейти");
+            Assert.That(_result.ReachesGoal, Is.False, "A five-block ditch requires a jump");
         }
 
         [Test]
@@ -344,7 +344,7 @@ namespace _Project.Code.Tests.Navigation
         private void AssertEveryCellStandable(PathAgent agent)
         {
             foreach (int3 cell in _result.Cells)
-                Assert.That(PathStepRules.IsStandable(_world, agent, cell), Is.True, "клетка " + cell);
+                Assert.That(PathStepRules.IsStandable(_world, agent, cell), Is.True, "cell " + cell);
         }
 
         private void AssertNeighbouringCells()
@@ -352,7 +352,7 @@ namespace _Project.Code.Tests.Navigation
             for (int index = 1; index < _result.Cells.Count; index++)
             {
                 int3 step = math.abs(_result.Cells[index] - _result.Cells[index - 1]);
-                Assert.That(math.cmax(step.xz), Is.EqualTo(1), "клетки " + (index - 1) + " и " + index);
+                Assert.That(math.cmax(step.xz), Is.EqualTo(1), "cells " + (index - 1) + " and " + index);
             }
         }
 

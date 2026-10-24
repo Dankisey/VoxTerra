@@ -14,7 +14,7 @@ namespace _Project.Code.Shared.Combat.Triggers
         protected override void Validate(EventActionTriggerData trigger, CombatActionDefinition definition, string owner, List<string> errors)
         {
             if (Enum.IsDefined(typeof(ActionEvent), trigger.Event) == false)
-                errors.Add(owner + ": событие " + trigger.Event + " неизвестного вида");
+                errors.Add(owner + ": event " + trigger.Event + " has an unknown kind");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, EventActionTriggerData trigger)

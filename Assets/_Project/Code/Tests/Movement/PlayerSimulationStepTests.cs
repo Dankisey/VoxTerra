@@ -484,9 +484,9 @@ namespace _Project.Code.Tests.Movement
                 new PlayerCombatContent(DodgeDefinition.Default)
             );
 
-            Assert.That(first.Movement.IsGrounded, Is.False, "скачок обязан оторвать персонажа от земли");
-            Assert.That(first.PendingImpulse.y, Is.EqualTo(0f), "вертикаль отрабатывается один раз");
-            Assert.That(first.PendingImpulse.z, Is.EqualTo(PUSH), "в воздухе горизонталь не гаснет");
+            Assert.That(first.Movement.IsGrounded, Is.False, "Leap must lift the character off the ground");
+            Assert.That(first.PendingImpulse.y, Is.EqualTo(0f), "Vertical impulse applies once");
+            Assert.That(first.PendingImpulse.z, Is.EqualTo(PUSH), "Horizontal impulse does not decay in air");
 
             PlayerSimulationState second = PlayerSimulationStep.Execute(
                 first,

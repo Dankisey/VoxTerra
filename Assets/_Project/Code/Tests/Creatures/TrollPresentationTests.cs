@@ -98,7 +98,7 @@ namespace _Project.Code.Tests.Creatures
 
             BodyHitbox hitbox = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH).Hitbox;
 
-            AssertInside(PartOf(HEAD_PART).bounds.center, hitbox.Head, "голова в покое");
+            AssertInside(PartOf(HEAD_PART).bounds.center, hitbox.Head, "head at rest");
         }
 
         [Test]
@@ -111,7 +111,7 @@ namespace _Project.Code.Tests.Creatures
 
             for (int tick = 1; tick < _strike.RecoveryTicks; tick++)
             {
-                AssertInside(PartOf(HEAD_PART).bounds.center, lowered.Head, "голова в наклоне, тик отхода " + tick);
+                AssertInside(PartOf(HEAD_PART).bounds.center, lowered.Head, "head while leaning, recovery tick " + tick);
                 RunStrikeTicks(1);
             }
         }
@@ -129,7 +129,7 @@ namespace _Project.Code.Tests.Creatures
 
             for (int tick = 0; tick < ticks; tick++)
             {
-                Assert.That(HeadDepthIn(torso, head), Is.LessThanOrEqualTo(restDepth + TOUCH_TOLERANCE), "голова в торсе, тик удара " + tick);
+                Assert.That(HeadDepthIn(torso, head), Is.LessThanOrEqualTo(restDepth + TOUCH_TOLERANCE), "head in torso, strike tick " + tick);
                 RunStrikeTicks(1);
             }
         }
@@ -145,7 +145,7 @@ namespace _Project.Code.Tests.Creatures
             uint cancelTick = _startTick + WINDUP_TICKS_BEFORE_CANCEL;
 
             for (uint tick = _startTick; tick < cancelTick; tick++)
-                Assert.That(WeightAt(sampler, windup, tick), Is.EqualTo(1f), "замах, тик " + tick);
+                Assert.That(WeightAt(sampler, windup, tick), Is.EqualTo(1f), "windup, tick " + tick);
 
             CombatActionState calledOff = CombatActionStateMachine.EndedEarly(windup, cancelTick);
             int cancelTicks = animation.Pose.StrikeCancelTicks;
@@ -155,11 +155,11 @@ namespace _Project.Code.Tests.Creatures
             for (int tick = 1; tick < cancelTicks; tick++)
             {
                 float weight = WeightAt(sampler, calledOff, cancelTick + (uint)tick);
-                Assert.That(weight, Is.GreaterThan(0f).And.LessThan(previousWeight), "дубина опускается, тик отмены " + tick);
+                Assert.That(weight, Is.GreaterThan(0f).And.LessThan(previousWeight), "club lowers, cancel tick " + tick);
                 previousWeight = weight;
             }
 
-            Assert.That(WeightAt(sampler, calledOff, cancelTick + (uint)cancelTicks), Is.EqualTo(0f), "к концу отмены тролль в стойке");
+            Assert.That(WeightAt(sampler, calledOff, cancelTick + (uint)cancelTicks), Is.EqualTo(0f), "troll is in stance by end of cancel");
         }
 
         [TestCase("TrollBellyFlop", 1)]
@@ -174,7 +174,7 @@ namespace _Project.Code.Tests.Creatures
 
             for (int tick = settleTicks; tick < _strike.RecoveryTicks; tick++)
             {
-                AssertInside(PartOf(HEAD_PART).bounds.center, lowered.Head, action + ": голова, тик отхода " + tick);
+                AssertInside(PartOf(HEAD_PART).bounds.center, lowered.Head, action + ": head, recovery tick " + tick);
                 RunStrikeTicks(1);
             }
         }
@@ -191,7 +191,7 @@ namespace _Project.Code.Tests.Creatures
             Vector3 handToFeet = new Vector3(0f, -carried.HangPivotHeight, carried.HangAhead) * GoblinContentBuilder.MODEL_SCALE;
             Vector3 shownFeet = hand + handToFeet;
 
-            Assert.That(Vector3.Distance(shownFeet, grab.HoldPoint), Is.LessThan(HOLD_POINT_TOLERANCE), "показан в " + shownFeet + ", сервер держит в " + grab.HoldPoint);
+            Assert.That(Vector3.Distance(shownFeet, grab.HoldPoint), Is.LessThan(HOLD_POINT_TOLERANCE), "shown at " + shownFeet + ", server holds at " + grab.HoldPoint);
         }
 
         [Test]
@@ -209,8 +209,8 @@ namespace _Project.Code.Tests.Creatures
             }, null);
 
             Transform hand = _stand.Body.Rig.BoneOf(_stand.Pose.FreeHand);
-            Assert.That(_stand.Pose.FreeHand, Is.EqualTo(CreatureBone.LeftHand), "дубина в правой, хватает левая");
-            Assert.That(Vector3.Distance(hand.position, scruff), Is.LessThan(HOLD_POINT_TOLERANCE), "кисть в " + hand.position + ", шкирка в " + scruff);
+            Assert.That(_stand.Pose.FreeHand, Is.EqualTo(CreatureBone.LeftHand), "club in right hand, left hand grabs");
+            Assert.That(Vector3.Distance(hand.position, scruff), Is.LessThan(HOLD_POINT_TOLERANCE), "hand at " + hand.position + ", scruff at " + scruff);
         }
 
         [Test]
@@ -225,11 +225,11 @@ namespace _Project.Code.Tests.Creatures
             float halfwayUp = HeldBodyPlacement.ReachShareOf(held, ACTION_START, 130u, 0f);
             float lifted = HeldBodyPlacement.ReachShareOf(held, ACTION_START, 145u, 0f);
 
-            Assert.That(atStart, Is.EqualTo(0f).Within(1e-5f), "в начале замаха кисть на своей дорожке");
+            Assert.That(atStart, Is.EqualTo(0f).Within(1e-5f), "hand follows its track at windup start");
             Assert.That(halfwayToGrab, Is.EqualTo(0.5f).Within(1e-5f));
-            Assert.That(atGrab, Is.EqualTo(1f).Within(1e-5f), "в тик захвата кисть на шкирке");
+            Assert.That(atGrab, Is.EqualTo(1f).Within(1e-5f), "hand at scruff on grab tick");
             Assert.That(halfwayUp, Is.EqualTo(0.5f).Within(1e-5f));
-            Assert.That(lifted, Is.EqualTo(0f).Within(1e-5f), "поднятый гоблин висит на кисти дорожки, там, где его держит сервер");
+            Assert.That(lifted, Is.EqualTo(0f).Within(1e-5f), "lifted goblin hangs from tracked hand where server holds it");
         }
 
         [TestCase("TrollSweep")]
@@ -253,10 +253,10 @@ namespace _Project.Code.Tests.Creatures
                 foreach (Renderer hand in hands)
                 {
                     foreach (Renderer part in body)
-                        Assert.That(PenetrationOf(hand, part), Is.LessThanOrEqualTo(TOUCH_TOLERANCE), action + ": " + hand.name + " в " + part.name + ", тик " + tick);
+                        Assert.That(PenetrationOf(hand, part), Is.LessThanOrEqualTo(TOUCH_TOLERANCE), action + ": " + hand.name + " at " + part.name + ", tick " + tick);
                 }
 
-                AssertAboveTheGround(action + ", тик " + tick);
+                AssertAboveTheGround(action + ", tick " + tick);
                 RunStrikeTicks(1);
             }
         }
@@ -271,7 +271,7 @@ namespace _Project.Code.Tests.Creatures
             RunStrikeTicks(-1);
             Transform jaw = _stand.Body.Rig.BoneOf(CreatureBone.Jaw);
             Transform head = _stand.Body.Rig.BoneOf(CreatureBone.Head);
-            Assert.That(jaw, Is.Not.Null, "подвижная челюсть есть в арматуре тролля");
+            Assert.That(jaw, Is.Not.Null, "troll rig has moving jaw");
             Quaternion closedJaw = jaw.localRotation;
             Quaternion headRest = _stand.Body.Rig.RestRotationOf(CreatureBone.Head);
             float widestMouth = 0f;
@@ -291,10 +291,10 @@ namespace _Project.Code.Tests.Creatures
                 AssertRoarPartsInsideTheirHitboxes(tick);
             }
 
-            Assert.That(widestMouth, Is.GreaterThan(OPEN_MOUTH_DEGREES), "пасть раскрывается во время рёва");
-            Assert.That(leftmostHead, Is.LessThan(-HEAD_SWING_SIDE), "голова уходит влево");
-            Assert.That(rightmostHead, Is.GreaterThan(HEAD_SWING_SIDE), "голова уходит вправо");
-            Assert.That(Quaternion.Angle(closedJaw, jaw.localRotation), Is.LessThan(CLOSED_MOUTH_TOLERANCE), "после рёва рот закрыт");
+            Assert.That(widestMouth, Is.GreaterThan(OPEN_MOUTH_DEGREES), "mouth opens during roar");
+            Assert.That(leftmostHead, Is.LessThan(-HEAD_SWING_SIDE), "head moves left");
+            Assert.That(rightmostHead, Is.GreaterThan(HEAD_SWING_SIDE), "head moves right");
+            Assert.That(Quaternion.Angle(closedJaw, jaw.localRotation), Is.LessThan(CLOSED_MOUTH_TOLERANCE), "mouth closed after roar");
         }
 
         [Test]
@@ -328,10 +328,10 @@ namespace _Project.Code.Tests.Creatures
                 widestStance = Mathf.Max(widestStance, Mathf.Abs(leftFoot.position.x - rightFoot.position.x));
             }
 
-            Assert.That(mostBackward, Is.LessThan(MIN_BACK_LEAN), "замах читается сильным откидом назад");
-            Assert.That(mostForward, Is.GreaterThan(MIN_FORWARD_LEAN), "рёв подаёт корпус вперёд");
-            Assert.That(standingHeight - lowestHips, Is.GreaterThan(MIN_CROUCH_DEPTH), "перед откидом есть присед");
-            Assert.That(widestStance - stanceWidth, Is.GreaterThan(MIN_WIDER_STANCE), "стопы расширяют опору");
+            Assert.That(mostBackward, Is.LessThan(MIN_BACK_LEAN), "windup reads as a strong backward lean");
+            Assert.That(mostForward, Is.GreaterThan(MIN_FORWARD_LEAN), "roar pushes body forward");
+            Assert.That(standingHeight - lowestHips, Is.GreaterThan(MIN_CROUCH_DEPTH), "crouch before backward lean");
+            Assert.That(widestStance - stanceWidth, Is.GreaterThan(MIN_WIDER_STANCE), "feet widen support");
         }
 
         [Test]
@@ -369,8 +369,8 @@ namespace _Project.Code.Tests.Creatures
                 RunStrikeTicks(1);
                 float lean = HipsLeanOf(hips, hipsRest);
                 float mouth = Quaternion.Angle(closedJaw, jaw.localRotation);
-                Assert.That(lean, Is.EqualTo(ROAR_LEAN).Within(HELD_TOLERANCE), "корпус держит рёв, тик " + tick);
-                Assert.That(mouth, Is.EqualTo(OPEN_MOUTH).Within(HELD_TOLERANCE), "пасть открыта весь рёв, тик " + tick);
+                Assert.That(lean, Is.EqualTo(ROAR_LEAN).Within(HELD_TOLERANCE), "body holds roar, tick " + tick);
+                Assert.That(mouth, Is.EqualTo(OPEN_MOUTH).Within(HELD_TOLERANCE), "mouth open throughout roar, tick " + tick);
 
                 if (tick >= LATE_ROAR_START)
                 {
@@ -379,7 +379,7 @@ namespace _Project.Code.Tests.Creatures
                 }
             }
 
-            Assert.That(lateHeadSide, Is.GreaterThan(LATE_HEAD_SIDE), "голова продолжает качаться в последней четверти рёва");
+            Assert.That(lateHeadSide, Is.GreaterThan(LATE_HEAD_SIDE), "head keeps swaying in last quarter of roar");
             float previousLean = ROAR_LEAN;
             float previousMouth = OPEN_MOUTH;
 
@@ -388,14 +388,14 @@ namespace _Project.Code.Tests.Creatures
                 RunStrikeTicks(1);
                 float lean = HipsLeanOf(hips, hipsRest);
                 float mouth = Quaternion.Angle(closedJaw, jaw.localRotation);
-                Assert.That(lean, Is.LessThan(previousLean), "корпус возвращается после рёва, тик " + tick);
-                Assert.That(mouth, Is.LessThan(previousMouth), "рот закрывается после рёва, тик " + tick);
+                Assert.That(lean, Is.LessThan(previousLean), "body recovers after roar, tick " + tick);
+                Assert.That(mouth, Is.LessThan(previousMouth), "mouth closes after roar, tick " + tick);
                 previousLean = lean;
                 previousMouth = mouth;
             }
 
-            Assert.That(previousLean, Is.LessThan(RETURNED_TOLERANCE), "к концу отхода корпус почти в стойке");
-            Assert.That(previousMouth, Is.LessThan(RETURNED_TOLERANCE), "к концу отхода рот почти закрыт");
+            Assert.That(previousLean, Is.LessThan(RETURNED_TOLERANCE), "body nearly in stance by end of recovery");
+            Assert.That(previousMouth, Is.LessThan(RETURNED_TOLERANCE), "mouth nearly closed by end of recovery");
         }
 
         [Test]
@@ -405,19 +405,19 @@ namespace _Project.Code.Tests.Creatures
             const float HEAD_FORWARD = 0.25f;
             Play("TrollRoar");
             RunStrikeTicks(-1);
-            AssertHeadShift(0f, "в покое");
+            AssertHeadShift(0f, "at rest");
             RunStrikeTicks(_strike.WindupTicks);
-            AssertHeadShift(0f, "в конце замаха");
+            AssertHeadShift(0f, "at end of windup");
             RunStrikeTicks(_strike.ActiveTicks);
 
             for (int frame = 0; frame < HOLD_TICKS * MobPoseStand.FRAMES_PER_TICK; frame++)
             {
                 _stand.RunFrame(Write, null);
-                AssertHeadShift(HEAD_FORWARD, "во время рёва, кадр " + frame);
+                AssertHeadShift(HEAD_FORWARD, "during roar, frame " + frame);
             }
 
             RunStrikeTicks(_strike.RecoveryTicks - HOLD_TICKS + TICKS_AFTER_STRIKE);
-            AssertHeadShift(0f, "после рёва");
+            AssertHeadShift(0f, "after roar");
         }
 
         [Test]
@@ -444,12 +444,12 @@ namespace _Project.Code.Tests.Creatures
 
             if (unshiftedDepth > TOUCH_TOLERANCE)
             {
-                Assert.That(actualDepth, Is.LessThan(unshiftedDepth - TOUCH_TOLERANCE), "вынос головы уменьшает самое глубокое пересечение хотя бы на арт-воксель");
+                Assert.That(actualDepth, Is.LessThan(unshiftedDepth - TOUCH_TOLERANCE), "head offset reduces deepest overlap by at least one art voxel");
 
                 return;
             }
 
-            Assert.That(actualDepth, Is.LessThanOrEqualTo(TOUCH_TOLERANCE), "при свободной челюсти вынос не создаёт глубокого пересечения");
+            Assert.That(actualDepth, Is.LessThanOrEqualTo(TOUCH_TOLERANCE), "offset creates no deep overlap with free jaw");
         }
 
         [Test]
@@ -488,10 +488,10 @@ namespace _Project.Code.Tests.Creatures
                     windupTwist = part.To.TwistDegrees;
             }
 
-            Assert.That(_strike.SpinDegreesPerSecond, Is.LessThan(0f), "крутится против часовой стрелки, вслед за дубиной");
-            Assert.That(windupTwist, Is.GreaterThan(0f), "а замахом закручен по часовой — против вращения");
-            Assert.That(pose.IsTwoHandedIn(CombatActionPhase.Windup), Is.False, "замах одной рукой");
-            Assert.That(pose.IsTwoHandedIn(CombatActionPhase.Active), Is.True, "раскрутка двумя");
+            Assert.That(_strike.SpinDegreesPerSecond, Is.LessThan(0f), "turns counterclockwise, following club");
+            Assert.That(windupTwist, Is.GreaterThan(0f), "windup twists clockwise against spin");
+            Assert.That(pose.IsTwoHandedIn(CombatActionPhase.Windup), Is.False, "one-handed windup");
+            Assert.That(pose.IsTwoHandedIn(CombatActionPhase.Active), Is.True, "two-handed spin");
             Assert.That(pose.IsTwoHandedIn(CombatActionPhase.Recovery), Is.False);
         }
 
@@ -506,8 +506,8 @@ namespace _Project.Code.Tests.Creatures
 
             for (int tick = 0; tick < SEAT_CHECK_TICKS; tick++)
             {
-                AssertInside(PartOf(HEAD_PART).bounds.center, staggered.Head, "голова оглушённого, тик " + tick);
-                AssertAboveTheGround("оглушённый, тик " + tick);
+                AssertInside(PartOf(HEAD_PART).bounds.center, staggered.Head, "stunned head, tick " + tick);
+                AssertAboveTheGround("stunned, tick " + tick);
                 _stand.RunTicks(1, (uint frameTick, ref MobStandFrame frame) => seat.Write(frameTick, startTick, _stand.Root, ref frame), null);
             }
         }
@@ -523,10 +523,10 @@ namespace _Project.Code.Tests.Creatures
             Vector3 clubEnd = _stand.Root.InverseTransformPoint(ClubEnd());
             Vector3 hand = _stand.Root.InverseTransformPoint(PartOf(CLUB_PIECE).transform.position);
 
-            Assert.That(clubEnd.y, Is.LessThan(CLUB_LYING_HEIGHT), "дубина лежит, а не торчит концом вверх: " + clubEnd);
-            Assert.That(clubEnd.y, Is.GreaterThan(-CLUB_ON_GROUND), "и не уходит в землю: " + clubEnd);
-            Assert.That(clubEnd.z, Is.GreaterThan(hand.z), "лежит перед телом: " + clubEnd);
-            Assert.That(clubEnd.x, Is.GreaterThan(hand.x), "и чуть наружу: " + clubEnd);
+            Assert.That(clubEnd.y, Is.LessThan(CLUB_LYING_HEIGHT), "club lies flat instead of pointing up: " + clubEnd);
+            Assert.That(clubEnd.y, Is.GreaterThan(-CLUB_ON_GROUND), "and stays above ground: " + clubEnd);
+            Assert.That(clubEnd.z, Is.GreaterThan(hand.z), "lies in front of body: " + clubEnd);
+            Assert.That(clubEnd.x, Is.GreaterThan(hand.x), "and slightly outward: " + clubEnd);
         }
 
         private static float WeightAt(ActionPoseSampler sampler, in CombatActionState state, uint tick)
@@ -548,10 +548,10 @@ namespace _Project.Code.Tests.Creatures
             Vector3 half = (Vector3)box.BoxSize * 0.5f;
             Vector3 local = clubEnd - center;
 
-            Assert.That(Mathf.Abs(local.x), Is.LessThanOrEqualTo(half.x), "конец дубины " + clubEnd);
-            Assert.That(Mathf.Abs(local.z), Is.LessThanOrEqualTo(half.z), "конец дубины " + clubEnd);
-            Assert.That(center.y - half.y, Is.LessThanOrEqualTo(0f), "объём достаёт до земли");
-            Assert.That(clubEnd.y, Is.LessThan(-STUCK_CLUB_MIN_DEPTH), "дубина уходит концом в землю");
+            Assert.That(Mathf.Abs(local.x), Is.LessThanOrEqualTo(half.x), "club tip " + clubEnd);
+            Assert.That(Mathf.Abs(local.z), Is.LessThanOrEqualTo(half.z), "club tip " + clubEnd);
+            Assert.That(center.y - half.y, Is.LessThanOrEqualTo(0f), "volume reaches ground");
+            Assert.That(clubEnd.y, Is.LessThan(-STUCK_CLUB_MIN_DEPTH), "club tip enters ground");
         }
 
         [Test]
@@ -563,7 +563,7 @@ namespace _Project.Code.Tests.Creatures
             foreach (ActionVisualInstructionData instruction in presentation.Visuals)
                 scatter ??= instruction?.Visual as GroundScatterActionVisualData;
 
-            Assert.That(scatter, Is.Not.Null, "у удара есть разлёт из земли");
+            Assert.That(scatter, Is.Not.Null, "strike has debris from ground");
             RunStrikeTicks(_strike.WindupTicks + _strike.ActiveTicks + 1);
 
             Transform hand = _stand.Body.Rig.BoneOf(CreatureBone.RightHand);
@@ -572,7 +572,7 @@ namespace _Project.Code.Tests.Creatures
             Vector3 miss = point - clubEnd;
             miss.y = 0f;
 
-            Assert.That(miss.magnitude, Is.LessThan(SCATTER_POINT_TOLERANCE), "точка " + point + ", конец дубины " + clubEnd + ", кулак " + hand.position);
+            Assert.That(miss.magnitude, Is.LessThan(SCATTER_POINT_TOLERANCE), "point " + point + ", club tip " + clubEnd + ", fist " + hand.position);
         }
 
         [Test]
@@ -590,8 +590,8 @@ namespace _Project.Code.Tests.Creatures
                 lowest = Mathf.Min(lowest, clubEnd);
             }
 
-            Assert.That(highest, Is.LessThan(-STUCK_CLUB_MIN_DEPTH), "конец дубины ушёл под землю; глубже всего " + lowest);
-            Assert.That(lowest, Is.GreaterThan(-STUCK_CLUB_MAX_DEPTH), "и не утонул в ней; выше всего " + highest);
+            Assert.That(highest, Is.LessThan(-STUCK_CLUB_MIN_DEPTH), "club tip went underground; deepest " + lowest);
+            Assert.That(lowest, Is.GreaterThan(-STUCK_CLUB_MAX_DEPTH), "and did not sink; highest " + highest);
         }
 
         [Test]
@@ -610,7 +610,7 @@ namespace _Project.Code.Tests.Creatures
                     foreach (Renderer part in body)
                     {
                         float depth = PenetrationOf(hand, part);
-                        Assert.That(depth, Is.LessThanOrEqualTo(TOUCH_TOLERANCE), hand.name + " в " + part.name + ", тик удара " + tick);
+                        Assert.That(depth, Is.LessThanOrEqualTo(TOUCH_TOLERANCE), hand.name + " at " + part.name + ", strike tick " + tick);
                     }
                 }
 
@@ -632,12 +632,12 @@ namespace _Project.Code.Tests.Creatures
             for (int index = 0; index <= SAMPLES; index++)
             {
                 Vector3 point = Vector3.Lerp(grip, end, index / (float)SAMPLES);
-                Assert.That(head.Contains(point), Is.False, "ось дубины в голове: " + point);
+                Assert.That(head.Contains(point), Is.False, "club axis in head: " + point);
             }
 
             Vector3 shoulder = _stand.Body.Rig.BoneOf(CreatureBone.RightUpperArm).position;
-            Assert.That(end.z, Is.LessThan(shoulder.z), "конец дубины за плечом");
-            Assert.That(end.y, Is.GreaterThan(head.min.y), "дубина поднята над плечом, а не висит");
+            Assert.That(end.z, Is.LessThan(shoulder.z), "club tip behind shoulder");
+            Assert.That(end.y, Is.GreaterThan(head.min.y), "club raised above shoulder, not hanging");
         }
 
         [Test]
@@ -667,14 +667,14 @@ namespace _Project.Code.Tests.Creatures
                     continue;
 
                 Vector3 calmGrip = _stand.Root.InverseTransformPoint(club.position);
-                Assert.That(Vector3.Distance(calmGrip, guardGrip), Is.LessThan(GRIP_TOLERANCE), "кулак с дубиной ушёл с плеча на тике " + tick);
+                Assert.That(Vector3.Distance(calmGrip, guardGrip), Is.LessThan(GRIP_TOLERANCE), "club fist left shoulder at tick " + tick);
             }
 
             Bounds head = PartOf(HEAD_PART).bounds;
             Vector3 shoulder = _stand.Body.Rig.BoneOf(CreatureBone.RightUpperArm).position;
             Vector3 end = ClubEnd();
-            Assert.That(_stand.Root.InverseTransformPoint(end).z, Is.LessThan(_stand.Root.InverseTransformPoint(shoulder).z), "конец дубины за плечом");
-            Assert.That(end.y, Is.GreaterThan(head.min.y), "дубина лежит на плече, а не висит");
+            Assert.That(_stand.Root.InverseTransformPoint(end).z, Is.LessThan(_stand.Root.InverseTransformPoint(shoulder).z), "club tip behind shoulder");
+            Assert.That(end.y, Is.GreaterThan(head.min.y), "club rests on shoulder, not hanging");
         }
 
         [Test]
@@ -699,11 +699,11 @@ namespace _Project.Code.Tests.Creatures
                 highest = Mathf.Max(highest, offset);
             }
 
-            Assert.That(highest - lowest, Is.GreaterThan(0.02f), "пузо подпрыгивает на ходу");
+            Assert.That(highest - lowest, Is.GreaterThan(0.02f), "belly bounces while moving");
 
             RunStanding(STAND_TICKS, 0f);
 
-            Assert.That(spine.TransformVector(belly.localPosition - rest).magnitude, Is.LessThan(0.005f), "стоя пузо успокаивается");
+            Assert.That(spine.TransformVector(belly.localPosition - rest).magnitude, Is.LessThan(0.005f), "belly settles while standing");
         }
 
         private void Play(string action)
@@ -728,9 +728,9 @@ namespace _Project.Code.Tests.Creatures
             Vector3 rest = _stand.Body.Rig.RestLocalPositionOf(CreatureBone.Head);
             Vector3 shift = head.position - head.parent.TransformPoint(rest);
             Vector3 inBody = _stand.Root.InverseTransformVector(shift);
-            Assert.That(inBody.z, Is.EqualTo(ahead).Within(SHIFT_TOLERANCE), "вынос головы вперёд " + when);
-            Assert.That(inBody.x, Is.EqualTo(0f).Within(SHIFT_TOLERANCE), "качание не уводит голову вбок " + when);
-            Assert.That(inBody.y, Is.EqualTo(0f).Within(SHIFT_TOLERANCE), "вынос не поднимает голову " + when);
+            Assert.That(inBody.z, Is.EqualTo(ahead).Within(SHIFT_TOLERANCE), "head forward offset " + when);
+            Assert.That(inBody.x, Is.EqualTo(0f).Within(SHIFT_TOLERANCE), "sway does not move head sideways " + when);
+            Assert.That(inBody.y, Is.EqualTo(0f).Within(SHIFT_TOLERANCE), "offset does not raise head " + when);
         }
 
         private void AssertRoarPartsInsideTheirHitboxes(int tick)
@@ -747,34 +747,34 @@ namespace _Project.Code.Tests.Creatures
 
             if (phase != CombatActionPhase.Neutral)
             {
-                Assert.That(_strike.TryGetPhaseHitbox(phase, out ActionPhaseHitbox shape), Is.True, "коробки выразительной позы рёва: " + phase);
-                AssertInside(PartOf(HEAD_PART).bounds.center, shape.Head, "голова в рёве, тик " + tick);
-                AssertInside(PartOf(JAW_PART).bounds.center, shape.Head, "челюсть в рёве, тик " + tick);
-                AssertInside(PartOf(TORSO_PART).bounds.center, shape.Torso, "торс в рёве, тик " + tick);
-                AssertInside(PartOf(BELLY_PART).bounds.center, shape.Torso, "пузо в рёве, тик " + tick);
+                Assert.That(_strike.TryGetPhaseHitbox(phase, out ActionPhaseHitbox shape), Is.True, "expressive roar pose boxes: " + phase);
+                AssertInside(PartOf(HEAD_PART).bounds.center, shape.Head, "head during roar, tick " + tick);
+                AssertInside(PartOf(JAW_PART).bounds.center, shape.Head, "jaw during roar, tick " + tick);
+                AssertInside(PartOf(TORSO_PART).bounds.center, shape.Torso, "torso during roar, tick " + tick);
+                AssertInside(PartOf(BELLY_PART).bounds.center, shape.Torso, "belly during roar, tick " + tick);
 
                 return;
             }
 
-            AssertInside(PartOf(HEAD_PART).bounds.center, hitbox.Head, "голова после рёва, тик " + tick);
+            AssertInside(PartOf(HEAD_PART).bounds.center, hitbox.Head, "head after roar, tick " + tick);
         }
 
         private void AssertAboveTheGround(string when)
         {
-            Assert.That(LowestVertexHeightOf(PartOf(TORSO_PART)), Is.GreaterThan(-TOUCH_TOLERANCE), "торс в земле: " + when);
-            Assert.That(LowestVertexHeightOf(PartOf(BELLY_PART)), Is.GreaterThan(-BELLY_SQUASH), "пузо в земле: " + when);
-            Assert.That(LowestVertexHeightOf(PartOf(HEAD_PART)), Is.GreaterThan(-TOUCH_TOLERANCE), "голова в земле: " + when);
-            Assert.That(ClubEnd().y, Is.GreaterThan(-CLUB_ON_GROUND), "дубина в земле: " + when);
+            Assert.That(LowestVertexHeightOf(PartOf(TORSO_PART)), Is.GreaterThan(-TOUCH_TOLERANCE), "torso in ground: " + when);
+            Assert.That(LowestVertexHeightOf(PartOf(BELLY_PART)), Is.GreaterThan(-BELLY_SQUASH), "belly in ground: " + when);
+            Assert.That(LowestVertexHeightOf(PartOf(HEAD_PART)), Is.GreaterThan(-TOUCH_TOLERANCE), "head in ground: " + when);
+            Assert.That(ClubEnd().y, Is.GreaterThan(-CLUB_ON_GROUND), "club in ground: " + when);
         }
 
         // Bounds include empty corners that dip below the visible mesh when tilted.
         private static float LowestVertexHeightOf(Renderer part)
         {
             MeshFilter filter = part.GetComponent<MeshFilter>();
-            Assert.That(filter, Is.Not.Null, "у части тела есть меш: " + part.name);
-            Assert.That(filter.sharedMesh, Is.Not.Null, "меш части тела задан: " + part.name);
+            Assert.That(filter, Is.Not.Null, "body part has mesh: " + part.name);
+            Assert.That(filter.sharedMesh, Is.Not.Null, "body part mesh assigned: " + part.name);
             Vector3[] vertices = filter.sharedMesh.vertices;
-            Assert.That(vertices, Is.Not.Empty, "меш части тела содержит вершины: " + part.name);
+            Assert.That(vertices, Is.Not.Empty, "body part mesh has vertices: " + part.name);
             float lowest = float.PositiveInfinity;
 
             foreach (Vector3 vertex in vertices)
@@ -826,7 +826,7 @@ namespace _Project.Code.Tests.Creatures
                     return renderer;
             }
 
-            throw new InvalidOperationException("Нет части " + name);
+            throw new InvalidOperationException("Missing part " + name);
         }
 
         private Vector3 ClubEnd()

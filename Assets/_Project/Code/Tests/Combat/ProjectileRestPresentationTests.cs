@@ -188,7 +188,7 @@ namespace _Project.Code.Tests.Combat
 
             body.SetPositionAndRotation(new Vector3(5f, 1f, -2f), Quaternion.Euler(0f, 90f, 0f));
             bool isLateTickable = Array.Exists(typeof(ProjectilePresentationService).GetInterfaces(), type => type.Name == "ILateTickable");
-            Assert.That(isLateTickable, Is.True, "застрявшие стрелы обязаны следовать телам после их позы, в LateTick");
+            Assert.That(isLateTickable, Is.True, "Stuck arrows must follow bodies after their pose in LateTick");
             typeof(ProjectilePresentationService).GetMethod("LateTick").Invoke(service, null);
 
             Vector3 direction = body.rotation * Vector3.forward;

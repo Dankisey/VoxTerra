@@ -98,7 +98,7 @@ namespace _Project.Code.Tests.Characters
                 float3 expected = math.normalize(math.lerp((float3)fromDirection, (float3)toDirection, share));
                 float3 actual = SampleOf(phase, share, PosePart.WeaponHand).WeaponDirection;
 
-                Assert.AreEqual(0f, math.distance(expected, actual), TOLERANCE, "доля " + share);
+                Assert.AreEqual(0f, math.distance(expected, actual), TOLERANCE, "share " + share);
             }
         }
 

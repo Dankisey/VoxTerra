@@ -126,7 +126,7 @@ namespace _Project.Code.Tests.Movement
                 AssertPhysicalSeparation(pack);
             }
 
-            Assert.That(hasMoved, Is.True, "Бюджет проверялся на реально движущейся плотной группе");
+            Assert.That(hasMoved, Is.True, "Budget was checked on a moving dense group");
         }
 
         [Test]
@@ -141,9 +141,9 @@ namespace _Project.Code.Tests.Movement
 
             _spaces.Execute();
 
-            Assert.That(left.position.Value, Is.EqualTo(leftStart), "Отход в стоящего позади игрока запрещён");
-            Assert.That(blocker.position.Value, Is.EqualTo(blockerStart), "Тело без личной дистанции мягко не толкается");
-            Assert.That(right.position.Value.x, Is.GreaterThan(rightStart.x), "Свободный участник всё ещё может отойти");
+            Assert.That(left.position.Value, Is.EqualTo(leftStart), "Cannot retreat into the player behind");
+            Assert.That(blocker.position.Value, Is.EqualTo(blockerStart), "Bodies without personal space receive no soft push");
+            Assert.That(right.position.Value.x, Is.GreaterThan(rightStart.x), "A free member can still move away");
             AssertPhysicalSeparation(new[] { left, right, blocker });
         }
 
@@ -295,7 +295,7 @@ namespace _Project.Code.Tests.Movement
                 Assert.That(isValid, Is.EqualTo(expectsValid), string.Join("\n", errors));
 
                 if (expectsValid == false)
-                    Assert.That(errors, Has.Some.Contains("радиус личной дистанции"));
+                    Assert.That(errors, Has.Some.Contains("personal space radius"));
             }
             finally
             {

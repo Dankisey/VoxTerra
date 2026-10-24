@@ -113,7 +113,7 @@ namespace _Project.Code.Tests.AI
         {
             List<string> baselineErrors = new List<string>();
             MobBehaviourValidator.Validate(_behaviour, "Wolf", baselineErrors);
-            Assert.That(baselineErrors, Is.Empty, "исходный граф должен быть валиден");
+            Assert.That(baselineErrors, Is.Empty, "The original graph must be valid");
             _behaviour.WithChaseDistance(distance);
             List<string> errors = new List<string>();
 
@@ -196,7 +196,7 @@ namespace _Project.Code.Tests.AI
 
             TickDecisionOnly(START_TICK);
 
-            Assert.That(mob.hasMobTarget, Is.False, "реальное место врага важнее старой близкой точки");
+            Assert.That(mob.hasMobTarget, Is.False, "The current enemy position takes priority over an old nearby point");
             AssertStopped(mob);
         }
 
@@ -213,12 +213,12 @@ namespace _Project.Code.Tests.AI
             _alerts.Execute();
 
             TickDecisionOnly(START_TICK);
-            Assert.That(mob.hasMobTarget, Is.False, "источник " + source + " вернул врага за пределом погони");
+            Assert.That(mob.hasMobTarget, Is.False, "Source " + source + " returned an enemy beyond chase range");
             AssertStopped(mob);
             TickDecisionOnly(START_TICK + DECISION_STEP);
 
-            Assert.That(mob.hasMobTarget, Is.False, "сохранившаяся запись не должна запускать погоню снова");
-            Assert.That(mob.hasMobIgnoredTarget, Is.False, "дистанция не требует временного игнора");
+            Assert.That(mob.hasMobTarget, Is.False, "A retained record must not restart pursuit");
+            Assert.That(mob.hasMobIgnoredTarget, Is.False, "Distance does not require temporary ignoring");
         }
 
         [TestCase(TargetSource.Sight)]
@@ -235,7 +235,7 @@ namespace _Project.Code.Tests.AI
 
             TickDecisionOnly(START_TICK);
 
-            Assert.That(mob.hasMobTarget, Is.True, "допустимый источник " + source + " перестал работать");
+            Assert.That(mob.hasMobTarget, Is.True, "Valid source " + source + " stopped working");
             Assert.That(mob.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
         }
 
@@ -257,7 +257,7 @@ namespace _Project.Code.Tests.AI
 
             _permissions.Execute();
 
-            Assert.That(mob.hasPackAttackPermission, Is.EqualTo(isFar == false), "очередь судила по старой точке источника " + source);
+            Assert.That(mob.hasPackAttackPermission, Is.EqualTo(isFar == false), "The queue used the old point from source " + source);
         }
 
         [Test]
@@ -270,7 +270,7 @@ namespace _Project.Code.Tests.AI
             RememberFrom(TargetSource.Current, mob, player, pack);
             _capabilities.Execute();
             _permissions.Execute();
-            Assert.That(mob.hasPackAttackPermission, Is.True, "сначала было настоящее разрешение на подход");
+            Assert.That(mob.hasPackAttackPermission, Is.True, "There was a real approach permission initially");
             player.ReplacePosition(mob.position.Value + new float3(0f, 0f, OUTSIDE_CHASE_DISTANCE));
             _contexts.game.ReplaceSimulationTick((int)(START_TICK + 1u));
 
@@ -322,7 +322,7 @@ namespace _Project.Code.Tests.AI
         {
             GameEntity player = SpawnPlayer(mob.position.Value + new float3(0f, 0f, NEAR_DISTANCE));
             TickWithSight(START_TICK);
-            Assert.That(mob.hasMobSight, Is.True, "сценарий должен начинаться с настоящего обнаружения");
+            Assert.That(mob.hasMobSight, Is.True, "The scenario must start with real detection");
             Assert.That(mob.hasMobTarget, Is.True);
             Assert.That(mob.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
 
@@ -394,7 +394,7 @@ namespace _Project.Code.Tests.AI
 
         private void AssertStopped(GameEntity mob)
         {
-            Assert.That(mob.hasMobMoveGoal, Is.False, "решение оставило старую цель движения");
+            Assert.That(mob.hasMobMoveGoal, Is.False, "The decision kept the old movement goal");
             Assert.That(mob.hasMobLookGoal, Is.False);
             Assert.That(mob.hasMobAttackSelfRequest, Is.False);
         }
@@ -412,7 +412,7 @@ namespace _Project.Code.Tests.AI
                     return action;
             }
 
-            Assert.Fail("в стартовом каталоге нет WolfBite");
+            Assert.Fail("The starter catalog has no WolfBite");
 
             return null;
         }

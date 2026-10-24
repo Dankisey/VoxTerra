@@ -117,7 +117,7 @@ namespace _Project.Code.Tests.World
             Mesh();
 
             for (int vertex = 0; vertex < _vertices.Length; vertex++)
-                Assert.That(_vertices[vertex].Color.a, Is.EqualTo(0), "Вершина " + vertex);
+                Assert.That(_vertices[vertex].Color.a, Is.EqualTo(0), "Vertex " + vertex);
         }
 
         [Test]
@@ -303,7 +303,7 @@ namespace _Project.Code.Tests.World
                     return vertexIndex;
             }
 
-            Assert.Fail("Вершины с такой позицией и нормалью в меше нет.");
+            Assert.Fail("Mesh has no vertex with this position and normal.");
 
             return -1;
         }

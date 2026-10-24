@@ -47,7 +47,7 @@ namespace _Project.Code.Tests.Navigation
             _pathfinder.Find(Query(start, goal, false), _result);
 
             Assert.That(_result.ReachesGoal, Is.True);
-            Assert.That(_result.Waypoints.Count, Is.EqualTo(2), "Свободный воздух не требует промежуточных точек");
+            Assert.That(_result.Waypoints.Count, Is.EqualTo(2), "Open air needs no intermediate waypoints");
             Assert.That(_result.Waypoints[1].Feet.y, Is.EqualTo(GROUND + HOVER));
             AssertSafePath();
         }
@@ -69,7 +69,7 @@ namespace _Project.Code.Tests.Navigation
             for (int column = HILL_FROM_X; column <= HILL_TO_X; column++)
             {
                 float middle = column + 0.5f;
-                Assert.That(PathHeightAt(middle), Is.GreaterThanOrEqualTo(GROUND + 4 + HOVER - TOLERANCE), "Над серединой колонки холма x = " + middle);
+                Assert.That(PathHeightAt(middle), Is.GreaterThanOrEqualTo(GROUND + 4 + HOVER - TOLERANCE), "Above the middle hill column x = " + middle);
             }
         }
 
@@ -109,14 +109,14 @@ namespace _Project.Code.Tests.Navigation
             foreach (PathWaypoint point in _result.Waypoints)
                 hasDetour |= math.abs(point.Feet.z - start.z) > TOLERANCE;
 
-            Assert.That(hasDetour, Is.EqualTo(hasPillarInTheWay), "Столб должен уводить путь в обход A*, прямой коридор — нет");
+            Assert.That(hasDetour, Is.EqualTo(hasPillarInTheWay), "Pillar requires an A* detour; a straight corridor does not");
 
             foreach (PathWaypoint point in _result.Waypoints)
             {
                 bool isBeforeTheLedge = point.Feet.x < 4f;
 
                 if (isBeforeTheLedge)
-                    Assert.That(point.Feet.y, Is.GreaterThanOrEqualTo(start.y - TOLERANCE), "Путь снижается перед подъёмом на уступ в " + point.Feet);
+                    Assert.That(point.Feet.y, Is.GreaterThanOrEqualTo(start.y - TOLERANCE), "Path descends before rising onto the ledge at " + point.Feet);
             }
         }
 
@@ -158,7 +158,7 @@ namespace _Project.Code.Tests.Navigation
             _pathfinder.Find(Query(start, goal, false, 1000), _result);
 
             Assert.That(_result.ReachesGoal, Is.True);
-            Assert.That(HighestPoint(), Is.EqualTo(GROUND + HOVER), "Крыша не должна становиться целью подъёма из-под неё");
+            Assert.That(HighestPoint(), Is.EqualTo(GROUND + HOVER), "Roof must not become an ascent goal from below");
             Assert.That(_result.VisitedNodes, Is.LessThanOrEqualTo(1000));
             AssertSafePath();
         }
@@ -190,7 +190,7 @@ namespace _Project.Code.Tests.Navigation
             _pathfinder.Find(Query(start, goal, false, 1000), _result);
 
             Assert.That(_result.ReachesGoal, Is.True);
-            Assert.That(_result.Cells, Is.Not.Empty, "Стена под крышей требует поверхностного A*, а не подъёма через потолок");
+            Assert.That(_result.Cells, Is.Not.Empty, "Wall under a roof needs surface A*, not ascent through the ceiling");
             Assert.That(_result.VisitedNodes, Is.LessThanOrEqualTo(1000));
             Assert.That(HighestPoint(), Is.EqualTo(GROUND + HOVER));
             AssertSafePath();
@@ -208,7 +208,7 @@ namespace _Project.Code.Tests.Navigation
             _pathfinder.Find(Query(start, goal, false, 1000), _result);
 
             Assert.That(_result.ReachesGoal, Is.True);
-            Assert.That(_result.Cells, Is.Not.Empty, "Обход стены должен сохранить допустимый уступ перед потолком");
+            Assert.That(_result.Cells, Is.Not.Empty, "Wall detour must keep a valid ledge before the ceiling");
             Assert.That(HighestPoint(), Is.EqualTo(GROUND + 2 + HOVER));
             Assert.That(_result.VisitedNodes, Is.LessThanOrEqualTo(1000));
             AssertSafePath();
@@ -252,7 +252,7 @@ namespace _Project.Code.Tests.Navigation
             _pathfinder.Find(Query(start, goal, true), _result);
 
             Assert.That(_result.ReachesGoal, Is.True);
-            Assert.That(_result.Waypoints.Count, Is.EqualTo(2), "Ближний полёт в свободном воздухе — одна наклонная прямая");
+            Assert.That(_result.Waypoints.Count, Is.EqualTo(2), "Short flight in open air is one sloped line");
             AssertSafePath();
         }
 
@@ -293,7 +293,7 @@ namespace _Project.Code.Tests.Navigation
             _pathfinder.Find(Query(start, goal, true, 1000), _result);
 
             Assert.That(_result.ReachesGoal, Is.True);
-            Assert.That(_result.Cells, Is.Not.Empty, "Прямая закрыта: нужен ближний объёмный обход");
+            Assert.That(_result.Cells, Is.Not.Empty, "Direct route blocked: use a local volume detour");
             Assert.That(_result.VisitedNodes, Is.LessThanOrEqualTo(1000));
             AssertSafePath();
         }
@@ -400,10 +400,10 @@ namespace _Project.Code.Tests.Navigation
                 {
                     float3 feet = math.lerp(from, to, (float)sample / samples);
                     bool isBlocked = VoxelBox.IsBlocked(_world, feet, agent.Radius, agent.Height, out _, out _);
-                    Assert.That(isBlocked, Is.False, "Коробка пересекает рельеф в " + feet);
+                    Assert.That(isBlocked, Is.False, "Box intersects terrain at " + feet);
                     bool hasClearance = FlightStepRules.HasRoom(_world, agent, feet, FlightNavigationSettings.Default.GroundClearance);
-                    Assert.That(hasClearance, Is.True, "Нарушен зазор от земли или воды в " + feet);
-                    Assert.That(feet.y, Is.GreaterThan(GROUND - 4f), "Полёт не должен опускаться на дно");
+                    Assert.That(hasClearance, Is.True, "Ground or water clearance violated at " + feet);
+                    Assert.That(feet.y, Is.GreaterThan(GROUND - 4f), "Flight must not descend to the bottom");
                 }
             }
         }

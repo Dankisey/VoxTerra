@@ -97,18 +97,18 @@ namespace Game.Sample
             CheckRefusal(harness, "CPGR008", "public Other.Foreign Value;");
             CheckRefusal(harness, "CPGR009", "public Holder.Nested Value;", "public static class Holder { public partial struct Nested { private int _hidden; } }");
 
-            Console.WriteLine(_failures == 0 ? "Все проверки генератора пройдены." : "Провалено проверок: " + _failures);
+            Console.WriteLine(_failures == 0 ? "All generator checks passed." : "Failed checks: " + _failures);
 
             return _failures == 0 ? 0 : 1;
         }
 
         private static void CheckValidSet(GeneratorHarness harness)
         {
-            const string NAME = "правильный набор";
+            const string NAME = "valid set";
             GeneratorResult result = harness.Run(VALID, _validNames);
 
-            Expect(result.Diagnostics.Count == 0, NAME, "ошибки генератора: " + Describe(result.Diagnostics));
-            Expect(result.CompileErrors.Count == 0, NAME, "созданный код не компилируется: " + Describe(result.CompileErrors));
+            Expect(result.Diagnostics.Count == 0, NAME, "generator errors: " + Describe(result.Diagnostics));
+            Expect(result.CompileErrors.Count == 0, NAME, "generated code does not compile: " + Describe(result.CompileErrors));
 
             string[] expectedFiles =
             {
@@ -120,36 +120,36 @@ namespace Game.Sample
             };
 
             foreach (string file in expectedFiles)
-                Expect(result.Sources.ContainsKey(file), NAME, "нет файла " + file);
+                Expect(result.Sources.ContainsKey(file), NAME, "missing file " + file);
 
-            Expect(result.Sources.Count == expectedFiles.Length, NAME, "лишние файлы: " + string.Join(", ", result.Sources.Keys));
-            Expect(Contains(result, "EverythingReplicationCodec.g.cs", "), " + EVERYTHING_LENGTH + ")"), NAME, "длина Everything не " + EVERYTHING_LENGTH);
-            Expect(Contains(result, "SecondBufferReplicationCodec.g.cs", "), " + BUFFER_LENGTH + ")"), NAME, "длина буфера не " + BUFFER_LENGTH);
-            Expect(Contains(result, "FlagReplicationCodec.g.cs", "), 0)"), NAME, "у флага есть длина");
+            Expect(result.Sources.Count == expectedFiles.Length, NAME, "unexpected files: " + string.Join(", ", result.Sources.Keys));
+            Expect(Contains(result, "EverythingReplicationCodec.g.cs", "), " + EVERYTHING_LENGTH + ")"), NAME, "Everything length is not " + EVERYTHING_LENGTH);
+            Expect(Contains(result, "SecondBufferReplicationCodec.g.cs", "), " + BUFFER_LENGTH + ")"), NAME, "buffer length is not " + BUFFER_LENGTH);
+            Expect(Contains(result, "FlagReplicationCodec.g.cs", "), 0)"), NAME, "the flag has a nonzero length");
         }
 
         private static void CheckOtherAssembly(GeneratorHarness harness)
         {
-            const string NAME = "другая сборка";
+            const string NAME = "other assembly";
             string broken = VALID.Replace("public bool Bool;", "public string Text;");
             GeneratorResult result = harness.Run(broken, _validNames, "_Project.Client");
 
-            Expect(result.Sources.Count == 0, NAME, "создан код вне Shared");
-            Expect(result.Diagnostics.Count == 0, NAME, "ошибки вне Shared: " + Describe(result.Diagnostics));
+            Expect(result.Sources.Count == 0, NAME, "generated code outside Shared");
+            Expect(result.Diagnostics.Count == 0, NAME, "errors outside Shared: " + Describe(result.Diagnostics));
         }
 
         private static void CheckWaitingForJenny(GeneratorHarness harness)
         {
-            const string NAME = "компонента нет в GameComponentsLookup";
+            const string NAME = "component missing from GameComponentsLookup";
             string[] namesWithoutFlag = { "Everything", "SecondBuffer" };
             GeneratorResult result = harness.Run(VALID, namesWithoutFlag);
             List<string> ids = result.Diagnostics.Select(diagnostic => diagnostic.Id).ToList();
 
-            Expect(ids.Count == 1 && ids[0] == "CPGR010", NAME, "получено: " + Describe(result.Diagnostics));
-            Expect(result.Diagnostics.All(diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning), NAME, "это должно быть предупреждение");
-            Expect(result.CompileErrors.Count == 0, NAME, "сборка не прошла: " + Describe(result.CompileErrors));
-            Expect(result.Sources.ContainsKey("FlagReplicationCodec.g.cs") == false, NAME, "создан кодек без номера");
-            Expect(Contains(result, "GeneratedReplicationCodecs.g.cs", "EverythingReplicationCodec"), NAME, "реестр потерял остальные кодеки");
+            Expect(ids.Count == 1 && ids[0] == "CPGR010", NAME, "received: " + Describe(result.Diagnostics));
+            Expect(result.Diagnostics.All(diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning), NAME, "expected a warning");
+            Expect(result.CompileErrors.Count == 0, NAME, "compilation failed: " + Describe(result.CompileErrors));
+            Expect(result.Sources.ContainsKey("FlagReplicationCodec.g.cs") == false, NAME, "generated a codec without an index");
+            Expect(Contains(result, "GeneratedReplicationCodecs.g.cs", "EverythingReplicationCodec"), NAME, "the registry lost the other codecs");
         }
 
         private static void CheckRefusal(GeneratorHarness harness, string expectedId, string field, string extraTypes = "", string attributes = "[Game, Replicated]")
@@ -163,8 +163,8 @@ namespace Game.Sample
             GeneratorResult result = harness.Run(source, new[] { "Broken" });
             List<string> ids = result.Diagnostics.Select(diagnostic => diagnostic.Id).Distinct().ToList();
 
-            Expect(ids.Count == 1 && ids[0] == expectedId, name, "получено: " + Describe(result.Diagnostics));
-            Expect(result.Sources.Count == 0, name, "при ошибке создан код");
+            Expect(ids.Count == 1 && ids[0] == expectedId, name, "received: " + Describe(result.Diagnostics));
+            Expect(result.Sources.Count == 0, name, "generated code despite an error");
         }
 
         private static void Print(GeneratorResult result)
@@ -182,7 +182,7 @@ namespace Game.Sample
         {
             List<Diagnostic> list = diagnostics.ToList();
 
-            return list.Count == 0 ? "ничего" : string.Join("; ", list.Select(diagnostic => diagnostic.Id + " " + diagnostic.GetMessage()));
+            return list.Count == 0 ? "none" : string.Join("; ", list.Select(diagnostic => diagnostic.Id + " " + diagnostic.GetMessage()));
         }
 
         private static void Expect(bool condition, string check, string failure)
@@ -191,7 +191,7 @@ namespace Game.Sample
                 return;
 
             _failures++;
-            Console.WriteLine("ПРОВАЛ [" + check + "]: " + failure);
+            Console.WriteLine("FAILED [" + check + "]: " + failure);
         }
     }
 }

@@ -205,13 +205,13 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(_errors, Is.EqualTo(new[]
             {
-                OWNER + ": правило нажатия 0 потеряно или не задано",
-                OWNER + ": правило нажатия 1 неизвестного вида",
-                OWNER + ": правило удержания 0 потеряно или не задано",
-                OWNER + ": правило удержания 1 неизвестного вида",
-                OWNER + ": правила отпускания у действия, которое заряд не копит, не сработают никогда",
-                OWNER + ": правило отпускания 0 потеряно или не задано",
-                OWNER + ": правило отпускания 1 неизвестного вида"
+                OWNER + ": press rule 0 is missing",
+                OWNER + ": press rule 1 has an unknown kind",
+                OWNER + ": hold rule 0 is missing",
+                OWNER + ": hold rule 1 has an unknown kind",
+                OWNER + ": release rules never run on an action without charge",
+                OWNER + ": release rule 0 is missing",
+                OWNER + ": release rule 1 has an unknown kind"
             }));
         }
 
@@ -241,7 +241,7 @@ namespace _Project.Code.Tests.Combat
 
             Validate();
 
-            Assert.That(_errors, Is.EqualTo(new[] { OWNER + ": заряд задан больше одного раза" }));
+            Assert.That(_errors, Is.EqualTo(new[] { OWNER + ": charge is defined more than once" }));
         }
 
         [TestCase(false)]
@@ -277,7 +277,7 @@ namespace _Project.Code.Tests.Combat
 
             Validate();
 
-            Assert.That(_errors, Is.EqualTo(new[] { OWNER + ": порог отмены по заряду не может быть отрицательным" }));
+            Assert.That(_errors, Is.EqualTo(new[] { OWNER + ": charge cancel threshold cannot be negative" }));
         }
 
         [TestCase(0f, true)]
@@ -297,7 +297,7 @@ namespace _Project.Code.Tests.Combat
             if (isValid)
                 Assert.That(_errors, Is.Empty);
             else
-                Assert.That(_errors, Is.EqualTo(new[] { OWNER + ": доля скорости при заряде вне 0..1 в правиле удержания 0" }));
+                Assert.That(_errors, Is.EqualTo(new[] { OWNER + ": charge speed share is outside 0..1 in hold rule 0" }));
         }
 
         [Test]
@@ -311,19 +311,19 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(_errors, Is.EqualTo(new[]
             {
-                OWNER + ": правило нажатия 0 потеряно или не задано",
-                OWNER + ": неверные тики заряда в правиле удержания 0",
-                OWNER + ": доля скорости при заряде вне 0..1 в правиле удержания 0",
-                OWNER + ": заряд задан больше одного раза",
-                OWNER + ": удержание не может и копить заряд, и продолжать связку",
-                OWNER + ": правило отпускания 0 потеряно или не задано",
-                OWNER + ": правило отпускания 1 неизвестного вида",
-                OWNER + ": действие с зарядом никуда не переходит по отпусканию и кончится ничем"
+                OWNER + ": press rule 0 is missing",
+                OWNER + ": invalid charge ticks in hold rule 0",
+                OWNER + ": charge speed share is outside 0..1 in hold rule 0",
+                OWNER + ": charge is defined more than once",
+                OWNER + ": hold cannot both build charge and continue a combo",
+                OWNER + ": release rule 0 is missing",
+                OWNER + ": release rule 1 has an unknown kind",
+                OWNER + ": charged action has no release transition and will do nothing"
             }));
         }
 
-        [TestCase(ActionTriggerPhase.Windup, "отпускание не может вернуть действие в замах: его заменяет заряд")]
-        [TestCase(ActionTriggerPhase.Finish, "отпускание переводит в фазу Finish, которой у действия нет")]
+        [TestCase(ActionTriggerPhase.Windup, "release cannot return to windup; charge replaces it")]
+        [TestCase(ActionTriggerPhase.Finish, "release switches to phase Finish, which the action does not have")]
         public void ReleasePhaseValidationKeepsTheExactUnavailablePhaseError(ActionTriggerPhase phase, string expected)
         {
             _action.WithFinishTicks(0)

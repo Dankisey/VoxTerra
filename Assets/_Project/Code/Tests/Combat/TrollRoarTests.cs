@@ -40,19 +40,19 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(MobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
                 float3 start = troll.position.Value;
                 float3 forward = math.mul(troll.rotation.Value, new float3(0f, 0f, 1f));
-                Assert.That(forward.z, Is.LessThan(0f), "рёв начинается со старого курса, без мгновенного разворота");
+                Assert.That(forward.z, Is.LessThan(0f), "Roar starts on the old heading without an instant turn");
 
                 scene.RunTicks(roar.WindupTicks + 1);
                 forward = math.mul(troll.rotation.Value, new float3(0f, 0f, 1f));
 
-                Assert.That(forward.z, Is.GreaterThan(FACING_DOT), "к самой волне повернулся лицом к врагу");
-                Assert.That(math.distance(troll.position.Value.xz, start.xz), Is.LessThan(TOLERANCE), "в подготовке только поворачивается, не идёт");
+                Assert.That(forward.z, Is.GreaterThan(FACING_DOT), "Faces the enemy by the wave");
+                Assert.That(math.distance(troll.position.Value.xz, start.xz), Is.LessThan(TOLERANCE), "Only turns during preparation; does not move");
                 float yaw = MovementStep.YawOf(troll.rotation.Value);
                 player.ReplacePosition(feet + new float3(5f, 0f, 0f));
                 troll.ReplaceMobLookGoal(player.position.Value, false);
                 scene.RunTicks(LOCKED_WATCH_TICKS);
 
-                Assert.That(MovementStep.YawOf(troll.rotation.Value), Is.EqualTo(yaw).Within(TOLERANCE), "сам рёв курс уже не меняет");
+                Assert.That(MovementStep.YawOf(troll.rotation.Value), Is.EqualTo(yaw).Within(TOLERANCE), "Roar itself no longer changes heading");
             }
         }
 
@@ -84,15 +84,15 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(MobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
                 scene.RunTicks(roar.WindupTicks + 1);
 
-                Assert.That(nearby.hasPendingImpulse, Is.True, "волна оставляет толчок шагу игрока");
-                Assert.That(nearby.pendingImpulse.Value.z, Is.GreaterThan(0f), "от тролля наружу");
-                Assert.That(distant.hasPendingImpulse, Is.False, "за границей волна не толкает");
-                Assert.That(nearby.health.Current, Is.EqualTo(nearbyHealth), "рёв не ранит");
+                Assert.That(nearby.hasPendingImpulse, Is.True, "Wave leaves impulse for the player step");
+                Assert.That(nearby.pendingImpulse.Value.z, Is.GreaterThan(0f), "Outward from the troll");
+                Assert.That(distant.hasPendingImpulse, Is.False, "Wave does not push outside its boundary");
+                Assert.That(nearby.health.Current, Is.EqualTo(nearbyHealth), "Roar deals no damage");
                 Assert.That(distant.health.Current, Is.EqualTo(distantHealth));
-                Assert.That(goblin.moveSpeed.Value, Is.EqualTo(speed * 1.2f).Within(TOLERANCE), "свой гоблин усилен даже издали");
+                Assert.That(goblin.moveSpeed.Value, Is.EqualTo(speed * 1.2f).Within(TOLERANCE), "Allied goblin is buffed even at a distance");
                 Assert.That(goblin.combatStats.Value.ValueOf(CombatStatKind.DamageDealt), Is.EqualTo(damage * 1.25f).Within(TOLERANCE));
-                Assert.That(foreign.combatStatuses.Value.Count, Is.Zero, "другая шайка не усилилась");
-                Assert.That(troll.combatStatuses.Value.Count, Is.Zero, "трoлль сам бафф не получает");
+                Assert.That(foreign.combatStatuses.Value.Count, Is.Zero, "Other pack receives no buff");
+                Assert.That(troll.combatStatuses.Value.Count, Is.Zero, "Troll does not buff itself");
                 scene.RunTicks(rally.DurationTicks + 1);
 
                 Assert.That(goblin.combatStatuses.Value.Count, Is.Zero);

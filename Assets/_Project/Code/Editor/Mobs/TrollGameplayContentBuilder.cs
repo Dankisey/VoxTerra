@@ -30,7 +30,7 @@ namespace _Project.Code.Editor.Mobs
         private const string BEHAVIOUR_PATH = "Assets/_Project/Settings/Mobs/Behaviours/TrollBehaviour.asset";
         private const string PATHS_PATH = "Assets/_Project/Settings/Mobs/Paths/TrollPaths.asset";
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string TROLL_DEPENDENCY = "зависимость контента тролля";
+        private const string TROLL_DEPENDENCY = "troll content dependency";
 
         private const float MOVEMENT_RADIUS = 1.45f;
 

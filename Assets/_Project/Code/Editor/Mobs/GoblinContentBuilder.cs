@@ -22,7 +22,7 @@ namespace _Project.Code.Editor.Mobs
         public const string BOW_VISUAL_PATH = "Assets/_Project/Settings/Creatures/Goblin/GoblinBowVisual.asset";
 
         private const string PARTS_FOLDER = "Assets/_Project/Art/Parts/Goblin";
-        private const string GOBLIN_DEPENDENCY = "зависимость контента гоблина";
+        private const string GOBLIN_DEPENDENCY = "goblin content dependency";
         private const string RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
         private const string RIG_PREFAB_PATH = "Assets/_Project/Art/Rigs/GoblinRig.prefab";
         private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";

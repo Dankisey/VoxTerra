@@ -133,7 +133,7 @@ namespace _Project.Code.Tests.Combat
                 }
             }
 
-            Assert.That(outside, Is.GreaterThan(0), "сценарий не воспроизводит отзыв: постановка по коробке и так попадает в модель");
+            Assert.That(outside, Is.GreaterThan(0), "Scenario does not reproduce the issue: box placement already lands inside the model");
         }
 
         [TestCase(WOLF_PATH, WOLF_ID)]
@@ -174,7 +174,7 @@ namespace _Project.Code.Tests.Combat
                 {
                     BodyRestPlacement box = BodyRestPlacer.Place(goblin.Hitbox.Torso, math.normalize(incoming), SOURCE_ID, key, look);
                     BodyRestPlacement fitted = fitter.Fit(box, goblin.Hitbox.Torso, root, meshes, look, out Transform part);
-                    Assert.That(part, Is.Not.Null, "модель торса не найдена, key " + key);
+                    Assert.That(part, Is.Not.Null, "Torso model not found, key " + key);
 
                     Vector3 tip = ToWorld(root, fitted.Tip);
                     onParts.Add(HeldArrow.On(part, tip));
@@ -192,13 +192,13 @@ namespace _Project.Code.Tests.Combat
             for (int index = 0; index < onParts.Count; index++)
             {
                 Vector3 tipOnPart = onParts[index].Tip;
-                Assert.That(IsInsideAnyMesh(tipOnPart, meshes), Is.True, "наконечник вышел из повёрнутого торса, стрела " + index);
+                Assert.That(IsInsideAnyMesh(tipOnPart, meshes), Is.True, "Tip left the rotated torso, arrow " + index);
 
                 if (IsInsideAnyMesh(onChest[index].Tip, meshes) == false)
                     outsideOnChest++;
             }
 
-            Assert.That(outsideOnChest, Is.GreaterThan(0), "сценарий не воспроизводит отзыв: за костью груди наконечник и так в торсе");
+            Assert.That(outsideOnChest, Is.GreaterThan(0), "Scenario does not reproduce the issue: tip already stays inside torso when following chest bone");
         }
 
         private void AssertTipsInsideTheModel(Transform root, BodyHitbox hitbox, System.Func<byte, List<MeshFilter>> meshesOf)
@@ -211,7 +211,7 @@ namespace _Project.Code.Tests.Combat
             {
                 BodyBox box = zone == BodyHitbox.HEAD_ZONE ? hitbox.Head : hitbox.Torso;
                 List<MeshFilter> meshes = meshesOf(zone);
-                Assert.That(meshes, Is.Not.Empty, "у зоны " + zone + " нет видимых частей");
+                Assert.That(meshes, Is.Not.Empty, "Zone " + zone + " has no visible parts");
 
                 foreach (float3 incoming in _flights)
                 {
@@ -224,9 +224,9 @@ namespace _Project.Code.Tests.Combat
                         Vector3 tip = ToWorld(root, fitted.Tip);
                         string where = "zone " + zone + " flight " + flight + " key " + key + ": tip " + fitted.Tip;
 
-                        Assert.That(part, Is.Not.Null, "модель не найдена, " + where);
-                        Assert.That(IsInsideAnyMesh(tip, meshes), Is.True, "наконечник вне модели, " + where);
-                        Assert.That(math.dot(fitted.Direction, flight), Is.GreaterThan(0f), "хвост не к стрелку, " + where);
+                        Assert.That(part, Is.Not.Null, "Model not found, " + where);
+                        Assert.That(IsInsideAnyMesh(tip, meshes), Is.True, "Tip is outside the model, " + where);
+                        Assert.That(math.dot(fitted.Direction, flight), Is.GreaterThan(0f), "Tail does not face the shooter, " + where);
                     }
                 }
             }

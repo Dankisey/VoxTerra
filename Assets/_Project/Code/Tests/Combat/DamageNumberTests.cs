@@ -84,7 +84,7 @@ namespace _Project.Code.Tests.Combat
 
             float expected = FIRST_KATANA_STRIKE * BATTLE_CRY_MULTIPLIER * MARK_MULTIPLIER;
             Assert.That(confirmed, Is.EqualTo(expected).Within(TOLERANCE));
-            Assert.That(predicted, Is.EqualTo(confirmed), "предсказанная цифра обязана совпасть с серверной");
+            Assert.That(predicted, Is.EqualTo(confirmed), "Predicted number must match the server number");
         }
 
         [Test]
@@ -127,8 +127,8 @@ namespace _Project.Code.Tests.Combat
             ExecuteWithoutCleanup(1u);
             GameEntity request = SingleAppliedDamage();
 
-            Assert.That(request.damageApplied.Amount, Is.EqualTo(REMAINING_HEALTH), "здоровья списано ровно столько, сколько было");
-            Assert.That(request.damageApplied.FullAmount, Is.EqualTo(STRIKE), "цифра — полная сила удара");
+            Assert.That(request.damageApplied.Amount, Is.EqualTo(REMAINING_HEALTH), "Health lost equals the remaining health");
+            Assert.That(request.damageApplied.FullAmount, Is.EqualTo(STRIKE), "Number shows the full hit damage");
             Assert.That(target.health.Current, Is.EqualTo(0f));
 
             _systems.Cleanup();
@@ -240,7 +240,7 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity[] applied = _appliedDamage.GetEntities();
 
-            Assert.That(applied.Length, Is.EqualTo(1), "удар обязан пройти ровно одним запросом");
+            Assert.That(applied.Length, Is.EqualTo(1), "Hit must use exactly one request");
 
             return applied[0];
         }

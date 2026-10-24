@@ -37,7 +37,7 @@ COLOR_INDEX = {name: index + 1 for index, name in enumerate(PALETTE)}
 
 
 def write_part(name, cells, bone):
-    """cells: (x, y, z) клетки существа -> имя цвета. Возвращает точку крепления в осях Unity, в вокселях модели."""
+    """cells: creature (x, y, z) -> color name. Return the pivot in Unity axes and model voxels."""
     min_x = min(x for x, _, _ in cells)
     min_y = min(y for _, y, _ in cells)
     min_z = min(z for _, _, z in cells)
@@ -57,14 +57,14 @@ def write_part(name, cells, bone):
 
 
 def mirrored_x(x):
-    """Клетка, симметричная клетке x относительно средней линии: тело занимает [-w, w)."""
+    """Cell mirrored across the centerline: the body spans [-w, w)."""
     return -1 - x
 
 
 
 
 def torso_profile(z):
-    """(полуширина, низ включительно, верх исключительно) поперечного сечения торса на клетке z."""
+    """Torso cross-section at cell z: (half-width, inclusive bottom, exclusive top)."""
     half_width = 3 if z == -11 else (5 if z >= 2 else 4)
 
     if z == -11:
@@ -354,7 +354,7 @@ TAIL_GLAND_HALF_WIDTH = 1.0
 
 
 def tail_centerline():
-    """Точки средней линии хвоста в клетках существа, от корня к кончику, и длина пути до каждой."""
+    """Tail centerline points in creature cells, root to tip, with path length to each point."""
     root_x, root_y, root_z = TAIL
     x, y, z = float(root_x), float(root_y), float(root_z) + TAIL_ROOT_INSET
     points = []
@@ -461,7 +461,7 @@ def tail_color(offset, distance, along, radius, tangent):
 
 
 def without_corner_only_cells(cells):
-    """Убирает клетки, не делящие грань ни с одной соседкой: связь только углом гайд Trove запрещает."""
+    """Remove cells without a face neighbor: Trove forbids corner-only connections."""
     neighbours = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
     kept = {}
 

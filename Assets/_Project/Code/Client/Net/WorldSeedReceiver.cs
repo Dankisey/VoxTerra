@@ -44,7 +44,7 @@ namespace _Project.Code.Client.Net
         {
             int clientGeneratorVersion = TerrainShape.GENERATOR_VERSION;
 
-            Debug.LogError($"Версия генератора мира на сервере — {serverGeneratorVersion}, у клиента — {clientGeneratorVersion}. Миры разойдутся, соединение разорвано.");
+            Debug.LogError($"World generator version: server {serverGeneratorVersion}, client {clientGeneratorVersion}. Worlds would differ; disconnected.");
             _network.ClientManager.StopConnection();
         }
     }

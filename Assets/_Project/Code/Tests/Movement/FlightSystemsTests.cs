@@ -274,9 +274,9 @@ namespace _Project.Code.Tests.Movement
                 List<string> errors = new List<string>();
 
                 Assert.That(MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors), Is.False);
-                Assert.That(errors, Has.Some.Contains("высота появления в полёте"));
-                Assert.That(errors, Has.Some.Contains("вертикальная скорость полёта"));
-                Assert.That(errors, Has.Some.Contains("вертикальное ускорение полёта"));
+                Assert.That(errors, Has.Some.Contains("flight spawn height"));
+                Assert.That(errors, Has.Some.Contains("vertical flight speed"));
+                Assert.That(errors, Has.Some.Contains("vertical flight acceleration"));
             }
             finally
             {

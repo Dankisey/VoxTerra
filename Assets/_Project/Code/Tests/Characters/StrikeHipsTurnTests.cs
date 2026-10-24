@@ -21,8 +21,8 @@ namespace _Project.Code.Tests.Characters
 
             HumanoidPoseScenarios.Play(KATANA_COMBO, watcher);
 
-            Assert.That(watcher.LargestTurnDegrees, Is.LessThan(MAX_TRACK_TURN_DEGREES), "таз провернулся дальше дорожки");
-            Assert.That(Mathf.Abs(watcher.LastTurnDegrees), Is.LessThan(RESTED_TURN_DEGREES), "после связки таз не вернулся");
+            Assert.That(watcher.LargestTurnDegrees, Is.LessThan(MAX_TRACK_TURN_DEGREES), "pelvis turned beyond track");
+            Assert.That(Mathf.Abs(watcher.LastTurnDegrees), Is.LessThan(RESTED_TURN_DEGREES), "pelvis did not return after combo");
         }
 
         private sealed class HipsTurnWatcher : IPoseFrameWatcher

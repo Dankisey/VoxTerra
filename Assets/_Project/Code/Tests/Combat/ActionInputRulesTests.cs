@@ -160,9 +160,9 @@ namespace _Project.Code.Tests.Combat
             CombatActionState charging = StartedCharge();
             CombatActionState released = CombatActionStateMachine.AdvanceCharge(charging, releaseTick, _charged, false);
 
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _charged, charging, releaseTick), Is.False, "сработало, пока заряд копится");
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _charged, released, releaseTick), Is.True, "не сработало в тик отпускания");
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _charged, released, releaseTick + 1u), Is.False, "сработало после отпускания");
+            Assert.That(ActionTriggerClock.FiresAt(trigger, _charged, charging, releaseTick), Is.False, "Fired while charging");
+            Assert.That(ActionTriggerClock.FiresAt(trigger, _charged, released, releaseTick), Is.True, "Did not fire on the release tick");
+            Assert.That(ActionTriggerClock.FiresAt(trigger, _charged, released, releaseTick + 1u), Is.False, "Fired after release");
         }
 
         [Test]

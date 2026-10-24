@@ -40,7 +40,7 @@ namespace _Project.Code.Tests.World
                 {
                     byte expected = (byte)(index % WorldConstants.MAX_PALETTE_SIZE);
 
-                    Assert.That(PackedVoxels.Read(packed, 0, index), Is.EqualTo(expected), "Индекс " + index);
+                    Assert.That(PackedVoxels.Read(packed, 0, index), Is.EqualTo(expected), "Index " + index);
                 }
             }
             finally

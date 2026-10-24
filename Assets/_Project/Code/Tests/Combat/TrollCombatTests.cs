@@ -72,7 +72,7 @@ namespace _Project.Code.Tests.Combat
             _catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
             _strike = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(STRIKE_PATH);
             Assert.That(_troll, Is.Not.Null);
-            Assert.That(_catalog.Definitions.ActionById(_strike.Id), Is.SameAs(_strike), "удар в боевом каталоге");
+            Assert.That(_catalog.Definitions.ActionById(_strike.Id), Is.SameAs(_strike), "Strike is in the combat catalog");
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_troll);
             _factory = new MobEntityFactory(_contexts, new NetworkIdAllocator(_contexts), _catalog, _settings);
@@ -97,26 +97,26 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_troll.CanJump, Is.False);
             Assert.That(_troll.CanSwim, Is.False);
             Assert.That(math.degrees(_troll.MaxTurnSpeed), Is.EqualTo(TURN_DEGREES_PER_SECOND).Within(TOLERANCE));
-            Assert.That(_troll.Radius * 2f, Is.LessThan(3f), "тело проходит в проём шириной три блока");
-            Assert.That(_troll.Height, Is.LessThan(4f), "тело проходит под потолком в четыре блока");
+            Assert.That(_troll.Radius * 2f, Is.LessThan(3f), "Body fits through a three-block-wide opening");
+            Assert.That(_troll.Height, Is.LessThan(4f), "Body fits under a four-block ceiling");
             Assert.That(_troll.Hitbox.HeadDamageMultiplier, Is.EqualTo(WEAK_SPOT).Within(TOLERANCE));
-            Assert.That(_troll.Attacks[0].Action, Is.SameAs(_strike), "строки ближнего набора — TrollMoveSetTests");
-            Assert.That(_troll.Attacks[0].IsReachChecked, Is.True, "начинает и отменяет удар по досягаемости");
+            Assert.That(_troll.Attacks[0].Action, Is.SameAs(_strike), "Melee rows are covered by TrollMoveSetTests");
+            Assert.That(_troll.Attacks[0].IsReachChecked, Is.True, "Starts and cancels a strike based on reach");
             Assert.That(_troll.Attacks[0].LeadShare, Is.EqualTo(LEAD_SHARE).Within(TOLERANCE));
             Assert.That(_troll.Attacks[0].MaxLeadTicks, Is.EqualTo(MAX_LEAD_TICKS));
             Assert.That(_strike.WindupTicks, Is.EqualTo(60));
             Assert.That(_strike.ActiveTicks, Is.EqualTo(3));
             Assert.That(_strike.RecoveryTicks, Is.EqualTo(65));
             Assert.That(_strike.FinishTicks, Is.EqualTo(10));
-            Assert.That(_strike.IsRootedIn(CombatActionPhase.Recovery), Is.True, "дубина застряла: стоит на месте");
+            Assert.That(_strike.IsRootedIn(CombatActionPhase.Recovery), Is.True, "Club is stuck: stays in place");
             Assert.That(_strike.IsRootedIn(CombatActionPhase.Finish), Is.True);
-            Assert.That(_strike.IsRootedIn(CombatActionPhase.Windup), Is.False, "в замахе доворачивается за целью");
+            Assert.That(_strike.IsRootedIn(CombatActionPhase.Windup), Is.False, "Turns after the target during windup");
             Assert.That(_strike.TracksTargetInWindup, Is.True);
             Assert.That(_strike.CourseLockTicks, Is.EqualTo(12));
 
             TargetsInVolumeCombatTargetingData targeting = (TargetsInVolumeCombatTargetingData)_strike.Instructions[0].Targeting;
             Assert.That(targeting.Volume.Type, Is.EqualTo(CombatHitShapeType.YawBox));
-            Assert.That((float3)targeting.Volume.BoxSize, Is.EqualTo(new float3(1.5f, 2.5f, 7.5f)), "полоса удлинилась с дубиной");
+            Assert.That((float3)targeting.Volume.BoxSize, Is.EqualTo(new float3(1.5f, 2.5f, 7.5f)), "Strip grew with the club");
             DamageCombatEffectData damage = (DamageCombatEffectData)_strike.Instructions[0].Effects[0];
             KnockbackCombatEffectData push = (KnockbackCombatEffectData)_strike.Instructions[0].Effects[1];
             Assert.That(damage.Amount, Is.EqualTo(30f));
@@ -141,10 +141,10 @@ namespace _Project.Code.Tests.Combat
 
                 CombatActionPhase phase = (CombatActionPhase)action.PhaseIndex;
                 bool isStuck = phase == CombatActionPhase.Recovery || phase == CombatActionPhase.Finish;
-                Assert.That(troll.isCanMove, Is.EqualTo(isStuck == false), "тик " + tick + ", фаза " + phase);
+                Assert.That(troll.isCanMove, Is.EqualTo(isStuck == false), "tick " + tick + ", phase " + phase);
 
                 if (isStuck)
-                    Assert.That(troll.isCanTurnToLookGoal, Is.False, "застрявший не доворачивается к цели, тик " + tick);
+                    Assert.That(troll.isCanTurnToLookGoal, Is.False, "Does not turn toward the target while stuck, tick " + tick);
 
                 action = CombatActionStateMachine.AdvanceAction(action, tick, _strike);
             }
@@ -190,17 +190,17 @@ namespace _Project.Code.Tests.Combat
                 ReplicatedChangeApplier.Apply(packet.Written, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
             }
 
-            Assert.That(shapes[activeTick - 1u], Is.EqualTo(rest), "в замахе голова наверху");
-            Assert.That(shapes[activeTick], Is.EqualTo(rest), "в ударе голова наверху");
-            Assert.That(shapes[recoveryTick].Head, Is.EqualTo(lowered.Head), "после удара голова опущена");
-            Assert.That(shapes[recoveryTick].HeadDamageMultiplier, Is.EqualTo(WEAK_SPOT).Within(TOLERANCE), "опущенная голова остаётся слабым местом");
+            Assert.That(shapes[activeTick - 1u], Is.EqualTo(rest), "Head is high during windup");
+            Assert.That(shapes[activeTick], Is.EqualTo(rest), "Head is high during impact");
+            Assert.That(shapes[recoveryTick].Head, Is.EqualTo(lowered.Head), "Head is lowered after impact");
+            Assert.That(shapes[recoveryTick].HeadDamageMultiplier, Is.EqualTo(WEAK_SPOT).Within(TOLERANCE), "Lowered head remains a weak spot");
             Assert.That(shapes[endTick - 1u].Head, Is.EqualTo(lowered.Head));
-            Assert.That(shapes[endTick + 1u], Is.EqualTo(rest), "выдернув дубину, тролль поднимает голову уже в фиксации");
-            Assert.That(rest.Head.Center.y - lowered.Head.Center.y, Is.EqualTo(1.5f).Within(0.1f), "голова опускается примерно на 1.5 м");
+            Assert.That(shapes[endTick + 1u], Is.EqualTo(rest), "After pulling out the club, troll raises its head during hold");
+            Assert.That(rest.Head.Center.y - lowered.Head.Center.y, Is.EqualTo(1.5f).Within(0.1f), "Head lowers by about 1.5 m");
 
-            Assert.That(recordedInRecovery, Is.EqualTo(shapes[recoveryTick]), "история хранит опущенную голову того тика");
+            Assert.That(recordedInRecovery, Is.EqualTo(shapes[recoveryTick]), "History stores the lowered head for that tick");
             Assert.That(recordedInStrike, Is.EqualTo(rest));
-            Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(troll.bodyHitbox.Value), "зеркало получает ту же форму");
+            Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(troll.bodyHitbox.Value), "Mirror receives the same shape");
             tracker.Stop();
         }
 
@@ -220,7 +220,7 @@ namespace _Project.Code.Tests.Combat
             float3 belly = troll.position.Value + math.mul(troll.rotation.Value, _troll.Hitbox.Torso.Center);
 
             Assert.That(MultiplierOf(Point(head), troll.bodyHitbox.Value, troll), Is.EqualTo(WEAK_SPOT).Within(TOLERANCE));
-            Assert.That(MultiplierOf(Point(head), mirror.bodyHitbox.Value, troll), Is.EqualTo(WEAK_SPOT).Within(TOLERANCE), "предсказание катаны читает зеркало");
+            Assert.That(MultiplierOf(Point(head), mirror.bodyHitbox.Value, troll), Is.EqualTo(WEAK_SPOT).Within(TOLERANCE), "Katana prediction reads the mirror");
             Assert.That(MultiplierOf(Point(belly), troll.bodyHitbox.Value, troll), Is.EqualTo(FULL_DAMAGE));
         }
 
@@ -230,7 +230,7 @@ namespace _Project.Code.Tests.Combat
             BodyHitbox wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>("Assets/_Project/Settings/Mobs/Species/Wolf.asset").Hitbox;
 
             Assert.That(wolf.HeadDamageMultiplier, Is.EqualTo(FULL_DAMAGE));
-            Assert.That(default(BodyHitbox).HeadDamageMultiplier, Is.EqualTo(FULL_DAMAGE), "пустая форма истории не обнуляет урон по голове");
+            Assert.That(default(BodyHitbox).HeadDamageMultiplier, Is.EqualTo(FULL_DAMAGE), "Empty historical shape does not remove head damage");
         }
 
         [TestCase(0f, 1f, 3f, true)]
@@ -266,7 +266,7 @@ namespace _Project.Code.Tests.Combat
             troll.isGrounded = true;
             capabilities.Execute();
             Assert.That(MobAttackStarter.TryStart(troll, _strike, START_TICK, math.radians(90f)), Is.True);
-            Assert.That(troll.combatActionState.Value.LockedYaw, Is.EqualTo(0f).Within(TOLERANCE), "тяжёлое тело не разворачивается рывком");
+            Assert.That(troll.combatActionState.Value.LockedYaw, Is.EqualTo(0f).Within(TOLERANCE), "Heavy body does not snap around");
 
             uint lockTick = START_TICK + (uint)(_strike.WindupTicks - _strike.CourseLockTicks);
             float maxStep = math.radians(TURN_DEGREES_PER_SECOND) * SimulationTime.TICK_DELTA;
@@ -281,18 +281,18 @@ namespace _Project.Code.Tests.Combat
                 rotate.Execute();
                 float yaw = MovementStep.YawOf(troll.rotation.Value);
 
-                Assert.That(yaw - previousYaw, Is.LessThanOrEqualTo(maxStep + TOLERANCE), "корпус доворачивается не быстрее предела вида");
+                Assert.That(yaw - previousYaw, Is.LessThanOrEqualTo(maxStep + TOLERANCE), "Body turns no faster than the species limit");
                 previousYaw = yaw;
 
                 if (tick == lockTick)
                     yawAtLock = troll.combatActionState.Value.LockedYaw;
 
                 if (tick > lockTick)
-                    Assert.That(troll.combatActionState.Value.LockedYaw, Is.EqualTo(yawAtLock).Within(TOLERANCE), "после фиксации курс удара замер");
+                    Assert.That(troll.combatActionState.Value.LockedYaw, Is.EqualTo(yawAtLock).Within(TOLERANCE), "Strike course is fixed after lock");
             }
 
-            Assert.That(yawAtLock, Is.GreaterThan(math.radians(45f)), "до фиксации курс удара шёл за целью");
-            Assert.That(troll.isCanTurnToLookGoal, Is.False, "после фиксации доворот закрыт");
+            Assert.That(yawAtLock, Is.GreaterThan(math.radians(45f)), "Strike course followed the target before lock");
+            Assert.That(troll.isCanTurnToLookGoal, Is.False, "Turning is disabled after lock");
         }
 
         [TestCase(CLOSE, 0f, true)]
@@ -353,7 +353,7 @@ namespace _Project.Code.Tests.Combat
 
             float leadSeconds = expectedLeadTicks * SimulationTime.TICK_DELTA * LEAD_SHARE;
             float3 expected = new float3(_enemyVelocity.x, 0f, _enemyVelocity.z) * leadSeconds;
-            Assert.That(math.distance(situation.StrikeLead, expected), Is.LessThan(TOLERANCE), "упреждение " + situation.StrikeLead);
+            Assert.That(math.distance(situation.StrikeLead, expected), Is.LessThan(TOLERANCE), "Lead " + situation.StrikeLead);
         }
 
         [Test]
@@ -402,9 +402,9 @@ namespace _Project.Code.Tests.Combat
             RunWindup(troll, enemy, leaveTick, leaveTick + 1u);
 
             CombatActionState action = troll.combatActionState.Value;
-            Assert.That(action.ActionId, Is.EqualTo((ushort)CombatActionId.None), "враг ушёл до фиксации — удар отменён");
+            Assert.That(action.ActionId, Is.EqualTo((ushort)CombatActionId.None), "Enemy left before lock: strike canceled");
             Assert.That(action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
-            Assert.That(CombatActionStateMachine.CanStartAction(action), Is.True, "после отмены тролль снова свободен");
+            Assert.That(CombatActionStateMachine.CanStartAction(action), Is.True, "Troll is free again after cancellation");
         }
 
         [Test]
@@ -437,8 +437,8 @@ namespace _Project.Code.Tests.Combat
             RunWindup(troll, enemy, leaveTick, activeTick + 1u, leaveDistance);
 
             CombatActionState action = troll.combatActionState.Value;
-            Assert.That(action.ActionId, Is.EqualTo((ushort)CombatActionId.CreatureAttack), "удар не отменён");
-            Assert.That(action.PhaseIndex, Is.GreaterThanOrEqualTo((byte)CombatActionPhase.Active), "удар дошёл до активной фазы");
+            Assert.That(action.ActionId, Is.EqualTo((ushort)CombatActionId.CreatureAttack), "Strike was not canceled");
+            Assert.That(action.PhaseIndex, Is.GreaterThanOrEqualTo((byte)CombatActionPhase.Active), "Strike reached the active phase");
         }
 
         private void RunWindup(GameEntity troll, GameEntity enemy, uint leaveTick, uint endTick, float leaveDistance = FAR)

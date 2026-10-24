@@ -87,8 +87,8 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 1; frame <= 5; frame++)
                 Step(MovementTestWorld.GroundPosition(0f, frame * 0.01f), 0f);
 
-            Assert.IsTrue(math.all(plantedLeft == _feet.LeftFoot), "левая стопа сдвинулась");
-            Assert.IsTrue(math.all(plantedRight == _feet.RightFoot), "правая стопа сдвинулась");
+            Assert.IsTrue(math.all(plantedLeft == _feet.LeftFoot), "left foot moved");
+            Assert.IsTrue(math.all(plantedRight == _feet.RightFoot), "right foot moved");
         }
 
         [Test]
@@ -121,7 +121,7 @@ namespace _Project.Code.Tests.Characters
             bool leftMoved = math.any(plantedLeft != _feet.LeftFoot);
             bool rightMoved = math.any(plantedRight != _feet.RightFoot);
 
-            Assert.IsTrue(leftMoved || rightMoved, "ни одна стопа не шагнула");
+            Assert.IsTrue(leftMoved || rightMoved, "neither foot stepped");
         }
 
         [Test]
@@ -138,7 +138,7 @@ namespace _Project.Code.Tests.Characters
                 if (frame <= SETTLE_FRAMES)
                     continue;
 
-                Assert.IsTrue(_feet.IsLeftPlanted || _feet.IsRightPlanted, "кадр " + frame + ": обе стопы в переносе");
+                Assert.IsTrue(_feet.IsLeftPlanted || _feet.IsRightPlanted, "frame " + frame + ": both feet in swing");
             }
         }
 
@@ -153,8 +153,8 @@ namespace _Project.Code.Tests.Characters
 
                 Step(root, 0f);
 
-                AssertWithinLegReach(root, _feet.LeftFoot, "левая, кадр " + frame);
-                AssertWithinLegReach(root, _feet.RightFoot, "правая, кадр " + frame);
+                AssertWithinLegReach(root, _feet.LeftFoot, "left, frame " + frame);
+                AssertWithinLegReach(root, _feet.RightFoot, "right, frame " + frame);
             }
         }
 
@@ -165,9 +165,9 @@ namespace _Project.Code.Tests.Characters
             float crawl = FootStepper.HalfStepLengthOf(CRAWL_SPEED, _body, _settings.Legs.SwingShare, _settings);
             float run = FootStepper.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
-            Assert.Greater(run, crawl, "на бегу шаг обязан быть длиннее");
-            Assert.LessOrEqual(run, FootStepper.MaxStepReachOf(_body) + 0.0001f, "шаг вышел за предел вылета");
-            Assert.AreEqual(usable, run, 0.0001f, "на бегу шаг обязан упираться в разрешённый вылет");
+            Assert.Greater(run, crawl, "running step must be longer");
+            Assert.LessOrEqual(run, FootStepper.MaxStepReachOf(_body) + 0.0001f, "step exceeded reach");
+            Assert.AreEqual(usable, run, 0.0001f, "running step must reach allowed limit");
             Assert.GreaterOrEqual(FootStepper.HalfStepLengthOf(0f, _body, _settings.Legs.SwingShare, _settings), _settings.Legs.MinHalfStepLength - 0.0001f);
         }
 
@@ -184,7 +184,7 @@ namespace _Project.Code.Tests.Characters
                 usable,
                 stance * speed * 0.5f,
                 0.0001f,
-                "на " + speed + " м/с полушаг разошёлся с разрешённым вылетом"
+                "at " + speed + " m/s half-step differs from allowed reach"
             );
         }
 
@@ -222,7 +222,7 @@ namespace _Project.Code.Tests.Characters
 
             float cadence = plantings / SECONDS;
 
-            Assert.LessOrEqual(cadence, limit, "на " + speed + " м/с вышло " + cadence.ToString("F2") + " шага/с");
+            Assert.LessOrEqual(cadence, limit, "at " + speed + " m/s produced " + cadence.ToString("F2") + " steps/s");
         }
 
         [Test]
@@ -256,9 +256,9 @@ namespace _Project.Code.Tests.Characters
 
             float expected = 2f / FootStepper.StepPeriodOf(WALK_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
-            Assert.Greater(cadence, expected * 0.75f, "шагов вышло заметно меньше, чем требует скорость");
-            Assert.Less(cadence, expected * 1.35f, "шагов вышло заметно больше, чем требует скорость");
-            Assert.LessOrEqual(cadence, _settings.Legs.MaxStepsPerSecond + 0.5f, "шагов вышло больше предельной частоты");
+            Assert.Greater(cadence, expected * 0.75f, "step count is well below speed requirement");
+            Assert.Less(cadence, expected * 1.35f, "step count is well above speed requirement");
+            Assert.LessOrEqual(cadence, _settings.Legs.MaxStepsPerSecond + 0.5f, "step rate exceeded limit");
         }
 
         [Test]
@@ -280,7 +280,7 @@ namespace _Project.Code.Tests.Characters
 
                 float limit = root.y + HIP_HEIGHT - _body.FootClearance;
 
-                Assert.LessOrEqual(_feet.LeftFoot.y, limit + 0.0001f, "кадр " + frame + ": левая стопа заехала выше таза");
+                Assert.LessOrEqual(_feet.LeftFoot.y, limit + 0.0001f, "frame " + frame + ": left foot rose above pelvis");
             }
         }
 
@@ -304,8 +304,8 @@ namespace _Project.Code.Tests.Characters
             {
                 Step(root, 0f);
 
-                Assert.AreEqual(settledLeft.y, _feet.LeftFoot.y, 0.0001f, "кадр " + frame + ": левая стопа дёрнулась по высоте");
-                Assert.AreEqual(settledRight.y, _feet.RightFoot.y, 0.0001f, "кадр " + frame + ": правая стопа дёрнулась по высоте");
+                Assert.AreEqual(settledLeft.y, _feet.LeftFoot.y, 0.0001f, "frame " + frame + ": left foot jumped in height");
+                Assert.AreEqual(settledRight.y, _feet.RightFoot.y, 0.0001f, "frame " + frame + ": right foot jumped in height");
             }
         }
 
@@ -332,13 +332,13 @@ namespace _Project.Code.Tests.Characters
 
                 if (wasLeftPlanted == false && _feet.IsLeftPlanted)
                 {
-                    Assert.Less(localLeft.x, localRight.x, "кадр " + frame + ": левая стопа заступила за правую");
+                    Assert.Less(localLeft.x, localRight.x, "frame " + frame + ": left foot crossed right");
                     checkedPlantings++;
                 }
 
                 if (wasRightPlanted == false && _feet.IsRightPlanted)
                 {
-                    Assert.Greater(localRight.x, localLeft.x, "кадр " + frame + ": правая стопа заступила за левую");
+                    Assert.Greater(localRight.x, localLeft.x, "frame " + frame + ": right foot crossed left");
                     checkedPlantings++;
                 }
 
@@ -346,7 +346,7 @@ namespace _Project.Code.Tests.Characters
                 wasRightPlanted = _feet.IsRightPlanted;
             }
 
-            Assert.Greater(checkedPlantings, 0, "за 240 кадров разворота ни одна стопа не переставилась");
+            Assert.Greater(checkedPlantings, 0, "neither foot moved during 240 turning frames");
         }
 
         [Test]
@@ -365,8 +365,8 @@ namespace _Project.Code.Tests.Characters
 
                 Step(MovementTestWorld.GroundPosition(0f, 0f) + new float3(0f, math.max(0f, height), 0f), 0f);
 
-                Assert.LessOrEqual(math.distance(previousLeft, _feet.LeftFoot), limit, "левая, кадр " + frame);
-                Assert.LessOrEqual(math.distance(previousRight, _feet.RightFoot), limit, "правая, кадр " + frame);
+                Assert.LessOrEqual(math.distance(previousLeft, _feet.LeftFoot), limit, "left, frame " + frame);
+                Assert.LessOrEqual(math.distance(previousRight, _feet.RightFoot), limit, "right, frame " + frame);
 
                 previousLeft = _feet.LeftFoot;
                 previousRight = _feet.RightFoot;
@@ -385,8 +385,8 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 1; frame <= 90; frame++)
                 Step(root, 180f);
 
-            Assert.IsTrue(math.any(plantedLeft != _feet.LeftFoot), "после разворота кругом стопа осталась на месте");
-            Assert.Greater(_feet.LeftFoot.x, 0f, "стопа не перешла на свою сторону");
+            Assert.IsTrue(math.any(plantedLeft != _feet.LeftFoot), "foot stayed in place after turning around");
+            Assert.Greater(_feet.LeftFoot.x, 0f, "foot did not move to its own side");
         }
 
         [Test]
@@ -416,7 +416,7 @@ namespace _Project.Code.Tests.Characters
             Assert.Less(
                 math.degrees(largestPlantedDrift),
                 BEHIND_BODY_DEGREES,
-                "опорная стопа ушла за корпус на " + math.degrees(largestPlantedDrift).ToString("F1") + " градуса"
+                "planted foot moved behind body by " + math.degrees(largestPlantedDrift).ToString("F1") + " degrees"
             );
         }
 
@@ -449,8 +449,8 @@ namespace _Project.Code.Tests.Characters
             {
                 Step(MovementTestWorld.GroundPosition(-3f + frame * FRAME * RUN_SPEED, 0.5f), 90f);
 
-                AssertOutsideSolid(_feet.LeftFoot, "левая, кадр " + frame);
-                AssertOutsideSolid(_feet.RightFoot, "правая, кадр " + frame);
+                AssertOutsideSolid(_feet.LeftFoot, "left, frame " + frame);
+                AssertOutsideSolid(_feet.RightFoot, "right, frame " + frame);
             }
         }
 
@@ -465,7 +465,7 @@ namespace _Project.Code.Tests.Characters
             {
                 Step(high, 0f);
 
-                Assert.IsFalse(_feet.IsStepping, "кадр " + frame + ": в воздухе начался перенос");
+                Assert.IsFalse(_feet.IsStepping, "frame " + frame + ": foot swing started in air");
             }
 
             Assert.IsTrue(_feet.IsAirborne);
@@ -485,8 +485,8 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 1; frame <= 30; frame++)
                 Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
 
-            Assert.IsFalse(_feet.IsAirborne, "приземление не завершилось");
-            Assert.IsTrue(_feet.IsLeftPlanted && _feet.IsRightPlanted, "стопы не встали на землю");
+            Assert.IsFalse(_feet.IsAirborne, "landing did not finish");
+            Assert.IsTrue(_feet.IsLeftPlanted && _feet.IsRightPlanted, "feet did not touch ground");
             Assert.AreEqual(MovementTestWorld.GROUND_HEIGHT + ANKLE_HEIGHT, _feet.LeftFoot.y, 0.0001f);
         }
 
@@ -503,7 +503,7 @@ namespace _Project.Code.Tests.Characters
                 Step(RunPosition(frame) + new float3(0f, 2f, 0f), 0f);
             }
 
-            Assert.IsTrue(_feet.IsAirborne, "полёт не начался");
+            Assert.IsTrue(_feet.IsAirborne, "airborne phase did not start");
 
             int plantings = 0;
             bool wasLeftPlanted = _feet.IsLeftPlanted;
@@ -524,8 +524,8 @@ namespace _Project.Code.Tests.Characters
                 wasRightPlanted = _feet.IsRightPlanted;
             }
 
-            Assert.IsFalse(_feet.IsAirborne, "режим воздуха не снялся после приземления");
-            Assert.GreaterOrEqual(plantings, 2, "после приземления стопы перестали шагать");
+            Assert.IsFalse(_feet.IsAirborne, "airborne mode remained after landing");
+            Assert.GreaterOrEqual(plantings, 2, "feet stopped stepping after landing");
         }
 
         [Test]
@@ -546,7 +546,7 @@ namespace _Project.Code.Tests.Characters
                 Assert.LessOrEqual(
                     math.distance(root + new float3(0f, HIP_HEIGHT, 0f), _feet.LeftFoot),
                     _body.LegReach + 0.001f,
-                    "левая, кадр " + air
+                    "left, frame " + air
                 );
             }
         }
@@ -563,12 +563,12 @@ namespace _Project.Code.Tests.Characters
 
             float airPitch = math.degrees(_feet.LeftPitch);
 
-            Assert.Greater(airPitch, _settings.Legs.AirToePitchDegrees * 0.8f, "в воздухе носок не опустился");
+            Assert.Greater(airPitch, _settings.Legs.AirToePitchDegrees * 0.8f, "toes did not point down in air");
 
             for (int frame = 1; frame <= 60; frame++)
                 Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
 
-            Assert.Less(math.degrees(_feet.LeftPitch), 2f, "после приземления носок не вернулся");
+            Assert.Less(math.degrees(_feet.LeftPitch), 2f, "toes did not recover after landing");
         }
 
         [Test]
@@ -586,8 +586,8 @@ namespace _Project.Code.Tests.Characters
 
             float expected = MovementTestWorld.GROUND_HEIGHT + 2f + ANKLE_HEIGHT;
 
-            Assert.AreEqual(expected, _feet.LeftFoot.y, 0.0001f, "левая стопа провалилась мимо блока");
-            Assert.AreEqual(expected, _feet.RightFoot.y, 0.0001f, "правая стопа провалилась мимо блока");
+            Assert.AreEqual(expected, _feet.LeftFoot.y, 0.0001f, "left foot fell past block");
+            Assert.AreEqual(expected, _feet.RightFoot.y, 0.0001f, "right foot fell past block");
         }
 
         [Test]
@@ -617,8 +617,8 @@ namespace _Project.Code.Tests.Characters
 
                 Step(root, 0f);
 
-                AssertWithinLegReach(root, _feet.LeftFoot, "левая, кадр " + frame);
-                AssertWithinLegReach(root, _feet.RightFoot, "правая, кадр " + frame);
+                AssertWithinLegReach(root, _feet.LeftFoot, "left, frame " + frame);
+                AssertWithinLegReach(root, _feet.RightFoot, "right, frame " + frame);
             }
         }
 
@@ -647,12 +647,12 @@ namespace _Project.Code.Tests.Characters
                 wasRightPlanted = _feet.IsRightPlanted;
             }
 
-            Assert.Greater(leftPlantings, 2, "отстающая стопа за три секунды почти не шагала");
-            Assert.Greater(rightPlantings, 2, "ведущая стопа за три секунды почти не шагала");
+            Assert.Greater(leftPlantings, 2, "trailing foot barely stepped in three seconds");
+            Assert.Greater(rightPlantings, 2, "leading foot barely stepped in three seconds");
         }
 
-        [TestCase(1f, 0f, "стрейф")]
-        [TestCase(0.70710678f, 0.70710678f, "диагональ")]
+        [TestCase(1f, 0f, "strafe")]
+        [TestCase(0.70710678f, 0.70710678f, "diagonal")]
         public void LateralRunning_DoesNotDragAPlantedFoot(float directionX, float directionZ, string motion)
         {
             const float MAX_PLANTED_SLIDE_PER_FRAME = 0.025f;
@@ -687,7 +687,7 @@ namespace _Project.Code.Tests.Characters
                 Assert.GreaterOrEqual(
                     separation,
                     _body.MinFootSeparation - 0.001f,
-                    motion + ", кадр " + frame + ": стопы сошлись на " + separation.ToString("F3") + " м"
+                    motion + ", frame " + frame + ": feet came together at " + separation.ToString("F3") + " m"
                 );
 
                 if (frame > 30 && wasLeftPlanted && _feet.IsLeftPlanted)
@@ -725,9 +725,9 @@ namespace _Project.Code.Tests.Characters
             Assert.LessOrEqual(
                 math.max(largestLeftSlide, largestRightSlide),
                 MAX_PLANTED_SLIDE_PER_FRAME,
-                motion + ": левая скользнула за кадр на " + largestLeftSlide.ToString("F3")
-                + " м (кадр " + largestLeftSlideFrame + ", " + largestLeftFrom + " -> " + largestLeftTo
-                + "), правая — на " + largestRightSlide.ToString("F3") + " м (кадр " + largestRightSlideFrame
+                motion + ": left slid per frame by " + largestLeftSlide.ToString("F3")
+                + " m (frame " + largestLeftSlideFrame + ", " + largestLeftFrom + " -> " + largestLeftTo
+                + "), right by " + largestRightSlide.ToString("F3") + " m (frame " + largestRightSlideFrame
                 + ", " + largestRightFrom + " -> " + largestRightTo + ")"
             );
         }
@@ -745,10 +745,10 @@ namespace _Project.Code.Tests.Characters
             float3 rightTrailing = StepTargetOf(leftHome, new float3(RUN_SPEED, 0f, 0f), root, rightHome, -1f, swingSeconds);
             float3 leftTrailing = StepTargetOf(rightHome, new float3(-RUN_SPEED, 0f, 0f), root, leftHome, 1f, swingSeconds);
 
-            Assert.AreEqual(rightLeading.x - root.x, -(leftLeading.x - root.x), 0.0001f, "ведущие стопы не зеркальны по X");
-            Assert.AreEqual(rightLeading.z - root.z, leftLeading.z - root.z, 0.0001f, "ведущие стопы по-разному разнесены вдоль корпуса");
-            Assert.AreEqual(rightTrailing.x - root.x, -(leftTrailing.x - root.x), 0.0001f, "отстающие стопы не зеркальны по X");
-            Assert.AreEqual(rightTrailing.z - root.z, leftTrailing.z - root.z, 0.0001f, "отстающие стопы по-разному разнесены вдоль корпуса");
+            Assert.AreEqual(rightLeading.x - root.x, -(leftLeading.x - root.x), 0.0001f, "leading feet are not mirrored on X");
+            Assert.AreEqual(rightLeading.z - root.z, leftLeading.z - root.z, 0.0001f, "leading feet have different spacing along body");
+            Assert.AreEqual(rightTrailing.x - root.x, -(leftTrailing.x - root.x), 0.0001f, "trailing feet are not mirrored on X");
+            Assert.AreEqual(rightTrailing.z - root.z, leftTrailing.z - root.z, 0.0001f, "trailing feet have different spacing along body");
         }
 
         private float3 StepTargetOf(float3 home, float3 velocity, float3 root, float3 otherFoot, float sideSign, float swingSeconds)
@@ -774,10 +774,10 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        [TestCase(1f, 1f, "вправо-вперёд")]
-        [TestCase(-1f, 1f, "влево-вперёд")]
-        [TestCase(1f, -1f, "вправо-назад")]
-        [TestCase(-1f, -1f, "влево-назад")]
+        [TestCase(1f, 1f, "forward-right")]
+        [TestCase(-1f, 1f, "forward-left")]
+        [TestCase(1f, -1f, "backward-right")]
+        [TestCase(-1f, -1f, "backward-left")]
         public void DiagonalStepTargets_KeepLeftAndRightOrder(float directionX, float directionZ, string motion)
         {
             float3 root = MovementTestWorld.GroundPosition(0f, 0f);
@@ -789,11 +789,11 @@ namespace _Project.Code.Tests.Characters
             float3 left = StepTargetOf(leftHome, velocity, root, rightHome, -1f, swingSeconds);
             float3 right = StepTargetOf(rightHome, velocity, root, leftHome, 1f, swingSeconds);
 
-            Assert.Less(left.x, right.x, motion + ": левая цель оказалась правее правой");
+            Assert.Less(left.x, right.x, motion + ": left target is right of right target");
             Assert.GreaterOrEqual(
                 math.distance(new float2(left.x, left.z), new float2(right.x, right.z)),
                 _body.MinFootSeparation - 0.001f,
-                motion + ": диагональные цели сошлись слишком близко"
+                motion + ": diagonal targets are too close"
             );
         }
 
@@ -822,7 +822,7 @@ namespace _Project.Code.Tests.Characters
                 }
             }
 
-            Assert.IsTrue(foundDoubleSupport, "не удалось поймать беговую двойную опору");
+            Assert.IsTrue(foundDoubleSupport, "could not capture running double support");
 
             float residualSpeed = _settings.Legs.MinHalfStepLength * _settings.Legs.MinStepsPerSecond * 0.5f;
             root += new float3(0f, 0f, residualSpeed * FRAME);
@@ -831,7 +831,7 @@ namespace _Project.Code.Tests.Characters
             Assert.AreNotEqual(
                 _feet.IsLeftPlanted,
                 _feet.IsRightPlanted,
-                "в первый неподвижный кадр должна возвращаться ровно одна стопа"
+                "exactly one foot must return on first stationary frame"
             );
 
             bool firstFootReturned = false;
@@ -846,7 +846,7 @@ namespace _Project.Code.Tests.Characters
 
                 Assert.IsTrue(
                     _feet.IsLeftPlanted || _feet.IsRightPlanted,
-                    "кадр возврата " + frame + ": персонаж потерял обе опоры"
+                    "return frame " + frame + ": character lost both supports"
                 );
 
                 if (_feet.IsLeftPlanted && _feet.IsRightPlanted)
@@ -856,14 +856,14 @@ namespace _Project.Code.Tests.Characters
                 }
             }
 
-            Assert.IsTrue(firstFootReturned, "первая стопа не вернулась за короткий беговой перенос");
+            Assert.IsTrue(firstFootReturned, "first foot did not return during short running swing");
 
             Step(root, 0f, true);
 
             Assert.AreNotEqual(
                 _feet.IsLeftPlanted,
                 _feet.IsRightPlanted,
-                "после первой постановки вторая стопа не начала возврат с сохранённой опорой"
+                "second foot did not start returning with support after first landed"
             );
         }
 
@@ -884,8 +884,8 @@ namespace _Project.Code.Tests.Characters
 
                 float ceiling = root.y + HIP_HEIGHT - _body.FootClearance;
 
-                Assert.LessOrEqual(_feet.LeftFoot.y, ceiling + 0.0001f, "левая, кадр " + frame);
-                Assert.LessOrEqual(_feet.RightFoot.y, ceiling + 0.0001f, "правая, кадр " + frame);
+                Assert.LessOrEqual(_feet.LeftFoot.y, ceiling + 0.0001f, "left, frame " + frame);
+                Assert.LessOrEqual(_feet.RightFoot.y, ceiling + 0.0001f, "right, frame " + frame);
             }
         }
 
@@ -909,7 +909,7 @@ namespace _Project.Code.Tests.Characters
 
                 Step(ground + new float3(0f, height, 0f), 0f);
 
-                AssertFeetApart("кадр " + frame + ", высота " + height.ToString("F2"));
+                AssertFeetApart("frame " + frame + ", height " + height.ToString("F2"));
             }
         }
 
@@ -930,12 +930,12 @@ namespace _Project.Code.Tests.Characters
             {
                 Step(root, 0f, true);
 
-                AssertFeetApart("кадр " + frame);
+                AssertFeetApart("frame " + frame);
 
                 Assert.GreaterOrEqual(
                     _feet.LeftFoot.y,
                     root.y - _settings.Legs.MaxFootGroundDrop - 0.0001f,
-                    "кадр " + frame + ": левая стопа уехала ниже опоры тела"
+                    "frame " + frame + ": left foot fell below body support"
                 );
             }
         }
@@ -949,7 +949,7 @@ namespace _Project.Code.Tests.Characters
             {
                 Step(MovementTestWorld.GroundPosition(frame * FRAME * RUN_SPEED, 0f), 0f);
 
-                AssertFeetApart("кадр " + frame);
+                AssertFeetApart("frame " + frame);
             }
         }
 
@@ -996,8 +996,8 @@ namespace _Project.Code.Tests.Characters
 
                 if (hasLanded && (leftLifted || rightLifted))
                 {
-                    Assert.IsFalse(leftLifted && rightLifted, "кадр " + jump + ": обе стопы оторвались одним кадром");
-                    Assert.GreaterOrEqual(frame - lastLiftFrame, 4, "кадр " + jump + ": отрывы не разделены общей полуфазой");
+                    Assert.IsFalse(leftLifted && rightLifted, "frame " + jump + ": both feet lifted on same frame");
+                    Assert.GreaterOrEqual(frame - lastLiftFrame, 4, "frame " + jump + ": takeoffs are not separated by shared half-phase");
 
                     lastLiftFrame = frame;
                     lifts++;
@@ -1007,8 +1007,8 @@ namespace _Project.Code.Tests.Characters
                 wasRightPlanted = _feet.IsRightPlanted;
             }
 
-            Assert.IsTrue(hasLanded, "персонаж не приземлился");
-            Assert.GreaterOrEqual(lifts, 4, "после приземления походка не восстановилась");
+            Assert.IsTrue(hasLanded, "character did not land");
+            Assert.GreaterOrEqual(lifts, 4, "gait did not recover after landing");
         }
 
         [Test]
@@ -1028,16 +1028,16 @@ namespace _Project.Code.Tests.Characters
                 bool leftLifted = wasLeftPlanted && _feet.IsLeftPlanted == false;
                 bool rightLifted = wasRightPlanted && _feet.IsRightPlanted == false;
 
-                Assert.IsFalse(leftLifted && rightLifted, "кадр " + frame + ": обе стопы оторвались одновременно");
+                Assert.IsFalse(leftLifted && rightLifted, "frame " + frame + ": both feet lifted at once");
 
                 int side = leftLifted ? -1 : rightLifted ? 1 : 0;
 
                 if (side != 0)
                 {
                     if (lifts == 0)
-                        Assert.AreEqual(1, side, "движение вправо начала не правая стопа");
+                        Assert.AreEqual(1, side, "right foot did not start rightward motion");
                     else
-                        Assert.AreNotEqual(previousSide, side, "одна стопа шагнула дважды подряд");
+                        Assert.AreNotEqual(previousSide, side, "one foot stepped twice in a row");
 
                     previousSide = side;
                     lifts++;
@@ -1047,7 +1047,7 @@ namespace _Project.Code.Tests.Characters
                 wasRightPlanted = _feet.IsRightPlanted;
             }
 
-            Assert.GreaterOrEqual(lifts, 6, "за три секунды получилось слишком мало шагов");
+            Assert.GreaterOrEqual(lifts, 6, "too few steps in three seconds");
         }
 
         [Test]
@@ -1080,12 +1080,12 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(
                 furthestLeftPlant,
                 -_body.StanceHalfWidth,
-                "левая стопа не подтянулась к обычной стойке: " + furthestLeftPlant.ToString("F3") + " м"
+                "left foot did not return to normal stance: " + furthestLeftPlant.ToString("F3") + " m"
             );
             Assert.GreaterOrEqual(
                 furthestRightPlant,
                 _body.StanceHalfWidth + (_body.MaxFootSideways - _body.StanceHalfWidth) * 0.75f,
-                "правая стопа дошла только до " + furthestRightPlant.ToString("F3") + " м при доступных " + _body.MaxFootSideways.ToString("F3") + " м"
+                "right foot reached only " + furthestRightPlant.ToString("F3") + " m with available reach " + _body.MaxFootSideways.ToString("F3") + " m"
             );
         }
 
@@ -1115,8 +1115,8 @@ namespace _Project.Code.Tests.Characters
 
                 if (leftLifted || rightLifted)
                 {
-                    Assert.IsFalse(leftLifted && rightLifted, "кадр " + frame + ": обе стопы оторвались одновременно");
-                    Assert.GreaterOrEqual(frame - lastLiftFrame, 4, "кадр " + frame + ": отрывы не разделены общей полуфазой");
+                    Assert.IsFalse(leftLifted && rightLifted, "frame " + frame + ": both feet lifted at once");
+                    Assert.GreaterOrEqual(frame - lastLiftFrame, 4, "frame " + frame + ": takeoffs are not separated by shared half-phase");
 
                     lastLiftFrame = frame;
                     lifts++;
@@ -1126,7 +1126,7 @@ namespace _Project.Code.Tests.Characters
                 wasRightPlanted = _feet.IsRightPlanted;
             }
 
-            Assert.GreaterOrEqual(lifts, 6, "поворот в движении не вызвал устойчивую походку");
+            Assert.GreaterOrEqual(lifts, 6, "turning while moving did not produce steady gait");
         }
 
         [Test]
@@ -1175,13 +1175,13 @@ namespace _Project.Code.Tests.Characters
                     float gap = math.abs(foot.y - support);
 
                     if (gap > worst)
-                        worstAt = "кадр " + frame + ", нога " + leg;
+                        worstAt = "frame " + frame + ", leg " + leg;
 
                     worst = math.max(worst, gap);
                 }
             }
 
-            Assert.LessOrEqual(worst, SETTLE_TOLERANCE, "опорная стопа не осела на опору: " + worst.ToString("F3") + " м, " + worstAt);
+            Assert.LessOrEqual(worst, SETTLE_TOLERANCE, "planted foot did not settle onto support: " + worst.ToString("F3") + " m, " + worstAt);
         }
 
         private void AssertFeetApart(string message)
@@ -1190,7 +1190,7 @@ namespace _Project.Code.Tests.Characters
             float3 right = _feet.RightFoot;
             float apart = math.length(new float3(right.x - left.x, 0f, right.z - left.z));
 
-            Assert.GreaterOrEqual(apart, _settings.Legs.MinFootSeparation - 0.001f, message + ": стопы сошлись на " + apart.ToString("F3") + " м");
+            Assert.GreaterOrEqual(apart, _settings.Legs.MinFootSeparation - 0.001f, message + ": feet came together at " + apart.ToString("F3") + " m");
         }
 
         private void Step(float3 root, float yawDegrees)
@@ -1238,7 +1238,7 @@ namespace _Project.Code.Tests.Characters
 
             float limit = _body.LegReach + _body.MinFootSeparation * 0.5f + 0.001f;
 
-            Assert.LessOrEqual(distance, limit, message + ": стопа в " + distance.ToString("F2") + " м от таза");
+            Assert.LessOrEqual(distance, limit, message + ": foot is " + distance.ToString("F2") + " m from pelvis");
         }
 
         private void AssertOutsideSolid(float3 point, string message)
@@ -1249,7 +1249,7 @@ namespace _Project.Code.Tests.Characters
                 (int)math.floor(point.z)
             );
 
-            Assert.IsFalse(_world.IsSolid(block), message + ": стопа в блоке " + block);
+            Assert.IsFalse(_world.IsSolid(block), message + ": foot in block " + block);
         }
     }
 }

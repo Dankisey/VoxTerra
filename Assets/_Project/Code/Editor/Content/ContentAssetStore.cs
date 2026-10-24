@@ -14,7 +14,7 @@ namespace _Project.Code.Editor.Content
             T asset = AssetDatabase.LoadAssetAtPath<T>(path);
 
             if (asset == null)
-                throw new InvalidOperationException("Нет ассета " + path + ": " + hint + ".");
+                throw new InvalidOperationException("Missing asset " + path + ": " + hint + ".");
 
             return asset;
         }
@@ -36,7 +36,7 @@ namespace _Project.Code.Editor.Content
         public static T CopyOf<T>(T source, string path) where T : Object
         {
             if (AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(source), path) == false)
-                throw new InvalidOperationException("Не удалось скопировать " + source.name + " в " + path + ".");
+                throw new InvalidOperationException("Could not copy " + source.name + " to " + path + ".");
 
             return AssetDatabase.LoadAssetAtPath<T>(path);
         }

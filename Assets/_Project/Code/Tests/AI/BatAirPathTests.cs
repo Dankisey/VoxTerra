@@ -25,12 +25,12 @@ namespace _Project.Code.Tests.AI
 
             scene.RunTicks(CHASE_TICKS);
 
-            Assert.That(bat.isCanMove, Is.True, "Движение не запрещено действием или прерыванием");
-            Assert.That(bat.hasMobSight, Is.True, "В открытом воздухе враг действительно виден");
+            Assert.That(bat.isCanMove, Is.True, "Movement is allowed by the action and interruption state");
+            Assert.That(bat.hasMobSight, Is.True, "The enemy is visible in open air");
             Assert.That(bat.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
-            Assert.That(math.distance(start.xz, bat.position.Value.xz), Is.GreaterThan(MIN_PROGRESS), "Наземный отказ оставил мышь висеть с видимой целью");
+            Assert.That(math.distance(start.xz, bat.position.Value.xz), Is.GreaterThan(MIN_PROGRESS), "Ground path failure left the bat hovering with a visible target");
             float expectedHeight = player.position.Value.y + FlightNavigationSettings.Default.GoalHeightOffset;
-            Assert.That(bat.position.Value.y, Is.EqualTo(expectedHeight).Within(FlightNavigationSettings.Default.LevelTolerance), "Ближний доводчик выходит на высоту живой цели");
+            Assert.That(bat.position.Value.y, Is.EqualTo(expectedHeight).Within(FlightNavigationSettings.Default.LevelTolerance), "Final approach reaches the live target height");
         }
 
         [Test]
@@ -69,8 +69,8 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(bat.hasMobSight, Is.True);
             Assert.That(bat.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
-            Assert.That(math.distance(start.xz, bat.position.Value.xz), Is.GreaterThan(firstSegmentLength), "Исчерпанный частичный ход должен вызывать следующий поиск");
-            Assert.That(bat.hasMobIgnoredTarget, Is.False, "Предел проверок не доказывает недостижимость видимого врага");
+            Assert.That(math.distance(start.xz, bat.position.Value.xz), Is.GreaterThan(firstSegmentLength), "An exhausted partial path must trigger another search");
+            Assert.That(bat.hasMobIgnoredTarget, Is.False, "The check limit does not prove the visible enemy is unreachable");
         }
     }
 }

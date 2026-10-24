@@ -16,7 +16,7 @@ namespace _Project.Code.Editor.Creatures
             ModelImporter importer = AssetImporter.GetAtPath(path) as ModelImporter;
 
             if (importer == null)
-                throw new InvalidOperationException("Нет арматуры " + path + ": сначала " + generator + ".");
+                throw new InvalidOperationException("Missing rig " + path + ": first run " + generator + ".");
 
             importer.animationType = ModelImporterAnimationType.None;
             importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;

@@ -11,7 +11,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
         private readonly WeaponVisualCatalog _catalog;
         private readonly Material _material;
-        private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Оружия");
+        private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Weapon");
 
         public WeaponAssembler(WeaponVisualCatalog catalog, Material material)
         {

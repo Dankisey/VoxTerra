@@ -87,12 +87,12 @@ namespace _Project.Code.Tests.Combat
                     for (int index = 0; index <= SAMPLES; index++)
                     {
                         float3 foot = ActionTrackPoses.SampleStrike(animation.Track, phase, (float)index / SAMPLES)[(int)drivenFoot].Point;
-                        string where = "Поза " + animation.name + ", " + phase;
+                        string where = "Pose " + animation.name + ", " + phase;
 
                         Assert.That(
                             math.distance(foot, new float3(0f, HIP_HEIGHT, 0f)),
                             Is.LessThanOrEqualTo(LEG_REACH),
-                            where + ": стопа ушла от таза дальше длины ноги"
+                            where + ": foot is farther from pelvis than leg length"
                         );
                     }
                 }
@@ -113,11 +113,11 @@ namespace _Project.Code.Tests.Combat
                 CombatActionDefinition action = katana.StrikeActionAt(index);
 
                 StrikeAnimation animation = StrikeOf(presentation, katana, index);
-                Assert.That(animation.HasMotion, Is.True, "Удар " + index + " остался без движения");
+                Assert.That(animation.HasMotion, Is.True, "Strike " + index + " has no motion");
 
                 foreach (CombatActionPhase phase in PHASE_ORDER)
                 {
-                    string name = "удар " + (index + 1) + ", " + phase;
+                    string name = "strike " + (index + 1) + ", " + phase;
 
                     if (previous.IsPosed)
                         AssertSamePose(previous, StartOf(animation, phase), previousName + " -> " + name);
@@ -128,7 +128,7 @@ namespace _Project.Code.Tests.Combat
             }
 
             StrikeAnimation first = StrikeOf(presentation, katana, 0);
-            AssertSamePose(previous, StartOf(first, CombatActionPhase.Windup), previousName + " -> связка заново");
+            AssertSamePose(previous, StartOf(first, CombatActionPhase.Windup), previousName + " -> combo restart");
         }
 
         [Test]
@@ -142,8 +142,8 @@ namespace _Project.Code.Tests.Combat
             for (int index = 0; index < katana.Strikes.Count; index++)
             {
                 StrikeAnimation animation = StrikeOf(presentation, katana, index);
-                Assert.That(animation.SheathesOnFinish, Is.EqualTo(index == last), "удар " + (index + 1) + ": ното не на своём месте");
-                Assert.That(animation.DrawsFromSheath, Is.EqualTo(index == 0), "удар " + (index + 1) + ": вынимание не на своём месте");
+                Assert.That(animation.SheathesOnFinish, Is.EqualTo(index == last), "strike " + (index + 1) + ": sheathing is misplaced");
+                Assert.That(animation.DrawsFromSheath, Is.EqualTo(index == 0), "strike " + (index + 1) + ": drawing is misplaced");
             }
         }
 
@@ -171,7 +171,7 @@ namespace _Project.Code.Tests.Combat
                     Assert.That(
                         degrees,
                         Is.GreaterThan(MIN_FINISH_SPREAD_DEGREES),
-                        "удары " + (left + 1) + " и " + (right + 1) + " кончаются одной позой"
+                        "Strikes " + (left + 1) + " and " + (right + 1) + " end in the same pose"
                     );
                 }
             }
@@ -194,7 +194,7 @@ namespace _Project.Code.Tests.Combat
                     Assert.That(
                         finish.HoldShare,
                         Is.GreaterThan(MIN_SHEATHE_HOLD_SHARE),
-                        "Поза " + animation.name + ": ното начинается раньше, чем поза успевает постоять"
+                        "Pose " + animation.name + ": sheathing starts before the pose has time to hold"
                     );
 
                     continue;
@@ -205,8 +205,8 @@ namespace _Project.Code.Tests.Combat
                 float hand = math.distance(from.Point, to.Point);
                 float blade = DegreesBetween(from.WeaponDirection, to.WeaponDirection);
 
-                Assert.That(hand, Is.LessThan(MAX_FINISH_HAND_DRIFT), "Поза " + animation.name + ": кисть уехала за фиксацию");
-                Assert.That(blade, Is.LessThan(MAX_FINISH_BLADE_DEGREES), "Поза " + animation.name + ": клинок повернулся за фиксацию");
+                Assert.That(hand, Is.LessThan(MAX_FINISH_HAND_DRIFT), "Pose " + animation.name + ": hand moved during hold");
+                Assert.That(blade, Is.LessThan(MAX_FINISH_BLADE_DEGREES), "Pose " + animation.name + ": blade turned during hold");
             }
         }
 
@@ -228,7 +228,7 @@ namespace _Project.Code.Tests.Combat
 
                 float heldTicks = action.FinishTicks * ActionTrackPoses.StrikePhaseOf(animation.Track, CombatActionPhase.Finish).HoldShare;
 
-                Assert.That(heldTicks, Is.GreaterThan(MIN_SHEATHE_HOLD_TICKS), "удар " + (index + 1) + ": поза стоит слишком мало");
+                Assert.That(heldTicks, Is.GreaterThan(MIN_SHEATHE_HOLD_TICKS), "strike " + (index + 1) + ": pose holds too briefly");
             }
         }
 
@@ -242,8 +242,8 @@ namespace _Project.Code.Tests.Combat
             PosePartSample finish = EndOf(animation, CombatActionPhase.Finish);
             PosePartSample start = StartOf(animation, CombatActionPhase.Windup);
 
-            Assert.That(finish.Point.y, Is.GreaterThan(start.Point.y + 0.3f), "первый удар кончается не выше, чем начался");
-            Assert.That(finish.WeaponDirection.y, Is.GreaterThan(0.95f), "катана в финальной позе не смотрит вверх");
+            Assert.That(finish.Point.y, Is.GreaterThan(start.Point.y + 0.3f), "First strike ends no higher than it started");
+            Assert.That(finish.WeaponDirection.y, Is.GreaterThan(0.95f), "Katana does not point up in the final pose");
         }
 
         [Test]
@@ -253,14 +253,14 @@ namespace _Project.Code.Tests.Combat
             CombatCatalog combat = LoadCombat();
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
 
-            Assert.That(abilities.Count, Is.GreaterThan(0), "в каталоге нет ни одной способности");
+            Assert.That(abilities.Count, Is.GreaterThan(0), "Catalog has no abilities");
 
             for (int index = 0; index < abilities.Count; index++)
             {
                 AbilityDefinition ability = abilities[index];
 
                 StrikeAnimation animation = StrikeOf(presentation, ability);
-                Assert.That(animation.HasMotion, Is.True, "способность " + ability.Id + " осталась без движения");
+                Assert.That(animation.HasMotion, Is.True, "Ability " + ability.Id + " has no motion");
             }
         }
 
@@ -281,14 +281,14 @@ namespace _Project.Code.Tests.Combat
 
                 StrikeAnimation animation = StrikeOf(presentation, ability);
 
-                string name = "способность " + ability.Id;
+                string name = "Ability " + ability.Id;
 
-                AssertSamePose(guard, StartOf(animation, CombatActionPhase.Windup), name + ": вход в способность");
-                AssertSamePose(EndOf(animation, CombatActionPhase.Windup), StartOf(animation, CombatActionPhase.Active), name + ", замах -> активная");
-                AssertSamePose(EndOf(animation, CombatActionPhase.Active), StartOf(animation, CombatActionPhase.Recovery), name + ", активная -> отход");
-                AssertSamePose(EndOf(animation, CombatActionPhase.Recovery), guard, name + ": выход из способности");
-                AssertSamePose(EndOf(animation, CombatActionPhase.Recovery), StartOf(animation, CombatActionPhase.Finish), name + ", отход -> фиксация");
-                AssertSamePose(StartOf(animation, CombatActionPhase.Finish), EndOf(animation, CombatActionPhase.Finish), name + ", фиксация");
+                AssertSamePose(guard, StartOf(animation, CombatActionPhase.Windup), name + ": ability entry");
+                AssertSamePose(EndOf(animation, CombatActionPhase.Windup), StartOf(animation, CombatActionPhase.Active), name + ", windup -> active");
+                AssertSamePose(EndOf(animation, CombatActionPhase.Active), StartOf(animation, CombatActionPhase.Recovery), name + ", active -> recovery");
+                AssertSamePose(EndOf(animation, CombatActionPhase.Recovery), guard, name + ": ability exit");
+                AssertSamePose(EndOf(animation, CombatActionPhase.Recovery), StartOf(animation, CombatActionPhase.Finish), name + ", recovery -> hold");
+                AssertSamePose(StartOf(animation, CombatActionPhase.Finish), EndOf(animation, CombatActionPhase.Finish), name + ", hold");
             }
         }
 
@@ -300,24 +300,24 @@ namespace _Project.Code.Tests.Combat
 
             StrikeAnimation animation = StrikeOf(presentation, parry);
 
-            Assert.That(animation.DrawsFromSheath, Is.True, "парирование ловит удар без клинка в руке");
-            Assert.That(ActionTrackPoses.PosesFreeHand(animation.Track), Is.True, "вторая кисть не придерживает лезвие");
+            Assert.That(animation.DrawsFromSheath, Is.True, "Parry catches a hit without a blade in hand");
+            Assert.That(ActionTrackPoses.PosesFreeHand(animation.Track), Is.True, "Other hand does not support the blade");
 
             for (int index = 0; index <= SAMPLES; index++)
             {
                 PosePartSample[] samples = ActionTrackPoses.SampleStrike(animation.Track, CombatActionPhase.Active, (float)index / SAMPLES);
                 PosePartSample hand = samples[(int)PosePart.WeaponHand];
                 PosePartSample freeHand = samples[(int)PosePart.FreeHand];
-                string where = "парирование, t=" + (float)index / SAMPLES;
+                string where = "Parry, t=" + (float)index / SAMPLES;
 
-                Assert.That(math.abs(hand.WeaponDirection.y), Is.LessThan(0.2f), where + ": клинок не горизонтален");
-                Assert.That(math.abs(hand.WeaponDirection.x), Is.GreaterThan(0.9f), where + ": клинок не лежит поперёк");
-                Assert.That(hand.Point.z, Is.GreaterThan(0.3f), where + ": кисть с рукоятью не вынесена вперёд");
-                Assert.That(freeHand.Point.z, Is.GreaterThan(0.3f), where + ": вторая кисть не вынесена вперёд");
+                Assert.That(math.abs(hand.WeaponDirection.y), Is.LessThan(0.2f), where + ": blade is not horizontal");
+                Assert.That(math.abs(hand.WeaponDirection.x), Is.GreaterThan(0.9f), where + ": blade is not sideways");
+                Assert.That(hand.Point.z, Is.GreaterThan(0.3f), where + ": grip hand is not forward");
+                Assert.That(freeHand.Point.z, Is.GreaterThan(0.3f), where + ": other hand is not forward");
                 Assert.That(
                     DistanceToBlade(hand, freeHand.Point),
                     Is.LessThan(0.12f),
-                    where + ": вторая кисть не лежит на лезвии"
+                    where + ": other hand is not on the blade"
                 );
             }
         }
@@ -389,12 +389,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 math.distance(left.Point, right.Point),
                 Is.LessThan(MAX_CHAIN_HAND_GAP),
-                where + ": кисть прыгает между фазами"
+                where + ": hand jumps between phases"
             );
 
             float degrees = DegreesBetween(left.WeaponDirection, right.WeaponDirection);
 
-            Assert.That(degrees, Is.LessThan(MAX_CHAIN_BLADE_DEGREES), where + ": клинок прыгает между фазами");
+            Assert.That(degrees, Is.LessThan(MAX_CHAIN_BLADE_DEGREES), where + ": blade jumps between phases");
         }
 
         private static PosePartSample StartOf(StrikeAnimation animation, CombatActionPhase phase)
@@ -447,7 +447,7 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(
                     reach,
                     Is.GreaterThanOrEqualTo(pair.Value * MIN_REACH_SHARE),
-                    "Поза " + animation.name + ": удар не уходит вперёд по своему конусу " + pair.Value
+                    "Pose " + animation.name + ": strike does not move forward along its cone " + pair.Value
                 );
 
                 if (hasDrivenFoot == false)
@@ -456,7 +456,7 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(
                     pair.Value,
                     Is.GreaterThanOrEqualTo(reach),
-                    "Поза " + animation.name + ": движение уходит за свой конус " + pair.Value
+                    "Pose " + animation.name + ": motion extends beyond its cone " + pair.Value
                 );
             }
         }
@@ -473,7 +473,7 @@ namespace _Project.Code.Tests.Combat
                 CombatActionDefinition action = katana.StrikeActionAt(index);
 
                 StrikeAnimation animation = StrikeOf(presentation, katana, index);
-                Assert.That(animation.HasMotion, Is.True, "Удар " + index + " остался без движения");
+                Assert.That(animation.HasMotion, Is.True, "Strike " + index + " has no motion");
 
                 float reach = ForwardTipReachInActivePhaseOf(animation.Track);
                 float coneRadius = StrikeVolumeFinder.Find(action).Radius;
@@ -481,7 +481,7 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(
                     coneRadius,
                     Is.EqualTo(reach).Within(0.06f),
-                    "Удар " + index + ": конус " + coneRadius + " против досягаемости " + reach
+                    "Strike " + index + ": cone " + coneRadius + " versus reach " + reach
                 );
             }
         }
@@ -543,7 +543,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 presentation.TryGetStrike(weapon, comboIndex, out StrikeAnimation strike),
                 Is.True,
-                "у удара " + comboIndex + " нет ответа отображения"
+                "Strike " + comboIndex + " has no presentation entry"
             );
 
             return strike;
@@ -554,7 +554,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 presentation.TryGetAbility(ability, out StrikeAnimation strike),
                 Is.True,
-                "способность " + ability.Id + ": нет ответа отображения"
+                "Ability " + ability.Id + ": no presentation entry"
             );
 
             return strike;
@@ -589,7 +589,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 worst,
                 Is.LessThan(ALLOWED_PENETRATION),
-                "Поза " + animation.name + ", фаза " + phase + ": клинок в теле на " + worst + " м при t=" + worstAt
+                "Pose " + animation.name + ", phase " + phase + ": blade penetrates the body by " + worst + " m at t=" + worstAt
             );
         }
 

@@ -14,7 +14,7 @@ namespace _Project.Code.Tests.Combat
 
         public static PoseTrackPhase StrikePhaseOf(PoseTrack track, CombatActionPhase phase)
         {
-            Assert.That(track.TryGetPhase(ActionMotionFinder.StrikeTrackPhaseOf(phase), out PoseTrackPhase trackPhase), Is.True, track.name + ": нет фазы " + phase);
+            Assert.That(track.TryGetPhase(ActionMotionFinder.StrikeTrackPhaseOf(phase), out PoseTrackPhase trackPhase), Is.True, track.name + ": missing phase " + phase);
 
             return trackPhase;
         }
@@ -32,7 +32,7 @@ namespace _Project.Code.Tests.Combat
             PosePartSample[] samples = new PosePartSample[PoseTrackSampler.PartCount];
             int phaseIndex = ActionMotionFinder.BowTrackPhaseOf(phase);
 
-            Assert.That(track.TryGetPhase(phaseIndex, out PoseTrackPhase trackPhase), Is.True, track.name + ": нет фазы " + phase);
+            Assert.That(track.TryGetPhase(phaseIndex, out PoseTrackPhase trackPhase), Is.True, track.name + ": missing phase " + phase);
             PoseTrackSampler.Sample(trackPhase, phaseShare, samples);
 
             return BowSample.Of(

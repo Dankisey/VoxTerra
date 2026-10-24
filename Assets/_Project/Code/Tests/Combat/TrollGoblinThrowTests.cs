@@ -58,18 +58,18 @@ namespace _Project.Code.Tests.Combat
                 scene.RunTicks(GRAB_TICKS + LIFT_TICKS + 1);
                 float3 expectedHold = gang.Troll.position.Value + math.mul(gang.Troll.rotation.Value, _holdPoint);
 
-                Assert.That(gang.Goblin.hasHeldBody, Is.True, "схватил гоблина под рукой");
+                Assert.That(gang.Goblin.hasHeldBody, Is.True, "Grabbed the goblin within reach");
                 Assert.That(gang.Troll.holdingBody.BodyNetworkId, Is.EqualTo(gang.Goblin.networkId.Value));
-                Assert.That(math.distance(gang.Goblin.position.Value, expectedHold), Is.LessThan(HOLD_TOLERANCE), "висит в точке руки над головой " + gang.Goblin.position.Value);
-                Assert.That(gang.Goblin.isCanMove, Is.False, "в руке сам не ходит");
+                Assert.That(math.distance(gang.Goblin.position.Value, expectedHold), Is.LessThan(HOLD_TOLERANCE), "Held at the hand point above the head " + gang.Goblin.position.Value);
+                Assert.That(gang.Goblin.isCanMove, Is.False, "Does not walk while held");
 
                 RunUntilLanded(scene, gang.Goblin);
 
-                Assert.That(gang.PlayerHealth - gang.Player.health.Current, Is.EqualTo(HIT_DAMAGE).Within(TOLERANCE), "один удар брошенным");
-                Assert.That(GOBLIN_HEALTH - gang.Goblin.health.Current, Is.EqualTo(LANDING_DAMAGE).Within(TOLERANCE), "приземление ушибло");
-                Assert.That(CombatActionStateMachine.IsStaggered(gang.Goblin.combatActionState.Value), Is.True, "и оглушило на миг");
+                Assert.That(gang.PlayerHealth - gang.Player.health.Current, Is.EqualTo(HIT_DAMAGE).Within(TOLERANCE), "One thrown-body hit");
+                Assert.That(GOBLIN_HEALTH - gang.Goblin.health.Current, Is.EqualTo(LANDING_DAMAGE).Within(TOLERANCE), "Landing dealt damage");
+                Assert.That(CombatActionStateMachine.IsStaggered(gang.Goblin.combatActionState.Value), Is.True, "And briefly staggered");
                 Assert.That(gang.Goblin.hasThrownBody, Is.False);
-                Assert.That(math.distance(gang.Goblin.position.Value.xz, gang.Player.position.Value.xz), Is.LessThan(2.5f), "упал рядом с целью");
+                Assert.That(math.distance(gang.Goblin.position.Value.xz, gang.Player.position.Value.xz), Is.LessThan(2.5f), "Landed near the target");
             }
         }
 
@@ -84,7 +84,7 @@ namespace _Project.Code.Tests.Combat
                 StartThrow(scene, gang);
                 RunUntilLanded(scene, gang.Goblin);
 
-                Assert.That(gang.PlayerHealth - gang.Player.health.Current, Is.EqualTo(HIT_DAMAGE).Within(TOLERANCE), "дуга дошла до стрелка на уступе");
+                Assert.That(gang.PlayerHealth - gang.Player.health.Current, Is.EqualTo(HIT_DAMAGE).Within(TOLERANCE), "Arc reached the shooter on the ledge");
             }
         }
 
@@ -107,7 +107,7 @@ namespace _Project.Code.Tests.Combat
                     position += (next - position) * share;
                 }
 
-                Assert.That(position.y, Is.EqualTo(to.y).Within(ARC_TOLERANCE), "дуга в " + to + " приходит на её высоту");
+                Assert.That(position.y, Is.EqualTo(to.y).Within(ARC_TOLERANCE), "Arc at " + to + " reaches its height");
             }
         }
 
@@ -130,11 +130,11 @@ namespace _Project.Code.Tests.Combat
                 ThrowableBodyFinder.TryGetGrab(ThrowAction(), out GrabPackMemberCombatEffectData grab);
 
                 Assert.That(finder.TryFind(troll, grab.HandPoint, grab.Reach, out GameEntity body), Is.True);
-                Assert.That(body, Is.SameAs(free), "ближе стоят занятый, оглушённый и чужой");
+                Assert.That(body, Is.SameAs(free), "Busy, staggered and non-pack actors are closer");
 
                 free.ReplacePosition(new float3(-8f, ground, 8f));
 
-                Assert.That(finder.TryFind(troll, grab.HandPoint, grab.Reach, out _), Is.False, "дальше руки никого");
+                Assert.That(finder.TryFind(troll, grab.HandPoint, grab.Reach, out _), Is.False, "Nobody within arm reach");
             }
         }
 
@@ -157,8 +157,8 @@ namespace _Project.Code.Tests.Combat
                 UnityEngine.Object.DestroyImmediate(settings);
 
                 Assert.That(troll.Attacks[THROW_ROW].Action, Is.SameAs(ThrowAction()));
-                Assert.That(readyNear & (1u << THROW_ROW), Is.Not.Zero, "гоблин под рукой — бросок готов");
-                Assert.That(readyFar & (1u << THROW_ROW), Is.Zero, "некого схватить — броска нет");
+                Assert.That(readyNear & (1u << THROW_ROW), Is.Not.Zero, "Goblin within reach: throw is ready");
+                Assert.That(readyFar & (1u << THROW_ROW), Is.Zero, "Nobody to grab: no throw");
             }
         }
 
@@ -173,9 +173,9 @@ namespace _Project.Code.Tests.Combat
                 scene.World.Game.CreateEntity().AddStaggerRequest(gang.Troll.networkId.Value, gang.Player.networkId.Value, KICK_TICKS);
                 scene.RunTicks(2);
 
-                Assert.That(CombatActionStateMachine.IsStaggered(gang.Troll.combatActionState.Value), Is.True, "замах броска — окно прерывания");
+                Assert.That(CombatActionStateMachine.IsStaggered(gang.Troll.combatActionState.Value), Is.True, "Throw windup is the interrupt window");
                 Assert.That(gang.Troll.combatActionState.Value.PhaseEndsAtTick - gang.Troll.combatActionState.Value.PhaseStartedAtTick, Is.EqualTo((uint)WINDOW_STAGGER_TICKS));
-                Assert.That(gang.Goblin.hasHeldBody, Is.False, "уронил гоблина");
+                Assert.That(gang.Goblin.hasHeldBody, Is.False, "Dropped the goblin");
 
                 bool wasThrown = false;
 
@@ -185,9 +185,9 @@ namespace _Project.Code.Tests.Combat
                     wasThrown |= gang.Goblin.hasThrownBody;
                 }
 
-                Assert.That(wasThrown, Is.False, "ничего не полетело");
-                Assert.That(gang.Goblin.health.Current, Is.EqualTo(GOBLIN_HEALTH), "уроненный не ушибся");
-                Assert.That(gang.Goblin.isGrounded, Is.True, "стоит на земле");
+                Assert.That(wasThrown, Is.False, "Nothing was launched");
+                Assert.That(gang.Goblin.health.Current, Is.EqualTo(GOBLIN_HEALTH), "Dropped goblin took no damage");
+                Assert.That(gang.Goblin.isGrounded, Is.True, "Stands on the ground");
             }
         }
 
@@ -202,9 +202,9 @@ namespace _Project.Code.Tests.Combat
                 Kill(scene, gang.Goblin, gang.Player);
                 scene.RunTicks(2);
 
-                Assert.That(gang.Troll.combatActionState.Value.DefinitionId, Is.EqualTo(EmptyHandAction().Id), "смотрит на пустую руку");
+                Assert.That(gang.Troll.combatActionState.Value.DefinitionId, Is.EqualTo(EmptyHandAction().Id), "Looks at the empty hand");
                 Assert.That(gang.Troll.hasHoldingBody, Is.False);
-                Assert.That(EmptyHandAction().IsRootedIn(CombatActionPhase.Recovery), Is.True, "растерянный стоит на месте");
+                Assert.That(EmptyHandAction().IsRootedIn(CombatActionPhase.Recovery), Is.True, "Stays still while confused");
 
                 scene.RunTicks(FLIGHT_WAIT_TICKS);
 
@@ -222,13 +222,13 @@ namespace _Project.Code.Tests.Combat
                 scene.RunTicks(SETTLE_TICKS);
                 float3 waitingAt = gang.Goblin.position.Value;
 
-                Assert.That(gang.Goblin.hasHeldBody, Is.True, "выбран с первого тика броска");
-                Assert.That(gang.Goblin.isCanMove, Is.False, "ждёт руку и не бежит к врагу");
-                Assert.That(gang.Goblin.isCanPerformCombatActions, Is.False, "и не начинает атак");
+                Assert.That(gang.Goblin.hasHeldBody, Is.True, "Chosen on the first throw tick");
+                Assert.That(gang.Goblin.isCanMove, Is.False, "Waits for the hand instead of running toward the enemy");
+                Assert.That(gang.Goblin.isCanPerformCombatActions, Is.False, "And does not start attacks");
 
                 scene.RunTicks(GRAB_TICKS - SETTLE_TICKS - 1);
 
-                Assert.That(math.distance(gang.Goblin.position.Value, waitingAt), Is.LessThan(TOLERANCE), "стоит, пока рука тянется");
+                Assert.That(math.distance(gang.Goblin.position.Value, waitingAt), Is.LessThan(TOLERANCE), "Stands while the hand reaches");
                 Assert.That(gang.Troll.holdingBody.BodyNetworkId, Is.EqualTo(gang.Goblin.networkId.Value));
             }
         }
@@ -245,19 +245,19 @@ namespace _Project.Code.Tests.Combat
                 scene.RunTicks(GRAB_TICKS - 1);
 
                 Assert.That(gang.Goblin.hasHeldBody, Is.True);
-                Assert.That((int)(gang.Goblin.heldBody.GrabbedAtTick - scene.Tick), Is.LessThanOrEqualTo(1), "последний поворот перед захватом");
+                Assert.That((int)(gang.Goblin.heldBody.GrabbedAtTick - scene.Tick), Is.LessThanOrEqualTo(1), "Last turn before grabbing");
 
                 float3 toGoblin = math.mul(math.inverse(gang.Troll.rotation.Value), gang.Goblin.position.Value - gang.Troll.position.Value);
                 float goblinBearing = math.degrees(math.atan2(toGoblin.x, toGoblin.z));
                 float handBearing = math.degrees(math.atan2(grab.HandPoint.x, grab.HandPoint.z));
 
-                Assert.That(goblinBearing, Is.EqualTo(handBearing).Within(GRAB_BEARING_TOLERANCE), "гоблин под рукой, а не прямо перед троллем");
+                Assert.That(goblinBearing, Is.EqualTo(handBearing).Within(GRAB_BEARING_TOLERANCE), "Goblin is within arm reach rather than directly ahead of the troll");
 
                 scene.RunTicks(WINDUP_TICKS - ThrowAction().CourseLockTicks - GRAB_TICKS);
                 float3 toPlayer = math.mul(math.inverse(gang.Troll.rotation.Value), gang.Player.position.Value - gang.Troll.position.Value);
                 float playerBearing = math.degrees(math.atan2(toPlayer.x, toPlayer.z));
 
-                Assert.That(playerBearing, Is.EqualTo(0f).Within(GRAB_BEARING_TOLERANCE), "к фиксации курса снова лицом к врагу");
+                Assert.That(playerBearing, Is.EqualTo(0f).Within(GRAB_BEARING_TOLERANCE), "Faces the enemy again by course lock");
             }
         }
 
@@ -271,8 +271,8 @@ namespace _Project.Code.Tests.Combat
                 StartThrow(scene, gang);
                 scene.RunTicks(SETTLE_TICKS);
 
-                Assert.That(gang.Troll.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.None), "замах оборван");
-                Assert.That(gang.Troll.combatActionState.Value.DefinitionId, Is.Not.EqualTo(EmptyHandAction().Id), "растерянность — только по убитому в руке");
+                Assert.That(gang.Troll.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.None), "Windup interrupted");
+                Assert.That(gang.Troll.combatActionState.Value.DefinitionId, Is.Not.EqualTo(EmptyHandAction().Id), "Confusion only follows death while held");
                 Assert.That(gang.Troll.hasHoldingBody, Is.False);
             }
         }
@@ -286,12 +286,12 @@ namespace _Project.Code.Tests.Combat
                 StartThrow(scene, gang);
                 scene.RunTicks(WINDUP_TICKS + 4);
 
-                Assert.That(gang.Goblin.hasThrownBody, Is.True, "уже летит");
+                Assert.That(gang.Goblin.hasThrownBody, Is.True, "Already flying");
 
                 Kill(scene, gang.Goblin, gang.Player);
                 scene.RunTicks(FLIGHT_WAIT_TICKS);
 
-                Assert.That(gang.Player.health.Current, Is.EqualTo(gang.PlayerHealth), "труп никого не бьёт");
+                Assert.That(gang.Player.health.Current, Is.EqualTo(gang.PlayerHealth), "Corpse hits nobody");
                 Assert.That(gang.Goblin.hasThrownBody, Is.False);
             }
         }
@@ -301,11 +301,11 @@ namespace _Project.Code.Tests.Combat
         {
             CombatActionDefinition throwAction = ThrowAction();
 
-            Assert.That(throwAction.IsInterruptibleIn(CombatActionPhase.Windup), Is.True, "замах — окно прерывания");
+            Assert.That(throwAction.IsInterruptibleIn(CombatActionPhase.Windup), Is.True, "Windup is the interrupt window");
             Assert.That(throwAction.IsInterruptibleIn(CombatActionPhase.Recovery), Is.False);
             Assert.That(throwAction.WindupTicks, Is.EqualTo(WINDUP_TICKS));
-            Assert.That(throwAction.CourseLockTicks, Is.EqualTo(9), "курс фиксируется за 0.3 с до броска");
-            Assert.That(CombatSourceKind.ThrownBody, Is.Not.EqualTo(CombatSourceKind.Action), "попадание брошенным — свой вид источника, его фильтр парирования пропускает");
+            Assert.That(throwAction.CourseLockTicks, Is.EqualTo(9), "Course locks 0.3 s before the throw");
+            Assert.That(CombatSourceKind.ThrownBody, Is.Not.EqualTo(CombatSourceKind.Action), "Thrown-body hit has its own source kind and passes the parry filter");
         }
 
         private static void StartThrow(MobTestScene scene, ThrowScene gang)

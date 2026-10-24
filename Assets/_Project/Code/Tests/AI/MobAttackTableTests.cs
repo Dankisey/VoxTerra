@@ -40,7 +40,7 @@ namespace _Project.Code.Tests.AI
                 Assert.That(middle, Is.EqualTo(1));
             }
 
-            Assert.That(MobAttackChooser.TryChoose(situation, 10f, out _), Is.False, "ни одна полоса не достаёт");
+            Assert.That(MobAttackChooser.TryChoose(situation, 10f, out _), Is.False, "No range band reaches the target");
         }
 
         [Test]
@@ -57,7 +57,7 @@ namespace _Project.Code.Tests.AI
             }
 
             situation.ReadyAttacks = 0u;
-            Assert.That(MobAttackChooser.TryChoose(situation, 1f, out _), Is.False, "все строки на откате");
+            Assert.That(MobAttackChooser.TryChoose(situation, 1f, out _), Is.False, "All rows are on cooldown");
         }
 
         [Test]
@@ -170,8 +170,8 @@ namespace _Project.Code.Tests.AI
             mob.AddMobAttackSelfRequest(0f, 0);
             _start.Execute();
 
-            Assert.That(mob.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.None), "откат ещё идёт");
-            Assert.That(mob.hasMobAttackSelfRequest, Is.False, "запрос снимается и без старта");
+            Assert.That(mob.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.None), "Cooldown is still active");
+            Assert.That(mob.hasMobAttackSelfRequest, Is.False, "The request is removed even without starting");
 
             _game.ReplaceSimulationTick((int)(TICK + COOLDOWN_TICKS));
             mob.AddMobAttackSelfRequest(0f, 0);
@@ -191,7 +191,7 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(mob.mobAttackCooldowns.Value.ReadyAtTickOf(0), Is.EqualTo(TICK + 68u));
             Assert.That(mob.combatActionState.Value.PhaseEndsAtTick - mob.combatActionState.Value.PhaseStartedAtTick,
-                Is.EqualTo((uint)_attack.WindupTicks), "замах не ускоряется");
+                Is.EqualTo((uint)_attack.WindupTicks), "Windup is not accelerated");
         }
 
         private GameEntity ReadyMob()

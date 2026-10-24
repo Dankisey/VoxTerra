@@ -77,7 +77,7 @@ namespace _Project.Code.Tests.World
             Rebuild(new ResidencyCenter(int3.zero, RADIUS, false));
 
             for (int request = 0; request < _policy.Requests.Count; request++)
-                Assert.That(_policy.Requests[request].NeedsMesh, Is.False, "Чанк " + _policy.Requests[request].Coordinate);
+                Assert.That(_policy.Requests[request].NeedsMesh, Is.False, "Chunk " + _policy.Requests[request].Coordinate);
         }
 
         [Test]
@@ -105,7 +105,7 @@ namespace _Project.Code.Tests.World
 
             Rebuild(new ResidencyCenter(center, RADIUS, true));
 
-            Assert.That(ChunkResidencyPolicy.IsUnderground(far, SEED, Terrain), Is.True, "Чанк выбран не подземный, тест бессмыслен.");
+            Assert.That(ChunkResidencyPolicy.IsUnderground(far, SEED, Terrain), Is.True, "Selected chunk is not underground; test is invalid.");
             Assert.That(_policy.TryGet(far, out ChunkRequest request), Is.True);
             Assert.That(request.NeedsMesh, Is.False);
         }
@@ -128,7 +128,7 @@ namespace _Project.Code.Tests.World
                     Assert.That(
                         ChunkResidencyPolicy.IsUnderground(coordinate, SEED, Terrain),
                         Is.False,
-                        $"Чанк {coordinate} объявлен подземным, хотя в нём есть поверхность на высоте {lowestSurface}."
+                        $"Chunk {coordinate} is marked underground but has a surface at height {lowestSurface}."
                     );
 
                     if (ChunkResidencyPolicy.IsUnderground(new int3(chunkX, 0, chunkZ), SEED, Terrain))
@@ -136,7 +136,7 @@ namespace _Project.Code.Tests.World
                 }
             }
 
-            Assert.That(undergroundFound, Is.GreaterThan(0), "Ни один чанк не признан подземным — оптимизация выключилась.");
+            Assert.That(undergroundFound, Is.GreaterThan(0), "No chunk is marked underground; optimization is disabled.");
         }
 
         private static int ExactMinimumSurfaceOf(int chunkX, int chunkZ)
@@ -168,7 +168,7 @@ namespace _Project.Code.Tests.World
                     return new int2(chunkX, 0);
             }
 
-            Assert.Fail("В диапазоне поиска не нашлось колонны с поверхностью выше уровня моря.");
+            Assert.Fail("Search range has no column with a surface above sea level.");
 
             return int2.zero;
         }

@@ -67,7 +67,7 @@ namespace _Project.Code.Tests.Characters
             Assert.That(assembly.Renderers.Count, Is.EqualTo(expectedParts));
             Assert.That(_parts.TryGetPart(appearance.MainPart((int)CharacterSlot.Head), out CharacterPart head), Is.True);
             Transform headPart = _view.BoneOf(head.Bone).Find(head.Name);
-            Assert.That(headPart, Is.Not.Null, "Часть головы должна быть подвешена на уже привязанную кость.");
+            Assert.That(headPart, Is.Not.Null, "Head part must attach to an already bound bone.");
         }
 
         [Test]

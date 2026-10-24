@@ -54,7 +54,7 @@ namespace _Project.Code.Tests.Combat
 
             float3 position = VisualTransform().position;
             Assert.That(flying.IsWaitingAtBody, Is.True);
-            Assert.That(position.z, Is.LessThanOrEqualTo(BODY_FRONT + TOLERANCE), "стрела пролетела тело: " + position);
+            Assert.That(position.z, Is.LessThanOrEqualTo(BODY_FRONT + TOLERANCE), "Arrow passed through the body: " + position);
             Assert.That(position.z, Is.GreaterThan(BODY_FRONT - 0.2f));
         }
 

@@ -1,13 +1,13 @@
-"""Подаёт памятку о сверке с конспектом принципов анимации перед правкой поз.
+"""Remind agents to review animation principles before pose edits.
 
-Запускается харнессом как PreToolUse-хук: на stdin приходит JSON вызова, на stdout
-уходит готовый ответ хука либо ничего. Срабатывает, если вызов трогает файлы поз и
-анимации: дорожки и рецепты поз, слои сборщика, настройки анимации, ассеты дорожек.
-Путь ищется во всех строках входа инструмента — у правки это путь файла, у патча
-через оболочку — текст команды.
+Runs as a PreToolUse hook: reads tool-call JSON from stdin and writes a hook
+response or nothing to stdout. Matches pose and animation files: tracks,
+pose recipes, composer layers, animation settings, and track assets.
+Searches all input strings: file paths for edits, command text for shell
+patches.
 
-Любая неожиданность здесь обязана заканчиваться молчаливым выходом с кодом 0:
-сломавшийся хук ломает каждую правку, а памятка того не стоит.
+Unexpected errors must exit silently with code 0: a broken hook would block
+all edits, which is not justified for a reminder.
 """
 
 import io

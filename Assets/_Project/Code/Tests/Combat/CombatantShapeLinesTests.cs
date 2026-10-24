@@ -36,8 +36,8 @@ namespace _Project.Code.Tests.Combat
                 lines.AddBody(body, mode, model.transform);
                 Vector3 actualMove = lines.Lines[0].Start - first;
 
-                Assert.That(Vector3.Distance(actualMove, frameMove), Is.LessThan(TOLERANCE), "формы читают позицию тика вместо готового кадра модели");
-                Assert.That(body.position.Value, Is.EqualTo(_feet), "отображение не должно менять симуляцию");
+                Assert.That(Vector3.Distance(actualMove, frameMove), Is.LessThan(TOLERANCE), "Movement shapes read tick position instead of the model's current frame");
+                Assert.That(body.position.Value, Is.EqualTo(_feet), "Presentation must not change simulation");
             }
             finally
             {
@@ -186,8 +186,8 @@ namespace _Project.Code.Tests.Combat
             lines.AddStrikeVolume(sector, Color.white);
             Bounds bounds = BoundsOf(lines);
 
-            Assert.That(bounds.max.z, Is.EqualTo(_feet.z + REACH).Within(TOLERANCE), "дуга на всей дальности впереди");
-            Assert.That(bounds.min.z, Is.EqualTo(_feet.z).Within(TOLERANCE), "сектор начинается у бойца");
+            Assert.That(bounds.max.z, Is.EqualTo(_feet.z + REACH).Within(TOLERANCE), "Arc extends forward to full reach");
+            Assert.That(bounds.min.z, Is.EqualTo(_feet.z).Within(TOLERANCE), "Sector starts at the combatant");
             Assert.That(bounds.size.y, Is.EqualTo(SECTOR_HEIGHT).Within(TOLERANCE));
         }
 
@@ -209,7 +209,7 @@ namespace _Project.Code.Tests.Combat
         {
             bool isBottom = Mathf.Abs(height - _feet.y) <= TOLERANCE;
             bool isTop = Mathf.Abs(height - (_feet.y + HEIGHT)) <= TOLERANCE;
-            Assert.That(isBottom || isTop, Is.True, "цилиндр не должен иметь округлых крышек");
+            Assert.That(isBottom || isTop, Is.True, "Cylinder must not have rounded caps");
         }
     }
 }

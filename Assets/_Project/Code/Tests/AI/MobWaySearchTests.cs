@@ -41,7 +41,7 @@ namespace _Project.Code.Tests.AI
             GameEntity wolf = SpawnWolf();
             _scene.SpawnPlayer(TopOf(FirstPillar));
 
-            Assert.That(RunUntilState(wolf, MobBehaviourDefaults.FIND_WAY, REACT_TICKS), Is.True, "волк не взялся искать путь");
+            Assert.That(RunUntilState(wolf, MobBehaviourDefaults.FIND_WAY, REACT_TICKS), Is.True, "The wolf did not start searching for a path");
 
             HashSet<int2> visitedCells = new HashSet<int2>();
 
@@ -51,8 +51,8 @@ namespace _Project.Code.Tests.AI
                 visitedCells.Add((int2)math.floor(wolf.position.Value.xz));
             }
 
-            Assert.That(visitedCells.Count, Is.GreaterThan(4), "стоит на месте вместо поиска");
-            Assert.That(math.distance(wolf.position.Value.xz, TopOf(FirstPillar).xz), Is.LessThan(NEAR_ENEMY), "ищет далеко от игрока");
+            Assert.That(visitedCells.Count, Is.GreaterThan(4), "Standing still instead of searching");
+            Assert.That(math.distance(wolf.position.Value.xz, TopOf(FirstPillar).xz), Is.LessThan(NEAR_ENEMY), "Searching far from the player");
         }
 
         [Test]
@@ -68,7 +68,7 @@ namespace _Project.Code.Tests.AI
             float toNew = math.distance(wolf.position.Value.xz, TopOf(SecondPillar).xz);
             float toOld = math.distance(wolf.position.Value.xz, TopOf(FirstPillar).xz);
 
-            Assert.That(toNew, Is.LessThan(toOld), "остался у старого столба");
+            Assert.That(toNew, Is.LessThan(toOld), "Stayed by the old pillar");
             Assert.That(toNew, Is.LessThan(NEAR_ENEMY));
         }
 
@@ -79,10 +79,10 @@ namespace _Project.Code.Tests.AI
             GameEntity player = _scene.SpawnPlayer(TopOf(FirstPillar));
             Assert.That(RunUntilState(wolf, MobBehaviourDefaults.FIND_WAY, REACT_TICKS), Is.True);
 
-            Assert.That(RunUntilState(wolf, MobBehaviourDefaults.GIVE_UP, GIVE_UP_WAIT_TICKS), Is.True, "не сдался за 20 с");
+            Assert.That(RunUntilState(wolf, MobBehaviourDefaults.GIVE_UP, GIVE_UP_WAIT_TICKS), Is.True, "Did not give up within 20 s");
             _scene.RunTicks(60);
 
-            Assert.That(wolf.hasMobTarget, Is.False, "сдавшийся снова охотится на того же игрока");
+            Assert.That(wolf.hasMobTarget, Is.False, "A mob that gave up hunts the same player again");
             Assert.That(wolf.hasMobIgnoredTarget, Is.True);
             Assert.That(wolf.mobIgnoredTarget.NetworkId, Is.EqualTo(player.networkId.Value));
         }

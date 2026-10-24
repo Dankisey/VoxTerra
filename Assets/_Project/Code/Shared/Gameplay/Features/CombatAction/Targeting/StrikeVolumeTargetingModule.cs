@@ -17,7 +17,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
         protected override void Validate(StrikeVolumeCombatTargetingData targeting, string owner, List<string> errors)
         {
             if (targeting.Volume == null)
-                errors.Add(owner + ": объём удара не задан");
+                errors.Add(owner + ": strike volume is missing");
         }
 
         protected override void ValidateInstruction(StrikeVolumeCombatTargetingData targeting, ActionInstructionData instruction, string owner, CombatCatalogKnownIds knownIds, List<string> errors)

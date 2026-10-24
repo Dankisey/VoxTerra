@@ -26,7 +26,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
             if (hasModule == false)
             {
-                Debug.LogError("Для выбора целей не задан известный targeting");
+                Debug.LogError("No supported targeting is set for target selection");
 
                 return default;
             }

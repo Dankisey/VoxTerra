@@ -39,10 +39,10 @@ namespace _Project.Code.Tests.Combat
         {
             string text = CombatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
 
-            Assert.IsFalse(text.Contains("1090"), "Граница боевого режима напечатана абсолютным тиком");
-            Assert.IsFalse(text.Contains("1012"), "Конец фазы напечатан абсолютным тиком");
-            Assert.IsTrue(text.Contains("90 t"), "Не видно, сколько осталось боевого режима");
-            Assert.IsTrue(text.Contains("12 t"), "Не видно, сколько осталось до конца фазы");
+            Assert.IsFalse(text.Contains("1090"), "Combat mode deadline printed as an absolute tick");
+            Assert.IsFalse(text.Contains("1012"), "Phase end printed as an absolute tick");
+            Assert.IsTrue(text.Contains("90 t"), "Remaining combat mode time is missing");
+            Assert.IsTrue(text.Contains("12 t"), "Remaining phase time is missing");
         }
 
         [Test]
@@ -50,7 +50,7 @@ namespace _Project.Code.Tests.Combat
         {
             string text = CombatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
 
-            Assert.IsTrue(text.Contains("claimed tick 994"), "Заявленный тик обязан печататься номером");
+            Assert.IsTrue(text.Contains("claimed tick 994"), "Claimed tick must be printed as a number");
         }
 
         [Test]
@@ -99,9 +99,9 @@ namespace _Project.Code.Tests.Combat
 
             string text = CombatDebugText.Build(StateOf(), context);
 
-            Assert.IsTrue(text.Contains("damage dealt x1.20"), "Не виден множитель наносимого урона");
-            Assert.IsTrue(text.Contains("damage taken x1.30"), "Не виден множитель получаемого урона");
-            Assert.IsTrue(text.Contains("modifiers 2"), "Не видно, сколько модификаторов висит");
+            Assert.IsTrue(text.Contains("damage dealt x1.20"), "Damage dealt multiplier is missing");
+            Assert.IsTrue(text.Contains("damage taken x1.30"), "Damage taken multiplier is missing");
+            Assert.IsTrue(text.Contains("modifiers 2"), "Modifier count is missing");
         }
 
         [Test]
@@ -114,8 +114,8 @@ namespace _Project.Code.Tests.Combat
 
             string text = CombatDebugText.Build(StateOf(), context);
 
-            Assert.IsTrue(text.Contains("damage dealt x1.50"), "Бафф урона не виден у клиента");
-            Assert.IsTrue(text.Contains("modifiers " + CombatDebugText.NO_VALUE + " (server-side)"), "Модификаторы не помечены серверными");
+            Assert.IsTrue(text.Contains("damage dealt x1.50"), "Client damage buff is missing");
+            Assert.IsTrue(text.Contains("modifiers " + CombatDebugText.NO_VALUE + " (server-side)"), "Modifiers are not marked as server-side");
         }
 
         [Test]

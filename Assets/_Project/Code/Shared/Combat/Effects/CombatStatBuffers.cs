@@ -226,7 +226,7 @@ namespace _Project.Code.Shared.Combat.Effects
             bool isFull = _count >= CombatRuntimeLimits.STAT_CAPACITY;
 
             if (isFull)
-                throw new InvalidOperationException($"Набор статов переполнен: {CombatRuntimeLimits.STAT_CAPACITY}");
+                throw new InvalidOperationException($"Stat buffer is full: {CombatRuntimeLimits.STAT_CAPACITY}");
 
             int index = _count;
             _count++;

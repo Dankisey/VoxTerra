@@ -13,7 +13,7 @@ using Debug = UnityEngine.Debug;
 namespace _Project.Code.Tests.Navigation
 {
 
-    [Explicit("Замер, запускается вручную")]
+    [Explicit("Manual measurement")]
     public sealed class PathSearchCostProbe
     {
         private const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;

@@ -17,7 +17,7 @@ namespace _Project.Code.Shared.Combat.Triggers
         protected override void Validate(WholePhaseActionTriggerData trigger, CombatActionDefinition definition, string owner, List<string> errors)
         {
             if (CombatActionTimeline.HasPhase(definition, trigger.Phase) == false)
-                errors.Add(owner + ": фазы " + trigger.Phase + " у действия нет, срабатывать не в чем");
+                errors.Add(owner + ": phase " + trigger.Phase + " is missing from the action; trigger cannot fire");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, WholePhaseActionTriggerData trigger)

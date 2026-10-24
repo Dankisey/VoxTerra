@@ -18,7 +18,7 @@ namespace _Project.Code.Client.Presentation.Combat
             bool isFirstReport = _reportedIds.Add(id);
 
             if (isFirstReport)
-                Debug.LogError($"{_kind} {id} нет в каталоге отображения");
+                Debug.LogError($"{_kind} {id} is missing from the visual catalog");
         }
     }
 }

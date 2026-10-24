@@ -70,7 +70,7 @@ namespace _Project.Code.Tests.Creatures
                     return scenario;
             }
 
-            throw new ArgumentException($"нет сценария «{name}»");
+            throw new ArgumentException($"unknown scenario «{name}»");
         }
 
         private static void PlayIdle(MobPoseStand stand, HumanoidPoseRecording recording)

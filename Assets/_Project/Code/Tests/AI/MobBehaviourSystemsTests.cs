@@ -90,8 +90,8 @@ namespace _Project.Code.Tests.AI
 
             int ticksToBite = RunUntil(() => wolf.combatActionState.Value.ActionId == (ushort)CombatActionId.CreatureAttack);
 
-            Assert.That(ticksToBite, Is.LessThan(TICKS_TO_REACT), "волколак так и не укусил");
-            Assert.That(wolf.hasMobAttackSelfRequest, Is.False, "запрос обязан сниматься в том же тике");
+            Assert.That(ticksToBite, Is.LessThan(TICKS_TO_REACT), "The werewolf never bit");
+            Assert.That(wolf.hasMobAttackSelfRequest, Is.False, "The request must be removed in the same tick");
         }
 
         [Test]
@@ -151,7 +151,7 @@ namespace _Project.Code.Tests.AI
 
             RunTicks(1);
 
-            Assert.That(wolf.hasMobSight, Is.True, "ноги видно из-под балки — врага видно");
+            Assert.That(wolf.hasMobSight, Is.True, "Feet are visible under the beam, so the enemy is visible");
         }
 
         [Test]
@@ -172,14 +172,14 @@ namespace _Project.Code.Tests.AI
             GameEntity wolf = CreateWolf(0.5f, 0.5f);
             GameEntity player = CreatePlayer(0.5f, -6.5f);
             RunTicks(1);
-            Assert.That(wolf.hasMobSight, Is.False, "со спины волколак не видит");
+            Assert.That(wolf.hasMobSight, Is.False, "The werewolf cannot see behind itself");
 
             GameEntity hit = Hit(wolf, player, isIndirect: false);
             RunTicks(1, START_TICK + 1u);
             hit.Destroy();
             RunTicks(TICKS_TO_REACT, START_TICK + 2u);
 
-            Assert.That(wolf.hasMobTarget, Is.True, "ударившего обязан запомнить");
+            Assert.That(wolf.hasMobTarget, Is.True, "The attacker must be remembered");
             Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
             Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.CHASE));
         }
@@ -310,7 +310,7 @@ namespace _Project.Code.Tests.AI
             uint forgottenTick = START_TICK + (uint)_behaviour.ForgetTargetAfterTicks + 10u;
             DecideNow(wolf, forgottenTick);
             Assert.That(wolf.hasMobTarget, Is.False);
-            Assert.That(wolf.mobAttackers.Value.Length, Is.EqualTo(1), "отметка удара переживает забывание цели");
+            Assert.That(wolf.mobAttackers.Value.Length, Is.EqualTo(1), "The hit record survives forgetting the target");
             attacker.ReplacePosition(MovementTestWorld.GroundPosition(0.5f, 10.5f));
             CreatePlayer(0.5f, 4.5f);
 
@@ -376,7 +376,7 @@ namespace _Project.Code.Tests.AI
             DecideNow(wolf, START_TICK + 10u);
 
             Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(first.networkId.Value));
-            Assert.That(TeamRelation.AreEnemies(wolf, second), Is.True, "смена текущей цели не стирает второго обидчика");
+            Assert.That(TeamRelation.AreEnemies(wolf, second), Is.True, "Changing the current target does not erase the second attacker");
         }
 
         [Test]
@@ -429,7 +429,7 @@ namespace _Project.Code.Tests.AI
             wolf.ReplaceMobIgnoredTarget(attacker.networkId.Value, uint.MaxValue);
             wolf.ReplaceMobBehaviourState(wolf.mobBehaviourState.StateIndex, START_TICK + 5u, START_TICK + 10u);
             DecideNow(wolf, START_TICK + 10u);
-            Assert.That(wolf.hasMobTarget, Is.False, "давняя отметка не отменяет отказ от недостижимого");
+            Assert.That(wolf.hasMobTarget, Is.False, "An old hit record does not override rejecting an unreachable target");
             GameEntity secondHit = Hit(wolf, attacker, false);
 
             DecideNow(wolf, START_TICK + 20u);
@@ -456,21 +456,21 @@ namespace _Project.Code.Tests.AI
             RunTicks(trackTicks / 2, lostAt);
 
             Assert.That(wolf.hasMobSight, Is.False);
-            Assert.That(wolf.mobMoveGoal.Point, Is.EqualTo(hidden), "только что потерянного врага ещё чует");
+            Assert.That(wolf.mobMoveGoal.Point, Is.EqualTo(hidden), "The recently lost enemy is still sensed");
 
             uint trackOver = lostAt + (uint)trackTicks;
             RunTicks(1, trackOver);
             player.ReplacePosition(MovementTestWorld.GroundPosition(0.5f, 12.5f));
             RunTicks(TICKS_TO_REACT, trackOver + 1u);
 
-            Assert.That(wolf.hasMobTarget, Is.True, "после чутья ещё ищет");
-            Assert.That(wolf.mobMoveGoal.Point, Is.EqualTo(hidden), "после чутья ищет у последней известной точки");
+            Assert.That(wolf.hasMobTarget, Is.True, "Search continues after sensing ends");
+            Assert.That(wolf.mobMoveGoal.Point, Is.EqualTo(hidden), "After sensing ends, search at the last known point");
             Assert.That(lastSeen, Is.Not.EqualTo(hidden));
 
             RunTicks(_behaviour.ForgetTargetAfterTicks, trackOver + 1u + TICKS_TO_REACT);
 
-            Assert.That(wolf.hasMobTarget, Is.False, "давно потерянного врага забывает");
-            Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.IDLE).Or.EqualTo(MobBehaviourDefaults.WANDER), "забыв, успокаивается");
+            Assert.That(wolf.hasMobTarget, Is.False, "A long-lost enemy is forgotten");
+            Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.IDLE).Or.EqualTo(MobBehaviourDefaults.WANDER), "Calm down after forgetting");
         }
 
         [Test]
@@ -489,7 +489,7 @@ namespace _Project.Code.Tests.AI
             SetTick(START_TICK);
             effects.Execute();
 
-            Assert.That(CombatInvulnerability.IsInvulnerable(wolf, _catalog.Definitions, START_TICK + 1u), Is.True, "щит не наложился");
+            Assert.That(CombatInvulnerability.IsInvulnerable(wolf, _catalog.Definitions, START_TICK + 1u), Is.True, "The shield was not applied");
             Assert.That(wolf.hasMobStatusSelfRequest, Is.False);
 
             wolf.ReplaceMobStatusSelfRequest(0, shield.Id);
@@ -497,8 +497,8 @@ namespace _Project.Code.Tests.AI
             SetTick(START_TICK + 2u);
             effects.Execute();
 
-            Assert.That(CombatInvulnerability.IsInvulnerable(wolf, _catalog.Definitions, START_TICK + 3u), Is.False, "щит не снялся");
-            Assert.That(wolf.health.Current, Is.EqualTo(wolf.health.Max), "не вылечился до полного");
+            Assert.That(CombatInvulnerability.IsInvulnerable(wolf, _catalog.Definitions, START_TICK + 3u), Is.False, "The shield was not removed");
+            Assert.That(wolf.health.Current, Is.EqualTo(wolf.health.Max), "Health was not fully restored");
             Assert.That(wolf.isMobFullHealSelfRequest, Is.False);
         }
 
@@ -583,7 +583,7 @@ namespace _Project.Code.Tests.AI
                 return;
             }
 
-            Assert.Fail("в стартовом каталоге нет статуса невидимости");
+            Assert.Fail("The starter catalog has no invisibility status");
         }
 
         private int RunUntil(System.Func<bool> isDone)
@@ -630,7 +630,7 @@ namespace _Project.Code.Tests.AI
                     return action;
             }
 
-            Assert.Fail("в стартовом каталоге нет действия " + actionName);
+            Assert.Fail("The starter catalog has no action " + actionName);
 
             return null;
         }

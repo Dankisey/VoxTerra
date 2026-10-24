@@ -48,7 +48,7 @@ namespace _Project.Code.Tests.Characters
                 player.Write(START_TICK, START_TICK, ref input);
                 Assert.AreEqual(player.WeaponId, input.Action.EquippedWeaponId);
                 Assert.AreEqual((ushort)CombatActionId.Ability, input.Action.VisibleAction.ActionId);
-                Assert.IsFalse(play.HasWeaponPose, "пинок остаётся телесным действием с любым оружием");
+                Assert.IsFalse(play.HasWeaponPose, "kick remains a body action with any weapon");
 
                 if (actionTicks == 0)
                     actionTicks = player.ActionTicks;
@@ -147,8 +147,8 @@ namespace _Project.Code.Tests.Characters
 
                     Assert.IsTrue(edit.CanRestoreSaved);
                     Assert.IsTrue(edit.TryRestoreSaved());
-                    Assert.AreEqual(saved, EditorJsonUtility.ToJson(track), "вся дорожка берётся из последнего Save, а не из открытия окна");
-                    Assert.AreEqual(file, File.ReadAllText(path), "сброс не пишет на диск");
+                    Assert.AreEqual(saved, EditorJsonUtility.ToJson(track), "entire track comes from latest Save, not window opening");
+                    Assert.AreEqual(file, File.ReadAllText(path), "reset does not write to disk");
                     Undo.PerformUndo();
                     Assert.AreEqual(unsaved, EditorJsonUtility.ToJson(track));
                     Undo.PerformRedo();

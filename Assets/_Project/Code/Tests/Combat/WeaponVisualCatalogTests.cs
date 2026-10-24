@@ -55,7 +55,7 @@ namespace _Project.Code.Tests.Combat
             {
                 ushort id = combat.Definitions.Weapons[index].Id;
 
-                Assert.That(catalog.TryGetWeapon(id, out WeaponVisual _), Is.True, "Нет моделей оружия " + id);
+                Assert.That(catalog.TryGetWeapon(id, out WeaponVisual _), Is.True, "No weapon models " + id);
             }
         }
 
@@ -67,7 +67,7 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(
                     CombatActionPhases.Contains(CombatActionPhaseMask.Everything, phase),
                     Is.True,
-                    "Фаза " + phase + " не входит в CombatActionPhaseMask.Everything"
+                    "Phase " + phase + " is not included in CombatActionPhaseMask.Everything"
                 );
             }
         }
@@ -102,19 +102,19 @@ namespace _Project.Code.Tests.Combat
                     nock = bow.Pieces[index];
             }
 
-            Assert.That(nock, Is.Not.Null, "У лука нет куска, который виден только при натяжении");
+            Assert.That(nock, Is.Not.Null, "Bow has no part visible only while drawn");
             Assert.That(nock.IsVisibleIn(CombatActionPhase.Draw), Is.True);
             Assert.That(nock.IsVisibleIn(CombatActionPhase.Hold), Is.True);
             Assert.That(nock.IsVisibleIn(CombatActionPhase.Release), Is.False);
             Assert.That(nock.IsVisibleIn(CombatActionPhase.Recovery), Is.False);
             Assert.That(nock.IsVisibleIn(CombatActionPhase.Windup), Is.False);
-            Assert.That(nock.Held.IsVisible, Is.True, "Стрела обязана быть видима в руке");
-            Assert.That(nock.Holstered.IsVisible, Is.False, "У убранного лука стрелы на тетиве нет");
-            Assert.That(nock.IsOnBowString, Is.True, "Хвост стрелы не следует за тянущей кистью");
+            Assert.That(nock.Held.IsVisible, Is.True, "Arrow must be visible in hand");
+            Assert.That(nock.Holstered.IsVisible, Is.False, "Stowed bow has no nocked arrow");
+            Assert.That(nock.IsOnBowString, Is.True, "Arrow tail does not follow the drawing hand");
             Assert.That(nock.Mesh.bounds.min.y, Is.EqualTo(0f).Within(POSITION_TOLERANCE),
-                "пивот стрелы стоит не на хвосте"
+                "Arrow pivot is not at the tail"
             );
-            Assert.That(nock.Mesh.bounds.size.y, Is.GreaterThan(0.8f), "стрела всё ещё короче 0.8 м");
+            Assert.That(nock.Mesh.bounds.size.y, Is.GreaterThan(0.8f), "Arrow is still shorter than 0.8 m");
         }
 
         [Test]
@@ -132,13 +132,13 @@ namespace _Project.Code.Tests.Combat
                     holstered = bow.Pieces[index];
             }
 
-            Assert.That(holstered, Is.Not.Null, "у лука нет модели, которую ведёт поза");
-            Assert.That(holstered.Held.IsVisible, Is.True, "модель лука не используется в руке");
-            Assert.That(holstered.Holstered.IsVisible, Is.True, "та же модель лука не используется на спине");
+            Assert.That(holstered, Is.Not.Null, "Bow has no model driven by the pose");
+            Assert.That(holstered.Held.IsVisible, Is.True, "Bow model is not used in hand");
+            Assert.That(holstered.Holstered.IsVisible, Is.True, "Same bow model is not used on the back");
 
             WeaponVisualPlacement placement = holstered.Holstered;
 
-            Assert.That(Mathf.Abs(Mathf.Abs(placement.Rotation.y) - 90f), Is.LessThan(1f), "плоскость лука не лежит вдоль спины");
+            Assert.That(Mathf.Abs(Mathf.Abs(placement.Rotation.y) - 90f), Is.LessThan(1f), "Bow plane is not aligned with the back");
             Assert.That(AssetDatabase.GetAssetPath(holstered.Mesh), Is.EqualTo(WEAPON_ART_DIRECTORY + "Bow.vox"));
         }
 
@@ -157,12 +157,12 @@ namespace _Project.Code.Tests.Combat
                     held = bow.Pieces[index];
             }
 
-            Assert.That(held, Is.Not.Null, "у лука нет модели, которую ведёт поза");
+            Assert.That(held, Is.Not.Null, "Bow has no model driven by the pose");
 
             Vector3 aim = Quaternion.Euler(held.Held.Rotation) * Vector3.forward;
 
-            Assert.That(Vector3.Angle(aim, Vector3.down), Is.LessThan(0.1f), "ненатянутый лук не опущен ровно вниз");
-            Assert.That(held.Holstered.IsVisible, Is.True, "для спины создана вторая модель лука");
+            Assert.That(Vector3.Angle(aim, Vector3.down), Is.LessThan(0.1f), "Undrawn bow does not point straight down");
+            Assert.That(held.Holstered.IsVisible, Is.True, "A second bow model was created for the back");
             Assert.That(AssetDatabase.GetAssetPath(held.Mesh), Is.EqualTo(WEAPON_ART_DIRECTORY + "Bow.vox"));
         }
 
@@ -192,19 +192,19 @@ namespace _Project.Code.Tests.Combat
                     bowObject = pieceObject;
             }
 
-            Assert.That(bowObject, Is.Not.Null, "у лука нет модели, которую ведёт поза");
+            Assert.That(bowObject, Is.Not.Null, "Bow has no model driven by the pose");
 
             Material material = AssetDatabase.LoadAssetAtPath<Material>(CHARACTER_MATERIAL_PATH);
             WeaponAssembly assembly = new WeaponAssembly(null, pieces, material);
             Transform upperString = bowObject.transform.Find("Upper String");
 
-            Assert.That(upperString, Is.Not.Null, "динамическая тетива не создана");
+            Assert.That(upperString, Is.Not.Null, "Dynamic string was not created");
 
             Vector3 restPosition = upperString.localPosition;
 
             assembly.ApplyBowPose(new Vector3(0.5f, 0f, 0.5f), Vector3.forward);
 
-            Assert.That(upperString.localPosition, Is.Not.EqualTo(restPosition), "проверка не растянула тетиву");
+            Assert.That(upperString.localPosition, Is.Not.EqualTo(restPosition), "Check did not stretch the string");
 
             assembly.ResetBowPose();
 
@@ -273,35 +273,35 @@ namespace _Project.Code.Tests.Combat
             WeaponVisualPlacement blade = katana.Pieces[0].Holstered;
             WeaponVisualPlacement sheath = katana.Pieces[1].Holstered;
 
-            Assert.That(blade.Bone, Is.EqualTo(sheath.Bone), "Клинок и ножны висят на разных костях");
+            Assert.That(blade.Bone, Is.EqualTo(sheath.Bone), "Blade and sheath are attached to different bones");
 
             Vector3 sheathAxis = Quaternion.Euler(sheath.Rotation) * Vector3.up;
             Vector3 bladeAxis = Quaternion.Euler(blade.Rotation) * Vector3.up;
 
-            Assert.That(Vector3.Dot(sheathAxis, bladeAxis), Is.EqualTo(-1f).Within(0.001f), "Клинок смотрит не в ножны");
+            Assert.That(Vector3.Dot(sheathAxis, bladeAxis), Is.EqualTo(-1f).Within(0.001f), "Blade does not point into the sheath");
 
             Vector3 delta = blade.Offset - sheath.Offset;
 
             Assert.That(
                 Vector3.Cross(delta, sheathAxis).magnitude,
                 Is.EqualTo(0f).Within(0.001f),
-                "Пивот клинка ушёл с осевой линии ножен"
+                "Blade pivot left the sheath centerline"
             );
 
             Bounds bladeBounds = katana.Pieces[0].Mesh.bounds;
             Bounds sheathBounds = katana.Pieces[1].Mesh.bounds;
 
             Assert.That(
-                bladeBounds.center.x, Is.EqualTo(0f).Within(0.001f), "Пивот клинка смещён по ширине"
+                bladeBounds.center.x, Is.EqualTo(0f).Within(0.001f), "Blade pivot is offset across the width"
             );
             Assert.That(
-                bladeBounds.center.z, Is.EqualTo(0f).Within(0.001f), "Пивот клинка смещён по глубине"
+                bladeBounds.center.z, Is.EqualTo(0f).Within(0.001f), "Blade pivot is offset in depth"
             );
 
             Vector3 tsuba = blade.Offset + Quaternion.Euler(blade.Rotation) * new Vector3(0f, GUARD_ABOVE_GRIP, 0f);
             Vector3 mouth = sheath.Offset + Quaternion.Euler(sheath.Rotation) * new Vector3(0f, sheathBounds.max.y, 0f);
 
-            Assert.That((tsuba - mouth).magnitude, Is.EqualTo(0f).Within(0.005f), "Цуба не села в устье ножен");
+            Assert.That((tsuba - mouth).magnitude, Is.EqualTo(0f).Within(0.005f), "Guard is not seated at the sheath mouth");
 
             Vector3 bladeTip = blade.Offset + Quaternion.Euler(blade.Rotation) * new Vector3(0f, bladeBounds.max.y, 0f);
             Vector3 sheathBottom = sheath.Offset + Quaternion.Euler(sheath.Rotation) * new Vector3(0f, sheathBounds.min.y, 0f);
@@ -309,7 +309,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 (bladeTip - sheathBottom).magnitude,
                 Is.InRange(0.02f, 0.15f),
-                "Клинок либо не помещается в ножны, либо болтается в них"
+                "Blade either does not fit or is loose in the sheath"
             );
         }
 
@@ -402,7 +402,7 @@ namespace _Project.Code.Tests.Combat
 
             Transform bone = CreatureRigBinder.BoneOf(bones, placement.Bone);
 
-            Assert.That(bone, Is.Not.Null, weapon.Name + "/" + piece.Name + ": нет кости " + placement.Bone);
+            Assert.That(bone, Is.Not.Null, weapon.Name + "/" + piece.Name + ": missing bone " + placement.Bone);
 
             Quaternion rotation = Quaternion.Euler(placement.Rotation);
             Vector3 origin = bone.position + placement.Offset;
@@ -426,7 +426,7 @@ namespace _Project.Code.Tests.Combat
                 }
             }
 
-            Assert.That(worst, Is.LessThan(ALLOWED_BODY_PENETRATION), weapon.Name + "/" + piece.Name + ": модель в теле");
+            Assert.That(worst, Is.LessThan(ALLOWED_BODY_PENETRATION), weapon.Name + "/" + piece.Name + ": model is inside the body");
         }
 
         private static bool IsHand(CreatureBone bone)
@@ -447,7 +447,7 @@ namespace _Project.Code.Tests.Combat
 
             CreatureRigView view = prefab.GetComponentInChildren<CreatureRigView>();
 
-            Assert.That(view, Is.Not.Null, "в префабе игрока нет вью арматуры");
+            Assert.That(view, Is.Not.Null, "Player prefab has no rig view");
             CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(CHARACTER_RIG_PATH);
             Assert.That(definition, Is.Not.Null, CHARACTER_RIG_PATH);
 

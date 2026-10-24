@@ -97,7 +97,7 @@ namespace _Project.Code.Tests.AI
 
             RunTicks(WALK_TICKS);
 
-            Assert.That(wolf.isMobArrived, Is.True, "волколак так и не дошёл");
+            Assert.That(wolf.isMobArrived, Is.True, "The werewolf never arrived");
             Assert.That(math.distance(wolf.position.Value.xz, goal.xz), Is.LessThan(STOP_DISTANCE + 0.3f));
             Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f));
         }
@@ -122,9 +122,9 @@ namespace _Project.Code.Tests.AI
 
             }
 
-            Assert.That(highest, Is.GreaterThan(GROUND + 0.5f), "через разрыв перешёл без прыжка");
-            Assert.That(wolf.isMobArrived, Is.True, "волколак не дошёл до точки за разрывом");
-            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f), "упал в ров вместо прыжка");
+            Assert.That(highest, Is.GreaterThan(GROUND + 0.5f), "Crossed the gap without jumping");
+            Assert.That(wolf.isMobArrived, Is.True, "The werewolf did not reach the point beyond the gap");
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f), "Fell into the trench instead of jumping");
         }
 
         [Test]
@@ -139,9 +139,9 @@ namespace _Project.Code.Tests.AI
             RunTicks(WALK_TICKS);
 
             Assert.That(wolf.path.ReachesGoal, Is.False);
-            Assert.That(wolf.isMobArrived, Is.True, "ближе подойти нельзя — это и есть «дошёл»");
-            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f), "сорвался в ров");
-            Assert.That(wolf.path.FoundAtTick, Is.EqualTo(firstFoundAtTick), "стоящий у края ищет путь заново");
+            Assert.That(wolf.isMobArrived, Is.True, "Unable to get closer counts as arrived");
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f), "Fell into the trench");
+            Assert.That(wolf.path.FoundAtTick, Is.EqualTo(firstFoundAtTick), "A mob stopped at the edge searches again");
         }
 
         [Test]
@@ -153,7 +153,7 @@ namespace _Project.Code.Tests.AI
 
             RunTicks(WALK_TICKS);
 
-            Assert.That(wolf.isMobArrived, Is.True, "стоит под целью и не считает себя дошедшим");
+            Assert.That(wolf.isMobArrived, Is.True, "Standing below the target without counting as arrived");
             Assert.That(math.distance(wolf.position.Value.xz, new float2(6.5f, 0.5f)), Is.LessThan(STOP_DISTANCE + 0.3f));
         }
 
@@ -167,8 +167,8 @@ namespace _Project.Code.Tests.AI
 
             RunTicks(WALK_TICKS);
 
-            Assert.That(wolf.path.ReachesGoal, Is.True, "путь не знает прыжка на уступ");
-            Assert.That(wolf.isMobArrived, Is.True, "не забрался на уступ");
+            Assert.That(wolf.path.ReachesGoal, Is.True, "The path has no ledge jump");
+            Assert.That(wolf.isMobArrived, Is.True, "Did not climb onto the ledge");
             Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f));
         }
 
@@ -195,8 +195,8 @@ namespace _Project.Code.Tests.AI
                 wasGrounded = wolf.isGrounded;
             }
 
-            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f), "не забрался на уступ");
-            Assert.That(jumps, Is.EqualTo(1), "прыгал на уступ больше одного раза");
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f), "Did not climb onto the ledge");
+            Assert.That(jumps, Is.EqualTo(1), "Jumped onto the ledge more than once");
         }
 
         [TestCase(6.5f, 4.5f)]
@@ -209,13 +209,13 @@ namespace _Project.Code.Tests.AI
             float3 goal = new float3(8.5f, GROUND, targetZ);
             wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE, false);
             RunTicks(5);
-            Assert.That(wolf.hasPath, Is.True, "начальный путь не найден");
+            Assert.That(wolf.hasPath, Is.True, "The initial path was not found");
             uint firstFoundAtTick = wolf.path.FoundAtTick;
 
             RunTicks(WALK_TICKS);
 
-            Assert.That(wolf.isMobArrived, Is.True, "не дошёл за угол");
-            Assert.That(wolf.path.FoundAtTick, Is.EqualTo(firstFoundAtTick), "упёрся в угол и искал путь заново");
+            Assert.That(wolf.isMobArrived, Is.True, "Did not get around the corner");
+            Assert.That(wolf.path.FoundAtTick, Is.EqualTo(firstFoundAtTick), "Hit the corner and searched again");
         }
 
         [Test]
@@ -226,7 +226,7 @@ namespace _Project.Code.Tests.AI
             wolf.AddMobMoveGoal(new float3(3.5f, GROUND + 2, 0.5f), FULL_SPEED, CHASE_STOP_DISTANCE, false);
             RunTicks(WALK_TICKS);
 
-            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f), "стоит под целью или подлетает вместо прыжка на уступ");
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f), "Standing below the target or flying up instead of jumping onto the ledge");
         }
 
         [Test]
@@ -242,7 +242,7 @@ namespace _Project.Code.Tests.AI
 
             RunTicks(WALK_TICKS);
 
-            Assert.That(math.distance(flyer.position.Value.xz, goal.xz), Is.LessThan(STOP_DISTANCE + 0.5f), "не долетела до точки над низиной");
+            Assert.That(math.distance(flyer.position.Value.xz, goal.xz), Is.LessThan(STOP_DISTANCE + 0.5f), "Did not reach the point above the low ground");
             Assert.That(flyer.isMobArrived, Is.True);
         }
 
@@ -256,7 +256,7 @@ namespace _Project.Code.Tests.AI
             RunTicks(WALK_TICKS);
 
             Assert.That(wolf.path.ReachesGoal, Is.False);
-            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f), "залез туда, куда не должен");
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f), "Climbed into a forbidden area");
         }
 
         [Test]
@@ -296,12 +296,12 @@ namespace _Project.Code.Tests.AI
                 if (isMoving != wasMoving)
                     startsAndStops++;
 
-                Assert.That(share - previousShare, Is.LessThanOrEqualTo(maxShareChange), "разгон резче настроенного");
+                Assert.That(share - previousShare, Is.LessThanOrEqualTo(maxShareChange), "Acceleration exceeds the configured rate");
                 previousShare = share;
                 wasMoving = isMoving;
             }
 
-            Assert.That(startsAndStops, Is.LessThanOrEqualTo(4), "волколак дёргается за медленной целью");
+            Assert.That(startsAndStops, Is.LessThanOrEqualTo(4), "The werewolf jerks while following a slow target");
             Assert.That(math.distance(wolf.position.Value.xz, target.xz), Is.LessThan(CHASE_STOP_DISTANCE + _wolf.RestartMargin + 0.5f));
         }
 
@@ -317,7 +317,7 @@ namespace _Project.Code.Tests.AI
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
             wolf.AddMobMoveGoal(wolf.position.Value + new float3(0f, 0f, FAR_DISTANCE), FULL_SPEED, STOP_DISTANCE, false);
             RunTicks(RUN_TICKS);
-            Assert.That(math.length(wolf.direction.Value), Is.GreaterThan(FULL_SPEED - TOLERANCE), "до отхода волк действительно бежал");
+            Assert.That(math.length(wolf.direction.Value), Is.GreaterThan(FULL_SPEED - TOLERANCE), "The wolf was actually running before retreat");
             float3 enemy = wolf.position.Value + new float3(0f, 0f, ENEMY_DISTANCE);
             wolf.AddMobLookGoal(enemy, true);
             wolf.ReplaceMobMoveGoal(wolf.position.Value - new float3(0f, 0f, FAR_DISTANCE), RETREAT_SHARE, STOP_DISTANCE, false);
@@ -332,13 +332,13 @@ namespace _Project.Code.Tests.AI
                     continue;
 
                 retreatTicks++;
-                Assert.That(math.length(wolf.direction.Value), Is.LessThanOrEqualTo(RETREAT_SHARE + TOLERANCE), "отход не должен сохранять скорость прежнего бега");
+                Assert.That(math.length(wolf.direction.Value), Is.LessThanOrEqualTo(RETREAT_SHARE + TOLERANCE), "Retreat must not retain the previous running speed");
                 float3 forward = math.mul(wolf.rotation.Value, math.forward());
-                Assert.That(forward.z, Is.GreaterThan(FULL_SPEED - TOLERANCE), "волк не подставляет спину врагу");
+                Assert.That(forward.z, Is.GreaterThan(FULL_SPEED - TOLERANCE), "The wolf keeps facing the enemy");
             }
 
-            Assert.That(retreatTicks, Is.GreaterThan(0), "волк действительно отступал");
-            Assert.That(math.length(wolf.direction.Value), Is.GreaterThan(RETREAT_SHARE - TOLERANCE), "отход не режется остатком скорости для разворота");
+            Assert.That(retreatTicks, Is.GreaterThan(0), "The wolf actually retreated");
+            Assert.That(math.length(wolf.direction.Value), Is.GreaterThan(RETREAT_SHARE - TOLERANCE), "Retreat speed is not reduced by leftover turning speed");
         }
 
         [TestCase(6.5f, 6.5f)]
@@ -378,8 +378,8 @@ namespace _Project.Code.Tests.AI
                 previousYaw = yaw;
             }
 
-            Assert.That(troll.isMobArrived, Is.True, "не дошёл за угол");
-            Assert.That(reversals, Is.LessThanOrEqualTo(2), "курс метался:" + trace);
+            Assert.That(troll.isMobArrived, Is.True, "Did not get around the corner");
+            Assert.That(reversals, Is.LessThanOrEqualTo(2), "Heading oscillated:" + trace);
         }
 
         [TestCase(3f, 4f)]
@@ -430,7 +430,7 @@ namespace _Project.Code.Tests.AI
                 previousYaw = yaw;
             }
 
-            Assert.That(reversals, Is.LessThanOrEqualTo(2), "курс метался:" + trace);
+            Assert.That(reversals, Is.LessThanOrEqualTo(2), "Heading oscillated:" + trace);
         }
 
         private static float MovementStepYaw(GameEntity mob)

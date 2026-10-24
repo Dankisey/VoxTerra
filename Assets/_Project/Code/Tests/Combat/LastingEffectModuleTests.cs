@@ -209,7 +209,7 @@ namespace _Project.Code.Tests.Combat
             Validate(new InvisibilityLastingEffectData(), effect);
 
             Assert.That(_errors.Count, Is.EqualTo(1));
-            Assert.That(JoinErrors(), Does.Contain(OWNER + ": длящийся эффект 1"));
+            Assert.That(JoinErrors(), Does.Contain(OWNER + ": lasting effect 1"));
             Assert.That(PayloadHash(effect), Is.EqualTo(UNKNOWN_PAYLOAD_HASH));
         }
 
@@ -222,7 +222,7 @@ namespace _Project.Code.Tests.Combat
             Validate(new ModifyStatLastingEffectData(stat, ADD, MULTIPLIER));
 
             Assert.That(_errors.Count, Is.EqualTo(1));
-            Assert.That(JoinErrors(), Does.Contain("стат"));
+            Assert.That(JoinErrors(), Does.Contain("stat"));
         }
 
         [Test]
@@ -235,7 +235,7 @@ namespace _Project.Code.Tests.Combat
             Validate(wrongInstance);
 
             Assert.That(_errors.Count, Is.EqualTo(1));
-            Assert.That(JoinErrors(), Does.Contain("другой экземпляр вне каталога"));
+            Assert.That(JoinErrors(), Does.Contain("a different instance outside the catalog"));
             Assert.That(PayloadHash(wrongInstance), Is.EqualTo(PayloadHash(canonical)));
         }
 
@@ -257,8 +257,8 @@ namespace _Project.Code.Tests.Combat
             Validate(new ParryWindowLastingEffectData(orphan));
 
             Assert.That(_errors.Count, Is.EqualTo(1));
-            Assert.That(JoinErrors(), Does.Contain("ответ парирования"));
-            Assert.That(JoinErrors(), Does.Contain("не перечислена в каталоге"));
+            Assert.That(JoinErrors(), Does.Contain("parry reply"));
+            Assert.That(JoinErrors(), Does.Contain("is not listed in the catalog"));
         }
 
         [Test]
@@ -271,7 +271,7 @@ namespace _Project.Code.Tests.Combat
             Validate(wrongInstance);
 
             Assert.That(_errors.Count, Is.EqualTo(1));
-            Assert.That(JoinErrors(), Does.Contain("другой экземпляр вне каталога"));
+            Assert.That(JoinErrors(), Does.Contain("a different instance outside the catalog"));
             Assert.That(PayloadHash(wrongInstance), Is.EqualTo(PayloadHash(canonical)));
         }
 
@@ -281,7 +281,7 @@ namespace _Project.Code.Tests.Combat
             Validate(new ParryWindowLastingEffectData(), new ParryWindowLastingEffectData(_reply));
 
             Assert.That(_errors.Count, Is.EqualTo(1));
-            Assert.That(JoinErrors(), Does.Contain("больше одного окна парирования"));
+            Assert.That(JoinErrors(), Does.Contain("more than one parry window"));
             _errors.Clear();
 
             Validate(new InvisibilityLastingEffectData(), new InvisibilityLastingEffectData());
@@ -303,7 +303,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_errors.Count == 0, Is.EqualTo(isValid), JoinErrors());
 
             if (isValid == false)
-                Assert.That(JoinErrors(), Does.Contain("должна быть от нуля до единицы"));
+                Assert.That(JoinErrors(), Does.Contain("must be from zero to one"));
         }
 
         [Test]

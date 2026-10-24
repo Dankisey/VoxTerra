@@ -40,7 +40,7 @@ namespace _Project.Code.Tests.Navigation
             FindAndSmooth(Feet(0, 0), Feet(12, 5));
 
             Assert.That(_result.Cells.Count, Is.GreaterThan(2));
-            Assert.That(_result.Waypoints.Count, Is.EqualTo(2), "лесенка клеток сводится к одной прямой");
+            Assert.That(_result.Waypoints.Count, Is.EqualTo(2), "Cell staircase reduces to one straight line");
             Assert.That(_result.Waypoints[1].Feet, Is.EqualTo(Feet(12, 5)));
         }
 
@@ -52,7 +52,7 @@ namespace _Project.Code.Tests.Navigation
             FindAndSmooth(Feet(0, 0), Feet(10, 0));
 
             Assert.That(_result.Waypoints.Count, Is.LessThan(_result.Cells.Count));
-            Assert.That(_result.Waypoints.Count, Is.GreaterThan(2), "через стену прямой нет");
+            Assert.That(_result.Waypoints.Count, Is.GreaterThan(2), "No straight route through a wall");
 
             for (int index = 1; index < _result.Waypoints.Count; index++)
                 AssertWalkable(_result.Waypoints[index - 1].Feet, _result.Waypoints[index].Feet);
@@ -69,7 +69,7 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(stepUp, Is.GreaterThan(0));
             float3 before = _result.Waypoints[stepUp - 1].Feet;
             float3 after = _result.Waypoints[stepUp].Feet;
-            Assert.That(after.y - before.y, Is.EqualTo(1f), "ступень начинается из соседней клетки внизу");
+            Assert.That(after.y - before.y, Is.EqualTo(1f), "Step-up starts from the adjacent lower cell");
             Assert.That(math.distance(before.xz, after.xz), Is.LessThanOrEqualTo(math.SQRT2 + 0.001f));
         }
 
@@ -91,8 +91,8 @@ namespace _Project.Code.Tests.Navigation
                 float3 feet = math.lerp(from, to, (float)check / checks);
                 bool isBlocked = VoxelBox.IsBlocked(_world, feet, wolf.Radius, wolf.Height, out _, out _);
 
-                Assert.That(isBlocked, Is.False, "прямая от " + from + " до " + to + " задевает блок в " + feet);
-                Assert.That(VoxelBox.IsSupported(_world, feet, wolf.Radius), Is.True, "без опоры в " + feet);
+                Assert.That(isBlocked, Is.False, "Line from " + from + " to " + to + " hits a block at " + feet);
+                Assert.That(VoxelBox.IsSupported(_world, feet, wolf.Radius), Is.True, "No support at " + feet);
             }
         }
 

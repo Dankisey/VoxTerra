@@ -101,23 +101,23 @@ namespace _Project.Code.Tests.Combat
             AssertRow(4, "TrollLongTornado", 4.5f, 9.75f, 1, 600);
             AssertRow(5, "TrollGoblinThrow", 7f, 18f, 4, 180);
             Assert.That(_troll.Attacks[6].Action.name, Is.EqualTo("TrollRoar"));
-            Assert.That(_troll.Attacks[6].IsOnlyFromBehaviour, Is.True, "рёв задаёт переход фазы, не случайный выбор");
-            Assert.That(_troll.Attacks[3].FitsCombatPhase(1), Is.False, "короткое торнадо только до рёва");
-            Assert.That(_troll.Attacks[4].FitsCombatPhase(0), Is.False, "длинное только после рёва");
+            Assert.That(_troll.Attacks[6].IsOnlyFromBehaviour, Is.True, "Roar defines the phase transition rather than a random choice");
+            Assert.That(_troll.Attacks[3].FitsCombatPhase(1), Is.False, "Short tornado only before roar");
+            Assert.That(_troll.Attacks[4].FitsCombatPhase(0), Is.False, "Long tornado only after roar");
 
             for (int index = 0; index <= 1; index++)
-                Assert.That(_troll.Attacks[index].IsReachChecked, Is.True, "удары дубиной бьют, только если достают: " + _troll.Attacks[index].Action.name);
+                Assert.That(_troll.Attacks[index].IsReachChecked, Is.True, "Club strikes hit only within reach: " + _troll.Attacks[index].Action.name);
 
-            Assert.That(_troll.Attacks[2].IsReachChecked, Is.False, "плюх прыгает к месту удара: от места старта круг цель не достаёт");
-            Assert.That(_troll.Attacks[3].IsReachChecked, Is.False, "торнадо идёт к цели само");
-            Assert.That(_troll.Attacks[5].IsReachChecked, Is.False, "бросок своего летит дугой за пределы любого удара");
-            Assert.That(Action("TrollOverheadStrike").IsUnparryable, Is.True, "из ближнего набора парируются только размах и короткое торнадо");
+            Assert.That(_troll.Attacks[2].IsReachChecked, Is.False, "Belly flop leaps to impact: circle at start cannot reach the target");
+            Assert.That(_troll.Attacks[3].IsReachChecked, Is.False, "Tornado moves toward the target on its own");
+            Assert.That(_troll.Attacks[5].IsReachChecked, Is.False, "Ally throw arcs beyond all melee reach");
+            Assert.That(Action("TrollOverheadStrike").IsUnparryable, Is.True, "Only sweep and short tornado can be parried in the melee set");
             Assert.That(_troll.KnockbackShare, Is.EqualTo(KNOCKBACK_SHARE).Within(TOLERANCE));
             Assert.That(_troll.IsStaggeredOnlyInWindows, Is.True);
             Assert.That(_troll.WindowStaggerTicks, Is.EqualTo(WINDOW_STAGGER_TICKS));
             Assert.That(_troll.HasStaggerHitbox, Is.True);
-            Assert.That(_troll.StaggerHitbox.Head.Center.y, Is.LessThan(_troll.Hitbox.Head.Center.y - SEATED_HEAD_DROP), "оглушённый, он сидит, откинувшись: голова ниже");
-            Assert.That(_troll.StaggerHitbox.Head.Center.z, Is.LessThan(0f), "и позади тела");
+            Assert.That(_troll.StaggerHitbox.Head.Center.y, Is.LessThan(_troll.Hitbox.Head.Center.y - SEATED_HEAD_DROP), "Staggered troll sits leaning back: head is lower");
+            Assert.That(_troll.StaggerHitbox.Head.Center.z, Is.LessThan(0f), "And behind the body");
         }
 
         [Test]
@@ -142,11 +142,11 @@ namespace _Project.Code.Tests.Combat
 
                     attackEntries++;
                     float entry = ((TargetWithinConditionData)transition.Condition).Distance;
-                    Assert.That(entry, Is.GreaterThan(farthestStart), "в бой со стороны " + state.Name + " он входит ближе начала какой-то строки — она не выпадет на подходе");
+                    Assert.That(entry, Is.GreaterThan(farthestStart), "Entering combat from " + state.Name + " starts closer than some row's minimum range, so that row cannot be chosen on approach");
                 }
             }
 
-            Assert.That(attackEntries, Is.GreaterThan(0), "граф не входит в бой по дистанции");
+            Assert.That(attackEntries, Is.GreaterThan(0), "Graph does not enter combat based on distance");
         }
 
         [Test]
@@ -157,10 +157,10 @@ namespace _Project.Code.Tests.Combat
             AssertPhases(sweep, 36, 4, 24);
             Assert.That(sweep.TracksTargetInWindup, Is.True);
             Assert.That(sweep.CourseLockTicks, Is.EqualTo(9));
-            Assert.That(sweep.IsUnparryable, Is.False, "размах парируется");
+            Assert.That(sweep.IsUnparryable, Is.False, "Sweep can be parried");
             TargetsInVolumeCombatTargetingData enemies = Targeting(sweep, 0);
             Assert.That(enemies.Volume.Type, Is.EqualTo(CombatHitShapeType.YawSector));
-            Assert.That(enemies.Volume.Radius, Is.EqualTo(6.75f), "дубина в полтора раза длиннее — и дуга с ней");
+            Assert.That(enemies.Volume.Radius, Is.EqualTo(6.75f), "Club is one and a half times longer, and so is its arc");
             Assert.That(enemies.Volume.HalfAngleDegrees * 2f, Is.EqualTo(160f));
             AssertBlow(sweep, 0, 20f, 14f);
         }
@@ -172,20 +172,20 @@ namespace _Project.Code.Tests.Combat
             MovementSettings movement = AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH);
 
             AssertPhases(flop, 45, 2, 40);
-            Assert.That(flop.FinishTicks, Is.EqualTo(20), "две секунды лежит в отходе и встаёт в фиксации");
+            Assert.That(flop.FinishTicks, Is.EqualTo(20), "Lies for two seconds during recovery and rises during hold");
             Assert.That(flop.IsUnparryable, Is.True);
             Assert.That(flop.HasLeap, Is.True);
             Assert.That(flop.LeapDistance, Is.EqualTo(LEAP_DISTANCE));
             Assert.That(flop.LeapHeight, Is.EqualTo(LEAP_HEIGHT));
-            Assert.That(flop.IsRootedIn(CombatActionPhase.Windup), Is.False, "в замахе доворачивается за целью");
+            Assert.That(flop.IsRootedIn(CombatActionPhase.Windup), Is.False, "Turns after the target during windup");
             Assert.That(flop.TracksTargetInWindup, Is.True);
-            Assert.That(flop.CourseLockTicks, Is.EqualTo(ActionLeap.AirTicksOf(flop.LeapHeight, movement.Gravity)), "курс замирает к отрыву: метка и полёт смотрят туда же");
+            Assert.That(flop.CourseLockTicks, Is.EqualTo(ActionLeap.AirTicksOf(flop.LeapHeight, movement.Gravity)), "Course locks at takeoff: marker and flight share the heading");
             Assert.That(flop.IsRootedIn(CombatActionPhase.Active), Is.True);
             Assert.That(flop.IsRootedIn(CombatActionPhase.Recovery), Is.True);
             Assert.That(flop.IsRootedIn(CombatActionPhase.Finish), Is.True);
-            Assert.That(flop.TryGetPhaseHitbox(CombatActionPhase.Finish, out _), Is.False, "вставая, голова уже не у земли");
+            Assert.That(flop.TryGetPhaseHitbox(CombatActionPhase.Finish, out _), Is.False, "Head is off the ground while rising");
             Assert.That(flop.TryGetPhaseHitbox(CombatActionPhase.Recovery, out ActionPhaseHitbox lying), Is.True);
-            Assert.That(lying.Head.Center.y, Is.LessThan(_troll.Hitbox.Head.Center.y - 1f), "лёжа голова низко");
+            Assert.That(lying.Head.Center.y, Is.LessThan(_troll.Hitbox.Head.Center.y - 1f), "Head is low while lying");
             TargetsInVolumeCombatTargetingData enemies = Targeting(flop, 0);
             Assert.That(enemies.Volume.Type, Is.EqualTo(CombatHitShapeType.Capsule));
             Assert.That(enemies.Volume.Radius, Is.EqualTo(4f));
@@ -200,7 +200,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(tornado.WindupTicks, Is.EqualTo(60));
             Assert.That(tornado.ActiveTicks, Is.EqualTo(spinTicks));
-            Assert.That(tornado.IsUnparryable, Is.EqualTo(name == "TrollLongTornado"), "короткое торнадо парируется, длинное — нет");
+            Assert.That(tornado.IsUnparryable, Is.EqualTo(name == "TrollLongTornado"), "Short tornado can be parried; long tornado cannot");
             Assert.That(tornado.ChasesIn(CombatActionPhase.Active), Is.True);
             Assert.That(tornado.ChaseSpeedShare, Is.EqualTo(CHASE_SPEED_SHARE).Within(TOLERANCE));
             Assert.That(tornado.SpinsIn(CombatActionPhase.Active), Is.True);
@@ -221,7 +221,7 @@ namespace _Project.Code.Tests.Combat
                 AssertBlow(tornado, index, 8f, 10f);
             }
 
-            Assert.That(enemyWaves.Count, Is.EqualTo(waves), "каждая волна — своя инструкция: цель задевается раз за волну");
+            Assert.That(enemyWaves.Count, Is.EqualTo(waves), "Each wave has its own instruction and hits each target once");
 
             for (int wave = 0; wave < waves; wave++)
                 Assert.That(enemyWaves[wave], Is.EqualTo(wave * WAVE_TICKS));
@@ -233,8 +233,8 @@ namespace _Project.Code.Tests.Combat
             CombatActionDefinition brake = Action("TrollTornado");
             CombatActionDefinition fall = Action("TrollLongTornado");
 
-            Assert.That(brake.RecoveryTicks, Is.EqualTo(BRAKE_TICKS), "две секунды прыгает на одной ноге");
-            Assert.That(brake.SlowsSpinIn(CombatActionPhase.Recovery), Is.True, "и кручение гаснет постепенно");
+            Assert.That(brake.RecoveryTicks, Is.EqualTo(BRAKE_TICKS), "Hops on one leg for two seconds");
+            Assert.That(brake.SlowsSpinIn(CombatActionPhase.Recovery), Is.True, "And spinning gradually slows");
             Assert.That(fall.SlowsSpinIn(CombatActionPhase.Recovery), Is.False);
             Assert.That(brake.IsRootedIn(CombatActionPhase.Recovery), Is.True);
             Assert.That(brake.IsRootedIn(CombatActionPhase.Finish), Is.True);
@@ -243,10 +243,10 @@ namespace _Project.Code.Tests.Combat
 
             ActionInstructionData last = fall.Instructions[fall.Instructions.Count - 1];
             PhaseDelayActionTriggerData trigger = (PhaseDelayActionTriggerData)last.Trigger;
-            Assert.That(trigger.Phase, Is.EqualTo(ActionTriggerPhase.Active), "кончив крутиться, падает");
-            Assert.That(trigger.DelayTicks, Is.EqualTo(fall.ActiveTicks - 1), "на последнем тике вращения: последний тик последней фазы инструкций не выпускает");
+            Assert.That(trigger.Phase, Is.EqualTo(ActionTriggerPhase.Active), "Falls after spinning");
+            Assert.That(trigger.DelayTicks, Is.EqualTo(fall.ActiveTicks - 1), "On the last spin tick: the last tick of the last phase emits no instructions");
             Assert.That(last.Targeting, Is.InstanceOf<SelfCombatTargetingData>());
-            Assert.That(((StaggerCombatEffectData)last.Effects[0]).DurationTicks, Is.EqualTo(WINDOW_STAGGER_TICKS), "то же оглушение, что при прерывании");
+            Assert.That(((StaggerCombatEffectData)last.Effects[0]).DurationTicks, Is.EqualTo(WINDOW_STAGGER_TICKS), "Same stagger as interruption");
         }
 
         [Test]
@@ -269,13 +269,13 @@ namespace _Project.Code.Tests.Combat
                 }
 
                 float3 landing = troll.position.Value;
-                Assert.That(highest - ground, Is.EqualTo(LEAP_HEIGHT).Within(LEAP_HEIGHT_TOLERANCE), "прыгает на свою высоту");
-                Assert.That(troll.isGrounded, Is.True, "к удару уже на земле");
-                Assert.That(landing.z - start.z, Is.InRange(LEAP_DISTANCE - LEAP_HEIGHT_TOLERANCE, LEAP_DISTANCE + LANDING_SLIDE), "и впереди на дальность прыжка");
-                Assert.That(math.abs(landing.x - start.x), Is.LessThan(LEAP_HEIGHT_TOLERANCE), "по курсу удара");
+                Assert.That(highest - ground, Is.EqualTo(LEAP_HEIGHT).Within(LEAP_HEIGHT_TOLERANCE), "Jumps to its own height");
+                Assert.That(troll.isGrounded, Is.True, "Already grounded at impact");
+                Assert.That(landing.z - start.z, Is.InRange(LEAP_DISTANCE - LEAP_HEIGHT_TOLERANCE, LEAP_DISTANCE + LANDING_SLIDE), "And ahead by the leap distance");
+                Assert.That(math.abs(landing.x - start.x), Is.LessThan(LEAP_HEIGHT_TOLERANCE), "Along the strike course");
 
                 scene.RunTicks(flop.RecoveryTicks);
-                Assert.That(troll.position.Value.z - landing.z, Is.LessThan(LANDING_SLIDE), "лёжа далеко не едет");
+                Assert.That(troll.position.Value.z - landing.z, Is.LessThan(LANDING_SLIDE), "Does not slide far while lying");
             }
         }
 
@@ -287,10 +287,10 @@ namespace _Project.Code.Tests.Combat
             uint launch = ActionLeap.LaunchTickOf(START_TICK, flop, gravity);
             uint blow = START_TICK + (uint)flop.WindupTicks;
 
-            Assert.That(launch, Is.EqualTo(blow - (uint)ActionLeap.AirTicksOf(flop.LeapHeight, gravity)), "отрыв — за время полёта до удара");
+            Assert.That(launch, Is.EqualTo(blow - (uint)ActionLeap.AirTicksOf(flop.LeapHeight, gravity)), "Takeoff precedes impact by flight time");
             Assert.That(ActionLeap.FlightShareAt(START_TICK, flop, gravity, START_TICK), Is.Zero);
-            Assert.That(ActionLeap.FlightShareAt(START_TICK, flop, gravity, launch), Is.Zero, "до отрыва метка впереди на весь прыжок");
-            Assert.That(ActionLeap.FlightShareAt(START_TICK, flop, gravity, blow), Is.EqualTo(1f), "к удару тело над меткой");
+            Assert.That(ActionLeap.FlightShareAt(START_TICK, flop, gravity, launch), Is.Zero, "Before takeoff the marker is ahead by the full leap distance");
+            Assert.That(ActionLeap.FlightShareAt(START_TICK, flop, gravity, blow), Is.EqualTo(1f), "Body is over the marker at impact");
         }
 
         private static bool IsBeforeTheBlow(GameEntity troll, uint tick)
@@ -324,10 +324,10 @@ namespace _Project.Code.Tests.Combat
                     wasGoblinStaggered |= CombatActionStateMachine.IsStaggered(goblin.combatActionState.Value);
                 }
 
-                Assert.That(player.health.Current, Is.EqualTo(PLAYER_HEALTH - FLOP_DAMAGE).Within(TOLERANCE), "врагу — урон плюха");
-                Assert.That(goblin.health.Current, Is.EqualTo(goblinHealth), "своему — без урона");
-                Assert.That(wasGoblinStaggered, Is.True, "своего прерывает");
-                Assert.That(math.distance(goblin.position.Value, blow), Is.GreaterThan(blowDistance), "и отбрасывает от места удара");
+                Assert.That(player.health.Current, Is.EqualTo(PLAYER_HEALTH - FLOP_DAMAGE).Within(TOLERANCE), "Enemy takes belly flop damage");
+                Assert.That(goblin.health.Current, Is.EqualTo(goblinHealth), "Ally takes no damage");
+                Assert.That(wasGoblinStaggered, Is.True, "Interrupts the ally");
+                Assert.That(math.distance(goblin.position.Value, blow), Is.GreaterThan(blowDistance), "And pushes away from impact");
             }
         }
 
@@ -351,7 +351,7 @@ namespace _Project.Code.Tests.Combat
                     wasStaggered |= CombatActionStateMachine.IsStaggered(troll.combatActionState.Value);
                 }
 
-                Assert.That(wasStaggered, Is.True, "кончив крутиться, падает в оглушение; фаза сейчас " + (CombatActionPhase)troll.combatActionState.Value.PhaseIndex);
+                Assert.That(wasStaggered, Is.True, "Falls into stagger after spinning; current phase " + (CombatActionPhase)troll.combatActionState.Value.PhaseIndex);
             }
         }
 
@@ -365,7 +365,7 @@ namespace _Project.Code.Tests.Combat
             new ApplyStaggerRequestsSystem(_contexts, _catalog).Execute();
 
             Assert.That(CombatActionStateMachine.IsStaggered(troll.combatActionState.Value), Is.False);
-            Assert.That(troll.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.CreatureAttack), "размах идёт дальше");
+            Assert.That(troll.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.CreatureAttack), "Sweep continues");
         }
 
         [Test]
@@ -386,9 +386,9 @@ namespace _Project.Code.Tests.Combat
             CombatActionState action = troll.combatActionState.Value;
             Object.DestroyImmediate(catalog);
             Object.DestroyImmediate(window);
-            Assert.That(CombatActionStateMachine.IsStaggered(action), Is.True, "в окне пинок прерывает");
-            Assert.That(action.PhaseEndsAtTick - START_TICK, Is.EqualTo((uint)WINDOW_STAGGER_TICKS), "и держит долго, не сколько у пинка");
-            Assert.That(troll.bodyHitbox.Value.Head.Center.y, Is.EqualTo(_troll.StaggerHitbox.Head.Center.y).Within(TOLERANCE), "голова опущена");
+            Assert.That(CombatActionStateMachine.IsStaggered(action), Is.True, "Kick interrupts during the window");
+            Assert.That(action.PhaseEndsAtTick - START_TICK, Is.EqualTo((uint)WINDOW_STAGGER_TICKS), "And lasts longer than the kick's own stagger");
+            Assert.That(troll.bodyHitbox.Value.Head.Center.y, Is.EqualTo(_troll.StaggerHitbox.Head.Center.y).Within(TOLERANCE), "Head is lowered");
         }
 
         [Test]
@@ -402,7 +402,7 @@ namespace _Project.Code.Tests.Combat
             RunActionFromCurrentTo(START_TICK + 10u);
             _game.CreateEntity().AddStaggerRequest(troll.networkId.Value, ENEMY_ID, PARRY_REPLY_TICKS);
             stagger.Execute();
-            Assert.That(CombatActionStateMachine.IsStaggered(troll.combatActionState.Value), Is.False, "в замахе — не сорвать");
+            Assert.That(CombatActionStateMachine.IsStaggered(troll.combatActionState.Value), Is.False, "Cannot interrupt during windup");
 
             uint spinTick = START_TICK + (uint)tornado.WindupTicks + 5u;
             RunActionFromCurrentTo(spinTick);
@@ -410,8 +410,8 @@ namespace _Project.Code.Tests.Combat
             stagger.Execute();
 
             CombatActionState action = troll.combatActionState.Value;
-            Assert.That(CombatActionStateMachine.IsStaggered(action), Is.True, "во вращении ответ парирования срывает торнадо");
-            Assert.That(action.PhaseEndsAtTick - spinTick, Is.EqualTo((uint)WINDOW_STAGGER_TICKS), "и держит долго, как прерывание в окне");
+            Assert.That(CombatActionStateMachine.IsStaggered(action), Is.True, "Parry reply interrupts tornado during spinning");
+            Assert.That(action.PhaseEndsAtTick - spinTick, Is.EqualTo((uint)WINDOW_STAGGER_TICKS), "And lasts as long as a window interruption");
         }
 
         [Test]
@@ -447,8 +447,8 @@ namespace _Project.Code.Tests.Combat
             GameEntity archer = _factory.Create(goblin, MobSpawn.At(_feet + new float3(2f, 0f, 0f), 0f));
             GameEntity player = CreateEnemy(_feet + new float3(-2f, 0f, 0f));
 
-            Assert.That(TeamRelation.Matches(troll, archer, CombatTargetSide.SameFaction), Is.True, "гоблин разлетается от круговой атаки");
-            Assert.That(TeamRelation.Matches(troll, archer, CombatTargetSide.Enemies), Is.False, "но урона ему нет");
+            Assert.That(TeamRelation.Matches(troll, archer, CombatTargetSide.SameFaction), Is.True, "Circular attack scatters the goblin");
+            Assert.That(TeamRelation.Matches(troll, archer, CombatTargetSide.Enemies), Is.False, "But deals no damage to it");
             Assert.That(TeamRelation.Matches(troll, player, CombatTargetSide.SameFaction), Is.False);
             Assert.That(TeamRelation.Matches(troll, troll, CombatTargetSide.SameFaction), Is.False);
         }
@@ -464,7 +464,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(MobAttackStarter.TryStart(troll, tornado, START_TICK, 0f), Is.True);
             MobSituationReader reader = new MobSituationReader(_game, _settings, new WorldSeed());
 
-            Assert.That(reader.Read(troll, _troll, START_TICK + 1u).ChaseSpeedShare, Is.Zero, "раскрутка — на месте");
+            Assert.That(reader.Read(troll, _troll, START_TICK + 1u).ChaseSpeedShare, Is.Zero, "Spins up in place");
 
             uint spinTick = START_TICK + (uint)tornado.WindupTicks;
             RunActionTo(troll, spinTick);
@@ -473,8 +473,8 @@ namespace _Project.Code.Tests.Combat
             rotate.Execute();
 
             float turned = math.degrees(math.abs(MovementStep.YawOf(troll.rotation.Value) - yawBefore));
-            Assert.That(turned, Is.EqualTo(math.abs(SPIN_DEGREES_PER_SECOND) * SimulationTime.TICK_DELTA).Within(0.01f), "крутится");
-            Assert.That(reader.Read(troll, _troll, spinTick).ChaseSpeedShare, Is.EqualTo(CHASE_SPEED_SHARE).Within(TOLERANCE), "и идёт за врагом");
+            Assert.That(turned, Is.EqualTo(math.abs(SPIN_DEGREES_PER_SECOND) * SimulationTime.TICK_DELTA).Within(0.01f), "Spins");
+            Assert.That(reader.Read(troll, _troll, spinTick).ChaseSpeedShare, Is.EqualTo(CHASE_SPEED_SHARE).Within(TOLERANCE), "And follows the enemy");
         }
 
         [Test]
@@ -491,9 +491,9 @@ namespace _Project.Code.Tests.Combat
             float middle = TurnAt(troll, rotate, brakeStart + (uint)(BRAKE_TICKS / 2));
             float last = TurnAt(troll, rotate, brakeStart + (uint)(BRAKE_TICKS - 1));
 
-            Assert.That(first, Is.EqualTo(fullTurn).Within(0.01f), "торможение начинается с полного хода");
-            Assert.That(middle, Is.EqualTo(fullTurn * 0.5f).Within(fullTurn * 0.05f), "к середине — вдвое медленнее");
-            Assert.That(last, Is.LessThan(fullTurn * 0.05f), "к концу почти стоит");
+            Assert.That(first, Is.EqualTo(fullTurn).Within(0.01f), "Braking starts at full speed");
+            Assert.That(middle, Is.EqualTo(fullTurn * 0.5f).Within(fullTurn * 0.05f), "Half speed by the midpoint");
+            Assert.That(last, Is.LessThan(fullTurn * 0.05f), "Nearly stationary by the end");
         }
 
         [Test]
@@ -513,7 +513,7 @@ namespace _Project.Code.Tests.Combat
                     lowest = math.min(lowest, troll.position.Value.y);
                 }
 
-                Assert.That(lowest, Is.LessThan(ground + 0.5f), "тролль спустился к врагу; сейчас " + troll.position.Value + ", " + scene.StateNameOf(troll));
+                Assert.That(lowest, Is.LessThan(ground + 0.5f), "Troll descended toward the enemy; current " + troll.position.Value + ", " + scene.StateNameOf(troll));
             }
         }
 
@@ -534,7 +534,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
             Assert.That(decision.SpeedShare, Is.EqualTo(CHASE_SPEED_SHARE).Within(TOLERANCE));
-            Assert.That(decision.LooksWhileMoving, Is.True, "скорость не режется разворотом крутящегося тела");
+            Assert.That(decision.LooksWhileMoving, Is.True, "Body rotation does not reduce speed while spinning");
         }
 
         [TestCase(0b11001u, true)]
@@ -558,7 +558,7 @@ namespace _Project.Code.Tests.Combat
             AttackActivityData.Create(1f).Act(situation, ref decision);
 
             Assert.That(decision.Move == MobMoveOrder.GoTo, Is.EqualTo(closesIn));
-            Assert.That(decision.WantsAttack, Is.EqualTo(closesIn == false), "с готовым размахом — бьёт");
+            Assert.That(decision.WantsAttack, Is.EqualTo(closesIn == false), "Strikes when sweep is ready");
         }
 
         private void AssertRow(int index, string action, float minDistance, float maxDistance, int weight, int cooldownTicks)
@@ -566,7 +566,7 @@ namespace _Project.Code.Tests.Combat
             MobAttackOption row = _troll.Attacks[index];
 
             Assert.That(row.Action.name, Is.EqualTo(action));
-            Assert.That(_catalog.Definitions.ActionById(row.Action.Id), Is.SameAs(row.Action), action + " в боевом каталоге");
+            Assert.That(_catalog.Definitions.ActionById(row.Action.Id), Is.SameAs(row.Action), action + " in the combat catalog");
             Assert.That(row.MinDistance, Is.EqualTo(minDistance).Within(TOLERANCE), action);
             Assert.That(row.MaxDistance, Is.EqualTo(maxDistance).Within(TOLERANCE), action);
             Assert.That(row.Weight, Is.EqualTo(weight), action);

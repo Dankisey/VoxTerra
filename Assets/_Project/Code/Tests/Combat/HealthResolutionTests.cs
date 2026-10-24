@@ -87,8 +87,8 @@ namespace _Project.Code.Tests.Combat
             _simulation.RunTick();
 
             Assert.That(target.isDead, Is.True);
-            Assert.That(first.health.Current, Is.EqualTo(ATTACKER_HEALTH + LOW_TARGET_HEALTH * LIFESTEAL_SHARE), "ранняя пачка списала весь остаток");
-            Assert.That(second.health.Current, Is.EqualTo(ATTACKER_HEALTH), "поздней пачке списывать уже нечего");
+            Assert.That(first.health.Current, Is.EqualTo(ATTACKER_HEALTH + LOW_TARGET_HEALTH * LIFESTEAL_SHARE), "Early batch removed all remaining health");
+            Assert.That(second.health.Current, Is.EqualTo(ATTACKER_HEALTH), "Late batch has no health left to remove");
         }
 
         [Test]
@@ -116,7 +116,7 @@ namespace _Project.Code.Tests.Combat
             RequestDamage(attacker, target, HIT, EARLIER_BATCH);
             _simulation.RunTick();
 
-            Assert.That(target.isDead, Is.True, "лечение идёт после урона и не поднимает добитого");
+            Assert.That(target.isDead, Is.True, "Healing follows damage and does not revive a killed target");
             Assert.That(target.health.Current, Is.Zero);
         }
 
@@ -145,9 +145,9 @@ namespace _Project.Code.Tests.Combat
             RequestDamage(enemy, vampire, HIT, LATER_BATCH);
             _simulation.RunTick();
 
-            Assert.That(enemy.health.Current, Is.EqualTo(ATTACKER_HEALTH - HIT), "удар погибшего в том же тике проходит");
+            Assert.That(enemy.health.Current, Is.EqualTo(ATTACKER_HEALTH - HIT), "An actor killed on the same tick still lands its hit");
             Assert.That(vampire.isDead, Is.True);
-            Assert.That(vampire.health.Current, Is.Zero, "мёртвому вампиризм здоровья не возвращает");
+            Assert.That(vampire.health.Current, Is.Zero, "Lifesteal does not heal the dead");
         }
 
         [Test]

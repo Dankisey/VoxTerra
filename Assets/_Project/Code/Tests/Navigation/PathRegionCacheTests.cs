@@ -49,10 +49,10 @@ namespace _Project.Code.Tests.Navigation
                 Assert.That(view.TryGetRegionKey(cell, out int3 cachedKey, out bool isStandable), Is.True);
                 bool hasKey = PathRegionLabeler.TryGetKey(ref regionCells, cell, parents, steps, labeled, keys, sums, out int3 labeledKey);
 
-                Assert.That(isStandable, Is.EqualTo(hasKey), "стоит ли тело в " + cell);
+                Assert.That(isStandable, Is.EqualTo(hasKey), "Body can stand at " + cell);
 
                 if (hasKey)
-                    Assert.That(cachedKey, Is.EqualTo(labeledKey), "область " + cell);
+                    Assert.That(cachedKey, Is.EqualTo(labeledKey), "region " + cell);
             });
 
             facts.Dispose();
@@ -72,7 +72,7 @@ namespace _Project.Code.Tests.Navigation
                 const int CHUNKS = 9;
                 const int GROUND_PIECES_PER_CHUNK = 16;
 
-                Assert.That(flat.PathGraph.LabeledPieceCount, Is.EqualTo(CHUNKS * GROUND_PIECES_PER_CHUNK), "только слой кусков с полом");
+                Assert.That(flat.PathGraph.LabeledPieceCount, Is.EqualTo(CHUNKS * GROUND_PIECES_PER_CHUNK), "Only pieces with a floor are labeled");
             }
         }
 
@@ -90,13 +90,13 @@ namespace _Project.Code.Tests.Navigation
                 Assert.That(world.Store.TryGetUniformType(new int3(1, 1, 1), out BlockType air) && air == BlockType.Air, Is.True);
 
                 Assert.That(view.TryGetRegionKey(new int3(40, 20, 40), out _, out bool isStandableInStone), Is.True);
-                Assert.That(isStandableInStone, Is.False, "в сплошном камне стоять негде");
+                Assert.That(isStandableInStone, Is.False, "Cannot stand inside solid stone");
                 Assert.That(view.TryGetRegionKey(new int3(40, 32, 40), out _, out bool isStandableOnTop), Is.True);
-                Assert.That(isStandableOnTop, Is.True, "на верхней грани каменного чанка стоят, ступни — в воздушном чанке выше");
+                Assert.That(isStandableOnTop, Is.True, "Stand on the stone chunk top with feet in the air chunk above");
                 Assert.That(view.TryGetRegionKey(new int3(40, 40, 40), out _, out bool isStandableInAir), Is.True);
-                Assert.That(isStandableInAir, Is.False, "в воздухе без опоры стоять негде");
+                Assert.That(isStandableInAir, Is.False, "Cannot stand in unsupported air");
                 Assert.That(view.TryGetRegionKey(new int3(0, 32, 0), out _, out bool isStandableAboveAir), Is.True);
-                Assert.That(isStandableAboveAir, Is.False, "воздушный чанк над неполным чанком: под нижним слоем воздух");
+                Assert.That(isStandableAboveAir, Is.False, "Air chunk above a partial chunk has air under its bottom layer");
             }
         }
 

@@ -23,7 +23,7 @@ namespace _Project.Code.Shared.Combat.Validation
 
                 if (effect == null)
                 {
-                    errors.Add(owner + ": длящийся эффект " + index + " потерян или не задан");
+                    errors.Add(owner + ": lasting effect " + index + " is missing");
 
                     continue;
                 }
@@ -35,7 +35,7 @@ namespace _Project.Code.Shared.Combat.Validation
             }
 
             if (parryWindowCount > MAX_PARRY_WINDOWS)
-                errors.Add(owner + ": в одном статусе больше одного окна парирования");
+                errors.Add(owner + ": more than one parry window in one status");
         }
 
         private static void ValidateEffect(
@@ -49,7 +49,7 @@ namespace _Project.Code.Shared.Combat.Validation
             if (LastingEffectModules.Default.TryGet(effect.GetType(), out LastingEffectModule module))
                 module.Validate(effect, index, owner, knownIds, errors);
             else
-                errors.Add(owner + ": длящийся эффект " + index + " неизвестного типа");
+                errors.Add(owner + ": lasting effect " + index + " has an unknown type");
         }
     }
 }

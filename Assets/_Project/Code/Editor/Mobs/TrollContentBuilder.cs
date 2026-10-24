@@ -50,7 +50,7 @@ namespace _Project.Code.Editor.Mobs
         private const string TRACKS_FOLDER = ANIMATIONS_FOLDER + "Tracks/";
         private const string ASSET_EXTENSION = ".asset";
         private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
-        private const string TROLL_DEPENDENCY = "зависимость арта тролля";
+        private const string TROLL_DEPENDENCY = "troll art dependency";
 
         private const string SPECIES_NAME = "Troll";
         private const string RIG_NAME = "Troll";
@@ -280,7 +280,7 @@ namespace _Project.Code.Editor.Mobs
             rig.ApplyForAuthoring(RIG_ID, RIG_NAME, CreatureBone.Hips, RigSlots(), RigLimbs());
             EditorUtility.SetDirty(rig);
 
-            CreatureRigCatalog catalog = ContentAssetStore.LoadRequired<CreatureRigCatalog>(RIG_CATALOG_PATH, "каталог арматур существ");
+            CreatureRigCatalog catalog = ContentAssetStore.LoadRequired<CreatureRigCatalog>(RIG_CATALOG_PATH, "creature rig catalog");
             catalog.AddRigForAuthoring(rig);
             EditorUtility.SetDirty(catalog);
 
@@ -353,7 +353,7 @@ namespace _Project.Code.Editor.Mobs
 
         private static WeaponVisual ClubModelOf(CreatureWeaponDefinition club)
         {
-            Mesh mesh = ContentAssetStore.LoadRequired<Mesh>(CLUB_MODEL_PATH, "модель дубины: python Tools/Vox/build_weapon_models.py");
+            Mesh mesh = ContentAssetStore.LoadRequired<Mesh>(CLUB_MODEL_PATH, "club model: python Tools/Vox/build_weapon_models.py");
             Vector3 rotation = Quaternion.FromToRotation(Vector3.up, _clubGuardDirection.normalized).eulerAngles;
             WeaponVisualPlacement inHand = new WeaponVisualPlacement(true, CreatureBone.RightHand, Vector3.zero, rotation);
             WeaponVisualPlacement putAway = new WeaponVisualPlacement(true, CreatureBone.RightHand, Vector3.zero, rotation);
@@ -372,7 +372,7 @@ namespace _Project.Code.Editor.Mobs
             VoxImporter importer = AssetImporter.GetAtPath(CLUB_MODEL_PATH) as VoxImporter;
 
             if (importer == null)
-                throw new InvalidOperationException("Нет модели " + CLUB_MODEL_PATH + ": сначала python Tools/Vox/build_weapon_models.py.");
+                throw new InvalidOperationException("Missing model " + CLUB_MODEL_PATH + ": first run python Tools/Vox/build_weapon_models.py.");
 
             bool hasChanged = importer.ApplyForAuthoring(VoxDetail.Double, VoxPivot.Custom, _clubGripVoxels);
 

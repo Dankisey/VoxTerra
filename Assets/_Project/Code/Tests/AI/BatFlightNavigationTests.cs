@@ -78,7 +78,7 @@ namespace _Project.Code.Tests.AI
             }
 
             Assert.That(bat.isMobArrived, Is.True);
-            Assert.That(descentOnTheMoveTicks, Is.GreaterThanOrEqualTo(MIN_DESCENT_ON_THE_MOVE_TICKS), "Мышь меняет высоту на ходу, а не отвесно над целью");
+            Assert.That(descentOnTheMoveTicks, Is.GreaterThanOrEqualTo(MIN_DESCENT_ON_THE_MOVE_TICKS), "The bat changes height while moving, not directly above the target");
         }
 
         [Test]
@@ -95,7 +95,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(bat.isMobArrived, Is.True);
             Assert.That(math.distance(bat.position.Value.xz, goal.xz), Is.LessThanOrEqualTo(STOP_DISTANCE + 0.1f));
             Assert.That(highest, Is.EqualTo(bat.flight.TargetHeight).Within(0.01f));
-            Assert.That(highest, Is.LessThan(MobTestScene.GROUND + 2f), "Рулёжка не должна пытаться подняться сквозь навес");
+            Assert.That(highest, Is.LessThan(MobTestScene.GROUND + 2f), "Steering must not climb through the overhang");
             Assert.That(bat.path.VisitedNodes, Is.LessThanOrEqualTo(1000));
         }
 
@@ -130,7 +130,7 @@ namespace _Project.Code.Tests.AI
             RunSafe(scene, bat, TRAVEL_TICKS, out _);
 
             Assert.That(bat.position.Value.y, Is.EqualTo(player.position.Value.y + FlightNavigationSettings.Default.GoalHeightOffset).Within(0.25f));
-            Assert.That(bat.isMobArrived, Is.True, "Совпадение XZ не должно заканчивать погоню до подъёма");
+            Assert.That(bat.isMobArrived, Is.True, "Matching XZ must not end pursuit before climbing");
             Assert.That(bat.hasMobIgnoredTarget, Is.False);
         }
 
@@ -163,11 +163,11 @@ namespace _Project.Code.Tests.AI
                 if (isAtPartialEnd)
                 {
                     hasReachedPartialEnd = true;
-                    Assert.That(bat.isMobArrived, Is.False, "XZ дома совпали, но частичный конец спуска ещё не завершает возврат");
+                    Assert.That(bat.isMobArrived, Is.False, "Home XZ matches, but a partial descent does not complete the return");
                 }
             }
 
-            Assert.That(hasReachedPartialEnd, Is.True, "Уменьшенный бюджет должен действительно разделить вертикальный маршрут");
+            Assert.That(hasReachedPartialEnd, Is.True, "The reduced budget must split the vertical route");
             Assert.That(bat.path.ReachesGoal, Is.True);
             Assert.That(bat.path.FoundAtTick, Is.GreaterThan(firstPartialTick));
             Assert.That(bat.isMobArrived, Is.True);
@@ -210,7 +210,7 @@ namespace _Project.Code.Tests.AI
             RunSafe(scene, bat, TRAVEL_TICKS, out _);
 
             Assert.That(bat.isMobArrived, Is.True);
-            Assert.That(bat.hasMobIgnoredTarget, Is.False, "Лимит локального поиска не делает видимую цель недостижимой");
+            Assert.That(bat.hasMobIgnoredTarget, Is.False, "The local search limit does not make a visible target unreachable");
             Assert.That(math.distance(bat.position.Value.xz, player.position.Value.xz), Is.LessThanOrEqualTo(stopDistance + 0.1f));
             Assert.That(bat.position.Value.y, Is.EqualTo(player.position.Value.y + FlightNavigationSettings.Default.GoalHeightOffset).Within(0.25f));
         }
@@ -239,7 +239,7 @@ namespace _Project.Code.Tests.AI
                 float3 after = bat.position.Value;
                 highest = math.max(highest, after.y);
                 float verticalLimit = bat.flight.VerticalSpeed * SimulationTime.TICK_DELTA + 0.001f;
-                Assert.That(math.abs(after.y - before.y), Is.LessThanOrEqualTo(verticalLimit), "Высота меняется только физическим вертикальным шагом, без телепорта к пути");
+                Assert.That(math.abs(after.y - before.y), Is.LessThanOrEqualTo(verticalLimit), "Height changes only through physical vertical steps, without teleporting to the path");
                 float tickDistanceLimit = MAX_TICK_DISTANCE;
                 GameEntity target = bat.hasMobTarget ? scene.World.Game.GetEntityWithNetworkId(bat.mobTarget.NetworkId) : null;
 
@@ -249,10 +249,10 @@ namespace _Project.Code.Tests.AI
                 if (canOverlapTarget)
                     tickDistanceLimit += bat.capsuleShape.Radius + target.capsuleShape.Radius;
 
-                Assert.That(math.distance(before.xz, after.xz), Is.LessThanOrEqualTo(tickDistanceLimit), "Сдвиг по горизонтали превышает физический шаг и допустимую коррекцию капсул");
+                Assert.That(math.distance(before.xz, after.xz), Is.LessThanOrEqualTo(tickDistanceLimit), "Horizontal displacement exceeds the physical step and allowed capsule correction");
                 bool blocked = VoxelBox.IsBlocked(scene.World, after, bat.capsuleShape.Radius, bat.capsuleShape.Height, out _, out _);
-                Assert.That(blocked, Is.False, "Полная коробка мыши задела блок");
-                Assert.That(bat.isGrounded, Is.False, "Добровольный полёт касается земли");
+                Assert.That(blocked, Is.False, "The full bat box hit a block");
+                Assert.That(bat.isGrounded, Is.False, "Voluntary flight touches the ground");
             }
         }
     }

@@ -69,7 +69,7 @@ namespace _Project.Code.Tests.Combat
         [TestCase(90f)]
         public void SwimmingGoblin_IsHitAtTheLyingTorsoAndHead_AndMissedAtTheStandingTorso(float yawDegrees)
         {
-            Assert.That(_goblin.SwimmingHitboxPivotHeight, Is.EqualTo(GOBLIN_PIVOT_HEIGHT), "высота совпадает с CharacterSwimPose");
+            Assert.That(_goblin.SwimmingHitboxPivotHeight, Is.EqualTo(GOBLIN_PIVOT_HEIGHT), "Height matches CharacterSwimPose");
             GameEntity goblin = Create(_goblin, yawDegrees);
             BodyHitbox standing = goblin.bodyHitbox.Value;
             goblin.isSwimming = true;
@@ -83,12 +83,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(lying.Torso.Center.y, Is.EqualTo(_lyingTorsoCenter.y).Within(0.0001f));
             Assert.That(lying.Torso.Center.z, Is.EqualTo(_lyingTorsoCenter.z).Within(0.0001f));
             Assert.That(lying.Torso.Size, Is.EqualTo(new float3(0.36f, 0.36f, 0.54f)));
-            Assert.That(IsHit(atTorso, standing, goblin), Is.False, "до исправления удар проходил сквозь лежащий торс");
+            Assert.That(IsHit(atTorso, standing, goblin), Is.False, "Before the fix the hit passed through the lying torso");
             Assert.That(IsHit(atTorso, lying, goblin), Is.True);
             Assert.That(IsHit(atOldTorso, standing, goblin), Is.True);
-            Assert.That(IsHit(atOldTorso, lying, goblin), Is.False, "исходная стоячая коробка больше не ловит пустоту под телом");
+            Assert.That(IsHit(atOldTorso, lying, goblin), Is.False, "Original standing box no longer catches empty space below the body");
             Assert.That(ZoneOf(atHead, lying, goblin), Is.EqualTo(BodyHitbox.HEAD_ZONE));
-            Assert.That(goblin.capsuleShape.Height, Is.EqualTo(_goblin.Height), "попадания не меняют форму движения");
+            Assert.That(goblin.capsuleShape.Height, Is.EqualTo(_goblin.Height), "Hits do not change movement shape");
         }
 
         [Test]
@@ -111,25 +111,25 @@ namespace _Project.Code.Tests.Combat
 
             goblin.ReplaceCombatActionState(new CombatActionState { ActionId = (ushort)CombatActionId.CreatureAttack });
             RecordAndReplicate(ACTION_TICK, goblin, mirror, tracker, packet);
-            Assert.That(goblin.bodyHitbox.Value, Is.EqualTo(_goblin.Hitbox), "во время натяжения гоблин выпрямляется");
+            Assert.That(goblin.bodyHitbox.Value, Is.EqualTo(_goblin.Hitbox), "Goblin stands upright while drawing");
 
             goblin.ReplaceCombatActionState(default);
             RecordAndReplicate(IDLE_TICK, goblin, mirror, tracker, packet);
-            Assert.That(goblin.bodyHitbox.Value, Is.EqualTo(lying), "закончив действие в воде, снова лежит");
+            Assert.That(goblin.bodyHitbox.Value, Is.EqualTo(lying), "Lies down again after ending an action in water");
 
             goblin.isSwimming = false;
             RecordAndReplicate(LAND_TICK, goblin, mirror, tracker, packet);
-            Assert.That(goblin.bodyHitbox.Value, Is.EqualTo(_goblin.Hitbox), "на суше возвращаются исходные коробки");
+            Assert.That(goblin.bodyHitbox.Value, Is.EqualTo(_goblin.Hitbox), "Original boxes return on land");
             Assert.That(_history.TryGetPose(SWIMMING_TICK, goblin.networkId.Value, out CombatHistoryPose past), Is.True);
-            Assert.That(past.Hitbox, Is.EqualTo(lying), "выпрямление не переписывает прошлую форму");
+            Assert.That(past.Hitbox, Is.EqualTo(lying), "Standing upright does not overwrite the past shape");
             List<CombatHitShape> zones = new List<CombatHitShape>();
             past.Hitbox.AddZonesTo(zones, past.Position, past.Rotation, BodyHitbox.TORSO_ZONE, FULL_DAMAGE);
             Assert.That(CombatHitQuery.TryHit(At(goblin, _lyingTorsoCenter), new HitboxPose(past.NetworkId, zones), out _), Is.True,
-                "откат попадания на плавательный тик попадает по лежащему торсу");
+                "Rewinding to a swimming tick hits the lying torso");
 
             packet.Clear();
             _resolve.Execute();
-            Assert.That(tracker.TryWriteChanges(packet), Is.False, "неизменная форма не создаёт сетевые изменения каждый тик");
+            Assert.That(tracker.TryWriteChanges(packet), Is.False, "Unchanged shape does not create network changes every tick");
             tracker.Stop();
         }
 

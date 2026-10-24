@@ -15,24 +15,24 @@ namespace _Project.Code.Client.Presentation.Creatures
         {
             if (species == null)
             {
-                errors.Add("Вид существа: пустая ссылка");
+                errors.Add("Creature species: null reference");
 
                 return false;
             }
 
             int errorCountBefore = errors.Count;
-            string title = "Вид " + species.SpeciesName;
+            string title = "Species " + species.SpeciesName;
             bool hasLegSettings = species.Animation != null && species.Animation.Legs != null;
 
             if (species.Model == null)
-                errors.Add(title + ": не задана модель арматуры");
+                errors.Add(title + ": rig model is missing");
 
             if (hasLegSettings == false)
-                errors.Add(title + ": не заданы настройки ног");
+                errors.Add(title + ": leg settings are missing");
 
             if (species.Rig == null)
             {
-                errors.Add(title + ": не задано описание арматуры");
+                errors.Add(title + ": rig definition is missing");
 
                 return false;
             }
@@ -51,13 +51,13 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             foreach (CreaturePart part in species.Parts)
             {
-                string partTitle = title + ", часть " + part.Name;
+                string partTitle = title + ", part " + part.Name;
 
                 if (part.Mesh == null)
-                    errors.Add(partTitle + ": не задан меш");
+                    errors.Add(partTitle + ": mesh is missing");
 
                 if (species.Rig.HasSlot(part.Bone) == false)
-                    errors.Add(partTitle + ": кости " + part.Bone + " у арматуры нет");
+                    errors.Add(partTitle + ": bone " + part.Bone + " is missing from the rig");
 
                 if (part.Binding == CreaturePartBinding.FittedHumanoidTorso)
                 {
@@ -65,19 +65,19 @@ namespace _Project.Code.Client.Presentation.Creatures
                     bool hasTorsoBones = part.Bone == CreatureBone.Hips && species.Rig.HasSlot(CreatureBone.UpperChest);
 
                     if (hasTorsoBones == false)
-                        errors.Add(partTitle + ": цельному гуманоидному торсу нужны Hips и UpperChest");
+                        errors.Add(partTitle + ": a single humanoid torso requires Hips and UpperChest");
 
                     bool hasBoneOffset = part.Offset != UnityEngine.Vector3.zero || part.Rotation != UnityEngine.Vector3.zero;
 
                     if (hasBoneOffset)
-                        errors.Add(partTitle + ": цельный торс задаётся от Hips без смещения и поворота кости");
+                        errors.Add(partTitle + ": a single torso must attach to Hips without bone offset or rotation");
                 }
                 else if (part.Binding != CreaturePartBinding.Bone)
-                    errors.Add(partTitle + ": неизвестное крепление части");
+                    errors.Add(partTitle + ": unknown part attachment");
             }
 
             if (fittedTorsos > 1)
-                errors.Add(title + ": цельный гуманоидный торс должен быть один");
+                errors.Add(title + ": exactly one humanoid torso is required");
         }
 
         private static void ValidateWings(CreatureSpecies species, string title, List<string> errors)
@@ -86,10 +86,10 @@ namespace _Project.Code.Client.Presentation.Creatures
             bool hasWingSettings = species.Wings != null;
 
             if (hasWingLimbs && hasWingSettings == false)
-                errors.Add(title + ": у арматуры есть крылья, а настроек взмаха нет");
+                errors.Add(title + ": rig has wings but no flap settings");
 
             if (hasWingSettings && hasWingLimbs == false)
-                errors.Add(title + ": заданы настройки взмаха, а крыльев у арматуры нет");
+                errors.Add(title + ": flap settings are present but rig has no wings");
         }
 
         private static void ValidateGaits(CreatureSpecies species, string title, List<string> errors)
@@ -99,7 +99,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             if (hasGaits == false)
             {
-                errors.Add(title + ": нет ни одной походки");
+                errors.Add(title + ": no gaits");
 
                 return;
             }
@@ -110,7 +110,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             {
                 Gait gait = species.Gaits[index];
 
-                ValidateGait(gait, legCount, previousSpeed, title + ", походка " + gait.Name, errors);
+                ValidateGait(gait, legCount, previousSpeed, title + ", gait " + gait.Name, errors);
                 previousSpeed = gait.MinSpeed;
             }
         }
@@ -121,13 +121,13 @@ namespace _Project.Code.Client.Presentation.Creatures
             bool areAllLegsInAir = gait.MaxLegsInAir >= legCount && legCount > BIPED_LEG_COUNT;
 
             if (phaseCount != legCount)
-                errors.Add(gaitTitle + ": фаз " + phaseCount + ", а ног " + legCount);
+                errors.Add(gaitTitle + ": phase count is " + phaseCount + ", but leg count is " + legCount);
 
             if (areAllLegsInAir)
-                errors.Add(gaitTitle + ": в воздухе разрешены все ноги разом");
+                errors.Add(gaitTitle + ": all legs may be airborne at once");
 
             if (gait.MinSpeed <= previousSpeed)
-                errors.Add(gaitTitle + ": пороги скорости обязаны расти от медленной к быстрой");
+                errors.Add(gaitTitle + ": speed thresholds must increase from slow to fast");
 
             for (int leg = 0; leg < phaseCount; leg++)
             {
@@ -135,7 +135,7 @@ namespace _Project.Code.Client.Presentation.Creatures
                 bool isOutsideCycle = phase < PHASE_START || phase >= PHASE_END;
 
                 if (isOutsideCycle)
-                    errors.Add(gaitTitle + ": фаза ноги " + leg + " вне отрезка [0, 1)");
+                    errors.Add(gaitTitle + ": leg phase " + leg + " is outside [0, 1)");
             }
         }
     }

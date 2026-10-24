@@ -25,7 +25,7 @@ namespace _Project.Code.Tests.Randomness
         {
             List<string> offenders = FindFilesContaining(EngineRandomPatterns, new string[0]);
 
-            Assert.That(offenders, Is.Empty, "в симуляции встретился UnityEngine.Random");
+            Assert.That(offenders, Is.Empty, "Simulation uses UnityEngine.Random");
         }
 
         [Test]
@@ -33,7 +33,7 @@ namespace _Project.Code.Tests.Randomness
         {
             List<string> offenders = FindFilesContaining(SystemRandomPatterns, SystemRandomAllowedFiles);
 
-            Assert.That(offenders, Is.Empty, "в симуляции встретился System.Random");
+            Assert.That(offenders, Is.Empty, "Simulation uses System.Random");
         }
 
         private static List<string> FindFilesContaining(string[] patterns, string[] allowedFiles)

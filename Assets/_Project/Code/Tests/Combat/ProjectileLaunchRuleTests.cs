@@ -87,8 +87,8 @@ namespace _Project.Code.Tests.Combat
             float3 chest = ChestOf(feet, PLAYER_HEIGHT);
             float3 bowSide = ExpectedBowSideOf(feet, PLAYER_HEIGHT, aimPoint);
 
-            Assert.That(world.IsSolid((int3)math.floor(chest)), Is.False, "грудь свободна");
-            Assert.That(world.IsSolid((int3)math.floor(bowSide)), Is.True, "сторона лука в блоке");
+            Assert.That(world.IsSolid((int3)math.floor(chest)), Is.False, "Chest is clear");
+            Assert.That(world.IsSolid((int3)math.floor(bowSide)), Is.True, "Bow side is inside a block");
 
             ProjectileLaunch launch = ProjectileLaunch.OfChargedShot(world, _catalog.Aim, _shot, FULL_CHARGE, feet, PLAYER_HEIGHT, LevelCommand(camera, aimPoint));
 
@@ -132,7 +132,7 @@ namespace _Project.Code.Tests.Combat
             new SpawnRequestedProjectilesSystem(_contexts, world, _catalog, null).Execute();
 
             Assert.That(goblin.hasMobAimPoint, Is.True);
-            Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.EqualTo(1), "гоблин выпустил стрелу");
+            Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.EqualTo(1), "Goblin fired an arrow");
 
             AdvanceProjectilesSystem flight = new AdvanceProjectilesSystem(_contexts, world, _catalog);
             GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
@@ -144,8 +144,8 @@ namespace _Project.Code.Tests.Combat
                 flight.Execute();
             }
 
-            Assert.That(arrow.hasProjectileResting, Is.True, "стрела так и не остановилась");
-            Assert.That(arrow.projectileResting.SurfaceNetworkId, Is.EqualTo(TARGET_ID), "стрела прошла мимо, остановилась в " + arrow.position.Value);
+            Assert.That(arrow.hasProjectileResting, Is.True, "Arrow never stopped");
+            Assert.That(arrow.projectileResting.SurfaceNetworkId, Is.EqualTo(TARGET_ID), "Arrow missed and stopped at " + arrow.position.Value);
         }
 
         private float ChargedSpeed()
@@ -179,12 +179,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 positionError,
                 Is.LessThan(POSITION_TOLERANCE),
-                "вылет из " + position + ", ожидалось " + expectedPosition + " (ошибка " + positionError + " м)"
+                "Launch from " + position + ", expected " + expectedPosition + " (error " + positionError + " m)"
             );
             Assert.That(
                 directionError,
                 Is.LessThan(MAX_DIRECTION_ERROR_DEGREES),
-                "направление отходит от прямой в точку прицела на " + directionError + "°"
+                "Direction deviates from the line to the aim point by " + directionError + "°"
             );
             Assert.That(math.length(velocity), Is.EqualTo(speed).Within(0.001f));
         }

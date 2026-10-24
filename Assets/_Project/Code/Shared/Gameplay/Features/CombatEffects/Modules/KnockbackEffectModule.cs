@@ -13,10 +13,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         protected override void Validate(KnockbackCombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction)
         {
             if (effect.Force < 0f)
-                errors.Add(owner + ": сила knockback " + index + " не может быть отрицательной");
+                errors.Add(owner + ": knockback strength " + index + " cannot be negative");
 
             if (effect.LiftShare < 0f)
-                errors.Add(owner + ": вертикаль knockback " + index + " не может быть отрицательной");
+                errors.Add(owner + ": knockback vertical force " + index + " cannot be negative");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, KnockbackCombatEffectData effect)

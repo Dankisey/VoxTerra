@@ -67,7 +67,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void OwnerKnife_LeavesAlongTheServerKnife_FromTheSameCommand()
         {
-            Assert.That(_knife, Is.Not.Null, "у броска ножа нет снаряда");
+            Assert.That(_knife, Is.Not.Null, "Knife throw has no projectile");
 
             InputCommand command = ThrowCommand(COMMAND_TICK);
             CreateCaster(command, FIRST_ACTION);

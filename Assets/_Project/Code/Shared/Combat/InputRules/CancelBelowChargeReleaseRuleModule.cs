@@ -13,7 +13,7 @@ namespace _Project.Code.Shared.Combat.InputRules
         protected override void Validate(CancelBelowChargeReleaseRuleData rule, CombatActionDefinition action, int index, string owner, List<string> errors)
         {
             if (rule.MinChargeTicks < 0)
-                errors.Add(owner + ": порог отмены по заряду не может быть отрицательным");
+                errors.Add(owner + ": charge cancel threshold cannot be negative");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, CancelBelowChargeReleaseRuleData rule)

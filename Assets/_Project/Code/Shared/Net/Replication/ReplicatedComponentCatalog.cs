@@ -41,7 +41,7 @@ namespace _Project.Code.Shared.Net.Replication
         internal ReplicatedComponentCodec CodecOf(int index)
         {
             if (IsReplicated(index) == false)
-                throw new InvalidOperationException($"В пакете репликации компонент №{index}, который не помечен [Replicated]: сервер и клиент собраны из разного кода?");
+                throw new InvalidOperationException($"Replication packet contains component #{index} without [Replicated]: do server and client builds use different code?");
 
             return _codecs[index];
         }

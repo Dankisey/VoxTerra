@@ -67,7 +67,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 
             if (definition == null)
             {
-                Debug.LogError($"Снаряда {request.DefinitionId} нет в боевом каталоге");
+                Debug.LogError($"Projectile {request.DefinitionId} is missing from the combat catalog");
 
                 return;
             }

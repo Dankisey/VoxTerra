@@ -34,7 +34,7 @@ namespace _Project.Code.Tests.Combat
             CrosshairAim aim = new CrosshairTargetFinder().Find(new TestWorld(), _forwardRay, RANGE, characters);
 
             Assert.That(aim.TargetNetworkId, Is.EqualTo(3u));
-            Assert.That(aim.Point.z, Is.EqualTo(5f).Within(TOLERANCE), "середина пути луча через коробку ближнего");
+            Assert.That(aim.Point.z, Is.EqualTo(5f).Within(TOLERANCE), "Midpoint of the ray through the nearer box");
         }
 
         [Test]
@@ -82,7 +82,7 @@ namespace _Project.Code.Tests.Combat
             CrosshairAim aim = new CrosshairTargetFinder().Find(new TestWorld(), ray, RANGE, characters);
 
             Assert.That(aim.TargetNetworkId, Is.EqualTo(3u));
-            Assert.That(IsInsideTurnedBox(aim.Point, _turnedFeet), Is.True, "точка " + aim.Point + " висит в пустоте");
+            Assert.That(IsInsideTurnedBox(aim.Point, _turnedFeet), Is.True, "Point " + aim.Point + " floats in empty space");
             Assert.That(aim.Point.z, Is.EqualTo(5f).Within(TOLERANCE));
         }
 

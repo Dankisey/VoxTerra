@@ -14,7 +14,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
         protected override void Validate(AimedTargetCombatTargetingData targeting, string owner, List<string> errors)
         {
             if (targeting.MaxDistance <= 0f)
-                errors.Add(owner + ": aimed target distance должен быть положительным");
+                errors.Add(owner + ": aimed target distance must be positive");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, AimedTargetCombatTargetingData targeting)

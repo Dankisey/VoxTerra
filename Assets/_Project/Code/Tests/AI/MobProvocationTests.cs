@@ -27,7 +27,7 @@ namespace _Project.Code.Tests.AI
                 GameEntity bystander = scene.SpawnWolf(Ground(-2f, 0f), 0f);
                 scene.RunTicks(2);
                 uint packId = victim.mobPackId.Value;
-                Assert.That(packId, Is.Not.Zero, "волки не собрались в стаю");
+                Assert.That(packId, Is.Not.Zero, "The wolves did not form a pack");
                 Assert.That(TeamRelation.AreEnemies(victim, offender), Is.False);
 
                 HitOnce(scene, victim, offender);
@@ -43,17 +43,17 @@ namespace _Project.Code.Tests.AI
 
                 Assert.That(victim.mobTarget.NetworkId, Is.EqualTo(offender.networkId.Value));
                 Assert.That(victim.mobTarget.IsProvoked, Is.True);
-                Assert.That(hasVictimAttacked, Is.True, "ударенный не ответил обидчику");
-                Assert.That(bystander.hasMobTarget, Is.False, "сосед вмешался в дуэль");
+                Assert.That(hasVictimAttacked, Is.True, "The victim did not retaliate against the attacker");
+                Assert.That(bystander.hasMobTarget, Is.False, "A neighbor joined the duel");
                 Assert.That(hasBystanderAttacked, Is.False);
 
                 if (offender.hasMobTarget)
                 {
-                    Assert.That(offender.health.Current, Is.LessThan(offender.health.Max), "обидчик злится, хотя его не били");
+                    Assert.That(offender.health.Current, Is.LessThan(offender.health.Max), "The attacker is angry without being hit");
                     Assert.That(offender.mobTarget.NetworkId, Is.EqualTo(victim.networkId.Value));
                 }
 
-                Assert.That(offender.mobPackId.Value, Is.EqualTo(packId), "стая разделилась из-за дуэли");
+                Assert.That(offender.mobPackId.Value, Is.EqualTo(packId), "The duel split the pack");
                 Assert.That(bystander.mobPackId.Value, Is.EqualTo(packId));
             }
         }
@@ -69,19 +69,19 @@ namespace _Project.Code.Tests.AI
 
                 GameEntity bat = scene.SpawnBat(Ground(0f, OUTSIDER_DISTANCE), math.PI);
                 scene.RunTicks(2);
-                Assert.That(bat.mobPackId.Value, Is.Not.EqualTo(victim.mobPackId.Value), "мышь в одной стае с волками");
+                Assert.That(bat.mobPackId.Value, Is.Not.EqualTo(victim.mobPackId.Value), "The bat shares a pack with wolves");
 
                 HitOnce(scene, victim, bat);
                 scene.RunTicks(TICKS_TO_REACT);
 
                 foreach (GameEntity wolf in new[] { victim, second, third })
                 {
-                    Assert.That(wolf.hasMobTarget, Is.True, "волк #" + wolf.networkId.Value + " не мстит");
+                    Assert.That(wolf.hasMobTarget, Is.True, "Wolf #" + wolf.networkId.Value + " is not retaliating");
                     Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(bat.networkId.Value));
                     Assert.That(TeamRelation.AreEnemies(wolf, bat), Is.True);
                 }
 
-                Assert.That(TeamRelation.AreEnemies(bat, victim), Is.False, "мышь злится, хотя её не били");
+                Assert.That(TeamRelation.AreEnemies(bat, victim), Is.False, "The bat is angry without being hit");
             }
         }
 
@@ -100,8 +100,8 @@ namespace _Project.Code.Tests.AI
                 bat.ReplacePosition(bat.position.Value + new float3(FAR_AWAY, 0f, 0f));
                 scene.RunTicks(TICKS_TO_FORGET);
 
-                Assert.That(victim.hasMobTarget, Is.False, "дальше предела погони обидчик не забыт");
-                Assert.That(TeamRelation.AreEnemies(victim, bat), Is.True, "забывание цели не стирает прямой удар");
+                Assert.That(victim.hasMobTarget, Is.False, "The attacker was not forgotten beyond chase range");
+                Assert.That(TeamRelation.AreEnemies(victim, bat), Is.True, "Forgetting the target does not erase a direct hit");
                 victim.ReplaceHealth(victim.health.Max, victim.health.Max);
                 scene.RunTicks(1);
                 Assert.That(TeamRelation.AreEnemies(victim, bat), Is.False);

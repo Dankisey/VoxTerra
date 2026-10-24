@@ -160,7 +160,7 @@ namespace _Project.Code.Tests.Characters
             {
                 bool isPressed = index % TAP_PERIOD_TICKS == 0;
                 state = RunAndAssertFinite(state, isPressed ? Forward : float2.zero, 1);
-                Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Slipping), "сорвался раньше нужного наклона");
+                Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Slipping), "slipped before required slope");
                 AssertHeadOutOfBlocks(headSize, index);
             }
 
@@ -173,7 +173,7 @@ namespace _Project.Code.Tests.Characters
                 Vector3[] now = LimbPositions();
 
                 for (int limb = 0; limb < _limbs.Length; limb++)
-                    Assert.That(Vector3.Distance(now[limb], before[limb]), Is.LessThan(STILL_STEP), $"тик {index}: {_limbs[limb]} дёргается");
+                    Assert.That(Vector3.Distance(now[limb], before[limb]), Is.LessThan(STILL_STEP), $"tick {index}: {_limbs[limb]} jerks");
 
                 AssertHeadOutOfBlocks(headSize, index);
 
@@ -181,7 +181,7 @@ namespace _Project.Code.Tests.Characters
             }
 
             foreach (CreatureBone hand in _hands)
-                Assert.That(DistanceToNearestBlock(_rig.BoneOf(hand).position), Is.LessThan(MAX_HAND_GAP), $"{hand} не держится за карниз");
+                Assert.That(DistanceToNearestBlock(_rig.BoneOf(hand).position), Is.LessThan(MAX_HAND_GAP), $"{hand} does not hold ledge");
         }
 
         [TestCase(1f)]
@@ -202,11 +202,11 @@ namespace _Project.Code.Tests.Characters
                 foreach (CreatureBone hand in _hands)
                 {
                     float gap = DistanceToNearestBlock(_rig.BoneOf(hand).position);
-                    Assert.That(gap, Is.LessThan(MAX_HAND_GAP), $"тик {index}: {hand} в воздухе, {state.Climb.Mode}");
+                    Assert.That(gap, Is.LessThan(MAX_HAND_GAP), $"tick {index}: {hand} in air, {state.Climb.Mode}");
                 }
 
                 float feetApart = Vector3.Distance(_rig.BoneOf(CreatureBone.LeftFoot).position, _rig.BoneOf(CreatureBone.RightFoot).position);
-                Assert.That(feetApart, Is.GreaterThan(MIN_FEET_APART), $"тик {index}: стопы сошлись, {state.Climb.Mode}");
+                Assert.That(feetApart, Is.GreaterThan(MIN_FEET_APART), $"tick {index}: feet came together, {state.Climb.Mode}");
             }
         }
 
@@ -237,8 +237,8 @@ namespace _Project.Code.Tests.Characters
             }
 
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
-            Assert.That(swappedFrames, Is.Zero, "стопы перешагнули друг через друга");
-            Assert.That(stillFeetFrames / (float)frames, Is.GreaterThan(MIN_STILL_SHARE), "стопа скользит вместе с телом");
+            Assert.That(swappedFrames, Is.Zero, "feet crossed each other");
+            Assert.That(stillFeetFrames / (float)frames, Is.GreaterThan(MIN_STILL_SHARE), "foot slides with body");
         }
 
         private PlayerSimulationState RunAndAssertFinite(float2 moveAxis, int ticks)
@@ -265,7 +265,7 @@ namespace _Project.Code.Tests.Characters
                 InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, true);
                 state = PlayerSimulationStep.Execute(state, input, _shape, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
 
-                Assert.That(IsFinite(state.Movement.Position), Is.True, $"тик {index}: корень {state.Movement.Position}, {state.Climb.Mode}");
+                Assert.That(IsFinite(state.Movement.Position), Is.True, $"tick {index}: root {state.Movement.Position}, {state.Climb.Mode}");
 
                 _root.transform.SetPositionAndRotation(state.Movement.Position, state.Movement.Rotation);
 
@@ -278,7 +278,7 @@ namespace _Project.Code.Tests.Characters
                     foreach (CreatureBone bone in _bones)
                     {
                         Vector3 position = _rig.BoneOf(bone).position;
-                        Assert.That(IsFinite(position), Is.True, $"тик {index}: {bone} = {position}, {state.Climb.Mode}");
+                        Assert.That(IsFinite(position), Is.True, $"tick {index}: {bone} = {position}, {state.Climb.Mode}");
                     }
                 }
             }
@@ -316,7 +316,7 @@ namespace _Project.Code.Tests.Characters
             Vector3 headTop = head.position + headUp * headSize;
             bool isInside = _world.IsSolid((int3)math.floor((float3)headTop));
 
-            Assert.That(isInside, Is.False, $"тик {tick}: голова в блоке на {headTop}");
+            Assert.That(isInside, Is.False, $"tick {tick}: head in block at {headTop}");
         }
 
         private Vector3[] LimbPositions()

@@ -14,7 +14,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 
         protected override void Validate(DispelStatusCombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction)
         {
-            CombatEffectsValidator.ValidateReference(effect.Status, "статус", owner, knownIds.Statuses, errors);
+            CombatEffectsValidator.ValidateReference(effect.Status, "status", owner, knownIds.Statuses, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, DispelStatusCombatEffectData effect)

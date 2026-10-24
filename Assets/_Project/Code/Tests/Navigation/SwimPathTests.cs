@@ -55,7 +55,7 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(_result.Cells, Has.Some.Matches<int3>(IsInWater));
 
             foreach (int3 cell in _result.Cells)
-                Assert.That(cell.y, Is.GreaterThanOrEqualTo(SURFACE_CELL_Y), "пловец не ныряет: " + cell);
+                Assert.That(cell.y, Is.GreaterThanOrEqualTo(SURFACE_CELL_Y), "Swimmer does not dive: " + cell);
         }
 
         [Test]
@@ -73,7 +73,7 @@ namespace _Project.Code.Tests.Navigation
                 bool isInRiver = cell.z >= RIVER_NEAR_Z && cell.z <= RIVER_FAR_Z;
 
                 if (isInRiver)
-                    Assert.That(cell.x, Is.InRange(FORD_X - 1, FORD_X + 3), "через реку — только бродом: " + cell);
+                    Assert.That(cell.x, Is.InRange(FORD_X - 1, FORD_X + 3), "Cross the river only at the ford: " + cell);
             }
         }
 
@@ -95,7 +95,7 @@ namespace _Project.Code.Tests.Navigation
 
             Find(Wolf(true), Feet(0, 0), new float3(0.5f, GROUND + 1, 20.5f));
 
-            Assert.That(_result.ReachesGoal, Is.True, "с поверхности ступень меряется от воды");
+            Assert.That(_result.ReachesGoal, Is.True, "Step height at the surface is measured from water");
         }
 
         [Test]
@@ -115,7 +115,7 @@ namespace _Project.Code.Tests.Navigation
 
             Assert.That(hasSwum, Is.True);
             Assert.That(_result.ReachesGoal, Is.True);
-            Assert.That(swimCells, Is.LessThan(walkCells), "через озеро короче обхода");
+            Assert.That(swimCells, Is.LessThan(walkCells), "Crossing the lake is shorter than going around");
         }
 
         [Test]
@@ -142,12 +142,12 @@ namespace _Project.Code.Tests.Navigation
             float3 submergedTarget = new float3(0.5f, SURFACE - DEEP_WATER_BLOCKS + 1, 0.5f);
             Find(Wolf(true), Feet(-LAKE_HALF_SIZE - 2, 0), submergedTarget);
 
-            Assert.That(_result.ReachesGoal, Is.True, "нырнувшая цель не делает поверхность недоступной");
+            Assert.That(_result.ReachesGoal, Is.True, "A submerged target keeps the surface reachable");
             int3 end = _result.Cells[_result.Cells.Count - 1];
             Assert.That(end, Is.EqualTo(new int3(0, SURFACE_CELL_Y, 0)));
 
             foreach (int3 cell in _result.Cells)
-                Assert.That(cell.y, Is.GreaterThanOrEqualTo(SURFACE_CELL_Y), "пловец не идёт по дну: " + cell);
+                Assert.That(cell.y, Is.GreaterThanOrEqualTo(SURFACE_CELL_Y), "Swimmer does not walk on the bottom: " + cell);
         }
 
         [TestCase(false)]
@@ -162,7 +162,7 @@ namespace _Project.Code.Tests.Navigation
             float3 submergedStart = new float3(0.5f, SURFACE - DEEP_WATER_BLOCKS + 1, 0.5f);
             Find(Wolf(true), submergedStart, Feet(LAKE_HALF_SIZE + 2, 0));
 
-            Assert.That(_result.ReachesGoal, Is.True, "пловец сначала всплывает, затем идёт по поверхности");
+            Assert.That(_result.ReachesGoal, Is.True, "Swimmer rises first, then follows the surface");
             Assert.That(_result.Cells[0], Is.EqualTo(new int3(0, SURFACE_CELL_Y, 0)));
         }
 

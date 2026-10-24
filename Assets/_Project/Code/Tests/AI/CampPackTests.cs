@@ -92,9 +92,9 @@ namespace _Project.Code.Tests.AI
             UpdateMembership();
 
             Assert.That(first.mobPackId.Value, Is.EqualTo(campId));
-            Assert.That(second.mobPackId.Value, Is.EqualTo(campId), "закрытая группа держится и за пределом 24 м");
+            Assert.That(second.mobPackId.Value, Is.EqualTo(campId), "The closed group stays together beyond 24 m");
             Assert.That(wanderer.mobPackId.Value, Is.Not.EqualTo(campId));
-            Assert.That(otherWanderer.mobPackId.Value, Is.EqualTo(wanderer.mobPackId.Value), "бродячие собираются между собой");
+            Assert.That(otherWanderer.mobPackId.Value, Is.EqualTo(wanderer.mobPackId.Value), "Wanderers group with each other");
             Assert.That(wanderer.mobPackId.Value, Is.Not.EqualTo(MobSpawn.NO_PACK));
         }
 
@@ -147,8 +147,8 @@ namespace _Project.Code.Tests.AI
 
             UpdateMembership();
 
-            Assert.That(troll.hasPackAttackPermission, Is.True, "вожак не ждёт тех, кто ещё не начал удар");
-            Assert.That(striking.hasPackAttackPermission, Is.True, "начатый удар доигрывается");
+            Assert.That(troll.hasPackAttackPermission, Is.True, "The leader does not wait for attacks that have not started");
+            Assert.That(striking.hasPackAttackPermission, Is.True, "A started attack finishes");
             Assert.That(firstWaiting.hasPackAttackPermission || secondWaiting.hasPackAttackPermission, Is.False);
         }
 
@@ -171,8 +171,8 @@ namespace _Project.Code.Tests.AI
 
             UpdateMembership();
 
-            Assert.That(troll.hasPackAttackPermission, Is.False, "две начатые атаки заняли два места из трёх");
-            Assert.That(third.hasPackAttackPermission, Is.False, "пока вожак ждёт, остальным новых мест нет");
+            Assert.That(troll.hasPackAttackPermission, Is.False, "Two started attacks occupy two of three slots");
+            Assert.That(third.hasPackAttackPermission, Is.False, "No new slots while the leader waits");
             first.ReplaceCombatActionState(CombatActionStateMachine.Idle);
             NextTick(3);
 
@@ -188,7 +188,7 @@ namespace _Project.Code.Tests.AI
             GameEntity troll = HuntingMob(10u, _troll, NEAR, MobSpawn.NO_PACK);
             GameEntity goblin = HuntingMob(20u, _goblin, NEAR, MobSpawn.NO_PACK);
             UpdateMembership();
-            Assert.That(goblin.mobPackId.Value, Is.EqualTo(troll.mobPackId.Value), "бродячие разных тел в одной стае");
+            Assert.That(goblin.mobPackId.Value, Is.EqualTo(troll.mobPackId.Value), "Wanderers with different bodies share a pack");
             Assert.That(troll.hasPackAttackPermission || goblin.hasPackAttackPermission, Is.True);
             bool trollWasServed = troll.hasPackAttackPermission;
 
@@ -205,7 +205,7 @@ namespace _Project.Code.Tests.AI
                 trollWasServed = troll.hasPackAttackPermission;
             }
 
-            Assert.That(trollWasServed, Is.True, "предел стаи 1 не запирает тролля ценой 2 навсегда");
+            Assert.That(trollWasServed, Is.True, "Pack limit 1 must not permanently block a troll costing 2");
             Assert.That(goblin.hasPackAttackPermission, Is.False);
         }
 

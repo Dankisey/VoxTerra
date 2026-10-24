@@ -53,7 +53,7 @@ namespace _Project.Code.Tests.AI
             activity.Act(situation, ref decision);
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
-            Assert.That(decision.Goal.y, Is.EqualTo(situation.TargetPosition.y + activity.FlyingWaitHeight), "Высота ожидания считается от врага, а не от себя");
+            Assert.That(decision.Goal.y, Is.EqualTo(situation.TargetPosition.y + activity.FlyingWaitHeight), "Waiting height is relative to the enemy, not the bat");
         }
 
         [Test]
@@ -65,7 +65,7 @@ namespace _Project.Code.Tests.AI
 
             activity.Act(situation, ref decision);
 
-            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo), "Летун на нужной дистанции, но высоко, не останавливается");
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo), "A flyer at the right distance but too high keeps moving");
             Assert.That(decision.Goal.y, Is.EqualTo(situation.TargetPosition.y + activity.FlyingWaitHeight));
         }
 
@@ -79,7 +79,7 @@ namespace _Project.Code.Tests.AI
             activity.Act(situation, ref decision);
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
-            Assert.That(decision.Goal.y, Is.EqualTo(situation.Position.y), "Наземному высоту даёт земля под путём");
+            Assert.That(decision.Goal.y, Is.EqualTo(situation.Position.y), "Ground height comes from terrain under the path");
         }
 
         [Test]
@@ -94,7 +94,7 @@ namespace _Project.Code.Tests.AI
             float3 side = math.normalize(new float3(-3f, 0f, -3f));
             float3 expected = situation.TargetPosition + side * activity.StopDistance;
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
-            Assert.That(math.distance(decision.Goal, expected), Is.LessThan(0.001f), "Точка подлёта лежит на стороне мыши");
+            Assert.That(math.distance(decision.Goal, expected), Is.LessThan(0.001f), "The approach point is on the bat side");
             Assert.That(decision.StopDistance, Is.EqualTo(activity.FlyingStopDistance));
         }
 
@@ -115,8 +115,8 @@ namespace _Project.Code.Tests.AI
                 scene.RunTicks(1);
             }
 
-            Assert.That(bat.position.Value.y, Is.LessThan(MobTestScene.GROUND + HIGH_ABOVE_ENEMY), "Точка на своей высоте не должна поднимать мышь на 0.5 м за каждый путь");
-            Assert.That(bat.position.Value.y, Is.EqualTo(MobTestScene.GROUND + 1.5f).Within(FlightNavigationSettings.Default.LevelTolerance), "Цель не у врага — высота точки без надбавки тела");
+            Assert.That(bat.position.Value.y, Is.LessThan(MobTestScene.GROUND + HIGH_ABOVE_ENEMY), "A point at the current height must not raise the bat by 0.5 m per path");
+            Assert.That(bat.position.Value.y, Is.EqualTo(MobTestScene.GROUND + 1.5f).Within(FlightNavigationSettings.Default.LevelTolerance), "The goal is away from the enemy: no body height offset");
         }
 
         [Test]
@@ -143,13 +143,13 @@ namespace _Project.Code.Tests.AI
 
             float waitHeight = player.position.Value.y + new WaitForAttackActivityData().FlyingWaitHeight;
             float allowedTop = waitHeight + 0.5f + FlightNavigationSettings.Default.LevelTolerance;
-            Assert.That(highest, Is.LessThanOrEqualTo(startHeight + FlightNavigationSettings.Default.LevelTolerance), "Ожидающая мышь не набирает высоту храповиком");
+            Assert.That(highest, Is.LessThanOrEqualTo(startHeight + FlightNavigationSettings.Default.LevelTolerance), "A waiting bat must not gain height with each path");
 
             foreach (GameEntity bat in bats)
             {
                 string state = scene.StateNameOf(bat);
-                Assert.That(bat.position.Value.y, Is.LessThanOrEqualTo(allowedTop), "Мышь в состоянии " + state + " осталась над врагом");
-                Assert.That(bat.position.Value.y, Is.GreaterThan(player.position.Value.y), "Мышь не садится на землю");
+                Assert.That(bat.position.Value.y, Is.LessThanOrEqualTo(allowedTop), "Bat in state " + state + " stayed above the enemy");
+                Assert.That(bat.position.Value.y, Is.GreaterThan(player.position.Value.y), "The bat does not land");
             }
         }
 
@@ -179,8 +179,8 @@ namespace _Project.Code.Tests.AI
                 farthest = math.max(farthest, bat.position.Value.x);
             }
 
-            Assert.That(farthest, Is.GreaterThan(LEDGE_START_X + 2f), "Мышь так и не перелетела край уступа");
-            Assert.That(bat.position.Value.y, Is.GreaterThan(MobTestScene.GROUND + LEDGE_HEIGHT), "Над уступом мышь держится выше его верха");
+            Assert.That(farthest, Is.GreaterThan(LEDGE_START_X + 2f), "The bat never cleared the ledge edge");
+            Assert.That(bat.position.Value.y, Is.GreaterThan(MobTestScene.GROUND + LEDGE_HEIGHT), "Above the ledge, the bat stays above its top");
         }
 
         [Test]
@@ -209,7 +209,7 @@ namespace _Project.Code.Tests.AI
                 }
             }
 
-            Assert.That(lowPoints.Count, Is.EqualTo(bats.Count), "За 10 с к врагу спустились не все мыши, а " + lowPoints.Count);
+            Assert.That(lowPoints.Count, Is.EqualTo(bats.Count), "Not all bats descended to the enemy in 10 s; count: " + lowPoints.Count);
             List<float3> points = new List<float3>(lowPoints.Values);
 
             for (int first = 0; first < points.Count; first++)
@@ -217,7 +217,7 @@ namespace _Project.Code.Tests.AI
                 for (int second = first + 1; second < points.Count; second++)
                 {
                     float apart = math.distance(points[first].xz, points[second].xz);
-                    Assert.That(apart, Is.GreaterThan(0.5f), "Две мыши спустились в одной колонке");
+                    Assert.That(apart, Is.GreaterThan(0.5f), "Two bats descended in the same column");
                 }
             }
         }
@@ -245,8 +245,8 @@ namespace _Project.Code.Tests.AI
 
             foreach (GameEntity bat in bats)
             {
-                Assert.That(meter.SwungDegreesOf(bat), Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Мышь #" + bat.networkId.Value + " крутилась на спуске; " + meter.Report());
-                Assert.That(math.abs(meter.NetDegreesOf(bat)), Is.LessThanOrEqualTo(MAX_ALIGNMENT_TURN_DEGREES), "Мышь #" + bat.networkId.Value + " развернулась на спуске; " + meter.Report());
+                Assert.That(meter.SwungDegreesOf(bat), Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Bat #" + bat.networkId.Value + " spun during descent; " + meter.Report());
+                Assert.That(math.abs(meter.NetDegreesOf(bat)), Is.LessThanOrEqualTo(MAX_ALIGNMENT_TURN_DEGREES), "Bat #" + bat.networkId.Value + " turned during descent; " + meter.Report());
             }
         }
 
@@ -291,8 +291,8 @@ namespace _Project.Code.Tests.AI
 
             foreach (GameEntity bat in bats)
             {
-                Assert.That(bat.position.Value.y, Is.LessThanOrEqualTo(waitHeight + DESCENT_END_MARGIN), "Ожидающая мышь не спустилась к высоте ожидания");
-                Assert.That(meter.TurnedDegreesOf(bat), Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Ожидающая мышь крутилась на спуске; " + meter.Report());
+                Assert.That(bat.position.Value.y, Is.LessThanOrEqualTo(waitHeight + DESCENT_END_MARGIN), "The waiting bat did not descend to its waiting height");
+                Assert.That(meter.TurnedDegreesOf(bat), Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "The waiting bat spun during descent; " + meter.Report());
             }
         }
 
@@ -308,7 +308,7 @@ namespace _Project.Code.Tests.AI
             float3 finalPoint = bat.position.Value + new float3(FINAL_POINT_OFFSET, 0f, 0f);
             bat.AddMobMoveGoal(finalPoint, 1f, ARRIVAL_STOP_DISTANCE, false);
             scene.RunTicks(ARRIVAL_TICKS);
-            Assert.That(bat.isMobArrived, Is.True, "Мышь сначала доходит до своей точки");
+            Assert.That(bat.isMobArrived, Is.True, "The bat first reaches its goal");
 
             float3 raisedPoint = finalPoint + new float3(0f, HEIGHT_CHANGE, -FINAL_POINT_OFFSET);
             bat.ReplaceMobMoveGoal(raisedPoint, 1f, RAISED_STOP_DISTANCE, false);
@@ -326,8 +326,8 @@ namespace _Project.Code.Tests.AI
                 previousYaw = yaw;
             }
 
-            Assert.That(bat.position.Value.y, Is.EqualTo(raisedPoint.y).Within(levelTolerance), "Мышь поднялась к новой высоте точки");
-            Assert.That(turnedDegrees, Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Над своей точкой мышь меняла курс");
+            Assert.That(bat.position.Value.y, Is.EqualTo(raisedPoint.y).Within(levelTolerance), "The bat climbed to the new goal height");
+            Assert.That(turnedDegrees, Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "The bat changed heading above its goal");
         }
 
         private static void DecideToWait(WaitForAttackActivityData activity, GameEntity bat, GameEntity player)
@@ -432,7 +432,7 @@ namespace _Project.Code.Tests.AI
                 List<string> parts = new List<string>();
 
                 foreach (GameEntity bat in _bats)
-                    parts.Add("#" + bat.networkId.Value + ": " + _turnedDegrees[bat].ToString("F1") + "° (итог " + _netDegrees[bat].ToString("F1") + "°) за " + _descentTicks[bat] + " тиков спуска");
+                    parts.Add("#" + bat.networkId.Value + ": " + _turnedDegrees[bat].ToString("F1") + "° (net " + _netDegrees[bat].ToString("F1") + "°) over " + _descentTicks[bat] + " descent ticks");
 
                 return string.Join(", ", parts);
             }

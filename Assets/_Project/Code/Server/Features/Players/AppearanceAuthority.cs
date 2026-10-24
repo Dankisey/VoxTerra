@@ -68,7 +68,7 @@ namespace _Project.Code.Server.Features.Players
             if (IsValid(appearance) == false)
             {
                 string errors = string.Join("; ", _errors);
-                Debug.LogWarning($"Запрос смены внешности от соединения {clientId} отвергнут: {errors}");
+                Debug.LogWarning($"Appearance change request from connection {clientId} rejected: {errors}");
 
                 return;
             }

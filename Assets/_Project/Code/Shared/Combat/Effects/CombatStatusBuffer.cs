@@ -166,7 +166,7 @@ namespace _Project.Code.Shared.Combat.Effects
         public void RemoveAt(int index)
         {
             if (IsStored(index) == false)
-                throw new ArgumentOutOfRangeException(nameof(index), index, $"В наборе {_count} статусов");
+                throw new ArgumentOutOfRangeException(nameof(index), index, $"Buffer contains {_count} statuses");
 
             int last = _count - 1;
 

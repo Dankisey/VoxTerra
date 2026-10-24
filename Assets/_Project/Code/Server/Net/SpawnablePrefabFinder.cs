@@ -20,7 +20,7 @@ namespace _Project.Code.Server.Net
                     return candidate;
             }
 
-            throw new InvalidOperationException($"В коллекции сетевых префабов FishNet нет префаба с компонентом {typeof(TBridge).Name}.");
+            throw new InvalidOperationException($"FishNet network prefab collection has no prefab with {typeof(TBridge).Name}.");
         }
     }
 }

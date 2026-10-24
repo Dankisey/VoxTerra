@@ -1,10 +1,10 @@
-"""Запись файла MagicaVoxel .vox: одна модель с размером, вокселями и палитрой.
+"""Write a MagicaVoxel .vox file: one model with size, voxels, and palette.
 
-Формат у всех генераторов один, различаются только рецепты геометрии и палитры —
-они остаются в своих скриптах. Модуль ничего не делает при импорте.
+All generators share this format; geometry and palette recipes stay
+in their own scripts. Importing this module has no side effects.
 
-Ловушка формата: индекс цвета вокселя начинается с единицы, а запись палитры RGBA —
-с нуля, поэтому цвет с индексом i лежит в записи i - 1.
+Format trap: voxel color indices start at one, but RGBA palette entries start
+at zero, so color index i uses entry i - 1.
 """
 
 import struct
@@ -19,7 +19,7 @@ def chunk(chunk_id, content, children=b""):
 
 
 def palette_with(colors_by_index):
-    """Полная палитра RGBA: белая, кроме заданных цветов. Ключ — индекс цвета вокселя, с единицы."""
+    """Full RGBA palette: white except for supplied colors. Keys are voxel color indices, starting at one."""
     palette = [WHITE] * PALETTE_SIZE
 
     for index, color in colors_by_index.items():
@@ -29,12 +29,12 @@ def palette_with(colors_by_index):
 
 
 def size_of(voxels):
-    """Габарит модели по занятым клеткам: наибольшая координата + 1 по каждой оси."""
+    """Model bounds from occupied cells: largest coordinate + 1 on each axis."""
     return tuple(max(point[axis] for point in voxels) + 1 for axis in range(3))
 
 
 def write_vox(path, size, records, palette):
-    """records: (x, y, z, индекс цвета) в осях файла; palette: 256 цветов RGBA."""
+    """records: (x, y, z, color index) in file axes; palette: 256 RGBA colors."""
     body = chunk(b"SIZE", struct.pack("<iii", *size))
     body += chunk(b"XYZI", struct.pack("<i", len(records)) + b"".join(bytes(record) for record in records))
     body += chunk(b"RGBA", b"".join(bytes(color) for color in palette))

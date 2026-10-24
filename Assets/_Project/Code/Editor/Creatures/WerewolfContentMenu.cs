@@ -87,7 +87,7 @@ namespace _Project.Code.Editor.Creatures
                 VoxImporter importer = AssetImporter.GetAtPath(path) as VoxImporter;
 
                 if (importer == null)
-                    throw new InvalidOperationException("Нет части " + path + ": сначала python Tools/Vox/build_werewolf_parts.py.");
+                    throw new InvalidOperationException("Missing part " + path + ": first run python Tools/Vox/build_werewolf_parts.py.");
 
                 bool hasChanged = importer.ApplyForAuthoring(VoxDetail.Base, VoxPivot.Custom, part.Pivot);
 
@@ -105,7 +105,7 @@ namespace _Project.Code.Editor.Creatures
             rig.ApplyForAuthoring(RIG_ID, RIG_NAME, CreatureBone.Hips, RigSlots(), RigLimbs());
             EditorUtility.SetDirty(rig);
 
-            CreatureRigCatalog catalog = ContentAssetStore.LoadRequired<CreatureRigCatalog>(RIG_CATALOG_PATH, "каталог арматур существ");
+            CreatureRigCatalog catalog = ContentAssetStore.LoadRequired<CreatureRigCatalog>(RIG_CATALOG_PATH, "creature rig catalog");
             catalog.AddRigForAuthoring(rig);
             EditorUtility.SetDirty(catalog);
 
@@ -156,14 +156,14 @@ namespace _Project.Code.Editor.Creatures
 
             if (species == null)
             {
-                CharacterAnimationSettings animation = ContentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, "настройки ног волколака");
+                CharacterAnimationSettings animation = ContentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, "werewolf leg settings");
 
                 species = ScriptableObject.CreateInstance<CreatureSpecies>();
                 species.ApplyMotionForAuthoring(animation, DefaultGaits());
                 AssetDatabase.CreateAsset(species, SPECIES_PATH);
             }
 
-            GameObject model = ContentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, "арматура волколака");
+            GameObject model = ContentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, "werewolf rig");
 
             species.ApplyBodyForAuthoring(SPECIES_NAME, rig, model, Parts(), BODY_FRONT, BODY_BACK, BODY_HALF_WIDTH);
             EditorUtility.SetDirty(species);
@@ -202,9 +202,9 @@ namespace _Project.Code.Editor.Creatures
 
         private static void BuildBitePose()
         {
-            CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "восстанови боевой ассет укуса и добавь его в CombatCatalog");
+            CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "restore the bite combat asset and add it to CombatCatalog");
             CreatureBiteAnimation pose = ContentAssetStore.LoadOrCreate<CreatureBiteAnimation>(BITE_POSE_PATH);
-            ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH, "каталог отображения действий");
+            ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH, "action presentation catalog");
 
             presentation.ApplyPoseForAuthoring(bite, pose);
             EditorUtility.SetDirty(presentation);
@@ -217,7 +217,7 @@ namespace _Project.Code.Editor.Creatures
 
             if (wolf == null || visuals == null)
             {
-                Debug.Log("Моба «волк» ещё нет: тело волколака он получит из CubePG > Mobs > Create Mob Content.");
+                Debug.Log("The wolf mob does not exist yet: CubePG > Mobs > Create Mob Content will assign its werewolf body.");
 
                 return;
             }
@@ -231,7 +231,7 @@ namespace _Project.Code.Editor.Creatures
         private static WerewolfPartImport[] ReadPartsTable()
         {
             if (File.Exists(PARTS_TABLE_PATH) == false)
-                throw new InvalidOperationException("Нет таблицы " + PARTS_TABLE_PATH + ": сначала python Tools/Vox/build_werewolf_parts.py.");
+                throw new InvalidOperationException("Missing table " + PARTS_TABLE_PATH + ": first run python Tools/Vox/build_werewolf_parts.py.");
 
             WerewolfPartImportTable table = JsonUtility.FromJson<WerewolfPartImportTable>(File.ReadAllText(PARTS_TABLE_PATH));
 
@@ -240,7 +240,7 @@ namespace _Project.Code.Editor.Creatures
 
         private static Mesh PartMesh(string partName)
         {
-            return ContentAssetStore.LoadRequired<Mesh>(PartPathOf(partName), "часть волколака");
+            return ContentAssetStore.LoadRequired<Mesh>(PartPathOf(partName), "werewolf part");
         }
 
         private static string PartPathOf(string partName)

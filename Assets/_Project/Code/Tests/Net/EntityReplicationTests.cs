@@ -62,8 +62,8 @@ namespace _Project.Code.Tests.Net
         {
             Assert.That(_replicated.IsReplicated(GameComponentsLookup.Health), Is.True);
             Assert.That(_replicated.IsReplicated(GameComponentsLookup.CombatStatuses), Is.True);
-            Assert.That(_replicated.IsReplicated(GameComponentsLookup.Position), Is.False, "позицию возит NetworkTransform");
-            Assert.That(_replicated.IsReplicated(GameComponentsLookup.NetworkId), Is.False, "номер едет полем до спавна");
+            Assert.That(_replicated.IsReplicated(GameComponentsLookup.Position), Is.False, "NetworkTransform carries position");
+            Assert.That(_replicated.IsReplicated(GameComponentsLookup.NetworkId), Is.False, "ID arrives as a field before spawn");
         }
 
         [Test]
@@ -78,12 +78,12 @@ namespace _Project.Code.Tests.Net
 
             Assert.That(mirror.health.Current, Is.EqualTo(FULL_HEALTH));
             Assert.That(mirror.teamId.Value, Is.EqualTo(TEAM));
-            Assert.That(mirror.isPlayer, Is.True, "флаг тоже компонент");
+            Assert.That(mirror.isPlayer, Is.True, "Flag is also a component");
             Assert.That(mirror.combatActionState.Value.ActionId, Is.EqualTo(ACTION_ID));
             Assert.That(mirror.combatActionState.Value.PhaseIndex, Is.EqualTo(ACTION_PHASE));
             Assert.That(mirror.combatActionState.Value.PhaseStartedAtTick, Is.EqualTo(PHASE_STARTED_AT_TICK));
             Assert.That(mirror.combatActionState.Value.LockedYaw, Is.EqualTo(LOCKED_YAW));
-            Assert.That(mirror.hasPosition, Is.False, "позиция не помечена и ехать не должна");
+            Assert.That(mirror.hasPosition, Is.False, "Position is not marked and must not be sent");
             AssertSameStatuses(server, mirror);
         }
 
@@ -102,7 +102,7 @@ namespace _Project.Code.Tests.Net
 
             Assert.That(hasChanges, Is.True);
             Assert.That(freshMirror.health.Current, Is.EqualTo(HURT_HEALTH));
-            Assert.That(freshMirror.hasTeamId, Is.False, "команду переписали тем же значением — ехать нечему");
+            Assert.That(freshMirror.hasTeamId, Is.False, "Same team value leaves nothing to send");
         }
 
         [Test]
@@ -149,7 +149,7 @@ namespace _Project.Code.Tests.Net
             tracker.TryWriteChanges(_packet);
             Apply(lateMirror);
 
-            Assert.That(lateMirror.teamId.Value, Is.EqualTo(OTHER_TEAM), "следующее отличие обязано довезти новичка до остальных");
+            Assert.That(lateMirror.teamId.Value, Is.EqualTo(OTHER_TEAM), "Next delta must bring the newcomer up to date");
         }
 
         [Test]
@@ -165,8 +165,8 @@ namespace _Project.Code.Tests.Net
             tracker.TryWriteChanges(_packet);
             ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices);
 
-            Assert.That(ownMirror.health.Current, Is.EqualTo(FULL_HEALTH), "здоровье своего персонажа ведёт сверка");
-            Assert.That(ownMirror.teamId.Value, Is.EqualTo(OTHER_TEAM), "команду предсказание не ведёт — её привозит репликатор");
+            Assert.That(ownMirror.health.Current, Is.EqualTo(FULL_HEALTH), "Reconcile handles owner health");
+            Assert.That(ownMirror.teamId.Value, Is.EqualTo(OTHER_TEAM), "Replicator delivers team; prediction does not handle it");
         }
 
         [Test]
@@ -180,9 +180,9 @@ namespace _Project.Code.Tests.Net
             tracker.WriteEverything(_packet);
             ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices);
 
-            Assert.That(ownMirror.health.Current, Is.EqualTo(FULL_HEALTH), "здоровье своего персонажа пропущено");
-            Assert.That(ownMirror.hasCombatActionState, Is.False, "состояние действия своего персонажа пропущено");
-            Assert.That(ownMirror.teamId.Value, Is.EqualTo(TEAM), "команда после пропущенных прочитана с начала");
+            Assert.That(ownMirror.health.Current, Is.EqualTo(FULL_HEALTH), "Owner health was skipped");
+            Assert.That(ownMirror.hasCombatActionState, Is.False, "Owner action state was skipped");
+            Assert.That(ownMirror.teamId.Value, Is.EqualTo(TEAM), "Team after skipped components is read from its start");
             AssertSameStatuses(server, ownMirror);
         }
 
@@ -239,8 +239,8 @@ namespace _Project.Code.Tests.Net
             int skipped = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices), PACKETS);
             int applied = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped), PACKETS);
 
-            Assert.That(skipped, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "пропуск разбирает компоненты, которые выбросит");
-            Assert.That(applied, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "применение выделяет память на поле");
+            Assert.That(skipped, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "Skipping parses components it discards");
+            Assert.That(applied, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "Applying allocates memory per field");
         }
 
         [Test]
@@ -255,7 +255,7 @@ namespace _Project.Code.Tests.Net
 
             int allocations = AllocationCounter.Count(() => WriteHurtChange(server, tracker, action, ROUNDS), 1);
 
-            Assert.That(allocations, Is.Zero, "запись изменений выделяет память");
+            Assert.That(allocations, Is.Zero, "Writing changes allocates memory");
         }
 
         private void WriteHurtChange(GameEntity server, ReplicatedEntityTracker tracker, CombatActionState action, int rounds)
@@ -271,7 +271,7 @@ namespace _Project.Code.Tests.Net
                 bool hasChanges = tracker.TryWriteChanges(_packet);
 
                 if (hasChanges == false)
-                    Assert.Fail("изменение не попало в пакет");
+                    Assert.Fail("Change was missing from the packet");
             }
         }
 
@@ -279,7 +279,7 @@ namespace _Project.Code.Tests.Net
         {
             int allocations = AllocationCounter.Count(() => GC.KeepAlive(new object()), 1);
 
-            Assert.That(allocations, Is.GreaterThan(0), "счётчик выделений ничего не видит: проверка без него бессмысленна");
+            Assert.That(allocations, Is.GreaterThan(0), "Allocation counter sees nothing: this check needs it");
         }
 
         private int HeaderEndOf(ArraySegment<byte> packet, int wantedIndex)
@@ -298,7 +298,7 @@ namespace _Project.Code.Tests.Net
                     reader.Skip(_replicated.CodecOf(index).EncodedLength);
             }
 
-            Assert.Fail("в пакете нет компонента " + wantedIndex);
+            Assert.Fail("Packet has no component " + wantedIndex);
 
             return 0;
         }
@@ -333,7 +333,7 @@ namespace _Project.Code.Tests.Net
                     return status;
             }
 
-            Assert.Fail("в стартовом каталоге нет статуса " + MARKED_STATUS_NAME);
+            Assert.Fail("Starter catalog has no status " + MARKED_STATUS_NAME);
 
             return null;
         }
@@ -356,7 +356,7 @@ namespace _Project.Code.Tests.Net
             CombatStatusBuffer sent = server.combatStatuses.Value;
             CombatStatusBuffer received = mirror.combatStatuses.Value;
 
-            Assert.That(sent.Count, Is.GreaterThan(0), "без статуса проверять нечего");
+            Assert.That(sent.Count, Is.GreaterThan(0), "No status to test");
             Assert.That(received.Count, Is.EqualTo(sent.Count));
 
             for (int index = 0; index < sent.Count; index++)

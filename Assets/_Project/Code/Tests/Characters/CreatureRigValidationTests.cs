@@ -84,7 +84,7 @@ namespace _Project.Code.Tests.Characters
             CreatureRigDefinition rig = Biped();
 
             // Use an arm so leg-pair validation cannot hide a broken empty-chain check.
-            Limbs(rig).Add(new CreatureLimb("Пустая", CreatureLimbKind.Arm, CreatureBodySide.Center, new CreatureBone[0]));
+            Limbs(rig).Add(new CreatureLimb("Empty", CreatureLimbKind.Arm, CreatureBodySide.Center, new CreatureBone[0]));
 
             Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
@@ -95,7 +95,7 @@ namespace _Project.Code.Tests.Characters
             CreatureRigDefinition rig = Biped();
 
             Limbs(rig).Add(new CreatureLimb(
-                "Крыло",
+                "Wing",
                 CreatureLimbKind.Wing,
                 CreatureBodySide.Left,
                 new[] { CreatureBone.LeftShoulder })
@@ -120,7 +120,7 @@ namespace _Project.Code.Tests.Characters
             CreatureRigDefinition rig = Biped();
 
             Limbs(rig).Add(new CreatureLimb(
-                "Третья нога",
+                "Third leg",
                 CreatureLimbKind.Leg,
                 CreatureBodySide.Left,
                 new[] { CreatureBone.LeftUpperLeg })
@@ -152,7 +152,7 @@ namespace _Project.Code.Tests.Characters
             _created.Add(rig);
 
             SetField(rig, "_id", (byte)1);
-            SetField(rig, "_rigName", "Двуногий");
+            SetField(rig, "_rigName", "Biped");
             SetField(rig, "_rootBone", CreatureBone.Hips);
 
             Slots(rig).Add(new CreatureRigSlot(CreatureBone.Hips, "Hips"));
@@ -162,14 +162,14 @@ namespace _Project.Code.Tests.Characters
             Slots(rig).Add(new CreatureRigSlot(CreatureBone.RightFoot, "RightFoot"));
 
             Limbs(rig).Add(new CreatureLimb(
-                "Левая нога",
+                "Left leg",
                 CreatureLimbKind.Leg,
                 CreatureBodySide.Left,
                 new[] { CreatureBone.LeftUpperLeg, CreatureBone.LeftFoot })
             );
 
             Limbs(rig).Add(new CreatureLimb(
-                "Правая нога",
+                "Right leg",
                 CreatureLimbKind.Leg,
                 CreatureBodySide.Right,
                 new[] { CreatureBone.RightUpperLeg, CreatureBone.RightFoot })

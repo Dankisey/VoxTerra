@@ -51,7 +51,7 @@ namespace _Project.Code.Tests.Net
             try
             {
                 Assert.That(CombatContentHandshake.TryValidateClient(catalog, message, out string error), Is.False);
-                Assert.That(error, Does.Contain("не совпал"));
+                Assert.That(error, Does.Contain("mismatch"));
             }
             finally
             {

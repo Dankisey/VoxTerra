@@ -51,7 +51,7 @@ namespace _Project.Code.Tests.Characters
             PosePartMotion motion = PosePartMotion.Still(PosePart.Hips, PosePartKey.At(Vector3.zero))
                 .WithAngleCycles(PoseAngleCycle.Create(PoseAngleChannel.Lean, 10f).WithPulse(0.2f).WithOffset(-0.5f));
 
-            Assert.AreEqual(0f, Sample(motion, new PoseCycleTime(0.05f, 0f)).LeanDegrees, TOLERANCE, "до своего места импульс молчит");
+            Assert.AreEqual(0f, Sample(motion, new PoseCycleTime(0.05f, 0f)).LeanDegrees, TOLERANCE, "pulse stays silent before its phase");
             Assert.AreEqual(10f, Sample(motion, new PoseCycleTime(0.55f, 0f)).LeanDegrees, TOLERANCE);
         }
 

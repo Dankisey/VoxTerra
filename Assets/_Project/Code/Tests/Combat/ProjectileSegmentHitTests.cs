@@ -77,9 +77,9 @@ namespace _Project.Code.Tests.Combat
             float secondEndDistance = DistanceToTorso(ends[2], feet);
             float middleDistance = DistanceToTorso(middle, feet);
 
-            Assert.That(firstEndDistance, Is.GreaterThan(_arrow.Radius), "конец подшага не должен касаться торса");
-            Assert.That(secondEndDistance, Is.GreaterThan(_arrow.Radius), "конец подшага не должен касаться торса");
-            Assert.That(middleDistance, Is.EqualTo(0f), "середина подшага лежит внутри торса");
+            Assert.That(firstEndDistance, Is.GreaterThan(_arrow.Radius), "Substep endpoint must not touch the torso");
+            Assert.That(secondEndDistance, Is.GreaterThan(_arrow.Radius), "Substep endpoint must not touch the torso");
+            Assert.That(middleDistance, Is.EqualTo(0f), "Substep midpoint is inside the torso");
 
             GameEntity projectile = CreateProjectile(start, velocity);
             new ProjectileFlight(_contexts.game, _world, _catalog).TryFlyAtPresent(projectile, _arrow, Targets(bat), FLIGHT_TICK);
@@ -87,11 +87,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 projectile.hasProjectileResting,
                 Is.True,
-                "стрела пролетела насквозь: концы подшага в " + firstEndDistance + " и " + secondEndDistance
-                + " м от торса при радиусе " + _arrow.Radius + ", середина внутри"
+                "Arrow passed through: substep endpoints are " + firstEndDistance + " and " + secondEndDistance
+                + " m from the torso with radius " + _arrow.Radius + ", midpoint inside"
             );
             Assert.That(projectile.projectileResting.SurfaceNetworkId, Is.EqualTo(TARGET_ID));
-            Assert.That(DistanceToTorso(projectile.position.Value, feet), Is.LessThan(SURFACE_TOLERANCE), "контакт — на поверхности торса");
+            Assert.That(DistanceToTorso(projectile.position.Value, feet), Is.LessThan(SURFACE_TOLERANCE), "Contact is on the torso surface");
             Assert.That(DistanceToPath(projectile.position.Value, start, direction), Is.LessThan(_arrow.Radius + SURFACE_TOLERANCE));
         }
 
@@ -107,7 +107,7 @@ namespace _Project.Code.Tests.Combat
             new ProjectileFlight(_contexts.game, _world, _catalog).TryFlyAtPresent(projectile, _arrow, Targets(target), FLIGHT_TICK);
 
             Assert.That(projectile.hasProjectileResting, Is.True);
-            Assert.That(projectile.position.Value.z, Is.EqualTo(faceZ).Within(SURFACE_TOLERANCE), "контакт на передней грани торса");
+            Assert.That(projectile.position.Value.z, Is.EqualTo(faceZ).Within(SURFACE_TOLERANCE), "Contact is on the torso front face");
         }
 
         [Test]
@@ -122,7 +122,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 projectile.projectileResting.SurfaceNetworkId,
                 Is.EqualTo(TARGET_ID),
-                "стрела остановилась о стену в z = " + projectile.position.Value.z + ", хотя грань тела ближе, z = " + BODY_BEFORE_WALL_FACE_Z
+                "Arrow stopped at wall z = " + projectile.position.Value.z + ", but the body face is closer, z = " + BODY_BEFORE_WALL_FACE_Z
             );
             Assert.That(projectile.position.Value.z, Is.EqualTo(BODY_BEFORE_WALL_FACE_Z).Within(SURFACE_TOLERANCE));
         }
@@ -178,7 +178,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 math.distance(actualLocal, expectedLocal),
                 Is.LessThan(ANCHOR_TOLERANCE),
-                "якорь " + actualLocal + " посчитан не от исторической позы, ожидалось " + expectedLocal
+                "Anchor " + actualLocal + " was not calculated from the historical pose, expected " + expectedLocal
             );
             Assert.That(math.distance(projectile.projectileResting.LocalDirection, new float3(0f, 0f, 1f)), Is.LessThan(0.05f));
         }
@@ -225,7 +225,7 @@ namespace _Project.Code.Tests.Combat
             if (expectedHit)
                 Assert.That(projectile.projectileResting.SurfaceNetworkId, Is.EqualTo(TARGET_ID));
             else
-                Assert.That(projectile.position.Value.z, Is.GreaterThan(feet.z), "полёт продолжается, нынешняя цель не подставляется");
+                Assert.That(projectile.position.Value.z, Is.GreaterThan(feet.z), "Flight continues without substituting the current target");
         }
 
         private List<float3> SubstepEndsOf(float3 start, float3 velocity)
@@ -241,7 +241,7 @@ namespace _Project.Code.Tests.Combat
                 ends.Add(position);
             }
 
-            Assert.That(ends.Count, Is.GreaterThanOrEqualTo(3), "тест рассчитан на несколько подшагов за тик");
+            Assert.That(ends.Count, Is.GreaterThanOrEqualTo(3), "Test expects multiple substeps per tick");
 
             return ends;
         }

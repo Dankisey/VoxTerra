@@ -26,7 +26,7 @@ namespace _Project.Code.Shared.Combat.Validation
                     break;
 
                 default:
-                    errors.Add("Оружие " + weapon.Id + ": неизвестный вид оружия");
+                    errors.Add("Weapon " + weapon.Id + ": unknown weapon kind");
                     break;
             }
         }
@@ -34,7 +34,7 @@ namespace _Project.Code.Shared.Combat.Validation
         private static void ValidateMelee(MeleeWeaponDefinition melee, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (melee.Strikes.Count == 0)
-                errors.Add("Оружие " + melee.Id + ": нет ударов");
+                errors.Add("Weapon " + melee.Id + ": no strikes");
 
             for (int i = 0; i < melee.Strikes.Count; i++)
             {
@@ -42,7 +42,7 @@ namespace _Project.Code.Shared.Combat.Validation
 
                 if (strike == null)
                 {
-                    errors.Add("Оружие " + melee.Id + ": пустой удар " + i);
+                    errors.Add("Weapon " + melee.Id + ": null strike " + i);
 
                     continue;
                 }
@@ -59,26 +59,26 @@ namespace _Project.Code.Shared.Combat.Validation
             List<string> errors
         )
         {
-            string owner = "Оружие " + weaponId + ", удар " + index;
+            string owner = "Weapon " + weaponId + ", strike " + index;
             CombatActionDefinition action = strike.Action;
 
-            CombatEffectsValidator.ValidateReference(action, "боевое действие", owner, knownIds.Actions, errors);
+            CombatEffectsValidator.ValidateReference(action, "combat action", owner, knownIds.Actions, errors);
 
             if (action == null)
                 return;
 
             if (action.ActiveTicks <= 0)
-                errors.Add("Оружие " + weaponId + ": неверные фазы удара " + index);
+                errors.Add("Weapon " + weaponId + ": invalid strike phases " + index);
 
             bool isContinueWindowOutsideFinish = strike.ContinueWindowTicks < 0 || strike.ContinueWindowTicks > action.FinishTicks;
 
             if (isContinueWindowOutsideFinish)
-                errors.Add("Оружие " + weaponId + ": окно продолжения вне фиксации в ударе " + index);
+                errors.Add("Weapon " + weaponId + ": combo continuation window is outside strike commitment " + index);
         }
 
         private static void ValidateBow(BowWeaponDefinition bow, CombatCatalogKnownIds knownIds, List<string> errors)
         {
-            CombatEffectsValidator.ValidateReference(bow.Shot, "боевое действие выстрела", "Оружие " + bow.Id, knownIds.Actions, errors);
+            CombatEffectsValidator.ValidateReference(bow.Shot, "shot combat action", "Weapon " + bow.Id, knownIds.Actions, errors);
         }
     }
 }

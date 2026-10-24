@@ -96,7 +96,7 @@ namespace _Project.Code.Tests.AI
             _species.WithFaction(faction);
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains("фракция моба"));
+            Assert.That(_errors, Has.Some.Contains("mob faction"));
         }
 
         [Test]
@@ -131,7 +131,7 @@ namespace _Project.Code.Tests.AI
             _settings.ApplyFactionsForAuthoring(factions, new List<MobFactionPair>());
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains("повторяется"));
+            Assert.That(_errors, Has.Some.Contains("duplicate settings entry"));
         }
 
         [Test]
@@ -140,7 +140,7 @@ namespace _Project.Code.Tests.AI
             _settings.FactionById(MobFaction.Creatures).WithWithinFactionRelation((MobFactionRelation)255);
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains("внутри фракции"));
+            Assert.That(_errors, Has.Some.Contains("unknown relation within faction"));
         }
 
         [Test]
@@ -153,7 +153,7 @@ namespace _Project.Code.Tests.AI
             });
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains("Пара фракций повторяется"));
+            Assert.That(_errors, Has.Some.Contains("Duplicate faction pair"));
         }
 
         [Test]
@@ -165,7 +165,7 @@ namespace _Project.Code.Tests.AI
             });
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains("внутри фракции"));
+            Assert.That(_errors, Has.Some.Contains("Set the relation within a faction"));
         }
 
         [TestCase(MobFaction.None, MobFactionRelation.Neutral)]

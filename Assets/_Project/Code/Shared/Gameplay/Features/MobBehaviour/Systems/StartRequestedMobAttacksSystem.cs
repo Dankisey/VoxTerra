@@ -34,7 +34,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
             if (isKnownRow == false)
             {
-                Debug.LogError($"Атаки {index} нет в таблице вида {species.SpeciesName}");
+                Debug.LogError($"Attack {index} is missing from species {species.SpeciesName} table");
 
                 return;
             }

@@ -83,7 +83,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 
             if (definition == null)
             {
-                Debug.LogError($"Действия {action.DefinitionId} нет в боевом каталоге");
+                Debug.LogError($"Action {action.DefinitionId} is missing from the combat catalog");
 
                 return;
             }
@@ -176,7 +176,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 
             if (hasModule == false)
             {
-                Debug.LogError("Для боевой инструкции не задан известный targeting");
+                Debug.LogError("No supported targeting is set for combat instruction");
 
                 return;
             }

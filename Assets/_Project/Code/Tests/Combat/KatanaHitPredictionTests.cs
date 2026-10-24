@@ -161,9 +161,9 @@ namespace _Project.Code.Tests.Combat
             species.Hitbox.AddZonesTo(serverBody, float3.zero, rotation, WHOLE_BODY, FULL_DAMAGE);
             bool serverHit = CombatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, serverBody), out _);
 
-            Assert.That(serverHit, Is.EqualTo(expectedHit), "контроль серверной формы из ассета");
+            Assert.That(serverHit, Is.EqualTo(expectedHit), "Check server shape from asset");
             Assert.That(PredictGeometry(attack, new TargetView(species.Radius, species.Height)), Is.EqualTo(serverHit),
-                "косметика катаны не должна заменять BodyHitbox капсулой движения");
+                "Katana cosmetics must not replace BodyHitbox with the movement capsule");
         }
 
         [Test]
@@ -246,7 +246,7 @@ namespace _Project.Code.Tests.Combat
                     bool serverHit = CombatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, recordedZones), out _);
                     bool expectedHit = index < 2;
 
-                    Assert.That(serverHit, Is.EqualTo(expectedHit), "лежачие торс/голова попадают, стоячая голова — нет");
+                    Assert.That(serverHit, Is.EqualTo(expectedHit), "Lying torso/head are hit; standing head is not");
                     Assert.That(PredictGeometry(attack, view), Is.EqualTo(serverHit));
                 }
             }
@@ -310,9 +310,9 @@ namespace _Project.Code.Tests.Combat
                 server.bodyHitbox.Value.AddZonesTo(serverBody, float3.zero, rotation, WHOLE_BODY, FULL_DAMAGE);
                 bool serverHit = CombatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, serverBody), out _);
 
-                Assert.That(serverHit, Is.EqualTo(expectedHit), "попадание меняется между лежащим и стоящим торсом");
+                Assert.That(serverHit, Is.EqualTo(expectedHit), "Hit changes between lying and standing torso");
                 Assert.That(PredictGeometry(attack, new TargetView(goblin.Radius, goblin.Height)), Is.EqualTo(serverHit),
-                    "косметика читает именно переданную сервером форму, включая выпрямление для стрельбы");
+                    "Cosmetics read the server shape, including upright shooting pose");
             }
             finally
             {
@@ -346,9 +346,9 @@ namespace _Project.Code.Tests.Combat
             bat.Hitbox.AddZonesTo(serverBody, feet, quaternion.identity, WHOLE_BODY, FULL_DAMAGE);
 
             Assert.That(CombatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, serverBody), out _), Is.False,
-                "настоящий первый рез катаны проходит над формой тела мыши");
+                "Actual first katana strike passes above the bat body shape");
             Assert.That(PredictGeometry(attack, new TargetView(bat.Radius, bat.Height, feet)), Is.False,
-                "цифра и вспышка не должны появляться от лишней высоты капсулы движения");
+                "Extra movement capsule height must not trigger a number or flash");
         }
 
         private KatanaHitPredictor CreatePredictor(CombatTargetingModules modules)

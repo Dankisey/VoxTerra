@@ -186,7 +186,7 @@ namespace _Project.Code.Tests.Movement
             jump.Execute();
 
             Assert.That(character.isGrounded, Is.True);
-            Assert.That(character.velocity.Value.y, Is.EqualTo(0f), "старый запрос сработал после снятия запрета");
+            Assert.That(character.velocity.Value.y, Is.EqualTo(0f), "Old request fired after control was restored");
         }
 
         [Test]
@@ -377,7 +377,7 @@ namespace _Project.Code.Tests.Movement
                 Assert.That(
                     character.position.Value.y,
                     Is.GreaterThanOrEqualTo(MovementTestWorld.GROUND_HEIGHT - TOLERANCE),
-                    "Персонаж провалился сквозь пол на тике " + tick
+                    "Character fell through the floor at tick " + tick
                 );
             }
 

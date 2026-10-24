@@ -12,7 +12,7 @@ namespace _Project.Code.Shared.Combat.LastingEffects
 
         protected override void Validate(ModifyStatLastingEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
         {
-            CombatEffectsValidator.ValidateReference(effect.Stat, "стат", owner, knownIds.Stats, errors);
+            CombatEffectsValidator.ValidateReference(effect.Stat, "stat", owner, knownIds.Stats, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, ModifyStatLastingEffectData effect)

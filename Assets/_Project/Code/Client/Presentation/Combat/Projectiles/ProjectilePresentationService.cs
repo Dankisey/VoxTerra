@@ -33,7 +33,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
         private readonly Dictionary<ulong, FlyingProjectile> _visuals = new Dictionary<ulong, FlyingProjectile>();
         private readonly List<ulong> _expiredKeys = new List<ulong>();
         private readonly BodyRestFitter _restFitter = new BodyRestFitter();
-        private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Снаряда");
+        private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Projectile");
         private readonly List<MeshFilter> _zoneMeshes = new List<MeshFilter>();
 
         public ProjectilePresentationService(

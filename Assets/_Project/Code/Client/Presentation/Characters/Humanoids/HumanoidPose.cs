@@ -197,7 +197,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
             if (CharacterAnimationSettings.IsCompleteLayerOrder(order) == false)
             {
-                Debug.LogError($"{nameof(CharacterAnimationSettings)}: порядок слоёв позы должен перечислять каждый слой ровно один раз; взят порядок по умолчанию");
+                Debug.LogError($"{nameof(CharacterAnimationSettings)}: pose layer order must list each layer exactly once; using default order");
                 order = CharacterAnimationSettings.DefaultLayerOrder();
             }
 
@@ -237,7 +237,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
                 PoseLayerKind.Belly => BellyLayer,
 
-                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "слой без объекта")
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "layer has no object")
             };
         }
 

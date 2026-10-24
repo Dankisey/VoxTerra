@@ -62,7 +62,7 @@ namespace _Project.Code.Tests.Movement
 
             RunTicks(SPENT_TICKS);
 
-            Assert.That(fullBreath, Is.EqualTo(600), "запас — стат каталога, 20 с");
+            Assert.That(fullBreath, Is.EqualTo(600), "Breath is a catalog stat, 20 s");
             Assert.That(diver.breath.TicksLeft, Is.EqualTo(fullBreath - SPENT_TICKS));
             Assert.That(DrowningRequests(), Is.EqualTo(0));
         }
@@ -81,7 +81,7 @@ namespace _Project.Code.Tests.Movement
             int afterFirstPortion = DrowningRequests();
             RunTicks(period);
 
-            Assert.That(beforeFirstPortion, Is.EqualTo(0), "первая порция — через период после того, как запас кончился");
+            Assert.That(beforeFirstPortion, Is.EqualTo(0), "First damage comes one period after breath runs out");
             Assert.That(afterFirstPortion, Is.EqualTo(1));
             Assert.That(DrowningRequests(), Is.EqualTo(2));
 
@@ -89,7 +89,7 @@ namespace _Project.Code.Tests.Movement
             {
                 Assert.That(request.damageRequest.TargetNetworkId, Is.EqualTo(NETWORK_ID));
                 Assert.That(request.damageRequest.Amount, Is.EqualTo(_swim.DrowningDamage));
-                Assert.That(request.damageRequest.IsIndirect, Is.True, "утопление не снимает невидимость и защиты");
+                Assert.That(request.damageRequest.IsIndirect, Is.True, "Drowning keeps invisibility and protection");
                 Assert.That(request.damageRequest.SourceKind, Is.EqualTo(CombatSourceKind.Environment));
             }
         }

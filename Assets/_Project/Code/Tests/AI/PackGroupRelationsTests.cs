@@ -241,12 +241,12 @@ namespace _Project.Code.Tests.AI
 
             _membership.Execute();
             AssertTogether(first, donor);
-            Assert.That(donor.hasMobPackChangedEvent, Is.True, "цель должна переноситься из прежней стаи");
+            Assert.That(donor.hasMobPackChangedEvent, Is.True, "The target must transfer from the old pack");
 
             _alerts.Execute();
 
             GameEntity destination = _contexts.game.GetEntityWithPackId(first.mobPackId.Value);
-            Assert.That(destination.hasPackTarget, Is.False, "общая цель должна быть враждебна каждому участнику");
+            Assert.That(destination.hasPackTarget, Is.False, "The shared target must be hostile to every member");
         }
 
         [TestCase(false, false)]

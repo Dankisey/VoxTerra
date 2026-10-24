@@ -52,7 +52,7 @@ namespace _Project.Code.Tests.Combat
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, staggered, default(ClimbState), NOT_SWIMMING, NOT_GLIDING);
 
             Assert.That(capabilities.CanPerformCombatActions, Is.False);
-            Assert.That(capabilities.CanBufferCombatInput, Is.True, "нажатие дождётся конца прерывания");
+            Assert.That(capabilities.CanBufferCombatInput, Is.True, "Input waits until interruption ends");
         }
 
         [Test]
@@ -82,7 +82,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(capabilities.CanMove, Is.True);
             Assert.That(capabilities.CanPerformCombatActions, Is.False);
-            Assert.That(capabilities.CanBufferCombatInput, Is.False, "на стене руки заняты");
+            Assert.That(capabilities.CanBufferCombatInput, Is.False, "Hands are busy on the wall");
         }
 
         [Test]
@@ -92,7 +92,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(capabilities.CanMove, Is.True);
             Assert.That(capabilities.CanPerformCombatActions, Is.False);
-            Assert.That(capabilities.CanBufferCombatInput, Is.False, "руки держат перекладину");
+            Assert.That(capabilities.CanBufferCombatInput, Is.False, "Hands hold the ledge");
         }
 
         [Test]
@@ -176,7 +176,7 @@ namespace _Project.Code.Tests.Combat
             resolver.Execute();
 
             Assert.That(character.isCanMove, Is.True);
-            Assert.That(character.isCanPerformCombatActions, Is.False, "на стене руки заняты");
+            Assert.That(character.isCanPerformCombatActions, Is.False, "Hands are busy on the wall");
             Assert.That(character.isAlive, Is.True);
         }
 

@@ -88,14 +88,14 @@ namespace _Project.Code.Tests.AI
             GameEntity wolf = CreateWolf();
             GameEntity player = CreatePlayer(NEAR_DISTANCE, FAR_DISTANCE);
             Tick(FIRST_TICK);
-            Assert.That(wolf.hasMobTarget, Is.True, "контроль: живой игрок сначала обнаружен");
+            Assert.That(wolf.hasMobTarget, Is.True, "Control: the live player was detected first");
             PostponeDecision(wolf);
             player.ReplaceHealth(0f, PLAYER_HEALTH);
 
             Tick(DEATH_TICK);
 
             Assert.That(player.isDead, Is.True);
-            Assert.That(wolf.hasMobTarget, Is.False, "смерть нельзя ждать до очередного решения");
+            Assert.That(wolf.hasMobTarget, Is.False, "Death must not wait for the next decision");
         }
 
         [Test]
@@ -104,13 +104,13 @@ namespace _Project.Code.Tests.AI
             GameEntity wolf = CreateWolf();
             GameEntity player = CreatePlayer(NEAR_DISTANCE, FAR_DISTANCE);
             Tick(FIRST_TICK);
-            Assert.That(wolf.hasMobSight, Is.True, "контроль: живой игрок сначала виден");
+            Assert.That(wolf.hasMobSight, Is.True, "Control: the live player was visible first");
             PostponeDecision(wolf);
             player.ReplaceHealth(0f, PLAYER_HEALTH);
 
             Tick(DEATH_TICK);
 
-            Assert.That(wolf.hasMobSight, Is.False, "старый взгляд не должен переживать смерть");
+            Assert.That(wolf.hasMobSight, Is.False, "Old sight must not survive death");
         }
 
         [TestCase(false)]
@@ -125,20 +125,20 @@ namespace _Project.Code.Tests.AI
             GameEntity damage = Hit(wolf, player);
             Tick(FIRST_TICK);
             damage.Destroy();
-            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(playerId), "контроль: удар сзади вызывает агрессию");
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(playerId), "Control: a hit from behind triggers aggression");
             player.ReplaceHealth(0f, PLAYER_HEALTH);
             Tick(DEATH_TICK);
             uint respawnTick = player.respawnAtTick.Value;
 
             RunTicks(DEATH_TICK + 1u, respawnTick + (uint)TICKS_AFTER_RESPAWN);
 
-            Assert.That(player.isDead, Is.False, "исполнен настоящий RespawnDeadSystem");
+            Assert.That(player.isDead, Is.False, "The real RespawnDeadSystem ran");
             Assert.That(player.networkId.Value, Is.EqualTo(playerId));
-            Assert.That(wolf.hasMobTarget, Is.False, "давний удар не выдаёт живого игрока вне дальности нового обнаружения");
+            Assert.That(wolf.hasMobTarget, Is.False, "An old hit does not reveal a live player beyond new detection range");
             Assert.That(wolf.hasMobSight, Is.False);
 
             if (hasPack)
-                Assert.That(pack.hasPackTarget, Is.False, "личная память не должна снова поднять старую агрессию стаи");
+                Assert.That(pack.hasPackTarget, Is.False, "Personal memory must not restore old pack aggression");
         }
 
         [Test]
@@ -154,7 +154,7 @@ namespace _Project.Code.Tests.AI
             RunTicks(DEATH_TICK + 1u, respawnTick + (uint)TICKS_AFTER_RESPAWN);
 
             Assert.That(player.isDead, Is.False);
-            Assert.That(wolf.hasMobSight, Is.True, "новая жизнь не делает игрока невидимым");
+            Assert.That(wolf.hasMobSight, Is.True, "A new life does not make the player invisible");
             Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
         }
 
@@ -175,7 +175,7 @@ namespace _Project.Code.Tests.AI
             uint respawnTick = KillAndRespawnWithoutAi(player, DEATH_TICK);
             RunTicks(respawnTick, respawnTick + (uint)TICKS_AFTER_RESPAWN);
 
-            Assert.That(wolf.hasMobSight, Is.EqualTo(isNearby), "первый взгляд после смерти использует обычную дальность");
+            Assert.That(wolf.hasMobSight, Is.EqualTo(isNearby), "The first sight after death uses normal range");
             Assert.That(wolf.hasMobTarget, Is.EqualTo(isNearby));
 
             if (hasPack)
@@ -197,7 +197,7 @@ namespace _Project.Code.Tests.AI
 
             RunTicks(respawnTick, respawnTick + (uint)TICKS_AFTER_RESPAWN);
 
-            Assert.That(wolf.hasMobAttackedBy, Is.False, "удар, а затем смерть в том же тике — тоже прежняя жизнь");
+            Assert.That(wolf.hasMobAttackedBy, Is.False, "A hit followed by death in the same tick also belongs to the old life");
             Assert.That(wolf.hasMobTarget, Is.False);
         }
 
@@ -211,7 +211,7 @@ namespace _Project.Code.Tests.AI
             formerDamage.Destroy();
             uint respawnTick = KillAndRespawnWithoutAi(player, DEATH_TICK);
             Tick(respawnTick);
-            Assert.That(wolf.hasMobTarget, Is.False, "сначала прежняя память снята");
+            Assert.That(wolf.hasMobTarget, Is.False, "Old memory was cleared first");
 
             uint newAttackTick = respawnTick + 1u;
             GameEntity newDamage = Hit(wolf, player, newAttackTick);
@@ -245,7 +245,7 @@ namespace _Project.Code.Tests.AI
             );
             permissions.Execute();
 
-            Assert.That(wolf.hasPackAttackPermission, Is.False, "близкая старая точка не выдаёт очередь новой жизни");
+            Assert.That(wolf.hasPackAttackPermission, Is.False, "An old nearby point does not grant a turn for a new life");
         }
 
         private GameEntity CreateWolf(uint packId = MobSpawn.NO_PACK)

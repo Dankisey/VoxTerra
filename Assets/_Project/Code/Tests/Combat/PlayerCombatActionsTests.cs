@@ -248,7 +248,7 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(katana)
             );
             Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
-            Assert.That(state.Action.PhaseEndsAtTick, Is.EqualTo(30u), "фиксация первого удара кончается не там");
+            Assert.That(state.Action.PhaseEndsAtTick, Is.EqualTo(30u), "First hit hold ends at the wrong time");
 
             state = PlayerCombatActions.AcceptInput(
                 state,
@@ -262,7 +262,7 @@ namespace _Project.Code.Tests.Combat
                 DodgeContent()
                     .WithKatana(katana)
             );
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(0), "Второй удар начался поверх фиксации первого");
+            Assert.That(state.Action.ComboIndex, Is.EqualTo(0), "Second hit started over the first hit hold");
 
             PlayerCombatActions.TryStartBufferedAction(
 
@@ -332,9 +332,9 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(Katana())
             );
 
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(0), "второй удар начался раньше окна");
+            Assert.That(state.Action.ComboIndex, Is.EqualTo(0), "Second hit started before the window");
             Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
-            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.PrimaryAttack), "нажатие пропало");
+            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.PrimaryAttack), "Input was lost");
         }
 
         [Test]
@@ -407,11 +407,11 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(
                     SecondStrikeTick(pressTick),
                     Is.InRange(15u, 21u),
-                    "Нажатие в тике " + pressTick + " не дало второй удар в окне фиксации"
+                    "Input at tick " + pressTick + " did not start the second hit in the hold window"
                 );
             }
 
-            Assert.That(SecondStrikeTick(22u), Is.EqualTo(uint.MaxValue), "Действие не кончилось вовремя");
+            Assert.That(SecondStrikeTick(22u), Is.EqualTo(uint.MaxValue), "Action did not end on time");
         }
 
         private static uint SecondStrikeTick(uint pressTick)
@@ -433,7 +433,7 @@ namespace _Project.Code.Tests.Combat
                     .WithKatana(katana)
             );
 
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(0), "Первый удар не начался");
+            Assert.That(state.Action.ComboIndex, Is.EqualTo(0), "First hit did not start");
 
             for (uint tick = 1u; tick <= 60u; tick++)
             {
@@ -557,7 +557,7 @@ namespace _Project.Code.Tests.Combat
                 );
             }
 
-            Assert.That(state.Action.ComboIndex, Is.EqualTo(1), "связка не продолжилась удержанием");
+            Assert.That(state.Action.ComboIndex, Is.EqualTo(1), "Holding did not continue the combo");
         }
 
         [Test]
@@ -585,7 +585,7 @@ namespace _Project.Code.Tests.Combat
                 );
             }
 
-            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None), "удержание начало удар само");
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None), "Holding started a hit on its own");
         }
 
         [Test]
@@ -632,7 +632,7 @@ namespace _Project.Code.Tests.Combat
                 );
             }
 
-            Assert.That(state.Action.ActionInstanceId, Is.EqualTo(1u), "одиночный клик дал больше одного удара");
+            Assert.That(state.Action.ActionInstanceId, Is.EqualTo(1u), "Single click caused more than one hit");
         }
 
         [Test]
@@ -644,7 +644,7 @@ namespace _Project.Code.Tests.Combat
             PlayerSimulationState state = Staggered(STAGGER_ENDS_AT_TICK);
             uint firstStrikeTick = FirstActionTickWhenPressedEveryTick(state, katana, PlayerInputButtons.PrimaryAttack);
 
-            Assert.That(firstStrikeTick, Is.EqualTo(STAGGER_ENDS_AT_TICK), "удар начался посреди прерывания");
+            Assert.That(firstStrikeTick, Is.EqualTo(STAGGER_ENDS_AT_TICK), "Hit started during interruption");
         }
 
         [Test]
@@ -657,7 +657,7 @@ namespace _Project.Code.Tests.Combat
             state.EquippedWeaponId = (ushort)CombatActionId.Bow;
             uint firstDrawTick = FirstActionTickWhenPressedEveryTick(state, katana, PlayerInputButtons.PrimaryAttack);
 
-            Assert.That(firstDrawTick, Is.EqualTo(STAGGER_ENDS_AT_TICK), "лук натянут посреди прерывания");
+            Assert.That(firstDrawTick, Is.EqualTo(STAGGER_ENDS_AT_TICK), "Bow drawn during interruption");
         }
 
         [Test]

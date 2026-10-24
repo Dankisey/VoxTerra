@@ -66,13 +66,13 @@ namespace _Project.Code.Tests.Navigation
             int visitedWithoutGraph = _result.VisitedNodes;
             _pathfinder.Find(query, _result);
             int visitedWithGraph = _result.VisitedNodes;
-            Debug.Log("Пути нет: клеток без графа " + visitedWithoutGraph + ", с графом " + visitedWithGraph + ", областей " + _result.VisitedRegions);
+            Debug.Log("No route: cells without graph " + visitedWithoutGraph + ", with graph " + visitedWithGraph + ", regions " + _result.VisitedRegions);
 
             Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.NoRoute));
             Assert.That(_result.ReachesGoal, Is.False);
             Assert.That(_result.Failure, Is.EqualTo(PathFailure.Unreachable));
-            Assert.That(visitedWithGraph * 10, Is.LessThan(visitedWithoutGraph), "граф отказывает, не обходя округу");
-            Assert.That(math.distance(Last(), new int3(18, GROUND, 0)), Is.LessThan(8f), "путь ведёт к стене загона");
+            Assert.That(visitedWithGraph * 10, Is.LessThan(visitedWithoutGraph), "Graph rejects without searching the surroundings");
+            Assert.That(math.distance(Last(), new int3(18, GROUND, 0)), Is.LessThan(8f), "Path leads to the enclosure wall");
         }
 
         [TestCase(-3, 30.66848f, -9.507768f, -6)]
@@ -95,19 +95,19 @@ namespace _Project.Code.Tests.Navigation
 
             _pathfinderWithoutGraph.Find(query, _result);
             int3 edgeWithoutGraph = Last();
-            Assert.That(edgeWithoutGraph, Is.EqualTo(new int3(32, top, edgeZ)), "подробный поиск находит безопасный край площадки");
+            Assert.That(edgeWithoutGraph, Is.EqualTo(new int3(32, top, edgeZ)), "Detailed search finds a safe platform edge");
 
             _pathfinder.Find(query, _result);
 
             Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.NoRoute));
             Assert.That(_result.ReachesGoal, Is.False);
             Assert.That(_result.Failure, Is.EqualTo(PathFailure.Unreachable));
-            Assert.That(Last(), Is.EqualTo(edgeWithoutGraph), "центр ближайшей области не заменяет безопасный край ближе к цели");
+            Assert.That(Last(), Is.EqualTo(edgeWithoutGraph), "Nearest region center cannot replace a safe edge closer to the goal");
             Assert.That(_result.VisitedNodes, Is.LessThanOrEqualTo(RETREAT_SEARCH_NODES));
 
             foreach (int3 cell in _result.Cells)
             {
-                Assert.That(cell.y, Is.EqualTo(top), "отход не разрешает запрещённое падение на шесть блоков");
+                Assert.That(cell.y, Is.EqualTo(top), "Retreat cannot allow a forbidden six-block drop");
                 Assert.That(PathStepRules.IsStandable(_world, goblin, cell), Is.True);
             }
         }
@@ -121,10 +121,10 @@ namespace _Project.Code.Tests.Navigation
 
             int searchesWithGraph = SearchesUntilGoal(_pathfinder, goal);
             int searchesWithoutGraph = SearchesUntilGoal(_pathfinderWithoutGraph, goal);
-            Debug.Log("Обход в " + SHORT_SEARCH_NODES + " клеток за поиск: с графом " + searchesWithGraph + " поисков, без графа " + searchesWithoutGraph);
+            Debug.Log("Search budget " + SHORT_SEARCH_NODES + " cells per search: with graph " + searchesWithGraph + " searches, without graph " + searchesWithoutGraph);
 
-            Assert.That(searchesWithGraph, Is.LessThanOrEqualTo(SEARCH_ATTEMPTS), "с графом короткие поиски доводят до цели");
-            Assert.That(searchesWithoutGraph, Is.GreaterThan(SEARCH_ATTEMPTS), "без графа поиск упирается в стену");
+            Assert.That(searchesWithGraph, Is.LessThanOrEqualTo(SEARCH_ATTEMPTS), "Short searches reach the goal with the graph");
+            Assert.That(searchesWithoutGraph, Is.GreaterThan(SEARCH_ATTEMPTS), "Without the graph, search gets stuck at the wall");
         }
 
         [Test]
@@ -138,8 +138,8 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(_result.ReachesGoal, Is.True);
 
             _pathfinder.Find(Query(Wide(), Feet(5, 0), Feet(5, 20), WHOLE_WORLD_NODES), _result);
-            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.Unknown), "широкому телу граф узкого эталона «пути нет» не доказывает");
-            Assert.That(_result.ReachesGoal, Is.False, "тело в три блока в проход в блок не проходит — это доказал подробный поиск");
+            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.Unknown), "A narrow reference graph cannot prove no route for a wide body");
+            Assert.That(_result.ReachesGoal, Is.False, "Detailed search proves a three-block body cannot fit a one-block gap");
         }
 
         [Test]
@@ -178,11 +178,11 @@ namespace _Project.Code.Tests.Navigation
 
             _pathfinder.Find(Query(Wolf(), Feet(0, 0), flyingPlayer, WHOLE_WORLD_NODES), _result);
             Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.Route));
-            Assert.That(_result.ReachesGoal, Is.True, "питомец догоняет летящего по земле");
+            Assert.That(_result.ReachesGoal, Is.True, "Pet follows a flying target along the ground");
             Assert.That(Last(), Is.EqualTo(new int3(20, GROUND, 10)));
 
             _pathfinderWithoutGraph.Find(Query(Wolf(), Feet(0, 0), flyingPlayer, WHOLE_WORLD_NODES), _result);
-            Assert.That(_result.ReachesGoal, Is.True, "и без графа");
+            Assert.That(_result.ReachesGoal, Is.True, "Also without the graph");
             Assert.That(Last(), Is.EqualTo(new int3(20, GROUND, 10)));
         }
 

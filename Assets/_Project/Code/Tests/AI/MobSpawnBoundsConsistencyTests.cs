@@ -34,7 +34,7 @@ namespace _Project.Code.Tests.AI
 
                 Assert.That(scene.Game.GetEntityWithMobSpawnGroupKey(KeyOf(scene, FIRST_SLOT).ToGroupKey()), Is.Null);
                 Assert.That(scene.Game.GetEntityWithMobSpawnKey(KeyOf(scene, FIRST_SLOT)), Is.Null,
-                    "Новая точка ушла в нижний чанк; частичное восстановление не должно расширять область лагеря.");
+                    "The new point moved into the lower chunk; partial recovery must not expand camp bounds.");
                 Assert.That(scene.Game.GetEntityWithMobSpawnKey(KeyOf(scene, SECOND_SLOT)), Is.SameAs(survivor));
                 AssertBounds(survivor, original);
             }

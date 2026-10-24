@@ -43,7 +43,7 @@ namespace _Project.Code.Tests.AI
             string first = RunCalm(SEED);
             string other = RunCalm(OTHER_SEED);
 
-            Assert.That(other, Is.Not.EqualTo(first), "сид не влияет на брожение");
+            Assert.That(other, Is.Not.EqualTo(first), "The seed does not affect wandering");
         }
 
         [Test]
@@ -71,7 +71,7 @@ namespace _Project.Code.Tests.AI
                     busiestTick = math.max(busiestTick, deciding);
                 }
 
-                Assert.That(busiestTick, Is.LessThanOrEqualTo(2), "решения собрались в один тик");
+                Assert.That(busiestTick, Is.LessThanOrEqualTo(2), "Decisions fell on the same tick");
             }
         }
 
@@ -90,7 +90,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(actual.Count, Is.EqualTo(expected.Count));
 
             for (int tick = 0; tick < expected.Count; tick++)
-                Assert.That(actual[tick], Is.EqualTo(expected[tick]), "прогоны разошлись на тике " + tick);
+                Assert.That(actual[tick], Is.EqualTo(expected[tick]), "Runs diverged at tick " + tick);
         }
 
         private static List<string> RunSkirmish(int seed, Func<MobTestScene, List<GameEntity>> spawnWolves)
@@ -115,8 +115,8 @@ namespace _Project.Code.Tests.AI
                 }
 
                 bool wasBitten = player.health.Current < player.health.Max;
-                Assert.That(hasChased, Is.True, "прогон без погони ничего не проверяет");
-                Assert.That(wasBitten, Is.True, "прогон без укусов не проверяет здоровье");
+                Assert.That(hasChased, Is.True, "A run without pursuit checks nothing");
+                Assert.That(wasBitten, Is.True, "A run without bites does not check health");
             }
 
             return snapshots;

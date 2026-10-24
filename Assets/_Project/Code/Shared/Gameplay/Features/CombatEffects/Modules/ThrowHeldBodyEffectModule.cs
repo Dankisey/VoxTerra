@@ -15,10 +15,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         protected override void Validate(ThrowHeldBodyCombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction)
         {
             if (effect.MaxLaunchSpeed <= 0f)
-                errors.Add(owner + ": скорость броска " + index + " должна быть положительной");
+                errors.Add(owner + ": throw speed " + index + " must be positive");
 
-            CombatEffectsValidator.ValidateReference(effect.HitEffects, "набор попадания брошенным", owner, knownIds.EffectSets, errors);
-            CombatEffectsValidator.ValidateReference(effect.LandingEffects, "набор приземления брошенного", owner, knownIds.EffectSets, errors);
+            CombatEffectsValidator.ValidateReference(effect.HitEffects, "thrown body hit effect set", owner, knownIds.EffectSets, errors);
+            CombatEffectsValidator.ValidateReference(effect.LandingEffects, "thrown body landing effect set", owner, knownIds.EffectSets, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, ThrowHeldBodyCombatEffectData effect)

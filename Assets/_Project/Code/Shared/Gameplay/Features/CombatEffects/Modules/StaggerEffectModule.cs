@@ -13,7 +13,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         protected override void Validate(StaggerCombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction)
         {
             if (effect.DurationTicks <= 0)
-                errors.Add(owner + ": длительность stagger " + index + " должна быть положительной");
+                errors.Add(owner + ": stagger duration " + index + " must be positive");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, StaggerCombatEffectData effect)

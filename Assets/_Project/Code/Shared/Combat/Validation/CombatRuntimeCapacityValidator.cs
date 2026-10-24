@@ -16,8 +16,8 @@ namespace _Project.Code.Shared.Combat.Validation
             if (statusInstances > CombatRuntimeLimits.STATUS_CAPACITY)
             {
                 errors.Add(
-                    "Статусы: достижимый максимум " + statusInstances
-                    + " не помещается в runtime capacity " + CombatRuntimeLimits.STATUS_CAPACITY
+                    "Statuses: reachable maximum " + statusInstances
+                    + " exceeds runtime capacity " + CombatRuntimeLimits.STATUS_CAPACITY
                 );
             }
 
@@ -26,8 +26,8 @@ namespace _Project.Code.Shared.Combat.Validation
             if (modifiers > CombatRuntimeLimits.STAT_MODIFIER_CAPACITY)
             {
                 errors.Add(
-                    "Модификаторы: достижимый максимум " + modifiers
-                    + " не помещается в runtime capacity " + CombatRuntimeLimits.STAT_MODIFIER_CAPACITY
+                    "Modifiers: reachable maximum " + modifiers
+                    + " exceeds runtime capacity " + CombatRuntimeLimits.STAT_MODIFIER_CAPACITY
                 );
             }
         }

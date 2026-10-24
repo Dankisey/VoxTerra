@@ -226,7 +226,7 @@ namespace _Project.Code.Tests.Combat
             float3 straight = math.normalize(aimPoint - reflected.position.Value);
             float3 actual = math.normalize(reflected.velocity.Value);
             float offStraightDegrees = math.degrees(math.acos(math.clamp(math.dot(straight, actual), -1f, 1f)));
-            Assert.That(offStraightDegrees, Is.LessThan(MAX_STRAIGHT_REFLECTION_DEGREES), "отражение поднято над прямой в точку прицела на " + offStraightDegrees + "°");
+            Assert.That(offStraightDegrees, Is.LessThan(MAX_STRAIGHT_REFLECTION_DEGREES), "Deflection rises above the line to the aim point by " + offStraightDegrees + "°");
             float3 incomingAtContact = _incomingVelocity + new float3(0f, REFLECTED_GRAVITY * SimulationTime.TICK_DELTA, 0f);
             float expectedSpeed = math.length(incomingAtContact) * PARRY_SPEED_SHARE;
             Assert.That(math.length(reflected.velocity.Value), Is.EqualTo(expectedSpeed).Within(POSITION_TOLERANCE));

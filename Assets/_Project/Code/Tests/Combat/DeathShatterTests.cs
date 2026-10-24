@@ -126,7 +126,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_cubes.Count, Is.EqualTo(_visual.MaxCubes));
 
             _shatterer.Shatter(new[] { huge }, _bodyMaterial, _visual, BIG_BODY, SEED, _cubes);
-            Assert.That(_cubes.Count, Is.EqualTo(Mathf.RoundToInt(_visual.MaxCubes * BIG_BODY)), "предел большого тела растёт с ним");
+            Assert.That(_cubes.Count, Is.EqualTo(Mathf.RoundToInt(_visual.MaxCubes * BIG_BODY)), "Large body limit grows with body size");
         }
 
         [Test]
@@ -196,7 +196,7 @@ namespace _Project.Code.Tests.Combat
                 Vector3 offset = cube.Position - center;
                 bool isHalfInsideAFace = IsAt(offset.x, insideFace) || IsAt(offset.y, insideFace) || IsAt(offset.z, insideFace);
                 Assert.That(cube.Size, Is.EqualTo(bigCube).Within(POSITION_TOLERANCE));
-                Assert.That(isHalfInsideAFace, Is.True, "кубик на полразмера внутрь своей грани: " + offset);
+                Assert.That(isHalfInsideAFace, Is.True, "Cube is half its size inside its face: " + offset);
                 Assert.That(IsInside(cube.Position, center, PART_SIZE), Is.True);
             }
         }

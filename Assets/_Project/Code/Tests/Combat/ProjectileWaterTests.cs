@@ -68,8 +68,8 @@ namespace _Project.Code.Tests.Combat
                 ProjectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
 
             Assert.That(afterOneTick, Is.EqualTo(ARROW_SPEED * _arrow.WaterSpeedKeptPerTick).Within(TOLERANCE));
-            Assert.That(velocity.x, Is.LessThan(ARROW_SPEED * ALMOST_STOPPED_SHARE), "как в Minecraft: стрела в воде почти останавливается");
-            Assert.That(velocity.y, Is.LessThan(0f), "и тонет");
+            Assert.That(velocity.x, Is.LessThan(ARROW_SPEED * ALMOST_STOPPED_SHARE), "Like Minecraft: arrow nearly stops in water");
+            Assert.That(velocity.y, Is.LessThan(0f), "And sinks");
         }
 
         [Test]
@@ -104,7 +104,7 @@ namespace _Project.Code.Tests.Combat
             float halfDamage = DamageOfAHitAt(new float3(0f, 5f, 0f), flight, impactSpeed * 2f);
 
             Assert.That(fullDamage, Is.GreaterThan(0f));
-            Assert.That(halfDamage, Is.EqualTo(fullDamage * 0.5f).Within(TOLERANCE), "как в Minecraft: урон — от скорости");
+            Assert.That(halfDamage, Is.EqualTo(fullDamage * 0.5f).Within(TOLERANCE), "Like Minecraft: damage depends on speed");
         }
 
         [Test]
@@ -165,7 +165,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity[] requests = _contexts.game.GetGroup(GameMatcher.DamageRequest).GetEntities();
             systems.TearDown();
 
-            Assert.That(requests.Length, Is.EqualTo(1), "стрела не попала");
+            Assert.That(requests.Length, Is.EqualTo(1), "Arrow missed");
 
             return requests[0].damageRequest.Amount;
         }

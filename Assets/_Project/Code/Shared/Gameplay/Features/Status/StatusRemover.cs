@@ -46,7 +46,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status
         public static void RemoveAt(GameEntity carrier, int index)
         {
             if (LastingEffectFinder.CanCarryStatuses(carrier) == false)
-                throw new InvalidOperationException($"Сущность {carrier.creationIndex} не несёт статусов");
+                throw new InvalidOperationException($"Entity {carrier.creationIndex} has no statuses");
 
             CombatStatusBuffer statuses = carrier.combatStatuses.Value;
             statuses.RemoveAt(index);

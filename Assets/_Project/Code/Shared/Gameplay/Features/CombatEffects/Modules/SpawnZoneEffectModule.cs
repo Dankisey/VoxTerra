@@ -15,7 +15,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 
         protected override void Validate(SpawnZoneCombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction)
         {
-            CombatEffectsValidator.ValidateReference(effect.Zone, "зону", owner, knownIds.Zones, errors);
+            CombatEffectsValidator.ValidateReference(effect.Zone, "zone", owner, knownIds.Zones, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, SpawnZoneCombatEffectData effect)

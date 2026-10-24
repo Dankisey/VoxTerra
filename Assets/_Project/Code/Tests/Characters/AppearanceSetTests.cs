@@ -33,7 +33,7 @@ namespace _Project.Code.Tests.Characters
             AppearanceSet set = AppearanceSet.FromPreset(preset);
 
             for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
-                Assert.AreEqual(slot + 1, set.MainPart(slot), "слот " + slot);
+                Assert.AreEqual(slot + 1, set.MainPart(slot), "slot " + slot);
 
             Assert.AreEqual(1, set.AttachmentCount);
             Assert.AreEqual(7, set.Attachment(0));
@@ -69,7 +69,7 @@ namespace _Project.Code.Tests.Characters
             AppearanceSet set = default(AppearanceSet);
 
             for (int attachment = 0; attachment < CharacterCatalogLimits.MAX_ATTACHMENTS; attachment++)
-                Assert.IsTrue(set.TryAddAttachment(7), "часть " + attachment);
+                Assert.IsTrue(set.TryAddAttachment(7), "part " + attachment);
 
             Assert.IsFalse(set.TryAddAttachment(7));
             Assert.AreEqual(CharacterCatalogLimits.MAX_ATTACHMENTS, set.AttachmentCount);
@@ -169,7 +169,7 @@ namespace _Project.Code.Tests.Characters
 
         private CharacterPart PartOf(byte id, CharacterSlot slot)
         {
-            return new CharacterPart(id, "Часть " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf());
+            return new CharacterPart(id, "Part " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf());
         }
 
         private static CharacterPreset PresetOf(byte[] slotParts, byte[] attachments)
@@ -179,7 +179,7 @@ namespace _Project.Code.Tests.Characters
             for (int tint = 0; tint < tints.Length; tint++)
                 tints[tint] = Color.white;
 
-            return new CharacterPreset("Тест", slotParts, attachments, tints);
+            return new CharacterPreset("Test", slotParts, attachments, tints);
         }
 
         private Mesh MeshOf()

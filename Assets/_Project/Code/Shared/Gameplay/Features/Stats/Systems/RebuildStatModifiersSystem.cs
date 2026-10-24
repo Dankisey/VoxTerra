@@ -76,7 +76,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
         {
             string carrier = entity.hasNetworkId ? entity.networkId.Value.ToString() : "?";
 
-            Debug.LogError($"Набор модификаторов переполнен: сущность {carrier} не приняла модификатор статуса {statusId}");
+            Debug.LogError($"Modifier buffer is full: entity {carrier} could not accept modifier from status {statusId}");
         }
     }
 }

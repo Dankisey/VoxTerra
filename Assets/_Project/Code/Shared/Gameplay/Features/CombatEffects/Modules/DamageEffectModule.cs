@@ -16,9 +16,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         protected override void Validate(DamageCombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction)
         {
             if (effect.Amount < 0f)
-                errors.Add(owner + ": урон " + index + " не может быть отрицательным");
+                errors.Add(owner + ": damage " + index + " cannot be negative");
 
-            CombatEffectsValidator.ValidateReference(effect.DamageType, "тип урона", owner, knownIds.DamageTypes, errors);
+            CombatEffectsValidator.ValidateReference(effect.DamageType, "damage type", owner, knownIds.DamageTypes, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, DamageCombatEffectData effect)

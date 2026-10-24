@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         {
             if (isChargedAction == false)
             {
-                errors.Add(owner + ": выстрел из заряда " + index + " живёт только в инструкции действия с зарядом");
+                errors.Add(owner + ": charged shot " + index + " is only valid in a charged action instruction");
 
                 return;
             }
@@ -29,9 +29,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
                 || effect.MaxDamageMultiplier < effect.MinDamageMultiplier;
 
             if (hasInvalidCurves)
-                errors.Add(owner + ": неверные кривые скорости или урона выстрела из заряда " + index);
+                errors.Add(owner + ": invalid speed or damage curves for charged shot " + index);
 
-            CombatEffectsValidator.ValidateReference(effect.Projectile, "снаряд", owner, knownIds.Projectiles, errors);
+            CombatEffectsValidator.ValidateReference(effect.Projectile, "projectile", owner, knownIds.Projectiles, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, ChargedShotCombatEffectData effect)

@@ -63,10 +63,10 @@ namespace _Project.Code.Tests.Net
             Assert.That(
                 mismatches,
                 Is.Empty,
-                "байты расходятся с эталоном; формат пакета менять нельзя. Получено:\n" + string.Join("\n", mismatches)
+                "Bytes differ from the baseline; packet format must stay unchanged. Received:\n" + string.Join("\n", mismatches)
             );
 
-            Assert.That(hasExtraRecords, Is.False, "в эталоне есть компоненты, которые больше не реплицируются");
+            Assert.That(hasExtraRecords, Is.False, "Baseline contains components no longer replicated");
         }
 
         [Test]
@@ -82,7 +82,7 @@ namespace _Project.Code.Tests.Net
                 ReplicationReader reader = new ReplicationReader(new ArraySegment<byte>(original));
                 codec.Read(reader, stale);
 
-                Assert.That(reader.IsAtEnd, Is.True, name + ": прочитано не всё");
+                Assert.That(reader.IsAtEnd, Is.True, name + ": unread data remains");
                 Assert.That(Written(codec, stale), Is.EqualTo(original), name);
             }
         }

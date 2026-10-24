@@ -15,9 +15,9 @@ namespace _Project.Code.Shared.Combat.InputRules
         protected override void Validate(GoToPhaseReleaseRuleData rule, CombatActionDefinition action, int index, string owner, List<string> errors)
         {
             if (rule.Phase == ActionTriggerPhase.Windup)
-                errors.Add(owner + ": отпускание не может вернуть действие в замах: его заменяет заряд");
+                errors.Add(owner + ": release cannot return to windup; charge replaces it");
             else if (CombatActionTimeline.HasPhase(action, rule.Phase) == false)
-                errors.Add(owner + ": отпускание переводит в фазу " + rule.Phase + ", которой у действия нет");
+                errors.Add(owner + ": release switches to phase " + rule.Phase + ", which the action does not have");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, GoToPhaseReleaseRuleData rule)

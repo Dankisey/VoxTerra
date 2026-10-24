@@ -59,7 +59,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(decision.WantsAttack, Is.False);
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
             Assert.That(math.distance(decision.Goal.xz, situation.TargetPosition.xz), Is.EqualTo(WAIT_DISTANCE).Within(DISTANCE_TOLERANCE));
-            Assert.That(decision.Goal.z, Is.LessThan(situation.Position.z), "ожидающий отходит от врага");
+            Assert.That(decision.Goal.z, Is.LessThan(situation.Position.z), "A waiting mob backs away from the enemy");
         }
 
         [TestCase(MobBehaviourDefaults.CHASE)]
@@ -107,7 +107,7 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(NameOf(chase), Is.EqualTo(MobBehaviourDefaults.CHASE));
             Assert.That(chase.Goal, Is.EqualTo(situation.TargetPosition));
-            Assert.That(chase.WantsAttack, Is.False, "одно решение делает не больше одного перехода");
+            Assert.That(chase.WantsAttack, Is.False, "One decision makes at most one transition");
             Assert.That(NameOf(attack), Is.EqualTo(MobBehaviourDefaults.ATTACK));
             Assert.That(attack.WantsAttack, Is.True);
         }
@@ -223,7 +223,7 @@ namespace _Project.Code.Tests.AI
                 goals.Add(first.Goal);
             }
 
-            Assert.That(goals.Count, Is.GreaterThan(1), "совпавшие мобы выбирают разные направления по номеру");
+            Assert.That(goals.Count, Is.GreaterThan(1), "Overlapping mobs choose different directions by ID");
         }
 
         [Test]
@@ -508,7 +508,7 @@ namespace _Project.Code.Tests.AI
             _start.Execute();
 
             Assert.That(mob.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.CreatureAttack));
-            Assert.That(mob.packAttackPermission.HasStarted, Is.False, "состояние разрешения пишет система стаи");
+            Assert.That(mob.packAttackPermission.HasStarted, Is.False, "The pack system owns permission state");
             Assert.That(mob.hasMobAttackSelfRequest, Is.False);
         }
 
@@ -561,7 +561,7 @@ namespace _Project.Code.Tests.AI
                 for (int index = 0; index < turnOrder.Length; index++)
                 {
                     Assert.That(turnOrder[index].hasPackAttackPermission, Is.EqualTo(index == expected),
-                        $"общий K=1, ход {turn}: разрешение получает только NetworkId {turnOrder[expected].networkId.Value}");
+                        $"Shared K=1, turn {turn}: only NetworkId {turnOrder[expected].networkId.Value} receives permission");
                 }
 
                 turnOrder[expected].ReplacePackAttackPermission(TARGET_ID, tick, true);

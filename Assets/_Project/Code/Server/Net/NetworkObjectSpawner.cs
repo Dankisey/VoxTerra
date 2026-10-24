@@ -68,7 +68,7 @@ namespace _Project.Code.Server.Net
             TComponent component = instance.GetComponent<TComponent>();
 
             if (component == null)
-                throw new InvalidOperationException($"У сетевого префаба {instance.name} нет {typeof(TComponent).Name}.");
+                throw new InvalidOperationException($"Network prefab {instance.name} has no {typeof(TComponent).Name}.");
 
             return component;
         }

@@ -45,9 +45,9 @@ namespace _Project.Code.Tests.Combat
             Assert.That(spearman.Attacks.Count, Is.EqualTo(2));
             AssertRow(spearman.Attacks[0], "GoblinSpearThrust", 0f, 2.5f, 3, 60);
             AssertRow(spearman.Attacks[1], "GoblinSpearCharge", 3f, 8f, 2, 0);
-            Assert.That(spearman.Attacks[1].TicksAfterAnyAttack, Is.EqualTo(180), "рывок открывает бой: 6 с после любой атаки");
+            Assert.That(spearman.Attacks[1].TicksAfterAnyAttack, Is.EqualTo(180), "Dash enters combat: 6 s after any attack");
             Assert.That(spearman.Attacks[0].TicksAfterAnyAttack, Is.Zero);
-            Assert.That(catalog.Definitions.ActionById(Action("GoblinSpearBounce").Id), Is.SameAs(Action("GoblinSpearBounce")), "отскок в боевом каталоге");
+            Assert.That(catalog.Definitions.ActionById(Action("GoblinSpearBounce").Id), Is.SameAs(Action("GoblinSpearBounce")), "Rebound is in the combat catalog");
             Assert.That(spearman.PackTurnCost, Is.EqualTo(1));
             Assert.That(spearman.MaxHealth, Is.EqualTo(60f));
             Assert.That(spearman.MoveSpeed, Is.EqualTo(5f));
@@ -58,10 +58,10 @@ namespace _Project.Code.Tests.Combat
         {
             CombatActionDefinition charge = Action("GoblinSpearCharge");
 
-            Assert.That(charge.WindupTicks, Is.EqualTo(24), "0.8 с разгона");
-            Assert.That(charge.CourseLockTicks, Is.EqualTo(6), "курс замирает за 0.2 с до рывка");
-            Assert.That(charge.ActiveTicks, Is.EqualTo(16), "8 м на 15 м/с");
-            Assert.That(charge.RecoveryTicks, Is.EqualTo(24), "0.8 с юза");
+            Assert.That(charge.WindupTicks, Is.EqualTo(24), "0.8 s windup");
+            Assert.That(charge.CourseLockTicks, Is.EqualTo(6), "Course locks 0.2 s before the dash");
+            Assert.That(charge.ActiveTicks, Is.EqualTo(16), "8 m at 15 m/s");
+            Assert.That(charge.RecoveryTicks, Is.EqualTo(24), "0.8 s skid");
             Assert.That(charge.ChasesAlongCourse, Is.True);
             Assert.That(charge.ChaseSpeedShare, Is.EqualTo(3f).Within(TOLERANCE));
             Assert.That(charge.ChasesIn(CombatActionPhase.Active), Is.True);
@@ -90,7 +90,7 @@ namespace _Project.Code.Tests.Combat
             }
 
             Assert.That(entersFromChargeRange, Is.True);
-            Assert.That(spearman.AttackApproachDistance, Is.GreaterThan(8f), "место в очереди берёт и с дальнего края рывка");
+            Assert.That(spearman.AttackApproachDistance, Is.GreaterThan(8f), "Takes a queue slot even at the far end of dash range");
         }
 
         [Test]
@@ -119,10 +119,10 @@ namespace _Project.Code.Tests.Combat
                     closest = math.min(closest, player.position.Value.z - goblin.position.Value.z);
                 }
 
-                Assert.That(health - player.health.Current, Is.EqualTo(CHARGE_DAMAGE).Within(TOLERANCE), "один удар рывка");
-                Assert.That(hasBounced, Is.True, "попадание переводит в отскок");
-                Assert.That(closest, Is.GreaterThan(0f), "встал перед врагом, а не пробежал сквозь");
-                Assert.That(goblin.position.Value.z, Is.LessThan(bounceStartZ - BOUNCE_BACK), "отдача отбрасывает назад от врага");
+                Assert.That(health - player.health.Current, Is.EqualTo(CHARGE_DAMAGE).Within(TOLERANCE), "One dash hit");
+                Assert.That(hasBounced, Is.True, "Hit transitions to rebound");
+                Assert.That(closest, Is.GreaterThan(0f), "Stopped in front of the enemy instead of running through");
+                Assert.That(goblin.position.Value.z, Is.LessThan(bounceStartZ - BOUNCE_BACK), "Recoil pushes back away from the enemy");
             }
         }
 
@@ -148,11 +148,11 @@ namespace _Project.Code.Tests.Combat
                 scene.RunTicks(charge.RecoveryTicks / 2);
                 float3 skidEnd = goblin.position.Value;
 
-                Assert.That(player.health.Current, Is.EqualTo(health), "шаг вбок спас");
-                Assert.That(math.abs(dashEnd.x - dashStart.x), Is.LessThan(COURSE_DRIFT), "рывок не доворачивает за врагом");
-                Assert.That(dashEnd.z - dashStart.z, Is.GreaterThan(6f), "бежит втрое быстрее бега: " + (dashEnd.z - dashStart.z));
-                Assert.That(skidMiddle.z - dashEnd.z, Is.GreaterThan(skidEnd.z - skidMiddle.z), "юз гаснет к концу отхода");
-                Assert.That(skidEnd.z - skidMiddle.z, Is.GreaterThan(0f), "тело протаскивает до конца");
+                Assert.That(player.health.Current, Is.EqualTo(health), "Sidestep avoided the hit");
+                Assert.That(math.abs(dashEnd.x - dashStart.x), Is.LessThan(COURSE_DRIFT), "Dash does not turn after the enemy");
+                Assert.That(dashEnd.z - dashStart.z, Is.GreaterThan(6f), "Runs three times faster than normal: " + (dashEnd.z - dashStart.z));
+                Assert.That(skidMiddle.z - dashEnd.z, Is.GreaterThan(skidEnd.z - skidMiddle.z), "Skid fades by recovery end");
+                Assert.That(skidEnd.z - skidMiddle.z, Is.GreaterThan(0f), "Body slides until the end");
             }
         }
 
@@ -169,8 +169,8 @@ namespace _Project.Code.Tests.Combat
                 MobAttackOption charge = Spearman().Attacks[1];
                 MobAttackCooldownBuffer cooldowns = goblin.mobAttackCooldowns.Value;
 
-                Assert.That(cooldowns.ReadyAtTickOf(0), Is.EqualTo(thrustStart + (uint)Spearman().Attacks[0].CooldownTicks), "тычок на своём откате");
-                Assert.That(cooldowns.ReadyAtTickOf(1), Is.EqualTo(thrustStart + (uint)charge.TicksAfterAnyAttack), "рывок ждёт после тычка");
+                Assert.That(cooldowns.ReadyAtTickOf(0), Is.EqualTo(thrustStart + (uint)Spearman().Attacks[0].CooldownTicks), "Thrust has its own cooldown");
+                Assert.That(cooldowns.ReadyAtTickOf(1), Is.EqualTo(thrustStart + (uint)charge.TicksAfterAnyAttack), "Dash waits after thrust");
             }
         }
 
@@ -183,13 +183,13 @@ namespace _Project.Code.Tests.Combat
                 GameEntity goblin = scene.SpawnSpearman(new float3(0.5f, ground, 0.5f), 0f);
                 scene.RunTicks(SETTLE_TICKS);
 
-                Assert.That(goblin.isMobAlert, Is.False, "без врага копьё тростью");
+                Assert.That(goblin.isMobAlert, Is.False, "Without an enemy the spear is a walking stick");
 
                 scene.SpawnDurablePlayer(new float3(0.5f, ground, 6.5f));
                 scene.RunTicks(START_WAIT_TICKS);
 
                 Assert.That(goblin.hasMobTarget, Is.True);
-                Assert.That(goblin.isMobAlert, Is.True, "заметил — наготове");
+                Assert.That(goblin.isMobAlert, Is.True, "On noticing an enemy, holds ready");
             }
         }
 
@@ -205,7 +205,7 @@ namespace _Project.Code.Tests.Combat
 
                 walls.Execute();
 
-                Assert.That(world.Game.GetGroup(GameMatcher.StaggerRequest).count, Is.Zero, "уступ в блок — ступень, его рывок перескакивает");
+                Assert.That(world.Game.GetGroup(GameMatcher.StaggerRequest).count, Is.Zero, "One-block ledge is a step; dash crosses it");
 
                 world.PlaceBlock(ahead + new int3(0, 1, 0), BlockType.Stone);
 
@@ -214,7 +214,7 @@ namespace _Project.Code.Tests.Combat
                 GameEntity[] requests = world.Game.GetGroup(GameMatcher.StaggerRequest).GetEntities();
                 Assert.That(requests.Length, Is.EqualTo(1));
                 Assert.That(requests[0].staggerRequest.TargetNetworkId, Is.EqualTo(goblin.networkId.Value));
-                Assert.That(requests[0].staggerRequest.SourceNetworkId, Is.EqualTo(goblin.networkId.Value), "оглушает сам себя");
+                Assert.That(requests[0].staggerRequest.SourceNetworkId, Is.EqualTo(goblin.networkId.Value), "Staggers itself");
                 Assert.That(requests[0].staggerRequest.DurationTicks, Is.EqualTo(WALL_STAGGER_TICKS));
             }
         }
@@ -238,9 +238,9 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.RunStraight));
             Assert.That(decision.SpeedShare, Is.EqualTo(3f).Within(TOLERANCE));
-            Assert.That(decision.Goal.x, Is.EqualTo(0f).Within(TOLERANCE), "по курсу, а не к врагу");
+            Assert.That(decision.Goal.x, Is.EqualTo(0f).Within(TOLERANCE), "Along the course rather than toward the enemy");
             Assert.That(decision.Goal.z, Is.GreaterThan(0f));
-            Assert.That(decision.HasLookGoal, Is.False, "тело смотрит туда, куда бежит");
+            Assert.That(decision.HasLookGoal, Is.False, "Body faces its movement direction");
         }
 
         private static GameEntity ChargingGoblin(MovementTestWorld world, out StaggerMobsRunningIntoWallsSystem walls)
@@ -273,7 +273,7 @@ namespace _Project.Code.Tests.Combat
                 scene.RunTicks(1);
             }
 
-            Assert.Fail("копейщик не начал действие " + definitionId + "; состояние " + scene.StateNameOf(mob));
+            Assert.Fail("Spearman did not start action " + definitionId + "; state " + scene.StateNameOf(mob));
         }
 
         private static void RunWhileInWindup(MobTestScene scene, GameEntity mob)
@@ -289,7 +289,7 @@ namespace _Project.Code.Tests.Combat
                 scene.RunTicks(1);
             }
 
-            Assert.Fail("рывок не начался");
+            Assert.Fail("Dash did not start");
         }
 
         private static void AssertRow(MobAttackOption row, string action, float minDistance, float maxDistance, int weight, int cooldownTicks)

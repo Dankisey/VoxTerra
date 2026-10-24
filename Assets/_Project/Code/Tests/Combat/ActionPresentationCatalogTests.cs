@@ -22,18 +22,18 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(presentation, Is.Not.Null, PRESENTATION_CATALOG_PATH);
             Assert.That(combat, Is.Not.Null, COMBAT_CATALOG_PATH);
-            Assert.That(presentation.Actions, Is.Not.Empty, "каталог отображения пуст");
+            Assert.That(presentation.Actions, Is.Not.Empty, "Presentation catalog is empty");
 
             foreach (ActionPresentation entry in presentation.Actions)
             {
-                Assert.That(entry, Is.Not.Null, "пустая запись");
-                Assert.That(entry.Action, Is.Not.Null, "запись без боевого действия");
-                Assert.That(entry.Pose, Is.Not.Null, entry.Action.name + ": нет позы");
-                Assert.That(shown.Add(entry.Action), Is.True, entry.Action.name + ": две записи на одно действие");
+                Assert.That(entry, Is.Not.Null, "Empty entry");
+                Assert.That(entry.Action, Is.Not.Null, "Entry has no combat action");
+                Assert.That(entry.Pose, Is.Not.Null, entry.Action.name + ": no pose");
+                Assert.That(shown.Add(entry.Action), Is.True, entry.Action.name + ": duplicate entries for one action");
 
                 CombatActionDefinition known = combat.Definitions.ActionById(entry.Action.Id);
 
-                Assert.That(known, Is.SameAs(entry.Action), entry.Action.name + ": действия нет в боевом каталоге");
+                Assert.That(known, Is.SameAs(entry.Action), entry.Action.name + ": action is missing from the combat catalog");
             }
         }
     }

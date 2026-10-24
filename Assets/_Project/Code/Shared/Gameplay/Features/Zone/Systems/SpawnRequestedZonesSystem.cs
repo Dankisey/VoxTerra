@@ -24,7 +24,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 
             if (definition == null)
             {
-                Debug.LogError($"Зоны {request.DefinitionId} нет в боевом каталоге");
+                Debug.LogError($"Zone {request.DefinitionId} is missing from the combat catalog");
 
                 return;
             }

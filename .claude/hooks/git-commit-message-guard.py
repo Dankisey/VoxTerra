@@ -1,16 +1,16 @@
-"""Не даёт закоммитить с испорченным заголовком.
+"""Block commits with malformed subject lines.
 
-Ловит две ошибки, на которых уже наступали.
+Catch two known command-formatting mistakes.
 
-Первая: сообщение собрано PowerShell-синтаксисом here-string (@'...'@), а команда
-запущена через Bash. Кавычки-обёртки не разворачиваются, и символ @ попадает прямо
-в заголовок коммита. Такое чинится только переписыванием истории.
+First: PowerShell here-string syntax (@'...'@) is passed to Bash.
+Bash does not unwrap it, so @ becomes part of the commit subject.
+Fixing that later requires rewriting history.
 
-Вторая: заголовок начинается не с буквы. В этом проекте сообщения коммитов
-английские и начинаются с глагола — «Add», «Fix», «Rewrite». Всё остальное в первой
-позиции означает, что в текст затесался мусор.
+Second: the subject does not start with a letter. Project commit messages
+use English verbs such as Add, Fix, and Rewrite. Any other first character
+suggests stray command syntax in the message.
 
-Хук блокирует вызов и объясняет, как собрать сообщение правильно.
+Block the call and explain how to pass the message correctly.
 """
 
 import json
@@ -27,12 +27,12 @@ COMMAND_SEPARATOR = re.compile(r"\s(?:&&|\|\|)\s|;\s")
 
 
 def first_line_of_message(command):
-    """Возвращает первую строку сообщения коммита или None, если её не видно.
+    """Return the first commit-message line, or None if it cannot be found.
 
-    Смотрит только саму команду commit, до следующего && / || / ;: -m соседних команд
-    к коммиту не относится. Разделитель внутри заголовка обрежет его, и хук промолчит —
-    это лучше ложного запрета. Кавычки вокруг $(cat <<'EOF' ...) пропускаются к heredoc:
-    иначе заголовком считалась бы сама подстановка.
+    Read only the commit command before the next && / || / ; separator:
+    -m in later commands is unrelated. A separator inside the subject truncates
+    it; failing open is preferable to a false rejection. Skip quotes around
+    $(cat <<'EOF' ...) so the heredoc body, not the substitution, is read.
     """
     commit = GIT_COMMIT.search(command)
     command = command[commit.end():]
@@ -66,9 +66,9 @@ def problem_with(command):
     for leftover in HEREDOC_LEFTOVERS:
         if leftover in command:
             return (
-                "В команде остались куски PowerShell here-string ({0}). "
-                "Через Bash они не разворачиваются, и символ @ попадёт в заголовок коммита."
-            ).format(" и ".join(HEREDOC_LEFTOVERS))
+                "The command contains PowerShell here-string fragments ({0}). "
+                "Bash does not expand them, so @ will enter the commit subject."
+            ).format(" and ".join(HEREDOC_LEFTOVERS))
 
     lines = first_line_of_message(command)
 
@@ -78,12 +78,12 @@ def problem_with(command):
     header = lines[0]
 
     if not header:
-        return "Заголовок коммита пустой."
+        return "The commit subject is empty."
 
     if not header[0].isascii() or not header[0].isalpha():
         return (
-            "Заголовок коммита начинается с «{0}», а не с буквы латиницы. "
-            "Ожидается английский глагол: Add, Fix, Rewrite."
+            "The commit subject starts with {0}, not a Latin letter. "
+            "Use an English verb: Add, Fix, Rewrite."
         ).format(header[0])
 
     return None
@@ -109,7 +109,7 @@ def main():
         return
 
     advice = (
-        "Собери сообщение heredoc'ом прямо в Bash:\n"
+        "Write the message as a heredoc in Bash:\n"
         "git commit -F - <<'MSG'\n"
         "Add something short\n"
         "MSG"

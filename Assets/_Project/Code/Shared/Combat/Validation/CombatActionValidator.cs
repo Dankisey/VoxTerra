@@ -22,17 +22,17 @@ namespace _Project.Code.Shared.Combat.Validation
                 || action.FinishTicks < 0;
 
             if (hasNegativePhase)
-                errors.Add(owner + ": длительности фаз не могут быть отрицательными");
+                errors.Add(owner + ": phase durations cannot be negative");
 
             ActionInputRulesValidator.Validate(action, owner, errors);
 
             bool isStartedByPress = action.PressRules.Count > 0;
 
             if (action.Instructions.Count == 0 && isStartedByPress)
-                errors.Add(owner + ": нет ни одной инструкции");
+                errors.Add(owner + ": no instructions");
 
             for (int index = 0; index < action.Instructions.Count; index++)
-                ValidateInstruction(action, action.Instructions[index], owner + ", инструкция " + index, knownIds, errors);
+                ValidateInstruction(action, action.Instructions[index], owner + ", instruction " + index, knownIds, errors);
 
             ValidateProjectiles(action, owner, errors);
         }
@@ -47,7 +47,7 @@ namespace _Project.Code.Shared.Combat.Validation
         {
             if (instruction == null)
             {
-                errors.Add(owner + ": инструкция потеряна или не задана");
+                errors.Add(owner + ": instruction is missing");
 
                 return;
             }
@@ -56,7 +56,7 @@ namespace _Project.Code.Shared.Combat.Validation
             ValidateEventInstruction(instruction, owner, errors);
 
             if (instruction.Targeting == null)
-                errors.Add(owner + ": targeting не задан или потерян");
+                errors.Add(owner + ": targeting is missing");
 
             CombatTargetingValidator.Validate(instruction.Targeting, owner, errors);
 
@@ -77,25 +77,25 @@ namespace _Project.Code.Shared.Combat.Validation
         )
         {
             if (ActionInputRules.IsCharged(action) == false)
-                errors.Add(owner + ": выстрел из заряда у действия, которое заряд не копит");
+                errors.Add(owner + ": charged shot belongs to an action without charge");
 
             for (int index = 0; index < instruction.Effects.Count; index++)
             {
                 if (instruction.Effects[index] is ChargedShotCombatEffectData shot)
                     CombatEffectsValidator.ValidateChargedShot(shot, index, owner, knownIds, errors);
                 else
-                    errors.Add(owner + ": рядом с выстрелом из заряда эффект " + index + ", который не сработает никогда");
+                    errors.Add(owner + ": charged shot is combined with effect " + index + ", which will never run");
             }
         }
 
         private static void ValidateTrigger(CombatActionDefinition action, ActionTriggerData trigger, string owner, List<string> errors)
         {
             if (trigger == null)
-                errors.Add(owner + ": триггер не задан или потерян");
+                errors.Add(owner + ": trigger is missing");
             else if (ActionTriggerModules.Default.TryGet(trigger.GetType(), out ActionTriggerModule module))
                 module.Validate(trigger, action, owner, errors);
             else
-                errors.Add(owner + ": триггер неизвестного вида");
+                errors.Add(owner + ": unknown trigger kind");
 
             ValidateTriggerAfterRelease(action, trigger, owner, errors);
         }
@@ -106,7 +106,7 @@ namespace _Project.Code.Shared.Combat.Validation
             bool launchesProjectiles = ActionProjectiles.CountIn(instruction) > 0;
 
             if (isOnEvent && launchesProjectiles)
-                errors.Add(owner + ": снаряд по событию владелец не предскажет — он не знает, в какой тик событие случится");
+                errors.Add(owner + ": owner cannot predict an event projectile because its event tick is unknown");
         }
 
         private static void ValidateTriggerAfterRelease(CombatActionDefinition action, ActionTriggerData trigger, string owner, List<string> errors)
@@ -119,7 +119,7 @@ namespace _Project.Code.Shared.Combat.Validation
                 return;
 
             if (triggerPhase < releasePhase)
-                errors.Add(owner + ": фаза " + triggerPhase + " лежит до отпускания, у действия с зарядом её нет");
+                errors.Add(owner + ": phase " + triggerPhase + " occurs before release and is absent from a charged action");
         }
 
         private static void ValidateProjectiles(CombatActionDefinition action, string owner, List<string> errors)
@@ -148,17 +148,17 @@ namespace _Project.Code.Shared.Combat.Validation
                 launchOffsets.Add(ActionTriggerClock.FirstFiringOffsetOf(instruction.Trigger, action));
 
                 if (firings > 1)
-                    errors.Add(owner + ": снаряды выпускаются в нескольких тиках одного действия");
+                    errors.Add(owner + ": projectiles are emitted on multiple ticks of one action");
             }
 
             if (projectiles > ProjectilePredictionKey.MAX_PROJECTILES_PER_ACTION)
-                errors.Add(owner + ": снарядов больше, чем различает ключ предсказания");
+                errors.Add(owner + ": projectile count exceeds prediction key capacity");
 
             if (launchOffsets.Count > 1)
-                errors.Add(owner + ": снаряды выпускаются в нескольких тиках одного действия");
+                errors.Add(owner + ": projectiles are emitted on multiple ticks of one action");
 
             if (hasChargedShots && hasOtherProjectiles)
-                errors.Add(owner + ": выстрелы из заряда и обычные снаряды в одном действии делят ключи предсказания");
+                errors.Add(owner + ": charged shots and regular projectiles share prediction keys within one action");
         }
     }
 }

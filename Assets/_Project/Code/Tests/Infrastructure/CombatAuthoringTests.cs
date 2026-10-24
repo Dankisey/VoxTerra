@@ -334,7 +334,7 @@ namespace _Project.Code.Tests.Infrastructure
             catalog.ApplyDefinitionsForAuthoring(Data(new[] { stat, duplicate }, new[] { status }));
 
             Assert.That(Validate(catalog), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("идентификатор уже занят"));
+            Assert.That(JoinErrors(), Does.Contain("ID is already used"));
         }
 
         [Test]
@@ -508,7 +508,7 @@ namespace _Project.Code.Tests.Infrastructure
         {
             List<string> errors = new List<string>();
             Assert.That(CombatCatalogValidator.TryValidate(catalog.Definitions, catalog.Aim, errors), Is.False);
-            Assert.That(string.Join("\n", errors), Does.Contain("другой экземпляр вне каталога"));
+            Assert.That(string.Join("\n", errors), Does.Contain("a different instance outside the catalog"));
         }
 
         private string JoinErrors()

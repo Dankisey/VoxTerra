@@ -52,7 +52,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
         {
             if (mob.hasHealth == false)
             {
-                Debug.LogError($"У моба {networkId} нет здоровья, лечить нечего");
+                Debug.LogError($"Mob {networkId} has no health to heal");
 
                 return;
             }

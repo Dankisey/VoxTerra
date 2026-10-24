@@ -42,7 +42,7 @@ namespace _Project.Code.Tests.Combat
         {
             ProjectileDefinition arrow = AssetDatabase.LoadAssetAtPath<ProjectileDefinition>(ARROW_PATH);
 
-            Assert.That(arrow, Is.Not.Null, "ассет стрелы не найден");
+            Assert.That(arrow, Is.Not.Null, "Arrow asset not found");
             AssertMatches(arrow.LaunchOffset, "Arrow.asset");
         }
 
@@ -67,12 +67,12 @@ namespace _Project.Code.Tests.Combat
             float3 measured = MeasureBowSide(LoadBowTrack());
             float difference = math.distance(offset, measured);
             string measuredText = measured.x.ToString("F4") + ", " + measured.y.ToString("F4") + ", " + measured.z.ToString("F4");
-            TestContext.WriteLine("Сторона лука по позе: (" + measuredText + ")");
+            TestContext.WriteLine("Bow side from pose: (" + measuredText + ")");
 
             Assert.That(
                 difference,
                 Is.LessThan(MAX_DIFFERENCE),
-                owner + ": сторона лука " + offset + ", а поза даёт (" + measuredText + ") — обнови LaunchOffset проверяемого определения"
+                owner + ": bow side " + offset + ", but pose gives (" + measuredText + "); update LaunchOffset in the checked definition"
             );
         }
 
@@ -81,13 +81,13 @@ namespace _Project.Code.Tests.Combat
             ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
             CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
 
-            Assert.That(presentation, Is.Not.Null, "каталог отображения не найден");
-            Assert.That(combat, Is.Not.Null, "боевой каталог не найден");
+            Assert.That(presentation, Is.Not.Null, "Presentation catalog not found");
+            Assert.That(combat, Is.Not.Null, "Combat catalog not found");
 
             BowWeaponDefinition bow = combat.Definitions.BowWeaponById(BOW_WEAPON_ID);
             bool hasBow = presentation.TryGetBow(bow, out BowAnimation animation);
 
-            Assert.That(hasBow, Is.True, "у лука нет позы");
+            Assert.That(hasBow, Is.True, "Bow has no pose");
 
             return animation.Track;
         }

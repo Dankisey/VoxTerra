@@ -108,7 +108,7 @@ namespace _Project.Code.Tests.AI
             float maximumBackOffSpeed = _goblin.MoveSpeed * BACK_OFF_SPEED_SHARE;
             bool sawBackOff = false;
             IGroup<GameEntity> projectiles = _world.Game.GetGroup(GameMatcher.Projectile);
-            Assert.That(projectiles.count, Is.Zero, "натяжение ещё не выпустило стрелу");
+            Assert.That(projectiles.count, Is.Zero, "Drawing has not released the arrow yet");
 
             while (_tick < lastActiveTick)
             {
@@ -116,12 +116,12 @@ namespace _Project.Code.Tests.AI
                 RunTick();
                 CombatActionState action = goblin.combatActionState.Value;
                 Assert.That(action.ActionId, Is.EqualTo((ushort)CombatActionId.CreatureAttack));
-                Assert.That(action.ActionInstanceId, Is.EqualTo(started.ActionInstanceId), "сближение не отменяет и не перезапускает натяжение");
+                Assert.That(action.ActionInstanceId, Is.EqualTo(started.ActionInstanceId), "Closing distance does not cancel or restart drawing");
                 Assert.That(action.DefinitionId, Is.EqualTo(started.DefinitionId));
                 Assert.That(goblin.combatActionTarget.Value, Is.EqualTo(player.networkId.Value));
 
                 if (_tick < releaseTick)
-                    Assert.That(goblin.hasMobAimPoint, Is.True, "натягивая, стрелок держит точку прицела");
+                    Assert.That(goblin.hasMobAimPoint, Is.True, "While drawing, the archer keeps its aim point");
 
                 float3 forward = math.mul(goblin.rotation.Value, math.forward());
                 float speed = math.length(goblin.velocity.Value.xz);
@@ -130,16 +130,16 @@ namespace _Project.Code.Tests.AI
                 if (isBackingOff)
                 {
                     sawBackOff = true;
-                    Assert.That(math.dot(forward, DirectionTo(goblin, player)), Is.GreaterThanOrEqualTo(FACING_MINIMUM_DOT), "при натяжении корпус смотрит на врага, а не разворачивается в сторону отхода");
-                    Assert.That(math.dot(goblin.direction.Value, forward), Is.LessThan(0f), "намерение движения ведёт назад");
-                    Assert.That(math.dot(goblin.velocity.Value, forward), Is.LessThan(0f), "тело фактически пятится");
-                    Assert.That(speed, Is.LessThanOrEqualTo(maximumBackOffSpeed + TOLERANCE), "натягивая, пятится не быстрее доли отхода");
+                    Assert.That(math.dot(forward, DirectionTo(goblin, player)), Is.GreaterThanOrEqualTo(FACING_MINIMUM_DOT), "While drawing, the body faces the enemy instead of turning toward retreat");
+                    Assert.That(math.dot(goblin.direction.Value, forward), Is.LessThan(0f), "Movement intent points backward");
+                    Assert.That(math.dot(goblin.velocity.Value, forward), Is.LessThan(0f), "The body actually moves backward");
+                    Assert.That(speed, Is.LessThanOrEqualTo(maximumBackOffSpeed + TOLERANCE), "While drawing, back off no faster than the retreat share");
                 }
 
-                Assert.That(projectiles.count, Is.EqualTo(_tick < releaseTick ? 0 : 1), "один запуск выпускает ровно одну стрелу в назначенный тик");
+                Assert.That(projectiles.count, Is.EqualTo(_tick < releaseTick ? 0 : 1), "One start releases exactly one arrow on the scheduled tick");
             }
 
-            Assert.That(sawBackOff, Is.True, "моб должен фактически пятиться во время натяжения");
+            Assert.That(sawBackOff, Is.True, "The mob must actually back away while drawing");
             Assert.That(projectiles.count, Is.EqualTo(1));
             TrackedProjectileCombatTargetingData targeting = ClearShotFinder.TargetingOf(_goblin.Attacks[0].Action);
             GameEntity arrow = projectiles.GetEntities()[0];
@@ -179,11 +179,11 @@ namespace _Project.Code.Tests.AI
             float fleeSpeed = _goblin.MoveSpeed * FLEE_SPEED_SHARE;
             float3 forward = math.mul(goblin.rotation.Value, math.forward());
 
-            Assert.That(fastestWhileDrawing, Is.GreaterThan(TOLERANCE), "натягивая, стрелок всё же пятится");
-            Assert.That(fastestWhileDrawing, Is.LessThanOrEqualTo(backOffSpeed + TOLERANCE), "натягивая, пятится не быстрее доли отхода, как игрок с заряженным луком");
-            Assert.That(fastestAfterRelease, Is.EqualTo(fleeSpeed).Within(TOLERANCE), "после выпуска убегает долей бегства");
-            Assert.That(math.dot(forward, DirectionTo(goblin, player)), Is.LessThanOrEqualTo(TURNED_AWAY_MAXIMUM_DOT), "убегая, стоит к врагу спиной");
-            Assert.That(goblin.combatActionState.Value.ActionInstanceId, Is.EqualTo(started.ActionInstanceId), "между 2 и 6 м не начинает новый выстрел");
+            Assert.That(fastestWhileDrawing, Is.GreaterThan(TOLERANCE), "While drawing, the archer still backs away");
+            Assert.That(fastestWhileDrawing, Is.LessThanOrEqualTo(backOffSpeed + TOLERANCE), "While drawing, back off no faster than the retreat share, like a player with a drawn bow");
+            Assert.That(fastestAfterRelease, Is.EqualTo(fleeSpeed).Within(TOLERANCE), "After release, flee at the fleeing share");
+            Assert.That(math.dot(forward, DirectionTo(goblin, player)), Is.LessThanOrEqualTo(TURNED_AWAY_MAXIMUM_DOT), "When fleeing, face away from the enemy");
+            Assert.That(goblin.combatActionState.Value.ActionInstanceId, Is.EqualTo(started.ActionInstanceId), "No new shot between 2 and 6 m");
         }
 
         [Test]
@@ -202,13 +202,13 @@ namespace _Project.Code.Tests.AI
                 float speed = math.length(goblin.velocity.Value.xz);
                 hasStartedShot = goblin.combatActionState.Value.PhaseIndex == (byte)CombatActionPhase.Windup;
 
-                Assert.That(speed, Is.LessThanOrEqualTo(maximumBackOffSpeed + TOLERANCE), "догнанный стрелок не убегает, а пятится");
+                Assert.That(speed, Is.LessThanOrEqualTo(maximumBackOffSpeed + TOLERANCE), "A cornered archer backs away instead of fleeing");
             }
 
             float3 forward = math.mul(goblin.rotation.Value, math.forward());
 
-            Assert.That(hasStartedShot, Is.True, "догнанный стрелок отбивается выстрелом");
-            Assert.That(math.dot(forward, DirectionTo(goblin, player)), Is.GreaterThanOrEqualTo(FACING_MINIMUM_DOT), "догнанный стрелок стоит лицом к врагу");
+            Assert.That(hasStartedShot, Is.True, "A cornered archer fights back by shooting");
+            Assert.That(math.dot(forward, DirectionTo(goblin, player)), Is.GreaterThanOrEqualTo(FACING_MINIMUM_DOT), "A cornered archer faces the enemy");
         }
 
         [TestCase(START_TICK)]
@@ -236,12 +236,12 @@ namespace _Project.Code.Tests.AI
 
                 if (_tick < releaseTick)
                 {
-                    Assert.That(goblin.hasMobMoveGoal, Is.False, "цель ушла за16м, но до выпуска нет намерения бежать за ней");
-                    Assert.That(math.length(goblin.velocity.Value.xz), Is.LessThanOrEqualTo(TOLERANCE), "натягивая лук, не бежит вперёд");
+                    Assert.That(goblin.hasMobMoveGoal, Is.False, "The target moved beyond 16 m, but no chase intent appears before release");
+                    Assert.That(math.length(goblin.velocity.Value.xz), Is.LessThanOrEqualTo(TOLERANCE), "Do not run forward while drawing the bow");
                     Assert.That(math.distance(goblin.position.Value, drawingPosition), Is.LessThanOrEqualTo(TOLERANCE));
                 }
 
-                Assert.That(projectiles.count, Is.EqualTo(_tick < releaseTick ? 0 : 1), "стрела появляется ровно в назначенный тик выпуска");
+                Assert.That(projectiles.count, Is.EqualTo(_tick < releaseTick ? 0 : 1), "The arrow appears exactly on the scheduled release tick");
             }
 
             Assert.That(projectiles.count, Is.EqualTo(1));
@@ -267,9 +267,9 @@ namespace _Project.Code.Tests.AI
             for (int index = 0; index < LEDGE_SHOT_WAIT_TICKS && projectiles.count == 0; index++)
                 RunTick();
 
-            Assert.That(goblin.position.Value.z, Is.LessThan(feet.z - 1f), "на уступе есть место для отхода: нельзя остановиться в стартовой клетке");
-            Assert.That(goblin.position.Value.y, Is.EqualTo(feet.y).Within(TOLERANCE), "отход не должен сбросить стрелка с уступа");
-            Assert.That(projectiles.count, Is.EqualTo(1), "когда 6 м на уступе не набрать, стреляет с доступной дистанции вместо вечного ожидания");
+            Assert.That(goblin.position.Value.z, Is.LessThan(feet.z - 1f), "The ledge has room to retreat: do not stop in the starting cell");
+            Assert.That(goblin.position.Value.y, Is.EqualTo(feet.y).Within(TOLERANCE), "Retreat must not knock the archer off the ledge");
+            Assert.That(projectiles.count, Is.EqualTo(1), "When 6 m is unreachable on the ledge, shoot from the available distance instead of waiting forever");
             Assert.That(math.distance(goblin.position.Value.xz, feet.xz + new float2(0f, CLOSE_DISTANCE)), Is.LessThan(6f));
         }
 
@@ -297,8 +297,8 @@ namespace _Project.Code.Tests.AI
 
             new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, seed).Execute();
 
-            Assert.That(goblin.hasMobAttackSelfRequest, Is.EqualTo(expectsShot), "старый путь и исчерпание бюджета не доказывают, что отойти нельзя");
-            Assert.That(goblin.hasMobMoveGoal, Is.True, "цель отхода сохраняется и после разрешённого выстрела");
+            Assert.That(goblin.hasMobAttackSelfRequest, Is.EqualTo(expectsShot), "An old path and budget exhaustion do not prove retreat is blocked");
+            Assert.That(goblin.hasMobMoveGoal, Is.True, "The retreat goal remains after an allowed shot");
         }
 
         [Test]
@@ -333,12 +333,12 @@ namespace _Project.Code.Tests.AI
                 }
             }
 
-            Assert.That(math.distance(first.position.Value.xz, firstFeet.xz), Is.GreaterThan(1f), "11 использует свободную часть площадки");
-            Assert.That(math.distance(second.position.Value.xz, secondFeet.xz), Is.GreaterThan(1f), "20 использует свободную часть площадки");
+            Assert.That(math.distance(first.position.Value.xz, firstFeet.xz), Is.GreaterThan(1f), "11 uses the free part of the platform");
+            Assert.That(math.distance(second.position.Value.xz, secondFeet.xz), Is.GreaterThan(1f), "20 uses the free part of the platform");
             Assert.That(first.position.Value.y, Is.EqualTo(height).Within(TOLERANCE));
             Assert.That(second.position.Value.y, Is.EqualTo(height).Within(TOLERANCE));
-            Assert.That(firstShot, Is.True, "11 стреляет после конца частичного отхода");
-            Assert.That(secondShot, Is.True, "20 стреляет после отхода в обычную полосу");
+            Assert.That(firstShot, Is.True, "11 shoots after reaching the partial retreat endpoint");
+            Assert.That(secondShot, Is.True, "20 shoots after retreating into the normal band");
         }
 
         private SimulationTestHost StartSimulation()
@@ -403,7 +403,7 @@ namespace _Project.Code.Tests.AI
                     return;
             }
 
-            Assert.Fail("настоящий граф гоблина не начал натяжение с10м");
+            Assert.Fail("The real goblin graph did not start drawing at 10 m");
         }
 
         private void RunTick()

@@ -306,7 +306,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (_catalog.TryGetBody(speciesId, out CreatureSpecies species) == false || IsAssemblable(species) == false)
             {
                 _hasFailedToAssemble = true;
-                Debug.LogError("Существу вида " + speciesId + " нечего надеть: нет тела в каталоге отображения мобов или оно не собирается.");
+                Debug.LogError("Creature species " + speciesId + " has no body in the mob visual catalog, or its body cannot be assembled.");
 
                 return;
             }
@@ -321,7 +321,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (_catalog.TryGetWeapon(speciesId, out MobWeaponVisual weapon))
             {
                 if (weapon.IsValid == false)
-                    Debug.LogError("Существу вида " + speciesId + " не задано корректное оружие отображения.");
+                    Debug.LogError("Creature species " + speciesId + " has no valid visual weapon.");
                 else
                     _humanoid = new MobHumanoidPose(_body, weapon, _combat, _presentation, _world);
             }

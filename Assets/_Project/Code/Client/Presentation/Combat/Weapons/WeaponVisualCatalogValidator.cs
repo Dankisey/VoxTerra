@@ -12,7 +12,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         {
             if (catalog == null)
             {
-                errors.Add("Каталог оружия не задан");
+                errors.Add("Weapon catalog is missing");
 
                 return false;
             }
@@ -28,15 +28,15 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         private static void ValidateWeapon(WeaponVisual weapon, HashSet<ushort> ids, List<string> errors)
         {
             string name = string.IsNullOrEmpty(weapon.Name) ? weapon.WeaponId.ToString() : weapon.Name;
-            string title = "Оружие " + name;
+            string title = "Weapon " + name;
 
             if (weapon.WeaponId == NO_WEAPON_ID)
-                errors.Add(title + ": номер ноль зарезервирован под «оружия нет»");
+                errors.Add(title + ": ID zero is reserved for no weapon");
             else if (ids.Add(weapon.WeaponId) == false)
-                errors.Add(title + ": номер повторяется");
+                errors.Add(title + ": duplicate ID");
 
             if (weapon.Pieces.Count == 0)
-                errors.Add(title + ": нет ни одного куска");
+                errors.Add(title + ": no pieces");
 
             int bowStringFollowers = 0;
 
@@ -49,33 +49,33 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             }
 
             if (bowStringFollowers > MAX_BOW_STRING_FOLLOWERS)
-                errors.Add(title + ": за тетивой следует больше одного куска");
+                errors.Add(title + ": more than one piece follows the bowstring");
         }
 
         private static void ValidatePiece(WeaponVisualPiece piece, string weaponName, List<string> errors)
         {
             bool hasName = string.IsNullOrEmpty(piece.Name) == false;
-            string pieceName = hasName ? piece.Name : "без имени";
-            string title = "Кусок " + weaponName + "/" + pieceName;
+            string pieceName = hasName ? piece.Name : "unnamed";
+            string title = "Piece " + weaponName + "/" + pieceName;
             bool isNeverVisible = piece.Held.IsVisible == false && piece.Holstered.IsVisible == false;
             bool followsStringUnseen = piece.IsOnBowString && piece.Held.IsVisible == false;
             bool isPutAwayInHand = piece.Holstered.Bone == CreatureBone.LeftHand || piece.Holstered.Bone == CreatureBone.RightHand;
             bool holdsCalmlyOffHand = piece.HasCalmHand && isPutAwayInHand == false;
 
             if (hasName == false)
-                errors.Add(title + ": пустое имя");
+                errors.Add(title + ": empty name");
 
             if (piece.Mesh == null)
-                errors.Add(title + ": нет модели");
+                errors.Add(title + ": model is missing");
 
             if (isNeverVisible)
-                errors.Add(title + ": невидим и в руке, и убранным");
+                errors.Add(title + ": invisible both held and stowed");
 
             if (followsStringUnseen)
-                errors.Add(title + ": следует за тетивой, но не виден в руке");
+                errors.Add(title + ": follows the bowstring but is invisible when held");
 
             if (holdsCalmlyOffHand)
-                errors.Add(title + ": точка спокойной кисти задана, но убранным кусок не в кисти");
+                errors.Add(title + ": relaxed hand point is set, but stowed piece is not attached to the hand");
         }
     }
 }

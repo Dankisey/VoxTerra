@@ -119,10 +119,10 @@ namespace _Project.Code.Tests.Combat
             RunHealthTick(START_TICK);
             GameEntity mirror = MirrorOf(player);
 
-            Assert.That(isShownBeforeHit, Is.False, "по нетронутому полоски нет");
-            Assert.That(HealthBarRules.IsShownAt(mirror, START_TICK + 1u, shownTicks), Is.True, "после попадания полоска есть");
-            Assert.That(HealthBarRules.ShareOf(mirror), Is.LessThan(1f), "полоска показывает потерю");
-            Assert.That(HealthBarRules.IsShownAt(mirror, START_TICK + (uint)shownTicks, shownTicks), Is.False, "через своё время гаснет");
+            Assert.That(isShownBeforeHit, Is.False, "Unhurt target has no health bar");
+            Assert.That(HealthBarRules.IsShownAt(mirror, START_TICK + 1u, shownTicks), Is.True, "Health bar appears after a hit");
+            Assert.That(HealthBarRules.ShareOf(mirror), Is.LessThan(1f), "Health bar shows health lost");
+            Assert.That(HealthBarRules.IsShownAt(mirror, START_TICK + (uint)shownTicks, shownTicks), Is.False, "Fades after its duration");
         }
 
         private GameEntity CreatePlayer()
@@ -196,7 +196,7 @@ namespace _Project.Code.Tests.Combat
                     return status;
             }
 
-            Assert.Fail("в стартовом каталоге нет статуса " + MARKED_STATUS_NAME);
+            Assert.Fail("Starter catalog lacks status " + MARKED_STATUS_NAME);
 
             return null;
         }
@@ -209,7 +209,7 @@ namespace _Project.Code.Tests.Combat
                     return action;
             }
 
-            Assert.Fail("в стартовом каталоге нет действия " + actionName);
+            Assert.Fail("Starter catalog lacks action " + actionName);
 
             return null;
         }

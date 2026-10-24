@@ -169,9 +169,9 @@ namespace _Project.Code.Tests.Creatures
             Vector3 bodyUp = hips.rotation * Quaternion.Inverse(_body.Rig.RestRotationOf(CreatureBone.Hips)) * Vector3.up;
             Vector3 foot = _body.Rig.BoneOf(CreatureBone.LeftFoot).position;
 
-            Assert.That(Vector3.Distance(hand, movedHand), Is.GreaterThan(0.05f), "кисть гребёт, а не держит свободный лук");
-            Assert.That(Vector3.Dot(bodyUp, Vector3.up), Is.LessThan(0.7f), "движущийся пловец ложится вдоль поверхности");
-            Assert.That(foot.y, Is.GreaterThan(_body.Rig.transform.position.y + 0.05f), "стопа не ищет дно шагателем");
+            Assert.That(Vector3.Distance(hand, movedHand), Is.GreaterThan(0.05f), "hand strokes instead of holding free bow");
+            Assert.That(Vector3.Dot(bodyUp, Vector3.up), Is.LessThan(0.7f), "moving swimmer lies along surface");
+            Assert.That(foot.y, Is.GreaterThan(_body.Rig.transform.position.y + 0.05f), "foot does not use stepper to seek bottom");
         }
 
         [Test]
@@ -195,14 +195,14 @@ namespace _Project.Code.Tests.Creatures
             Transform hips = _body.Rig.BoneOf(CreatureBone.Hips);
             Vector3 bodyUp = hips.rotation * Quaternion.Inverse(_body.Rig.RestRotationOf(CreatureBone.Hips)) * Vector3.up;
             float drawnString = math.abs(NockOf(_upperString, false).z);
-            Assert.That(Vector3.Dot(bodyUp, Vector3.up), Is.GreaterThan(0.8f), "стрелок выпрямляется и освобождает руки");
-            Assert.That(drawnString, Is.GreaterThan(0.05f), "настоящая тетива натянута");
+            Assert.That(Vector3.Dot(bodyUp, Vector3.up), Is.GreaterThan(0.8f), "archer straightens and frees hands");
+            Assert.That(drawnString, Is.GreaterThan(0.05f), "real bowstring is drawn");
 
             for (int frame = 0; frame < 30; frame++)
                 AdvanceInWater(default(CombatActionState), SECOND_SHOT_TICK + 100u + (uint)frame);
 
             bodyUp = hips.rotation * Quaternion.Inverse(_body.Rig.RestRotationOf(CreatureBone.Hips)) * Vector3.up;
-            Assert.That(Vector3.Dot(bodyUp, Vector3.up), Is.LessThan(0.7f), "после выстрела снова плывёт");
+            Assert.That(Vector3.Dot(bodyUp, Vector3.up), Is.LessThan(0.7f), "resumes swimming after shot");
         }
 
         [Test]
@@ -224,9 +224,9 @@ namespace _Project.Code.Tests.Creatures
                     continue;
 
                 Assert.That(_body.Rig.BoneOf(CreatureBone.LeftHand).position.z, Is.EqualTo(1f).Within(0.12f),
-                    "левая кисть маленького гоблина держит стену, кадр " + frame);
+                    "small goblin left hand holds wall, frame " + frame);
                 Assert.That(_body.Rig.BoneOf(CreatureBone.RightHand).position.z, Is.EqualTo(1f).Within(0.12f),
-                    "правая кисть маленького гоблина держит стену, кадр " + frame);
+                    "small goblin right hand holds wall, frame " + frame);
             }
         }
 

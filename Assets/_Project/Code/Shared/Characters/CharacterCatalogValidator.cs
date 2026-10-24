@@ -7,7 +7,7 @@ namespace _Project.Code.Shared.Characters
     {
         private const float WIDTH_TOLERANCE = 0.0001f;
         private const byte NO_PART = 0;
-        private const string APPEARANCE_TITLE = "Внешность";
+        private const string APPEARANCE_TITLE = "Appearance";
 
         public static bool IsWidthValid(Mesh mesh)
         {
@@ -34,13 +34,13 @@ namespace _Project.Code.Shared.Characters
         public static bool TryValidatePreset(CharacterPreset preset, IReadOnlyList<CharacterPart> parts, List<string> errors)
         {
             int countBefore = errors.Count;
-            string title = "Пресет " + preset.Name;
+            string title = "Preset " + preset.Name;
 
             if (preset.SlotParts.Length != CharacterCatalogLimits.MAIN_SLOT_COUNT)
-                errors.Add(title + ": слотов должно быть " + CharacterCatalogLimits.MAIN_SLOT_COUNT);
+                errors.Add(title + ": required slot count is " + CharacterCatalogLimits.MAIN_SLOT_COUNT);
 
             if (preset.SlotTints.Length != CharacterCatalogLimits.MAIN_SLOT_COUNT)
-                errors.Add(title + ": цветов должно быть " + CharacterCatalogLimits.MAIN_SLOT_COUNT);
+                errors.Add(title + ": required color count is " + CharacterCatalogLimits.MAIN_SLOT_COUNT);
 
             int slotCount = Mathf.Min(preset.SlotParts.Length, CharacterCatalogLimits.MAIN_SLOT_COUNT);
 
@@ -48,7 +48,7 @@ namespace _Project.Code.Shared.Characters
                 ValidateMainPart(title, preset.SlotParts[slot], (CharacterSlot)slot, parts, errors);
 
             if (preset.Attachments.Length > CharacterCatalogLimits.MAX_ATTACHMENTS)
-                errors.Add(title + ": навесных частей больше " + CharacterCatalogLimits.MAX_ATTACHMENTS);
+                errors.Add(title + ": attachment count exceeds " + CharacterCatalogLimits.MAX_ATTACHMENTS);
 
             for (int index = 0; index < preset.Attachments.Length; index++)
                 ValidateAttachment(title, preset.Attachments[index], parts, errors);
@@ -64,7 +64,7 @@ namespace _Project.Code.Shared.Characters
                 ValidateMainPart(APPEARANCE_TITLE, set.MainPart(slot), (CharacterSlot)slot, parts, errors);
 
             if (set.AttachmentCount > CharacterCatalogLimits.MAX_ATTACHMENTS)
-                errors.Add(APPEARANCE_TITLE + ": навесных частей больше " + CharacterCatalogLimits.MAX_ATTACHMENTS);
+                errors.Add(APPEARANCE_TITLE + ": attachment count exceeds " + CharacterCatalogLimits.MAX_ATTACHMENTS);
 
             for (int index = 0; index < set.AttachmentCount; index++)
                 ValidateAttachment(APPEARANCE_TITLE, set.Attachment(index), parts, errors);
@@ -74,20 +74,20 @@ namespace _Project.Code.Shared.Characters
 
         private static void ValidatePart(CharacterPart part, HashSet<byte> seenIds, List<string> errors)
         {
-            string title = "Часть " + part.Name;
+            string title = "Part " + part.Name;
 
             if (part.Id == NO_PART)
-                errors.Add(title + ": ноль зарезервирован под «части нет»");
+                errors.Add(title + ": zero is reserved for no part");
 
             if (seenIds.Add(part.Id) == false)
-                errors.Add(title + ": номер " + part.Id + " уже занят");
+                errors.Add(title + ": ID " + part.Id + " is already used");
 
             bool isWidthLimited = part.Slot != CharacterSlot.Attachment;
 
             if (part.Mesh == null)
-                errors.Add(title + ": не задан меш");
+                errors.Add(title + ": mesh is missing");
             else if (isWidthLimited && IsWidthValid(part.Mesh) == false)
-                errors.Add(title + ": шире " + CharacterCatalogLimits.MAX_PART_WIDTH + " м");
+                errors.Add(title + ": wider than " + CharacterCatalogLimits.MAX_PART_WIDTH + " m");
         }
 
         private static void ValidateMainPart(
@@ -100,26 +100,26 @@ namespace _Project.Code.Shared.Characters
         {
             if (TryFindPart(parts, id, out CharacterPart part) == false)
             {
-                errors.Add(title + ": части с номером " + id + " нет в каталоге (слот " + slot + ")");
+                errors.Add(title + ": part with ID " + id + " is missing from the catalog (slot " + slot + ")");
 
                 return;
             }
 
             if (part.Slot != slot)
-                errors.Add(title + ": часть " + part.Name + " стоит не в своём слоте");
+                errors.Add(title + ": part " + part.Name + " is in the wrong slot");
         }
 
         private static void ValidateAttachment(string title, byte id, IReadOnlyList<CharacterPart> parts, List<string> errors)
         {
             if (TryFindPart(parts, id, out CharacterPart part) == false)
             {
-                errors.Add(title + ": навесной части с номером " + id + " нет в каталоге");
+                errors.Add(title + ": attachment with ID " + id + " is missing from the catalog");
 
                 return;
             }
 
             if (part.Slot != CharacterSlot.Attachment)
-                errors.Add(title + ": часть " + part.Name + " не навесная");
+                errors.Add(title + ": part " + part.Name + " is not an attachment");
         }
 
         private static bool TryFindPart(IReadOnlyList<CharacterPart> parts, byte id, out CharacterPart found)

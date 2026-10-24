@@ -18,7 +18,7 @@ namespace _Project.Code.Editor.Mobs
         private const string GOBLIN_ARCHER_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
         private const string GOBLIN_SPEARMAN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinSpearman.asset";
         private const string TROLL_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
-        private const string CAMP_DEPENDENCY = "вид для составов лагерей; сначала его сборщик";
+        private const string CAMP_DEPENDENCY = "species for camp groups; run its builder first";
 
         private const int COMMON_CAMP_WEIGHT = 3;
         private const int GANG_WEIGHT = 1;

@@ -237,7 +237,7 @@ namespace _Project.Code.Tests.AI
                     mixed++;
             }
 
-            Assert.That(mixed, Is.InRange(MIN_MIXED, MAX_MIXED), "вес 1 против 3 — около четверти лагерей");
+            Assert.That(mixed, Is.InRange(MIN_MIXED, MAX_MIXED), "Weight 1 versus 3 gives about a quarter of camps");
         }
 
         [Test]
@@ -251,7 +251,7 @@ namespace _Project.Code.Tests.AI
                 int count = MobSpawnLayout.CampSize(WORLD_SEED, column, _mixed);
                 MobCampSlot leader = MobSpawnLayout.SlotOf(new MobSpawnKey(WORLD_SEED, column, MobSpawnKind.Camp, 0), _mixed);
 
-                Assert.That(count, Is.InRange(MIXED_MIN + 1, MIXED_MAX + 1), "вожак — лишнее место сверх строки");
+                Assert.That(count, Is.InRange(MIXED_MIN + 1, MIXED_MAX + 1), "The leader adds a slot beyond the row");
                 Assert.That(leader.IsLeader, Is.True);
                 Assert.That(leader.Species, Is.SameAs(_leaderSpecies));
 
@@ -265,7 +265,7 @@ namespace _Project.Code.Tests.AI
                 }
             }
 
-            Assert.That(members.Count, Is.EqualTo(2), "каждое место выбирает вид само");
+            Assert.That(members.Count, Is.EqualTo(2), "Each slot chooses its own species");
         }
 
         [Test]
@@ -469,7 +469,7 @@ namespace _Project.Code.Tests.AI
             _settings.WithCamps(_single);
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains("границы числа мест"));
+            Assert.That(_errors, Has.Some.Contains("row slot count bounds"));
         }
 
         [Test]
@@ -479,7 +479,7 @@ namespace _Project.Code.Tests.AI
             _settings.WithCamps(_single);
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains("в лагере от 1"));
+            Assert.That(_errors, Has.Some.Contains("camp must have from 1"));
         }
 
         [TestCase(0, 1, 1)]
@@ -514,7 +514,7 @@ namespace _Project.Code.Tests.AI
             _mobSettings.SetSpawningForAuthoring(null);
 
             Assert.That(Validate(), Is.False);
-            Assert.That(_errors, Has.Some.Contains("появления мобов"));
+            Assert.That(_errors, Has.Some.Contains("Mob spawning"));
         }
 
         // Omit incomplete test populations so validation isolates spawn layout settings.

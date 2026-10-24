@@ -70,8 +70,8 @@ namespace _Project.Code.Tests.Combat
             for (uint tick = FIRST_TICK + 1u; tick <= LAST_CHECKED_TICK; tick++)
                 laterEnters += RunTick(tick, visitor).Enters;
 
-            Assert.That(firstTick.Enters, Is.EqualTo(1), "стоявший внутри при появлении зоны в неё не вошёл");
-            Assert.That(laterEnters, Is.EqualTo(0), "вход повторился, хотя цель никуда не выходила");
+            Assert.That(firstTick.Enters, Is.EqualTo(1), "Target inside at zone creation did not enter");
+            Assert.That(laterEnters, Is.EqualTo(0), "Entry repeated without the target leaving");
         }
 
         [Test]
@@ -87,8 +87,8 @@ namespace _Project.Code.Tests.Combat
             ZoneHits cameBack = RunTick(FIRST_TICK + 2u, visitor);
 
             Assert.That(entered.Enters, Is.EqualTo(1));
-            Assert.That(left.Enters, Is.EqualTo(0), "выход сработал как вход");
-            Assert.That(cameBack.Enters, Is.EqualTo(1), "вернувшийся не получил вход снова");
+            Assert.That(left.Enters, Is.EqualTo(0), "Exit fired as entry");
+            Assert.That(cameBack.Enters, Is.EqualTo(1), "Returning target did not enter again");
         }
 
         [Test]
@@ -103,8 +103,8 @@ namespace _Project.Code.Tests.Combat
             visitor.ReplacePosition(_inside);
             ZoneHits steppedIn = RunTick(betweenStayPeriods, visitor);
 
-            Assert.That(steppedIn.Enters, Is.EqualTo(1), "вход дождался периода пребывания");
-            Assert.That(steppedIn.Stays, Is.EqualTo(0), "пребывание сработало вне своего периода");
+            Assert.That(steppedIn.Enters, Is.EqualTo(1), "Entry waited for the stay period");
+            Assert.That(steppedIn.Stays, Is.EqualTo(0), "Stay fired outside its period");
         }
 
         [Test]

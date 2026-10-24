@@ -54,14 +54,14 @@ namespace _Project.Code.Tests.Movement
             float3 feet = CornerFeet(body);
             float3 nextFeet = feet + OldStep * (speed * SimulationTime.TICK_DELTA);
             AssertIsFree(feet, body);
-            Assert.That(VoxelBox.IsSupported(_world, nextFeet, radius), Is.True, "мешающий блок одновременно даёт щупу опору");
+            Assert.That(VoxelBox.IsSupported(_world, nextFeet, radius), Is.True, "Blocking voxel also supports the probe");
             Assert.That(VoxelBox.IsBlocked(_world, nextFeet, radius, height, out _, out _), Is.True);
 
             bool keepsRising = StepUpRules.TryRise(_world, body, feet, speed, NewDirection, false, false, OldStep,
                 out float3 stepDirection, out float riseSpeed
             );
 
-            Assert.That(keepsRising, Is.False, "опора не разрешает удерживать высоту перед занятой коробкой");
+            Assert.That(keepsRising, Is.False, "Support cannot hold height before a blocked box");
             Assert.That(stepDirection, Is.EqualTo(float3.zero));
             Assert.That(riseSpeed, Is.EqualTo(0f));
         }
@@ -74,7 +74,7 @@ namespace _Project.Code.Tests.Movement
             MovementBody body = Body(radius, height, speed);
             float3 feet = CornerFeet(body);
             feet.y = MovementTestWorld.GROUND_HEIGHT + STEP_HEIGHT;
-            Assert.That(VoxelBox.IsSupported(_world, feet, radius), Is.False, "тело ещё над краем");
+            Assert.That(VoxelBox.IsSupported(_world, feet, radius), Is.False, "Body is still over the edge");
 
             bool keepsRising = StepUpRules.TryRise(_world, body, feet, speed, float3.zero, false, false, OldStep,
                 out float3 stepDirection, out float riseSpeed
@@ -84,7 +84,7 @@ namespace _Project.Code.Tests.Movement
             float3 landedFeet = feet;
             MovementStep.MoveThroughVoxels(_world, _world.MovementSettings, radius, height, ref landedFeet, ref velocity);
 
-            Assert.That(keepsRising, Is.True, "свободный перенос над краем должен сохраниться");
+            Assert.That(keepsRising, Is.True, "Free movement over the edge must continue");
             Assert.That(riseSpeed, Is.EqualTo(0f));
             Assert.That(landedFeet.y, Is.EqualTo(feet.y));
             Assert.That(math.distance(landedFeet, feet), Is.GreaterThan(0f));
@@ -100,9 +100,9 @@ namespace _Project.Code.Tests.Movement
             MovementState[] first = RunMob(body);
             MovementState[] replay = RunMob(body);
 
-            Assert.That(first[0].IsSteppingUp, Is.False, "первый же тик должен освободить старое направление");
-            Assert.That(first[0].Velocity.y, Is.LessThan(0f), "отменённый подъём больше не подавляет гравитацию");
-            Assert.That(first[1].Position.z, Is.GreaterThan(first[0].Position.z), "следующий тик следует новому намерению");
+            Assert.That(first[0].IsSteppingUp, Is.False, "The first tick must release the old direction");
+            Assert.That(first[0].Velocity.y, Is.LessThan(0f), "Cancelled step-up no longer suppresses gravity");
+            Assert.That(first[1].Position.z, Is.GreaterThan(first[0].Position.z), "Next tick follows the new intent");
             Assert.That(math.distance(first[REPLAY_TICKS - 1].Position.xz, CornerFeet(body).xz), Is.GreaterThan(MIN_ADVANCE));
             AssertReplay(first, replay);
         }
@@ -117,7 +117,7 @@ namespace _Project.Code.Tests.Movement
 
             Assert.That(first[0].IsSteppingUp, Is.False);
             Assert.That(first[0].Velocity.y, Is.LessThan(0f));
-            Assert.That(first[1].Direction, Is.EqualTo(new float3(0f, 0f, 1f)), "после отмены подъёма ввод снова управляет движением");
+            Assert.That(first[1].Direction, Is.EqualTo(new float3(0f, 0f, 1f)), "Input controls movement again after step-up cancellation");
             Assert.That(first[1].Position.z, Is.GreaterThan(first[0].Position.z));
             Assert.That(first[REPLAY_TICKS - 1].Position.z - CornerFeet(body).z, Is.GreaterThan(MIN_ADVANCE));
             AssertReplay(first, replay);
@@ -196,13 +196,13 @@ namespace _Project.Code.Tests.Movement
         {
             bool isBlocked = VoxelBox.IsBlocked(_world, feet, body.Radius, body.Height, out _, out _);
 
-            Assert.That(isBlocked, Is.False, $"тело пересекло блок на {feet}");
+            Assert.That(isBlocked, Is.False, $"Body intersected a block at {feet}");
         }
 
         private static void AssertReplay(MovementState[] first, MovementState[] replay)
         {
             for (int index = 0; index < first.Length; index++)
-                Assert.That(replay[index], Is.EqualTo(first[index]), $"повтор отличается на тике {index}");
+                Assert.That(replay[index], Is.EqualTo(first[index]), $"Replay differs at tick {index}");
         }
 
         private static MovementBody Body(float radius, float height, float speed)

@@ -17,7 +17,7 @@ namespace _Project.Code.Editor.Content
             RequireEditMode();
 
             if (SceneManager.GetActiveScene().isDirty)
-                throw new InvalidOperationException("Сцена изменена. Сначала сохрани или отмени чужие правки.");
+                throw new InvalidOperationException("The scene has unsaved changes. Save or discard other edits first.");
         }
     }
 }

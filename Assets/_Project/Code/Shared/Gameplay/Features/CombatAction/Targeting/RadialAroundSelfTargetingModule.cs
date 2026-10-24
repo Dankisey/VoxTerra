@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
             bool hasInvalidNumbers = targeting.Radius <= 0f || CombatTargetingValidator.IsTargetLimitOutOfRange(targeting.MaxTargets);
 
             if (hasInvalidNumbers)
-                errors.Add(owner + ": неверные radius или max targets");
+                errors.Add(owner + ": invalid radius or max targets");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, RadialAroundSelfCombatTargetingData targeting)

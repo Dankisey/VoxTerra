@@ -20,7 +20,7 @@ namespace _Project.Code.Tests.Characters
 
             float3 limited = WallLimbReach.OnWallWithinReach(target, joint, REACH, ToWall);
 
-            Assert.That(math.all(math.isfinite(limited)), Is.True, $"получено {limited}");
+            Assert.That(math.all(math.isfinite(limited)), Is.True, $"got {limited}");
             Assert.That(math.distance(limited, joint), Is.LessThanOrEqualTo(REACH + TOLERANCE));
         }
 
@@ -32,7 +32,7 @@ namespace _Project.Code.Tests.Characters
 
             float3 limited = WallLimbReach.OnWallWithinReach(target, joint, REACH, ToWall);
 
-            Assert.That(limited.z, Is.EqualTo(target.z).Within(TOLERANCE), "конечность не отрывается от стены");
+            Assert.That(limited.z, Is.EqualTo(target.z).Within(TOLERANCE), "limb stays on wall");
             Assert.That(math.distance(limited, joint), Is.EqualTo(REACH).Within(TOLERANCE));
         }
     }

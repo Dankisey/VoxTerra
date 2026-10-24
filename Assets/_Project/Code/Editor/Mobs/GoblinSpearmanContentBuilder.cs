@@ -43,7 +43,7 @@ namespace _Project.Code.Editor.Mobs
         private const string ANIMATIONS_FOLDER = "Assets/_Project/Settings/Combat/Animations/";
         private const string TRACKS_FOLDER = ANIMATIONS_FOLDER + "Tracks/";
         private const string ASSET_EXTENSION = ".asset";
-        private const string SPEARMAN_DEPENDENCY = "зависимость контента копейщика";
+        private const string SPEARMAN_DEPENDENCY = "spearman content dependency";
 
         private const int PACK_ATTACK_LIMIT = 2;
         private const float MOVEMENT_RADIUS = 0.28f;
@@ -83,7 +83,7 @@ namespace _Project.Code.Editor.Mobs
             CreatureWeaponDefinition spear = catalog.Definitions.WeaponById(SPEAR_ID) as CreatureWeaponDefinition;
 
             if (spear == null)
-                throw new InvalidOperationException("Нет копья " + SPEAR_ID + " в боевом каталоге: сначала создай его ассет.");
+                throw new InvalidOperationException("Missing spear " + SPEAR_ID + " in the combat catalog: create its asset first.");
 
             MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH);
 
@@ -112,7 +112,7 @@ namespace _Project.Code.Editor.Mobs
 
             species.ApplyForAuthoring(SPECIES_ID, SPECIES_NAME);
             species.ApplyBehaviourForAuthoring(behaviour);
-            species.ApplyPathSettingsForAuthoring(ContentAssetStore.LoadRequired<MobPathSettings>(PATHS_PATH, "пути гоблина: сначала сборщик лучника"));
+            species.ApplyPathSettingsForAuthoring(ContentAssetStore.LoadRequired<MobPathSettings>(PATHS_PATH, "goblin paths: run the archer builder first"));
             settings.AddSpeciesForAuthoring(species);
 
             ApplyOwnBody(species, visuals, spear);
@@ -139,7 +139,7 @@ namespace _Project.Code.Editor.Mobs
             CombatActionDefinition action = catalog.Definitions.ActionById(id);
 
             if (action == null)
-                throw new InvalidOperationException("Нет действия " + id + " в боевом каталоге: сначала создай ассеты действий копейщика.");
+                throw new InvalidOperationException("Missing action " + id + " in the combat catalog: create the spearman action assets first.");
 
             return action;
         }
@@ -187,7 +187,7 @@ namespace _Project.Code.Editor.Mobs
 
         private static WeaponVisual SpearModelOf(CreatureWeaponDefinition spear)
         {
-            Mesh mesh = ContentAssetStore.LoadRequired<Mesh>(SPEAR_MODEL_PATH, "модель копья: python Tools/Vox/build_weapon_models.py");
+            Mesh mesh = ContentAssetStore.LoadRequired<Mesh>(SPEAR_MODEL_PATH, "spear model: python Tools/Vox/build_weapon_models.py");
             Vector3 rotation = Quaternion.FromToRotation(Vector3.up, GoblinSpearTracks.GuardSpear.normalized).eulerAngles;
             Vector3 staffRotation = Quaternion.FromToRotation(Vector3.up, _staffDirection.normalized).eulerAngles;
             WeaponVisualPlacement inHand = new WeaponVisualPlacement(true, CreatureBone.RightHand, Vector3.zero, rotation);
@@ -206,7 +206,7 @@ namespace _Project.Code.Editor.Mobs
             VoxImporter importer = AssetImporter.GetAtPath(SPEAR_MODEL_PATH) as VoxImporter;
 
             if (importer == null)
-                throw new InvalidOperationException("Нет модели " + SPEAR_MODEL_PATH + ": сначала python Tools/Vox/build_weapon_models.py.");
+                throw new InvalidOperationException("Missing model " + SPEAR_MODEL_PATH + ": first run python Tools/Vox/build_weapon_models.py.");
 
             bool hasChanged = importer.ApplyForAuthoring(VoxDetail.Double, VoxPivot.Custom, _spearGripVoxels);
 

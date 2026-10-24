@@ -21,7 +21,7 @@ namespace _Project.Code.Server.Features.Players
             bool isKnown = definitions.AbilityById(abilityId) != null;
 
             if (isEmpty == false && isKnown == false)
-                throw new InvalidOperationException($"PlayerSettings: в слоте {slotName} стоит способность {abilityId}, которой нет в CombatCatalog.");
+                throw new InvalidOperationException($"PlayerSettings: slot {slotName} contains ability {abilityId}, which is missing from CombatCatalog.");
         }
     }
 }

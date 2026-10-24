@@ -29,14 +29,14 @@ namespace _Project.Code.Tests.Movement
             float3 position = start;
             float3 velocity = float3.zero;
             velocity[axis] = GENTLE_SPEED * sign;
-            Assert.That(VoxelBox.IsBlocked(world, start, RADIUS, HEIGHT, out _, out _), Is.True, "точная форма застрявшего волка #9");
+            Assert.That(VoxelBox.IsBlocked(world, start, RADIUS, HEIGHT, out _, out _), Is.True, "Exact shape of stuck wolf #9");
 
             MovementStep.MoveThroughVoxels(world, world.MovementSettings, RADIUS, HEIGHT, ref position, ref velocity);
 
             float signedShift = (position[axis] - start[axis]) * sign;
             float maximumShift = GENTLE_SPEED * SimulationTime.TICK_DELTA + TOLERANCE;
-            Assert.That(signedShift, Is.GreaterThanOrEqualTo(-TOLERANCE), "столкновение передвинуло тело против запрошенного шага");
-            Assert.That(math.distance(start, position), Is.LessThanOrEqualTo(maximumShift), "малый шаг превратился в телепорт");
+            Assert.That(signedShift, Is.GreaterThanOrEqualTo(-TOLERANCE), "Collision moved the body against the requested step");
+            Assert.That(math.distance(start, position), Is.LessThanOrEqualTo(maximumShift), "A small step became a teleport");
         }
     }
 }

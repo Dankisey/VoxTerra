@@ -15,15 +15,15 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         protected override void Validate(GrabPackMemberCombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction)
         {
             if (effect.Reach <= 0f)
-                errors.Add(owner + ": досягаемость захвата " + index + " должна быть положительной");
+                errors.Add(owner + ": grab reach " + index + " must be positive");
 
             if (effect.ReachTicks < 0)
-                errors.Add(owner + ": рука захвата " + index + " не может тянуться меньше нуля тиков");
+                errors.Add(owner + ": grab hand " + index + " cannot extend for fewer than zero ticks");
 
             if (effect.LiftTicks <= 0)
-                errors.Add(owner + ": подъём захвата " + index + " должен длиться хотя бы тик");
+                errors.Add(owner + ": grab lift " + index + " must last at least one tick");
 
-            CombatEffectsValidator.ValidateReference(effect.EmptyHandAction, "действие пустой руки", owner, knownIds.Actions, errors);
+            CombatEffectsValidator.ValidateReference(effect.EmptyHandAction, "empty hand action", owner, knownIds.Actions, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, GrabPackMemberCombatEffectData effect)

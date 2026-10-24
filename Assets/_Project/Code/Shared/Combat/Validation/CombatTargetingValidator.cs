@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.Combat.Validation
             if (CombatTargetingModules.Default.TryGet(targeting.GetType(), out CombatTargetingModule module))
                 module.Validate(targeting, owner, errors);
             else
-                errors.Add(owner + ": targeting неизвестного типа");
+                errors.Add(owner + ": unknown targeting type");
         }
 
         public static void ValidateInstruction(ActionInstructionData instruction, string owner, CombatCatalogKnownIds knownIds, List<string> errors)

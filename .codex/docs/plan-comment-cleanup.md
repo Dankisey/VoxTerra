@@ -1,6 +1,6 @@
 # Code comment cleanup and translation plan
 
-Updated: 2026-10-24. Blocks 1–9 of the comment cleanup are complete. Live hook loading remains unverified; string translation is separate.
+Updated: 2026-10-24. Blocks 1–9 of the comment cleanup are complete. String translation is complete; live hook loading remains unverified.
 
 ## Scope and rules
 
@@ -176,11 +176,25 @@ These figures describe allowance usage, not token billing or a cash price. No mo
 
 ## Separate item: Russian string literals
 
-Not started; needs its own approval. Python docstrings and generator-emitted comments inside string literals also remain in this separate text scope. The comment pass left string literals alone, but project text must be English. A scan on 2026-10-24 found about 2,200 Russian literals in 263 files outside Generated: mostly test assertion messages, then validator errors, exceptions, logs, debug and Inspector text.
+Approved and completed on 2026-10-24. Scope: 263 Unity C# files plus 19 tool/hook/helper/configuration files (282 total), including Python docstrings and generator-emitted comments inside string literals. Translate human text while preserving machine keys, paths, interpolation expressions, format placeholders, and code. No asset or balance changes.
+
+Six disjoint areas: combat tests (58 files), AI tests (30), presentation tests (31), other tests (41), runtime/Shared (88), Editor and external tools (30), plus four reminder JSON files. The repository-owned replication generator DLL is rebuilt from its translated sources so Unity uses the new diagnostics; generated files are not edited by hand. Snapshot and verification evidence: `Logs/Codex/2026-10-24/string-translation/`. Existing message comparisons must follow the translated production diagnostics; unsupported machine/serialized text dependencies need review before changing them.
 
 - Translate into short plain English; keep meaning, placeholders, and format arguments.
 - Unlike comments, strings are behavior: tests may compare messages, and logs or UI may show them. Find such uses first, then run EditMode tests and compile after each batch.
 - Split into batches by area, like the comment blocks, and measure usage on the first batch.
+
+### String translation results, 2026-10-24
+
+Completed: 282 source/configuration files, with 2,315 changed string values/expressions (2,266 C#, 45 Python, four JSON contexts). This includes display text, diagnostics, assertions, Python docstrings, and generated banner/summary prose stored in source strings. No Cyrillic remains in the selected files. Machine keys, paths, IDs, interpolation expressions/alignment/format clauses, composite placeholders, control escapes, directives and non-string code were preserved. Unit notation was translated to English without changing units or values.
+
+Case-sensitive diagnostic substrings and log regex tests were aligned with their translated producers, including AI faction/spawn/behavior checks and combat catalog/effect/input validation. No unsupported machine or serialized-text dependency remained. The four animation/Unity reminder JSON contexts were translated in both mirrors; their keys and hook decisions are unchanged.
+
+Verification: 267 C# files passed Roslyn structural and placeholder checks, including inactive branches; 11 Python files passed token/AST/placeholder checks; four JSON reminder schemas are unchanged. Sixty hook before/after subprocess comparisons (120 runs) preserved decisions and output shape, allowing human text to change. This does not prove live host hook loading.
+
+The repository-owned replication generator was rebuilt, its checks passed, and the DLL was refreshed through build.ps1. Existing RS1032 remains. Fresh Shared/Client/Server/Editor/Tests assemblies are newer than the changed source. Full EditMode run: **2,704/2,704 passed**, zero failed/skipped/inconclusive, 56.97 s. The run's 15 Console errors are expected negative-test diagnostics; all tests passed. A test reset the Addressables cached hash; recomputing it returned the original value, which was saved through the Editor. No Addressables asset diff remains.
+
+Documentation/mirror/link and whitespace checks passed. No gameplay balance or serialized content changed; no pose references were regenerated. Translation changes are not committed. The previous comment cleanup is commit `3e8f9857`; two authored csproj comment edits remain uncommitted under the project's no-csproj commit rule. Evidence: `Logs/Codex/2026-10-24/string-translation/`.
 
 ## Rename and split candidates
 

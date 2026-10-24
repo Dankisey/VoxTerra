@@ -46,7 +46,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
         {
             if (effects == null)
             {
-                Debug.LogError($"У {context.SourceKind} {context.DefinitionId} нет списка эффектов");
+                Debug.LogError($"{context.SourceKind} {context.DefinitionId} has no effect list");
 
                 return;
             }
@@ -57,21 +57,21 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 
                 if (effect == null)
                 {
-                    Debug.LogError($"У {context.SourceKind} {context.DefinitionId} пустой эффект {effectIndex}");
+                    Debug.LogError($"{context.SourceKind} {context.DefinitionId} has null effect {effectIndex}");
 
                     continue;
                 }
 
                 if (CombatEffectModules.Default.TryGet(effect.GetType(), out CombatEffectModule module) == false)
                 {
-                    Debug.LogError($"У {context.SourceKind} {context.DefinitionId} эффект {effectIndex} неизвестного типа: {effect.GetType().Name}");
+                    Debug.LogError($"{context.SourceKind} {context.DefinitionId} effect {effectIndex} has an unknown type: {effect.GetType().Name}");
 
                     continue;
                 }
 
                 if (module.RequestKind == CombatEffectRequestKind.ChargedShot)
                 {
-                    Debug.LogError("Выстрел из заряда выпускает только LaunchChargedShotsSystem");
+                    Debug.LogError("Only LaunchChargedShotsSystem emits charged shots");
 
                     continue;
                 }

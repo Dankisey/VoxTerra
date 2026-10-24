@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
                 && float.IsInfinity(effect.MaxHealthShare) == false;
 
             if (isValidShare == false)
-                errors.Add(owner + ": доля процентного лечения " + index + " должна быть конечной и неотрицательной");
+                errors.Add(owner + ": percent healing share " + index + " must be finite and nonnegative");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, PercentHealCombatEffectData effect)

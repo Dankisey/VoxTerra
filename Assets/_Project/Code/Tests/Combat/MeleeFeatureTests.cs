@@ -265,7 +265,7 @@ namespace _Project.Code.Tests.Combat
 
             bool isInvulnerableNow = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, STRIKE_ARRIVES_AT_TICK);
 
-            Assert.That(isInvulnerableNow, Is.False, "к приходу удара кадры рывка уже кончились");
+            Assert.That(isInvulnerableNow, Is.False, "Dodge invulnerability has ended by the hit tick");
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
 

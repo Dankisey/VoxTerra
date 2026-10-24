@@ -128,10 +128,10 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(StateKeyOf(wolf), Is.EqualTo(MobBehaviourDefaults.WAIT_ATTACK));
             Assert.That(wolf.hasMobLookGoal, Is.True);
-            Assert.That(minFacingDot, Is.GreaterThanOrEqualTo(MIN_FACING_DOT), "после разворота корпус следует боковому отрезку пути");
-            Assert.That(wolf.mobLookGoal.WhileMoving, Is.False, "подход по дороге не держит корпус к далёкому врагу");
-            Assert.That(sidewaysRunTicks, Is.Zero, "расхождение не должно держаться на полной скорости");
-            Assert.That(minSpeedShare, Is.GreaterThanOrEqualTo(MIN_RUNNING_SHARE), "проверяется настоящий бег, а не остановка");
+            Assert.That(minFacingDot, Is.GreaterThanOrEqualTo(MIN_FACING_DOT), "After turning, the body follows the sideways path segment");
+            Assert.That(wolf.mobLookGoal.WhileMoving, Is.False, "Approaching along a path does not keep facing a distant enemy");
+            Assert.That(sidewaysRunTicks, Is.Zero, "The mismatch must not persist at full speed");
+            Assert.That(minSpeedShare, Is.GreaterThanOrEqualTo(MIN_RUNNING_SHARE), "Checks actual running, not stopping");
             Assert.That(math.distance(start.xz, wolf.position.Value.xz), Is.GreaterThan(MIN_PROGRESS));
         }
 
@@ -158,7 +158,7 @@ namespace _Project.Code.Tests.AI
                 Assert.That(math.dot(Unit(wolf.direction.Value.xz), Unit(player.position.Value.xz - wolf.position.Value.xz)), Is.LessThanOrEqualTo(-MIN_FACING_DOT));
             }
 
-            Assert.That(retreatTicks, Is.GreaterThan(0), "волк действительно отступал");
+            Assert.That(retreatTicks, Is.GreaterThan(0), "The wolf actually retreated");
             Assert.That(start.z - wolf.position.Value.z, Is.GreaterThan(MIN_RETREAT_PROGRESS));
         }
 
@@ -184,7 +184,7 @@ namespace _Project.Code.Tests.AI
             GameEntity wolf = SpawnWaitingWolf(NEAR_DISTANCE, 0f, out GameEntity player);
             SetDirectRoute(wolf);
             RunTicks(wolf, player, RETREAT_START_TICKS);
-            Assert.That(wolf.mobLookGoal.WhileMoving, Is.True, "исходный отход удерживает лицо к врагу");
+            Assert.That(wolf.mobLookGoal.WhileMoving, Is.True, "The initial retreat keeps facing the enemy");
             Assert.That(wolf.direction.Value.z, Is.LessThan(-MOVEMENT_EPSILON));
             player.ReplacePosition(wolf.position.Value + new float3(0f, 0f, FAR_DISTANCE));
             RunTicks(wolf, player, DECISION_TICKS);
@@ -193,7 +193,7 @@ namespace _Project.Code.Tests.AI
             RunTicks(wolf, player, SETTLE_TICKS);
 
             Assert.That(StateKeyOf(wolf), Is.EqualTo(MobBehaviourDefaults.WAIT_ATTACK));
-            Assert.That(wolf.mobLookGoal.WhileMoving, Is.False, "старый флаг отхода не переживает новое решение о подходе");
+            Assert.That(wolf.mobLookGoal.WhileMoving, Is.False, "The old retreat flag does not survive a new approach decision");
             Assert.That(FacingAlongDirection(wolf), Is.GreaterThanOrEqualTo(MIN_FACING_DOT));
             Assert.That(math.length(wolf.direction.Value), Is.GreaterThanOrEqualTo(MIN_RUNNING_SHARE));
         }
@@ -206,7 +206,7 @@ namespace _Project.Code.Tests.AI
             wolf.ReplaceMobBehaviourState(wait, START_TICK, START_TICK);
             player = SpawnPlayer(wolf.position.Value + new float3(0f, 0f, enemyDistance));
             Tick(wolf, player);
-            Assert.That(StateKeyOf(wolf), Is.EqualTo(MobBehaviourDefaults.WAIT_ATTACK), "стае ещё не дали очередь на атаку");
+            Assert.That(StateKeyOf(wolf), Is.EqualTo(MobBehaviourDefaults.WAIT_ATTACK), "The pack has not received an attack turn yet");
             Assert.That(wolf.hasMobTarget, Is.True);
 
             return wolf;

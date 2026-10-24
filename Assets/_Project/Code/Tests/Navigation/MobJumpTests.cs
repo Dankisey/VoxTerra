@@ -74,7 +74,7 @@ namespace _Project.Code.Tests.Navigation
             MobSpeciesDefinition wolf = LoadWolf();
 
             Assert.That(wolf.CanJump, Is.True);
-            Assert.That(wolf.ToPathAgent().CanJump, Is.True, "путь волколака должен знать о прыжке");
+            Assert.That(wolf.ToPathAgent().CanJump, Is.True, "Werewolf path must include the jump");
         }
 
         [Test]
@@ -97,8 +97,8 @@ namespace _Project.Code.Tests.Navigation
             mob.isJumpSelfRequest = true;
             RunTicks(FLIGHT_TICKS);
 
-            Assert.That(mob.position.Value.y, Is.EqualTo(GROUND).Within(TOLERANCE), "волколак долетел до края, а не упал в ров");
-            Assert.That(mob.position.Value.x, Is.GreaterThan(landingX), "приземлился за разрывом");
+            Assert.That(mob.position.Value.y, Is.EqualTo(GROUND).Within(TOLERANCE), "Werewolf reached the edge without falling into the ditch");
+            Assert.That(mob.position.Value.x, Is.GreaterThan(landingX), "Landed across the gap");
         }
 
         private void RunTicks(int ticks)
@@ -116,7 +116,7 @@ namespace _Project.Code.Tests.Navigation
         {
             MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
             Assert.That(wolf, Is.Not.Null, WOLF_PATH);
-            Assert.That(wolf.PathSettings, Is.Not.Null, "у волколака нет настроек пути");
+            Assert.That(wolf.PathSettings, Is.Not.Null, "Werewolf has no path settings");
 
             return wolf;
         }

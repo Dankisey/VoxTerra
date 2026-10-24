@@ -16,7 +16,7 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
         private readonly Material _propMaterial;
         private readonly Dictionary<uint, ZoneArea> _areas = new Dictionary<uint, ZoneArea>();
         private readonly List<uint> _expiredKeys = new List<uint>();
-        private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Зоны");
+        private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Zone");
 
         public ZonePresentationService(
             NetworkManager network,

@@ -15,9 +15,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         protected override void Validate(ApplyStatusCombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction)
         {
             if (effect.Potency < 0f)
-                errors.Add(owner + ": potency статуса " + index + " не может быть отрицательной");
+                errors.Add(owner + ": status potency " + index + " cannot be negative");
 
-            CombatEffectsValidator.ValidateReference(effect.Status, "статус", owner, knownIds.Statuses, errors);
+            CombatEffectsValidator.ValidateReference(effect.Status, "status", owner, knownIds.Statuses, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, ApplyStatusCombatEffectData effect)

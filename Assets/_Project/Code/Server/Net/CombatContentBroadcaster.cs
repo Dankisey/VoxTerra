@@ -37,12 +37,12 @@ namespace _Project.Code.Server.Net
         private void RequireValidCatalog()
         {
             if (_catalog == null)
-                throw new InvalidOperationException("CombatCatalog не назначен в GameplayInstaller.");
+                throw new InvalidOperationException("CombatCatalog is not assigned in GameplayInstaller.");
 
             List<string> errors = new();
 
             if (CombatCatalogValidator.TryValidate(_catalog.Definitions, _catalog.Aim, errors) == false)
-                throw new InvalidOperationException("CombatCatalog сервера невалиден: " + string.Join("; ", errors));
+                throw new InvalidOperationException("Server CombatCatalog is invalid: " + string.Join("; ", errors));
         }
 
         private void OnClientLoadedStartScenes(NetworkConnection connection, bool asServer)

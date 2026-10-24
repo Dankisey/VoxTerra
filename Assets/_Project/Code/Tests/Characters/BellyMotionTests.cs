@@ -25,7 +25,7 @@ namespace _Project.Code.Tests.Characters
                 belly.Advance(hips, NATURAL_SCALE, FRAME, _settings);
             }
 
-            Assert.That(belly.Offset, Is.LessThan(-EPSILON), "Пузо отстаёт от поднявшегося таза.");
+            Assert.That(belly.Offset, Is.LessThan(-EPSILON), "The belly lags behind the rising pelvis.");
 
             float highest = belly.Offset;
 
@@ -35,7 +35,7 @@ namespace _Project.Code.Tests.Characters
                 highest = System.Math.Max(highest, belly.Offset);
             }
 
-            Assert.That(highest, Is.GreaterThan(EPSILON), "Догнав таз, пузо по инерции подлетает выше места.");
+            Assert.That(highest, Is.GreaterThan(EPSILON), "The belly overshoots after catching up with the pelvis.");
         }
 
         [Test]
@@ -63,7 +63,7 @@ namespace _Project.Code.Tests.Characters
                 float hips = frame % 2 == 0 ? 1f : 1.3f;
                 belly.Advance(hips, BODY_SCALE, FRAME, _settings);
 
-                Assert.That(System.Math.Abs(belly.Offset), Is.LessThanOrEqualTo(limit + EPSILON), "кадр " + frame);
+                Assert.That(System.Math.Abs(belly.Offset), Is.LessThanOrEqualTo(limit + EPSILON), "frame " + frame);
             }
         }
 

@@ -1,15 +1,15 @@
-"""Подаёт памятку по Unity CLI перед вызовом команды живого редактора.
+"""Remind agents about Unity CLI before live Editor commands.
 
-Запускается харнессом как PreToolUse-хук на Bash: на stdin приходит JSON вызова,
-на stdout уходит готовый ответ хука либо ничего.
+Runs as a PreToolUse hook for Bash: reads tool-call JSON from stdin and
+writes a hook response or nothing to stdout.
 
-Фильтр смотрит на начало команды, а не на весь текст вызова: иначе хук срабатывал
-на любое упоминание `unity command` внутри записываемого документа. Совпадением
-считается только позиция, где команда действительно начинается — начало строки
-или разделитель команд оболочки.
+Match command starts, not arbitrary tool text, to avoid firing on a mention
+of `unity command` inside a document being written. A match must occur
+where a command can start: at the start of a line or after a shell
+command separator.
 
-Любая неожиданность здесь обязана заканчиваться молчаливым выходом с кодом 0:
-сломавшийся хук ломает каждый вызов Bash, а памятка того не стоит.
+Unexpected errors must exit silently with code 0: a broken hook would block
+every Bash call, which is not justified for a reminder.
 """
 
 import io

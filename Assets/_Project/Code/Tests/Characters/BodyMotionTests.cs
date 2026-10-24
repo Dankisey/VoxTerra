@@ -53,8 +53,8 @@ namespace _Project.Code.Tests.Characters
 
             Assert.AreEqual(-_settings.Arms.HandClearance, _body.LeftHand.x, 0.001f);
             Assert.AreEqual(_settings.Arms.HandClearance, _body.RightHand.x, 0.001f);
-            Assert.Less(_body.LeftHand.y, SHOULDER_HEIGHT, "кисть оказалась выше плеча");
-            Assert.Greater(_body.LeftHand.y, HIP_HEIGHT, "кисть оказалась ниже таза");
+            Assert.Less(_body.LeftHand.y, SHOULDER_HEIGHT, "hand rose above shoulder");
+            Assert.Greater(_body.LeftHand.y, HIP_HEIGHT, "hand fell below pelvis");
         }
 
         [Test]
@@ -71,8 +71,8 @@ namespace _Project.Code.Tests.Characters
                 float3 localLeft = _body.LeftHand - PositionAt(frame);
                 float3 localRight = _body.RightHand - PositionAt(frame);
 
-                Assert.LessOrEqual(localLeft.x, -_settings.Arms.HandClearance + 0.001f, "левая, кадр " + frame);
-                Assert.GreaterOrEqual(localRight.x, _settings.Arms.HandClearance - 0.001f, "правая, кадр " + frame);
+                Assert.LessOrEqual(localLeft.x, -_settings.Arms.HandClearance + 0.001f, "left, frame " + frame);
+                Assert.GreaterOrEqual(localRight.x, _settings.Arms.HandClearance - 0.001f, "right, frame " + frame);
             }
         }
 
@@ -99,7 +99,7 @@ namespace _Project.Code.Tests.Characters
                     highestAtSwing = math.max(highestAtSwing, _body.LeftHand.y);
             }
 
-            Assert.Greater(highestAtSwing, lowestAtRest + 0.01f, "кисть на махе не поднялась — дуги нет");
+            Assert.Greater(highestAtSwing, lowestAtRest + 0.01f, "hand did not rise during swing; no arc");
         }
 
         [Test]
@@ -117,8 +117,8 @@ namespace _Project.Code.Tests.Characters
                 float3 localLeft = _body.LeftHand - root;
                 float3 localRight = _body.RightHand - root;
 
-                Assert.LessOrEqual(localLeft.x, -_settings.Arms.HandClearance + 0.001f, "левая, кадр " + frame);
-                Assert.GreaterOrEqual(localRight.x, _settings.Arms.HandClearance - 0.001f, "правая, кадр " + frame);
+                Assert.LessOrEqual(localLeft.x, -_settings.Arms.HandClearance + 0.001f, "left, frame " + frame);
+                Assert.GreaterOrEqual(localRight.x, _settings.Arms.HandClearance - 0.001f, "right, frame " + frame);
             }
         }
 
@@ -143,8 +143,8 @@ namespace _Project.Code.Tests.Characters
                 sawRightAhead |= separation < -MEANINGFUL_SEPARATION;
             }
 
-            Assert.IsTrue(sawLeftAhead, "левая кисть ни разу не ушла вперёд правой");
-            Assert.IsTrue(sawRightAhead, "правая кисть ни разу не ушла вперёд левой");
+            Assert.IsTrue(sawLeftAhead, "left hand never moved ahead of right");
+            Assert.IsTrue(sawRightAhead, "right hand never moved ahead of left");
         }
 
         [Test]
@@ -154,7 +154,7 @@ namespace _Project.Code.Tests.Characters
             float walking = ForwardHandSwingRangeAt(2f);
             float running = ForwardHandSwingRangeAt(RUN_SPEED);
 
-            Assert.Less(standing, 0.01f, "на месте руки машут");
+            Assert.Less(standing, 0.01f, "arms swing while standing");
             Assert.Greater(walking, standing);
             Assert.Greater(running, walking);
         }
@@ -165,12 +165,12 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 1; frame <= 20; frame++)
                 Step(new float3(0f, 0f, frame * 0.4f), PositionAt(frame), 0f, false);
 
-            Assert.Greater(_body.Lean, 0f, "разгон не наклонил корпус вперёд");
+            Assert.Greater(_body.Lean, 0f, "acceleration did not lean body forward");
 
             for (int frame = 21; frame <= 60; frame++)
                 Step(new float3(0f, 0f, math.max(0f, 8f - (frame - 20) * 0.4f)), PositionAt(frame), 0f, false);
 
-            Assert.Less(_body.Lean, 0f, "торможение не откинуло корпус назад");
+            Assert.Less(_body.Lean, 0f, "braking did not lean body back");
         }
 
         [Test]
@@ -194,13 +194,13 @@ namespace _Project.Code.Tests.Characters
 
             float crouch = _body.HipDrop;
 
-            Assert.Greater(crouch, 0.05f, "приземление не дало приседа");
-            Assert.LessOrEqual(crouch, _settings.Body.MaxCrouch + 0.0001f, "присед глубже предела");
+            Assert.Greater(crouch, 0.05f, "landing did not crouch");
+            Assert.LessOrEqual(crouch, _settings.Body.MaxCrouch + 0.0001f, "crouch exceeds limit");
 
             for (int frame = 1; frame <= 60; frame++)
                 Step(float3.zero, float3.zero, 0f, false);
 
-            Assert.Less(_body.HipDrop, 0.001f, "присед не распрямился");
+            Assert.Less(_body.HipDrop, 0.001f, "crouch did not recover");
         }
 
         [Test]
@@ -326,8 +326,8 @@ namespace _Project.Code.Tests.Characters
             float first = RollDuringJump(new float3(0f, 0f, RUN_SPEED));
             float second = RollDuringJump(new float3(0f, 0f, RUN_SPEED));
 
-            Assert.AreNotEqual(0f, first, "первый отрыв не дал крена вовсе");
-            Assert.Less(first * second, 0f, "два отрыва подряд увели корпус в одну сторону");
+            Assert.AreNotEqual(0f, first, "first takeoff produced no roll");
+            Assert.Less(first * second, 0f, "successive takeoffs rolled body to the same side");
         }
 
         [Test]
@@ -350,15 +350,15 @@ namespace _Project.Code.Tests.Characters
                 if (sign == 0f)
                     sign = math.sign(_body.Roll);
 
-                Assert.AreEqual(sign, math.sign(_body.Roll), "кадр " + frame + ": крен вернулся обратно в полёте");
-                Assert.Greater(math.abs(_body.Roll), 0.02f, "кадр " + frame + ": крен рассосался в полёте");
+                Assert.AreEqual(sign, math.sign(_body.Roll), "frame " + frame + ": roll reversed in air");
+                Assert.Greater(math.abs(_body.Roll), 0.02f, "frame " + frame + ": roll faded in air");
             }
         }
 
         [Test]
         public void StandingJump_DoesNotRollTheBody()
         {
-            Assert.AreEqual(0f, RollDuringJump(float3.zero), 0.001f, "прыжок с места отклонил корпус");
+            Assert.AreEqual(0f, RollDuringJump(float3.zero), 0.001f, "standing jump tilted body");
         }
 
         [Test]
@@ -368,12 +368,12 @@ namespace _Project.Code.Tests.Characters
 
             float3 limited = BodyMotion.WithinArmReach(stretched, _proportions);
 
-            Assert.AreEqual(_proportions.ArmReach, math.length(limited), 0.0001f, "рука не обрезана до своей длины");
+            Assert.AreEqual(_proportions.ArmReach, math.length(limited), 0.0001f, "arm was not limited to its length");
             Assert.AreEqual(
                 1f,
                 math.dot(math.normalize(stretched), math.normalize(limited)),
                 0.0001f,
-                "обрезка увела кисть в другую сторону"
+                "limiting changed hand direction"
             );
         }
 
@@ -388,13 +388,13 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Standing_BreathesAndMovingDoesNot()
         {
-            Assert.Greater(HipTravelOver(float3.zero, 120), 0.001f, "в покое таз стоит колом");
+            Assert.Greater(HipTravelOver(float3.zero, 120), 0.001f, "pelvis does not move at rest");
 
             _body = new BodyMotion();
 
             float3 velocity = new float3(0f, 0f, RUN_SPEED);
 
-            Assert.AreEqual(0f, HipTravelOverBreathOnly(velocity, 120), 0.0001f, "в движении дыхание не погашено");
+            Assert.AreEqual(0f, HipTravelOverBreathOnly(velocity, 120), 0.0001f, "breathing was not suppressed while moving");
         }
 
         [Test]
@@ -409,8 +409,8 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 0; frame < 60; frame++)
                 Step(new float3(0f, -2f, 0f), float3.zero, 0f, true);
 
-            Assert.Greater(_body.LeftHand.y, groundedHeight + 0.02f, "в воздухе кисть не поднялась");
-            Assert.Greater(math.abs(_body.LeftHand.x), groundedSide + 0.02f, "в воздухе кисть не развелась шире");
+            Assert.Greater(_body.LeftHand.y, groundedHeight + 0.02f, "hand did not rise in air");
+            Assert.Greater(math.abs(_body.LeftHand.x), groundedSide + 0.02f, "hand did not spread wider in air");
         }
 
         private float RollDuringJump(float3 velocity)

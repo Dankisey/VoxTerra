@@ -100,7 +100,7 @@ namespace _Project.Code.Shared.Net.Replication
             bool isTruncated = _position + count > _source.Count;
 
             if (isTruncated)
-                throw new InvalidOperationException("Пакет репликации оборвался посреди значения: сервер и клиент собраны из разного кода?");
+                throw new InvalidOperationException("Replication packet ended inside a value: do server and client builds use different code?");
         }
     }
 }

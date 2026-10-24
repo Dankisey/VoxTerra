@@ -61,10 +61,10 @@ namespace _Project.Code.Editor.Vox
         private static void WarnAboutSimplifications(VoxModel model, AssetImportContext context)
         {
             if (model.ModelCount > 1)
-                context.LogImportWarning("В файле несколько моделей, импортирована первая");
+                context.LogImportWarning("The file has multiple models; imported the first");
 
             if (model.HasPalette == false)
-                context.LogImportWarning("В файле нет палитры, все воксели импортированы белыми");
+                context.LogImportWarning("The file has no palette; imported all voxels as white");
         }
     }
 }

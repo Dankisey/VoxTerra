@@ -198,7 +198,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         )
         {
             if (pairs.Length != _memory.PairCount)
-                throw new ArgumentException("Шагатель собран на " + _memory.PairCount + " пар ног, а пришло " + pairs.Length + ".", nameof(pairs));
+                throw new ArgumentException("Stepper expects " + _memory.PairCount + " leg pairs, but received " + pairs.Length + ".", nameof(pairs));
 
             float3 shift = root - _memory.PreviousRoot;
             float bodyYaw = MovementStep.YawOf(rotation);
@@ -284,18 +284,18 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private static int PairCountOf(GaitSet gaits)
         {
             if (gaits == null || gaits.Count == 0)
-                throw new ArgumentException("У набора походок нет ни одной походки.", nameof(gaits));
+                throw new ArgumentException("Gait set has no gaits.", nameof(gaits));
 
             int legCount = gaits[0].Phases.Count;
             bool isPaired = legCount > 0 && legCount % LEGS_PER_PAIR == 0;
 
             if (isPaired == false)
-                throw new ArgumentException("Ног в походке «" + gaits[0].Name + "» " + legCount + ", а шагатель раскладывает их парами.", nameof(gaits));
+                throw new ArgumentException("Leg count in gait '" + gaits[0].Name + "': " + legCount + ", but the stepper requires pairs.", nameof(gaits));
 
             for (int index = 1; index < gaits.Count; index++)
             {
                 if (gaits[index].Phases.Count != legCount)
-                    throw new ArgumentException("Походки «" + gaits[0].Name + "» и «" + gaits[index].Name + "» знают разное число ног.", nameof(gaits));
+                    throw new ArgumentException("Gaits '" + gaits[0].Name + "' and '" + gaits[index].Name + "' have different leg counts.", nameof(gaits));
             }
 
             return legCount / LEGS_PER_PAIR;

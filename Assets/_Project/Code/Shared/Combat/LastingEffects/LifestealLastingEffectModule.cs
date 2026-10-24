@@ -15,7 +15,7 @@ namespace _Project.Code.Shared.Combat.LastingEffects
             bool isFractionOutOfRange = effect.Fraction < 0f || effect.Fraction > MAX_FRACTION;
 
             if (isFractionOutOfRange)
-                errors.Add(owner + ": доля lifesteal " + index + " должна быть от нуля до единицы");
+                errors.Add(owner + ": lifesteal share " + index + " must be from zero to one");
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, LifestealLastingEffectData effect)

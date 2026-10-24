@@ -49,28 +49,28 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(arrow.gameObject.activeInHierarchy, Is.True);
 
                 runner.ShowFrame(releaseFrame);
-                AssertNear(NockOf(upper), drawn, "Выпуск начинается из сохранённого натяжения.");
-                Assert.That(arrow.gameObject.activeInHierarchy, Is.False, "Стрела уже покинула лук на входе выпуска.");
+                AssertNear(NockOf(upper), drawn, "Release starts from the saved draw.");
+                Assert.That(arrow.gameObject.activeInHierarchy, Is.False, "Arrow has already left the bow at release start.");
 
                 runner.ShowFrame(releaseFrame + 1);
                 Vector3 middle = Vector3.Lerp(drawn, rest, HALF);
-                AssertNear(NockOf(upper), middle, "Тетива проходит весь путь независимо от жеста кисти.");
-                AssertNear(NockOf(lower), middle, "Обе половины тетивы сходятся в одной точке.");
+                AssertNear(NockOf(upper), middle, "String travels the full distance regardless of hand motion.");
+                AssertNear(NockOf(lower), middle, "Both string halves meet at one point.");
 
                 runner.ShowFrame(releaseFrame + RELEASE_TICKS * HumanoidPoseStand.FRAMES_PER_TICK);
-                AssertNear(NockOf(upper), rest, "После тика тетива полностью вернулась.");
-                AssertNear(NockOf(lower), rest, "Нижняя половина полностью вернулась.");
+                AssertNear(NockOf(upper), rest, "String has fully returned after one tick.");
+                AssertNear(NockOf(lower), rest, "Lower half has fully returned.");
 
                 runner.ShowFrame(recovery.StartTick * HumanoidPoseStand.FRAMES_PER_TICK + 1);
-                AssertNear(NockOf(upper), rest, "Возврат кисти больше не растягивает тетиву.");
-                AssertNear(NockOf(lower), rest, "Тетива остаётся прямой в recovery.");
+                AssertNear(NockOf(upper), rest, "Returning hand no longer stretches the string.");
+                AssertNear(NockOf(lower), rest, "String stays straight in recovery.");
             }
         }
 
         private static Transform Find(GameObject root, string name)
         {
             Transform found = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(child => child.name == name);
-            Assert.That(found, Is.Not.Null, "На настоящей модели нет " + name);
+            Assert.That(found, Is.Not.Null, "Actual model lacks " + name);
 
             return found;
         }

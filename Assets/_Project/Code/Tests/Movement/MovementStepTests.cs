@@ -92,7 +92,7 @@ namespace _Project.Code.Tests.Movement
 
         private static void AssertSame(GameEntity character, MovementState predicted, int tick)
         {
-            string where = "Тик " + tick;
+            string where = "Tick " + tick;
 
             Assert.That(character.position.Value.x, Is.EqualTo(predicted.Position.x).Within(TOLERANCE), where);
             Assert.That(character.position.Value.y, Is.EqualTo(predicted.Position.y).Within(TOLERANCE), where);

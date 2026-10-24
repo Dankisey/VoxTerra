@@ -66,7 +66,7 @@ namespace _Project.Code.Tests.Movement
             Kick(wolf, new float3(1f, 0f, 0f));
             RunTicks(TICKS_AFTER_KICK);
 
-            Assert.That(wolf.position.Value.x - startX, Is.GreaterThan(0.5f), "пинок не сдвинул бегущего волколака");
+            Assert.That(wolf.position.Value.x - startX, Is.GreaterThan(0.5f), "Kick did not move the running werewolf");
         }
 
         [Test]
@@ -79,7 +79,7 @@ namespace _Project.Code.Tests.Movement
             float xBefore = wolf.position.Value.x;
             RunTicks(TICKS_AFTER_KICK);
 
-            Assert.That(wolf.position.Value.x - xBefore, Is.LessThan(0.05f), "толчок не гаснет");
+            Assert.That(wolf.position.Value.x - xBefore, Is.LessThan(0.05f), "Push does not decay");
         }
 
         private GameEntity CreateRunningWolf()

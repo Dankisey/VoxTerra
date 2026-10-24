@@ -103,7 +103,7 @@ namespace _Project.Code.Tests.Movement
             RunTicks(1);
 
             float swimSpeed = _species.MoveSpeed * wolf.swimSpeedShare.Value;
-            Assert.That(wolf.swimSpeedShare.Value, Is.LessThan(1f), "доля приходит из стата каталога");
+            Assert.That(wolf.swimSpeedShare.Value, Is.LessThan(1f), "Share comes from the catalog stat");
             Assert.That(wolf.position.Value.x - xBefore, Is.EqualTo(swimSpeed * SimulationTime.TICK_DELTA).Within(TOLERANCE));
         }
 

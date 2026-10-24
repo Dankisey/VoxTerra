@@ -56,8 +56,8 @@ namespace _Project.Code.Tests.Characters
             Object.DestroyImmediate(_settings);
         }
 
-        [TestCase(0f, 1f, 6.0f, "вперёд")]
-        [TestCase(1f, 0f, 5.0f, "вбок")]
+        [TestCase(0f, 1f, 6.0f, "forward")]
+        [TestCase(1f, 0f, 5.0f, "sideways")]
         public void Biped_KeepsTheAcceptedCadence(float directionX, float directionZ, float expected, string motion)
         {
             FootPlacement feet = new FootPlacement();
@@ -81,7 +81,7 @@ namespace _Project.Code.Tests.Characters
                 Remember(feet, wasPlanted);
             }
 
-            Assert.AreEqual(expected, lifts / (measuredFrames * FRAME), 0.1f, motion + ": частота шагов ушла от принятой");
+            Assert.AreEqual(expected, lifts / (measuredFrames * FRAME), 0.1f, motion + ": step rate differs from expected");
         }
 
         [Test]
@@ -89,7 +89,7 @@ namespace _Project.Code.Tests.Characters
         {
             float stepLength = 2f * FootStepper.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
-            Assert.AreEqual(1.30f, stepLength, 0.01f, "длина шага на игровой скорости ушла от принятой");
+            Assert.AreEqual(1.30f, stepLength, 0.01f, "step length at gameplay speed differs from expected");
         }
 
         [Test]
@@ -97,10 +97,10 @@ namespace _Project.Code.Tests.Characters
         {
             GaitSet gaits = QuadrupedGaits();
 
-            Assert.AreEqual(0, gaits.Select(0, TROT_THRESHOLD - 0.01f), "рысь включилась раньше порога");
-            Assert.AreEqual(1, gaits.Select(0, TROT_THRESHOLD), "рысь не включилась на пороге");
-            Assert.AreEqual(1, gaits.Select(1, TROT_THRESHOLD - SWITCH_MARGIN * 0.5f), "рысь выключилась внутри запаса");
-            Assert.AreEqual(0, gaits.Select(1, TROT_THRESHOLD - SWITCH_MARGIN - 0.01f), "рысь не выключилась ниже запаса");
+            Assert.AreEqual(0, gaits.Select(0, TROT_THRESHOLD - 0.01f), "trot started below threshold");
+            Assert.AreEqual(1, gaits.Select(0, TROT_THRESHOLD), "trot did not start at threshold");
+            Assert.AreEqual(1, gaits.Select(1, TROT_THRESHOLD - SWITCH_MARGIN * 0.5f), "trot stopped inside margin");
+            Assert.AreEqual(0, gaits.Select(1, TROT_THRESHOLD - SWITCH_MARGIN - 0.01f), "trot did not stop below margin");
         }
 
         [Test]
@@ -113,8 +113,8 @@ namespace _Project.Code.Tests.Characters
                 new Gait("Gallop", 5f, 0.4f, 2, 0f, 0.5f)
             );
 
-            Assert.AreEqual(2, gaits.Select(0, 6f), "с места в галоп прошли не сразу");
-            Assert.AreEqual(0, gaits.Select(2, 0f), "из галопа в покой вернулись не сразу");
+            Assert.AreEqual(2, gaits.Select(0, 6f), "did not switch directly from rest to gallop");
+            Assert.AreEqual(0, gaits.Select(2, 0f), "did not switch directly from gallop to rest");
         }
 
         [Test]
@@ -125,8 +125,8 @@ namespace _Project.Code.Tests.Characters
             Assert.Throws<ArgumentException>(() => new FootPlacement(tripod));
         }
 
-        [TestCase(WALK_SPEED, 0, 2, "диагональная")]
-        [TestCase(TROT_SPEED, 1, 2, "парами")]
+        [TestCase(WALK_SPEED, 0, 2, "diagonal")]
+        [TestCase(TROT_SPEED, 1, 2, "paired")]
         public void Quadruped_KeepsItsGaitSupport(float speed, int expectedGait, int minPlanted, string gait)
         {
             FootPlacement feet = new FootPlacement(QuadrupedGaits());
@@ -156,14 +156,14 @@ namespace _Project.Code.Tests.Characters
                 if (frame <= WARMUP_FRAMES)
                     continue;
 
-                Assert.AreEqual(expectedGait, feet.GaitIndex, gait + ": на кадре " + frame + " идёт не та походка");
-                Assert.GreaterOrEqual(planted, minPlanted, gait + ": на кадре " + frame + " на земле " + planted + " ног");
+                Assert.AreEqual(expectedGait, feet.GaitIndex, gait + ": at frame " + frame + " wrong gait");
+                Assert.GreaterOrEqual(planted, minPlanted, gait + ": at frame " + frame + " grounded: " + planted + " legs");
 
-                AssertLegsWithinReach(feet, pairs, gait + ", кадр " + frame);
+                AssertLegsWithinReach(feet, pairs, gait + ", frame " + frame);
             }
 
             for (int leg = 0; leg < feet.LegCount; leg++)
-                Assert.GreaterOrEqual(liftsPerLeg[leg], 5, gait + ": нога " + leg + " почти не шагала");
+                Assert.GreaterOrEqual(liftsPerLeg[leg], 5, gait + ": leg " + leg + " barely stepped");
         }
 
         [Test]
@@ -189,14 +189,14 @@ namespace _Project.Code.Tests.Characters
                 if (feet.GaitIndex == previousGait)
                     continue;
 
-                Assert.GreaterOrEqual(frame - lastSwitch, MIN_FRAMES_BETWEEN_SWITCHES, "походка сменилась снова через " + (frame - lastSwitch) + " кадров");
+                Assert.GreaterOrEqual(frame - lastSwitch, MIN_FRAMES_BETWEEN_SWITCHES, "gait switched again after " + (frame - lastSwitch) + " frames");
 
                 previousGait = feet.GaitIndex;
                 lastSwitch = frame;
                 switches++;
             }
 
-            Assert.LessOrEqual(switches, 1, "на пороге походка переключалась " + switches + " раз");
+            Assert.LessOrEqual(switches, 1, "at threshold, gait switched " + switches + " times");
         }
 
         [Test]
@@ -221,7 +221,7 @@ namespace _Project.Code.Tests.Characters
 
                 if (frame >= 420)
                 {
-                    Assert.AreEqual(0, feet.GaitIndex, "на кадре " + frame + " не вернулся в шаг");
+                    Assert.AreEqual(0, feet.GaitIndex, "at frame " + frame + " did not return to walk");
 
                     liftsAfterReturn += CountLifts(feet, wasPlanted);
                 }
@@ -229,8 +229,8 @@ namespace _Project.Code.Tests.Characters
                 Remember(feet, wasPlanted);
             }
 
-            Assert.IsTrue(sawTrot, "на скорости рыси походка не сменилась");
-            Assert.GreaterOrEqual(liftsAfterReturn, 4, "после возврата в шаг ноги перестали шагать");
+            Assert.IsTrue(sawTrot, "gait did not change at trot speed");
+            Assert.GreaterOrEqual(liftsAfterReturn, 4, "legs stopped stepping after returning to walk");
         }
 
         private static GaitSet QuadrupedGaits()
@@ -279,8 +279,8 @@ namespace _Project.Code.Tests.Characters
                 float3 foot = feet.FootOf(leg);
                 float limit = body.LegReach + body.MinFootSeparation * 0.5f + 0.001f;
 
-                Assert.LessOrEqual(foot.y, hip.y - body.FootClearance + 0.001f, message + ": стопа " + leg + " выше сустава");
-                Assert.LessOrEqual(math.distance(hip, foot), limit, message + ": стопа " + leg + " дальше длины ноги");
+                Assert.LessOrEqual(foot.y, hip.y - body.FootClearance + 0.001f, message + ": foot " + leg + " above joint");
+                Assert.LessOrEqual(math.distance(hip, foot), limit, message + ": foot " + leg + " beyond leg length");
             }
         }
     }

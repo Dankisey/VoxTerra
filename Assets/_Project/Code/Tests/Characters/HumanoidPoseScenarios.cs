@@ -152,7 +152,7 @@ namespace _Project.Code.Tests.Characters
                     return scenario;
             }
 
-            throw new ArgumentException($"нет сценария «{name}»");
+            throw new ArgumentException($"unknown scenario «{name}»");
         }
 
         private static void PlayIdle(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
@@ -280,7 +280,7 @@ namespace _Project.Code.Tests.Characters
                 }
             }
 
-            throw new InvalidOperationException("у выстрела из лука нет заряженного снаряда");
+            throw new InvalidOperationException("bow shot has no loaded projectile");
         }
 
         private static void PlaySwim(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
@@ -707,7 +707,7 @@ namespace _Project.Code.Tests.Characters
                 VisibleCombatAction probe = new VisibleCombatAction((ushort)kind, comboIndex, 0u, 0u, false);
 
                 if (VisibleActionDefinitionFinder.TryFind(combat, weaponId, abilities, probe, out CombatActionDefinition definition) == false)
-                    throw new InvalidOperationException($"нет определения {kind} #{comboIndex}");
+                    throw new InvalidOperationException($"missing definition {kind} #{comboIndex}");
 
                 ActionScript script = new ActionScript((ushort)kind, comboIndex, startTick);
                 script.AddPhase(CombatActionPhase.Windup, definition.WindupTicks);

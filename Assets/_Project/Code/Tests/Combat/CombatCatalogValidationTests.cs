@@ -75,7 +75,7 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(alias.Id, Is.EqualTo(listed.Id));
                 Assert.That(alias.ActiveTicks, Is.Not.EqualTo(listed.ActiveTicks));
                 Assert.That(CombatCatalogValidator.TryValidate(broken, CombatAimParams.Default, _errors), Is.False);
-                Assert.That(JoinErrors(), Does.Contain("другой экземпляр вне каталога"));
+                Assert.That(JoinErrors(), Does.Contain("a different instance outside the catalog"));
             }
             finally
             {
@@ -100,7 +100,7 @@ namespace _Project.Code.Tests.Combat
             );
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("идентификатор уже занят"));
+            Assert.That(JoinErrors(), Does.Contain("ID is already used"));
         }
 
         [Test]
@@ -111,8 +111,8 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData data = fixture.Build(new[] { broken }, new StatusDefinition[0]);
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("targeting не задан или потерян"));
-            Assert.That(JoinErrors(), Does.Contain("эффект 0 потерян или не задан"));
+            Assert.That(JoinErrors(), Does.Contain("targeting is missing"));
+            Assert.That(JoinErrors(), Does.Contain("effect 0 is missing"));
         }
 
         [Test]
@@ -131,7 +131,7 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData data = fixture.Build(new[] { ability }, new[] { buff });
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("ссылка на стат 999 не перечислена в каталоге"));
+            Assert.That(JoinErrors(), Does.Contain("reference to stat 999 is not listed in the catalog"));
         }
 
         [Test]
@@ -148,7 +148,7 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("ссылка на зону 7 не перечислена в каталоге"));
+            Assert.That(JoinErrors(), Does.Contain("reference to zone 7 is not listed in the catalog"));
         }
 
         [Test]
@@ -160,7 +160,7 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData data = fixture.Build(new[] { volley }, new StatusDefinition[0], extraProjectiles: new[] { knife });
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("снарядов больше, чем различает ключ предсказания"));
+            Assert.That(JoinErrors(), Does.Contain("projectile count exceeds prediction key capacity"));
         }
 
         [Test]
@@ -216,7 +216,7 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("неверные размеры или множитель фигуры попадания"));
+            Assert.That(JoinErrors(), Does.Contain("invalid hit shape dimensions or multiplier"));
         }
 
         [Test]
@@ -239,7 +239,7 @@ namespace _Project.Code.Tests.Combat
                 extraProjectiles: new[] { endless });
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("срок жизни"));
+            Assert.That(JoinErrors(), Does.Contain("lifetime"));
         }
 
         [Test]
@@ -255,7 +255,7 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("не задана ссылка на тип урона"));
+            Assert.That(JoinErrors(), Does.Contain("missing reference to damage type"));
         }
 
         [Test]
@@ -276,8 +276,8 @@ namespace _Project.Code.Tests.Combat
                 new WeaponDefinition[] { weapon });
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("неверные фазы"));
-            Assert.That(JoinErrors(), Does.Contain("окно продолжения вне фиксации"));
+            Assert.That(JoinErrors(), Does.Contain("invalid strike phases"));
+            Assert.That(JoinErrors(), Does.Contain("continuation window is outside strike commitment"));
         }
 
         [Test]
@@ -293,7 +293,7 @@ namespace _Project.Code.Tests.Combat
                 new[] { looping, second });
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("циклическая ссылка"));
+            Assert.That(JoinErrors(), Does.Contain("cyclic reference"));
         }
 
         [Test]
@@ -321,7 +321,7 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData data = fixture.Build(new[] { parry }, new[] { guarding });
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("ответ парирования 1 не перечислена в каталоге"));
+            Assert.That(JoinErrors(), Does.Contain("parry reply 1 is not listed in the catalog"));
         }
 
         [Test]
@@ -333,7 +333,7 @@ namespace _Project.Code.Tests.Combat
                 .WithEffectSets(broken);
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("Набор эффектов 1: длительность stagger 0 должна быть положительной"));
+            Assert.That(JoinErrors(), Does.Contain("Effect set 1: stagger duration 0 must be positive"));
         }
 
         [Test]
@@ -356,7 +356,7 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData data = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { guarding });
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("больше одного окна парирования"));
+            Assert.That(JoinErrors(), Does.Contain("more than one parry window"));
         }
 
         [Test]
@@ -367,7 +367,7 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData data = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { empty });
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("нет ни периодических, ни длящихся эффектов"));
+            Assert.That(JoinErrors(), Does.Contain("no periodic or lasting effects"));
         }
 
         [Test]
@@ -393,7 +393,7 @@ namespace _Project.Code.Tests.Combat
             );
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("статус кадров неуязвимости 1 не перечислена в каталоге"));
+            Assert.That(JoinErrors(), Does.Contain("invulnerability frame status 1 is not listed in the catalog"));
         }
 
         [Test]
@@ -409,7 +409,7 @@ namespace _Project.Code.Tests.Combat
             );
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("кадры неуязвимости не могут длиться дольше самого рывка"));
+            Assert.That(JoinErrors(), Does.Contain("invulnerability frames cannot outlast the dodge"));
         }
 
         [Test]

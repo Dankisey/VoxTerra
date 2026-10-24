@@ -125,10 +125,10 @@ namespace _Project.Code.Tests.Combat
                 Vector3 flight = cube.Velocity;
                 flight.y = 0f;
 
-                Assert.That(cube.Position.y, Is.EqualTo(hitPoint.y + CUBE_SIZE * HALF).Within(TOLERANCE), "кубик стоит на грани");
-                Assert.That(sideways.magnitude, Is.LessThanOrEqualTo(SPREAD_RADIUS + TOLERANCE), "в круге разлёта");
-                Assert.That(Vector3.Dot(sideways, flight), Is.GreaterThan(0f), "летит от точки удара");
-                Assert.That(cube.Velocity.y, Is.GreaterThan(0f), "и вверх");
+                Assert.That(cube.Position.y, Is.EqualTo(hitPoint.y + CUBE_SIZE * HALF).Within(TOLERANCE), "Cube rests on the face");
+                Assert.That(sideways.magnitude, Is.LessThanOrEqualTo(SPREAD_RADIUS + TOLERANCE), "Within scatter radius");
+                Assert.That(Vector3.Dot(sideways, flight), Is.GreaterThan(0f), "Flies away from impact");
+                Assert.That(cube.Velocity.y, Is.GreaterThan(0f), "And upward");
                 Assert.That(cube.Size, Is.EqualTo(CUBE_SIZE));
             }
         }
@@ -145,9 +145,9 @@ namespace _Project.Code.Tests.Combat
             mover.Move(ref splash, FALL_SECONDS);
             mover.Move(ref stone, FALL_SECONDS);
 
-            Assert.That(splash.IsGone, Is.True, "брызги пропали в воде");
+            Assert.That(splash.IsGone, Is.True, "Splashes vanished in water");
             Assert.That(stone.IsGone, Is.False);
-            Assert.That(stone.Position.y, Is.EqualTo(GROUND_TOP + 1f + CUBE_SIZE * HALF).Within(TOLERANCE), "обычный кубик лёг на дно");
+            Assert.That(stone.Position.y, Is.EqualTo(GROUND_TOP + 1f + CUBE_SIZE * HALF).Within(TOLERANCE), "Normal cube settled on the bottom");
         }
 
         [Test]
@@ -168,9 +168,9 @@ namespace _Project.Code.Tests.Combat
         private static void AssertScatterOn(float surfaceHeight, BlockType block)
         {
             GameObject scatter = GameObject.Find(VoxelScatter.ROOT_NAME);
-            Assert.That(scatter, Is.Not.Null, "разлёта нет");
+            Assert.That(scatter, Is.Not.Null, "No scatter");
             Mesh mesh = scatter.GetComponent<MeshFilter>().sharedMesh;
-            Assert.That(mesh.bounds.min.y, Is.EqualTo(surfaceHeight).Within(TOLERANCE), "кубики стоят на верхней грани блока");
+            Assert.That(mesh.bounds.min.y, Is.EqualTo(surfaceHeight).Within(TOLERANCE), "Cubes rest on the block top face");
 
             Color expected = BlockProperties.Colors[(int)block];
 
