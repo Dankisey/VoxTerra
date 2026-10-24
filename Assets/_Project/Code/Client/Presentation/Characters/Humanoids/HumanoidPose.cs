@@ -14,6 +14,9 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.World;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
@@ -24,8 +27,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         private readonly CreatureRigView _rig;
         private readonly CharacterAnimationSettings _settings;
-        private readonly FootPlacement _feet = new FootPlacement();
-        private readonly BodyMotion _body = new BodyMotion();
+        private readonly FootPlacement _feet;
+        private readonly BodyMotion _body;
         private readonly RigSmoothing _rigSmoothing = new RigSmoothing();
         private readonly CharacterHitReaction _hitReaction = new CharacterHitReaction();
         private readonly ActionPoseSampler _actions;
@@ -33,6 +36,47 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         private float _aimStance;
         private float _guardStanceDegrees;
+        private readonly ActionMotionFinder _actionMotionFinder;
+        private readonly ActionPoseTiming _actionPoseTiming;
+        private readonly ArmReachLimiter _armReachLimiter;
+        private readonly BonePlacement _bonePlacement;
+        private readonly BowAim _bowAim;
+        private readonly BowMotion _bowMotion;
+        private readonly ClimbHoldBlender _climbHoldBlender;
+        private readonly ClimbHoldFinder _climbHoldFinder;
+        private readonly ClimbHoldSeparator _climbHoldSeparator;
+        private readonly ClimbLimbCycle _climbLimbCycle;
+        private readonly ClimbPoseBones _climbPoseBones;
+        private readonly ClimbPoseProgress _climbPoseProgress;
+        private readonly ClimbTrackPhaseReader _climbTrackPhaseReader;
+        private readonly ClimbTransition _climbTransition;
+        private readonly DodgePose _dodgePose;
+        private readonly FootCadence _footCadence;
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly FootLegIndices _footLegIndices;
+        private readonly FootMotion _footMotion;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly FootPairTargets _footPairTargets;
+        private readonly FootReach _footReach;
+        private readonly FootReachLimit _footReachLimit;
+        private readonly FootStepper _footStepper;
+        private readonly FootTurnRules _footTurnRules;
+        private readonly GripReachFactory _gripReachFactory;
+        private readonly HandBonePicker _handBonePicker;
+        private readonly HumanoidLayerOrderFactory _humanoidLayerOrderFactory;
+        private readonly HumanoidLayerOrderValidator _humanoidLayerOrderValidator;
+        private readonly LookDirection _lookDirection;
+        private readonly MovementStep _movementStep;
+        private readonly OverhangClearance _overhangClearance;
+        private readonly PairGroundProbe _pairGroundProbe;
+        private readonly PartTurn _partTurn;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly StepLayoutCalculator _stepLayoutCalculator;
+        private readonly TorsoTurn _torsoTurn;
+        private readonly WallFinder _wallFinder;
+        private readonly WallGrip _wallGrip;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
+        private readonly WallLimbReach _wallLimbReach;
 
         public HumanoidPose(
             CreatureRigView rig,
@@ -41,25 +85,203 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             CombatCatalog combatCatalog,
             ActionPresentationCatalog presentationCatalog,
             CharacterAnimationSettings settings,
+            ActionMotionFinder actionMotionFinderDependency,
+            ActionPoseTiming actionPoseTimingDependency,
+            ArmReachLimiter armReachLimiterDependency,
+            BonePlacement bonePlacementDependency,
+            BowAim bowAimDependency,
+            BowMotion bowMotionDependency,
+            ClimbHoldBlender climbHoldBlenderDependency,
+            ClimbHoldFinder climbHoldFinderDependency,
+            ClimbHoldSeparator climbHoldSeparatorDependency,
+            ClimbLimbCycle climbLimbCycleDependency,
+            ClimbPoseBones climbPoseBonesDependency,
+            ClimbPoseProgress climbPoseProgressDependency,
+            ClimbTrackPhaseReader climbTrackPhaseReaderDependency,
+            ClimbTransition climbTransitionDependency,
+            DodgePose dodgePoseDependency,
+            FootCadence footCadenceDependency,
+            FootGroundQuery footGroundQueryDependency,
+            FootLegIndices footLegIndicesDependency,
+            FootMotion footMotionDependency,
+            FootMotionMath footMotionMathDependency,
+            FootPairTargets footPairTargetsDependency,
+            FootReach footReachDependency,
+            FootReachLimit footReachLimitDependency,
+            FootStepper footStepperDependency,
+            FootTurnRules footTurnRulesDependency,
+            GripReachFactory gripReachFactoryDependency,
+            HandBonePicker handBonePickerDependency,
+            HumanoidLayerOrderFactory humanoidLayerOrderFactoryDependency,
+            HumanoidLayerOrderValidator humanoidLayerOrderValidatorDependency,
+            LookDirection lookDirectionDependency,
+            MovementStep movementStepDependency,
+            OverhangClearance overhangClearanceDependency,
+            PairGroundProbe pairGroundProbeDependency,
+            PartTurn partTurnDependency,
+            PoseTrackSampler poseTrackSamplerDependency,
+            StepLayoutCalculator stepLayoutCalculatorDependency,
+            TorsoTurn torsoTurnDependency,
+            WallFinder wallFinderDependency,
+            WallGrip wallGripDependency,
+            PosePartGeometryFactory posePartGeometryFactoryDependency,
+            WallLimbReach wallLimbReachDependency,
             CombatantRenderParts renderParts = null
         )
         {
+            _posePartGeometryFactory = posePartGeometryFactoryDependency;
+            _wallLimbReach = wallLimbReachDependency;
+            _actionMotionFinder = actionMotionFinderDependency;
+            _actionPoseTiming = actionPoseTimingDependency;
+            _armReachLimiter = armReachLimiterDependency;
+            _bonePlacement = bonePlacementDependency;
+            _bowAim = bowAimDependency;
+            _bowMotion = bowMotionDependency;
+            _climbHoldBlender = climbHoldBlenderDependency;
+            _climbHoldFinder = climbHoldFinderDependency;
+            _climbHoldSeparator = climbHoldSeparatorDependency;
+            _climbLimbCycle = climbLimbCycleDependency;
+            _climbPoseBones = climbPoseBonesDependency;
+            _climbPoseProgress = climbPoseProgressDependency;
+            _climbTrackPhaseReader = climbTrackPhaseReaderDependency;
+            _climbTransition = climbTransitionDependency;
+            _dodgePose = dodgePoseDependency;
+            _footCadence = footCadenceDependency;
+            _footGroundQuery = footGroundQueryDependency;
+            _footLegIndices = footLegIndicesDependency;
+            _footMotion = footMotionDependency;
+            _footMotionMath = footMotionMathDependency;
+            _footPairTargets = footPairTargetsDependency;
+            _footReach = footReachDependency;
+            _footReachLimit = footReachLimitDependency;
+            _footStepper = footStepperDependency;
+            _footTurnRules = footTurnRulesDependency;
+            _gripReachFactory = gripReachFactoryDependency;
+            _handBonePicker = handBonePickerDependency;
+            _humanoidLayerOrderFactory = humanoidLayerOrderFactoryDependency;
+            _humanoidLayerOrderValidator = humanoidLayerOrderValidatorDependency;
+            _lookDirection = lookDirectionDependency;
+            _movementStep = movementStepDependency;
+            _overhangClearance = overhangClearanceDependency;
+            _pairGroundProbe = pairGroundProbeDependency;
+            _partTurn = partTurnDependency;
+            _poseTrackSampler = poseTrackSamplerDependency;
+            _stepLayoutCalculator = stepLayoutCalculatorDependency;
+            _torsoTurn = torsoTurnDependency;
+            _wallFinder = wallFinderDependency;
+            _wallGrip = wallGripDependency;
+            SwimPose = new CharacterSwimPose(
+                movementStepDependency: _movementStep,
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                wallLimbReachDependency: _wallLimbReach
+            );
+            CarriedPose = new CharacterCarriedPose(
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                wallLimbReachDependency: _wallLimbReach
+            );
+            GlidePose = new CharacterGlidePose(
+                movementStepDependency: _movementStep,
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                wallLimbReachDependency: _wallLimbReach
+            );
+            ClimbPose = new CharacterClimbPose(
+                climbHoldBlenderDependency: _climbHoldBlender,
+                climbHoldFinderDependency: _climbHoldFinder,
+                climbHoldSeparatorDependency: _climbHoldSeparator,
+                climbLimbCycleDependency: _climbLimbCycle,
+                climbPoseBonesDependency: _climbPoseBones,
+                climbPoseProgressDependency: _climbPoseProgress,
+                climbTrackPhaseReaderDependency: _climbTrackPhaseReader,
+                climbTransitionDependency: _climbTransition,
+                movementStepDependency: _movementStep,
+                overhangClearanceDependency: _overhangClearance,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                wallFinderDependency: _wallFinder,
+                wallGripDependency: _wallGrip,
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                wallLimbReachDependency: _wallLimbReach
+            );
+            _feet = new FootPlacement(
+                footCadenceDependency: _footCadence,
+                footGroundQueryDependency: _footGroundQuery,
+                footLegIndicesDependency: _footLegIndices,
+                footMotionDependency: _footMotion,
+                footMotionMathDependency: _footMotionMath,
+                footPairTargetsDependency: _footPairTargets,
+                footReachDependency: _footReach,
+                footReachLimitDependency: _footReachLimit,
+                footStepperDependency: _footStepper,
+                footTurnRulesDependency: _footTurnRules,
+                movementStepDependency: _movementStep,
+                pairGroundProbeDependency: _pairGroundProbe,
+                stepLayoutCalculatorDependency: _stepLayoutCalculator,
+                bonePlacementDependency: _bonePlacement,
+                dodgePoseDependency: _dodgePose
+            );
+            _body = new BodyMotion(
+                armReachLimiterDependency: _armReachLimiter,
+                dodgePoseDependency: _dodgePose,
+                footMotionMathDependency: _footMotionMath,
+                movementStepDependency: _movementStep
+            );
             _rig = rig;
             _settings = settings;
-            _actions = new ActionPoseSampler(combatCatalog, presentationCatalog, settings);
-            Equipment = new CharacterEquipment(rig, weaponAssembler, gliderAssembler, combatCatalog, presentationCatalog, settings, _actions, renderParts ?? new CombatantRenderParts());
+            _actions = new ActionPoseSampler(combatCatalog, presentationCatalog, settings,
+                actionMotionFinderDependency: _actionMotionFinder,
+                actionPoseTimingDependency: _actionPoseTiming
+            );
+            Equipment = new CharacterEquipment(rig, weaponAssembler, gliderAssembler, combatCatalog, presentationCatalog, settings, _actions, renderParts ?? new CombatantRenderParts(),
+                actionMotionFinderDependency: _actionMotionFinder,
+                actionPoseTimingDependency: _actionPoseTiming
+            );
             StepperLayer = new StepperLayer(_feet, settings);
-            BodyMotionLayer = new BodyMotionLayer(this, settings);
-            StrikeLayer = new StrikeLayer(this);
-            OffHandLayer = new OffHandLayer(this, StrikeLayer);
-            BowLayer = new BowLayer(this, settings);
+            BodyMotionLayer = new BodyMotionLayer(this, settings, bonePlacementDependency: _bonePlacement);
+            StrikeLayer = new StrikeLayer(this,
+                bonePlacementDependency: _bonePlacement,
+                bowMotionDependency: _bowMotion,
+                footReachDependency: _footReach,
+                partTurnDependency: _partTurn,
+                torsoTurnDependency: _torsoTurn,
+                pairGroundProbeDependency: _pairGroundProbe,
+                poseTrackSamplerDependency: _poseTrackSampler
+            );
+            OffHandLayer = new OffHandLayer(this, StrikeLayer, gripReachFactoryDependency: _gripReachFactory);
+            BowLayer = new BowLayer(this, settings,
+                bonePlacementDependency: _bonePlacement,
+                bowAimDependency: _bowAim,
+                bowMotionDependency: _bowMotion,
+                footMotionMathDependency: _footMotionMath,
+                footReachDependency: _footReach,
+                handBonePickerDependency: _handBonePicker,
+                lookDirectionDependency: _lookDirection,
+                movementStepDependency: _movementStep,
+                partTurnDependency: _partTurn,
+                torsoTurnDependency: _torsoTurn,
+                pairGroundProbeDependency: _pairGroundProbe,
+                poseTrackSamplerDependency: _poseTrackSampler
+            );
             DamageLeanLayer = new DamageLeanLayer(_hitReaction);
             ClimbLayer = new OverlayPoseLayer(PoseLayerKind.Climb, ClimbPose);
             SwimLayer = new OverlayPoseLayer(PoseLayerKind.Swim, SwimPose);
             GlideLayer = new OverlayPoseLayer(PoseLayerKind.Glide, GlidePose);
             CarriedLayer = new OverlayPoseLayer(PoseLayerKind.Carried, CarriedPose);
             HandReachLayer = new HandReachLayer();
-            StaggerSeatLayer = new PoseTrackLayer(PoseLayerKind.StaggerSeat, _feet);
+            StaggerSeatLayer = new PoseTrackLayer(PoseLayerKind.StaggerSeat, _feet,
+                bonePlacementDependency: _bonePlacement,
+                bowMotionDependency: _bowMotion,
+                footReachDependency: _footReach,
+                pairGroundProbeDependency: _pairGroundProbe,
+                partTurnDependency: _partTurn,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                torsoTurnDependency: _torsoTurn
+            );
             StaggerHeadLayer = new StaggerHeadLayer(HeadStagger);
             BellyLayer = new BellyLayer(Belly);
         }
@@ -80,14 +302,10 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public BellyMotion Belly { get; } = new BellyMotion();
 
-        public CharacterClimbPose ClimbPose { get; } = new CharacterClimbPose();
-
-        public CharacterSwimPose SwimPose { get; } = new CharacterSwimPose();
-
-        public CharacterGlidePose GlidePose { get; } = new CharacterGlidePose();
-
-        public CharacterCarriedPose CarriedPose { get; } = new CharacterCarriedPose();
-
+        public CharacterClimbPose ClimbPose { get; }
+        public CharacterSwimPose SwimPose { get; }
+        public CharacterGlidePose GlidePose { get; }
+        public CharacterCarriedPose CarriedPose { get; }
         public StepperLayer StepperLayer { get; }
 
         public BodyMotionLayer BodyMotionLayer { get; }
@@ -168,14 +386,14 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         public float AdvanceAimStance(bool isAiming, float deltaTime)
         {
             float target = isAiming ? AIMING : NOT_AIMING;
-            _aimStance = FootMotionMath.SmoothedScalar(_aimStance, target, deltaTime, _settings.Pose.AimStanceTimeConstant);
+            _aimStance = _footMotionMath.SmoothedScalar(_aimStance, target, deltaTime, _settings.Pose.AimStanceTimeConstant);
 
             return _aimStance;
         }
 
         public float AdvanceGuardStance(float targetDegrees, float deltaTime)
         {
-            _guardStanceDegrees = FootMotionMath.SmoothedScalar(_guardStanceDegrees, targetDegrees, deltaTime, _settings.Pose.AimStanceTimeConstant);
+            _guardStanceDegrees = _footMotionMath.SmoothedScalar(_guardStanceDegrees, targetDegrees, deltaTime, _settings.Pose.AimStanceTimeConstant);
 
             return _guardStanceDegrees;
         }
@@ -195,10 +413,10 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         {
             PoseLayerKind[] order = _settings.LayerOrder;
 
-            if (CharacterAnimationSettings.IsCompleteLayerOrder(order) == false)
+            if (_humanoidLayerOrderValidator.IsCompleteLayerOrder(order) == false)
             {
                 Debug.LogError($"{nameof(CharacterAnimationSettings)}: pose layer order must list each layer exactly once; using default order");
-                order = CharacterAnimationSettings.DefaultLayerOrder();
+                order = _humanoidLayerOrderFactory.DefaultLayerOrder();
             }
 
             foreach (PoseLayerKind kind in order)

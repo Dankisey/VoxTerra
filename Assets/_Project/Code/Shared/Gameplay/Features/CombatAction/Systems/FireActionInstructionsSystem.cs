@@ -13,6 +13,10 @@ using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.World;
 using Entitas;
 using UnityEngine;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
@@ -22,7 +26,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
         private const float FULL_POTENCY = 1f;
         private const ushort NO_DEFINITION = 0;
 
-        private static readonly ActionEvent[] EventsInAnswerOrder =
+        private readonly ActionEvent[] _eventsInAnswerOrder =
         {
             ActionEvent.Landed,
             ActionEvent.HitTarget
@@ -38,9 +42,67 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
         private readonly ActionHitRecords _records;
         private readonly ActionTargetResolver _targetResolver;
         private readonly StrikeVolumeJudge _strikes;
+        private readonly ActionEventRecorder _actionEventRecorder;
+        private readonly ActionEventRules _actionEventRules;
+        private readonly ActionStepTiming _actionStepTiming;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly AimedTargetRules _aimedTargetRules;
+        private readonly ChargedShots _chargedShots;
+        private readonly CombatActionSource _combatActionSource;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly CombatTargetingModules _combatTargetingModules;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly LookDirection _lookDirection;
+        private readonly TeamRelation _teamRelation;
+        private readonly VoxelRaycast _voxelRaycast;
+        private readonly AbilityAimCalculator _abilityAimCalculator;
 
-        public FireActionInstructionsSystem(Contexts contexts, IWorld world, CombatCatalog catalog, ICombatHistory history = null)
+        public FireActionInstructionsSystem(Contexts contexts, IWorld world, CombatCatalog catalog,
+            ActionEventRecorder actionEventRecorderDependency,
+            ActionEventRules actionEventRulesDependency,
+            ActionStepTiming actionStepTimingDependency,
+            ActionTriggerClock actionTriggerClockDependency,
+            AimedTargetRules aimedTargetRulesDependency,
+            ChargedShots chargedShotsDependency,
+            CombatActionSource combatActionSourceDependency,
+            CombatAimOrigin combatAimOriginDependency,
+            CombatEffectEmitter combatEffectEmitterDependency,
+            CombatHitQuery combatHitQueryDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            CombatPoseGeometry combatPoseGeometryDependency,
+            CombatPoseReader combatPoseReaderDependency,
+            CombatTargetingModules combatTargetingModulesDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            LookDirection lookDirectionDependency,
+            TeamRelation teamRelationDependency,
+            VoxelRaycast voxelRaycastDependency,
+            AbilityAimCalculator abilityAimCalculatorDependency,
+            ICombatHistory history = null)
         {
+            _abilityAimCalculator = abilityAimCalculatorDependency;
+            _actionEventRecorder = actionEventRecorderDependency;
+            _actionEventRules = actionEventRulesDependency;
+            _actionStepTiming = actionStepTimingDependency;
+            _actionTriggerClock = actionTriggerClockDependency;
+            _aimedTargetRules = aimedTargetRulesDependency;
+            _chargedShots = chargedShotsDependency;
+            _combatActionSource = combatActionSourceDependency;
+            _combatAimOrigin = combatAimOriginDependency;
+            _combatEffectEmitter = combatEffectEmitterDependency;
+            _combatHitQuery = combatHitQueryDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _combatPoseGeometry = combatPoseGeometryDependency;
+            _combatPoseReader = combatPoseReaderDependency;
+            _combatTargetingModules = combatTargetingModulesDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _lookDirection = lookDirectionDependency;
+            _teamRelation = teamRelationDependency;
+            _voxelRaycast = voxelRaycastDependency;
             _game = contexts.game;
             _catalog = catalog;
             _sources = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CombatActionState, GameMatcher.CanPerformCombatActions)
@@ -49,8 +111,28 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
                 .NoneOf(GameMatcher.Dead)
             );
             _records = new ActionHitRecords(_game);
-            _targetResolver = new ActionTargetResolver(_game, world, catalog, history);
-            _strikes = new StrikeVolumeJudge(_game, world, catalog, history);
+            _targetResolver = new ActionTargetResolver(_game, world, catalog, history,
+                aimedTargetRulesDependency: _aimedTargetRules,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatHitQueryDependency: _combatHitQuery,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                combatTargetingModulesDependency: _combatTargetingModules,
+                livingEntityFinderDependency: _livingEntityFinder,
+                lookDirectionDependency: _lookDirection,
+                teamRelationDependency: _teamRelation,
+                voxelRaycastDependency: _voxelRaycast,
+                abilityAimCalculatorDependency: _abilityAimCalculator
+            );
+            _strikes = new StrikeVolumeJudge(_game, world, catalog, history,
+                combatActionSourceDependency: _combatActionSource,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatEffectEmitterDependency: _combatEffectEmitter,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader
+            );
         }
 
         private uint CurrentTick => (uint)_game.simulationTick.Value;
@@ -91,7 +173,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             if (CanPerform(source, definition) == false)
                 return;
 
-            uint tick = ActionStepTiming.JudgedTickOf(source, CurrentTick);
+            uint tick = _actionStepTiming.JudgedTickOf(source, CurrentTick);
 
             FirePhaseInstructions(source, definition, action, tick, targets);
             FireEventInstructions(source, definition, tick, targets);
@@ -109,25 +191,25 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             {
                 ActionInstructionData instruction = definition.Instructions[index];
                 bool firesNow = instruction != null
-                    && ChargedShots.AreIn(instruction) == false
-                    && ActionTriggerClock.FiresAt(instruction.Trigger, definition, action, tick);
+                    && _chargedShots.AreIn(instruction) == false
+                    && _actionTriggerClock.FiresAt(instruction.Trigger, definition, action, tick);
 
                 if (firesNow)
-                    FireUnlessFromFuture(ActionFiring.Of(source, definition, index, tick), targets);
+                    FireUnlessFromFuture(new ActionFiring(source, definition, index, tick, actionTriggerClockDependency: _actionTriggerClock), targets);
             }
         }
 
         private void FireEventInstructions(GameEntity source, CombatActionDefinition definition, uint tick, List<GameEntity> targets)
         {
-            foreach (ActionEvent actionEvent in EventsInAnswerOrder)
+            foreach (ActionEvent actionEvent in _eventsInAnswerOrder)
             {
-                bool isDue = ActionEventRules.IsDue(actionEvent, ActionEventRecorder.MemoryOf(source));
+                bool isDue = _actionEventRules.IsDue(actionEvent, _actionEventRecorder.MemoryOf(source));
 
                 if (isDue == false)
                     continue;
 
                 FireInstructionsOn(actionEvent, source, definition, tick, targets);
-                ActionEventRecorder.MarkAnswered(source, actionEvent);
+                _actionEventRecorder.MarkAnswered(source, actionEvent);
             }
         }
 
@@ -143,15 +225,15 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             {
                 ActionInstructionData instruction = definition.Instructions[index];
                 bool isOnThisEvent = instruction != null
-                    && ActionTriggerClock.TryGetEventOf(instruction.Trigger, out ActionEvent triggerEvent)
+                    && _actionTriggerClock.TryGetEventOf(instruction.Trigger, out ActionEvent triggerEvent)
                     && triggerEvent == actionEvent;
 
                 if (isOnThisEvent)
-                    FireUnlessFromFuture(ActionFiring.Of(source, definition, index, tick), targets);
+                    FireUnlessFromFuture(new ActionFiring(source, definition, index, tick, actionTriggerClockDependency: _actionTriggerClock), targets);
             }
         }
 
-        private static bool CanPerform(GameEntity source, CombatActionDefinition definition)
+        private bool CanPerform(GameEntity source, CombatActionDefinition definition)
         {
             bool isAbility = definition is AbilityDefinition;
 
@@ -161,7 +243,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             return source.hasAbilityLoadout && HasInLoadout(source.abilityLoadout, definition.Id);
         }
 
-        private static bool HasInLoadout(AbilityLoadoutComponent loadout, ushort abilityId)
+        private bool HasInLoadout(AbilityLoadoutComponent loadout, ushort abilityId)
         {
             return loadout.AbilityOneId == abilityId
                 || loadout.AbilityTwoId == abilityId
@@ -172,7 +254,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
         {
             CombatTargetingData targeting = firing.Instruction.Targeting;
             CombatTargetingModule module = null;
-            bool hasModule = targeting != null && CombatTargetingModules.Default.TryGet(targeting.GetType(), out module);
+            bool hasModule = targeting != null && _combatTargetingModules.TryGet(targeting.GetType(), out module);
 
             if (hasModule == false)
             {
@@ -184,7 +266,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             if (module.TryGetStrikeVolume(targeting, out CombatHitShapeDefinition volume))
             {
                 AbilityTargetBuffer struck = _strikes.Strike(firing, volume, targets, _records);
-                ActionEventRecorder.RememberHitTargetIfAny(firing.Source, struck);
+                _actionEventRecorder.RememberHitTargetIfAny(firing.Source, struck);
 
                 return;
             }
@@ -198,7 +280,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             AbilityTargetBuffer affected = firing.IsRepeating ? WithoutAlreadyHit(firing, picked) : picked;
 
             Emit(firing, affected);
-            ActionEventRecorder.RememberHitTargetIfAny(firing.Source, affected);
+            _actionEventRecorder.RememberHitTargetIfAny(firing.Source, affected);
 
             if (firing.IsRepeating)
                 RecordHits(firing, affected);
@@ -208,16 +290,15 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
         {
             CombatEffectContext context = new(
                 firing.SourceNetworkId,
-                CombatActionSource.KindOf(firing.Definition),
-                CombatActionSource.IdOf(firing.Action, firing.Definition),
-                CombatEffectEmitter.NextBatchId(_game),
+                _combatActionSource.KindOf(firing.Definition),
+                _combatActionSource.IdOf(firing.Action, firing.Definition),
+                _combatEffectEmitter.NextBatchId(_game),
                 firing.Tick,
                 FULL_POTENCY,
                 targets.Point,
                 targets.Direction
             );
-
-            CombatEffectEmitter.Emit(_game, _catalog.Definitions, firing.Instruction.Effects, context, targets);
+            _combatEffectEmitter.Emit(_game, _catalog.Definitions, firing.Instruction.Effects, context, targets);
         }
 
         private AbilityTargetBuffer WithoutAlreadyHit(in ActionFiring firing, in AbilityTargetBuffer picked)

@@ -18,19 +18,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
         [Tooltip("Kinds each place of this line picks from, on its own. Two kinds of weight 1 give about half of each.")]
         [SerializeField] private List<MobSpeciesChance> _species = new List<MobSpeciesChance>();
 
+        public MobCampGroup()
+        {
+        }
+
+        public MobCampGroup(int minCount, int maxCount, params MobSpeciesChance[] species)
+        {
+            _minCount = minCount;
+            _maxCount = maxCount;
+            _species = new List<MobSpeciesChance>(species);
+        }
+
         public int MinCount => _minCount;
         public int MaxCount => _maxCount;
         public IReadOnlyList<MobSpeciesChance> Species => _species;
-
-        public static MobCampGroup Create(int minCount, int maxCount, params MobSpeciesChance[] species)
-        {
-            MobCampGroup group = new MobCampGroup();
-            group._minCount = minCount;
-            group._maxCount = maxCount;
-            group._species = new List<MobSpeciesChance>(species);
-
-            return group;
-        }
 
         public void AddSpeciesIfMissingForAuthoring(MobSpeciesChance chance)
         {

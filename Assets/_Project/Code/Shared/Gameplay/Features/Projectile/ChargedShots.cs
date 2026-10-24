@@ -6,9 +6,18 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    public static class ChargedShots
+    public sealed class ChargedShots
     {
-        public static float SpeedOf(ChargedShotCombatEffectData shot, float charge)
+        private readonly ActionCharge _actionCharge;
+        private readonly ActionInputRules _actionInputRules;
+
+        public ChargedShots(ActionCharge actionChargeDependency, ActionInputRules actionInputRulesDependency)
+        {
+            _actionCharge = actionChargeDependency;
+            _actionInputRules = actionInputRulesDependency;
+        }
+
+        public float SpeedOf(ChargedShotCombatEffectData shot, float charge)
         {
             if (shot == null)
                 return 0f;
@@ -16,7 +25,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return math.lerp(shot.MinSpeed, shot.MaxSpeed, charge);
         }
 
-        public static float DamageMultiplierOf(ChargedShotCombatEffectData shot, float charge)
+        public float DamageMultiplierOf(ChargedShotCombatEffectData shot, float charge)
         {
             if (shot == null)
                 return 0f;
@@ -24,15 +33,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return math.lerp(shot.MinDamageMultiplier, shot.MaxDamageMultiplier, charge);
         }
 
-        public static float ChargeAtRelease(CombatActionDefinition definition, CombatActionState action)
+        public float ChargeAtRelease(CombatActionDefinition definition, CombatActionState action)
         {
-            ChargeHoldRuleData charge = ActionInputRules.ChargeOf(definition);
-            uint chargeTicks = ActionCharge.TicksAtRelease(charge, action);
+            ChargeHoldRuleData charge = _actionInputRules.ChargeOf(definition);
+            uint chargeTicks = _actionCharge.TicksAtRelease(charge, action);
 
-            return ActionCharge.Fraction(charge, chargeTicks);
+            return _actionCharge.Fraction(charge, chargeTicks);
         }
 
-        public static bool AreIn(ActionInstructionData instruction)
+        public bool AreIn(ActionInstructionData instruction)
         {
             if (instruction == null)
                 return false;
@@ -46,7 +55,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return false;
         }
 
-        public static bool IsLaunch(CombatEffectData effect)
+        public bool IsLaunch(CombatEffectData effect)
         {
             return effect is ChargedShotCombatEffectData shot && shot.Projectile != null;
         }

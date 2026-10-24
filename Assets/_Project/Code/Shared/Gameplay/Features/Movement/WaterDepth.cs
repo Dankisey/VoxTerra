@@ -3,14 +3,14 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class WaterDepth
+    public readonly struct WaterDepth
     {
         // Snap float-short feet to the face instead of reading the block below.
         private const float HEIGHT_TOLERANCE = 0.001f;
 
         private const int DEEPEST_COUNTED_BLOCKS = 16;
 
-        public static float Of<TBlocks>(in TBlocks world, float3 feet)
+        public float Of<TBlocks>(in TBlocks world, float3 feet)
             where TBlocks : IBlockReader
         {
             int3 feetBlock = new(

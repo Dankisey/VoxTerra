@@ -9,6 +9,13 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -27,6 +34,17 @@ namespace _Project.Code.Tests.Characters
         private readonly List<Object> _created = new List<Object>();
         private CreatureSpecies _species;
         private GameObjectFactory _objects;
+        private readonly CreaturePoser _creaturePoser;
+        private readonly CreatureRigBinder _creatureRigBinder;
+        private readonly CreatureSpeciesValidator _creatureSpeciesValidator;
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public WingedAssetTests()
+        {
+            _creaturePoser = _testComposition.Get<CreaturePoser>();
+            _creatureRigBinder = _testComposition.Get<CreatureRigBinder>();
+            _creatureSpeciesValidator = _testComposition.Get<CreatureSpeciesValidator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -61,10 +79,10 @@ namespace _Project.Code.Tests.Characters
         {
             CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
             GameObject model = Track(Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RIG_MODEL_PATH)));
-            Transform[] bones = CreatureRigBinder.Bind(model.transform, rig);
+            Transform[] bones = _creatureRigBinder.Bind(model.transform, rig);
 
             foreach (CreatureRigSlot slot in rig.Slots)
-                Assert.IsNotNull(CreatureRigBinder.BoneOf(bones, slot.Slot), "missing bone " + slot.BoneName);
+                Assert.IsNotNull(_creatureRigBinder.BoneOf(bones, slot.Slot), "missing bone " + slot.BoneName);
 
             Vector3 hips = PointOf(model, bones, CreatureBone.LeftUpperLeg);
             Vector3 ankle = PointOf(model, bones, CreatureBone.LeftFoot);
@@ -85,7 +103,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<string> errors = new List<string>();
 
-            Assert.IsTrue(CreatureSpeciesValidator.TryValidate(_species, errors), string.Join("\n", errors));
+            Assert.IsTrue(_creatureSpeciesValidator.TryValidate(_species, errors), string.Join("\n", errors));
         }
 
         [Test]
@@ -112,7 +130,7 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame < 240; frame++)
             {
-                CreaturePoser.Pose(body, false, period / 40f, world);
+                _creaturePoser.Pose(body, false, period / 40f, world);
 
                 float reach = LeftWingSpanOf(body);
                 float phase = body.Wings.Phase;
@@ -141,7 +159,7 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame < 120; frame++)
             {
-                CreaturePoser.Pose(body, false, FRAME, world);
+                _creaturePoser.Pose(body, false, FRAME, world);
 
                 float wristAboveShoulder = WristOf(body, LEFT).y - body.Rig.BoneOf(CreatureBone.LeftWingUpper).position.y;
 
@@ -172,7 +190,7 @@ namespace _Project.Code.Tests.Characters
             TerrainSurfaceWorld world = new TerrainSurfaceWorld(SEED, Terrain());
 
             for (int frame = 0; frame < 60; frame++)
-                CreaturePoser.Pose(body, true, FRAME, world);
+                _creaturePoser.Pose(body, true, FRAME, world);
 
             float reach = math.abs(body.Root.transform.InverseTransformPoint(WristOf(body, LEFT)).x);
 
@@ -229,7 +247,7 @@ namespace _Project.Code.Tests.Characters
             {
                 motion.Step(CreatureTestRoute.Circle, float3.zero, 3.5f, FRAME, world, settings);
                 body.Root.transform.SetPositionAndRotation(motion.RenderedFeetPosition, motion.Rotation);
-                CreaturePoser.Pose(body, false, FRAME, world);
+                _creaturePoser.Pose(body, false, FRAME, world);
 
                 record.Add(WristOf(body, LEFT));
                 record.Add(body.Rig.BoneOf(CreatureBone.Hips).position);
@@ -239,7 +257,7 @@ namespace _Project.Code.Tests.Characters
             return record;
         }
 
-        private static float HighestGroundAround(TerrainSurfaceWorld world, float3 point, float radius)
+        private float HighestGroundAround(TerrainSurfaceWorld world, float3 point, float radius)
         {
             int reach = (int)math.ceil(radius);
             int centerX = (int)math.floor(point.x);
@@ -257,14 +275,39 @@ namespace _Project.Code.Tests.Characters
 
         private CreatureBody Assemble(float3 feet)
         {
-            CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, Quaternion.identity);
+            CreatureBody body = new CreatureAssembler(null, _objects,
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
+                creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                footCadenceDependency: _testComposition.Get<FootCadence>(),
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                dodgePoseDependency: _dodgePose,
+                container: new AuthoringComposition().Container
+            ).Assemble(_species, feet, Quaternion.identity);
 
             _created.Add(body.Root);
 
             return body;
         }
 
-        private static float LeftWingSpanOf(CreatureBody body)
+        private float LeftWingSpanOf(CreatureBody body)
         {
             Transform hand = body.Rig.BoneOf(CreatureBone.LeftWingTip);
             Transform root = body.Root.transform;
@@ -283,7 +326,7 @@ namespace _Project.Code.Tests.Characters
             return widest;
         }
 
-        private static Vector3 WristOf(CreatureBody body, int side)
+        private Vector3 WristOf(CreatureBody body, int side)
         {
             CreatureBone wrist = side == LEFT ? CreatureBone.LeftWingTip : CreatureBone.RightWingTip;
 
@@ -297,12 +340,12 @@ namespace _Project.Code.Tests.Characters
             return target;
         }
 
-        private static Vector3 PointOf(GameObject model, Transform[] bones, CreatureBone bone)
+        private Vector3 PointOf(GameObject model, Transform[] bones, CreatureBone bone)
         {
-            return model.transform.InverseTransformPoint(CreatureRigBinder.BoneOf(bones, bone).position);
+            return model.transform.InverseTransformPoint(_testComposition.Get<CreatureRigBinder>().BoneOf(bones, bone).position);
         }
 
-        private static TerrainParams Terrain()
+        private TerrainParams Terrain()
         {
             return AssetDatabase.LoadAssetAtPath<TerrainSettings>(TERRAIN_PATH).Terrain;
         }

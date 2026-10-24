@@ -7,9 +7,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    public static class ProjectileVisualMessageBuilder
+    public sealed class ProjectileVisualMessageBuilder
     {
-        public static ProjectileVisualMessage Build(GameEntity projectile, CombatCatalog catalog, uint tick)
+        private readonly ProjectileFall _projectileFall;
+
+        public ProjectileVisualMessageBuilder(ProjectileFall projectileFallDependency)
+        {
+            _projectileFall = projectileFallDependency;
+        }
+
+        public ProjectileVisualMessage Build(GameEntity projectile, CombatCatalog catalog, uint tick)
         {
             ProjectileComponent state = projectile.projectile;
             ProjectileDefinition definition = catalog.Definitions.ProjectileById(state.DefinitionId);
@@ -33,18 +40,18 @@ namespace _Project.Code.Server.Net.Systems
             );
         }
 
-        private static int StraightTicksFromNextTick(ProjectileDefinition definition, GameEntity projectile, uint tick)
+        private int StraightTicksFromNextTick(ProjectileDefinition definition, GameEntity projectile, uint tick)
         {
             if (definition == null)
                 return 0;
 
             uint nextTick = tick + 1u;
-            uint fallStartTick = ProjectileFall.StartTickOf(definition, projectile);
+            uint fallStartTick = _projectileFall.StartTickOf(definition, projectile);
 
             return fallStartTick > nextTick ? (int)(fallStartTick - nextTick) : 0;
         }
 
-        public static bool TryBuildRest(GameContext game, GameEntity projectile, uint tick, out ProjectileRestMessage message)
+        public bool TryBuildRest(GameContext game, GameEntity projectile, uint tick, out ProjectileRestMessage message)
         {
             message = default;
 
@@ -88,7 +95,7 @@ namespace _Project.Code.Server.Net.Systems
             return true;
         }
 
-        public static int CompareKeys(GameEntity left, GameEntity right)
+        public int CompareKeys(GameEntity left, GameEntity right)
         {
             ProjectileComponent leftState = left.projectile;
             ProjectileComponent rightState = right.projectile;

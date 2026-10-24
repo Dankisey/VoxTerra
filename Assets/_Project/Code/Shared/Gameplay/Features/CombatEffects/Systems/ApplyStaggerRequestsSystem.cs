@@ -2,6 +2,7 @@ using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
 {
@@ -9,10 +10,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
     {
         private readonly GameContext _game;
         private readonly CombatCatalogData _definitions;
+        private readonly StaggerRules _staggerRules;
 
-        public ApplyStaggerRequestsSystem(Contexts contexts, CombatCatalog catalog)
+        public ApplyStaggerRequestsSystem(Contexts contexts, CombatCatalog catalog, StaggerRules staggerRulesDependency)
             : base(contexts.game, GameMatcher.StaggerRequest)
         {
+            _staggerRules = staggerRulesDependency;
             _game = contexts.game;
             _definitions = catalog.Definitions;
         }
@@ -38,7 +41,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
                 durationTicks = target.staggeredOnlyInWindows.StaggerTicks;
             }
 
-            StaggerRules.StaggerIfAlive(target, durationTicks, tick);
+            _staggerRules.StaggerIfAlive(target, durationTicks, tick);
         }
 
         private bool IsInInterruptWindow(GameEntity target, uint tick)

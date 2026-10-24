@@ -42,12 +42,12 @@ namespace _Project.Code.Tests.Navigation
             NativeHashMap<int3, int3> keys = new NativeHashMap<int3, int3>(4096, Allocator.Temp);
             NativeHashMap<int3, float4> sums = new NativeHashMap<int3, float4>(256, Allocator.Temp);
             PathCellFacts<Shared.World.Chunks.ChunkBlockReader> regionCells =
-                new PathCellFacts<Shared.World.Chunks.ChunkBlockReader>(_world.BlockReader, PathGraphLimits.RegionBody(), facts);
+                new PathCellFacts<Shared.World.Chunks.ChunkBlockReader>(_world.BlockReader, default(PathGraphLimits).RegionBody(), facts);
 
             ForEachCheckedCell(cell =>
             {
                 Assert.That(view.TryGetRegionKey(cell, out int3 cachedKey, out bool isStandable), Is.True);
-                bool hasKey = PathRegionLabeler.TryGetKey(ref regionCells, cell, parents, steps, labeled, keys, sums, out int3 labeledKey);
+                bool hasKey = default(PathRegionLabeler).TryGetKey(ref regionCells, cell, parents, steps, labeled, keys, sums, out int3 labeledKey);
 
                 Assert.That(isStandable, Is.EqualTo(hasKey), "Body can stand at " + cell);
 
@@ -110,7 +110,7 @@ namespace _Project.Code.Tests.Navigation
             _world.PlaceBlocksInBox(new int3(-20, GROUND, 20), new int3(-20, GROUND + 4, 31), BlockType.Stone);
         }
 
-        private static void ForEachCheckedCell(System.Action<int3> check)
+        private void ForEachCheckedCell(System.Action<int3> check)
         {
             for (int y = CHECK_FROM_Y; y <= CHECK_TO_Y; y++)
             {

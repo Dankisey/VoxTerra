@@ -5,6 +5,7 @@ using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
 using Entitas;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Spawn;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 {
@@ -20,9 +21,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
         private readonly IWorld _world;
         private readonly IGroup<GameEntity> _mobs;
         private readonly IGroup<GameEntity> _players;
+        private readonly MobSpawnArea _mobSpawnArea;
 
-        public DespawnMobsSystem(Contexts contexts, IMobSpawnFactory factory, MobSettings settings, WorldSettings worldSettings, IWorld world)
+        public DespawnMobsSystem(Contexts contexts, IMobSpawnFactory factory, MobSettings settings, WorldSettings worldSettings, IWorld world,
+            MobSpawnArea mobSpawnAreaDependency
+        )
         {
+            _mobSpawnArea = mobSpawnAreaDependency;
             _game = contexts.game;
             _factory = factory;
             _settings = settings;
@@ -42,8 +47,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             foreach (GameEntity mob in _mobBuffer)
             {
                 bool hasExpiredCorpse = mob.isDead && mob.hasDeathTick && tick >= mob.deathTick.Value + (uint)_settings.CorpseTicks;
-                bool isKept = MobSpawnArea.IsWithinRadius(mob.position.Value, _playerBuffer, unloadRadius);
-                int3 chunk = ChunkCoordinates.ToChunk((int3)math.floor(mob.position.Value));
+                bool isKept = _mobSpawnArea.IsWithinRadius(mob.position.Value, _playerBuffer, unloadRadius);
+                int3 chunk = default(ChunkCoordinates).ToChunk((int3)math.floor(mob.position.Value));
                 bool hasResidentChunk = _world.IsResident(chunk);
 
                 if (hasExpiredCorpse || isKept == false || hasResidentChunk == false)

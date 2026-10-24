@@ -14,10 +14,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
         private readonly GameContext _game;
         private readonly CombatCatalogData _definitions;
         private readonly MovementSettings _movement;
+        private readonly ActionLeap _actionLeap;
 
-        public LaunchMobLeapsSystem(Contexts contexts, CombatCatalog catalog, MovementSettings movement)
+        public LaunchMobLeapsSystem(Contexts contexts, CombatCatalog catalog, MovementSettings movement, ActionLeap actionLeapDependency)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Mob, GameMatcher.NetworkId, GameMatcher.CombatActionState, GameMatcher.Alive))
         {
+            _actionLeap = actionLeapDependency;
             _game = contexts.game;
             _definitions = catalog.Definitions;
             _movement = movement;
@@ -33,13 +35,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 
             CombatActionDefinition definition = _definitions.ActionById(action.DefinitionId);
             uint requestTick = (uint)_game.simulationTick.Value + REQUEST_LEAD_TICKS;
-            bool isLeapDue = definition != null && definition.HasLeap && requestTick == ActionLeap.LaunchTickOf(action.ActionStartedAtTick, definition, _movement.Gravity);
+            bool isLeapDue = definition != null && definition.HasLeap && requestTick == _actionLeap.LaunchTickOf(action.ActionStartedAtTick, definition, _movement.Gravity);
 
             if (isLeapDue == false)
                 return;
 
-            float upSpeed = ActionLeap.LaunchUpSpeedOf(definition.LeapHeight, _movement.Gravity);
-            float forwardSpeed = ActionLeap.ForwardSpeedOf(definition.LeapDistance, definition.LeapHeight, _movement.Gravity);
+            float upSpeed = _actionLeap.LaunchUpSpeedOf(definition.LeapHeight, _movement.Gravity);
+            float forwardSpeed = _actionLeap.ForwardSpeedOf(definition.LeapDistance, definition.LeapHeight, _movement.Gravity);
             float3 forward = math.mul(quaternion.RotateY(action.LockedYaw), new float3(0f, 0f, 1f));
             float3 push = forward * forwardSpeed + new float3(0f, upSpeed, 0f);
             uint self = entity.networkId.Value;

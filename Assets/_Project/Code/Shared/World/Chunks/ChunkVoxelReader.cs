@@ -4,9 +4,9 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.World.Chunks
 {
 
-    public static class ChunkVoxelReader
+    public readonly struct ChunkVoxelReader
     {
-        public static BlockType Read(
+        public BlockType Read(
             int3 worldPosition,
             in NativeArray<byte> packed,
             in NativeArray<byte> palettes,
@@ -20,7 +20,7 @@ namespace _Project.Code.Shared.World.Chunks
             if (worldPosition.y >= WorldConstants.WORLD_HEIGHT_BLOCKS)
                 return BlockType.Air;
 
-            int3 chunkCoordinate = ChunkCoordinates.ToChunk(worldPosition);
+            int3 chunkCoordinate = default(ChunkCoordinates).ToChunk(worldPosition);
 
             if (uniformChunks.TryGetValue(chunkCoordinate, out byte uniformType))
                 return (BlockType)uniformType;
@@ -28,8 +28,8 @@ namespace _Project.Code.Shared.World.Chunks
             if (slotByChunk.TryGetValue(chunkCoordinate, out int slot) == false)
                 return BlockType.Stone;
 
-            int voxelIndex = PackedVoxels.IndexOf(ChunkCoordinates.ToLocal(worldPosition));
-            byte paletteIndex = PackedVoxels.Read(packed, slot * WorldConstants.PACKED_BYTES_PER_CHUNK, voxelIndex);
+            int voxelIndex = default(PackedVoxels).IndexOf(default(ChunkCoordinates).ToLocal(worldPosition));
+            byte paletteIndex = default(PackedVoxels).Read(packed, slot * WorldConstants.PACKED_BYTES_PER_CHUNK, voxelIndex);
 
             return (BlockType)palettes[slot * WorldConstants.MAX_PALETTE_SIZE + paletteIndex];
         }

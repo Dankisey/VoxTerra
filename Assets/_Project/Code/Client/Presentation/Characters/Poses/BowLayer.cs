@@ -29,12 +29,57 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private Vector3 _aimDirection;
         private CombatActionPhase _stringPhase;
         private float _stringReleaseShare;
+        private readonly BonePlacement _bonePlacement;
+        private readonly BowAim _bowAim;
+        private readonly BowMotion _bowMotion;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly FootReach _footReach;
+        private readonly HandBonePicker _handBonePicker;
+        private readonly LookDirection _lookDirection;
+        private readonly MovementStep _movementStep;
+        private readonly PartTurn _partTurn;
+        private readonly TorsoTurn _torsoTurn;
+        private readonly PairGroundProbe _pairGroundProbe;
+        private readonly PoseTrackSampler _poseTrackSampler;
 
-        public BowLayer(HumanoidPose pose, CharacterAnimationSettings settings)
+        public BowLayer(HumanoidPose pose, CharacterAnimationSettings settings,
+            BonePlacement bonePlacementDependency,
+            BowAim bowAimDependency,
+            BowMotion bowMotionDependency,
+            FootMotionMath footMotionMathDependency,
+            FootReach footReachDependency,
+            HandBonePicker handBonePickerDependency,
+            LookDirection lookDirectionDependency,
+            MovementStep movementStepDependency,
+            PartTurn partTurnDependency,
+            TorsoTurn torsoTurnDependency,
+            PairGroundProbe pairGroundProbeDependency,
+            PoseTrackSampler poseTrackSamplerDependency
+        )
         {
+            _pairGroundProbe = pairGroundProbeDependency;
+            _poseTrackSampler = poseTrackSamplerDependency;
+            _bonePlacement = bonePlacementDependency;
+            _bowAim = bowAimDependency;
+            _bowMotion = bowMotionDependency;
+            _footMotionMath = footMotionMathDependency;
+            _footReach = footReachDependency;
+            _handBonePicker = handBonePickerDependency;
+            _lookDirection = lookDirectionDependency;
+            _movementStep = movementStepDependency;
+            _partTurn = partTurnDependency;
+            _torsoTurn = torsoTurnDependency;
             _pose = pose;
             _settings = settings;
-            _track = new PoseTrackLayer(PoseLayerKind.Bow, pose.Feet);
+            _track = new PoseTrackLayer(PoseLayerKind.Bow, pose.Feet,
+                bonePlacementDependency: _bonePlacement,
+                bowMotionDependency: _bowMotion,
+                footReachDependency: _footReach,
+                pairGroundProbeDependency: _pairGroundProbe,
+                partTurnDependency: _partTurn,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                torsoTurnDependency: _torsoTurn
+            );
         }
 
         public PoseLayerKind Kind => PoseLayerKind.Bow;
@@ -83,7 +128,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (isAiming == false)
                 return bodyYaw;
 
-            return bodyYaw + FootMotionMath.WrappedAngle(_yaw - bodyYaw) * Weight;
+            return bodyYaw + _footMotionMath.WrappedAngle(_yaw - bodyYaw) * Weight;
         }
 
         public void ChooseHands(Transform rigTransform)
@@ -91,22 +136,22 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             CreatureBone bowHand = CreatureBone.RightHand;
             Quaternion placement = Quaternion.identity;
             _hasHeldBow = HasBow && _pose.Equipment.TryGetHeldPiece(out bowHand, out placement);
-            _stringHand = PoseComposer.OppositeHandOf(bowHand);
+            _stringHand = _handBonePicker.OppositeHandOf(bowHand);
 
             PoseTrackHands hands = _hasHeldBow
-                ? PoseTrackHands.HoldingBow(bowHand, placement)
-                : PoseTrackHands.WithoutHandRoleTargets(bowHand);
+                ? new PoseTrackHands(bowHand, PoseTrackGrip.Bow, placement)
+                : new PoseTrackHands(bowHand, PoseTrackGrip.IgnoreHandRoleTargets, UnityEngine.Quaternion.identity);
             _track.ShowAt(_moment.Track, _moment.PhaseIndex, _moment.PhaseShare, Weight, hands);
 
             if (HasBow == false)
                 return;
 
-            float yaw = _hasAim ? _yaw : MovementStep.YawOf(rigTransform.rotation);
+            float yaw = _hasAim ? _yaw : _movementStep.YawOf(rigTransform.rotation);
             float pitch = _hasAim ? _pitch : 0f;
             BowSample shape = _track.BowShape();
-            Quaternion aimRotation = BowAim.AimRotationOf(shape, yaw, pitch);
+            Quaternion aimRotation = _bowAim.AimRotationOf(shape, yaw, pitch);
 
-            _aimDirection = aimRotation * (Vector3)BowMotion.AimDirection(shape);
+            _aimDirection = aimRotation * (Vector3)_bowMotion.AimDirection(shape);
             _track.AimAt(new PoseTrackAim(aimRotation, yaw));
         }
 
@@ -138,19 +183,19 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         private void FollowAim(in HumanoidPoseInput input, Transform rigTransform, IWorld world)
         {
-            float3 lookDirection = LookDirection.Of(input.Look.x, input.Look.y);
+            float3 lookDirection = _lookDirection.Of(input.Look.x, input.Look.y);
             float3 direction = input.HasBowAim
-                ? BowAim.LaunchDirectionOf(world, rigTransform.position, input.Shape.Height, input.BowAimPoint, lookDirection, input.BowProjectile)
+                ? _bowAim.LaunchDirectionOf(world, rigTransform.position, input.Shape.Height, input.BowAimPoint, lookDirection, input.BowProjectile)
                 : lookDirection;
-            float pitch = BowAim.PitchOf(direction);
-            float yaw = BowAim.YawOf(direction);
+            float pitch = _bowAim.PitchOf(direction);
+            float yaw = _bowAim.YawOf(direction);
             float deltaTime = input.Clock.DeltaTime;
             float timeConstant = _settings.Pose.BowPitchTimeConstant;
             bool isReleased = input.Action.VisiblePhase == CombatActionPhase.Release;
             bool isSmoothed = _hasAim && isReleased == false;
 
-            _pitch = isSmoothed ? FootMotionMath.SmoothedScalar(_pitch, pitch, deltaTime, timeConstant) : pitch;
-            _yaw = isSmoothed ? FootMotionMath.SmoothedAngleTowards(_yaw, yaw, deltaTime, timeConstant) : yaw;
+            _pitch = isSmoothed ? _footMotionMath.SmoothedScalar(_pitch, pitch, deltaTime, timeConstant) : pitch;
+            _yaw = isSmoothed ? _footMotionMath.SmoothedAngleTowards(_yaw, yaw, deltaTime, timeConstant) : yaw;
             _hasAim = true;
         }
     }

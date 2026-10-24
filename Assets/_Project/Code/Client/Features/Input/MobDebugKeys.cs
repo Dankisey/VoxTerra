@@ -25,7 +25,7 @@ namespace _Project.Code.Client.Features.Input
                 _network.ClientManager.Broadcast(new MobDebugRequestMessage(request));
         }
 
-        private static bool TryReadRequest(Keyboard keyboard, out MobDebugRequest request)
+        private bool TryReadRequest(Keyboard keyboard, out MobDebugRequest request)
         {
             request = default;
             bool isCtrlHeld = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;

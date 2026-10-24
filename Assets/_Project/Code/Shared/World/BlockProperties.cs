@@ -1,14 +1,16 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace _Project.Code.Shared.World
 {
 
-    public static class BlockProperties
+    public sealed class BlockProperties
     {
 
         public const int TYPE_COUNT = 7;
 
-        public static readonly bool[] IsSolid =
+        private readonly bool[] _isSolid =
         {
             false,
             true,
@@ -18,8 +20,7 @@ namespace _Project.Code.Shared.World
             false,
             false
         };
-
-        public static readonly bool[] IsOpaque =
+        private readonly bool[] _isOpaque =
         {
             false,
             true,
@@ -29,8 +30,7 @@ namespace _Project.Code.Shared.World
             false,
             false
         };
-
-        public static readonly Color32[] Colors =
+        private readonly Color32[] _colors =
         {
             new Color32(0, 0, 0, 0),
             new Color32(120, 120, 120, 0),
@@ -40,5 +40,15 @@ namespace _Project.Code.Shared.World
             new Color32(60, 110, 200, 0),
             new Color32(0, 0, 0, 0)
         };
-    }
+        public BlockProperties()
+        {
+            IsSolid = Array.AsReadOnly(_isSolid);
+            IsOpaque = Array.AsReadOnly(_isOpaque);
+            Colors = Array.AsReadOnly(_colors);
+        }
+
+        public IReadOnlyList<bool> IsSolid { get; }
+        public IReadOnlyList<bool> IsOpaque { get; }
+        public IReadOnlyList<Color32> Colors { get; }
+}
 }

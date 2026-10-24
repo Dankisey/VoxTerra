@@ -10,9 +10,13 @@ namespace _Project.Code.Shared.AI.Conditions
     {
         [SerializeReference, TypeDropdown] private MobConditionData[] _conditions = Array.Empty<MobConditionData>();
 
-        public static AllConditionsData Create(params MobConditionData[] conditions)
+        public AllConditionsData()
         {
-            return new AllConditionsData { _conditions = conditions };
+        }
+
+        public AllConditionsData(params MobConditionData[] conditions)
+        {
+            _conditions = conditions;
         }
 
         protected override bool Check(in MobSituation situation)

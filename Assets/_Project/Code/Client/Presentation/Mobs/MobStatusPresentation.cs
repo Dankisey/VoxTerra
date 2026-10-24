@@ -1,24 +1,30 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat.Effects;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Combat;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
     public sealed class MobStatusPresentation
     {
-        private static readonly int _statusColorId = Shader.PropertyToID("_StatusColor");
-        private static readonly int _statusBlendId = Shader.PropertyToID("_StatusBlend");
+        private readonly int _statusColorId = Shader.PropertyToID("_StatusColor");
+        private readonly int _statusBlendId = Shader.PropertyToID("_StatusBlend");
 
         private readonly IReadOnlyList<MeshRenderer> _renderers;
         private readonly MobVisualCatalog _catalog;
         private readonly ushort _speciesId;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
-        private readonly RisingStatusSparks _sparks = new RisingStatusSparks();
+        private readonly RisingStatusSparks _sparks;
 
         private bool _hasPainted;
+        private readonly SeededFraction _seededFraction;
 
-        public MobStatusPresentation(IReadOnlyList<MeshRenderer> renderers, MobVisualCatalog catalog, ushort speciesId)
+        public MobStatusPresentation(IReadOnlyList<MeshRenderer> renderers, MobVisualCatalog catalog, ushort speciesId,
+            SeededFraction seededFractionDependency
+        )
         {
+            _seededFraction = seededFractionDependency;
+            _sparks = new RisingStatusSparks(seededFractionDependency: _seededFraction);
             _renderers = renderers;
             _catalog = catalog;
             _speciesId = speciesId;

@@ -8,6 +8,9 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -28,7 +31,7 @@ namespace _Project.Code.Tests.Characters
         private const float RIGHT = 1f;
         private const bool IS_ALIVE = false;
 
-        private static readonly CreatureBone[] _posedBones =
+        private readonly CreatureBone[] _posedBones =
         {
             CreatureBone.Hips, CreatureBone.Spine, CreatureBone.Chest, CreatureBone.Neck, CreatureBone.Head,
             CreatureBone.LeftHand, CreatureBone.RightHand, CreatureBone.LeftFoot, CreatureBone.RightFoot
@@ -40,6 +43,22 @@ namespace _Project.Code.Tests.Characters
         private CharacterGlidePoseSettings _settings;
         private CharacterGlidePose _pose;
         private CharacterProportions _body;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly RigRest _rigRest;
+        private readonly FootReach _footReach;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly WallLimbReach _wallLimbReach;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public GlidePoseTests()
+        {
+            _footReach = _testComposition.Get<FootReach>();
+            _posePartGeometryFactory = _testComposition.Get<PosePartGeometryFactory>();
+            _poseTrackSampler = _testComposition.Get<PoseTrackSampler>();
+            _wallLimbReach = _testComposition.Get<WallLimbReach>();
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _rigRest = _testComposition.Get<RigRest>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -55,11 +74,17 @@ namespace _Project.Code.Tests.Characters
 
             _created.Add(root);
             Object.Instantiate(model, root.transform, false);
-            _rig = root.AddComponent<CreatureRigView>();
+            _rig = _testComposition.AddComponent<CreatureRigView>(root);
             _rig.Bind(definition);
-            _body = CharacterProportions.Of(_rig, 1f, animation);
+            _body = _characterProportionCalculator.Of(_rig, 1f, animation);
             _settings = animation.Body.GlidePose;
-            _pose = new CharacterGlidePose();
+            _pose = new CharacterGlidePose(
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                wallLimbReachDependency: _wallLimbReach
+            );
         }
 
         [TearDown]
@@ -140,7 +165,7 @@ namespace _Project.Code.Tests.Characters
             Assert.That(_rig.transform.position.y, Is.EqualTo(0f).Within(POSITION_TOLERANCE), "layer does not move root");
         }
 
-        private static GlideState Open(float noseUpDegrees, float bankDegrees)
+        private GlideState Open(float noseUpDegrees, float bankDegrees)
         {
             return new GlideState
             {
@@ -154,7 +179,7 @@ namespace _Project.Code.Tests.Characters
         {
             for (int frame = 0; frame < frames; frame++)
             {
-                RigRest.Place(_rig);
+                _rigRest.Place(_rig);
                 _pose.Advance(glide, IS_ALIVE, FRAME, _settings);
 
                 if (_pose.IsShown)

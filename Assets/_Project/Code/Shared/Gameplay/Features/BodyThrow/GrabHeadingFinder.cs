@@ -10,9 +10,16 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
     {
         private readonly GameContext _game;
         private readonly CombatCatalogData _definitions;
+        private readonly MovementStep _movementStep;
+        private readonly GrabActionFinder _grabActionFinder;
 
-        public GrabHeadingFinder(GameContext game, CombatCatalogData definitions)
+        public GrabHeadingFinder(GameContext game, CombatCatalogData definitions,
+            MovementStep movementStepDependency,
+            GrabActionFinder grabActionFinderDependency
+        )
         {
+            _grabActionFinder = grabActionFinderDependency;
+            _movementStep = movementStepDependency;
             _game = game;
             _definitions = definitions;
         }
@@ -37,14 +44,14 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
 
             CombatActionDefinition action = _definitions.ActionById(holder.combatActionState.Value.DefinitionId);
 
-            if (ThrowableBodyFinder.TryGetGrab(action, out GrabPackMemberCombatEffectData grab) == false)
+            if (_grabActionFinder.TryGetGrab(action, out GrabPackMemberCombatEffectData grab) == false)
                 return false;
 
             float3 toBody = body.position.Value - holder.position.Value;
             toBody.y = 0f;
             float3 toHand = new float3(grab.HandPoint.x, 0f, grab.HandPoint.z);
 
-            if (MovementStep.HasMoveDirection(toBody) == false || MovementStep.HasMoveDirection(toHand) == false)
+            if (_movementStep.HasMoveDirection(toBody) == false || _movementStep.HasMoveDirection(toHand) == false)
                 return false;
 
             quaternion facingBody = quaternion.LookRotationSafe(toBody, math.up());

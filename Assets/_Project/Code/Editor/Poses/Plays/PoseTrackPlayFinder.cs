@@ -21,6 +21,7 @@ namespace _Project.Code.Editor.Poses.Plays
         private const ushort NO_ABILITY = 0;
         private const ushort NO_WEAPON = 0;
         private const ushort PREVIEW_ABILITY_ID = 1;
+        private readonly MobStandBodies _bodies = new MobStandBodies();
 
         private readonly CombatCatalog _combat;
         private readonly ActionPresentationCatalog _presentation;
@@ -78,7 +79,7 @@ namespace _Project.Code.Editor.Poses.Plays
         private void AddMotionPlays(PoseTrack track, List<PoseTrackPlay> plays)
         {
             CharacterAnimationSettings player = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(PLAYER_ANIMATION_PATH);
-            CreatureSpecies goblin = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(MobStandBody.Goblin.SpeciesPath);
+            CreatureSpecies goblin = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(_bodies.Goblin.SpeciesPath);
 
             if (player != null && player.Body != null)
             {
@@ -128,7 +129,7 @@ namespace _Project.Code.Editor.Poses.Plays
 
         private void AddPlayerMotionPlays(List<PoseTrackPlay> plays, CharacterAnimationSettings animation, PosePreviewMotionKind kind)
         {
-            AbilitySlots abilities = AbilitySlots.FromCatalog(_combat.Definitions, PREVIEW_ABILITY_ID, NO_ABILITY, NO_ABILITY);
+            AbilitySlots abilities = new AbilitySlots(_combat.Definitions, PREVIEW_ABILITY_ID, NO_ABILITY, NO_ABILITY);
             string label = kind == PosePreviewMotionKind.Swim ? "Player: swimming" : "Player: gliding";
             plays.Add(PlayerMotionOf(label, NO_WEAPON, kind, animation, abilities));
 
@@ -186,7 +187,7 @@ namespace _Project.Code.Editor.Poses.Plays
                 if (isPlayingTrack == false)
                     continue;
 
-                AbilitySlots abilities = AbilitySlots.FromCatalog(_combat.Definitions, ability.Id, NO_ABILITY, NO_ABILITY);
+                AbilitySlots abilities = new AbilitySlots(_combat.Definitions, ability.Id, NO_ABILITY, NO_ABILITY);
                 string label = $"Player: ability {ability.name}";
 
                 if (strike.DrawsFromSheath == false)
@@ -253,11 +254,11 @@ namespace _Project.Code.Editor.Poses.Plays
                 }
             }
 
-            AddMobSeatPlay(track, MobStandBody.Goblin, "Goblin: stagger seat", plays);
-            AddMobSeatPlay(track, MobStandBody.Troll, "Troll: stagger seat", plays);
+            AddMobSeatPlay(track, _bodies.Goblin, "Goblin: stagger seat", plays);
+            AddMobSeatPlay(track, _bodies.Troll, "Troll: stagger seat", plays);
         }
 
-        private static void AddMobSeatPlay(PoseTrack track, MobStandBody body, string label, List<PoseTrackPlay> plays)
+        private void AddMobSeatPlay(PoseTrack track, MobStandBody body, string label, List<PoseTrackPlay> plays)
         {
             CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(body.SpeciesPath);
 
@@ -265,7 +266,7 @@ namespace _Project.Code.Editor.Poses.Plays
                 plays.Add(new MobSeatPlay(label, body));
         }
 
-        private static PoseTrack SeatOf(CharacterAnimationSettings animation)
+        private PoseTrack SeatOf(CharacterAnimationSettings animation)
         {
             return animation == null || animation.Body == null ? null : animation.Body.StaggerPose.Seat;
         }

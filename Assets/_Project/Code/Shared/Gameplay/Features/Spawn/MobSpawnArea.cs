@@ -5,16 +5,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    public static class MobSpawnArea
+    public sealed class MobSpawnArea
     {
-        public static int2 ColumnAt(float3 feet)
+        public int2 ColumnAt(float3 feet)
         {
-            int3 chunk = ChunkCoordinates.ToChunk((int3)math.floor(feet));
+            int3 chunk = default(ChunkCoordinates).ToChunk((int3)math.floor(feet));
 
             return chunk.xz;
         }
 
-        public static bool IsWithinRadius(float3 feet, IReadOnlyList<GameEntity> players, int radiusChunks)
+        public bool IsWithinRadius(float3 feet, IReadOnlyList<GameEntity> players, int radiusChunks)
         {
             int2 column = ColumnAt(feet);
 
@@ -30,10 +30,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return false;
         }
 
-        public static bool HasBodyResidents(IWorld world, float3 feet, float radius, float height)
+        public bool HasBodyResidents(IWorld world, float3 feet, float radius, float height)
         {
-            int3 first = ChunkCoordinates.ToChunk((int3)math.floor(feet - new float3(radius, 0f, radius)));
-            int3 last = ChunkCoordinates.ToChunk((int3)math.floor(feet + new float3(radius, height, radius)));
+            int3 first = default(ChunkCoordinates).ToChunk((int3)math.floor(feet - new float3(radius, 0f, radius)));
+            int3 last = default(ChunkCoordinates).ToChunk((int3)math.floor(feet + new float3(radius, height, radius)));
 
             for (int y = first.y; y <= last.y; y++)
             {

@@ -17,14 +17,17 @@ namespace _Project.Code.Server.Features.Players
         private readonly GameContext _game;
         private readonly CharacterPartCatalog _catalog;
         private readonly IAppearanceStorage _storage;
+        private readonly CharacterCatalogValidator _characterCatalogValidator;
 
         public AppearanceAuthority(
             NetworkManager network,
             Contexts contexts,
             CharacterPartCatalog catalog,
-            IAppearanceStorage storage
+            IAppearanceStorage storage,
+            CharacterCatalogValidator characterCatalogValidatorDependency
         )
         {
+            _characterCatalogValidator = characterCatalogValidatorDependency;
             _network = network;
             _game = contexts.game;
             _catalog = catalog;
@@ -45,14 +48,14 @@ namespace _Project.Code.Server.Features.Players
         {
             bool hasValidSave = _storage.TryLoad(clientId, out AppearanceSet saved) && IsValid(saved);
 
-            return hasValidSave ? saved : AppearanceSet.FromPreset(_catalog.DefaultPreset);
+            return hasValidSave ? saved : new AppearanceSet(_catalog.DefaultPreset);
         }
 
         private bool IsValid(AppearanceSet appearance)
         {
             _errors.Clear();
 
-            return CharacterCatalogValidator.TryValidateAppearance(appearance, _catalog.Parts, _errors);
+            return _characterCatalogValidator.TryValidateAppearance(appearance, _catalog.Parts, _errors);
         }
 
         private void OnAppearanceRequested(NetworkConnection connection, AppearanceRequestMessage message, Channel channel)

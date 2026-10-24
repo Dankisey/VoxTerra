@@ -27,7 +27,7 @@ namespace _Project.Code.Shared.Net.Bridges
 
         public CombatAimParams Aim { get; }
 
-        public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
+        public DodgeDefinition Dodge => _dodge ?? new DodgeDefinition();
 
         public int InputBufferTicks => _catalog.Definitions.InputBufferTicks;
 
@@ -52,7 +52,7 @@ namespace _Project.Code.Shared.Net.Bridges
 
             AbilityLoadoutComponent loadout = entity.abilityLoadout;
 
-            return AbilitySlots.FromCatalog(
+            return new AbilitySlots(
                 _catalog.Definitions,
                 loadout.AbilityOneId,
                 loadout.AbilityTwoId,

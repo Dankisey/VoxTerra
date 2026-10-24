@@ -15,6 +15,11 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -43,12 +48,12 @@ namespace _Project.Code.Tests.Combat
         private const int TRIANGLE_CORNERS = 3;
         private const float PARALLEL_LIMIT = 1e-12f;
 
-        private static readonly BodyBox _torso = new BodyBox(new float3(0f, 0.63f, 0f), new float3(0.36f, 0.54f, 0.36f));
-        private static readonly Vector3 _bodyPosition = new Vector3(3f, 1f, -2f);
+        private readonly BodyBox _torso = new BodyBox(new float3(0f, 0.63f, 0f), new float3(0.36f, 0.54f, 0.36f));
+        private readonly Vector3 _bodyPosition = new Vector3(3f, 1f, -2f);
 
-        private static readonly Vector3 _insideProbe = new Vector3(0.3127f, 0.8191f, 0.4801f).normalized;
+        private readonly Vector3 _insideProbe = new Vector3(0.3127f, 0.8191f, 0.4801f).normalized;
 
-        private static readonly float3[] _flights =
+        private readonly float3[] _flights =
         {
             new float3(0f, 0f, -1f),
             new float3(0f, 0f, 1f),
@@ -60,6 +65,15 @@ namespace _Project.Code.Tests.Combat
         private GameObjectFactory _objects;
         private CreatureBody _body;
         private GameObject _player;
+        private readonly BodyRestPlacer _bodyRestPlacer;
+        private readonly CombatantTorsoBone _combatantTorsoBone;
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ProjectileBodyRestTests()
+        {
+            _bodyRestPlacer = _testComposition.Get<BodyRestPlacer>();
+            _combatantTorsoBone = _testComposition.Get<CombatantTorsoBone>();
+        }
 
         [TearDown]
         public void TearDown()
@@ -77,9 +91,9 @@ namespace _Project.Code.Tests.Combat
             BodyRestLook look = new BodyRestLook();
             float3 flight = new float3(0f, 0f, -1f);
 
-            BodyRestPlacement first = BodyRestPlacer.Place(_torso, flight, SOURCE_ID, 5u, look);
-            BodyRestPlacement again = BodyRestPlacer.Place(_torso, flight, SOURCE_ID, 5u, look);
-            BodyRestPlacement other = BodyRestPlacer.Place(_torso, flight, SOURCE_ID, 6u, look);
+            BodyRestPlacement first = _bodyRestPlacer.Place(_torso, flight, SOURCE_ID, 5u, look);
+            BodyRestPlacement again = _bodyRestPlacer.Place(_torso, flight, SOURCE_ID, 5u, look);
+            BodyRestPlacement other = _bodyRestPlacer.Place(_torso, flight, SOURCE_ID, 6u, look);
 
             Assert.That(math.distance(first.Tip, again.Tip), Is.LessThan(EPSILON));
             Assert.That(first.RollDegrees, Is.EqualTo(again.RollDegrees));
@@ -98,7 +112,7 @@ namespace _Project.Code.Tests.Combat
 
                 for (uint key = 0u; key < KEYS; key++)
                 {
-                    BodyRestPlacement placement = BodyRestPlacer.Place(_torso, flight, SOURCE_ID, key, look);
+                    BodyRestPlacement placement = _bodyRestPlacer.Place(_torso, flight, SOURCE_ID, key, look);
                     string where = "flight " + flight + " key " + key + ": tip " + placement.Tip + " dir " + placement.Direction;
 
                     Assert.That(IsInsideBox(placement.Tip, _torso, look.TipInset - EPSILON), Is.True, where);
@@ -126,7 +140,7 @@ namespace _Project.Code.Tests.Combat
             {
                 for (uint key = 0u; key < KEYS; key++)
                 {
-                    BodyRestPlacement placement = BodyRestPlacer.Place(wolf.Hitbox.Torso, math.normalize(incoming), SOURCE_ID, key, look);
+                    BodyRestPlacement placement = _bodyRestPlacer.Place(wolf.Hitbox.Torso, math.normalize(incoming), SOURCE_ID, key, look);
 
                     if (IsInsideAnyMesh(ToWorld(root, placement.Tip), meshes) == false)
                         outside++;
@@ -162,7 +176,7 @@ namespace _Project.Code.Tests.Combat
             MobSpeciesDefinition goblin = Load<MobSpeciesDefinition>(GOBLIN_PATH);
             Transform root = AssembleCreature(GOBLIN_ID);
             List<MeshFilter> meshes = ZoneMeshesOf(BodyHitbox.TORSO_ZONE);
-            Transform chest = CombatantTorsoBone.Of(_body.Rig);
+            Transform chest = _combatantTorsoBone.Of(_body.Rig);
             BodyRestFitter fitter = new BodyRestFitter();
             BodyRestLook look = new BodyRestLook();
             List<HeldArrow> onParts = new List<HeldArrow>();
@@ -172,13 +186,13 @@ namespace _Project.Code.Tests.Combat
             {
                 for (uint key = 0u; key < KEYS; key++)
                 {
-                    BodyRestPlacement box = BodyRestPlacer.Place(goblin.Hitbox.Torso, math.normalize(incoming), SOURCE_ID, key, look);
+                    BodyRestPlacement box = _bodyRestPlacer.Place(goblin.Hitbox.Torso, math.normalize(incoming), SOURCE_ID, key, look);
                     BodyRestPlacement fitted = fitter.Fit(box, goblin.Hitbox.Torso, root, meshes, look, out Transform part);
                     Assert.That(part, Is.Not.Null, "Torso model not found, key " + key);
 
                     Vector3 tip = ToWorld(root, fitted.Tip);
-                    onParts.Add(HeldArrow.On(part, tip));
-                    onChest.Add(HeldArrow.On(chest, tip));
+                    onParts.Add(new HeldArrow(part, tip));
+                    onChest.Add(new HeldArrow(chest, tip));
                 }
             }
 
@@ -219,7 +233,7 @@ namespace _Project.Code.Tests.Combat
 
                     for (uint key = 0u; key < KEYS; key++)
                     {
-                        BodyRestPlacement placement = BodyRestPlacer.Place(box, flight, SOURCE_ID, key, look);
+                        BodyRestPlacement placement = _bodyRestPlacer.Place(box, flight, SOURCE_ID, key, look);
                         BodyRestPlacement fitted = fitter.Fit(placement, box, root, meshes, look, out Transform part);
                         Vector3 tip = ToWorld(root, fitted.Tip);
                         string where = "zone " + zone + " flight " + flight + " key " + key + ": tip " + fitted.Tip;
@@ -232,7 +246,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static BodyRestLook DefaultLookAtTheBoxFaces()
+        private BodyRestLook DefaultLookAtTheBoxFaces()
         {
             BodyRestLook look = new BodyRestLook();
             JsonUtility.FromJsonOverwrite("{\"_spotShare\":1.0}", look);
@@ -247,7 +261,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(visuals.TryGetBody(speciesId, out CreatureSpecies species), Is.True);
             Quaternion turn = Quaternion.Euler(0f, BODY_TURN_DEGREES, 0f);
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
-            _body = new CreatureAssembler(null, _objects).Assemble(species, _bodyPosition, turn);
+            _body = new CreatureAssembler(null, _objects, bonePlacementDependency: _testComposition.Get<BonePlacement>(), creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(), creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(), creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(), footCadenceDependency: _testComposition.Get<FootCadence>(), footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(), footLegIndicesDependency: _testComposition.Get<FootLegIndices>(), footMotionDependency: _testComposition.Get<FootMotion>(), footMotionMathDependency: _testComposition.Get<FootMotionMath>(), footPairTargetsDependency: _testComposition.Get<FootPairTargets>(), footReachDependency: _testComposition.Get<FootReach>(), footReachLimitDependency: _testComposition.Get<FootReachLimit>(), footStepperDependency: _testComposition.Get<FootStepper>(), footTurnRulesDependency: _testComposition.Get<FootTurnRules>(), genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(), groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(), movementStepDependency: _testComposition.Get<MovementStep>(), pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(), stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(), wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(), boneBlenderDependency: _testComposition.Get<BoneBlender>(), dodgePoseDependency: _dodgePose, container: new AuthoringComposition().Container).Assemble(species, _bodyPosition, turn);
 
             return _body.Root.transform;
         }
@@ -260,10 +274,10 @@ namespace _Project.Code.Tests.Combat
             _player = new GameObject("Player body");
             _player.transform.SetPositionAndRotation(_bodyPosition, Quaternion.Euler(0f, BODY_TURN_DEGREES, 0f));
             Object.Instantiate(model, _player.transform, false);
-            rig = _player.AddComponent<CreatureRigView>();
-            CharacterAssembler assembler = new CharacterAssembler(parts, null, rigDefinition);
+            rig = _testComposition.AddComponent<CreatureRigView>(_player);
+            CharacterAssembler assembler = new CharacterAssembler(parts, null, rig: rigDefinition, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>());
 
-            return assembler.Assemble(rig, AppearanceSet.FromPreset(parts.DefaultPreset));
+            return assembler.Assemble(rig, new AppearanceSet(parts.DefaultPreset));
         }
 
         private List<MeshFilter> ZoneMeshesOf(byte zone)
@@ -271,20 +285,20 @@ namespace _Project.Code.Tests.Combat
             return ZoneMeshesOf(zone, _body.Rig, _body.Renderers);
         }
 
-        private static List<MeshFilter> ZoneMeshesOf(byte zone, CreatureRigView rig, IReadOnlyList<MeshRenderer> renderers)
+        private List<MeshFilter> ZoneMeshesOf(byte zone, CreatureRigView rig, IReadOnlyList<MeshRenderer> renderers)
         {
             List<MeshFilter> meshes = new List<MeshFilter>();
-            BodyZoneMeshes.AddTo(zone, rig, renderers, meshes);
+            _testComposition.Get<BodyZoneMeshes>().AddTo(zone, rig, renderers, meshes);
 
             return meshes;
         }
 
-        private static Vector3 ToWorld(Transform root, float3 bodyPoint)
+        private Vector3 ToWorld(Transform root, float3 bodyPoint)
         {
             return root.position + root.rotation * (Vector3)bodyPoint;
         }
 
-        private static bool IsInsideAnyMesh(Vector3 point, List<MeshFilter> meshes)
+        private bool IsInsideAnyMesh(Vector3 point, List<MeshFilter> meshes)
         {
             foreach (MeshFilter mesh in meshes)
             {
@@ -295,7 +309,7 @@ namespace _Project.Code.Tests.Combat
             return false;
         }
 
-        private static bool IsInsideMesh(Vector3 point, MeshFilter filter)
+        private bool IsInsideMesh(Vector3 point, MeshFilter filter)
         {
             Mesh mesh = filter.sharedMesh;
             Matrix4x4 toLocal = filter.transform.worldToLocalMatrix;
@@ -316,7 +330,7 @@ namespace _Project.Code.Tests.Combat
             return crossings % 2 == 1;
         }
 
-        private static bool IsRayCrossing(Vector3 origin, Vector3 direction, Vector3 first, Vector3 second, Vector3 third)
+        private bool IsRayCrossing(Vector3 origin, Vector3 direction, Vector3 first, Vector3 second, Vector3 third)
         {
             Vector3 firstEdge = second - first;
             Vector3 secondEdge = third - first;
@@ -335,14 +349,14 @@ namespace _Project.Code.Tests.Combat
             return firstWeight >= 0f && secondWeight >= 0f && firstWeight + secondWeight <= 1f && distance > 0f;
         }
 
-        private static bool IsInsideBox(float3 point, BodyBox box, float inset)
+        private bool IsInsideBox(float3 point, BodyBox box, float inset)
         {
             float3 limit = box.Size * 0.5f - inset;
 
             return math.all(math.abs(point - box.Center) <= limit + EPSILON);
         }
 
-        private static int MainAxisOf(float3 direction)
+        private int MainAxisOf(float3 direction)
         {
             float3 size = math.abs(direction);
 
@@ -352,7 +366,7 @@ namespace _Project.Code.Tests.Combat
             return size.y >= size.z ? 1 : 2;
         }
 
-        private static T Load<T>(string path) where T : Object
+        private T Load<T>(string path) where T : Object
         {
             T asset = AssetDatabase.LoadAssetAtPath<T>(path);
             Assert.That(asset, Is.Not.Null, path);
@@ -365,18 +379,13 @@ namespace _Project.Code.Tests.Combat
             private readonly Transform _holder;
             private readonly Vector3 _localTip;
 
-            private HeldArrow(Transform holder, Vector3 localTip)
+            public HeldArrow(Transform holder, Vector3 tip)
             {
                 _holder = holder;
-                _localTip = localTip;
+                _localTip = holder.InverseTransformPoint(tip);
             }
 
             public Vector3 Tip => _holder.TransformPoint(_localTip);
-
-            public static HeldArrow On(Transform holder, Vector3 tip)
-            {
-                return new HeldArrow(holder, holder.InverseTransformPoint(tip));
-            }
+        }
         }
     }
-}

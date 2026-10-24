@@ -4,13 +4,13 @@ using Entitas;
 
 namespace _Project.Code.Shared.Net.Replication
 {
-    public static class ReplicatedChangeApplier
+    public sealed class ReplicatedChangeApplier
     {
-        private static readonly int[] _nothingSkipped = Array.Empty<int>();
+        private readonly int[] _nothingSkipped = Array.Empty<int>();
 
-        public static IReadOnlyList<int> NothingSkipped => _nothingSkipped;
+        public IReadOnlyList<int> NothingSkipped => _nothingSkipped;
 
-        public static void Apply(
+        public void Apply(
             ArraySegment<byte> packet,
             GameEntity entity,
             ReplicatedComponentCatalog catalog,
@@ -46,7 +46,7 @@ namespace _Project.Code.Shared.Net.Replication
             }
         }
 
-        private static void Remove(GameEntity entity, int index, bool isSkipped)
+        private void Remove(GameEntity entity, int index, bool isSkipped)
         {
             bool canRemove = isSkipped == false && entity.HasComponent(index);
 
@@ -54,7 +54,7 @@ namespace _Project.Code.Shared.Net.Replication
                 entity.RemoveComponent(index);
         }
 
-        private static bool Contains(IReadOnlyList<int> indices, int index)
+        private bool Contains(IReadOnlyList<int> indices, int index)
         {
             for (int position = 0; position < indices.Count; position++)
             {

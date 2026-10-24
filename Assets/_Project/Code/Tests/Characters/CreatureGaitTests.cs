@@ -6,6 +6,9 @@ using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -32,13 +35,25 @@ namespace _Project.Code.Tests.Characters
         private MovementTestWorld _world;
         private CharacterAnimationSettings _settings;
         private CharacterProportions _body;
+        private readonly CharacterAnimationSettingsFactory _characterAnimationSettingsFactory;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly FootCadence _footCadence;
+        private readonly BonePlacement _bonePlacement = new BonePlacement();
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CreatureGaitTests()
+        {
+            _characterAnimationSettingsFactory = _testComposition.Get<CharacterAnimationSettingsFactory>();
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _footCadence = _testComposition.Get<FootCadence>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _settings = CharacterAnimationSettings.CreateDefault();
-            _body = CharacterProportions.From(
+            _settings = _characterAnimationSettingsFactory.CreateDefault();
+            _body = _characterProportionCalculator.From(
                 1f,
                 ANKLE_HEIGHT,
                 HIP_HEIGHT,
@@ -60,7 +75,23 @@ namespace _Project.Code.Tests.Characters
         [TestCase(1f, 0f, 5.0f, "sideways")]
         public void Biped_KeepsTheAcceptedCadence(float directionX, float directionZ, float expected, string motion)
         {
-            FootPlacement feet = new FootPlacement();
+            FootPlacement feet = new FootPlacement(
+                footCadenceDependency: _footCadence,
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                bonePlacementDependency: _bonePlacement,
+                dodgePoseDependency: _dodgePose
+            );
             float3 direction = new float3(directionX, 0f, directionZ);
             int lifts = 0;
             int measuredFrames = 0;
@@ -68,7 +99,7 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame <= 300; frame++)
             {
-                float3 root = MovementTestWorld.GroundPosition(0f, 0f) + direction * (frame * FRAME * RUN_SPEED);
+                float3 root = new GroundPositionFinder().At(0f, 0f) + direction * (frame * FRAME * RUN_SPEED);
 
                 feet.Update(root, quaternion.identity, _body, true, FRAME, _world, _settings);
 
@@ -87,7 +118,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Biped_KeepsTheAcceptedStepLength()
         {
-            float stepLength = 2f * FootCadence.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float stepLength = 2f * _footCadence.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.AreEqual(1.30f, stepLength, 0.01f, "step length at gameplay speed differs from expected");
         }
@@ -122,21 +153,53 @@ namespace _Project.Code.Tests.Characters
         {
             GaitSet tripod = new GaitSet(SWITCH_MARGIN, new Gait("Walk", 0f, 0.3f, 1, 0f, 0.33f, 0.66f));
 
-            Assert.Throws<ArgumentException>(() => new FootPlacement(tripod));
+            Assert.Throws<ArgumentException>(() => new FootPlacement(tripod,
+                    footCadenceDependency: _footCadence,
+                    footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                    footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                    footMotionDependency: _testComposition.Get<FootMotion>(),
+                    footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                    footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                    footReachDependency: _testComposition.Get<FootReach>(),
+                    footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                    footStepperDependency: _testComposition.Get<FootStepper>(),
+                    footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                    stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                    bonePlacementDependency: _bonePlacement,
+                    dodgePoseDependency: _dodgePose
+                ));
         }
 
         [TestCase(WALK_SPEED, 0, 2, "diagonal")]
         [TestCase(TROT_SPEED, 1, 2, "paired")]
         public void Quadruped_KeepsItsGaitSupport(float speed, int expectedGait, int minPlanted, string gait)
         {
-            FootPlacement feet = new FootPlacement(QuadrupedGaits());
+            FootPlacement feet = new FootPlacement(QuadrupedGaits(),
+                footCadenceDependency: _footCadence,
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                bonePlacementDependency: _bonePlacement,
+                dodgePoseDependency: _dodgePose
+            );
             LegPairLayout[] pairs = QuadrupedPairs();
             bool[] wasPlanted = new bool[feet.LegCount];
             int[] liftsPerLeg = new int[feet.LegCount];
 
             for (int frame = 0; frame <= 360; frame++)
             {
-                float3 root = MovementTestWorld.GroundPosition(0f, frame * FRAME * speed);
+                float3 root = new GroundPositionFinder().At(0f, frame * FRAME * speed);
 
                 feet.Update(root, quaternion.identity, pairs, true, FRAME, _world, _settings);
 
@@ -171,9 +234,25 @@ namespace _Project.Code.Tests.Characters
         {
             const int MIN_FRAMES_BETWEEN_SWITCHES = 30;
 
-            FootPlacement feet = new FootPlacement(QuadrupedGaits());
+            FootPlacement feet = new FootPlacement(QuadrupedGaits(),
+                footCadenceDependency: _footCadence,
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                bonePlacementDependency: _bonePlacement,
+                dodgePoseDependency: _dodgePose
+            );
             LegPairLayout[] pairs = QuadrupedPairs();
-            float3 root = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 root = new GroundPositionFinder().At(0f, 0f);
             int previousGait = 0;
             int lastSwitch = -MIN_FRAMES_BETWEEN_SWITCHES;
             int switches = 0;
@@ -202,9 +281,25 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Quadruped_ChangingSpeed_ChangesGaitAndKeepsStepping()
         {
-            FootPlacement feet = new FootPlacement(QuadrupedGaits());
+            FootPlacement feet = new FootPlacement(QuadrupedGaits(),
+                footCadenceDependency: _footCadence,
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                bonePlacementDependency: _bonePlacement,
+                dodgePoseDependency: _dodgePose
+            );
             LegPairLayout[] pairs = QuadrupedPairs();
-            float3 root = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 root = new GroundPositionFinder().At(0f, 0f);
             bool sawTrot = false;
             bool[] wasPlanted = new bool[feet.LegCount];
             int liftsAfterReturn = 0;
@@ -233,7 +328,7 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(liftsAfterReturn, 4, "legs stopped stepping after returning to walk");
         }
 
-        private static GaitSet QuadrupedGaits()
+        private GaitSet QuadrupedGaits()
         {
             return new GaitSet(
                 SWITCH_MARGIN,
@@ -251,7 +346,7 @@ namespace _Project.Code.Tests.Characters
             };
         }
 
-        private static int CountLifts(FootPlacement feet, bool[] wasPlanted)
+        private int CountLifts(FootPlacement feet, bool[] wasPlanted)
         {
             int lifts = 0;
 
@@ -264,7 +359,7 @@ namespace _Project.Code.Tests.Characters
             return lifts;
         }
 
-        private static void Remember(FootPlacement feet, bool[] wasPlanted)
+        private void Remember(FootPlacement feet, bool[] wasPlanted)
         {
             for (int leg = 0; leg < feet.LegCount; leg++)
                 wasPlanted[leg] = feet.IsPlanted(leg);

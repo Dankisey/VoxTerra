@@ -7,20 +7,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
         public readonly MobSpeciesDefinition Species;
         public readonly bool IsLeader;
 
-        private MobCampSlot(MobSpeciesDefinition species, bool isLeader)
+        public MobCampSlot(MobSpeciesDefinition species, bool isLeader)
         {
             Species = species;
             IsLeader = isLeader;
         }
-
-        public static MobCampSlot LeaderOf(MobSpeciesDefinition species)
-        {
-            return new MobCampSlot(species, true);
-        }
-
-        public static MobCampSlot MemberOf(MobSpeciesDefinition species)
-        {
-            return new MobCampSlot(species, false);
-        }
     }
-}
+    }

@@ -40,10 +40,10 @@ namespace _Project.Code.Shared.Combat.Content
         [SerializeField] private List<EffectSetDefinition> _effectSets = new List<EffectSetDefinition>();
 
         [Tooltip("The dodge. One for everybody, so it is not a separate asset.")]
-        [SerializeField] private DodgeDefinition _dodge = DodgeDefinition.Default;
+        [SerializeField] private DodgeDefinition _dodge = new DodgeDefinition();
 
         [Tooltip("Health, regeneration and respawn. One for everybody, so it is not a separate asset.")]
-        [SerializeField] private HealthDefinition _health = HealthDefinition.Default;
+        [SerializeField] private HealthDefinition _health = new HealthDefinition();
 
         [Tooltip("How long a button press waits for a window in which it may run, in ticks. Long on purpose: the combo window opens at the very end of a strike, and a press made at its start must wait rather than vanish.")]
         [SerializeField, Min(1)] private int _inputBufferTicks = DEFAULT_INPUT_BUFFER_TICKS;
@@ -71,8 +71,8 @@ namespace _Project.Code.Shared.Combat.Content
             _weapons = ListOrEmpty(weapons);
             _projectiles = ListOrEmpty(projectiles);
             _zones = ListOrEmpty(zones);
-            _dodge = dodge ?? DodgeDefinition.Default;
-            _health = health ?? HealthDefinition.Default;
+            _dodge = dodge ?? new DodgeDefinition();
+            _health = health ?? new HealthDefinition();
         }
 
         public IReadOnlyList<AbilityDefinition> Abilities => _abilities;
@@ -85,8 +85,9 @@ namespace _Project.Code.Shared.Combat.Content
         public IReadOnlyList<ProjectileDefinition> Projectiles => _projectiles;
         public IReadOnlyList<ZoneDefinition> Zones => _zones;
         public IReadOnlyList<EffectSetDefinition> EffectSets => _effectSets;
-        public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
-        public HealthDefinition Health => _health ?? HealthDefinition.Default;
+
+        public DodgeDefinition Dodge => _dodge ?? new DodgeDefinition();
+        public HealthDefinition Health => _health ?? new HealthDefinition();
 
         public int InputBufferTicks => _inputBufferTicks < MIN_INPUT_BUFFER_TICKS ? DEFAULT_INPUT_BUFFER_TICKS : _inputBufferTicks;
 
@@ -162,7 +163,7 @@ namespace _Project.Code.Shared.Combat.Content
             return null;
         }
 
-        private static T FindById<T>(List<T> definitions, ushort id) where T : CombatDefinition
+        private T FindById<T>(List<T> definitions, ushort id) where T : CombatDefinition
         {
             foreach (T definition in definitions)
             {
@@ -173,7 +174,7 @@ namespace _Project.Code.Shared.Combat.Content
             return null;
         }
 
-        private static List<T> ListOrEmpty<T>(IEnumerable<T> source)
+        private List<T> ListOrEmpty<T>(IEnumerable<T> source)
         {
             return source == null ? new List<T>() : new List<T>(source);
         }

@@ -75,7 +75,7 @@ namespace _Project.Code.Tests.AI
             }
         }
 
-        private static uint[] NextDecisionTicksOf(List<GameEntity> wolves)
+        private uint[] NextDecisionTicksOf(List<GameEntity> wolves)
         {
             uint[] ticks = new uint[wolves.Count];
 
@@ -85,7 +85,7 @@ namespace _Project.Code.Tests.AI
             return ticks;
         }
 
-        private static void AssertSameRuns(List<string> expected, List<string> actual)
+        private void AssertSameRuns(List<string> expected, List<string> actual)
         {
             Assert.That(actual.Count, Is.EqualTo(expected.Count));
 
@@ -93,7 +93,7 @@ namespace _Project.Code.Tests.AI
                 Assert.That(actual[tick], Is.EqualTo(expected[tick]), "Runs diverged at tick " + tick);
         }
 
-        private static List<string> RunSkirmish(int seed, Func<MobTestScene, List<GameEntity>> spawnWolves)
+        private List<string> RunSkirmish(int seed, Func<MobTestScene, List<GameEntity>> spawnWolves)
         {
             List<string> snapshots = new List<string>(RUN_TICKS);
 
@@ -122,7 +122,7 @@ namespace _Project.Code.Tests.AI
             return snapshots;
         }
 
-        private static string RunCalm(int seed)
+        private string RunCalm(int seed)
         {
             using (MobTestScene scene = CreateSceneWithWall(seed))
             {
@@ -133,7 +133,7 @@ namespace _Project.Code.Tests.AI
             }
         }
 
-        private static MobTestScene CreateSceneWithWall(int seed)
+        private MobTestScene CreateSceneWithWall(int seed)
         {
             MobTestScene scene = new MobTestScene(seed);
             int ground = MobTestScene.GROUND;
@@ -142,7 +142,7 @@ namespace _Project.Code.Tests.AI
             return scene;
         }
 
-        private static string Snapshot(List<GameEntity> wolves)
+        private string Snapshot(List<GameEntity> wolves)
         {
             System.Text.StringBuilder text = new System.Text.StringBuilder();
 

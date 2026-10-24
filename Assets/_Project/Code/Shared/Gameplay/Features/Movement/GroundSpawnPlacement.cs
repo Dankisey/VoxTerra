@@ -4,12 +4,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class GroundSpawnPlacement
+    public sealed class GroundSpawnPlacement
     {
         private const float MAX_INITIAL_RAISE = 8f;
         private const int FEET_ABOVE_BLOCK = 1;
 
-        public static bool TryAt(IWorld world, float3 feet, MovementBody body, out float3 safeFeet)
+        public bool TryAt(IWorld world, float3 feet, MovementBody body, out float3 safeFeet)
         {
             safeFeet = feet;
             float3 candidate = feet;
@@ -17,14 +17,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
             while (candidate.y <= highestFeet)
             {
-                bool isBlocked = VoxelBox.IsBlocked(world, candidate, body.Radius, body.Height, out int3 blockMin, out int3 blockMax);
+                bool isBlocked = default(VoxelBox).IsBlocked(world, candidate, body.Radius, body.Height, out int3 blockMin, out int3 blockMax);
 
                 if (HasResidents(world, candidate, body, blockMin, blockMax) == false)
                     return false;
 
                 if (isBlocked == false)
                 {
-                    if (VoxelBox.IsSupported(world, candidate, body.Radius) == false)
+                    if (default(VoxelBox).IsSupported(world, candidate, body.Radius) == false)
                         return false;
 
                     safeFeet = candidate;
@@ -41,7 +41,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return false;
         }
 
-        private static bool HasResidents(IWorld world, float3 feet, MovementBody body, int3 blockMin, int3 blockMax)
+        private bool HasResidents(IWorld world, float3 feet, MovementBody body, int3 blockMin, int3 blockMax)
         {
             int probeY = (int)math.floor(feet.y - MovementConstants.GROUND_PROBE_DEPTH);
             int3 supportMin = new int3(
@@ -54,8 +54,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 probeY,
                 (int)math.ceil(feet.z + body.Radius - MovementConstants.COLLISION_EPSILON) - FEET_ABOVE_BLOCK
             );
-            int3 chunkMin = ChunkCoordinates.ToChunk(math.min(blockMin, supportMin));
-            int3 chunkMax = ChunkCoordinates.ToChunk(math.max(blockMax, supportMax));
+            int3 chunkMin = default(ChunkCoordinates).ToChunk(math.min(blockMin, supportMin));
+            int3 chunkMax = default(ChunkCoordinates).ToChunk(math.max(blockMax, supportMax));
 
             for (int y = chunkMin.y; y <= chunkMax.y; y++)
             {
@@ -72,7 +72,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return true;
         }
 
-        private static bool HasSolidFeetRow(IWorld world, int3 blockMin, int3 blockMax)
+        private bool HasSolidFeetRow(IWorld world, int3 blockMin, int3 blockMax)
         {
             for (int z = blockMin.z; z <= blockMax.z; z++)
             {

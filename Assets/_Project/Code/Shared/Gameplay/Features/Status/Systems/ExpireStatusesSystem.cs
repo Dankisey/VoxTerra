@@ -1,15 +1,18 @@
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
     public sealed class ExpireStatusesSystem : IteratingSystem
     {
         private readonly GameContext _game;
+        private readonly CombatStatusWriter _combatStatusWriter;
 
-        public ExpireStatusesSystem(Contexts contexts)
+        public ExpireStatusesSystem(Contexts contexts, CombatStatusWriter combatStatusWriterDependency)
             : base(contexts.game, GameMatcher.CombatStatuses)
         {
+            _combatStatusWriter = combatStatusWriterDependency;
             _game = contexts.game;
         }
 
@@ -26,7 +29,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
             if (removedCount == 0)
                 return;
 
-            CombatStatusWriter.Write(entity, statuses);
+            _combatStatusWriter.Write(entity, statuses);
         }
     }
 }

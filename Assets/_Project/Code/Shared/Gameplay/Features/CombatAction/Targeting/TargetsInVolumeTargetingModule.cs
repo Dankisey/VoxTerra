@@ -10,17 +10,28 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
     public sealed class TargetsInVolumeTargetingModule : CombatTargetingModule<TargetsInVolumeCombatTargetingData>
     {
         private const byte HASH_TAG = 6;
+        private readonly CombatHitShapeValidator _combatHitShapeValidator;
+        private readonly CombatTargetLimitValidator _combatTargetLimitValidator;
+
+        public TargetsInVolumeTargetingModule(
+            CombatHitShapeValidator combatHitShapeValidatorDependency,
+            CombatTargetLimitValidator combatTargetLimitValidatorDependency
+        )
+        {
+            _combatHitShapeValidator = combatHitShapeValidatorDependency;
+            _combatTargetLimitValidator = combatTargetLimitValidatorDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
 
         protected override void Validate(TargetsInVolumeCombatTargetingData targeting, string owner, List<string> errors)
         {
-            bool isVolumeMissingOrOverLimit = targeting.Volume == null || CombatTargetingValidator.IsTargetLimitOutOfRange(targeting.MaxTargets);
+            bool isVolumeMissingOrOverLimit = targeting.Volume == null || _combatTargetLimitValidator.IsTargetLimitOutOfRange(targeting.MaxTargets);
 
             if (isVolumeMissingOrOverLimit)
                 errors.Add(owner + ": volume is missing or max targets is out of range");
             else
-                CombatHitShapeValidator.ValidateSize(targeting.Volume, owner + " targeting", errors);
+                _combatHitShapeValidator.ValidateSize(targeting.Volume, owner + " targeting", errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, TargetsInVolumeCombatTargetingData targeting)

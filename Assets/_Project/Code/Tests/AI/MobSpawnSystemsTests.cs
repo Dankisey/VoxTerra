@@ -2,12 +2,20 @@ using System.Collections.Generic;
 using _Project.Code.Shared.Gameplay.Features.Spawn;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
     [TestFixture]
     public sealed class MobSpawnSystemsTests
     {
+        private readonly MobSpawnLayout _mobSpawnLayout;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobSpawnSystemsTests()
+        {
+            _mobSpawnLayout = _testComposition.Get<MobSpawnLayout>();
+        }
+
         [Test]
         public void RepeatedChecks_AndOverlappingPlayers_DoNotDuplicateSlots()
         {
@@ -213,7 +221,7 @@ namespace _Project.Code.Tests.AI
                 scene.AddPlayer(Feet(0f, 0f));
                 int2 column = new int2(-1, -1);
                 MobSpawnKey key = KeyOf(scene, column, 5);
-                float2 point = MobSpawnLayout.ColumnOf(key, scene.Settings.Spawning);
+                float2 point = _mobSpawnLayout.ColumnOf(key, scene.Settings.Spawning);
                 int3 block = new int3((int)math.floor(point.x), 12, (int)math.floor(point.y));
                 scene.World.PlaceBlocksInBox(block, block);
                 scene.Step(10u);
@@ -351,7 +359,7 @@ namespace _Project.Code.Tests.AI
                 scene.Settings.Spawning.WithCampChance(0f).WithWandererChance(1f);
                 GameEntity player = scene.AddPlayer(Feet(0f, 0f));
                 MobSpawnKey key = new MobSpawnKey(scene.Seed.Value, new int2(0, 1), MobSpawnKind.Wanderer, 0);
-                float2 column = MobSpawnLayout.ColumnOf(key, scene.Settings.Spawning);
+                float2 column = _mobSpawnLayout.ColumnOf(key, scene.Settings.Spawning);
                 player.ReplacePosition(Feet(column.x, column.y - 30f));
                 scene.Step(10u);
                 Assert.That(scene.Game.GetEntityWithMobSpawnKey(key), Is.Null);
@@ -365,12 +373,12 @@ namespace _Project.Code.Tests.AI
             }
         }
 
-        private static MobSpawnKey KeyOf(MobSpawnTestScene scene, int2 column, ushort slot)
+        private MobSpawnKey KeyOf(MobSpawnTestScene scene, int2 column, ushort slot)
         {
             return new MobSpawnKey(scene.Seed.Value, column, MobSpawnKind.Camp, slot);
         }
 
-        private static void Kill(MobSpawnTestScene scene, MobSpawnKey key, uint tick)
+        private void Kill(MobSpawnTestScene scene, MobSpawnKey key, uint tick)
         {
             GameEntity mob = scene.Game.GetEntityWithMobSpawnKey(key);
             Assert.That(mob, Is.Not.Null);
@@ -378,12 +386,12 @@ namespace _Project.Code.Tests.AI
             mob.ReplaceDeathTick(tick);
         }
 
-        private static float3 Feet(float x, float z)
+        private float3 Feet(float x, float z)
         {
             return new float3(x, MobSpawnTestWorld.FEET, z);
         }
 
-        private static Dictionary<MobSpawnKey, float3> PointsOf(MobSpawnTestScene scene)
+        private Dictionary<MobSpawnKey, float3> PointsOf(MobSpawnTestScene scene)
         {
             Dictionary<MobSpawnKey, float3> points = new Dictionary<MobSpawnKey, float3>();
 

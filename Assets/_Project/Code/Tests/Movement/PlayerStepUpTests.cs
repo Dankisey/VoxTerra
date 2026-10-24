@@ -7,6 +7,7 @@ using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -29,12 +30,18 @@ namespace _Project.Code.Tests.Movement
 
         private const float JUMP_CLEARANCE_OVER_STEP = 0.25f;
 
-        private static readonly float2 Forward = new float2(0f, 1f);
+        private readonly float2 _forward = new float2(0f, 1f);
 
         private MovementTestWorld _world;
         private ClimbSettings _climb;
         private MovementBody _body;
         private uint _tick;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PlayerStepUpTests()
+        {
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -70,7 +77,7 @@ namespace _Project.Code.Tests.Movement
 
             for (int index = 0; index < WALK_TICKS; index++)
             {
-                state = Step(state, Forward, false);
+                state = Step(state, _forward, false);
                 hasMantled |= state.Climb.Mode != ClimbMode.None;
             }
 
@@ -93,7 +100,7 @@ namespace _Project.Code.Tests.Movement
             {
                 float heightBefore = state.Movement.Position.y;
                 bool isWalking = index < WALK_TICKS;
-                state = Step(state, isWalking ? Forward : float2.zero, false);
+                state = Step(state, isWalking ? _forward : float2.zero, false);
                 largestRise = math.max(largestRise, state.Movement.Position.y - heightBefore);
                 highestFeet = math.max(highestFeet, state.Movement.Position.y);
             }
@@ -112,7 +119,7 @@ namespace _Project.Code.Tests.Movement
             PlaceStep(2);
             PlayerSimulationState state = Standing();
 
-            state = StepMany(state, Forward, false, WALK_TICKS);
+            state = StepMany(state, _forward, false, WALK_TICKS);
 
             Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
             Assert.That(state.Movement.Position.z, Is.LessThan(SHORT_OF_THE_STEP_Z));
@@ -126,7 +133,7 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(-STEP_HALF_WIDTH, ceilingY, -2), new int3(STEP_HALF_WIDTH, ceilingY, STEP_Z + 2), BlockType.Stone);
             PlayerSimulationState state = Standing();
 
-            state = StepMany(state, Forward, false, WALK_TICKS);
+            state = StepMany(state, _forward, false, WALK_TICKS);
 
             Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
             Assert.That(state.Movement.Position.z, Is.LessThan(SHORT_OF_THE_STEP_Z));
@@ -139,11 +146,11 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState state = Standing();
             float highestFeet = state.Movement.Position.y;
 
-            state = Step(state, Forward, true);
+            state = Step(state, _forward, true);
 
             for (int index = 0; index < WALK_TICKS; index++)
             {
-                state = Step(state, Forward, false);
+                state = Step(state, _forward, false);
                 highestFeet = math.max(highestFeet, state.Movement.Position.y);
             }
 
@@ -162,7 +169,7 @@ namespace _Project.Code.Tests.Movement
             for (int index = 0; index < WALK_TICKS; index++)
             {
                 float zBefore = state.Movement.Position.z;
-                state = Step(state, Forward, false);
+                state = Step(state, _forward, false);
                 slowestAdvance = math.min(slowestAdvance, state.Movement.Position.z - zBefore);
                 hasSteppedUp |= state.Movement.IsSteppingUp;
             }
@@ -180,7 +187,7 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState state = Standing();
 
             for (int index = 0; index < WALK_TICKS && state.Movement.IsSteppingUp == false; index++)
-                state = Step(state, Forward, false);
+                state = Step(state, _forward, false);
 
             Assert.That(state.Movement.IsSteppingUp, Is.True, "Step-up never started");
 
@@ -210,9 +217,9 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState second = Standing();
             uint startTick = _tick;
 
-            first = StepMany(first, Forward, false, WALK_TICKS);
+            first = StepMany(first, _forward, false, WALK_TICKS);
             _tick = startTick;
-            second = StepMany(second, Forward, false, WALK_TICKS);
+            second = StepMany(second, _forward, false, WALK_TICKS);
 
             Assert.That(second.Movement.Position, Is.EqualTo(first.Movement.Position));
             Assert.That(second.Movement.Velocity, Is.EqualTo(first.Movement.Velocity));
@@ -225,7 +232,7 @@ namespace _Project.Code.Tests.Movement
             {
                 Movement = new MovementState
                 {
-                    Position = MovementTestWorld.GroundPosition(0.5f, START_Z),
+                    Position = new GroundPositionFinder().At(0.5f, START_Z),
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
@@ -245,8 +252,8 @@ namespace _Project.Code.Tests.Movement
         {
             _tick++;
             InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, isJumpHeld);
-            PlayerSimulationState next = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
-            bool isInsideBlocks = VoxelBox.IsBlocked(_world, next.Movement.Position, _body.Radius, _body.Height, out _, out _);
+            PlayerSimulationState next = _playerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(new DodgeDefinition()));
+            bool isInsideBlocks = default(VoxelBox).IsBlocked(_world, next.Movement.Position, _body.Radius, _body.Height, out _, out _);
 
             Assert.That(isInsideBlocks, Is.False, $"tick {_tick}: body inside blocks at {next.Movement.Position}");
 
@@ -260,7 +267,7 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(-STEP_HALF_WIDTH, bottom, STEP_Z), new int3(STEP_HALF_WIDTH, top, STEP_Z + STEP_DEPTH), BlockType.Stone);
         }
 
-        private static float GroundHeightPlus(int blocks)
+        private float GroundHeightPlus(int blocks)
         {
             return MovementTestWorld.GROUND_HEIGHT + blocks;
         }

@@ -4,15 +4,23 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    public static class FootStepper
+    public sealed class FootStepper
     {
         private const float HALF = 0.5f;
         private const float LEADING_FOOT_BACK = -1f;
         private const float TRAILING_FOOT_FORWARD = 1f;
         private const float POSITIVE_SIDE = 1f;
         private const float NEGATIVE_SIDE = -1f;
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly FootReach _footReach;
 
-        public static float3 StepTargetOf(
+        public FootStepper(FootGroundQuery footGroundQueryDependency, FootReach footReachDependency)
+        {
+            _footGroundQuery = footGroundQueryDependency;
+            _footReach = footReachDependency;
+        }
+
+        public float3 StepTargetOf(
             IWorld world,
             float3 home,
             float3 velocity,
@@ -30,7 +38,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             float3 horizontal = new float3(velocity.x, 0f, velocity.z);
             float speed = math.length(horizontal);
-            float reach = FootReach.StepReachOf(home, velocity, root, rotation, body);
+            float reach = _footReach.StepReachOf(home, velocity, root, rotation, body);
             float3 lead = horizontal * (swingSeconds * settings.Legs.StepLeadShare);
 
             if (speed > math.EPSILON)
@@ -43,19 +51,19 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             if (layout.IsCappedDiagonal)
                 target = CappedDiagonalTargetOf(horizontal, speed, futureRoot, rotation, sideSign, body);
 
-            target = FootReach.ClampedToReach(target, futureHome, reach);
+            target = _footReach.ClampedToReach(target, futureHome, reach);
 
             if (layout.IsSideways)
                 target = SidewaysTargetOf(target, horizontal, futureRoot, rotation, sideSign, layout.IsAtReachLimit, body);
             else if (layout.IsCappedDiagonal == false)
-                target = FootReach.ClampedBesideOther(target, otherFoot, futureRoot, rotation, sideSign, body);
+                target = _footReach.ClampedBesideOther(target, otherFoot, futureRoot, rotation, sideSign, body);
 
-            target.y = FootGroundQuery.SupportedGroundOf(world, root, target, isGrounded, settings) + body.AnkleHeight;
+            target.y = _footGroundQuery.SupportedGroundOf(world, root, target, isGrounded, settings) + body.AnkleHeight;
 
-            return FootGroundQuery.PushedOutOfSolids(world, target, home);
+            return _footGroundQuery.PushedOutOfSolids(world, target, home);
         }
 
-        public static bool IsSidewaysMovement(float3 velocity, quaternion rotation)
+        public bool IsSidewaysMovement(float3 velocity, quaternion rotation)
         {
             float3 horizontal = new float3(velocity.x, 0f, velocity.z);
             float3 local = math.mul(math.inverse(rotation), horizontal);
@@ -63,7 +71,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return math.abs(local.x) > math.abs(local.z);
         }
 
-        public static bool IsDiagonalMovement(float3 velocity, quaternion rotation)
+        public bool IsDiagonalMovement(float3 velocity, quaternion rotation)
         {
             float3 horizontal = new float3(velocity.x, 0f, velocity.z);
             float3 local = math.abs(math.mul(math.inverse(rotation), horizontal));
@@ -72,7 +80,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         }
 
         // Keep the separation axis pointing left even on backward diagonals.
-        private static float3 CappedDiagonalTargetOf(
+        private float3 CappedDiagonalTargetOf(
             float3 horizontal,
             float speed,
             float3 futureRoot,
@@ -97,7 +105,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 - separationAxis * (sideSign * halfSeparation);
         }
 
-        private static float3 SidewaysTargetOf(
+        private float3 SidewaysTargetOf(
             float3 target,
             float3 horizontal,
             float3 futureRoot,

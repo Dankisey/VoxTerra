@@ -138,7 +138,7 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
             cube.Velocity.z *= keptShare;
         }
 
-        private static int3 CellOf(Vector3 position)
+        private int3 CellOf(Vector3 position)
         {
             return new int3(Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.y), Mathf.FloorToInt(position.z));
         }

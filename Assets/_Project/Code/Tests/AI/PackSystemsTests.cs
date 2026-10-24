@@ -12,6 +12,8 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 
 namespace _Project.Code.Tests.AI
 {
@@ -33,21 +35,40 @@ namespace _Project.Code.Tests.AI
         private RegisterPackTargetsSystem _alerts;
         private AssignMobPacksSystem _membership;
         private GameEntity _pack;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PackSystemsTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)FIRST_TICK);
-            _behaviour = MobBehaviourDefaults.CreateWolf(null);
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, null).WithPackAttackLimit(ATTACK_LIMIT);
+            _behaviour = _mobBehaviourDefaults.CreateWolf(null);
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, null).WithPackAttackLimit(ATTACK_LIMIT);
             _species.ApplyBehaviourForAuthoring(_behaviour);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_species);
-            _assign = new AssignPackAttackPermissionsSystem(_contexts, _settings, new MobBrain(), new FactionPackGroupRelations());
-            _alerts = new RegisterPackTargetsSystem(_contexts, _settings, new MobBrain(), new FactionPackGroupRelations());
+            _assign = new AssignPackAttackPermissionsSystem(_contexts, _settings, new MobBrain(), new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>()),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>());
+            _alerts = new RegisterPackTargetsSystem(_contexts, _settings, new MobBrain(), new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>()),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>());
             PackEntityFactory packs = new PackEntityFactory(_contexts, new NetworkIdAllocator(_contexts));
-            _membership = new AssignMobPacksSystem(_contexts, _settings, packs, new FactionPackGroupRelations());
+            _membership = new AssignMobPacksSystem(_contexts, _settings, packs, new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>()),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>());
             _pack = _contexts.game.CreateEntity();
             _pack.AddPackId(PACK_ID);
             GameEntity target = _contexts.game.CreateEntity();
@@ -108,7 +129,7 @@ namespace _Project.Code.Tests.AI
                 _assign.Cleanup();
 
                 foreach (GameEntity mob in mobs)
-                    mob.ReplaceCombatActionState(CombatActionStateMachine.Idle);
+                    mob.ReplaceCombatActionState(_combatActionStateMachine.Idle);
 
                 _contexts.game.ReplaceSimulationTick((int)FIRST_TICK + round + 1);
             }
@@ -215,13 +236,13 @@ namespace _Project.Code.Tests.AI
             mob.AddTeamId(CombatTeams.CREATURES);
             mob.AddMobBehaviourState(_behaviour.IndexOfKey(MobBehaviourDefaults.CHASE), FIRST_TICK, FIRST_TICK);
             mob.AddMobTarget(TARGET_ID, float3.zero, FIRST_TICK, false);
-            mob.AddCombatActionState(CombatActionStateMachine.Idle);
+            mob.AddCombatActionState(_combatActionStateMachine.Idle);
             mob.isCanPerformCombatActions = true;
 
             return mob;
         }
 
-        private static List<uint> PermittedIds(List<GameEntity> mobs)
+        private List<uint> PermittedIds(List<GameEntity> mobs)
         {
             List<uint> ids = new List<uint>();
 
@@ -282,7 +303,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(RecordFight(), Is.EqualTo(RecordFight()));
         }
 
-        private static List<GameEntity> SpawnFight(MobTestScene scene)
+        private List<GameEntity> SpawnFight(MobTestScene scene)
         {
             GameEntity pack = scene.CreatePack();
             scene.SpawnDurablePlayer(new float3(0f, MobTestScene.GROUND, 0f));
@@ -298,7 +319,7 @@ namespace _Project.Code.Tests.AI
             return wolves;
         }
 
-        private static List<uint> RecordFight()
+        private List<uint> RecordFight()
         {
             using (MobTestScene scene = new MobTestScene(SEED))
             {

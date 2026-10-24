@@ -12,12 +12,13 @@ namespace _Project.Code.Shared.AI.Conditions
         [Tooltip("Distance from home, in meters. Generous enough to step back a dozen blocks, short enough not to drag the creature across the map.")]
         [Min(0f)] [SerializeField] private float _distance;
 
-        public static FarFromHomeConditionData Create(float distance)
+        public FarFromHomeConditionData()
         {
-            return new FarFromHomeConditionData
-            {
-                _distance = distance
-            };
+        }
+
+        public FarFromHomeConditionData(float distance)
+        {
+            _distance = distance;
         }
 
         protected override bool CanAnswer(in MobSituation situation)

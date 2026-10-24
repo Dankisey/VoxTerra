@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    internal static class HumanoidPoseComparison
+    internal sealed class HumanoidPoseComparison
     {
-        public static string FirstDifferenceFrom(IReadOnlyList<RecordedPoseFrame> actual, IReadOnlyList<RecordedPoseFrame> expected)
+        public string FirstDifferenceFrom(IReadOnlyList<RecordedPoseFrame> actual, IReadOnlyList<RecordedPoseFrame> expected)
         {
             if (actual.Count != expected.Count)
                 return $"recorded {actual.Count} frames, reference has {expected.Count}";
@@ -22,7 +22,7 @@ namespace _Project.Code.Tests.Characters
             return null;
         }
 
-        public static bool HaveSamePaths(List<string> paths, List<string> otherPaths)
+        public bool HaveSamePaths(List<string> paths, List<string> otherPaths)
         {
             if (paths.Count != otherPaths.Count)
                 return false;
@@ -36,7 +36,7 @@ namespace _Project.Code.Tests.Characters
             return true;
         }
 
-        private static string FirstFrameDifferenceFrom(RecordedPoseFrame actual, RecordedPoseFrame expected)
+        private string FirstFrameDifferenceFrom(RecordedPoseFrame actual, RecordedPoseFrame expected)
         {
             if (actual.Index != expected.Index)
                 return $"frame {actual.Index} recorded where reference has frame {expected.Index}";
@@ -58,7 +58,7 @@ namespace _Project.Code.Tests.Characters
         }
 
         // Quaternion.Angle rounds away differences smaller than this test tolerance.
-        private static double AngleDegrees(Quaternion actual, Quaternion expected)
+        private double AngleDegrees(Quaternion actual, Quaternion expected)
         {
             Quaternion difference = Quaternion.Inverse(expected) * actual;
             double vectorLength = Math.Sqrt(

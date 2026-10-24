@@ -7,9 +7,6 @@ namespace _Project.Code.Shared.Navigation
 
     public struct PathAgent : IEquatable<PathAgent>
     {
-
-        private const float HEIGHT_TOLERANCE = 0.001f;
-
         public float Radius;
 
         public float Height;
@@ -50,10 +47,5 @@ namespace _Project.Code.Shared.Navigation
                 && CanSwim == other.CanSwim
                 && Costs.Equals(other.Costs);
         }
-
-        public static int BlocksOf(float height)
-        {
-            return (int)math.floor(height + HEIGHT_TOLERANCE);
-        }
     }
-}
+    }

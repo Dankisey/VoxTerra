@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class TrollGameplayContentBuilder
+    public sealed class TrollGameplayContentBuilder
     {
         private const ushort SPECIES_ID = 4;
         private const string SPECIES_NAME = "Troll";
@@ -76,17 +76,19 @@ namespace _Project.Code.Editor.Mobs
         private const float ATTACK_WAIT_DISTANCE = 4f;
         private const float ATTACK_APPROACH_DISTANCE = 18f;
 
-        private static readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 1.95f, 0.05f), new float3(2.5f, 2.4f, 2f));
-        private static readonly BodyBox _headBox = new BodyBox(new float3(0f, 3.5f, 0.35f), new float3(0.8f, 0.8f, 0.8f));
+        private readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 1.95f, 0.05f), new float3(2.5f, 2.4f, 2f));
+        private readonly BodyBox _headBox = new BodyBox(new float3(0f, 3.5f, 0.35f), new float3(0.8f, 0.8f, 0.8f));
 
-        private static readonly BodyBox _staggerTorsoBox = new BodyBox(new float3(0f, 1.3f, -0.9f), new float3(2.5f, 2.6f, 3f));
-        private static readonly BodyBox _staggerHeadBox = new BodyBox(new float3(0f, 2.5f, -2.1f), new float3(0.8f, 0.8f, 0.8f));
-
-        public static void Create(MobSettings settings, MobVisualCatalog visuals)
+        private readonly BodyBox _staggerTorsoBox = new BodyBox(new float3(0f, 1.3f, -0.9f), new float3(2.5f, 2.6f, 3f));
+        private readonly BodyBox _staggerHeadBox = new BodyBox(new float3(0f, 2.5f, -2.1f), new float3(0.8f, 0.8f, 0.8f));
+        private readonly ContentAssetStore _contentAssetStore = new ContentAssetStore();
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults = new MobBehaviourDefaults();
+        private readonly TrollContentBuilder _trollContentBuilder = new TrollContentBuilder();
+        public void Create(MobSettings settings, MobVisualCatalog visuals)
         {
             CombatActionDefinition strike = RequireAction(STRIKE_PATH);
             CreatureWeaponDefinition club = RequireClub();
-            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, TROLL_DEPENDENCY);
+            CombatCatalog catalog = _contentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, TROLL_DEPENDENCY);
             MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH);
 
             if (species == null)
@@ -117,7 +119,7 @@ namespace _Project.Code.Editor.Mobs
 
             if (behaviour == null)
             {
-                behaviour = MobBehaviourDefaults.CreateBrute(MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions), RequireAction(ROAR_PATH));
+                behaviour = _mobBehaviourDefaults.CreateBrute(_mobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions), RequireAction(ROAR_PATH));
                 AssetDatabase.CreateAsset(behaviour, BEHAVIOUR_PATH);
             }
 
@@ -126,19 +128,19 @@ namespace _Project.Code.Editor.Mobs
             species.ApplyPathSettingsForAuthoring(LoadOrCreatePaths());
             settings.AddSpeciesForAuthoring(species);
 
-            CreatureSpecies body = TrollContentBuilder.Create();
-            MobWeaponVisual clubVisual = TrollContentBuilder.CreateClubVisual(club);
-            TrollContentBuilder.CreateStrikePose(strike);
-            TrollContentBuilder.CreateMovePoses(
+            CreatureSpecies body = _trollContentBuilder.Create();
+            MobWeaponVisual clubVisual = _trollContentBuilder.CreateClubVisual(club);
+            _trollContentBuilder.CreateStrikePose(strike);
+            _trollContentBuilder.CreateMovePoses(
                 RequireAction(SWEEP_PATH),
                 RequireAction(FLOP_PATH),
                 RequireAction(TORNADO_PATH),
                 RequireAction(LONG_TORNADO_PATH)
             );
-            TrollContentBuilder.CreateThrowPoses(RequireAction(THROW_PATH), RequireAction(EMPTY_HAND_PATH));
-            TrollContentBuilder.CreateRoarPose(RequireAction(ROAR_PATH));
+            _trollContentBuilder.CreateThrowPoses(RequireAction(THROW_PATH), RequireAction(EMPTY_HAND_PATH));
+            _trollContentBuilder.CreateRoarPose(RequireAction(ROAR_PATH));
             MobVisual visual = visuals.ApplyVisualForAuthoring(species, body, clubVisual);
-            visual.ApplyHealthBarForAuthoring(TrollContentBuilder.HealthBar);
+            visual.ApplyHealthBarForAuthoring(_trollContentBuilder.HealthBar);
             visual.ApplyPhaseLookForAuthoring(new MobPhaseLook());
 
             EditorUtility.SetDirty(species);
@@ -149,43 +151,43 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssetIfDirty(visuals);
         }
 
-        private static MobAttackOption[] Attacks(CombatActionDefinition strike)
+        private MobAttackOption[] Attacks(CombatActionDefinition strike)
         {
             return new[]
             {
-                MobAttackOption.Create(strike, STRIKE_REACH)
+                new MobAttackOption(strike, STRIKE_REACH)
                     .WithMinDistance(STRIKE_MIN_DISTANCE)
                     .WithWeight(STRIKE_WEIGHT)
                     .WithIsReachChecked()
                     .WithLead(STRIKE_LEAD_SHARE, STRIKE_MAX_LEAD_TICKS),
-                MobAttackOption.Create(RequireAction(SWEEP_PATH), SWEEP_REACH).WithWeight(SWEEP_WEIGHT).WithCooldownTicks(SWEEP_COOLDOWN_TICKS).WithIsReachChecked(),
-                MobAttackOption.Create(RequireAction(FLOP_PATH), FLOP_REACH)
+                new MobAttackOption(RequireAction(SWEEP_PATH), SWEEP_REACH).WithWeight(SWEEP_WEIGHT).WithCooldownTicks(SWEEP_COOLDOWN_TICKS).WithIsReachChecked(),
+                new MobAttackOption(RequireAction(FLOP_PATH), FLOP_REACH)
                     .WithMinDistance(FLOP_MIN_DISTANCE)
                     .WithWeight(FLOP_WEIGHT)
                     .WithCooldownTicks(FLOP_COOLDOWN_TICKS),
                 Tornado(RequireAction(TORNADO_PATH)).WithCombatPhases(0, 0),
                 Tornado(RequireAction(LONG_TORNADO_PATH)).WithCombatPhases(1),
-                MobAttackOption.Create(RequireAction(THROW_PATH), THROW_REACH)
+                new MobAttackOption(RequireAction(THROW_PATH), THROW_REACH)
                     .WithMinDistance(THROW_MIN_DISTANCE)
                     .WithWeight(THROW_WEIGHT)
                     .WithCooldownTicks(THROW_COOLDOWN_TICKS)
                     .WithLead(THROW_LEAD_SHARE, THROW_MAX_LEAD_TICKS),
-                MobAttackOption.Create(RequireAction(ROAR_PATH), THROW_REACH).WithOnlyFromBehaviour()
+                new MobAttackOption(RequireAction(ROAR_PATH), THROW_REACH).WithOnlyFromBehaviour()
             };
         }
 
-        private static MobAttackOption Tornado(CombatActionDefinition tornado)
+        private MobAttackOption Tornado(CombatActionDefinition tornado)
         {
-            return MobAttackOption.Create(tornado, TORNADO_REACH)
+            return new MobAttackOption(tornado, TORNADO_REACH)
                 .WithMinDistance(TORNADO_MIN_DISTANCE)
                 .WithWeight(TORNADO_WEIGHT)
                 .WithCooldownTicks(TORNADO_COOLDOWN_TICKS);
         }
 
-        private static CombatActionDefinition RequireAction(string path)
+        private CombatActionDefinition RequireAction(string path)
         {
-            CombatActionDefinition action = ContentAssetStore.LoadRequired<CombatActionDefinition>(path, TROLL_DEPENDENCY);
-            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, TROLL_DEPENDENCY);
+            CombatActionDefinition action = _contentAssetStore.LoadRequired<CombatActionDefinition>(path, TROLL_DEPENDENCY);
+            CombatCatalog catalog = _contentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, TROLL_DEPENDENCY);
 
             if (catalog.Definitions.ActionById(action.Id) != action)
                 throw new InvalidOperationException("Add " + action.name + " to the combat catalog before creating the troll.");
@@ -193,10 +195,10 @@ namespace _Project.Code.Editor.Mobs
             return action;
         }
 
-        private static CreatureWeaponDefinition RequireClub()
+        private CreatureWeaponDefinition RequireClub()
         {
-            CreatureWeaponDefinition club = ContentAssetStore.LoadRequired<CreatureWeaponDefinition>(CLUB_PATH, TROLL_DEPENDENCY);
-            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, TROLL_DEPENDENCY);
+            CreatureWeaponDefinition club = _contentAssetStore.LoadRequired<CreatureWeaponDefinition>(CLUB_PATH, TROLL_DEPENDENCY);
+            CombatCatalog catalog = _contentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, TROLL_DEPENDENCY);
 
             if (catalog.Definitions.WeaponById(club.Id) != club)
                 throw new InvalidOperationException("Add TrollClub to the combat catalog before creating the troll.");
@@ -204,7 +206,7 @@ namespace _Project.Code.Editor.Mobs
             return club;
         }
 
-        private static MobPathSettings LoadOrCreatePaths()
+        private MobPathSettings LoadOrCreatePaths()
         {
             MobPathSettings paths = AssetDatabase.LoadAssetAtPath<MobPathSettings>(PATHS_PATH);
 

@@ -10,7 +10,14 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     {
         private const int MAX_LAYERS = 16;
 
-        private readonly BoneTarget[] _targets = new BoneTarget[MAX_LAYERS];
+        private readonly BoneTarget[] _targets;
+        private readonly BoneBlender _boneBlender;
+
+        public PoseComposer(BoneBlender boneBlenderDependency)
+        {
+            _boneBlender = boneBlenderDependency;
+            _targets = new BoneTarget[MAX_LAYERS];
+        }
 
         public void Compose(IReadOnlyList<IPoseLayer> layers, in PoseFrame frame, CreatureBone firstHand)
         {
@@ -36,11 +43,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             ComposeLayersBelow(layers.Count, layers, frame, order);
         }
 
-        public static CreatureBone OppositeHandOf(CreatureBone hand)
-        {
-            return hand == CreatureBone.LeftHand ? CreatureBone.RightHand : CreatureBone.LeftHand;
-        }
-
         public void ComposeSingleBone(CreatureBone bone, IReadOnlyList<IPoseLayer> layers, in PoseFrame frame)
         {
             if (layers.Count > MAX_LAYERS)
@@ -49,7 +51,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             ComposeBone(bone, layers.Count, layers, frame);
         }
 
-        private static void Apply(Transform bone, in BoneTarget target)
+        private void Apply(Transform bone, in BoneTarget target)
         {
             if (target.IsInParentAxes)
             {
@@ -67,14 +69,14 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             if (target.HasPosition && target.HasRotation)
             {
-                BoneBlender.MoveTowards(bone, target.Position, target.Rotation, target.Weight);
+                _boneBlender.MoveTowards(bone, target.Position, target.Rotation, target.Weight);
 
                 return;
             }
 
             if (target.HasRotation)
             {
-                BoneBlender.TurnTowards(bone, target.Rotation, target.Weight);
+                _boneBlender.TurnTowards(bone, target.Rotation, target.Weight);
 
                 return;
             }
@@ -90,7 +92,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 ComposeBone(boneOrder[index], layerCount, layers, frame);
         }
 
-        private static void ApplyInParent(Transform bone, in BoneTarget target)
+        private void ApplyInParent(Transform bone, in BoneTarget target)
         {
             if (target.IsAddition)
             {

@@ -3,9 +3,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    public static class WallLimbReach
+    public sealed class WallLimbReach
     {
-        public static float3 OnWallWithinReach(float3 target, float3 joint, float reach, float3 toWall)
+        private readonly FootReach _footReach;
+
+        public WallLimbReach(FootReach footReachDependency)
+        {
+            _footReach = footReachDependency;
+        }
+
+        public float3 OnWallWithinReach(float3 target, float3 joint, float reach, float3 toWall)
         {
             float3 offset = target - joint;
 
@@ -15,7 +22,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             float depth = math.dot(offset, toWall);
 
             if (math.abs(depth) >= reach)
-                return FootReach.WithinJointReach(target, joint, reach);
+                return _footReach.WithinJointReach(target, joint, reach);
 
             float3 alongWall = offset - toWall * depth;
             float alongLength = math.length(alongWall);

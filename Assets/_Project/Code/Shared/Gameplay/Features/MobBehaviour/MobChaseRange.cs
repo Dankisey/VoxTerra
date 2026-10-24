@@ -3,9 +3,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
 {
-    public static class MobChaseRange
+    public sealed class MobChaseRange
     {
-        public static bool IsWithinDistance(GameEntity mob, GameEntity target, MobBehaviourDefinition behaviour)
+        public bool IsWithinDistance(GameEntity mob, GameEntity target, MobBehaviourDefinition behaviour)
         {
             bool hasPositions = mob != null && mob.hasPosition && target != null && target.hasPosition;
 

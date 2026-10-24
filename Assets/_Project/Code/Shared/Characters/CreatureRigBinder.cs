@@ -4,11 +4,16 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    public static class CreatureRigBinder
+    public sealed class CreatureRigBinder
     {
-        public static readonly int SlotCount = CountSlots();
+        public readonly int SlotCount;
 
-        public static Transform[] Bind(Transform root, CreatureRigDefinition rig)
+        public CreatureRigBinder()
+        {
+            SlotCount = CountSlots();
+        }
+
+        public Transform[] Bind(Transform root, CreatureRigDefinition rig)
         {
             Transform[] bones = new Transform[SlotCount];
 
@@ -33,7 +38,7 @@ namespace _Project.Code.Shared.Characters
             return bones;
         }
 
-        public static Transform BoneOf(Transform[] bones, CreatureBone bone)
+        public Transform BoneOf(Transform[] bones, CreatureBone bone)
         {
             int tableIndex = (int)bone;
             bool isInTable = bones != null && tableIndex >= 0 && tableIndex < bones.Length;
@@ -44,7 +49,7 @@ namespace _Project.Code.Shared.Characters
             return bones[tableIndex];
         }
 
-        private static Dictionary<string, Transform> CollectByFirstName(Transform root)
+        private Dictionary<string, Transform> CollectByFirstName(Transform root)
         {
             Transform[] hierarchy = root.GetComponentsInChildren<Transform>(true);
             Dictionary<string, Transform> byName = new Dictionary<string, Transform>(hierarchy.Length);
@@ -60,7 +65,7 @@ namespace _Project.Code.Shared.Characters
             return byName;
         }
 
-        private static int CountSlots()
+        private int CountSlots()
         {
             int maxSlot = 0;
 

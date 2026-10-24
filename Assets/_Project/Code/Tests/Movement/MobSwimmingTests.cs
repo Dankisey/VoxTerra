@@ -11,6 +11,9 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -27,7 +30,7 @@ namespace _Project.Code.Tests.Movement
         private const int EXIT_TICKS = 90;
         private const float TOLERANCE = 0.0001f;
 
-        private static readonly float3 TowardTheBank = new float3(1f, 0f, 0f);
+        private readonly float3 _towardTheBank = new float3(1f, 0f, 0f);
 
         private MovementTestWorld _world;
         private SwimSettings _swim;
@@ -37,6 +40,14 @@ namespace _Project.Code.Tests.Movement
         private MobEntityFactory _mobs;
         private Systems _systems;
         private uint _tick;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobSwimmingTests()
+        {
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -45,18 +56,31 @@ namespace _Project.Code.Tests.Movement
             _swim = ScriptableObject.CreateInstance<SwimSettings>();
             _world.MovementSettings.ApplySwimForAuthoring(_swim);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
-            _species = MobSpeciesDefinition.Create(WOLF_SPECIES_ID, FindBite(_catalog.Definitions));
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
+            _species = _mobSpeciesDefinitionCreator.Create(WOLF_SPECIES_ID, FindBite(_catalog.Definitions));
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
 
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog));
-            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
-            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings));
-            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>()
+                ));
+            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings,
+                    flightStepDependency: _testComposition.Get<FlightStep>(),
+                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                    swimStepDependency: _testComposition.Get<SwimStep>(),
+                    waterDepthDependency: new WaterDepth()
+                ));
+            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
-            _systems.Add(new MarkSwimmingSystem(_world.Contexts, _world, _world.MovementSettings));
+            _systems.Add(new MarkSwimmingSystem(_world.Contexts, _world, _world.MovementSettings,
+                    swimStepDependency: _testComposition.Get<SwimStep>(),
+                    waterDepthDependency: new WaterDepth()
+                ));
             _systems.Initialize();
             _tick = 100u;
             DigPool();
@@ -96,7 +120,7 @@ namespace _Project.Code.Tests.Movement
         {
             GameEntity wolf = CreateWolfAtPoolBottom();
             RunTicks(FLOAT_TICKS);
-            wolf.ReplaceDirection(TowardTheBank);
+            wolf.ReplaceDirection(_towardTheBank);
             RunTicks(1);
             float xBefore = wolf.position.Value.x;
 
@@ -112,7 +136,7 @@ namespace _Project.Code.Tests.Movement
         {
             GameEntity wolf = CreateWolfAtPoolBottom();
             RunTicks(FLOAT_TICKS);
-            wolf.ReplaceDirection(TowardTheBank);
+            wolf.ReplaceDirection(_towardTheBank);
 
             RunTicks(EXIT_TICKS);
 
@@ -128,7 +152,7 @@ namespace _Project.Code.Tests.Movement
             _species.ApplyCanSwimForAuthoring(false);
             GameEntity wolf = CreateWolfAtPoolBottom();
             RunTicks(FLOAT_TICKS);
-            wolf.ReplaceDirection(TowardTheBank);
+            wolf.ReplaceDirection(_towardTheBank);
             RunTicks(1);
             float xBefore = wolf.position.Value.x;
 
@@ -142,7 +166,7 @@ namespace _Project.Code.Tests.Movement
 
         private GameEntity CreateWolfAtPoolBottom()
         {
-            return _mobs.Create(_species, MobSpawn.At(new float3(0.5f, PoolBottomFeet(), 0.5f), 0f));
+            return _mobs.Create(_species, new MobSpawn(new float3(0.5f, PoolBottomFeet(), 0.5f), 0f));
         }
 
         private void DigPool()
@@ -152,12 +176,12 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(POOL_NEAR_X, bottom, -POOL_HALF_WIDTH), new int3(POOL_FAR_X, top, POOL_HALF_WIDTH), BlockType.Water);
         }
 
-        private static float PoolBottomFeet()
+        private float PoolBottomFeet()
         {
             return MovementTestWorld.FLAT_SURFACE_HEIGHT - POOL_DEPTH_BLOCKS + 1;
         }
 
-        private static float WaterSurface()
+        private float WaterSurface()
         {
             return MovementTestWorld.GROUND_HEIGHT;
         }
@@ -173,7 +197,7 @@ namespace _Project.Code.Tests.Movement
             }
         }
 
-        private static CombatActionDefinition FindBite(CombatCatalogData definitions)
+        private CombatActionDefinition FindBite(CombatCatalogData definitions)
         {
             foreach (CombatActionDefinition action in definitions.Actions)
             {

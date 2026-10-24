@@ -5,9 +5,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Net
 {
-    public static class OwnedNetworkObjects
+    public sealed class OwnedNetworkObjects
     {
-        public static bool TryFind<TComponent>(NetworkManager network, out TComponent component)
+        public bool TryFind<TComponent>(NetworkManager network, out TComponent component)
             where TComponent : Component
         {
             component = null;

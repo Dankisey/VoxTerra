@@ -12,6 +12,7 @@ using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -38,6 +39,16 @@ namespace _Project.Code.Tests.Combat
         private CombatCatalog _catalog;
         private StatusDefinition _lifesteal;
         private SimulationTestHost _simulation;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly StatusApplier _statusApplier;
+        private readonly StatusDefinition.StatusDefinitionCreator _statusDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public HealthResolutionTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _statusApplier = _testComposition.Get<StatusApplier>();
+            _statusDefinitionCreator = _testComposition.Get<StatusDefinition.StatusDefinitionCreator>();
+        }
 
         private GameContext Game => _world.Game;
 
@@ -165,7 +176,7 @@ namespace _Project.Code.Tests.Combat
 
         private CombatCatalogData CreateDefinitions()
         {
-            _lifesteal = StatusDefinition.Create(LIFESTEAL_STATUS_ID, LIFESTEAL_TICKS, LIFESTEAL_PERIOD_TICKS)
+            _lifesteal = _statusDefinitionCreator.Create(LIFESTEAL_STATUS_ID, LIFESTEAL_TICKS, LIFESTEAL_PERIOD_TICKS)
                 .WithStackScope(StatusStackScope.PerSource)
                 .WithLastingEffects(new LifestealLastingEffectData(LIFESTEAL_SHARE));
 
@@ -198,7 +209,7 @@ namespace _Project.Code.Tests.Combat
             entity.AddRespawnAtTick(0u);
             entity.AddTeamId((byte)networkId);
             entity.AddPvPEnabled(true);
-            entity.AddCombatActionState(CombatActionStateMachine.Idle);
+            entity.AddCombatActionState(_combatActionStateMachine.Idle);
             entity.AddCombatStatuses(default(CombatStatusBuffer));
 
             return entity;
@@ -206,7 +217,7 @@ namespace _Project.Code.Tests.Combat
 
         private void GiveLifesteal(GameEntity carrier)
         {
-            StatusApplier.Apply(carrier, _lifesteal, carrier.networkId.Value, 1f, TICK);
+            _statusApplier.Apply(carrier, _lifesteal, carrier.networkId.Value, 1f, TICK);
         }
 
         private void RequestDamage(GameEntity source, GameEntity target, float amount, uint batchId)

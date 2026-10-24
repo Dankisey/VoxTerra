@@ -11,6 +11,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -19,6 +20,12 @@ namespace _Project.Code.Tests.Characters
     {
         private const string MOVEMENT_PATH = "Assets/_Project/Settings/Movement/MovementSettings.asset";
         private const float TOLERANCE = 1e-5f;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PoseClimbPreviewTests()
+        {
+            _poseTrackSampler = _testComposition.Get<PoseTrackSampler>();
+        }
 
         [TestCase(PoseClimbCourseKind.Mantle, ClimbMode.Mantling, false)]
         [TestCase(PoseClimbCourseKind.OverhangUp, ClimbMode.PassingOverhang, false)]
@@ -46,7 +53,7 @@ namespace _Project.Code.Tests.Characters
                     lastProgress = frame.Climb.TransitionProgress;
                 }
 
-                bool isBlocked = VoxelBox.IsBlocked(course, frame.Position, recording.Shape.Radius, recording.Shape.Height, out _, out _);
+                bool isBlocked = default(VoxelBox).IsBlocked(course, frame.Position, recording.Shape.Radius, recording.Shape.Height, out _, out _);
                 Assert.IsFalse(isBlocked, "actual simulation must keep the preview body outside the course");
             }
 
@@ -119,8 +126,8 @@ namespace _Project.Code.Tests.Characters
                     Assert.Greater(end.Clocks.Main, start.Clocks.Main);
                     Assert.Greater(end.Clocks.Secondary, start.Clocks.Secondary);
                     PoseTrackCycleCurve sampler = new PoseTrackCycleCurve();
-                    PosePartSample[] expected = new PosePartSample[PoseTrackSampler.PartCount];
-                    PoseTrackSampler.Sample(end.Phase, end.PhaseShare, end.Clocks, expected);
+                    PosePartSample[] expected = new PosePartSample[_poseTrackSampler.PartCount];
+                    _poseTrackSampler.Sample(end.Phase, end.PhaseShare, end.Clocks, expected);
                     PosePartSample actual = sampler.SampleAt(PosePart.LeftFoot, end.Phase, curve, 1f);
                     Assert.Less(Vector3.Distance(expected[(int)PosePart.LeftFoot].Point, actual.Point), TOLERANCE);
                     runner.ShowFrame(runner.ShownFrames - 1);

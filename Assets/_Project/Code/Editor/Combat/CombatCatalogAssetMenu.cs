@@ -5,23 +5,29 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Combat
 {
-    public static class CombatCatalogAssetMenu
+    public sealed class CombatCatalogAssetMenu
     {
         private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string ROOT_FIELD = "_combatCatalog";
-
+        private readonly AddressablesContentMenu _addressablesContentMenu = new AddressablesContentMenu();
+        private readonly CombatAuthoringMenu _combatAuthoringMenu = new CombatAuthoringMenu();
+        private readonly GameplayAssetsAssignerLoader _gameplayAssetsAssignerLoader = new GameplayAssetsAssignerLoader();
         [MenuItem("VoxTerra/Combat/Link Combat Catalog")]
         public static void Link()
         {
-            using GameplayAssetsAssigner assigner = GameplayAssetsAssigner.LoadRequired(ROOT_FIELD);
+            new CombatCatalogAssetMenu().RunLink();
+        }
+
+        public void RunLink()
+        {
+            using GameplayAssetsAssigner assigner = _gameplayAssetsAssignerLoader.LoadRequired(ROOT_FIELD);
             CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
 
             if (catalog == null)
                 throw new InvalidOperationException("CombatCatalog is missing. Create a Combat Catalog asset and add its definitions in the Inspector.");
 
-            CombatAuthoringMenu.ValidateRequired(catalog);
-
-            AddressablesContentMenu.RegisterConfigs();
+            _combatAuthoringMenu.ValidateRequired(catalog);
+            _addressablesContentMenu.RegisterConfigs();
             assigner.Assign((ROOT_FIELD, catalog));
 
             Selection.activeObject = catalog;

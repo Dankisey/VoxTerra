@@ -15,10 +15,21 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         private readonly IWorld _world;
         private readonly CharacterAnimationSettings _settings;
-        private readonly PoseComposer _composer = new PoseComposer();
+        private readonly PoseComposer _composer;
+        private readonly BoneBlender _boneBlender;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly MovementStep _movementStep;
 
-        public HumanoidPoseDriver(IWorld world, CharacterAnimationSettings settings)
+        public HumanoidPoseDriver(IWorld world, CharacterAnimationSettings settings,
+            BoneBlender boneBlenderDependency,
+            CharacterProportionCalculator characterProportionCalculatorDependency,
+            MovementStep movementStepDependency
+        )
         {
+            _boneBlender = boneBlenderDependency;
+            _characterProportionCalculator = characterProportionCalculatorDependency;
+            _movementStep = movementStepDependency;
+            _composer = new PoseComposer(boneBlenderDependency: _boneBlender);
             _world = world;
             _settings = settings;
         }
@@ -47,7 +58,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
             Transform rigTransform = rig.transform;
 
-            CharacterProportions body = CharacterProportions.Of(rig, rigTransform.lossyScale.y, _settings);
+            CharacterProportions body = _characterProportionCalculator.Of(rig, rigTransform.lossyScale.y, _settings);
             StrikeLayer strike = pose.StrikeLayer;
             BowLayer bow = pose.BowLayer;
 
@@ -79,7 +90,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             Quaternion stanceRotation = rigTransform.rotation * Quaternion.Euler(0f, math.degrees(stanceYaw), 0f);
 
             pose.StepperLayer.Advance(input, rigTransform.position, stanceRotation, body, _world);
-            float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
+            float bodyYaw = _movementStep.YawOf(rigTransform.rotation);
             float headBaseYaw = bow.HeadBaseYawOf(bodyYaw);
             pose.BodyMotionLayer.Advance(input, rigTransform, body, headBaseYaw - bodyYaw);
             strike.ChooseHand(input.Action);
@@ -94,7 +105,14 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             AdvanceBelly(pose, body.Scale, deltaTime);
 
             float headPitchOffset = strike.HasStrike ? strike.HeadPitch : bow.HeadPitch;
-            PoseFrame frame = new PoseFrame(input, rig, body, stanceYaw, headPitchOffset, headBaseYaw, _world, _settings, pose.Body.DodgePoseShare);
+            PoseFrame frame = new PoseFrame(input: input,
+                rig: rig, body: body,
+                stanceYaw: stanceYaw, headPitchOffset: headPitchOffset, headBaseYaw: headBaseYaw,
+                world: _world,
+                settings: _settings,
+                dodgePoseShare: pose.Body.DodgePoseShare,
+                movementStepDependency: _movementStep
+            );
 
             _composer.Compose(pose.Layers, frame, pose.FirstHand);
             bow.FitStringToHand(rig);
@@ -104,7 +122,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private void ShowStaggerSeat(HumanoidPose pose)
         {
             bool holdsWeapon = pose.Equipment.TryGetPosedPieceOnHand(out CreatureBone holdBone, out Quaternion placement);
-            PoseTrackHands hands = holdsWeapon ? PoseTrackHands.HoldingBlade(holdBone, placement) : PoseTrackHands.Empty;
+            PoseTrackHands hands = holdsWeapon ? new PoseTrackHands(holdBone, PoseTrackGrip.Blade, placement) : new PoseTrackHands(_Project.Code.Shared.Characters.CreatureBone.RightHand, PoseTrackGrip.EmptyHands, UnityEngine.Quaternion.identity);
 
             pose.StaggerSeatLayer.ShowAt(
                 _settings.Body.StaggerPose.Seat,

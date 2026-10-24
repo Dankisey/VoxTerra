@@ -20,13 +20,17 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
         public readonly InputCommand Command;
 
-        private ActionFiring(
+        private readonly ActionTriggerClock _actionTriggerClock;
+
+        public ActionFiring(
             GameEntity source,
             CombatActionDefinition definition,
             int instructionIndex,
-            uint tick
+            uint tick,
+            ActionTriggerClock actionTriggerClockDependency
         )
         {
+            _actionTriggerClock = actionTriggerClockDependency;
             Source = source;
             Action = source.combatActionState.Value;
             Definition = definition;
@@ -41,11 +45,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
         public uint ClaimedTargetNetworkId => Source.hasCombatActionTarget ? Source.combatActionTarget.Value : NO_TARGET;
 
-        public bool IsRepeating => ActionTriggerClock.IsRepeating(Instruction.Trigger);
-
-        public static ActionFiring Of(GameEntity source, CombatActionDefinition definition, int instructionIndex, uint tick)
-        {
-            return new ActionFiring(source, definition, instructionIndex, tick);
-        }
+        public bool IsRepeating => _actionTriggerClock.IsRepeating(Instruction.Trigger);
     }
-}
+    }

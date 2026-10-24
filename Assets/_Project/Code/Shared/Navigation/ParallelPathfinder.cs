@@ -129,12 +129,12 @@ namespace _Project.Code.Shared.Navigation
                 _slots.Add(new PathSearchSlot());
         }
 
-        private static bool IsSameGroup(PathQuery first, PathQuery second)
+        private bool IsSameGroup(PathQuery first, PathQuery second)
         {
             int width = first.Agent.Width;
             bool isSameBody = first.Agent.Equals(second.Agent);
-            int3 firstGoal = PathFootprint.CellOf(first.GoalFeet, width);
-            int3 secondGoal = PathFootprint.CellOf(second.GoalFeet, width);
+            int3 firstGoal = default(PathFootprint).CellOf(first.GoalFeet, width);
+            int3 secondGoal = default(PathFootprint).CellOf(second.GoalFeet, width);
 
             return isSameBody && math.all(firstGoal == secondGoal);
         }

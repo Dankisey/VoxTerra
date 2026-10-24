@@ -15,20 +15,7 @@ namespace _Project.Code.Shared.Net.Prediction
         {
             Tick = tick;
             State = state;
-            State.Movement = WithoutDerivedFields(state.Movement);
-        }
-
-        /// <remarks>
-        /// The snapshot carries only fields the step cannot derive, so a local snapshot
-        /// and one read from the wire restore the same state.
-        /// </remarks>
-        public static MovementState WithoutDerivedFields(MovementState movement)
-        {
-            movement.Direction = float3.zero;
-            movement.Rotation = quaternion.RotateY(movement.Yaw);
-            movement.IsJumpRequested = false;
-
-            return movement;
+            State.Movement = default(PlayerSnapshotMovement).WithoutDerivedFields(state.Movement);
         }
 
         public uint GetTick()

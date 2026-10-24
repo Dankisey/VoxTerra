@@ -1,12 +1,16 @@
 using System.Collections.Generic;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
     internal sealed class RecordedPoseFrame
     {
+        private readonly HumanoidPoseComparison _humanoidPoseComparison;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public RecordedPoseFrame(int index, List<string> paths)
         {
+            _humanoidPoseComparison = _testComposition.Get<HumanoidPoseComparison>();
             Index = index;
             Paths = paths;
         }
@@ -30,7 +34,7 @@ namespace _Project.Code.Tests.Characters
 
         public void SharePathsIfSame(RecordedPoseFrame previous)
         {
-            if (HumanoidPoseComparison.HaveSamePaths(Paths, previous.Paths))
+            if (_humanoidPoseComparison.HaveSamePaths(Paths, previous.Paths))
                 Paths = previous.Paths;
         }
     }

@@ -37,8 +37,8 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         private readonly CombatCatalog _combatCatalog;
         private readonly IWorld _world;
         private readonly CombatTargetingModules _targetingModules;
-        private readonly List<ICombatantView> _combatantBuffer = new List<ICombatantView>(INITIAL_TARGET_CAPACITY);
-        private readonly List<ICombatantView> _targets = new List<ICombatantView>(INITIAL_TARGET_CAPACITY);
+        private readonly List<ICombatantView> _combatantBuffer;
+        private readonly List<ICombatantView> _targets;
         private readonly List<CombatHitShape> _targetBody = new List<CombatHitShape>(1);
         private readonly HashSet<ulong> _alreadyHitTargets = new HashSet<ulong>();
 
@@ -47,6 +47,18 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
 
         private uint _actionInstanceId;
         private uint _lastJudgedTick;
+        private readonly ActionStepTiming _actionStepTiming;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly PlayerEntityStateCopier _playerEntityStateCopier;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly PredictedHitDamage _predictedHitDamage;
 
         public KatanaHitPredictor(
             NetworkManager network,
@@ -55,9 +67,35 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             CombatantViews combatants,
             CombatCatalog combatCatalog,
             IWorld world,
-            CombatTargetingModules targetingModules
+            CombatTargetingModules targetingModules,
+            ActionStepTiming actionStepTimingDependency,
+            ActionTriggerClock actionTriggerClockDependency,
+            CombatAimOrigin combatAimOriginDependency,
+            CombatHitQuery combatHitQueryDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            CombatPoseGeometry combatPoseGeometryDependency,
+            CombatPoseReader combatPoseReaderDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            ParryWindowRules parryWindowRulesDependency,
+            PlayerEntityStateCopier playerEntityStateCopierDependency,
+            PlayerInteraction playerInteractionDependency,
+            PredictedHitDamage predictedHitDamageDependency
         )
         {
+            _actionStepTiming = actionStepTimingDependency;
+            _actionTriggerClock = actionTriggerClockDependency;
+            _combatAimOrigin = combatAimOriginDependency;
+            _combatHitQuery = combatHitQueryDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _combatPoseGeometry = combatPoseGeometryDependency;
+            _combatPoseReader = combatPoseReaderDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _parryWindowRules = parryWindowRulesDependency;
+            _playerEntityStateCopier = playerEntityStateCopierDependency;
+            _playerInteraction = playerInteractionDependency;
+            _predictedHitDamage = predictedHitDamageDependency;
+            _combatantBuffer = new List<ICombatantView>(INITIAL_TARGET_CAPACITY);
+            _targets = new List<ICombatantView>(INITIAL_TARGET_CAPACITY);
             _network = network;
             _game = game;
             _characters = characters;
@@ -76,7 +114,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             if (isPredicted == false)
                 return;
 
-            PlayerSimulationState state = PlayerEntityStateCopier.Read(ownerEntity);
+            PlayerSimulationState state = _playerEntityStateCopier.Read(ownerEntity);
 
             bool isWeaponStrike = state.Combat.Action.ActionId == (ushort)CombatActionId.Katana;
 
@@ -88,7 +126,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             if (strike == null)
                 return;
 
-            uint tick = ActionStepTiming.JudgedTickOf(ownerEntity, _network.TimeManager.Tick);
+            uint tick = _actionStepTiming.JudgedTickOf(ownerEntity, _network.TimeManager.Tick);
 
             if (tick == _lastJudgedTick)
                 return;
@@ -139,7 +177,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             if (hasVolume == false)
                 return false;
 
-            bool firesNow = ActionTriggerClock.FiresAt(instruction.Trigger, strike, actionStartedAtTick, tick);
+            bool firesNow = _actionTriggerClock.FiresAt(instruction.Trigger, strike, actionStartedAtTick, tick);
 
             return firesNow;
         }
@@ -175,7 +213,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
 
             _alreadyHitTargets.Add(hitKey);
 
-            if (ParryWindowRules.IsStrikeParried(targetEntity, _combatCatalog.Definitions, strike.Tick))
+            if (_parryWindowRules.IsStrikeParried(targetEntity, _combatCatalog.Definitions, strike.Tick))
             {
                 parries.Add(new CombatParryMessage(
                     target.NetworkId,
@@ -193,12 +231,12 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         // Parry produces feedback instead of rejecting the hit.
         private bool CanDamage(GameEntity source, GameEntity target, uint tick)
         {
-            bool areBothStanding = LivingEntityFinder.IsLiving(source) && LivingEntityFinder.IsLiving(target);
+            bool areBothStanding = _livingEntityFinder.IsLiving(source) && _livingEntityFinder.IsLiving(target);
 
-            if (areBothStanding == false || CombatInvulnerability.IsInvulnerable(target, _combatCatalog.Definitions, tick))
+            if (areBothStanding == false || _combatInvulnerability.IsInvulnerable(target, _combatCatalog.Definitions, tick))
                 return false;
 
-            return PlayerInteraction.CanDamage(source, target);
+            return _playerInteraction.CanDamage(source, target);
         }
 
         private bool TryHit(in StrikeContext strike, ICombatantView target, out CombatHitResult hit)
@@ -209,15 +247,15 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             if (targetEntity == null)
                 return false;
 
-            CombatHistoryPose body = CombatPoseReader.ReadBodyAt(targetEntity, target.FeetPosition);
-            HitboxPose pose = CombatPoseGeometry.ToHitboxPose(target.NetworkId, body, _targetBody);
+            CombatHistoryPose body = _combatPoseReader.ReadBodyAt(targetEntity, target.FeetPosition);
+            HitboxPose pose = _combatPoseGeometry.ToHitboxPose(target.NetworkId, body, _targetBody);
 
-            if (CombatHitQuery.TryHit(strike.Attack, pose, out hit) == false)
+            if (_combatHitQuery.TryHit(strike.Attack, pose, out hit) == false)
                 return false;
 
-            float3 eye = CombatAimOrigin.EyeOf(strike.Owner.FeetPosition, strike.State.Combat.Action.LockedYaw, _combatCatalog.Aim);
+            float3 eye = _combatAimOrigin.EyeOf(strike.Owner.FeetPosition, strike.State.Combat.Action.LockedYaw, _combatCatalog.Aim);
 
-            return CombatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
+            return _combatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
         }
 
         private void AddDamageHits(
@@ -239,7 +277,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
                 if (damage == null)
                     continue;
 
-                float amount = PredictedHitDamage.Of(damage.Amount, hit.DamageMultiplier, strike.OwnerEntity, targetEntity);
+                float amount = _predictedHitDamage.Of(damage.Amount, hit.DamageMultiplier, strike.OwnerEntity, targetEntity);
 
                 hits.Add(new CombatFeedbackMessage(
                     strike.Owner.NetworkId,
@@ -253,11 +291,11 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
                     direction,
                     CAN_MATCH_PREDICTION
                 )
-                    .WithWeakSpot(BodyHitbox.IsWeakSpot(hit.DamageMultiplier)));
+                    .WithWeakSpot(default(WeakSpotJudge).IsWeakSpot(hit.DamageMultiplier)));
             }
         }
 
-        private static ulong HitKeyOf(int instructionIndex, uint targetNetworkId)
+        private ulong HitKeyOf(int instructionIndex, uint targetNetworkId)
         {
             return ((ulong)instructionIndex << INSTRUCTION_KEY_SHIFT) | targetNetworkId;
         }
@@ -290,7 +328,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             _targets.Sort(_byNetworkId);
         }
 
-        private static Vector3 HorizontalDirection(float3 source, float3 target)
+        private Vector3 HorizontalDirection(float3 source, float3 target)
         {
             float3 direction = target - source;
             direction.y = 0f;

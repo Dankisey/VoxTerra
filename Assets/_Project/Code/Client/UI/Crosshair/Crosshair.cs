@@ -4,6 +4,10 @@ using FishNet.Managing;
 using UnityEngine;
 using Zenject;
 using Object = UnityEngine.Object;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Net.Prediction;
 
 namespace _Project.Code.Client.UI.Crosshair
 {
@@ -15,16 +19,37 @@ namespace _Project.Code.Client.UI.Crosshair
         private readonly PlayerPresentationReader _localPlayer;
 
         private CrosshairView _view;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatModeRules _combatModeRules;
+        private readonly CrosshairViewFactory _crosshairViewFactory;
+        private readonly PlayerEntityStateCopier _playerEntityStateCopier;
 
-        public Crosshair(NetworkManager network, Contexts contexts)
+        public Crosshair(NetworkManager network, Contexts contexts,
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            CombatModeRules combatModeRulesDependency,
+            CrosshairViewFactory crosshairViewFactoryDependency,
+            PlayerEntityStateCopier playerEntityStateCopierDependency
+        )
         {
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _combatModeRules = combatModeRulesDependency;
+            _crosshairViewFactory = crosshairViewFactoryDependency;
+            _playerEntityStateCopier = playerEntityStateCopierDependency;
             _network = network;
-            _localPlayer = new PlayerPresentationReader(new LocalPlayerEntity(contexts.game), null);
+            _localPlayer = new PlayerPresentationReader(new LocalPlayerEntity(contexts.game), null,
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                combatModeRulesDependency: _combatModeRules,
+                playerEntityStateCopierDependency: _playerEntityStateCopier
+            );
         }
 
         public void Initialize()
         {
-            _view = CrosshairView.Create(OBJECT_NAME);
+            _view = _crosshairViewFactory.Create(OBJECT_NAME);
         }
 
         public void Dispose()

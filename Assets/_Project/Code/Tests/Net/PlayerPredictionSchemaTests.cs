@@ -7,6 +7,7 @@ using _Project.Code.Shared.Net.Prediction;
 using FishNet.Serializing;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Net
 {
@@ -19,10 +20,16 @@ namespace _Project.Code.Tests.Net
         private const string MOVEMENT_ROTATION = "Movement.Rotation";
         private const string MOVEMENT_JUMP_REQUEST = "Movement.IsJumpRequested";
 
-        private static readonly string[] _derivedFields = { MOVEMENT_DIRECTION, MOVEMENT_ROTATION, MOVEMENT_JUMP_REQUEST };
+        private readonly string[] _derivedFields = { MOVEMENT_DIRECTION, MOVEMENT_ROTATION, MOVEMENT_JUMP_REQUEST };
 
         // Two adjacent seeds give every bool both values, so a dropped bool fails at least once.
         private static readonly int[] _seeds = { 0, 1 };
+        private readonly PlayerEntityStateCopier _playerEntityStateCopier;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PlayerPredictionSchemaTests()
+        {
+            _playerEntityStateCopier = _testComposition.Get<PlayerEntityStateCopier>();
+        }
 
         [Test]
         public void EveryStateField_SurvivesEntityThroughSnapshotBytesBackToEntity([ValueSource(nameof(_seeds))] int seed)
@@ -30,12 +37,11 @@ namespace _Project.Code.Tests.Net
             PlayerSimulationState source = DistinctState(seed);
             GameEntity sourceEntity = new GameContext().CreateEntity();
             GameEntity restoredEntity = new GameContext().CreateEntity();
-
-            PlayerEntityStateCopier.Write(sourceEntity, source);
-            PlayerSimulationState readFromEntity = PlayerEntityStateCopier.Read(sourceEntity);
+            _playerEntityStateCopier.Write(sourceEntity, source);
+            PlayerSimulationState readFromEntity = _playerEntityStateCopier.Read(sourceEntity);
             PlayerReconcileSnapshot received = SendThroughBytes(new PlayerReconcileSnapshot(SNAPSHOT_TICK, readFromEntity));
-            PlayerEntityStateCopier.Write(restoredEntity, received.State);
-            PlayerSimulationState restored = PlayerEntityStateCopier.Read(restoredEntity);
+            _playerEntityStateCopier.Write(restoredEntity, received.State);
+            PlayerSimulationState restored = _playerEntityStateCopier.Read(restoredEntity);
 
             List<string> lost = DifferentFields(source, restored, _derivedFields);
 
@@ -84,12 +90,12 @@ namespace _Project.Code.Tests.Net
             Assert.That(PlayerReconcileSnapshotSerializer.ComparePlayerReconcileSnapshot(baseline, laterTick), Is.False);
         }
 
-        private static PlayerSimulationState DistinctState(int seed)
+        private PlayerSimulationState DistinctState(int seed)
         {
             return (PlayerSimulationState)new DistinctFieldValues(seed).Create(typeof(PlayerSimulationState));
         }
 
-        private static PlayerReconcileSnapshot SendThroughBytes(PlayerReconcileSnapshot snapshot)
+        private PlayerReconcileSnapshot SendThroughBytes(PlayerReconcileSnapshot snapshot)
         {
             Writer writer = new Writer();
             writer.WritePlayerReconcileSnapshot(snapshot);
@@ -102,7 +108,7 @@ namespace _Project.Code.Tests.Net
             return received;
         }
 
-        private static List<string> DifferentFields(PlayerSimulationState expected, PlayerSimulationState actual, params string[] skipped)
+        private List<string> DifferentFields(PlayerSimulationState expected, PlayerSimulationState actual, params string[] skipped)
         {
             List<string> different = new List<string>();
 
@@ -123,7 +129,7 @@ namespace _Project.Code.Tests.Net
             return different;
         }
 
-        private static IEnumerable<FieldInfo[]> LeafPaths(Type type)
+        private IEnumerable<FieldInfo[]> LeafPaths(Type type)
         {
             foreach (FieldInfo field in type.GetFields(INSTANCE_FIELDS).OrderBy(field => field.MetadataToken))
             {
@@ -141,17 +147,17 @@ namespace _Project.Code.Tests.Net
             }
         }
 
-        private static string NameOf(FieldInfo[] path)
+        private string NameOf(FieldInfo[] path)
         {
             return string.Join(".", path.Select(field => field.Name));
         }
 
-        private static bool IsUnder(string name, IEnumerable<string> parents)
+        private bool IsUnder(string name, IEnumerable<string> parents)
         {
             return parents.Any(parent => name == parent || name.StartsWith(parent + ".", StringComparison.Ordinal));
         }
 
-        private static object ValueAt(object owner, FieldInfo[] path)
+        private object ValueAt(object owner, FieldInfo[] path)
         {
             object value = owner;
 
@@ -161,7 +167,7 @@ namespace _Project.Code.Tests.Net
             return value;
         }
 
-        private static object WithValueAt(object owner, FieldInfo[] path, int depth, object value)
+        private object WithValueAt(object owner, FieldInfo[] path, int depth, object value)
         {
             FieldInfo field = path[depth];
             bool isLast = depth == path.Length - 1;
@@ -171,7 +177,7 @@ namespace _Project.Code.Tests.Net
             return owner;
         }
 
-        private static object DifferentFrom(object value)
+        private object DifferentFrom(object value)
         {
             if (value is bool flag)
                 return flag == false;

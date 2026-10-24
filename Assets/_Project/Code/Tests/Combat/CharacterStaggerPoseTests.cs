@@ -11,6 +11,9 @@ using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -32,9 +35,9 @@ namespace _Project.Code.Tests.Combat
 
         private const float MAX_SEAT_HAND_DISTANCE = 3f;
 
-        private static readonly Vector3 _stretchedHand = new Vector3(0.3f, 1.2f, 0.9f);
+        private readonly Vector3 _stretchedHand = new Vector3(0.3f, 1.2f, 0.9f);
 
-        private static readonly CreatureBone[] _bones =
+        private readonly CreatureBone[] _bones =
         {
             CreatureBone.Hips, CreatureBone.Spine, CreatureBone.Chest, CreatureBone.UpperChest, CreatureBone.Neck,
             CreatureBone.LeftShoulder, CreatureBone.RightShoulder,
@@ -53,6 +56,18 @@ namespace _Project.Code.Tests.Combat
         private PoseComposer _composer;
         private CharacterProportions _body;
         private MovementTestWorld _world;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly RigRest _rigRest;
+        private readonly StaggerPresentationRules _staggerPresentationRules;
+        private readonly BonePlacement _bonePlacement = new BonePlacement();
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CharacterStaggerPoseTests()
+        {
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _rigRest = _testComposition.Get<RigRest>();
+            _staggerPresentationRules = _testComposition.Get<StaggerPresentationRules>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -70,17 +85,44 @@ namespace _Project.Code.Tests.Combat
             Assert.IsNotNull(_animation, ANIMATION_PATH);
 
             Object.Instantiate(model, _root.transform, false);
-            _rig = _root.AddComponent<CreatureRigView>();
+            _rig = _testComposition.AddComponent<CreatureRigView>(_root);
             _rig.Bind(definition);
-            _assembly = new CharacterAssembler(parts, null).Assemble(_rig, AppearanceSet.FromPreset(parts.DefaultPreset));
-            _body = CharacterProportions.Of(_rig, 1f, _animation);
+            _assembly = new CharacterAssembler(parts, null,
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(),
+                humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>()
+            ).Assemble(_rig, new AppearanceSet(parts.DefaultPreset));
+            _body = _characterProportionCalculator.Of(_rig, 1f, _animation);
             _settings = _animation.Body.StaggerPose;
             Assert.IsNotNull(_settings.Seat, "Seated pose has no track");
 
             _fader = new StaggerSeatFader();
-            _layer = new PoseTrackLayer(PoseLayerKind.StaggerSeat, new FootPlacement());
+            _layer = new PoseTrackLayer(PoseLayerKind.StaggerSeat, new FootPlacement(
+                    footCadenceDependency: _testComposition.Get<FootCadence>(),
+                    footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                    footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                    footMotionDependency: _testComposition.Get<FootMotion>(),
+                    footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                    footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                    footReachDependency: _testComposition.Get<FootReach>(),
+                    footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                    footStepperDependency: _testComposition.Get<FootStepper>(),
+                    footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                    stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                    bonePlacementDependency: _bonePlacement,
+                    dodgePoseDependency: _dodgePose
+                ),
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                bowMotionDependency: _testComposition.Get<BowMotion>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                partTurnDependency: _testComposition.Get<PartTurn>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                torsoTurnDependency: _testComposition.Get<TorsoTurn>());
             _layers = new IPoseLayer[] { _layer };
-            _composer = new PoseComposer();
+            _composer = new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>());
             _world = new MovementTestWorld();
         }
 
@@ -162,7 +204,7 @@ namespace _Project.Code.Tests.Combat
 
             for (int step = 0; step < FADE_STEPS; step++)
             {
-                RigRest.Place(_rig);
+                _rigRest.Place(_rig);
                 _fader.Advance(true, true, false, 0f, entryStep, _settings);
                 PlaceFromRest();
 
@@ -176,7 +218,7 @@ namespace _Project.Code.Tests.Combat
 
             for (int step = 0; step < FADE_STEPS; step++)
             {
-                RigRest.Place(_rig);
+                _rigRest.Place(_rig);
                 _fader.Advance(false, true, false, 0f, exitStep, _settings);
                 PlaceFromRest();
 
@@ -262,13 +304,13 @@ namespace _Project.Code.Tests.Combat
                 PhaseStartedAtTick = START_TICK,
                 PhaseEndsAtTick = END_TICK
             };
-            bool isActive = StaggerPresentationRules.IsActiveAt(action, false, END_TICK - 1u);
+            bool isActive = _staggerPresentationRules.IsActiveAt(action, false, END_TICK - 1u);
 
             _fader.Advance(isActive, true, false, 0f, _settings.SitDownSeconds, _settings);
 
             Assert.AreEqual(1f, _fader.Weight);
 
-            isActive = StaggerPresentationRules.IsActiveAt(action, false, END_TICK);
+            isActive = _staggerPresentationRules.IsActiveAt(action, false, END_TICK);
             _fader.Advance(isActive, true, false, 0f, FRAME, _settings);
 
             Assert.That(_fader.Weight, Is.GreaterThan(0f).And.LessThan(1f));
@@ -302,7 +344,7 @@ namespace _Project.Code.Tests.Combat
 
         private void PlaceFromRest()
         {
-            RigRest.Place(_rig);
+            _rigRest.Place(_rig);
             ShowSeat();
             _composer.Compose(_layers, Frame(), CreatureBone.RightHand);
         }
@@ -314,13 +356,15 @@ namespace _Project.Code.Tests.Combat
                 CharacterStaggerPoseSettings.SEAT_PHASE,
                 CharacterStaggerPoseSettings.SEAT_PHASE_SHARE,
                 _fader.Weight,
-                PoseTrackHands.Empty
+                new PoseTrackHands(_Project.Code.Shared.Characters.CreatureBone.RightHand, PoseTrackGrip.EmptyHands, UnityEngine.Quaternion.identity)
             );
         }
 
         private PoseFrame Frame()
         {
-            return new PoseFrame(new HumanoidPoseInput(), _rig, _body, 0f, 0f, 0f, _world, _animation);
+            return new PoseFrame(new HumanoidPoseInput(), _rig, _body, 0f, 0f, 0f, _world, _animation,
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
         }
 
         private void SitFully()
@@ -334,7 +378,7 @@ namespace _Project.Code.Tests.Combat
         {
             _root.transform.localScale = Vector3.one * scale;
             _root.transform.rotation = Quaternion.Euler(0f, YAW_DEGREES, 0f);
-            _body = CharacterProportions.Of(_rig, scale, _animation);
+            _body = _characterProportionCalculator.Of(_rig, scale, _animation);
         }
 
         private void AssertSupportingHand(CreatureBone bone, string partName, float scale)
@@ -415,7 +459,7 @@ namespace _Project.Code.Tests.Combat
 
             public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
             {
-                target = BoneTarget.Move(_point, BoneTarget.FULL_WEIGHT);
+                target = new BoneTarget(_point, true, UnityEngine.Quaternion.identity, false, BoneTarget.FULL_WEIGHT, false);
 
                 return bone == _hand;
             }

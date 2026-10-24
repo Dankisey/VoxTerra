@@ -18,14 +18,23 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly ActionPresentationCatalog _presentation;
         private readonly ISimulationClock _clock;
         private readonly MobAttackPoseSettings _settings;
+        private readonly ActionPoseTiming _actionPoseTiming;
+        private readonly CreatureActionPoseBlender _creatureActionPoseBlender;
+        private readonly CreatureBiteMotion _creatureBiteMotion;
 
         public MobAttackPoser(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
             ISimulationClock clock,
-            MobAttackPoseSettings settings
+            MobAttackPoseSettings settings,
+            ActionPoseTiming actionPoseTimingDependency,
+            CreatureActionPoseBlender creatureActionPoseBlenderDependency,
+            CreatureBiteMotion creatureBiteMotionDependency
         )
         {
+            _actionPoseTiming = actionPoseTimingDependency;
+            _creatureActionPoseBlender = creatureActionPoseBlenderDependency;
+            _creatureBiteMotion = creatureBiteMotionDependency;
             _combat = combat;
             _presentation = presentation;
             _clock = clock;
@@ -42,7 +51,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         {
             CreatureActionPose wanted = WantedPoseOf(actionDefinitionId, phase, phaseStartedAtTick, _clock.Tick, _clock.Alpha);
 
-            body.ActionPose = CreatureActionPose.Smoothed(body.ActionPose, wanted, deltaTime, _settings.TimeConstant);
+            body.ActionPose = _creatureActionPoseBlender.Smoothed(body.ActionPose, wanted, deltaTime, _settings.TimeConstant);
             body.Root.transform.localPosition = Vector3.forward * body.ActionPose.BodyForward;
         }
 
@@ -54,24 +63,24 @@ namespace _Project.Code.Client.Presentation.Mobs
             float alpha
         )
         {
-            bool isShown = _combat != null && _presentation != null && CreatureBiteMotion.IsShownIn(phase);
+            bool isShown = _combat != null && _presentation != null && _creatureBiteMotion.IsShownIn(phase);
 
             if (isShown == false)
-                return CreatureActionPose.Stance;
+                return default(CreatureActionPose);
 
             CombatActionDefinition action = _combat.Definitions.ActionById(actionDefinitionId);
             bool hasPose = _presentation.TryGetPose(action, out CreatureBiteAnimation bite) && bite.HasMotion;
-            int phaseTicks = ActionPoseTiming.PhaseTicksOf(action, phase);
+            int phaseTicks = _actionPoseTiming.PhaseTicksOf(action, phase);
 
             if (hasPose == false || phaseTicks <= NO_TICKS)
-                return CreatureActionPose.Stance;
+                return default(CreatureActionPose);
 
             float progress = math.saturate(ElapsedSince(phaseStartedAtTick, tick, alpha) / phaseTicks);
 
-            return CreatureBiteMotion.Evaluate(bite, phase, progress);
+            return _creatureBiteMotion.Evaluate(bite, phase, progress);
         }
 
-        private static float ElapsedSince(uint startTick, uint tick, float alpha)
+        private float ElapsedSince(uint startTick, uint tick, float alpha)
         {
             return tick < startTick ? 0f : tick - startTick + math.saturate(alpha);
         }

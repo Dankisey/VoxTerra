@@ -25,7 +25,7 @@ namespace _Project.Code.Shared.World.Meshing
 
         public void Execute()
         {
-            int3 origin = ChunkCoordinates.ToWorldOrigin(ChunkCoordinate);
+            int3 origin = default(ChunkCoordinates).ToWorldOrigin(ChunkCoordinate);
 
             for (int y = 0; y < WorldConstants.CHUNK_SIZE; y++)
             {
@@ -48,7 +48,7 @@ namespace _Project.Code.Shared.World.Meshing
 
         private void EmitFaceIfVisible(int3 local, int3 world, BlockType block, int direction)
         {
-            ChunkFaces.BasisOf(direction, out int3 normal, out int3 right, out int3 up);
+            default(ChunkFaces).BasisOf(direction, out int3 normal, out int3 right, out int3 up);
 
             bool isWater = block == BlockType.Water;
 
@@ -67,8 +67,8 @@ namespace _Project.Code.Shared.World.Meshing
 
             for (int corner = 0; corner < ChunkFaces.CORNER_COUNT; corner++)
             {
-                int rightStep = ChunkFaces.RightStepOf(corner);
-                int upStep = ChunkFaces.UpStepOf(corner);
+                int rightStep = default(ChunkFaces).RightStepOf(corner);
+                int upStep = default(ChunkFaces).UpStepOf(corner);
                 float multiplier = OcclusionAt(world + normal, right, up, rightStep, upStep);
 
                 float3 position = faceCenter + (float3)right * (rightStep - HALF_BLOCK) + (float3)up * (upStep - HALF_BLOCK);
@@ -94,7 +94,7 @@ namespace _Project.Code.Shared.World.Meshing
             return block == BlockType.Water && IsEmpty(neighbor);
         }
 
-        private static bool IsEmpty(BlockType block)
+        private bool IsEmpty(BlockType block)
         {
             return block == BlockType.Air || block == BlockType.Updraft;
         }
@@ -109,11 +109,11 @@ namespace _Project.Code.Shared.World.Meshing
             bool isCornerBlocked = IsOpaqueAt(outward + sideRight + sideUp);
 
             if (isRightBlocked && isUpBlocked)
-                return ChunkFaces.OcclusionMultiplierOf(ChunkFaces.DARKEST_OCCLUSION_LEVEL);
+                return default(ChunkFaces).OcclusionMultiplierOf(ChunkFaces.DARKEST_OCCLUSION_LEVEL);
 
             int blockedCount = CountOf(isRightBlocked) + CountOf(isUpBlocked) + CountOf(isCornerBlocked);
 
-            return ChunkFaces.OcclusionMultiplierOf(ChunkFaces.BRIGHTEST_OCCLUSION_LEVEL - blockedCount);
+            return default(ChunkFaces).OcclusionMultiplierOf(ChunkFaces.BRIGHTEST_OCCLUSION_LEVEL - blockedCount);
         }
 
         private bool IsOpaqueAt(int3 worldPosition)
@@ -153,7 +153,7 @@ namespace _Project.Code.Shared.World.Meshing
             Indices.Add(third);
         }
 
-        private static Color32 Shade(Color32 color, float multiplier)
+        private Color32 Shade(Color32 color, float multiplier)
         {
             return new Color32(
                 (byte)(color.r * multiplier),
@@ -163,7 +163,7 @@ namespace _Project.Code.Shared.World.Meshing
             );
         }
 
-        private static int CountOf(bool isBlocked)
+        private int CountOf(bool isBlocked)
         {
             return isBlocked ? 1 : 0;
         }

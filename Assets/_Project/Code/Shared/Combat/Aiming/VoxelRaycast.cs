@@ -3,17 +3,17 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Aiming
 {
-    public static class VoxelRaycast
+    public sealed class VoxelRaycast
     {
         private const float DIRECTION_EPSILON = 0.000001f;
         private const float INFINITY = float.PositiveInfinity;
 
-        public static bool TryFirstSolid(IWorld world, float3 origin, float3 direction, float maxDistance, out float distance)
+        public bool TryFirstSolid(IWorld world, float3 origin, float3 direction, float maxDistance, out float distance)
         {
             return TryFirstSolid(world, origin, direction, maxDistance, out distance, out _);
         }
 
-        public static bool TryFirstSolid(
+        public bool TryFirstSolid(
             IWorld world,
             float3 origin,
             float3 direction,
@@ -63,7 +63,7 @@ namespace _Project.Code.Shared.Combat.Aiming
             }
         }
 
-        private static int SignOf(float value)
+        private int SignOf(float value)
         {
             if (value > DIRECTION_EPSILON)
                 return 1;
@@ -74,12 +74,12 @@ namespace _Project.Code.Shared.Combat.Aiming
             return 0;
         }
 
-        private static float DeltaOf(float value)
+        private float DeltaOf(float value)
         {
             return math.abs(value) <= DIRECTION_EPSILON ? INFINITY : math.abs(1f / value);
         }
 
-        private static float3 NextBoundary(float3 origin, int3 cell, int3 step, float3 direction)
+        private float3 NextBoundary(float3 origin, int3 cell, int3 step, float3 direction)
         {
             return new float3(
                 BoundaryDistance(origin.x, cell.x, step.x, direction.x),
@@ -88,7 +88,7 @@ namespace _Project.Code.Shared.Combat.Aiming
             );
         }
 
-        private static float BoundaryDistance(float origin, int cell, int step, float direction)
+        private float BoundaryDistance(float origin, int cell, int step, float direction)
         {
             if (step == 0)
                 return INFINITY;
@@ -98,7 +98,7 @@ namespace _Project.Code.Shared.Combat.Aiming
             return (boundary - origin) / direction;
         }
 
-        private static int NextAxis(float3 distances)
+        private int NextAxis(float3 distances)
         {
             bool isXNearest = distances.x <= distances.y && distances.x <= distances.z;
 

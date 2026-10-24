@@ -4,6 +4,7 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.World;
 using Entitas;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
@@ -23,9 +24,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         private readonly MovementSettings _settings;
         private readonly IGroup<GameEntity> _spaces;
         private readonly IGroup<GameEntity> _bodies;
+        private readonly BodySeparation _bodySeparation;
+        private readonly MovementStep _movementStep;
 
-        public SeparatePersonalSpacesSystem(Contexts contexts, IWorld world, MovementSettings settings)
+        public SeparatePersonalSpacesSystem(Contexts contexts, IWorld world, MovementSettings settings,
+            BodySeparation bodySeparationDependency,
+            MovementStep movementStepDependency
+        )
         {
+            _bodySeparation = bodySeparationDependency;
+            _movementStep = movementStepDependency;
             _world = world;
             _settings = settings;
             _spaces = contexts.game.GetGroup(GameMatcher.AllOf(
@@ -75,7 +83,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 return;
 
             float distance = math.sqrt(distanceSquared);
-            float2 direction = BodySeparation.DirectionApart(offset, distance);
+            float2 direction = _bodySeparation.DirectionApart(offset, distance);
             float halfDistance = (wantedDistance - distance) * HALF;
             MoveIfFree(leftIndex, -direction, halfDistance);
             MoveIfFree(rightIndex, direction, halfDistance);
@@ -90,14 +98,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
             GameEntity body = _spaceBuffer[index];
             float3 start = body.position.Value;
-            bool isInsideBlocks = VoxelBox.IsBlocked(_world, start, body.capsuleShape.Radius, body.capsuleShape.Height, out _, out _);
+            bool isInsideBlocks = default(VoxelBox).IsBlocked(_world, start, body.capsuleShape.Radius, body.capsuleShape.Height, out _, out _);
 
             if (isInsideBlocks)
                 return;
 
             float3 position = start;
             float3 correctionSpeed = new float3(direction.x, 0f, direction.y) * (wantedDistance / SimulationTime.TICK_DELTA);
-            MovementStep.MoveThroughVoxels(_world, _settings, body.capsuleShape.Radius, body.capsuleShape.Height, ref position, ref correctionSpeed);
+            _movementStep.MoveThroughVoxels(_world, _settings, body.capsuleShape.Radius, body.capsuleShape.Height, ref position, ref correctionSpeed);
             float movedDistance = math.distance(start, position);
             bool hasMoved = movedDistance > 0f && movedDistance <= _distanceLeft[index] + DISTANCE_TOLERANCE;
 
@@ -139,9 +147,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             return math.distancesq(nearest, center) >= radius * radius;
         }
 
-        private static bool IsAtTheSameHeight(float3 position, GameEntity body, GameEntity other)
+        private bool IsAtTheSameHeight(float3 position, GameEntity body, GameEntity other)
         {
-            return BodySeparation.AreOverlappingVertically(position.y, body.capsuleShape.Height, other.position.Value.y, other.capsuleShape.Height);
+            return _bodySeparation.AreOverlappingVertically(position.y, body.capsuleShape.Height, other.position.Value.y, other.capsuleShape.Height);
         }
     }
 }

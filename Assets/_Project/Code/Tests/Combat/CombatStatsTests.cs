@@ -8,6 +8,8 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -33,6 +35,12 @@ namespace _Project.Code.Tests.Combat
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private Systems _systems;
+        private readonly LastingEffectStackScaler _lastingEffectStackScaler;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatStatsTests()
+        {
+            _lastingEffectStackScaler = _testComposition.Get<LastingEffectStackScaler>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -41,11 +49,14 @@ namespace _Project.Code.Tests.Combat
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(CreateDefinitions());
             _systems = new Systems();
-            _systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog));
-            _systems.Add(new ExpireStatusesSystem(_contexts));
-            _systems.Add(new RemoveStatusesOnDeathSystem(_contexts, _catalog));
+            _systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog,
+                    statusApplierDependency: _testComposition.Get<StatusApplier>(),
+                    statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+                ));
+            _systems.Add(new ExpireStatusesSystem(_contexts, combatStatusWriterDependency: _testComposition.Get<CombatStatusWriter>()));
+            _systems.Add(new RemoveStatusesOnDeathSystem(_contexts, _catalog, combatStatusWriterDependency: _testComposition.Get<CombatStatusWriter>()));
             _systems.Add(new CleanupStatusRequestsSystem(_contexts));
-            _systems.Add(new RebuildStatModifiersSystem(_contexts, _catalog));
+            _systems.Add(new RebuildStatModifiersSystem(_contexts, _catalog, lastingEffectStackScaler: _lastingEffectStackScaler));
             _systems.Add(new ResolveCombatStatsSystem(_contexts));
             _systems.Initialize();
         }
@@ -199,16 +210,16 @@ namespace _Project.Code.Tests.Combat
                 LastingEffectStackPolicy.Multiply
             );
 
-            Assert.That(LastingEffectStackScaler.AddOf(modifier, THREE_STACKS), Is.EqualTo(6f));
+            Assert.That(_lastingEffectStackScaler.AddOf(modifier, THREE_STACKS), Is.EqualTo(6f));
             Assert.That(
-                LastingEffectStackScaler.MultiplierOf(modifier, THREE_STACKS),
+                _lastingEffectStackScaler.MultiplierOf(modifier, THREE_STACKS),
                 Is.EqualTo(STACKED_MULTIPLIER * STACKED_MULTIPLIER * STACKED_MULTIPLIER).Within(0.00001f)
             );
         }
 
-        private static CombatCatalogData CreateDefinitions()
+        private CombatCatalogData CreateDefinitions()
         {
-            StatDefinition moveSpeed = StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED);
+            StatDefinition moveSpeed = _testComposition.Get<StatDefinition.StatDefinitionCreator>().Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED);
 
             StatusDefinition[] statuses =
             {
@@ -238,9 +249,9 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static StatusDefinition Modifying(ushort id, int durationTicks, ModifyStatLastingEffectData modifier)
+        private StatusDefinition Modifying(ushort id, int durationTicks, ModifyStatLastingEffectData modifier)
         {
-            return StatusDefinition.Create(id, durationTicks, PERIOD_TICKS)
+            return _testComposition.Get<StatusDefinition.StatusDefinitionCreator>().Create(id, durationTicks, PERIOD_TICKS)
                 .WithStackScope(StatusStackScope.PerSource)
                 .WithLastingEffects(modifier);
         }
@@ -253,7 +264,7 @@ namespace _Project.Code.Tests.Combat
 
         private GameEntity CreateCombatant(uint networkId)
         {
-            CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(_catalog.Definitions.Stats);
+            CombatStatBuffer stats = new CombatStatBuffer(_catalog.Definitions.Stats);
 
             GameEntity entity = _contexts.game.CreateEntity();
             entity.AddNetworkId(networkId);

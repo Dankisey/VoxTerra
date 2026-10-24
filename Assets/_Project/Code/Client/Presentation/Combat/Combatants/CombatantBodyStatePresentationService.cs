@@ -19,6 +19,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private readonly Material _outlineMaterial;
         private readonly Dictionary<ICombatantView, BodyStatePainter> _painters = new Dictionary<ICombatantView, BodyStatePainter>();
         private readonly List<ICombatantView> _visible = new List<ICombatantView>();
+        private readonly CombatantBodyLookReader _combatantBodyLookReader;
 
         public CombatantBodyStatePresentationService(
             NetworkManager network,
@@ -26,9 +27,11 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             CombatantViews views,
             CombatCatalog combatCatalog,
             ActionPresentationCatalog presentationCatalog,
-            Material outlineMaterial
+            Material outlineMaterial,
+            CombatantBodyLookReader combatantBodyLookReaderDependency
         )
         {
+            _combatantBodyLookReader = combatantBodyLookReaderDependency;
             _network = network;
             _game = contexts.game;
             _views = views;
@@ -66,7 +69,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
                 if (combatant == null || combatant.isEnabled == false)
                     continue;
 
-                CombatantBodyLook look = CombatantBodyLook.Of(combatant, definitions, tick, feedback);
+                CombatantBodyLook look = _combatantBodyLookReader.Of(combatant, definitions, tick, feedback);
                 PainterOf(view).Paint(look);
             }
         }

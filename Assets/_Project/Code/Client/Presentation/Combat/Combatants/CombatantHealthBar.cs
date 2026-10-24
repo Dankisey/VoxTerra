@@ -13,7 +13,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private const int BACKGROUND_SORTING_ORDER = 40;
         private const int FILL_SORTING_ORDER = 41;
 
-        private static readonly int _tintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID("_Tint");
 
         private readonly GameObject _root;
         private readonly Transform _fill;

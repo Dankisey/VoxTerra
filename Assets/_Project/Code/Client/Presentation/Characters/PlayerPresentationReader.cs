@@ -25,9 +25,22 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private readonly IPlayerEntitySource _source;
         private readonly CombatCatalog _catalog;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatModeRules _combatModeRules;
+        private readonly PlayerEntityStateCopier _playerEntityStateCopier;
 
-        public PlayerPresentationReader(IPlayerEntitySource source, CombatCatalog catalog)
+        public PlayerPresentationReader(IPlayerEntitySource source, CombatCatalog catalog,
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            CombatModeRules combatModeRulesDependency,
+            PlayerEntityStateCopier playerEntityStateCopierDependency
+        )
         {
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _combatModeRules = combatModeRulesDependency;
+            _playerEntityStateCopier = playerEntityStateCopierDependency;
             _source = source;
             _catalog = catalog;
         }
@@ -157,7 +170,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
                 return entity != null && entity.hasCombatActionState
                     ? entity.combatActionState.Value
-                    : CombatActionStateMachine.Idle;
+                    : _combatActionStateMachine.Idle;
             }
         }
 
@@ -175,7 +188,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
                 AbilityLoadoutComponent loadout = entity.abilityLoadout;
 
-                return AbilitySlots.FromCatalog(
+                return new AbilitySlots(
                     _catalog.Definitions,
                     loadout.AbilityOneId,
                     loadout.AbilityTwoId,
@@ -206,7 +219,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 if (entity == null)
                     return false;
 
-                CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(
+                CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(
                     entity.isDead,
                     ActionState,
                     Climb,
@@ -230,7 +243,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public bool IsInCombatMode(uint tick)
         {
-            return CombatModeRules.IsActive(CombatModeUntilTick, tick);
+            return _combatModeRules.IsActive(CombatModeUntilTick, tick);
         }
 
         public bool IsDodging(uint tick)
@@ -299,7 +312,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             GameEntity entity = Entity;
             bool isPredicted = entity != null && entity.isPredictedMovement;
-            state = isPredicted ? PlayerEntityStateCopier.Read(entity) : default(PlayerSimulationState);
+            state = isPredicted ? _playerEntityStateCopier.Read(entity) : default(PlayerSimulationState);
 
             return isPredicted;
         }

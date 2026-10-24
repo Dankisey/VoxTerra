@@ -4,9 +4,16 @@ using _Project.Code.Shared.Combat.Triggers;
 
 namespace _Project.Code.Shared.Combat.InputRules
 {
-    public static class ActionInputRules
+    public sealed class ActionInputRules
     {
-        public static bool StartsOnPress(CombatActionDefinition definition)
+        private readonly ActionInputRuleModules _actionInputRuleModules;
+
+        public ActionInputRules(ActionInputRuleModules actionInputRuleModulesDependency)
+        {
+            _actionInputRuleModules = actionInputRuleModulesDependency;
+        }
+
+        public bool StartsOnPress(CombatActionDefinition definition)
         {
             if (definition == null)
                 return false;
@@ -14,7 +21,7 @@ namespace _Project.Code.Shared.Combat.InputRules
             foreach (ActionPressRuleData rule in definition.PressRules)
             {
                 ActionPressRuleModule module = null;
-                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetPress(rule.GetType(), out module);
+                bool hasModule = rule != null && _actionInputRuleModules.TryGetPress(rule.GetType(), out module);
 
                 if (hasModule && module.StartsOnPress)
                     return true;
@@ -23,7 +30,7 @@ namespace _Project.Code.Shared.Combat.InputRules
             return false;
         }
 
-        public static ChargeHoldRuleData ChargeOf(CombatActionDefinition definition)
+        public ChargeHoldRuleData ChargeOf(CombatActionDefinition definition)
         {
             if (definition == null)
                 return null;
@@ -31,7 +38,7 @@ namespace _Project.Code.Shared.Combat.InputRules
             foreach (ActionHoldRuleData rule in definition.HoldRules)
             {
                 ActionHoldRuleModule module = null;
-                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetHold(rule.GetType(), out module);
+                bool hasModule = rule != null && _actionInputRuleModules.TryGetHold(rule.GetType(), out module);
 
                 if (hasModule == false)
                     continue;
@@ -45,12 +52,12 @@ namespace _Project.Code.Shared.Combat.InputRules
             return null;
         }
 
-        public static bool IsCharged(CombatActionDefinition definition)
+        public bool IsCharged(CombatActionDefinition definition)
         {
             return ChargeOf(definition) != null;
         }
 
-        public static bool ContinuesComboOnHold(CombatActionDefinition definition)
+        public bool ContinuesComboOnHold(CombatActionDefinition definition)
         {
             if (definition == null)
                 return false;
@@ -58,7 +65,7 @@ namespace _Project.Code.Shared.Combat.InputRules
             foreach (ActionHoldRuleData rule in definition.HoldRules)
             {
                 ActionHoldRuleModule module = null;
-                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetHold(rule.GetType(), out module);
+                bool hasModule = rule != null && _actionInputRuleModules.TryGetHold(rule.GetType(), out module);
 
                 if (hasModule && module.ContinuesComboOnHold)
                     return true;
@@ -67,7 +74,7 @@ namespace _Project.Code.Shared.Combat.InputRules
             return false;
         }
 
-        public static bool IsCancelledOnRelease(CombatActionDefinition definition, uint chargeTicks)
+        public bool IsCancelledOnRelease(CombatActionDefinition definition, uint chargeTicks)
         {
             if (definition == null)
                 return true;
@@ -75,7 +82,7 @@ namespace _Project.Code.Shared.Combat.InputRules
             foreach (ActionReleaseRuleData rule in definition.ReleaseRules)
             {
                 ActionReleaseRuleModule module = null;
-                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetRelease(rule.GetType(), out module);
+                bool hasModule = rule != null && _actionInputRuleModules.TryGetRelease(rule.GetType(), out module);
 
                 if (hasModule && module.IsCancelledOnRelease(rule, chargeTicks))
                     return true;
@@ -84,7 +91,7 @@ namespace _Project.Code.Shared.Combat.InputRules
             return false;
         }
 
-        public static bool TryGetReleasePhase(CombatActionDefinition definition, out ActionTriggerPhase phase)
+        public bool TryGetReleasePhase(CombatActionDefinition definition, out ActionTriggerPhase phase)
         {
             phase = ActionTriggerPhase.Active;
 
@@ -94,7 +101,7 @@ namespace _Project.Code.Shared.Combat.InputRules
             foreach (ActionReleaseRuleData rule in definition.ReleaseRules)
             {
                 ActionReleaseRuleModule module = null;
-                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetRelease(rule.GetType(), out module);
+                bool hasModule = rule != null && _actionInputRuleModules.TryGetRelease(rule.GetType(), out module);
 
                 if (hasModule && module.TryGetReleasePhase(rule, out ActionTriggerPhase releasePhase))
                 {

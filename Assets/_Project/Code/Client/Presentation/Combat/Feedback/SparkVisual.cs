@@ -27,6 +27,16 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         [Tooltip("How long the flash lives, in seconds.")]
         [Min(0.05f)] [SerializeField] private float _lifetimeSeconds = 0.4f;
 
+        public SparkVisual()
+        {
+        }
+
+        public SparkVisual(int count, float cubeSize)
+        {
+            _count = count;
+            _cubeSize = cubeSize;
+        }
+
         public int Count => _count;
         public float CubeSize => _cubeSize;
         public Color Color => _color;
@@ -34,11 +44,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         public float MaxSpeed => _maxSpeed;
         public float Gravity => _gravity;
         public float LifetimeSeconds => _lifetimeSeconds;
-
-        public static SparkVisual Create(int count, float cubeSize)
-        {
-            return new SparkVisual { _count = count, _cubeSize = cubeSize };
-        }
 
         public SparkVisual WithSpeed(float min, float max)
         {

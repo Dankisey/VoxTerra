@@ -4,9 +4,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    internal static class MobNavigationSettingsValidator
+    public sealed class MobNavigationSettingsValidator
     {
-        public static void ValidateFlight(MobSpeciesDefinition species, string owner, List<string> errors)
+        private readonly MobPopulationValidator _mobPopulationValidator;
+
+        public MobNavigationSettingsValidator(MobPopulationValidator mobPopulationValidatorDependency)
+        {
+            _mobPopulationValidator = mobPopulationValidatorDependency;
+        }
+
+        public void ValidateFlight(MobSpeciesDefinition species, string owner, List<string> errors)
         {
             bool isKnownLocomotion = species.Locomotion == MobLocomotion.Ground || species.Locomotion == MobLocomotion.Flying;
 
@@ -16,13 +23,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             if (species.IsFlying == false)
                 return;
 
-            if (MobSettingsValidator.IsPositiveFinite(species.HoverHeight) == false)
+            if (_mobPopulationValidator.IsPositiveFinite(species.HoverHeight) == false)
                 errors.Add(owner + ": flight spawn height must be positive and finite");
 
-            if (MobSettingsValidator.IsPositiveFinite(species.VerticalSpeed) == false)
+            if (_mobPopulationValidator.IsPositiveFinite(species.VerticalSpeed) == false)
                 errors.Add(owner + ": vertical flight speed must be positive and finite");
 
-            if (MobSettingsValidator.IsPositiveFinite(species.VerticalAcceleration) == false)
+            if (_mobPopulationValidator.IsPositiveFinite(species.VerticalAcceleration) == false)
                 errors.Add(owner + ": vertical flight acceleration must be positive and finite");
 
             FlightNavigationSettings flight = species.FlightNavigation;
@@ -31,24 +38,24 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             if (hasSurfaceLimits == false)
                 errors.Add(owner + ": flight surface search limits must be positive");
 
-            bool hasClearance = MobSettingsValidator.IsPositiveFinite(flight.GroundClearance) && flight.GroundClearance <= species.HoverHeight;
+            bool hasClearance = _mobPopulationValidator.IsPositiveFinite(flight.GroundClearance) && flight.GroundClearance <= species.HoverHeight;
 
             if (hasClearance == false)
                 errors.Add(owner + ": flight clearance must be positive and no greater than hover height");
 
-            bool hasLocalRadius = MobSettingsValidator.IsPositiveFinite(flight.LocalRadius) && flight.LocalRadius >= 1f;
+            bool hasLocalRadius = _mobPopulationValidator.IsPositiveFinite(flight.LocalRadius) && flight.LocalRadius >= 1f;
 
             if (hasLocalRadius == false)
                 errors.Add(owner + ": near flight radius must be finite and at least one block");
 
             bool hasHeightOffset = math.isfinite(flight.GoalHeightOffset);
-            bool hasTolerance = MobSettingsValidator.IsPositiveFinite(flight.LevelTolerance) && flight.LevelTolerance <= flight.GroundClearance;
+            bool hasTolerance = _mobPopulationValidator.IsPositiveFinite(flight.LevelTolerance) && flight.LevelTolerance <= flight.GroundClearance;
 
             if (hasHeightOffset == false || hasTolerance == false)
                 errors.Add(owner + ": target height must be finite; tolerance must be positive and no greater than flight clearance");
         }
 
-        public static void ValidatePathLimits(PathAgent agent, string owner, List<string> errors)
+        public void ValidatePathLimits(PathAgent agent, string owner, List<string> errors)
         {
             if (agent.StepBlocks < 1 || agent.FallBlocks < 1)
                 errors.Add(owner + ": step-up and drop must be at least one block; the connectivity graph assumes all can traverse them");
@@ -62,7 +69,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             if (math.max(agent.HighestRise, agent.ClimbBlocks) > PathGraphLimits.MAX_RISE)
                 errors.Add(owner + ": the graph does not support climbs higher than " + PathGraphLimits.MAX_RISE + " blocks");
 
-            if (agent.Width > PathGraphLimits.MAX_WIDTH || PathGraphLimits.HeightBlocksOf(agent) > PathGraphLimits.MAX_HEIGHT)
+            if (agent.Width > PathGraphLimits.MAX_WIDTH || default(PathGraphLimits).HeightBlocksOf(agent) > PathGraphLimits.MAX_HEIGHT)
                 errors.Add(owner + ": the graph does not check bodies larger than " + PathGraphLimits.MAX_WIDTH + "×" + PathGraphLimits.MAX_HEIGHT + " blocks");
         }
     }

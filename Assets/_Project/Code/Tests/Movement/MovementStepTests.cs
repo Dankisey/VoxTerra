@@ -1,8 +1,11 @@
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -15,6 +18,12 @@ namespace _Project.Code.Tests.Movement
         private const float TOLERANCE = 0f;
 
         private MovementTestWorld _world;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MovementStepTests()
+        {
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -56,7 +65,7 @@ namespace _Project.Code.Tests.Movement
 
         private void AssertMatchesSystems(float2 moveAxis, bool isJumpRequested, int ticks)
         {
-            float3 start = MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            float3 start = new GroundPositionFinder().At(0.5f, 0.5f);
 
             GameEntity character = _world.CreateCharacter(start, SPEED, JUMP_SPEED, isGrounded: true);
             _world.SetInput(character, moveAxis, isJumpRequested);
@@ -80,17 +89,21 @@ namespace _Project.Code.Tests.Movement
             };
 
             InputCommand input = new InputCommand(0, moveAxis, 0f, 0f, isJumpRequested);
-
+            PlayerCombatContent combatContent = new PlayerCombatContent(new DodgeDefinition());
             for (int tick = 0; tick < ticks; tick++)
             {
                 _world.RunTicks(1);
-                predicted = MovementStep.Execute(predicted, input, body, _world, _world.MovementSettings);
+                PlayerSimulationState playerState = new PlayerSimulationState
+                {
+                    Movement = predicted
+                };
+                predicted = _playerSimulationStep.Execute(playerState, input, body, _world, _world.MovementSettings, combatContent).Movement;
 
                 AssertSame(character, predicted, tick);
             }
         }
 
-        private static void AssertSame(GameEntity character, MovementState predicted, int tick)
+        private void AssertSame(GameEntity character, MovementState predicted, int tick)
         {
             string where = "Tick " + tick;
 

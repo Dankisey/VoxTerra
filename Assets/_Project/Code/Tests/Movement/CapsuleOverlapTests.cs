@@ -3,6 +3,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -19,14 +20,17 @@ namespace _Project.Code.Tests.Movement
         private const float WALL_FAR_EDGE = 1f;
         private const float NEAR_WALL_X = 1.65f;
         private const int WALL_HEIGHT = 4;
-
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         [TestCase(0f)]
         [TestCase(DENSE_SPACING)]
         public void TwelveCrowdedCapsules_SeparateWithinOneTick(float startSpacing)
         {
             using MovementTestWorld world = new MovementTestWorld();
             GameEntity[] pack = CreatePack(world, startSpacing, false);
-            ResolveCapsuleOverlapsSystem overlaps = new ResolveCapsuleOverlapsSystem(world.Contexts, world, world.MovementSettings);
+            ResolveCapsuleOverlapsSystem overlaps = new ResolveCapsuleOverlapsSystem(world.Contexts, world, world.MovementSettings,
+                bodySeparationDependency: _testComposition.Get<BodySeparation>(),
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
 
             overlaps.Execute();
 
@@ -43,8 +47,14 @@ namespace _Project.Code.Tests.Movement
             using MovementTestWorld reversedWorld = new MovementTestWorld();
             GameEntity[] forward = CreatePack(forwardWorld, DENSE_SPACING, false);
             GameEntity[] reversed = CreatePack(reversedWorld, DENSE_SPACING, true);
-            ResolveCapsuleOverlapsSystem forwardOverlaps = new ResolveCapsuleOverlapsSystem(forwardWorld.Contexts, forwardWorld, forwardWorld.MovementSettings);
-            ResolveCapsuleOverlapsSystem reversedOverlaps = new ResolveCapsuleOverlapsSystem(reversedWorld.Contexts, reversedWorld, reversedWorld.MovementSettings);
+            ResolveCapsuleOverlapsSystem forwardOverlaps = new ResolveCapsuleOverlapsSystem(forwardWorld.Contexts, forwardWorld, forwardWorld.MovementSettings,
+                bodySeparationDependency: _testComposition.Get<BodySeparation>(),
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
+            ResolveCapsuleOverlapsSystem reversedOverlaps = new ResolveCapsuleOverlapsSystem(reversedWorld.Contexts, reversedWorld, reversedWorld.MovementSettings,
+                bodySeparationDependency: _testComposition.Get<BodySeparation>(),
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
 
             forwardOverlaps.Execute();
             reversedOverlaps.Execute();
@@ -63,9 +73,12 @@ namespace _Project.Code.Tests.Movement
         {
             using MovementTestWorld world = new MovementTestWorld();
             GameEntity[] lower = CreatePack(world, DENSE_SPACING, false);
-            GameEntity above = CreateCapsule(world, FIRST_NETWORK_ID + PACK_SIZE, MovementTestWorld.GroundPosition(0f, 0f) + new float3(0f, HEIGHT, 0f));
+            GameEntity above = CreateCapsule(world, FIRST_NETWORK_ID + PACK_SIZE, new GroundPositionFinder().At(0f, 0f) + new float3(0f, HEIGHT, 0f));
             float3 upperStart = above.position.Value;
-            ResolveCapsuleOverlapsSystem overlaps = new ResolveCapsuleOverlapsSystem(world.Contexts, world, world.MovementSettings);
+            ResolveCapsuleOverlapsSystem overlaps = new ResolveCapsuleOverlapsSystem(world.Contexts, world, world.MovementSettings,
+                bodySeparationDependency: _testComposition.Get<BodySeparation>(),
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
 
             overlaps.Execute();
 
@@ -78,9 +91,12 @@ namespace _Project.Code.Tests.Movement
         {
             using MovementTestWorld world = new MovementTestWorld();
             world.PlaceBlocksInBox(new int3(0, (int)MovementTestWorld.GROUND_HEIGHT, -2), new int3(0, (int)MovementTestWorld.GROUND_HEIGHT + WALL_HEIGHT, 2), BlockType.Stone);
-            GameEntity pinned = CreateCapsule(world, FIRST_NETWORK_ID, MovementTestWorld.GroundPosition(WALL_FAR_EDGE + RADIUS, BLOCK_CENTER));
-            GameEntity other = CreateCapsule(world, FIRST_NETWORK_ID + 1u, MovementTestWorld.GroundPosition(NEAR_WALL_X, BLOCK_CENTER));
-            ResolveCapsuleOverlapsSystem overlaps = new ResolveCapsuleOverlapsSystem(world.Contexts, world, world.MovementSettings);
+            GameEntity pinned = CreateCapsule(world, FIRST_NETWORK_ID, new GroundPositionFinder().At(WALL_FAR_EDGE + RADIUS, BLOCK_CENTER));
+            GameEntity other = CreateCapsule(world, FIRST_NETWORK_ID + 1u, new GroundPositionFinder().At(NEAR_WALL_X, BLOCK_CENTER));
+            ResolveCapsuleOverlapsSystem overlaps = new ResolveCapsuleOverlapsSystem(world.Contexts, world, world.MovementSettings,
+                bodySeparationDependency: _testComposition.Get<BodySeparation>(),
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
 
             overlaps.Execute();
 
@@ -99,9 +115,12 @@ namespace _Project.Code.Tests.Movement
             world.PlaceBlocksInBox(new int3(1, floor, -1), new int3(1, floor + WALL_HEIGHT, 1), BlockType.Stone);
             world.PlaceBlocksInBox(new int3(0, floor, -1), new int3(0, floor + WALL_HEIGHT, -1), BlockType.Stone);
             world.PlaceBlocksInBox(new int3(0, floor, 1), new int3(0, floor + WALL_HEIGHT, 1), BlockType.Stone);
-            GameEntity left = CreateCapsule(world, FIRST_NETWORK_ID, MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER));
-            GameEntity right = CreateCapsule(world, FIRST_NETWORK_ID + 1u, MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER));
-            ResolveCapsuleOverlapsSystem overlaps = new ResolveCapsuleOverlapsSystem(world.Contexts, world, world.MovementSettings);
+            GameEntity left = CreateCapsule(world, FIRST_NETWORK_ID, new GroundPositionFinder().At(BLOCK_CENTER, BLOCK_CENTER));
+            GameEntity right = CreateCapsule(world, FIRST_NETWORK_ID + 1u, new GroundPositionFinder().At(BLOCK_CENTER, BLOCK_CENTER));
+            ResolveCapsuleOverlapsSystem overlaps = new ResolveCapsuleOverlapsSystem(world.Contexts, world, world.MovementSettings,
+                bodySeparationDependency: _testComposition.Get<BodySeparation>(),
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
 
             overlaps.Execute();
 
@@ -116,7 +135,7 @@ namespace _Project.Code.Tests.Movement
             for (int order = 0; order < PACK_SIZE; order++)
             {
                 int index = isReversed ? PACK_SIZE - order - 1 : order;
-                float3 feet = MovementTestWorld.GroundPosition(index * spacing, 0f);
+                float3 feet = new GroundPositionFinder().At(index * spacing, 0f);
                 pack[index] = CreateCapsule(world, FIRST_NETWORK_ID + (uint)index, feet);
             }
 
@@ -150,7 +169,7 @@ namespace _Project.Code.Tests.Movement
 
         private void AssertOutsideBlocks(MovementTestWorld world, GameEntity capsule)
         {
-            bool isBlocked = VoxelBox.IsBlocked(world, capsule.position.Value, capsule.capsuleShape.Radius, capsule.capsuleShape.Height, out _, out _);
+            bool isBlocked = default(VoxelBox).IsBlocked(world, capsule.position.Value, capsule.capsuleShape.Radius, capsule.capsuleShape.Height, out _, out _);
 
             Assert.That(isBlocked, Is.False, "Capsule entered a solid block: " + capsule.networkId.Value);
         }

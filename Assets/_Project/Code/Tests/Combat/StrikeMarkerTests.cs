@@ -7,6 +7,7 @@ using _Project.Code.Shared.Net.Bridges;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -20,15 +21,25 @@ namespace _Project.Code.Tests.Combat
         private const float FLOP_RADIUS = 4f;
         private const float TILE_SIZE = 0.25f;
         private const float TOLERANCE = 0.0001f;
+        private readonly AreaMesh _areaMesh;
+        private readonly StrikeMarkerTiming _strikeMarkerTiming;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public StrikeMarkerTests()
+        {
+            _areaMesh = _testComposition.Get<AreaMesh>();
+            _strikeMarkerTiming = _testComposition.Get<StrikeMarkerTiming>();
+            _strikeVolumeFinder = _testComposition.Get<StrikeVolumeFinder>();
+        }
 
         [Test]
         public void Fill_GrowsThroughTheWindup_AndIsFullOnItsLastTick()
         {
             VisibleCombatAction windup = Phase(CombatActionPhase.Windup);
 
-            Assert.That(StrikeMarkerTiming.TryGetFillShare(windup, WINDUP_START, out float first), Is.True);
-            Assert.That(StrikeMarkerTiming.TryGetFillShare(windup, WINDUP_START + WINDUP_TICKS / 2u, out float middle), Is.True);
-            Assert.That(StrikeMarkerTiming.TryGetFillShare(windup, WINDUP_START + WINDUP_TICKS - 1u, out float last), Is.True);
+            Assert.That(_strikeMarkerTiming.TryGetFillShare(windup, WINDUP_START, out float first), Is.True);
+            Assert.That(_strikeMarkerTiming.TryGetFillShare(windup, WINDUP_START + WINDUP_TICKS / 2u, out float middle), Is.True);
+            Assert.That(_strikeMarkerTiming.TryGetFillShare(windup, WINDUP_START + WINDUP_TICKS - 1u, out float last), Is.True);
 
             Assert.That(first, Is.GreaterThan(0f).And.LessThan(middle));
             Assert.That(middle, Is.LessThan(last));
@@ -41,9 +52,10 @@ namespace _Project.Code.Tests.Combat
             VisibleCombatAction windup = Phase(CombatActionPhase.Windup);
             VisibleCombatAction active = Phase(CombatActionPhase.Active);
 
-            Assert.That(StrikeMarkerTiming.TryGetFillShare(windup, WINDUP_START - 1u, out _), Is.False, "State machine writes the phase early");
-            Assert.That(StrikeMarkerTiming.TryGetFillShare(windup, WINDUP_START + WINDUP_TICKS, out _), Is.False);
-            Assert.That(StrikeMarkerTiming.TryGetFillShare(active, WINDUP_START, out _), Is.False, "Hit has already arrived");
+            Assert.That(
+                _strikeMarkerTiming.TryGetFillShare(windup, WINDUP_START - 1u, out _), Is.False, "State machine writes the phase early");
+            Assert.That(_strikeMarkerTiming.TryGetFillShare(windup, WINDUP_START + WINDUP_TICKS, out _), Is.False);
+            Assert.That(_strikeMarkerTiming.TryGetFillShare(active, WINDUP_START, out _), Is.False, "Hit has already arrived");
         }
 
         [Test]
@@ -59,7 +71,7 @@ namespace _Project.Code.Tests.Combat
             }
 
             CombatActionDefinition flop = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + "TrollBellyFlop.asset");
-            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindFirstTargetVolume(flop);
+            CombatHitShapeDefinition volume = _strikeVolumeFinder.FindFirstTargetVolume(flop);
             Assert.That(volume.Type, Is.EqualTo(CombatHitShapeType.Capsule), "Marker only draws circles");
             Assert.That(volume.Radius, Is.EqualTo(FLOP_RADIUS).Within(TOLERANCE));
         }
@@ -67,7 +79,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Fill_TilesStayInsideTheCircle_AndReachItsEdge()
         {
-            Mesh disc = AreaMesh.Disc(FLOP_RADIUS, TILE_SIZE);
+            Mesh disc = _areaMesh.Disc(FLOP_RADIUS, TILE_SIZE);
             float farthest = 0f;
 
             foreach (Vector3 vertex in disc.vertices)
@@ -81,7 +93,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(farthest, Is.GreaterThan(FLOP_RADIUS - TILE_SIZE * 2f), "Fill reaches the ring");
         }
 
-        private static VisibleCombatAction Phase(CombatActionPhase phase)
+        private VisibleCombatAction Phase(CombatActionPhase phase)
         {
             return new VisibleCombatAction(
                 (ushort)CombatActionId.CreatureAttack,

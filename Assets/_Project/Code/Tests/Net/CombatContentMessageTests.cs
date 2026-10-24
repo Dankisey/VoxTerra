@@ -2,11 +2,18 @@ using System;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Effects;
+using _Project.Code.Shared.Combat.LastingEffects;
+using _Project.Code.Shared.Combat.Validation;
 using _Project.Code.Shared.Net.Messages;
 using _Project.Code.Tests.Combat.Defaults;
 using FishNet.Serializing;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Tests.Net
 {
@@ -14,6 +21,64 @@ namespace _Project.Code.Tests.Net
     public sealed class CombatContentMessageTests
     {
         private const ulong HASH = 9876543210123456789UL;
+        private CombatContentHash _hash;
+        private CombatContentHandshake _handshake;
+        private readonly ActionInputRuleModules _actionInputRuleModules;
+        private readonly ActionTriggerModules _actionTriggerModules;
+        private readonly CombatActionValidator _combatActionValidator;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly CombatEffectModules _combatEffectModules;
+        private readonly CombatEffectsValidator _combatEffectsValidator;
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+        private readonly CombatRuntimeCapacityValidator _combatRuntimeCapacityValidator;
+        private readonly CombatStatusCycleValidator _combatStatusCycleValidator;
+        private readonly CombatTargetingModules _combatTargetingModules;
+        private readonly CombatTargetLimitValidator _combatTargetLimitValidator;
+        private readonly CombatWeaponValidator _combatWeaponValidator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatContentMessageTests()
+        {
+            _actionInputRuleModules = _testComposition.Get<ActionInputRuleModules>();
+            _actionTriggerModules = _testComposition.Get<ActionTriggerModules>();
+            _combatActionValidator = _testComposition.Get<CombatActionValidator>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _combatEffectModules = _testComposition.Get<CombatEffectModules>();
+            _combatEffectsValidator = _testComposition.Get<CombatEffectsValidator>();
+            _combatReferenceValidator = _testComposition.Get<CombatReferenceValidator>();
+            _combatRuntimeCapacityValidator = _testComposition.Get<CombatRuntimeCapacityValidator>();
+            _combatStatusCycleValidator = _testComposition.Get<CombatStatusCycleValidator>();
+            _combatTargetingModules = _testComposition.Get<CombatTargetingModules>();
+            _combatTargetLimitValidator = _testComposition.Get<CombatTargetLimitValidator>();
+            _combatWeaponValidator = _testComposition.Get<CombatWeaponValidator>();
+        }
+
+        [SetUp]
+        public void SetUp()
+        {
+            LastingEffectModules modules = new LastingEffectModules(combatReferenceValidatorDependency: _combatReferenceValidator);
+            LastingEffectsValidator lastingEffects = new LastingEffectsValidator(modules);
+            CombatCatalogValidator validator = new CombatCatalogValidator(
+                new CombatDefinitionsValidator(
+                    lastingEffects,
+                    combatActionValidatorDependency: _combatActionValidator,
+                    combatEffectsValidatorDependency: _combatEffectsValidator,
+                    combatTargetLimitValidatorDependency: _combatTargetLimitValidator
+                ),
+                combatActionValidatorDependency: _combatActionValidator,
+                combatReferenceValidatorDependency: _combatReferenceValidator,
+                combatRuntimeCapacityValidatorDependency: _combatRuntimeCapacityValidator,
+                combatStatusCycleValidatorDependency: _combatStatusCycleValidator,
+                combatWeaponValidatorDependency: _combatWeaponValidator
+            );
+            _hash = new CombatContentHash(
+                modules,
+                actionInputRuleModulesDependency: _actionInputRuleModules,
+                actionTriggerModulesDependency: _actionTriggerModules,
+                combatEffectModulesDependency: _combatEffectModules,
+                combatTargetingModulesDependency: _combatTargetingModules
+            );
+            _handshake = new CombatContentHandshake(validator, _hash);
+        }
 
         [Test]
         public void CombatContentMessage_SurvivesSerialization()
@@ -43,14 +108,14 @@ namespace _Project.Code.Tests.Net
         public void CombatContentHandshake_MismatchedHashBlocksClient()
         {
             CombatCatalog catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(catalog);
+            _combatCatalogTestFactory.ApplyBaseline(catalog);
 
-            ulong localHash = CombatContentHash.Compute(catalog.Definitions, catalog.Aim);
+            ulong localHash = _hash.Compute(catalog.Definitions, catalog.Aim);
             CombatContentMessage message = new CombatContentMessage(localHash + 1UL, catalog.Aim);
 
             try
             {
-                Assert.That(CombatContentHandshake.TryValidateClient(catalog, message, out string error), Is.False);
+                Assert.That(_handshake.TryValidateClient(catalog, message, out string error), Is.False);
                 Assert.That(error, Does.Contain("mismatch"));
             }
             finally
@@ -232,7 +297,7 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.CanMatchPrediction, Is.True);
         }
 
-        private static CombatContentMessage RoundTrip(CombatContentMessage message)
+        private CombatContentMessage RoundTrip(CombatContentMessage message)
         {
             Writer writer = new Writer();
             writer.WriteCombatContentMessage(message);

@@ -16,6 +16,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -28,6 +30,12 @@ namespace _Project.Code.Tests.Characters
         private const float TOLERANCE = 1e-5f;
         private const uint START_TICK = 100u;
         private const string SAVE_TEST_PATH = "Assets/_Project/Code/Tests/Characters/PoseTrackSaveTest.asset";
+        private readonly PoseTrackFactory _poseTrackFactory;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PoseTrackPreviewTests()
+        {
+            _poseTrackFactory = _testComposition.Get<PoseTrackFactory>();
+        }
 
         [Test]
         public void BodyAbility_PreviewsEveryEquippedWeaponAndUnarmedWithTheSameActionTiming()
@@ -91,7 +99,7 @@ namespace _Project.Code.Tests.Characters
         {
             Vector3 from = new Vector3(0.1f, 0.7f, 0.2f);
             Vector3 to = new Vector3(0.3f, 0.8f, 0.4f);
-            PoseTrack track = PoseTrack.Create(PoseTrackPhase.Create("Move", PosePartMotion.Between(PosePart.RightHand, PosePartKey.At(from), PosePartKey.At(to))));
+            PoseTrack track = _poseTrackFactory.Create(new PoseTrackPhase("Move", new PosePartMotion(PosePart.RightHand, new PosePartKey(from), new PosePartKey(to))));
 
             try
             {
@@ -123,7 +131,8 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void RevertSaved_RestoresTheLatestSaveAndUndoKeepsUnsavedEditsWithoutWritingTheFile()
         {
-            PoseTrack track = PoseTrack.Create(PoseTrackPhase.Create("Move", PosePartMotion.Between(PosePart.WeaponHand, PosePartKey.At(Vector3.zero), PosePartKey.At(Vector3.one))));
+            PoseTrack track = _poseTrackFactory.Create(
+                new PoseTrackPhase("Move", new PosePartMotion(PosePart.WeaponHand, new PosePartKey(Vector3.zero), new PosePartKey(Vector3.one))));
             string path = AssetDatabase.GenerateUniqueAssetPath(SAVE_TEST_PATH);
             AssetDatabase.CreateAsset(track, path);
 
@@ -178,12 +187,14 @@ namespace _Project.Code.Tests.Characters
             {
                 GameObject root = new GameObject("Pose handle space test");
                 SceneManager.MoveGameObjectToScene(root, scene);
-                CreatureRigView rig = root.AddComponent<CreatureRigView>();
+                CreatureRigView rig = _testComposition.AddComponent<CreatureRigView>(root);
                 Quaternion bodyTurn = Quaternion.Euler(0f, 37f, 0f);
                 root.transform.SetPositionAndRotation(new Vector3(0.3f, 0f, 0.2f), bodyTurn);
                 root.transform.localScale = Vector3.one * 1.3f;
                 CharacterProportions body = new CharacterProportions(scale, 0.08f * scale, 0.5f * scale, 1.2f * scale, 0.2f * scale, scale, scale, 0f, 0f, 0.1f * scale, 0f, 0f);
-                PoseFrame frame = new PoseFrame(default, rig, body, 0f, 0f, 0f, new PoseStandGround(), null);
+                PoseFrame frame = new PoseFrame(default, rig, body, 0f, 0f, 0f, new PoseStandGround(), null,
+                    movementStepDependency: _testComposition.Get<MovementStep>()
+                );
                 Quaternion aimTurn = Quaternion.Euler(20f, 70f, -5f);
                 PoseTrackPreviewSpace axes = new PoseTrackPreviewSpace(space, PosePart.LeftFoot, frame, new PoseTrackAim(aimTurn, 0f));
                 Vector3 authored = new Vector3(0.2f, 0.3f, 0.4f);

@@ -50,7 +50,7 @@ namespace _Project.Code.Editor.Poses.Plays
 
         protected abstract void WritePhase(in PosePhaseMark phase, uint startTick, ref HumanoidPoseInput input);
 
-        protected static void WriteAction(ushort actionId, byte comboIndex, in PosePhaseMark phase, uint startTick, ref HumanoidActionInput action)
+        protected void WriteAction(ushort actionId, byte comboIndex, in PosePhaseMark phase, uint startTick, ref HumanoidActionInput action)
         {
             uint phaseStart = startTick + (uint)phase.StartTick;
             uint phaseEnd = startTick + (uint)phase.EndTick;
@@ -79,7 +79,7 @@ namespace _Project.Code.Editor.Poses.Plays
             };
         }
 
-        private static void StandStill(ref HumanoidPoseInput input)
+        private void StandStill(ref HumanoidPoseInput input)
         {
             input.RootPosition = float3.zero;
             input.RootRotation = Quaternion.identity;

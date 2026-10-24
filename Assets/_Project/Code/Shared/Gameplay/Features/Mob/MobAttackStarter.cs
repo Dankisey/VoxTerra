@@ -6,20 +6,35 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    public static class MobAttackStarter
+    public sealed class MobAttackStarter
     {
-        public static bool TryStart(GameEntity mob, CombatActionDefinition attack, uint tick, float yaw)
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly MobTurnRules _mobTurnRules;
+        private readonly MovementStep _movementStep;
+
+        public MobAttackStarter(
+            CombatActionStateMachine combatActionStateMachineDependency,
+            MobTurnRules mobTurnRulesDependency,
+            MovementStep movementStepDependency
+        )
+        {
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _mobTurnRules = mobTurnRulesDependency;
+            _movementStep = movementStepDependency;
+        }
+
+        public bool TryStart(GameEntity mob, CombatActionDefinition attack, uint tick, float yaw)
         {
             if (CanStart(mob, attack) == false)
                 return false;
 
-            bool keepsAirCourse = mob.hasRotation && MobTurnRules.CanTurn(mob) == false;
+            bool keepsAirCourse = mob.hasRotation && _mobTurnRules.CanTurn(mob) == false;
             bool keepsSlowCourse = mob.hasRotation && mob.hasTurnSpeedLimit;
 
             if (keepsAirCourse || keepsSlowCourse)
-                yaw = MovementStep.YawOf(mob.rotation.Value);
+                yaw = _movementStep.YawOf(mob.rotation.Value);
 
-            CombatActionState started = CombatActionStateMachine.StartedAction(
+            CombatActionState started = _combatActionStateMachine.StartedAction(
                 mob.combatActionState.Value,
                 CombatActionId.CreatureAttack,
                 attack,
@@ -33,17 +48,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return true;
         }
 
-        public static bool CanStart(GameEntity mob, CombatActionDefinition attack)
+        public bool CanStart(GameEntity mob, CombatActionDefinition attack)
         {
             bool canPerformCombatActions = attack != null && mob.hasCombatActionState && mob.isCanPerformCombatActions;
 
-            if (canPerformCombatActions == false || CombatActionStateMachine.CanStartAction(mob.combatActionState.Value) == false)
+            if (canPerformCombatActions == false || _combatActionStateMachine.CanStartAction(mob.combatActionState.Value) == false)
                 return false;
 
             return attack.IsUsableInWater || mob.isCanPerformLandOnlyActions;
         }
 
-        private static void FaceTowards(GameEntity mob, float yaw)
+        private void FaceTowards(GameEntity mob, float yaw)
         {
             if (mob.hasRotation)
                 mob.ReplaceRotation(quaternion.RotateY(yaw));

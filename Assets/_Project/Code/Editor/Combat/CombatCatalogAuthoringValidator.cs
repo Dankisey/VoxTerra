@@ -9,10 +9,12 @@ namespace _Project.Code.Editor.Combat
     public sealed class CombatCatalogAuthoringValidator
     {
         private readonly CombatIdRegistry _registry;
-
-        public CombatCatalogAuthoringValidator(CombatIdRegistry registry)
+        private readonly CombatCatalogValidator _validator;
+        private readonly CombatIdSpaceReader _combatIdSpaceReader = new CombatIdSpaceReader();
+        public CombatCatalogAuthoringValidator(CombatIdRegistry registry, CombatCatalogValidator validator)
         {
             _registry = registry;
+            _validator = validator;
         }
 
         public bool TryValidate(CombatCatalog catalog, List<string> errors)
@@ -26,7 +28,7 @@ namespace _Project.Code.Editor.Combat
                 return false;
             }
 
-            CombatCatalogValidator.TryValidate(catalog.Definitions, catalog.Aim, errors);
+            _validator.TryValidate(catalog.Definitions, catalog.Aim, errors);
 
             if (catalog.Definitions == null)
                 return false;
@@ -65,14 +67,14 @@ namespace _Project.Code.Editor.Combat
 
             string guid = AssetDatabase.AssetPathToGUID(path);
             bool hasReservation = _registry.TryFindAsset(guid, out CombatIdRegistry.Reservation reservation);
-            CombatIdSpace space = CombatDefinitionAssets.SpaceOf(definition);
+            CombatIdSpace space = _combatIdSpaceReader.SpaceOf(definition);
             bool matches = hasReservation && reservation.Space == space && reservation.Id == definition.Id;
 
             if (matches == false)
                 errors.Add($"{path}: ID does not match its reservation. Use Assign Free ID for a new asset; restore the ID of an existing asset.");
         }
 
-        private static HashSet<CombatDefinition> CollectDefinitions(CombatCatalogData data, List<string> errors)
+        private HashSet<CombatDefinition> CollectDefinitions(CombatCatalogData data, List<string> errors)
         {
             HashSet<CombatDefinition> definitions = new HashSet<CombatDefinition>();
             AddDefinitions(definitions, data.Abilities);
@@ -94,7 +96,7 @@ namespace _Project.Code.Editor.Combat
             return definitions;
         }
 
-        private static void AddDefinitions<T>(HashSet<CombatDefinition> definitions, IReadOnlyList<T> items) where T : CombatDefinition
+        private void AddDefinitions<T>(HashSet<CombatDefinition> definitions, IReadOnlyList<T> items) where T : CombatDefinition
         {
             foreach (T item in items)
             {
@@ -103,7 +105,7 @@ namespace _Project.Code.Editor.Combat
             }
         }
 
-        private static void ValidateReferences(UnityEngine.Object owner, HashSet<CombatDefinition> definitions, List<string> errors)
+        private void ValidateReferences(UnityEngine.Object owner, HashSet<CombatDefinition> definitions, List<string> errors)
         {
             SerializedObject serialized = new SerializedObject(owner);
             SerializedProperty property = serialized.GetIterator();

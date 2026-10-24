@@ -3,7 +3,7 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.World.Chunks
 {
 
-    public static class ChunkNeighbours
+    public readonly struct ChunkNeighbours
     {
         public const int COUNT = 26;
 
@@ -13,7 +13,7 @@ namespace _Project.Code.Shared.World.Chunks
 
         private const int CENTER_CELL = 1;
 
-        public static int3 OffsetOf(int index)
+        public int3 OffsetOf(int index)
         {
             int cell = index < CENTER_INDEX ? index : index + 1;
             int3 cellInCube = new int3(cell % SIDE, cell / SIDE % SIDE, cell / (SIDE * SIDE));

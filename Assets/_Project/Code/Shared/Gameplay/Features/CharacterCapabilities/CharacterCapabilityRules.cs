@@ -1,13 +1,12 @@
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Definitions;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
 {
-    public static class CharacterCapabilityRules
+    public sealed class CharacterCapabilityRules
     {
-        public static CharacterCapabilityState Resolve(
+        public CharacterCapabilityState Resolve(
             bool isDead,
             CombatActionState action,
             ClimbState climb,
@@ -18,8 +17,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
             bool isHeldOrThrown = false
         )
         {
-            bool isAlive = isDead == false && CombatActionStateMachine.IsDead(action) == false;
-            bool canControl = isAlive && CombatActionStateMachine.IsStaggered(action) == false && isHeldOrThrown == false;
+            bool isAlive = isDead == false && IsDead(action) == false;
+            bool canControl = isAlive && IsStaggered(action) == false && isHeldOrThrown == false;
             bool canMove = canControl && isRooted == false;
             bool hasNoAction = action.ActionId == (ushort)CombatActionId.None;
             bool canTurnToLookGoal = canMove && (hasNoAction || hasTrackedAim);
@@ -34,7 +33,17 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
             return new CharacterCapabilityState(isAlive, canMove, canTurnToLookGoal, canPerformCombatActions, canJump, canBufferCombatInput, canPerformLandOnlyActions);
         }
 
-        public static bool CanStart(CharacterCapabilityState capabilities, CombatActionDefinition action)
+        public bool IsStaggered(CombatActionState action)
+        {
+            return action.PhaseIndex == (byte)CombatActionPhase.Stagger;
+        }
+
+        public bool IsDead(CombatActionState action)
+        {
+            return action.PhaseIndex == (byte)CombatActionPhase.Dead;
+        }
+
+        public bool CanStart(CharacterCapabilityState capabilities, CombatActionDefinition action)
         {
             bool isUsableHere = action.IsUsableInWater || capabilities.CanPerformLandOnlyActions;
 

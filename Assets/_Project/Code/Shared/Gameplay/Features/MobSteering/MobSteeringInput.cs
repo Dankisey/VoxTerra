@@ -39,9 +39,13 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
         public readonly float Radius;
         public readonly float Height;
         public readonly bool LooksWhileMoving;
+        private readonly FlightGoalRules _flightGoalRules;
 
-        public MobSteeringInput(GameEntity mob, GameContext game, IWorld world, MobSettings settings, MobSpeciesDefinition species, uint tick)
+        public MobSteeringInput(GameEntity mob, GameContext game, IWorld world, MobSettings settings, MobSpeciesDefinition species, uint tick,
+            FlightGoalRules flightGoalRulesDependency
+        )
         {
+            _flightGoalRules = flightGoalRulesDependency;
             World = world;
             Settings = settings;
             Species = species;
@@ -76,7 +80,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             HasLivingTarget = target != null && target.isDead == false && target.hasPosition;
 
             IsGoalAtEnemy = HasGoal && HasFlight && HasLivingTarget
-                && FlightGoalRules.IsGoalAtEnemy(mob, GoalPoint, settings.RepathDistance);
+                && _flightGoalRules.IsGoalAtEnemy(mob, GoalPoint, settings.RepathDistance);
         }
     }
 }

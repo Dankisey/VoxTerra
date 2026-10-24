@@ -6,15 +6,24 @@ using _Project.Code.Shared.Combat.LastingEffects;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status
 {
-    public static class StatusRemover
+    public sealed class StatusRemover
     {
-        public static bool RemoveCarrying<T>(
+        private readonly CombatStatusWriter _combatStatusWriter;
+        private readonly LastingEffectFinder _lastingEffectFinder;
+
+        public StatusRemover(CombatStatusWriter combatStatusWriterDependency, LastingEffectFinder lastingEffectFinderDependency)
+        {
+            _combatStatusWriter = combatStatusWriterDependency;
+            _lastingEffectFinder = lastingEffectFinderDependency;
+        }
+
+        public bool RemoveCarrying<T>(
             GameEntity carrier,
             CombatCatalogData definitions,
             Func<T, bool> isRemoved
         ) where T : LastingEffectData
         {
-            if (LastingEffectFinder.CanCarryStatuses(carrier) == false || definitions == null)
+            if (_lastingEffectFinder.CanCarryStatuses(carrier) == false || definitions == null)
                 return false;
 
             CombatStatusBuffer statuses = carrier.combatStatuses.Value;
@@ -33,24 +42,24 @@ namespace _Project.Code.Shared.Gameplay.Features.Status
             }
 
             if (hasRemovedAny)
-                CombatStatusWriter.Write(carrier, statuses);
+                _combatStatusWriter.Write(carrier, statuses);
 
             return hasRemovedAny;
         }
 
-        public static bool RemoveCarrying<T>(GameEntity carrier, CombatCatalogData definitions) where T : LastingEffectData
+        public bool RemoveCarrying<T>(GameEntity carrier, CombatCatalogData definitions) where T : LastingEffectData
         {
             return RemoveCarrying<T>(carrier, definitions, _ => true);
         }
 
-        public static void RemoveAt(GameEntity carrier, int index)
+        public void RemoveAt(GameEntity carrier, int index)
         {
-            if (LastingEffectFinder.CanCarryStatuses(carrier) == false)
+            if (_lastingEffectFinder.CanCarryStatuses(carrier) == false)
                 throw new InvalidOperationException($"Entity {carrier.creationIndex} has no statuses");
 
             CombatStatusBuffer statuses = carrier.combatStatuses.Value;
             statuses.RemoveAt(index);
-            CombatStatusWriter.Write(carrier, statuses);
+            _combatStatusWriter.Write(carrier, statuses);
         }
     }
 }

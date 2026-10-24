@@ -7,7 +7,7 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class MobBehaviourDefaults
+    public sealed class MobBehaviourDefaults
     {
         public const string IDLE = "Idle";
         public const string WANDER = "Wander";
@@ -57,18 +57,18 @@ namespace _Project.Code.Editor.Mobs
         private const float SPEARMAN_REACH = 8f;
         private const float SPEARMAN_CLOSE_IN_DISTANCE = 1.2f;
         private const float SPEARMAN_LEAVE_ATTACK_DISTANCE = 10f;
-
-        public static StatusDefinition FindReturnHomeShield(CombatCatalogData definitions)
+        private readonly MobBehaviourDefinition.MobBehaviourDefinitionCreator _mobBehaviourDefinitionCreator = new MobBehaviourDefinition.MobBehaviourDefinitionCreator();
+        public StatusDefinition FindReturnHomeShield(CombatCatalogData definitions)
         {
             return definitions.StatusById(CombatContentIds.Statuses.RETURN_HOME_SHIELD);
         }
 
-        public static MobBehaviourDefinition CreateWolf(StatusDefinition returnHomeShield)
+        public MobBehaviourDefinition CreateWolf(StatusDefinition returnHomeShield)
         {
             return CreateMelee(returnHomeShield, BITE_REACH, CLOSE_IN_DISTANCE, LEAVE_ATTACK_DISTANCE);
         }
 
-        public static MobBehaviourDefinition CreateBrute(StatusDefinition returnHomeShield, CombatActionDefinition phaseAction = null)
+        public MobBehaviourDefinition CreateBrute(StatusDefinition returnHomeShield, CombatActionDefinition phaseAction = null)
         {
             MobBehaviourDefinition behaviour = CreateMelee(returnHomeShield, BRUTE_REACH, BRUTE_CLOSE_IN_DISTANCE, BRUTE_LEAVE_ATTACK_DISTANCE);
 
@@ -78,7 +78,7 @@ namespace _Project.Code.Editor.Mobs
             return behaviour;
         }
 
-        private static void AddCombatPhase(MobBehaviourDefinition behaviour, CombatActionDefinition action)
+        private void AddCombatPhase(MobBehaviourDefinition behaviour, CombatActionDefinition action)
         {
             List<MobStateData> states = new List<MobStateData>();
 
@@ -99,7 +99,7 @@ namespace _Project.Code.Editor.Mobs
                         transitions.Add(transition);
                 }
 
-                transitions.Add(MobTransitionData.To(CHANGE_PHASE, PhaseChangeCondition(action)));
+                transitions.Add(new MobTransitionData(CHANGE_PHASE, PhaseChangeCondition(action)));
 
                 foreach (MobTransitionData transition in state.Transitions)
                 {
@@ -107,20 +107,23 @@ namespace _Project.Code.Editor.Mobs
                         transitions.Add(transition);
                 }
 
-                states.Add(MobStateData.Create(state.Name, state.Activity, transitions.ToArray())
+                states.Add(
+                    new MobStateData(state.Name, state.Activity, transitions.ToArray())
                     .WithDecisionPeriodTicks(state.DecisionPeriodTicks));
             }
 
-            states.Add(MobStateData.Create(
+            states.Add(
+                new MobStateData(
                 CHANGE_PHASE,
-                StartCombatPhaseActivityData.Create(action, BRUTE_LATER_PHASE),
-                MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
-                MobTransitionData.To(IDLE, AllConditionsData.Create(
+                    new StartCombatPhaseActivityData(action, BRUTE_LATER_PHASE),
+                    new MobTransitionData(RETURN_HOME, new FarFromHomeConditionData(LEASH_DISTANCE)),
+                    new MobTransitionData(IDLE,
+                        new AllConditionsData(
                     new HasTargetConditionData().WithInvertedAnswer(),
                     new IsActingConditionData().WithInvertedAnswer()
                 )),
-                MobTransitionData.To(CHASE, AllConditionsData.Create(
-                    CombatPhaseConditionData.Create(BRUTE_LATER_PHASE),
+                    new MobTransitionData(CHASE,
+                        new AllConditionsData(new CombatPhaseConditionData(BRUTE_LATER_PHASE),
                     new IsActingConditionData().WithInvertedAnswer()
                 ))
             ).WithDecisionPeriodTicks(ATTACK_PERIOD_TICKS));
@@ -128,7 +131,7 @@ namespace _Project.Code.Editor.Mobs
             behaviour.ApplyStatesForAuthoring(states);
         }
 
-        public static void ApplyPhaseChangeForAuthoring(MobBehaviourDefinition behaviour, CombatActionDefinition action)
+        public void ApplyPhaseChangeForAuthoring(MobBehaviourDefinition behaviour, CombatActionDefinition action)
         {
             foreach (MobStateData state in behaviour.States)
             {
@@ -143,121 +146,121 @@ namespace _Project.Code.Editor.Mobs
             }
         }
 
-        private static MobConditionData PhaseChangeCondition(CombatActionDefinition action)
+        private MobConditionData PhaseChangeCondition(CombatActionDefinition action)
         {
-            return AllConditionsData.Create(
-                HealthBelowConditionData.Create(BRUTE_PHASE_HEALTH_SHARE).WithIncludingEqual(),
-                CombatPhaseConditionData.Create(0),
+            return new AllConditionsData(
+                new HealthBelowConditionData(BRUTE_PHASE_HEALTH_SHARE).WithIncludingEqual(),
+                new CombatPhaseConditionData(0),
                 new IsActingConditionData().WithInvertedAnswer(),
                 new HasTargetConditionData(),
                 new HasAttackPermissionConditionData(),
-                CanStartActionConditionData.Create(action)
+                new CanStartActionConditionData(action)
             );
         }
 
-        public static MobBehaviourDefinition CreateSpearman(StatusDefinition returnHomeShield)
+        public MobBehaviourDefinition CreateSpearman(StatusDefinition returnHomeShield)
         {
             return CreateMelee(returnHomeShield, SPEARMAN_REACH, SPEARMAN_CLOSE_IN_DISTANCE, SPEARMAN_LEAVE_ATTACK_DISTANCE);
         }
 
-        private static MobBehaviourDefinition CreateMelee(
+        private MobBehaviourDefinition CreateMelee(
             StatusDefinition returnHomeShield,
             float reach,
             float closeInDistance,
             float leaveAttackDistance
         )
         {
-            return MobBehaviourDefinition.Create(
-                MobStateData.Create(
+            return _mobBehaviourDefinitionCreator.Create(
+                new MobStateData(
                     IDLE,
                     new IdleActivityData(),
-                    MobTransitionData.To(CHASE, new HasTargetConditionData()),
-                    MobTransitionData.To(WANDER, TimeInStateConditionData.Create(IDLE_MIN_TICKS, IDLE_MAX_TICKS))
+                    new MobTransitionData(CHASE, new HasTargetConditionData()),
+                    new MobTransitionData(WANDER, new TimeInStateConditionData(IDLE_MIN_TICKS, IDLE_MAX_TICKS))
                 )
                     .WithDecisionPeriodTicks(IDLE_PERIOD_TICKS),
-                MobStateData.Create(
+                new MobStateData(
                     WANDER,
-                    WanderActivityData.Create(WANDER_RADIUS, WANDER_SPEED_SHARE),
-                    MobTransitionData.To(CHASE, new HasTargetConditionData()),
-                    MobTransitionData.To(IDLE, new ArrivedConditionData()),
-                    MobTransitionData.To(IDLE, TimeInStateConditionData.Create(WANDER_GIVE_UP_TICKS, WANDER_GIVE_UP_TICKS))
+                    new WanderActivityData(WANDER_RADIUS, WANDER_SPEED_SHARE),
+                    new MobTransitionData(CHASE, new HasTargetConditionData()),
+                    new MobTransitionData(IDLE, new ArrivedConditionData()),
+                    new MobTransitionData(IDLE, new TimeInStateConditionData(WANDER_GIVE_UP_TICKS, WANDER_GIVE_UP_TICKS))
                 )
                     .WithDecisionPeriodTicks(WANDER_PERIOD_TICKS),
-                MobStateData.Create(
+                new MobStateData(
                     CHASE,
-                    ChaseActivityData.Create(closeInDistance),
-                    MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
-                    MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
-                    MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
-                    MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(reach)),
-                    MobTransitionData.To(FIND_WAY, new TargetOutOfReachConditionData())
+                    new ChaseActivityData(closeInDistance),
+                    new MobTransitionData(RETURN_HOME, new FarFromHomeConditionData(LEASH_DISTANCE)),
+                    new MobTransitionData(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                    new MobTransitionData(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
+                    new MobTransitionData(ATTACK, new TargetWithinConditionData(reach)),
+                    new MobTransitionData(FIND_WAY, new TargetOutOfReachConditionData())
                 )
                     .WithDecisionPeriodTicks(CHASE_PERIOD_TICKS),
-                MobStateData.Create(
+                new MobStateData(
                     ATTACK,
-                    AttackActivityData.Create(closeInDistance),
-                    MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
-                    MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
-                    MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
-                    MobTransitionData.To(CHASE, TargetWithinConditionData.Create(leaveAttackDistance).WithInvertedAnswer())
+                    new AttackActivityData(closeInDistance),
+                    new MobTransitionData(RETURN_HOME, new FarFromHomeConditionData(LEASH_DISTANCE)),
+                    new MobTransitionData(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                    new MobTransitionData(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
+                    new MobTransitionData(CHASE, new TargetWithinConditionData(leaveAttackDistance).WithInvertedAnswer())
                 )
                     .WithDecisionPeriodTicks(ATTACK_PERIOD_TICKS),
-                MobStateData.Create(
+                new MobStateData(
                     FIND_WAY,
-                    FindWayActivityData.Create(FIND_WAY_STEP_TICKS, FIND_WAY_RADIUS),
-                    MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
-                    MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
-                    MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
-                    MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(reach)),
-                    MobTransitionData.To(CHASE, new TargetInReachConditionData()),
-                    MobTransitionData.To(GIVE_UP, TimeInStateConditionData.Create(FIND_WAY_TICKS, FIND_WAY_TICKS))
+                    new FindWayActivityData(FIND_WAY_STEP_TICKS, FIND_WAY_RADIUS),
+                    new MobTransitionData(RETURN_HOME, new FarFromHomeConditionData(LEASH_DISTANCE)),
+                    new MobTransitionData(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                    new MobTransitionData(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
+                    new MobTransitionData(ATTACK, new TargetWithinConditionData(reach)),
+                    new MobTransitionData(CHASE, new TargetInReachConditionData()),
+                    new MobTransitionData(GIVE_UP, new TimeInStateConditionData(FIND_WAY_TICKS, FIND_WAY_TICKS))
                 )
                     .WithDecisionPeriodTicks(FIND_WAY_PERIOD_TICKS),
-                MobStateData.Create(
+                new MobStateData(
                     GIVE_UP,
-                    GiveUpActivityData.Create(IGNORE_AFTER_GIVING_UP_TICKS),
-                    MobTransitionData.To(IDLE, TimeInStateConditionData.Create(GIVE_UP_TICKS, GIVE_UP_TICKS))
+                    new GiveUpActivityData(IGNORE_AFTER_GIVING_UP_TICKS),
+                    new MobTransitionData(IDLE, new TimeInStateConditionData(GIVE_UP_TICKS, GIVE_UP_TICKS))
                 )
                     .WithDecisionPeriodTicks(GIVE_UP_PERIOD_TICKS),
-                MobStateData.Create(
+                new MobStateData(
                     RETURN_HOME,
-                    ReturnHomeActivityData.Create(returnHomeShield),
-                    MobTransitionData.To(IDLE, new ArrivedConditionData())
+                    new ReturnHomeActivityData(returnHomeShield),
+                    new MobTransitionData(IDLE, new ArrivedConditionData())
                 )
                     .WithDecisionPeriodTicks(RETURN_PERIOD_TICKS),
-                MobStateData.Create(
+                new MobStateData(
                     WAIT_ATTACK,
                     new WaitForAttackActivityData(),
-                    MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
-                    MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
-                    MobTransitionData.To(CHASE, new HasAttackPermissionConditionData())
+                    new MobTransitionData(RETURN_HOME, new FarFromHomeConditionData(LEASH_DISTANCE)),
+                    new MobTransitionData(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                    new MobTransitionData(CHASE, new HasAttackPermissionConditionData())
                 )
                     .WithDecisionPeriodTicks(WAIT_ATTACK_PERIOD_TICKS)
             );
         }
 
-        public static MobBehaviourDefinition CreateArcher(StatusDefinition returnHomeShield)
+        public MobBehaviourDefinition CreateArcher(StatusDefinition returnHomeShield)
         {
             MobBehaviourDefinition behaviour = CreateWolf(returnHomeShield);
             List<MobStateData> states = new List<MobStateData>(behaviour.States);
 
-            states[behaviour.IndexOfKey(CHASE)] = MobStateData.Create(
+            states[behaviour.IndexOfKey(CHASE)] = new MobStateData(
                 CHASE,
-                RangedAttackActivityData.Create(ARCHER_MIN_DISTANCE, ARCHER_PREFERRED_DISTANCE, ARCHER_MAX_DISTANCE),
-                MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
-                MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
-                MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
-                MobTransitionData.To(ATTACK, new SeesTargetConditionData()),
-                MobTransitionData.To(FIND_WAY, new TargetOutOfReachConditionData().WithOnlyWhenUnseen())
+                new RangedAttackActivityData(ARCHER_MIN_DISTANCE, ARCHER_PREFERRED_DISTANCE, ARCHER_MAX_DISTANCE),
+                new MobTransitionData(RETURN_HOME, new FarFromHomeConditionData(LEASH_DISTANCE)),
+                new MobTransitionData(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                new MobTransitionData(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
+                new MobTransitionData(ATTACK, new SeesTargetConditionData()),
+                new MobTransitionData(FIND_WAY, new TargetOutOfReachConditionData().WithOnlyWhenUnseen())
             ).WithDecisionPeriodTicks(CHASE_PERIOD_TICKS);
 
-            states[behaviour.IndexOfKey(ATTACK)] = MobStateData.Create(
+            states[behaviour.IndexOfKey(ATTACK)] = new MobStateData(
                 ATTACK,
-                RangedAttackActivityData.Create(ARCHER_MIN_DISTANCE, ARCHER_PREFERRED_DISTANCE, ARCHER_MAX_DISTANCE),
-                MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
-                MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
-                MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
-                MobTransitionData.To(CHASE, new SeesTargetConditionData().WithInvertedAnswer())
+                new RangedAttackActivityData(ARCHER_MIN_DISTANCE, ARCHER_PREFERRED_DISTANCE, ARCHER_MAX_DISTANCE),
+                new MobTransitionData(RETURN_HOME, new FarFromHomeConditionData(LEASH_DISTANCE)),
+                new MobTransitionData(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                new MobTransitionData(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
+                new MobTransitionData(CHASE, new SeesTargetConditionData().WithInvertedAnswer())
             ).WithDecisionPeriodTicks(CHASE_PERIOD_TICKS);
 
             behaviour.ApplyStatesForAuthoring(states);

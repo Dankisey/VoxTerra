@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class GoblinCarriedTrack
+    public sealed class GoblinCarriedTrack
     {
         private const float PANIC_KICKS = 2f;
         private const float HALF_CYCLE = 0.5f;
@@ -13,35 +13,35 @@ namespace _Project.Code.Editor.Mobs
 
         private const float HANG_HEAD_LEAN = -25f;
         private const float HEAD_SHAKE_DEGREES = 15f;
-        private static readonly Vector3 _hangHand = new Vector3(0.25f, 0.15f, 0.2f);
-        private static readonly Vector3 _hangHandCircle = new Vector3(0.12f, 0.18f, 0.12f);
-        private static readonly Vector3 _hangLegAxis = new Vector3(0f, -1f, 0f);
-        private static readonly Vector3 _hangFoot = new Vector3(1f, 0.95f, 0f);
-        private static readonly Vector3 _hangKick = new Vector3(0f, 0f, 0.35f);
+        private readonly Vector3 _hangHand = new Vector3(0.25f, 0.15f, 0.2f);
+        private readonly Vector3 _hangHandCircle = new Vector3(0.12f, 0.18f, 0.12f);
+        private readonly Vector3 _hangLegAxis = new Vector3(0f, -1f, 0f);
+        private readonly Vector3 _hangFoot = new Vector3(1f, 0.95f, 0f);
+        private readonly Vector3 _hangKick = new Vector3(0f, 0f, 0.35f);
 
         private const float TUMBLE_HIPS_LEAN = 25f;
         private const float TUMBLE_TORSO_LEAN = 20f;
         private const float TUMBLE_HEAD_LEAN = 25f;
-        private static readonly Vector3 _tumbleHand = new Vector3(0.4f, 0.05f, 0.1f);
-        private static readonly Vector3 _tumbleHandCircle = new Vector3(0.08f, 0.12f, 0.08f);
-        private static readonly Vector3 _tumbleLegAxis = new Vector3(0f, -0.6f, 0.4f);
-        private static readonly Vector3 _tumbleFoot = new Vector3(1f, 0.55f, 0f);
-        private static readonly Vector3 _tumbleKick = new Vector3(0f, 0f, 0.12f);
-
-        public static PoseTrack Create()
+        private readonly Vector3 _tumbleHand = new Vector3(0.4f, 0.05f, 0.1f);
+        private readonly Vector3 _tumbleHandCircle = new Vector3(0.08f, 0.12f, 0.08f);
+        private readonly Vector3 _tumbleLegAxis = new Vector3(0f, -0.6f, 0.4f);
+        private readonly Vector3 _tumbleFoot = new Vector3(1f, 0.55f, 0f);
+        private readonly Vector3 _tumbleKick = new Vector3(0f, 0f, 0.12f);
+        private readonly PoseTrackFactory _poseTrackFactory = new PoseTrackFactory();
+        public PoseTrack Create()
         {
-            PoseTrackPhase hang = PoseTrackPhase.Create(
+            PoseTrackPhase hang = new PoseTrackPhase(
                     "Hang",
                     Hips(0f),
                     Torso(0f),
-                    Head(HANG_HEAD_LEAN).WithAngleCycles(PoseAngleCycle.Create(PoseAngleChannel.Twist, HEAD_SHAKE_DEGREES).WithFrequency(PANIC_KICKS)),
+                    Head(HANG_HEAD_LEAN).WithAngleCycles(new PoseAngleCycle(PoseAngleChannel.Twist, HEAD_SHAKE_DEGREES).WithFrequency(PANIC_KICKS)),
                     Hand(PosePart.LeftHand, _hangHand, _hangHandCircle, 0f),
                     Hand(PosePart.RightHand, _hangHand, _hangHandCircle, HALF_CYCLE),
                     Foot(PosePart.LeftFoot, _hangFoot, _hangLegAxis, _hangKick, HANG_TOE_DOWN, 0f),
                     Foot(PosePart.RightFoot, _hangFoot, _hangLegAxis, _hangKick, HANG_TOE_DOWN, HALF_CYCLE)
                 )
                 .WithCycle();
-            PoseTrackPhase tumble = PoseTrackPhase.Create(
+            PoseTrackPhase tumble = new PoseTrackPhase(
                     "Tumble",
                     Hips(TUMBLE_HIPS_LEAN),
                     Torso(TUMBLE_TORSO_LEAN),
@@ -53,52 +53,52 @@ namespace _Project.Code.Editor.Mobs
                 )
                 .WithCycle();
 
-            return PoseTrack.Create(hang, tumble);
+            return _poseTrackFactory.Create(hang, tumble);
         }
 
-        private static PosePartMotion Hips(float lean)
+        private PosePartMotion Hips(float lean)
         {
-            return PosePartMotion.Still(PosePart.Hips, PosePartKey.At(Vector3.zero).WithLean(lean))
+            return new PosePartMotion(PosePart.Hips, new PosePartKey(Vector3.zero).WithLean(lean))
                 .FromAnchor(PoseAnchor.BodyPivot, PosePointFrame.Body);
         }
 
-        private static PosePartMotion Torso(float lean)
+        private PosePartMotion Torso(float lean)
         {
-            return PosePartMotion.Still(PosePart.Torso, PosePartKey.At(Vector3.zero).WithLean(lean));
+            return new PosePartMotion(PosePart.Torso, new PosePartKey(Vector3.zero).WithLean(lean));
         }
 
-        private static PosePartMotion Head(float lean)
+        private PosePartMotion Head(float lean)
         {
-            return PosePartMotion.Still(PosePart.Head, PosePartKey.At(Vector3.zero).WithLean(lean));
+            return new PosePartMotion(PosePart.Head, new PosePartKey(Vector3.zero).WithLean(lean));
         }
 
-        private static PosePartMotion Hand(PosePart hand, Vector3 rightOffset, Vector3 circle, float offset)
+        private PosePartMotion Hand(PosePart hand, Vector3 rightOffset, Vector3 circle, float offset)
         {
             float side = hand == PosePart.LeftHand ? -1f : 1f;
             Vector3 point = new Vector3(rightOffset.x * side, rightOffset.y, rightOffset.z);
-            PosePointCycle across = PosePointCycle.Create(new Vector3(circle.x * side, 0f, circle.z)).WithFrequency(PANIC_KICKS).WithOffset(offset);
-            PosePointCycle up = PosePointCycle.Create(new Vector3(0f, circle.y, 0f))
+            PosePointCycle across = new PosePointCycle(new Vector3(circle.x * side, 0f, circle.z)).WithFrequency(PANIC_KICKS).WithOffset(offset);
+            PosePointCycle up = new PosePointCycle(new Vector3(0f, circle.y, 0f))
                 .WithWave(PoseCycleWave.Cosine)
                 .WithFrequency(PANIC_KICKS)
                 .WithOffset(offset);
 
-            return PosePartMotion.Still(hand, PosePartKey.At(point))
+            return new PosePartMotion(hand, new PosePartKey(point))
                 .FromAnchor(PoseAnchor.Shoulder, PosePointFrame.Body)
                 .WithReach(PoseReachMode.AfterBlend)
                 .WithPointCycles(across, up);
         }
 
-        private static PosePartMotion Foot(PosePart foot, Vector3 rightPoint, Vector3 legAxis, Vector3 kick, float toeDown, float offset)
+        private PosePartMotion Foot(PosePart foot, Vector3 rightPoint, Vector3 legAxis, Vector3 kick, float toeDown, float offset)
         {
             float side = foot == PosePart.LeftFoot ? -1f : 1f;
             Vector3 point = new Vector3(rightPoint.x * side, rightPoint.y, rightPoint.z);
 
-            return PosePartMotion.Still(foot, PosePartKey.At(point).WithLean(toeDown))
+            return new PosePartMotion(foot, new PosePartKey(point).WithLean(toeDown))
                 .FromAnchor(PoseAnchor.Hips, PosePointFrame.PlacedHips)
                 .WithLegScale(legAxis)
                 .WithReach(PoseReachMode.Target)
                 .WithAnklePivot(ANKLE_BACK)
-                .WithPointCycles(PosePointCycle.Create(kick).WithFrequency(PANIC_KICKS).WithOffset(offset));
+                .WithPointCycles(new PosePointCycle(kick).WithFrequency(PANIC_KICKS).WithOffset(offset));
         }
     }
 }

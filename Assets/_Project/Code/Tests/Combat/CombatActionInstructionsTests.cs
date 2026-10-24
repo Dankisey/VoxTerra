@@ -12,6 +12,17 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -42,6 +53,16 @@ namespace _Project.Code.Tests.Combat
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private Systems _systems;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatActionTimeline _combatActionTimeline;
+        private readonly DamageTypeDefinition.DamageTypeDefinitionCreator _damageTypeDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatActionInstructionsTests()
+        {
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatActionTimeline = _testComposition.Get<CombatActionTimeline>();
+            _damageTypeDefinitionCreator = _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -66,7 +87,7 @@ namespace _Project.Code.Tests.Combat
                 new HealCombatEffectData(HEAL)
             );
             CombatActionDefinition action = UseAction(healAtFifthTick);
-            uint activeStartTick = CombatActionTimeline.PhaseStartTickOf(action, ACTION_STARTED_AT_TICK, ActionTriggerPhase.Active);
+            uint activeStartTick = _combatActionTimeline.PhaseStartTickOf(action, ACTION_STARTED_AT_TICK, ActionTriggerPhase.Active);
             uint expectedTick = activeStartTick + FIFTH_TICK_OF_PHASE;
 
             CreateActor();
@@ -82,10 +103,10 @@ namespace _Project.Code.Tests.Combat
             ActionInstructionData cut = new ActionInstructionData(
                 new WholePhaseActionTriggerData(ActionTriggerPhase.Active),
                 new StrikeVolumeCombatTargetingData(ForwardSector()),
-                new DamageCombatEffectData(DAMAGE, DamageTypeDefinition.Create(1))
+                new DamageCombatEffectData(DAMAGE, _damageTypeDefinitionCreator.Create(1))
             );
             CombatActionDefinition action = UseAction(cut);
-            uint activeStartTick = CombatActionTimeline.PhaseStartTickOf(action, ACTION_STARTED_AT_TICK, ActionTriggerPhase.Active);
+            uint activeStartTick = _combatActionTimeline.PhaseStartTickOf(action, ACTION_STARTED_AT_TICK, ActionTriggerPhase.Active);
 
             CreateActor();
             CreateTarget();
@@ -103,7 +124,7 @@ namespace _Project.Code.Tests.Combat
                 new HealCombatEffectData(HEAL)
             );
             CombatActionDefinition action = UseAction(healEveryTick);
-            uint activeStartTick = CombatActionTimeline.PhaseStartTickOf(action, ACTION_STARTED_AT_TICK, ActionTriggerPhase.Active);
+            uint activeStartTick = _combatActionTimeline.PhaseStartTickOf(action, ACTION_STARTED_AT_TICK, ActionTriggerPhase.Active);
 
             CreateActor();
             List<uint> firedTicks = CollectRequestTicksOverWholeAction(GameMatcher.HealRequest);
@@ -113,7 +134,7 @@ namespace _Project.Code.Tests.Combat
 
         private CombatActionDefinition UseAction(ActionInstructionData instruction)
         {
-            CombatActionDefinition action = CombatActionDefinition.Create(ACTION_ID, instruction)
+            CombatActionDefinition action = _combatActionDefinitionCreator.Create(ACTION_ID, instruction)
                 .WithWindupTicks(WINDUP_TICKS)
                 .WithActiveTicks(ACTIVE_TICKS)
                 .WithRecoveryTicks(RECOVERY_TICKS);
@@ -124,8 +145,36 @@ namespace _Project.Code.Tests.Combat
             );
 
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
-            _systems.Add(new FireActionInstructionsSystem(_contexts, new EmptyWorld(), _catalog));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>()
+                ));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new EmptyWorld(), _catalog,
+                    actionEventRecorderDependency: _testComposition.Get<ActionEventRecorder>(),
+                    actionEventRulesDependency: _testComposition.Get<ActionEventRules>(),
+                    actionStepTimingDependency: _testComposition.Get<ActionStepTiming>(),
+                    actionTriggerClockDependency: _testComposition.Get<ActionTriggerClock>(),
+                    aimedTargetRulesDependency: _testComposition.Get<AimedTargetRules>(),
+                    chargedShotsDependency: _testComposition.Get<ChargedShots>(),
+                    combatActionSourceDependency: _testComposition.Get<CombatActionSource>(),
+                    combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                    combatEffectEmitterDependency: _testComposition.Get<CombatEffectEmitter>(),
+                    combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                    combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                    combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                    combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                    combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                    teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                    voxelRaycastDependency: _testComposition.Get<VoxelRaycast>(),
+                    abilityAimCalculatorDependency: new AbilityAimCalculator(
+                        claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                        modules: _testComposition.Get<CombatTargetingModules>(),
+                        lookDirection: _testComposition.Get<LookDirection>(),
+                        aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                    )
+                ));
             _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();
 
@@ -184,7 +233,7 @@ namespace _Project.Code.Tests.Combat
             target.AddCombatStatuses(default(CombatStatusBuffer));
         }
 
-        private static CombatHitShapeDefinition ForwardSector()
+        private CombatHitShapeDefinition ForwardSector()
         {
             return new CombatHitShapeDefinition(
                 CombatHitShapeType.YawSector,

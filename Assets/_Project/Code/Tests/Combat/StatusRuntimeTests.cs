@@ -11,6 +11,9 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.TestTools;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -28,6 +31,8 @@ namespace _Project.Code.Tests.Combat
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private Systems _systems;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly CombatModeRules _combatModeRules = new CombatModeRules();
 
         [SetUp]
         public void SetUp()
@@ -229,27 +234,39 @@ namespace _Project.Code.Tests.Combat
         private Systems CreateSystems()
         {
             Systems systems = new Systems();
-            systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog));
-            systems.Add(new EmitPeriodicStatusEffectsSystem(_contexts, _catalog));
-            systems.Add(new ExpireStatusesSystem(_contexts));
-            systems.Add(new DispelStatusesSystem(_contexts));
-            systems.Add(new RemoveStatusesOnDeathSystem(_contexts, _catalog));
+            systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog,
+                    statusApplierDependency: _testComposition.Get<StatusApplier>(),
+                    statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+                ));
+            systems.Add(new EmitPeriodicStatusEffectsSystem(_contexts, _catalog, combatEffectEmitterDependency: _testComposition.Get<CombatEffectEmitter>()));
+            systems.Add(new ExpireStatusesSystem(_contexts, combatStatusWriterDependency: _testComposition.Get<CombatStatusWriter>()));
+            systems.Add(new DispelStatusesSystem(_contexts,
+                    combatStatusWriterDependency: _testComposition.Get<CombatStatusWriter>(),
+                    statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+                ));
+            systems.Add(new RemoveStatusesOnDeathSystem(_contexts, _catalog, combatStatusWriterDependency: _testComposition.Get<CombatStatusWriter>()));
             systems.Add(new CleanupStatusRequestsSystem(_contexts));
-            systems.Add(new ValidateDamageRequestsSystem(_contexts));
-            systems.Add(new FilterDamageByPvPSystem(_contexts));
-            systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
-            systems.Add(new ApplyDamageSystem(_contexts, _catalog));
+            systems.Add(new ValidateDamageRequestsSystem(_contexts, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()));
+            systems.Add(new FilterDamageByPvPSystem(_contexts, playerInteractionDependency: _testComposition.Get<PlayerInteraction>()));
+            systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog, combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>()));
+            systems.Add(new ApplyDamageSystem(_contexts, _catalog,
+                    combatDamageDependency: _testComposition.Get<CombatDamage>(),
+                    combatInvisibilityDependency: _testComposition.Get<CombatInvisibility>(),
+                    combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    combatModeRules: _combatModeRules
+                ));
             systems.Add(new CleanupDamageRequestsSystem(_contexts));
             systems.Initialize();
 
             return systems;
         }
 
-        private static CombatCatalogData CatalogWith(StatusStackPolicy policy, StatusStackScope scope, bool removeOnDeath)
+        private CombatCatalogData CatalogWith(StatusStackPolicy policy, StatusStackScope scope, bool removeOnDeath)
         {
-            DamageTypeDefinition physical = DamageTypeDefinition.Create(PHYSICAL_DAMAGE_TYPE_ID);
+            DamageTypeDefinition physical = _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>().Create(PHYSICAL_DAMAGE_TYPE_ID);
 
-            StatusDefinition burn = StatusDefinition.Create(
+            StatusDefinition burn = _testComposition.Get<StatusDefinition.StatusDefinitionCreator>().Create(
                 BURN_STATUS_ID,
                 BURN_DURATION_TICKS,
                 BURN_PERIOD_TICKS,

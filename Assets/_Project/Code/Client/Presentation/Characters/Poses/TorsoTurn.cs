@@ -5,13 +5,13 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    public static class TorsoTurn
+    public sealed class TorsoTurn
     {
         public const float SPINE_SHARE = 0.5f;
 
         public const float CHEST_SHARE = 1f;
 
-        public static bool TryGetShare(CreatureBone bone, out float share)
+        public bool TryGetShare(CreatureBone bone, out float share)
         {
             switch (bone)
             {
@@ -32,7 +32,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        public static Quaternion RotationOf(CreatureRigView rig, CreatureBone bone, float bodyYaw, float leanDegrees, float twistDegrees, float share)
+        public Quaternion RotationOf(CreatureRigView rig, CreatureBone bone, float bodyYaw, float leanDegrees, float twistDegrees, float share)
         {
             quaternion orientation = math.mul(
                 quaternion.RotateY(bodyYaw + math.radians(twistDegrees) * share),

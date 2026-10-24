@@ -6,8 +6,6 @@ namespace _Project.Code.Client.Presentation.Camera
     {
         public const uint NO_TARGET = 0u;
 
-        public static readonly CrosshairAim None = new CrosshairAim(float3.zero, NO_TARGET);
-
         public readonly float3 Point;
         public readonly uint TargetNetworkId;
 

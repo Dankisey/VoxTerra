@@ -29,13 +29,14 @@ namespace _Project.Code.Shared.AI.Activities
         [Tooltip("How close to a spot counts as being there, in meters.")]
         [Min(0f)] [SerializeField] private float _stopDistance = DEFAULT_STOP_DISTANCE;
 
-        public static FindWayActivityData Create(int stepTicks, float radius)
+        public FindWayActivityData()
         {
-            return new FindWayActivityData
-            {
-                _stepTicks = stepTicks,
-                _radius = radius
-            };
+        }
+
+        public FindWayActivityData(int stepTicks, float radius)
+        {
+            _stepTicks = stepTicks;
+            _radius = radius;
         }
 
         public override void Act(in MobSituation situation, ref MobDecision decision)
@@ -57,7 +58,7 @@ namespace _Project.Code.Shared.AI.Activities
 
         private float3 SpotNear(in MobSituation situation, int step)
         {
-            RandomKey key = RandomKey.Of(RandomStream.WaySearch, situation.WorldSeed)
+            RandomKey key = new RandomKey(RandomStream.WaySearch, situation.WorldSeed)
                 .WithSubject(situation.NetworkId)
                 .WithTick(situation.StateEnteredAtTick);
             float offsetX = SignedFraction(key.WithRoll(step * ROLLS_PER_STEP)) * _radius;
@@ -66,9 +67,9 @@ namespace _Project.Code.Shared.AI.Activities
             return situation.TargetPosition + new float3(offsetX, 0f, offsetZ);
         }
 
-        private static float SignedFraction(RandomKey key)
+        private float SignedFraction(RandomKey key)
         {
-            return DeterministicRandom.Fraction(key) * 2f - 1f;
+            return default(DeterministicRandom).Fraction(key) * 2f - 1f;
         }
     }
 }

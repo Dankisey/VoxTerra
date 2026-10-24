@@ -1,5 +1,6 @@
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.World;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
@@ -19,7 +20,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         {
             bool isClimbing = entity.hasClimb && entity.climb.Value.Mode != ClimbMode.None;
 
-            entity.isGrounded = isClimbing == false && VoxelBox.IsSupported(_world, entity.position.Value, entity.capsuleShape.Radius);
+            entity.isGrounded = isClimbing == false && default(VoxelBox).IsSupported(_world, entity.position.Value, entity.capsuleShape.Radius);
         }
     }
 }

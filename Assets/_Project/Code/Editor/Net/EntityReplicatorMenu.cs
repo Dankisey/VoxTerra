@@ -7,15 +7,21 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Net
 {
-    public static class EntityReplicatorMenu
+    public sealed class EntityReplicatorMenu
     {
         private const string PLAYER_PREFAB_PATH = "Assets/_Project/Prefabs/Player.prefab";
         private const string MOB_PREFAB_PATH = "Assets/_Project/Prefabs/Mob.prefab";
 
-        private static readonly string[] _combatantPrefabPaths = { PLAYER_PREFAB_PATH, MOB_PREFAB_PATH };
+        private readonly string[] _combatantPrefabPaths = { PLAYER_PREFAB_PATH, MOB_PREFAB_PATH };
+        private readonly FishNetPrefabAuthoring _fishNetPrefabAuthoring = new FishNetPrefabAuthoring();
 
         [MenuItem("VoxTerra/Network/Add Entity Replicator")]
         public static void AddToCombatantPrefabs()
+        {
+            new EntityReplicatorMenu().RunAddToCombatantPrefabs();
+        }
+
+        public void RunAddToCombatantPrefabs()
         {
             List<string> report = new List<string>();
 
@@ -30,7 +36,7 @@ namespace _Project.Code.Editor.Net
             Debug.Log("Entity replicator on combatant prefabs, network objects reserialized:\n" + string.Join("\n", report));
         }
 
-        private static bool TryAddReplicator(string path)
+        private bool TryAddReplicator(string path)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(path);
 
@@ -50,7 +56,7 @@ namespace _Project.Code.Editor.Net
             }
         }
 
-        private static void Reserialize(string path)
+        private void Reserialize(string path)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             NetworkObject networkObject = prefab == null ? null : prefab.GetComponent<NetworkObject>();
@@ -58,7 +64,7 @@ namespace _Project.Code.Editor.Net
             if (networkObject == null)
                 throw new InvalidOperationException("Missing network prefab " + path + ".");
 
-            FishNetPrefabAuthoring.Reserialize(networkObject);
+            _fishNetPrefabAuthoring.Reserialize(networkObject);
         }
     }
 }

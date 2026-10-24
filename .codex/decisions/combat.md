@@ -2,6 +2,8 @@
 
 # Combat
 
+Registry lifetime correction (2026-10-24, full static migration): the module registrations described below are now constructor-composed session instances. Earlier acceptance records describe behavior and packet/hash compatibility, not global access. Full migration verification and acceptance remain pending.
+
 <a id="авторитет-и-время-попадания"></a>
 
 ## Authority and hit time
@@ -153,7 +155,7 @@ Shared `CombatCatalogValidator`/`CombatEffectsValidator` check exact references.
 
 ### Targeting modules
 
-User choice on 2026-10-15 (R24), implementation approved: explicit `CombatTargetingModules.Default` supports all 9 concrete `CombatTargetingData` types. A module combines settings/reference and instruction-context validation, old hash tag/payload, and target selection. The goal is one place to add targeting without coordinated switch edits. Cost: an explicit registry and infrastructure context. Modules are stateless, with no runtime assembly scanning. game, world, catalog, history, and prepared finders are passed through `CombatTargetingContext`, with no per-call allocation. Location: `Shared/Gameplay/Features/CombatAction/Targeting/`.
+User choice on 2026-10-15 (R24), implementation approved: explicit `CombatTargetingModules` supports all 9 concrete `CombatTargetingData` types. A module combines settings/reference and instruction-context validation, old hash tag/payload, and target selection. The goal is one place to add targeting without coordinated switch edits. Cost: an explicit registry and infrastructure context. Modules are stateless, with no runtime assembly scanning. game, world, catalog, history, and prepared finders are passed through `CombatTargetingContext`, with no per-call allocation. Location: `Shared/Gameplay/Features/CombatAction/Targeting/`.
 
 `StrikeVolumeTargetingModule` is registered for validation/hash but directs `FireActionInstructionsSystem` to the existing `StrikeVolumeJudge`. Generic targeting does not replace its historical hit query, hit records, or separate effect batches. Other modules keep their targeting and the strict shared `CombatPoseReader`, target order/NetworkId tie breaks, and allies/self/capacity filters. TrackedProjectile uses existing mob aim and `MobAimPoint`; it does not recalculate arcs through another path.
 
@@ -165,7 +167,7 @@ Data classes still have no Execute. SerializeReference types, fields, and assets
 
 ### Lasting effect modules
 
-User choice on 2026-10-15 (R24), implementation approved (“go”): only validation/hash for five concrete `LastingEffectData` types move into stateless modules in `Shared/Combat/LastingEffects/`. Explicit `LastingEffectModules.Default` contains `ModifyStatLastingEffectModule`, `InvulnerabilityLastingEffectModule`, `InvisibilityLastingEffectModule`, `ParryWindowLastingEffectModule`, and `LifestealLastingEffectModule`; shared bases are `LastingEffectModule` and `LastingEffectModule<T>`. The goal is one place for a type's checks/hash fields. Cost: separate classes and explicit registration. This is not an execution registry: runtime consumers and Stats/Health/Status mechanics stay unchanged, with no Execute in data or runtime assembly scanning.
+User choice on 2026-10-15 (R24), implementation approved (“go”): only validation/hash for five concrete `LastingEffectData` types move into stateless modules in `Shared/Combat/LastingEffects/`. Explicit `LastingEffectModules` contains `ModifyStatLastingEffectModule`, `InvulnerabilityLastingEffectModule`, `InvisibilityLastingEffectModule`, `ParryWindowLastingEffectModule`, and `LifestealLastingEffectModule`; shared bases are `LastingEffectModule` and `LastingEffectModule<T>`. The goal is one place for a type's checks/hash fields. Cost: separate classes and explicit registration. This is not an execution registry: runtime consumers and Stats/Health/Status mechanics stay unchanged, with no Execute in data or runtime assembly scanning.
 
 Keep tags 1–5: ModifyStat writes Stat/Add/Multiply/StackPolicy; Invulnerability writes IsBrokenByAttacking; Invisibility has no fields; ParryWindow writes Reply; Lifesteal writes Fraction. The shared hash path keeps list count/order and tag 0 for null/unknown. `LastingEffectsValidator` still rejects null/unknown and more than one ParryWindow. A module checks only its type's previous conditions. Move validation unchanged, without stronger NaN/Infinity checks: changing allowed numbers needs a separate decision. Empty Reply remains valid; nonempty references must match the exact catalog instance.
 
@@ -175,7 +177,7 @@ SerializeReference types/fields, assets, balance, capacity calculation, and netw
 
 ### Trigger modules
 
-User choice on 2026-10-15 (R24), full option 1: stateless modules in `Shared/Combat/Triggers/` combine basic validation, old hash tag/payload, and trigger calculations. Explicit `ActionTriggerModules.Default` contains `PhaseDelayTriggerModule`, `WholePhaseTriggerModule`, and `EventTriggerModule`; shared bases are `ActionTriggerModule` and `ActionTriggerModule<T>`. The goal is one place for new-type support, including time/metadata. Cost: three modules and an explicit registry, with no runtime assembly scanning.
+User choice on 2026-10-15 (R24), full option 1: stateless modules in `Shared/Combat/Triggers/` combine basic validation, old hash tag/payload, and trigger calculations. Explicit `ActionTriggerModules` contains `PhaseDelayTriggerModule`, `WholePhaseTriggerModule`, and `EventTriggerModule`; shared bases are `ActionTriggerModule` and `ActionTriggerModule<T>`. The goal is one place for new-type support, including time/metadata. Cost: three modules and an explicit registry, with no runtime assembly scanning.
 
 A module provides `TryGetPhaseOf`, `FiringCountOf`, `FirstFiringOffsetOf`, `FiresInPhaseStartedAt`, `IsRepeating`, and `TryGetEventOf`. `ActionTriggerClock` keeps both overloads and phase start through `CombatActionTimeline`. A module receives ready phaseStart and answers identically for server, owner, and visual. Typed `ActionTriggerClock.IsInsideItsPhase` delegates to the pure `PhaseDelayTriggerModule` formula; there is no second formula. Event triggers do not start firing by phase clocks. Keep tags 1/2/3 and hash field order: PhaseDelay — Phase/DelayTicks, WholePhase — Phase, Event — Event. Keep null/unknown handling.
 
@@ -185,7 +187,7 @@ A module provides `TryGetPhaseOf`, `FiringCountOf`, `FirstFiringOffsetOf`, `Fire
 
 ### Input rule modules
 
-User choice on 2026-10-15 (R24), option 1: five stateless modules in `Shared/Combat/InputRules/` combine data validation, old hash payload, and input responses. Shared metadata: `ActionInputRuleModule`; typed bases: `ActionPressRuleModule<T>`, `ActionHoldRuleModule<T>`, `ActionReleaseRuleModule<T>`. `ActionInputRuleModules.Default` has three explicit sets for the existing StartActionPress, ChargeHold, ContinueComboHold, GoToPhaseRelease, and CancelBelowChargeRelease. Keep their shared hash tags 1–5. The goal is one support owner per type while preserving three distinct Data bases. Cost: modules and explicit registration without runtime scanning.
+User choice on 2026-10-15 (R24), option 1: five stateless modules in `Shared/Combat/InputRules/` combine data validation, old hash payload, and input responses. Shared metadata: `ActionInputRuleModule`; typed bases: `ActionPressRuleModule<T>`, `ActionHoldRuleModule<T>`, `ActionReleaseRuleModule<T>`. `ActionInputRuleModules` has three explicit sets for the existing StartActionPress, ChargeHold, ContinueComboHold, GoToPhaseRelease, and CancelBelowChargeRelease. Keep their shared hash tags 1–5. The goal is one support owner per type while preserving three distinct Data bases. Cost: modules and explicit registration without runtime scanning.
 
 `ActionInputRules`, `ActionInputRulesValidator`, and hash use one registry. Modules do not change ECS; data gets no Execute. `ChargeOf` still returns `ChargeHoldRuleData`; `ActionCharge` formulas, `CombatActionStateMachine` transitions, and consumer APIs stay unchanged. Check Cancel before phase transition regardless of release-rule order. Keep first Charge/GoToPhase, null/unknown handling, and error order. SerializeReference types/fields, live assets, balance, network, and ECS order remain unchanged. Order, results, and acceptance: [R24](../docs/plan-code-rework.md#r24-расширяемость-контента-и-источник-баланса).
 

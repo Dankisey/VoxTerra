@@ -20,12 +20,19 @@ namespace _Project.Code.Client.Presentation.Creatures
         private bool _hasGroundHeight;
         private Vector3 _hipsLocalOffset;
         private Quaternion _hipsTurn = Quaternion.identity;
+        private readonly GroundWingSupportPose _groundWingSupportPose;
+
+        public FlyingCreatureStaggerPose(GroundWingSupportPose groundWingSupportPoseDependency)
+        {
+            _groundWingSupportPose = groundWingSupportPoseDependency;
+        }
 
         public float Weight => math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _fadeShare);
         public float GroundWeight => math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _groundShare) * Weight;
         public Vector3 OffsetInParent => _hipsLocalOffset;
         public Quaternion TurnInBone => _hipsTurn;
         public bool NeedsGroundSupport => _isGrounded && Weight > NO_WEIGHT;
+
         public bool NeedsTransitionSupport => Weight > NO_WEIGHT && ((_isGrounded && GroundWeight < FULL_WEIGHT)
             || (_isGrounded == false && _hasGroundHeight && GroundWeight > NO_WEIGHT));
 
@@ -123,7 +130,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             {
                 bool hasRenderer = renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy;
                 bool getsLimbSupport = hasRenderer && includesSupportParts == false && GroundWeight > NO_WEIGHT
-                    && GroundWingSupportPose.IsSupportPart(body, renderer.transform);
+                    && _groundWingSupportPose.IsSupportPart(body, renderer.transform);
                 bool isBodyPart = hasRenderer && getsLimbSupport == false && renderer.transform.IsChildOf(hips);
 
                 if (isBodyPart)

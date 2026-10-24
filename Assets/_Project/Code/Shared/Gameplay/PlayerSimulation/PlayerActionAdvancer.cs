@@ -4,12 +4,34 @@ using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Net.Input;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    public static class PlayerActionAdvancer
+    public sealed class PlayerActionAdvancer
     {
-        public static PlayerSimulationState Advance(
+        private readonly AbilityRules _abilityRules;
+        private readonly ActionCharge _actionCharge;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly PlayerPlayingAction _playerPlayingAction;
+
+        public PlayerActionAdvancer(
+            AbilityRules abilityRulesDependency,
+            ActionCharge actionChargeDependency,
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            PlayerPlayingAction playerPlayingActionDependency
+        )
+        {
+            _abilityRules = abilityRulesDependency;
+            _actionCharge = actionChargeDependency;
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _playerPlayingAction = playerPlayingActionDependency;
+        }
+
+        public PlayerSimulationState Advance(
             PlayerSimulationState state,
             InputCommand input,
             uint tick,
@@ -21,10 +43,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (canRegenerate)
                 state.Stamina.Current = math.min(combatContent.Dodge.StaminaMax, state.Stamina.Current + combatContent.Dodge.StaminaRegenPerTick);
 
-            state = AbilityRules.Recharge(state, combatContent.Abilities, tick);
+            state = _abilityRules.Recharge(state, combatContent.Abilities, tick);
 
-            if (CombatActionStateMachine.IsStaggered(state.Combat.Action))
-                return WithAction(state, CombatActionStateMachine.AdvanceStagger(state.Combat.Action, tick));
+            if (_characterCapabilityRules.IsStaggered(state.Combat.Action))
+                return WithAction(state, _combatActionStateMachine.AdvanceStagger(state.Combat.Action, tick));
 
             switch ((CombatActionId)state.Combat.Action.ActionId)
             {
@@ -35,30 +57,30 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                     return WithAction(state, EndedIfPhaseIsOver(state.Combat.Action, tick));
 
                 default:
-                    CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Combat.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
+                    CombatActionDefinition playingAction = _playerPlayingAction.Of(state.Combat.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
 
                     return WithAction(state, AdvanceCombatAction(state.Combat.Action, input, tick, playingAction));
             }
         }
 
-        private static CombatActionState AdvanceCombatAction(CombatActionState action, InputCommand input, uint tick, CombatActionDefinition definition)
+        private CombatActionState AdvanceCombatAction(CombatActionState action, InputCommand input, uint tick, CombatActionDefinition definition)
         {
-            if (ActionCharge.IsCharging(action))
+            if (_actionCharge.IsCharging(action))
             {
-                bool isHeld = PlayerPlayingAction.IsButtonHeld(input, action);
+                bool isHeld = _playerPlayingAction.IsButtonHeld(input, action);
 
-                return CombatActionStateMachine.AdvanceCharge(action, tick, definition, isHeld);
+                return _combatActionStateMachine.AdvanceCharge(action, tick, definition, isHeld);
             }
 
-            return CombatActionStateMachine.AdvanceAction(action, tick, definition);
+            return _combatActionStateMachine.AdvanceAction(action, tick, definition);
         }
 
-        private static CombatActionState EndedIfPhaseIsOver(CombatActionState action, uint tick)
+        private CombatActionState EndedIfPhaseIsOver(CombatActionState action, uint tick)
         {
-            return CombatActionStateMachine.IsPhaseOver(action, tick) ? CombatActionStateMachine.Ended(action) : action;
+            return _combatActionStateMachine.IsPhaseOver(action, tick) ? _combatActionStateMachine.Ended(action) : action;
         }
 
-        private static PlayerSimulationState WithAction(PlayerSimulationState state, CombatActionState action)
+        private PlayerSimulationState WithAction(PlayerSimulationState state, CombatActionState action)
         {
             state.Combat.Action = action;
 

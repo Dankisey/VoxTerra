@@ -8,6 +8,7 @@ using _Project.Code.Shared.Combat.Targeting;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -44,13 +45,21 @@ namespace _Project.Code.Tests.Combat
         private const float MIN_SHEATHE_HOLD_SHARE = 0.25f;
         private const float MIN_SHEATHE_HOLD_TICKS = 9f;
 
-        private static readonly CombatActionPhase[] PHASE_ORDER =
+        private readonly CombatActionPhase[] _phaseOrder =
         {
             CombatActionPhase.Windup,
             CombatActionPhase.Active,
             CombatActionPhase.Recovery,
             CombatActionPhase.Finish
         };
+        private readonly ActionTrackPoses _actionTrackPoses;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public StrikeTrackTests()
+        {
+            _actionTrackPoses = _testComposition.Get<ActionTrackPoses>();
+            _strikeVolumeFinder = _testComposition.Get<StrikeVolumeFinder>();
+        }
 
         [Test]
         public void Asset_BladeNeverEntersBodyAlongWholeStrike()
@@ -79,14 +88,14 @@ namespace _Project.Code.Tests.Combat
 
             foreach (StrikeAnimation animation in AllStrikes(presentation))
             {
-                if (animation.HasMotion == false || ActionTrackPoses.TryGetDrivenFoot(animation.Track, out PosePart drivenFoot) == false)
+                if (animation.HasMotion == false || _actionTrackPoses.TryGetDrivenFoot(animation.Track, out PosePart drivenFoot) == false)
                     continue;
 
-                foreach (CombatActionPhase phase in PHASE_ORDER)
+                foreach (CombatActionPhase phase in _phaseOrder)
                 {
                     for (int index = 0; index <= SAMPLES; index++)
                     {
-                        float3 foot = ActionTrackPoses.SampleStrike(animation.Track, phase, (float)index / SAMPLES)[(int)drivenFoot].Point;
+                        float3 foot = _actionTrackPoses.SampleStrike(animation.Track, phase, (float)index / SAMPLES)[(int)drivenFoot].Point;
                         string where = "Pose " + animation.name + ", " + phase;
 
                         Assert.That(
@@ -115,7 +124,7 @@ namespace _Project.Code.Tests.Combat
                 StrikeAnimation animation = StrikeOf(presentation, katana, index);
                 Assert.That(animation.HasMotion, Is.True, "Strike " + index + " has no motion");
 
-                foreach (CombatActionPhase phase in PHASE_ORDER)
+                foreach (CombatActionPhase phase in _phaseOrder)
                 {
                     string name = "strike " + (index + 1) + ", " + phase;
 
@@ -187,7 +196,7 @@ namespace _Project.Code.Tests.Combat
                 if (animation.HasMotion == false)
                     continue;
 
-                PoseTrackPhase finish = ActionTrackPoses.StrikePhaseOf(animation.Track, CombatActionPhase.Finish);
+                PoseTrackPhase finish = _actionTrackPoses.StrikePhaseOf(animation.Track, CombatActionPhase.Finish);
 
                 if (animation.SheathesOnFinish)
                 {
@@ -226,7 +235,7 @@ namespace _Project.Code.Tests.Combat
                 if (animation.SheathesOnFinish == false)
                     continue;
 
-                float heldTicks = action.FinishTicks * ActionTrackPoses.StrikePhaseOf(animation.Track, CombatActionPhase.Finish).HoldShare;
+                float heldTicks = action.FinishTicks * _actionTrackPoses.StrikePhaseOf(animation.Track, CombatActionPhase.Finish).HoldShare;
 
                 Assert.That(heldTicks, Is.GreaterThan(MIN_SHEATHE_HOLD_TICKS), "strike " + (index + 1) + ": pose holds too briefly");
             }
@@ -301,11 +310,11 @@ namespace _Project.Code.Tests.Combat
             StrikeAnimation animation = StrikeOf(presentation, parry);
 
             Assert.That(animation.DrawsFromSheath, Is.True, "Parry catches a hit without a blade in hand");
-            Assert.That(ActionTrackPoses.PosesFreeHand(animation.Track), Is.True, "Other hand does not support the blade");
+            Assert.That(_actionTrackPoses.PosesFreeHand(animation.Track), Is.True, "Other hand does not support the blade");
 
             for (int index = 0; index <= SAMPLES; index++)
             {
-                PosePartSample[] samples = ActionTrackPoses.SampleStrike(animation.Track, CombatActionPhase.Active, (float)index / SAMPLES);
+                PosePartSample[] samples = _actionTrackPoses.SampleStrike(animation.Track, CombatActionPhase.Active, (float)index / SAMPLES);
                 PosePartSample hand = samples[(int)PosePart.WeaponHand];
                 PosePartSample freeHand = samples[(int)PosePart.FreeHand];
                 string where = "Parry, t=" + (float)index / SAMPLES;
@@ -322,9 +331,9 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static float DistanceToBlade(in PosePartSample hand, float3 point)
+        private float DistanceToBlade(in PosePartSample hand, float3 point)
         {
-            float3 blade = ActionTrackPoses.TipOf(hand) - hand.Point;
+            float3 blade = _testComposition.Get<ActionTrackPoses>().TipOf(hand) - hand.Point;
             float length = math.lengthsq(blade);
 
             if (length < math.EPSILON)
@@ -335,7 +344,7 @@ namespace _Project.Code.Tests.Combat
             return math.distance(point, hand.Point + blade * t);
         }
 
-        private static Dictionary<StrikeAnimation, float> ConeRadiiOfDirectedStrikes(
+        private Dictionary<StrikeAnimation, float> ConeRadiiOfDirectedStrikes(
             CombatCatalog combat,
             ActionPresentationCatalog presentation
         )
@@ -344,7 +353,7 @@ namespace _Project.Code.Tests.Combat
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
 
             for (int index = 0; index < katana.Strikes.Count; index++)
-                strikes[StrikeOf(presentation, katana, index)] = StrikeVolumeFinder.FindFirst(katana.StrikeActionAt(index)).Radius;
+                strikes[StrikeOf(presentation, katana, index)] = _testComposition.Get<StrikeVolumeFinder>().FindFirst(katana.StrikeActionAt(index)).Radius;
 
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
 
@@ -353,7 +362,7 @@ namespace _Project.Code.Tests.Combat
                 AbilityDefinition ability = abilities[index];
                 StrikeAnimation animation = StrikeOf(presentation, ability);
 
-                if (animation.HasMotion == false || ActionTrackPoses.HasDrivenFoot(animation.Track) == false)
+                if (animation.HasMotion == false || _testComposition.Get<ActionTrackPoses>().HasDrivenFoot(animation.Track) == false)
                     continue;
 
                 if (ability.Instructions[0].Targeting is TargetsInVolumeCombatTargetingData volume && volume.Volume != null)
@@ -363,7 +372,7 @@ namespace _Project.Code.Tests.Combat
             return strikes;
         }
 
-        private static HashSet<StrikeAnimation> ArmedStrikes(CombatCatalog combat, ActionPresentationCatalog presentation)
+        private HashSet<StrikeAnimation> ArmedStrikes(CombatCatalog combat, ActionPresentationCatalog presentation)
         {
             HashSet<StrikeAnimation> armed = new HashSet<StrikeAnimation>();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
@@ -384,7 +393,7 @@ namespace _Project.Code.Tests.Combat
             return armed;
         }
 
-        private static void AssertSamePose(in PosePartSample left, in PosePartSample right, string where)
+        private void AssertSamePose(in PosePartSample left, in PosePartSample right, string where)
         {
             Assert.That(
                 math.distance(left.Point, right.Point),
@@ -397,17 +406,17 @@ namespace _Project.Code.Tests.Combat
             Assert.That(degrees, Is.LessThan(MAX_CHAIN_BLADE_DEGREES), where + ": blade jumps between phases");
         }
 
-        private static PosePartSample StartOf(StrikeAnimation animation, CombatActionPhase phase)
+        private PosePartSample StartOf(StrikeAnimation animation, CombatActionPhase phase)
         {
-            return ActionTrackPoses.SampleStrike(animation.Track, phase, 0f)[(int)PosePart.WeaponHand];
+            return _testComposition.Get<ActionTrackPoses>().SampleStrike(animation.Track, phase, 0f)[(int)PosePart.WeaponHand];
         }
 
-        private static PosePartSample EndOf(StrikeAnimation animation, CombatActionPhase phase)
+        private PosePartSample EndOf(StrikeAnimation animation, CombatActionPhase phase)
         {
-            return ActionTrackPoses.SampleStrike(animation.Track, phase, 1f)[(int)PosePart.WeaponHand];
+            return _testComposition.Get<ActionTrackPoses>().SampleStrike(animation.Track, phase, 1f)[(int)PosePart.WeaponHand];
         }
 
-        private static float DegreesBetween(float3 left, float3 right)
+        private float DegreesBetween(float3 left, float3 right)
         {
             return math.degrees(math.acos(math.clamp(math.dot(left, right), -1f, 1f)));
         }
@@ -426,14 +435,14 @@ namespace _Project.Code.Tests.Combat
                     continue;
 
                 float reach = 0f;
-                bool hasDrivenFoot = ActionTrackPoses.TryGetDrivenFoot(animation.Track, out PosePart drivenFoot);
+                bool hasDrivenFoot = _actionTrackPoses.TryGetDrivenFoot(animation.Track, out PosePart drivenFoot);
 
                 for (int index = 0; index <= SAMPLES; index++)
                 {
-                    PosePartSample[] samples = ActionTrackPoses.SampleStrike(animation.Track, CombatActionPhase.Active, (float)index / SAMPLES);
+                    PosePartSample[] samples = _actionTrackPoses.SampleStrike(animation.Track, CombatActionPhase.Active, (float)index / SAMPLES);
                     float3 point = hasDrivenFoot
                         ? samples[(int)drivenFoot].Point
-                        : ActionTrackPoses.TipOf(samples[(int)PosePart.WeaponHand]);
+                        : _actionTrackPoses.TipOf(samples[(int)PosePart.WeaponHand]);
 
                     if (point.z <= 0f)
                         continue;
@@ -476,7 +485,7 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(animation.HasMotion, Is.True, "Strike " + index + " has no motion");
 
                 float reach = ForwardTipReachInActivePhaseOf(animation.Track);
-                float coneRadius = StrikeVolumeFinder.FindFirst(action).Radius;
+                float coneRadius = _strikeVolumeFinder.FindFirst(action).Radius;
 
                 Assert.That(
                     coneRadius,
@@ -486,14 +495,14 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static float ForwardTipReachInActivePhaseOf(PoseTrack track)
+        private float ForwardTipReachInActivePhaseOf(PoseTrack track)
         {
             float reach = 0f;
 
             for (int index = 0; index <= SAMPLES; index++)
             {
-                PosePartSample[] samples = ActionTrackPoses.SampleStrike(track, CombatActionPhase.Active, (float)index / SAMPLES);
-                float3 tip = ActionTrackPoses.TipOf(samples[(int)PosePart.WeaponHand]);
+                PosePartSample[] samples = _testComposition.Get<ActionTrackPoses>().SampleStrike(track, CombatActionPhase.Active, (float)index / SAMPLES);
+                float3 tip = _testComposition.Get<ActionTrackPoses>().TipOf(samples[(int)PosePart.WeaponHand]);
 
                 if (tip.z <= 0f || math.abs(math.degrees(math.atan2(tip.x, tip.z))) > 60f)
                     continue;
@@ -504,7 +513,7 @@ namespace _Project.Code.Tests.Combat
             return reach;
         }
 
-        private static IEnumerable<StrikeAnimation> AllStrikes(ActionPresentationCatalog presentation)
+        private IEnumerable<StrikeAnimation> AllStrikes(ActionPresentationCatalog presentation)
         {
             CombatCatalog combat = LoadCombat();
 
@@ -518,7 +527,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static bool IsPlayerAction(CombatCatalog combat, CombatActionDefinition action)
+        private bool IsPlayerAction(CombatCatalog combat, CombatActionDefinition action)
         {
             if (action is AbilityDefinition)
                 return true;
@@ -538,7 +547,7 @@ namespace _Project.Code.Tests.Combat
             return false;
         }
 
-        private static StrikeAnimation StrikeOf(ActionPresentationCatalog presentation, MeleeWeaponDefinition weapon, int comboIndex)
+        private StrikeAnimation StrikeOf(ActionPresentationCatalog presentation, MeleeWeaponDefinition weapon, int comboIndex)
         {
             Assert.That(
                 presentation.TryGetStrike(weapon, comboIndex, out StrikeAnimation strike),
@@ -549,7 +558,7 @@ namespace _Project.Code.Tests.Combat
             return strike;
         }
 
-        private static StrikeAnimation StrikeOf(ActionPresentationCatalog presentation, AbilityDefinition ability)
+        private StrikeAnimation StrikeOf(ActionPresentationCatalog presentation, AbilityDefinition ability)
         {
             Assert.That(
                 presentation.TryGetAbility(ability, out StrikeAnimation strike),
@@ -560,12 +569,12 @@ namespace _Project.Code.Tests.Combat
             return strike;
         }
 
-        private static StrikeAnimation FirstKatanaStrike(ActionPresentationCatalog presentation)
+        private StrikeAnimation FirstKatanaStrike(ActionPresentationCatalog presentation)
         {
             return StrikeOf(presentation, LoadCombat().Definitions.MeleeWeaponById(KATANA_WEAPON_ID), 0);
         }
 
-        private static void AssertPhaseIsClear(StrikeAnimation animation, CombatActionPhase phase, bool withBlade)
+        private void AssertPhaseIsClear(StrikeAnimation animation, CombatActionPhase phase, bool withBlade)
         {
             float worst = 0f;
             float worstAt = 0f;
@@ -573,8 +582,7 @@ namespace _Project.Code.Tests.Combat
             for (int index = 0; index <= SAMPLES; index++)
             {
                 float t = (float)index / SAMPLES;
-                float depth = ActionTrackPoses.StrikePenetration(
-                    ActionTrackPoses.SampleStrike(animation.Track, phase, t),
+                float depth = _testComposition.Get<ActionTrackPoses>().StrikePenetration(_testComposition.Get<ActionTrackPoses>().SampleStrike(animation.Track, phase, t),
                     SCALE,
                     withBlade
                 );
@@ -593,7 +601,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static ActionPresentationCatalog LoadPresentation()
+        private ActionPresentationCatalog LoadPresentation()
         {
             ActionPresentationCatalog catalog =
                 AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
@@ -603,7 +611,7 @@ namespace _Project.Code.Tests.Combat
             return catalog;
         }
 
-        private static CombatCatalog LoadCombat()
+        private CombatCatalog LoadCombat()
         {
             CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
 

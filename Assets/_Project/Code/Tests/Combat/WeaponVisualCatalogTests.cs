@@ -10,6 +10,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -32,6 +33,13 @@ namespace _Project.Code.Tests.Combat
         private const int STEPS_ALONG_MODEL_LENGTH = 12;
 
         private const int SECTION_CORNERS = 4;
+        private readonly CombatActionPhases _combatActionPhases = new CombatActionPhases();
+        private readonly WeaponVisualCatalogValidator _weaponVisualCatalogValidator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public WeaponVisualCatalogTests()
+        {
+            _weaponVisualCatalogValidator = _testComposition.Get<WeaponVisualCatalogValidator>();
+        }
 
         [Test]
         public void Catalog_ExistsAndPassesValidation()
@@ -39,7 +47,7 @@ namespace _Project.Code.Tests.Combat
             WeaponVisualCatalog catalog = LoadCatalog();
             List<string> errors = new List<string>();
 
-            Assert.That(WeaponVisualCatalogValidator.IsValid(catalog, errors), Is.True, string.Join("; ", errors));
+            Assert.That(_weaponVisualCatalogValidator.IsValid(catalog, errors), Is.True, string.Join("; ", errors));
         }
 
         [Test]
@@ -65,7 +73,7 @@ namespace _Project.Code.Tests.Combat
             foreach (CombatActionPhase phase in System.Enum.GetValues(typeof(CombatActionPhase)))
             {
                 Assert.That(
-                    CombatActionPhases.Contains(CombatActionPhaseMask.Everything, phase),
+                    _combatActionPhases.Contains(CombatActionPhaseMask.Everything, phase),
                     Is.True,
                     "Phase " + phase + " is not included in CombatActionPhaseMask.Everything"
                 );
@@ -195,7 +203,10 @@ namespace _Project.Code.Tests.Combat
             Assert.That(bowObject, Is.Not.Null, "Bow has no model driven by the pose");
 
             Material material = AssetDatabase.LoadAssetAtPath<Material>(CHARACTER_MATERIAL_PATH);
-            WeaponAssembly assembly = new WeaponAssembly(null, pieces, material);
+            WeaponAssembly assembly = new WeaponAssembly(null, pieces, material,
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                bowStringVisualFactoryDependency: _testComposition.Get<BowStringVisualFactory>()
+            );
             Transform upperString = bowObject.transform.Find("Upper String");
 
             Assert.That(upperString, Is.Not.Null, "Dynamic string was not created");
@@ -319,7 +330,7 @@ namespace _Project.Code.Tests.Combat
             WeaponVisualCatalog catalog = ScriptableObject.CreateInstance<WeaponVisualCatalog>();
             List<string> errors = new List<string>();
 
-            Assert.That(WeaponVisualCatalogValidator.IsValid(catalog, errors), Is.True);
+            Assert.That(_weaponVisualCatalogValidator.IsValid(catalog, errors), Is.True);
 
             errors.Clear();
             SetWeapons(catalog,
@@ -329,18 +340,18 @@ namespace _Project.Code.Tests.Combat
                 new WeaponVisual(Weapon(2), "Hidden", HiddenPiece("Ghost"))
             );
 
-            Assert.That(WeaponVisualCatalogValidator.IsValid(catalog, errors), Is.False);
+            Assert.That(_weaponVisualCatalogValidator.IsValid(catalog, errors), Is.False);
             Assert.That(errors.Count, Is.EqualTo(4), string.Join("; ", errors));
 
             Object.DestroyImmediate(catalog);
         }
 
-        private static WeaponDefinition Weapon(ushort id)
+        private WeaponDefinition Weapon(ushort id)
         {
-            return MeleeWeaponDefinition.Create(id);
+            return _testComposition.Get<MeleeWeaponDefinition.MeleeWeaponDefinitionCreator>().Create(id);
         }
 
-        private static WeaponVisualPiece VisiblePiece(string name)
+        private WeaponVisualPiece VisiblePiece(string name)
         {
             return new WeaponVisualPiece(
                 name,
@@ -350,7 +361,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static WeaponVisualPiece HiddenPiece(string name)
+        private WeaponVisualPiece HiddenPiece(string name)
         {
             return new WeaponVisualPiece(
                 name,
@@ -360,7 +371,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static void SetWeapons(WeaponVisualCatalog catalog, params WeaponVisual[] weapons)
+        private void SetWeapons(WeaponVisualCatalog catalog, params WeaponVisual[] weapons)
         {
             FieldInfo field = typeof(WeaponVisualCatalog)
                 .GetField("_weapons", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -390,7 +401,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static void AssertPlacementIsOutsideBody(
+        private void AssertPlacementIsOutsideBody(
             Transform[] bones,
             WeaponVisual weapon,
             WeaponVisualPiece piece,
@@ -400,7 +411,7 @@ namespace _Project.Code.Tests.Combat
             if (placement.IsVisible == false || piece.Mesh == null || IsHand(placement.Bone))
                 return;
 
-            Transform bone = CreatureRigBinder.BoneOf(bones, placement.Bone);
+            Transform bone = _testComposition.Get<CreatureRigBinder>().BoneOf(bones, placement.Bone);
 
             Assert.That(bone, Is.Not.Null, weapon.Name + "/" + piece.Name + ": missing bone " + placement.Bone);
 
@@ -420,8 +431,7 @@ namespace _Project.Code.Tests.Combat
                     );
 
                     worst = math.max(
-                        worst,
-                        CharacterBodyVolume.Penetration(origin + rotation * local, 0f, 1f)
+                        worst, _testComposition.Get<CharacterBodyVolume>().Penetration(origin + rotation * local, 0f, 1f)
                     );
                 }
             }
@@ -429,17 +439,17 @@ namespace _Project.Code.Tests.Combat
             Assert.That(worst, Is.LessThan(ALLOWED_BODY_PENETRATION), weapon.Name + "/" + piece.Name + ": model is inside the body");
         }
 
-        private static bool IsHand(CreatureBone bone)
+        private bool IsHand(CreatureBone bone)
         {
             return bone == CreatureBone.LeftHand || bone == CreatureBone.RightHand;
         }
 
-        private static float SignOf(int corner, int axis)
+        private float SignOf(int corner, int axis)
         {
             return (corner >> axis & 1) == 0 ? -1f : 1f;
         }
 
-        private static Transform[] LoadRig()
+        private Transform[] LoadRig()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PLAYER_PREFAB_PATH);
 
@@ -451,10 +461,10 @@ namespace _Project.Code.Tests.Combat
             CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(CHARACTER_RIG_PATH);
             Assert.That(definition, Is.Not.Null, CHARACTER_RIG_PATH);
 
-            return CreatureRigBinder.Bind(view.transform, definition);
+            return _testComposition.Get<CreatureRigBinder>().Bind(view.transform, definition);
         }
 
-        private static WeaponVisualCatalog LoadCatalog()
+        private WeaponVisualCatalog LoadCatalog()
         {
             WeaponVisualCatalog catalog = AssetDatabase.LoadAssetAtPath<WeaponVisualCatalog>(CATALOG_PATH);
 

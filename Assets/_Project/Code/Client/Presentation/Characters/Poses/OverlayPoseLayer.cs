@@ -70,8 +70,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                     continue;
 
                 target = _usesParentAxes
-                    ? BoneTarget.PlaceInParent(_positions[index], _rotations[index], BoneTarget.FULL_WEIGHT)
-                    : BoneTarget.Place(_positions[index], _rotations[index], BoneTarget.FULL_WEIGHT);
+                    ? new BoneTarget(_positions[index], true, _rotations[index], true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true)
+                    : new BoneTarget(_positions[index], true, _rotations[index], true, BoneTarget.FULL_WEIGHT, false);
 
                 return true;
             }

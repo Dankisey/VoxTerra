@@ -3,13 +3,13 @@ using System.IO;
 
 namespace _Project.Code.Editor.Content
 {
-    public static class GuidReferenceFinder
+    public sealed class GuidReferenceFinder
     {
         private const string SEARCH_ROOT = "Assets/_Project";
 
-        private static readonly string[] _textAssetPatterns = { "*.asset", "*.prefab", "*.unity", "*.mat" };
+        private readonly string[] _textAssetPatterns = { "*.asset", "*.prefab", "*.unity", "*.mat" };
 
-        public static List<string> FilesReferencing(string guid)
+        public List<string> FilesReferencing(string guid)
         {
             List<string> files = new List<string>();
 

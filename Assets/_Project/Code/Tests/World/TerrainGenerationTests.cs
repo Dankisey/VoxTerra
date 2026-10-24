@@ -5,6 +5,7 @@ using NUnit.Framework;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.World
 {
@@ -14,20 +15,28 @@ namespace _Project.Code.Tests.World
     {
         private const int GOLDEN_SEED = 12345;
 
-        private static readonly TerrainParams Terrain = TerrainParams.Default;
+        private readonly TerrainParams _terrain = new AuthoringComposition().Get<TerrainParamsFactory>().Create();
 
         private const uint GOLDEN_CHUNK_HASH = 368432738u;
 
-        private static readonly int3 GoldenChunk = new int3(0, 2, 0);
+        private readonly int3 _goldenChunk = new int3(0, 2, 0);
+        private readonly BlockProperties _blockProperties;
+        private readonly ChunkTestFactory _chunkTestFactory;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public TerrainGenerationTests()
+        {
+            _blockProperties = _testComposition.Get<BlockProperties>();
+            _chunkTestFactory = _testComposition.Get<ChunkTestFactory>();
+        }
 
         [Test]
         public void Terrain_MatchesGoldenHash()
         {
-            NativeArray<byte> blocks = GenerateChunk(GoldenChunk, GOLDEN_SEED);
+            NativeArray<byte> blocks = GenerateChunk(_goldenChunk, GOLDEN_SEED);
 
             try
             {
-                Assert.That(ChunkTestFactory.HashOf(blocks), Is.EqualTo(GOLDEN_CHUNK_HASH));
+                Assert.That(_chunkTestFactory.HashOf(blocks), Is.EqualTo(GOLDEN_CHUNK_HASH));
             }
             finally
             {
@@ -38,8 +47,8 @@ namespace _Project.Code.Tests.World
         [Test]
         public void Terrain_WithSameSeed_IsReproducedByteForByte()
         {
-            NativeArray<byte> first = GenerateChunk(GoldenChunk, GOLDEN_SEED);
-            NativeArray<byte> second = GenerateChunk(GoldenChunk, GOLDEN_SEED);
+            NativeArray<byte> first = GenerateChunk(_goldenChunk, GOLDEN_SEED);
+            NativeArray<byte> second = GenerateChunk(_goldenChunk, GOLDEN_SEED);
 
             try
             {
@@ -56,12 +65,12 @@ namespace _Project.Code.Tests.World
         [Test]
         public void Terrain_WithDifferentSeeds_DiffersEvenWhenSeedsAreAdjacent()
         {
-            NativeArray<byte> first = GenerateChunk(GoldenChunk, 1);
-            NativeArray<byte> second = GenerateChunk(GoldenChunk, 2);
+            NativeArray<byte> first = GenerateChunk(_goldenChunk, 1);
+            NativeArray<byte> second = GenerateChunk(_goldenChunk, 2);
 
             try
             {
-                Assert.That(ChunkTestFactory.HashOf(second), Is.Not.EqualTo(ChunkTestFactory.HashOf(first)));
+                Assert.That(_chunkTestFactory.HashOf(second), Is.Not.EqualTo(_chunkTestFactory.HashOf(first)));
             }
             finally
             {
@@ -76,16 +85,16 @@ namespace _Project.Code.Tests.World
             const int SAMPLE_STEP = 37;
             const int SAMPLE_COUNT = 64;
 
-            int lowest = Terrain.BaseHeight - Terrain.Amplitude;
-            int highest = Terrain.BaseHeight + Terrain.Amplitude;
+            int lowest = _terrain.BaseHeight - _terrain.Amplitude;
+            int highest = _terrain.BaseHeight + _terrain.Amplitude;
 
             for (int sample = -SAMPLE_COUNT; sample < SAMPLE_COUNT; sample++)
             {
                 float2 column = new float2(sample * SAMPLE_STEP, -sample * SAMPLE_STEP);
-                int height = TerrainShape.SurfaceHeight(column, GOLDEN_SEED, Terrain);
+                int height = default(TerrainShape).SurfaceHeight(column, GOLDEN_SEED, _terrain);
 
                 Assert.That(height, Is.InRange(lowest, highest));
-                Assert.That(height, Is.InRange(Terrain.BedrockHeight, WorldConstants.WORLD_HEIGHT_BLOCKS - 1));
+                Assert.That(height, Is.InRange(_terrain.BedrockHeight, WorldConstants.WORLD_HEIGHT_BLOCKS - 1));
             }
         }
 
@@ -95,21 +104,21 @@ namespace _Project.Code.Tests.World
             const int LOW_SURFACE = 1;
             const int HIGH_SURFACE = 200;
 
-            Assert.That(TerrainShape.BlockAt(0, LOW_SURFACE, Terrain), Is.EqualTo(BlockType.Stone));
-            Assert.That(TerrainShape.BlockAt(0, HIGH_SURFACE, Terrain), Is.EqualTo(BlockType.Stone));
+            Assert.That(default(TerrainShape).BlockAt(0, LOW_SURFACE, _terrain), Is.EqualTo(BlockType.Stone));
+            Assert.That(default(TerrainShape).BlockAt(0, HIGH_SURFACE, _terrain), Is.EqualTo(BlockType.Stone));
         }
 
         [Test]
         public void SurfaceBlock_IsSandBelowSeaLevelAndGrassAbove()
         {
-            int belowSea = Terrain.SeaLevel - 1;
-            int aboveSea = Terrain.SeaLevel + 1;
+            int belowSea = _terrain.SeaLevel - 1;
+            int aboveSea = _terrain.SeaLevel + 1;
 
-            Assert.That(TerrainShape.BlockAt(belowSea, belowSea, Terrain), Is.EqualTo(BlockType.Sand));
-            Assert.That(TerrainShape.BlockAt(aboveSea, aboveSea, Terrain), Is.EqualTo(BlockType.Grass));
-            Assert.That(TerrainShape.BlockAt(aboveSea + 1, aboveSea, Terrain), Is.EqualTo(BlockType.Air));
-            Assert.That(TerrainShape.BlockAt(aboveSea - 1, aboveSea, Terrain), Is.EqualTo(BlockType.Dirt));
-            Assert.That(TerrainShape.BlockAt(aboveSea - Terrain.SoilDepth - 1, aboveSea, Terrain), Is.EqualTo(BlockType.Stone));
+            Assert.That(default(TerrainShape).BlockAt(belowSea, belowSea, _terrain), Is.EqualTo(BlockType.Sand));
+            Assert.That(default(TerrainShape).BlockAt(aboveSea, aboveSea, _terrain), Is.EqualTo(BlockType.Grass));
+            Assert.That(default(TerrainShape).BlockAt(aboveSea + 1, aboveSea, _terrain), Is.EqualTo(BlockType.Air));
+            Assert.That(default(TerrainShape).BlockAt(aboveSea - 1, aboveSea, _terrain), Is.EqualTo(BlockType.Dirt));
+            Assert.That(default(TerrainShape).BlockAt(aboveSea - _terrain.SoilDepth - 1, aboveSea, _terrain), Is.EqualTo(BlockType.Stone));
         }
 
         [Test]
@@ -117,10 +126,10 @@ namespace _Project.Code.Tests.World
         {
             const int SUNKEN_SURFACE = 50;
 
-            Assert.That(TerrainShape.BlockAt(SUNKEN_SURFACE, SUNKEN_SURFACE, Terrain), Is.EqualTo(BlockType.Sand));
-            Assert.That(TerrainShape.BlockAt(SUNKEN_SURFACE + 1, SUNKEN_SURFACE, Terrain), Is.EqualTo(BlockType.Water));
-            Assert.That(TerrainShape.BlockAt(Terrain.SeaLevel, SUNKEN_SURFACE, Terrain), Is.EqualTo(BlockType.Water));
-            Assert.That(TerrainShape.BlockAt(Terrain.SeaLevel + 1, SUNKEN_SURFACE, Terrain), Is.EqualTo(BlockType.Air));
+            Assert.That(default(TerrainShape).BlockAt(SUNKEN_SURFACE, SUNKEN_SURFACE, _terrain), Is.EqualTo(BlockType.Sand));
+            Assert.That(default(TerrainShape).BlockAt(SUNKEN_SURFACE + 1, SUNKEN_SURFACE, _terrain), Is.EqualTo(BlockType.Water));
+            Assert.That(default(TerrainShape).BlockAt(_terrain.SeaLevel, SUNKEN_SURFACE, _terrain), Is.EqualTo(BlockType.Water));
+            Assert.That(default(TerrainShape).BlockAt(_terrain.SeaLevel + 1, SUNKEN_SURFACE, _terrain), Is.EqualTo(BlockType.Air));
         }
 
         [Test]
@@ -129,7 +138,7 @@ namespace _Project.Code.Tests.World
             const int HILL_SURFACE = 80;
 
             for (int y = HILL_SURFACE + 1; y < WorldConstants.WORLD_HEIGHT_BLOCKS; y++)
-                Assert.That(TerrainShape.BlockAt(y, HILL_SURFACE, Terrain), Is.EqualTo(BlockType.Air), "Height " + y);
+                Assert.That(default(TerrainShape).BlockAt(y, HILL_SURFACE, _terrain), Is.EqualTo(BlockType.Air), "Height " + y);
         }
 
         [Test]
@@ -137,11 +146,11 @@ namespace _Project.Code.Tests.World
         {
             const int SURFACE = 100;
 
-            int justBelowFloor = Terrain.CaveMinY - 1;
-            int justBelowCeiling = SURFACE - Terrain.CaveSurfaceMargin + 1;
+            int justBelowFloor = _terrain.CaveMinY - 1;
+            int justBelowCeiling = SURFACE - _terrain.CaveSurfaceMargin + 1;
 
-            Assert.That(TerrainShape.IsCaveAt(new int3(0, justBelowFloor, 0), SURFACE, GOLDEN_SEED, Terrain), Is.False);
-            Assert.That(TerrainShape.IsCaveAt(new int3(0, justBelowCeiling, 0), SURFACE, GOLDEN_SEED, Terrain), Is.False);
+            Assert.That(default(TerrainShape).IsCaveAt(new int3(0, justBelowFloor, 0), SURFACE, GOLDEN_SEED, _terrain), Is.False);
+            Assert.That(default(TerrainShape).IsCaveAt(new int3(0, justBelowCeiling, 0), SURFACE, GOLDEN_SEED, _terrain), Is.False);
         }
 
         [Test]
@@ -244,7 +253,7 @@ namespace _Project.Code.Tests.World
             }
         }
 
-        private static int CountOf(NativeArray<byte> blocks, BlockType blockType)
+        private int CountOf(NativeArray<byte> blocks, BlockType blockType)
         {
             int count = 0;
 
@@ -257,27 +266,30 @@ namespace _Project.Code.Tests.World
             return count;
         }
 
-        private static BlockType BlockAt(NativeArray<byte> blocks, int3 localPosition)
+        private BlockType BlockAt(NativeArray<byte> blocks, int3 localPosition)
         {
-            return (BlockType)blocks[PackedVoxels.IndexOf(localPosition)];
+            return (BlockType)blocks[default(PackedVoxels).IndexOf(localPosition)];
         }
 
         [Test]
         public void TestCourse_RaisesWallsOfKnownHeightAboveAFlatPad()
         {
-            TerrainParams course = Terrain;
+            TerrainParams course = _terrain;
             course.TestCourse = TestCourse.ON;
-            int pad = TerrainShape.SurfaceHeight(float2.zero, GOLDEN_SEED, Terrain);
+            int pad = default(TerrainShape).SurfaceHeight(float2.zero, GOLDEN_SEED, _terrain);
 
-            Assert.That(TerrainShape.SurfaceHeight(new float2(5f, 0f), GOLDEN_SEED, course), Is.EqualTo(pad), "Platform");
-            Assert.That(TerrainShape.SurfaceHeight(new float2(17f, 0f), GOLDEN_SEED, course), Is.EqualTo(pad + 2), "Mantle ledge");
-            Assert.That(TerrainShape.SurfaceHeight(new float2(33f, -5f), GOLDEN_SEED, course), Is.EqualTo(pad + 6), "Climbing wall");
-            Assert.That(TerrainShape.SurfaceHeight(new float2(17f, 9f), GOLDEN_SEED, course), Is.EqualTo(pad), "Side route around the wall");
+            Assert.That(default(TerrainShape).SurfaceHeight(new float2(5f, 0f), GOLDEN_SEED, course), Is.EqualTo(pad), "Platform");
+            Assert.That(
+                default(TerrainShape).SurfaceHeight(new float2(17f, 0f), GOLDEN_SEED, course), Is.EqualTo(pad + 2), "Mantle ledge");
+            Assert.That(
+                default(TerrainShape).SurfaceHeight(new float2(33f, -5f), GOLDEN_SEED, course), Is.EqualTo(pad + 6), "Climbing wall");
+            Assert.That(
+                default(TerrainShape).SurfaceHeight(new float2(17f, 9f), GOLDEN_SEED, course), Is.EqualTo(pad), "Side route around the wall");
 
             float2 outside = new float2(80f, 0f);
             Assert.That(
-                TerrainShape.SurfaceHeight(outside, GOLDEN_SEED, course),
-                Is.EqualTo(TerrainShape.SurfaceHeight(outside, GOLDEN_SEED, Terrain)),
+                default(TerrainShape).SurfaceHeight(outside, GOLDEN_SEED, course),
+                Is.EqualTo(default(TerrainShape).SurfaceHeight(outside, GOLDEN_SEED, _terrain)),
                 "Terrain outside the course is unchanged"
             );
         }
@@ -285,16 +297,16 @@ namespace _Project.Code.Tests.World
         [Test]
         public void TestCourse_HasAPoolFlushWithThePadDeeperThanAPlayer()
         {
-            TerrainParams course = Terrain;
+            TerrainParams course = _terrain;
             course.TestCourse = TestCourse.ON;
-            int pad = TerrainShape.SurfaceHeight(float2.zero, GOLDEN_SEED, Terrain);
+            int pad = default(TerrainShape).SurfaceHeight(float2.zero, GOLDEN_SEED, _terrain);
             int3 surface = new int3(20, pad, -10);
-            int3 chunk = ChunkCoordinates.ToChunk(surface);
+            int3 chunk = default(ChunkCoordinates).ToChunk(surface);
             NativeArray<byte> blocks = GenerateChunk(chunk, GOLDEN_SEED, course);
 
             try
             {
-                int3 origin = ChunkCoordinates.ToWorldOrigin(chunk);
+                int3 origin = default(ChunkCoordinates).ToWorldOrigin(chunk);
 
                 for (int depth = 0; depth < 4; depth++)
                     Assert.That(BlockAt(blocks, surface - new int3(0, depth, 0) - origin), Is.EqualTo(BlockType.Water), "Water at depth " + depth);
@@ -310,19 +322,19 @@ namespace _Project.Code.Tests.World
         [Test]
         public void TestCourse_IsBuiltByTheGenerationJob()
         {
-            TerrainParams course = Terrain;
+            TerrainParams course = _terrain;
             course.TestCourse = TestCourse.ON;
-            int pad = TerrainShape.SurfaceHeight(float2.zero, GOLDEN_SEED, Terrain);
+            int pad = default(TerrainShape).SurfaceHeight(float2.zero, GOLDEN_SEED, _terrain);
             int3 wallTop = new int3(17, pad + 1, 0);
-            int3 chunk = ChunkCoordinates.ToChunk(wallTop);
+            int3 chunk = default(ChunkCoordinates).ToChunk(wallTop);
             NativeArray<byte> blocks = GenerateChunk(chunk, GOLDEN_SEED, course);
 
             try
             {
-                int3 local = wallTop - ChunkCoordinates.ToWorldOrigin(chunk);
-                BlockType block = (BlockType)blocks[PackedVoxels.IndexOf(local.x, local.y, local.z)];
+                int3 local = wallTop - default(ChunkCoordinates).ToWorldOrigin(chunk);
+                BlockType block = (BlockType)blocks[default(PackedVoxels).IndexOf(local.x, local.y, local.z)];
 
-                Assert.That(BlockProperties.IsSolid[(int)block], Is.True);
+                Assert.That(_blockProperties.IsSolid[(int)block], Is.True);
             }
             finally
             {
@@ -333,9 +345,9 @@ namespace _Project.Code.Tests.World
         [Test]
         public void TestCourse_HangsAShallowAndADeepOverhangBeforeItsLastWall()
         {
-            TerrainParams course = Terrain;
+            TerrainParams course = _terrain;
             course.TestCourse = TestCourse.ON;
-            int pad = TerrainShape.TestCoursePadHeight(GOLDEN_SEED, Terrain);
+            int pad = default(TerrainShape).TestCoursePadHeight(GOLDEN_SEED, _terrain);
             int overhangY = pad + 6;
 
             Assert.That(IsSolidInCourse(new int3(53, overhangY, -3), course), Is.True, "One-block overhang");
@@ -347,9 +359,9 @@ namespace _Project.Code.Tests.World
         [Test]
         public void TestCourse_RaisesAnUpdraftFromTheGroundBesideThePad()
         {
-            TerrainParams course = Terrain;
+            TerrainParams course = _terrain;
             course.TestCourse = TestCourse.ON;
-            int pad = TerrainShape.TestCoursePadHeight(GOLDEN_SEED, Terrain);
+            int pad = default(TerrainShape).TestCoursePadHeight(GOLDEN_SEED, _terrain);
 
             Assert.That(BlockInCourse(new int3(33, pad + 20, 20), course), Is.EqualTo(BlockType.Updraft), "Pillar above ground");
             Assert.That(BlockInCourse(new int3(33, pad + 41, 20), course), Is.EqualTo(BlockType.Air), "Air above the pillar");
@@ -359,9 +371,9 @@ namespace _Project.Code.Tests.World
         [Test]
         public void TestCourse_HasADryTwoBlockJumpGapWithSolidBanks()
         {
-            TerrainParams course = Terrain;
+            TerrainParams course = _terrain;
             course.TestCourse = TestCourse.ON;
-            int pad = TerrainShape.TestCoursePadHeight(GOLDEN_SEED, Terrain);
+            int pad = default(TerrainShape).TestCoursePadHeight(GOLDEN_SEED, _terrain);
 
             for (int depth = 0; depth < 4; depth++)
             {
@@ -375,14 +387,14 @@ namespace _Project.Code.Tests.World
             Assert.That(IsSolidInCourse(new int3(46, pad, 7), course), Is.True, "Ditch starts beside the walls");
         }
 
-        private static BlockType BlockInCourse(int3 worldPosition, TerrainParams course)
+        private BlockType BlockInCourse(int3 worldPosition, TerrainParams course)
         {
-            int3 chunk = ChunkCoordinates.ToChunk(worldPosition);
+            int3 chunk = default(ChunkCoordinates).ToChunk(worldPosition);
             NativeArray<byte> blocks = GenerateChunk(chunk, GOLDEN_SEED, course);
 
             try
             {
-                return (BlockType)blocks[PackedVoxels.IndexOf(ChunkCoordinates.ToLocal(worldPosition))];
+                return (BlockType)blocks[default(PackedVoxels).IndexOf(default(ChunkCoordinates).ToLocal(worldPosition))];
             }
             finally
             {
@@ -390,16 +402,16 @@ namespace _Project.Code.Tests.World
             }
         }
 
-        private static bool IsSolidInCourse(int3 worldPosition, TerrainParams course)
+        private bool IsSolidInCourse(int3 worldPosition, TerrainParams course)
         {
-            int3 chunk = ChunkCoordinates.ToChunk(worldPosition);
+            int3 chunk = default(ChunkCoordinates).ToChunk(worldPosition);
             NativeArray<byte> blocks = GenerateChunk(chunk, GOLDEN_SEED, course);
 
             try
             {
-                BlockType block = (BlockType)blocks[PackedVoxels.IndexOf(ChunkCoordinates.ToLocal(worldPosition))];
+                BlockType block = (BlockType)blocks[default(PackedVoxels).IndexOf(default(ChunkCoordinates).ToLocal(worldPosition))];
 
-                return BlockProperties.IsSolid[(int)block];
+                return _testComposition.Get<BlockProperties>().IsSolid[(int)block];
             }
             finally
             {
@@ -407,12 +419,12 @@ namespace _Project.Code.Tests.World
             }
         }
 
-        private static NativeArray<byte> GenerateChunk(int3 chunkCoordinate, int seed)
+        private NativeArray<byte> GenerateChunk(int3 chunkCoordinate, int seed)
         {
-            return GenerateChunk(chunkCoordinate, seed, Terrain);
+            return GenerateChunk(chunkCoordinate, seed, _terrain);
         }
 
-        private static NativeArray<byte> GenerateChunk(int3 chunkCoordinate, int seed, TerrainParams terrain)
+        private NativeArray<byte> GenerateChunk(int3 chunkCoordinate, int seed, TerrainParams terrain)
         {
             NativeArray<byte> blocks = new NativeArray<byte>(WorldConstants.CHUNK_VOLUME, Allocator.Persistent);
 

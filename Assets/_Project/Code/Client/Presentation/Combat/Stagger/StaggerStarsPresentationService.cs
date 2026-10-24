@@ -18,7 +18,7 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
         private const float MIN_BODY_SCALE = 0.65f;
         private const float MAX_BODY_SCALE = 1.75f;
 
-        private static readonly int _cullId = Shader.PropertyToID("_Cull");
+        private readonly int _cullId = Shader.PropertyToID("_Cull");
 
         private readonly NetworkManager _network;
         private readonly GameContext _game;
@@ -26,11 +26,14 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
         private readonly CombatCatalog _combat;
         private readonly CombatVisualCatalog _visuals;
         private readonly Material _material;
-        private readonly List<ICombatantView> _visible = new List<ICombatantView>(INITIAL_CAPACITY);
+        private readonly List<ICombatantView> _visible;
         private readonly Dictionary<ICombatantView, StaggerStars> _stars = new Dictionary<ICombatantView, StaggerStars>();
 
         private Mesh _mesh;
         private Material _cubeMaterial;
+        private readonly CombatInvisibility _combatInvisibility;
+        private readonly StaggerPresentationRules _staggerPresentationRules;
+        private readonly StaggerStarMesh _staggerStarMesh;
 
         public StaggerStarsPresentationService(
             NetworkManager network,
@@ -38,9 +41,16 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
             CombatantViews views,
             CombatCatalog combat,
             CombatVisualCatalog visuals,
-            Material material
+            Material material,
+            CombatInvisibility combatInvisibilityDependency,
+            StaggerPresentationRules staggerPresentationRulesDependency,
+            StaggerStarMesh staggerStarMeshDependency
         )
         {
+            _combatInvisibility = combatInvisibilityDependency;
+            _staggerPresentationRules = staggerPresentationRulesDependency;
+            _staggerStarMesh = staggerStarMeshDependency;
+            _visible = new List<ICombatantView>(INITIAL_CAPACITY);
             _network = network;
             _game = contexts.game;
             _views = views;
@@ -51,7 +61,7 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
 
         public void Initialize()
         {
-            _mesh = StaggerStarMesh.Build(_visuals.StaggerStars);
+            _mesh = _staggerStarMesh.Build(_visuals.StaggerStars);
             _cubeMaterial = new Material(_material) { name = "StaggerGoldCube" };
             _cubeMaterial.SetInt(_cullId, (int)CullMode.Back);
             _views.Removed += OnViewRemoved;
@@ -85,7 +95,7 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
         private void Present(ICombatantView view, uint tick)
         {
             GameEntity combatant = view.ExistsInScene ? _game.GetEntityWithNetworkId(view.NetworkId) : null;
-            bool isStaggered = StaggerPresentationRules.IsActiveAt(combatant, tick);
+            bool isStaggered = _staggerPresentationRules.IsActiveAt(combatant, tick);
             bool hasStars = _stars.TryGetValue(view, out StaggerStars stars);
 
             if (isStaggered == false)
@@ -105,7 +115,7 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
             }
 
             float bodyScale = Mathf.Clamp(view.Shape.Height / CharacterRigConstants.SHAPE_HEIGHT, MIN_BODY_SCALE, MAX_BODY_SCALE);
-            bool isInvisible = CombatInvisibility.IsHidden(combatant, _combat.Definitions, tick);
+            bool isInvisible = _combatInvisibility.IsHidden(combatant, _combat.Definitions, tick);
             float opacity = isInvisible ? visual.InvisibleAlpha : 1f;
             stars.Show(view.VisibleHeadTop, bodyScale, Time.unscaledDeltaTime, opacity);
         }

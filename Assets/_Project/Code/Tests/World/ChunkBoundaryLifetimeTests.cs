@@ -19,7 +19,7 @@ namespace _Project.Code.Tests.World
             camp.AddMobSpawnGroupKey(new MobSpawnKey(12345, int2.zero, MobSpawnKind.Camp, 0));
             camp.AddMobSpawnBounds(new MobSpawnBounds(int3.zero, int3.zero));
             Material material = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Area.mat");
-            MobCampBoundaries boundaries = new MobCampBoundaries(game, material);
+            MobCampBoundaries boundaries = new MobCampBoundaries(game, material, chunkBoundaryViewFactoryDependency: new ChunkBoundaryViewFactory());
 
             try
             {

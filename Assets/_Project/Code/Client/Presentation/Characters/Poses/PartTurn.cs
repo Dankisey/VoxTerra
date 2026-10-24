@@ -4,11 +4,11 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    public static class PartTurn
+    public sealed class PartTurn
     {
         public const float WHOLE = 1f;
 
-        public static Quaternion Of(in PosePartSample sample, float share)
+        public Quaternion Of(in PosePartSample sample, float share)
         {
             if (sample.IsPosed == false)
                 return Quaternion.identity;
@@ -19,7 +19,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             );
         }
 
-        public static Quaternion InBody(in PoseFrame frame, Quaternion turn, CreatureBone bone)
+        public Quaternion InBody(in PoseFrame frame, Quaternion turn, CreatureBone bone)
         {
             return frame.RigTransform.rotation * turn * frame.Rig.RestRotationOf(bone);
         }

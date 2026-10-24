@@ -39,13 +39,13 @@ namespace _Project.Code.Client.Features.Input
             Release();
         }
 
-        private static void Capture()
+        private void Capture()
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
 
-        private static void Release()
+        private void Release()
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

@@ -8,6 +8,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -27,23 +28,33 @@ namespace _Project.Code.Tests.Combat
 
         private const float MAX_BOW_HAND_HORIZONTAL = 0.45f;
 
-        private static readonly CombatActionPhase[] PHASES =
+        private readonly CombatActionPhase[] _phases =
         {
             CombatActionPhase.Draw,
             CombatActionPhase.Hold,
             CombatActionPhase.Release,
             CombatActionPhase.Recovery
         };
+        private readonly ActionPoseTiming _actionPoseTiming;
+        private readonly ActionTrackPoses _actionTrackPoses;
+        private readonly BowMotion _bowMotion;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BowMotionTests()
+        {
+            _actionPoseTiming = _testComposition.Get<ActionPoseTiming>();
+            _actionTrackPoses = _testComposition.Get<ActionTrackPoses>();
+            _bowMotion = _testComposition.Get<BowMotion>();
+        }
 
         [Test]
         public void TrackPhase_GivesEveryBowPhaseItsOwnPhase()
         {
             int[] phases =
             {
-                ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Draw),
-                ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Hold),
-                ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Release),
-                ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Recovery)
+                _actionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Draw),
+                _actionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Hold),
+                _actionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Release),
+                _actionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Recovery)
             };
 
             Assert.That(phases, Is.Unique);
@@ -53,8 +64,8 @@ namespace _Project.Code.Tests.Combat
         public void TrackPhase_UnknownPhase_FallsBackToRecovery()
         {
             Assert.That(
-                ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Windup),
-                Is.EqualTo(ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Recovery))
+                _actionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Windup),
+                Is.EqualTo(_actionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Recovery))
             );
         }
 
@@ -71,14 +82,14 @@ namespace _Project.Code.Tests.Combat
                 0f
             );
 
-            float3 aim = BowMotion.AimDirection(sample);
-            float3 fromNockToBow = sample.BowHand - BowMotion.ArrowNock(sample);
+            float3 aim = _bowMotion.AimDirection(sample);
+            float3 fromNockToBow = sample.BowHand - _bowMotion.ArrowNock(sample);
 
             Assert.That(math.length(math.cross(fromNockToBow, aim)), Is.LessThan(1e-4f),
                 "Arrow does not pass through the bow center"
             );
             Assert.That(math.dot(fromNockToBow, aim), Is.GreaterThan(0f), "Arrow points backward from the bow");
-            Assert.That(math.length(fromNockToBow), Is.EqualTo(BowMotion.DrawLength(sample)).Within(1e-4f));
+            Assert.That(math.length(fromNockToBow), Is.EqualTo(_bowMotion.DrawLength(sample)).Within(1e-4f));
         }
 
         [Test]
@@ -95,7 +106,7 @@ namespace _Project.Code.Tests.Combat
         {
             PoseTrack track = LoadBowTrack();
 
-            for (int index = 0; index < PHASES.Length; index++)
+            for (int index = 0; index < _phases.Length; index++)
             {
                 float worst = 0f;
 
@@ -103,14 +114,13 @@ namespace _Project.Code.Tests.Combat
                 {
                     worst = math.max(
                         worst,
-                        BowMotion.BodyPenetration(
-                            ActionTrackPoses.SampleBow(track, PHASES[index], (float)sample / SAMPLES),
+                        _bowMotion.BodyPenetration(_actionTrackPoses.SampleBow(track, _phases[index], (float)sample / SAMPLES),
                             SCALE
                         )
                     );
                 }
 
-                Assert.That(worst, Is.LessThan(ALLOWED_PENETRATION), PHASES[index] + ": hand is inside the body");
+                Assert.That(worst, Is.LessThan(ALLOWED_PENETRATION), _phases[index] + ": hand is inside the body");
             }
         }
 
@@ -119,8 +129,8 @@ namespace _Project.Code.Tests.Combat
         {
             PoseTrack track = LoadBowTrack();
 
-            float start = BowMotion.DrawLength(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 0f));
-            float full = BowMotion.DrawLength(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f));
+            float start = _bowMotion.DrawLength(_actionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 0f));
+            float full = _bowMotion.DrawLength(_actionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f));
 
             Assert.That(full, Is.GreaterThan(start + 0.2f), "Draw is not visible");
         }
@@ -130,10 +140,10 @@ namespace _Project.Code.Tests.Combat
         {
             PoseTrack track = LoadBowTrack();
 
-            Assert.That(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f).BowRoll, Is.LessThan(0f));
-            Assert.That(ActionTrackPoses.SampleBow(track, CombatActionPhase.Hold, 0f).BowRoll, Is.LessThan(0f));
-            Assert.That(ActionTrackPoses.SampleBow(track, CombatActionPhase.Hold, 1f).BowRoll, Is.LessThan(0f));
-            Assert.That(ActionTrackPoses.SampleBow(track, CombatActionPhase.Release, 0f).BowRoll, Is.LessThan(0f));
+            Assert.That(_actionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f).BowRoll, Is.LessThan(0f));
+            Assert.That(_actionTrackPoses.SampleBow(track, CombatActionPhase.Hold, 0f).BowRoll, Is.LessThan(0f));
+            Assert.That(_actionTrackPoses.SampleBow(track, CombatActionPhase.Hold, 1f).BowRoll, Is.LessThan(0f));
+            Assert.That(_actionTrackPoses.SampleBow(track, CombatActionPhase.Release, 0f).BowRoll, Is.LessThan(0f));
         }
 
         [Test]
@@ -141,8 +151,8 @@ namespace _Project.Code.Tests.Combat
         {
             PoseTrack track = LoadBowTrack();
 
-            float3 guard = BowMotion.AimDirection(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 0f));
-            float3 full = BowMotion.AimDirection(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f));
+            float3 guard = _bowMotion.AimDirection(_actionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 0f));
+            float3 full = _bowMotion.AimDirection(_actionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f));
 
             Assert.That(math.abs(math.degrees(math.atan2(guard.x, guard.z))), Is.LessThan(5f), "Bow is already turned in guard stance");
             Assert.That(math.degrees(math.atan2(full.x, full.z)), Is.GreaterThan(2f),
@@ -155,13 +165,13 @@ namespace _Project.Code.Tests.Combat
         {
             PoseTrack track = LoadBowTrack();
 
-            for (int index = 0; index < PHASES.Length; index++)
+            for (int index = 0; index < _phases.Length; index++)
             {
                 for (int sample = 0; sample <= SAMPLES; sample++)
                 {
-                    float3 hand = ActionTrackPoses.SampleBow(track, PHASES[index], (float)sample / SAMPLES).BowHand;
+                    float3 hand = _actionTrackPoses.SampleBow(track, _phases[index], (float)sample / SAMPLES).BowHand;
 
-                    Assert.That(hand.z, Is.GreaterThan(MIN_BOW_HAND_FORWARD), PHASES[index] + ": bow moved behind the body");
+                    Assert.That(hand.z, Is.GreaterThan(MIN_BOW_HAND_FORWARD), _phases[index] + ": bow moved behind the body");
                 }
             }
         }
@@ -171,14 +181,14 @@ namespace _Project.Code.Tests.Combat
         {
             PoseTrack track = LoadBowTrack();
 
-            for (int index = 0; index < PHASES.Length; index++)
+            for (int index = 0; index < _phases.Length; index++)
             {
                 for (int sample = 0; sample <= SAMPLES; sample++)
                 {
-                    BowSample pose = ActionTrackPoses.SampleBow(track, PHASES[index], (float)sample / SAMPLES);
+                    BowSample pose = _actionTrackPoses.SampleBow(track, _phases[index], (float)sample / SAMPLES);
 
                     Assert.That(pose.BowHand.x, Is.LessThanOrEqualTo(MAX_BOW_HAND_HORIZONTAL),
-                        PHASES[index] + ": bow hand moved right past the limit"
+                        _phases[index] + ": bow hand moved right past the limit"
                     );
                 }
             }
@@ -187,9 +197,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_StringHandStaysLeftOfTheBowHandAtFullDraw()
         {
-            BowSample fullDraw = ActionTrackPoses.SampleBow(LoadBowTrack(), CombatActionPhase.Draw, 1f);
+            BowSample fullDraw = _actionTrackPoses.SampleBow(LoadBowTrack(), CombatActionPhase.Draw, 1f);
 
-            Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.LessThan(fullDraw.BowHand.x - 0.02f),
+            Assert.That(
+                _bowMotion.ArrowNock(fullDraw).x, Is.LessThan(fullDraw.BowHand.x - 0.02f),
                 "At full draw the right hand must stay left of the left hand"
             );
         }
@@ -198,9 +209,10 @@ namespace _Project.Code.Tests.Combat
         public void Asset_StringHandKeepsItsAuthoredSidePosition()
         {
             PoseTrack track = LoadBowTrack();
-            BowSample fullDraw = ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f);
+            BowSample fullDraw = _actionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f);
 
-            Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.EqualTo(fullDraw.StringHand.x).Within(0.03f),
+            Assert.That(
+                _bowMotion.ArrowNock(fullDraw).x, Is.EqualTo(fullDraw.StringHand.x).Within(0.03f),
                 "Actual right hand moved away from the authored point"
             );
         }
@@ -210,21 +222,21 @@ namespace _Project.Code.Tests.Combat
         {
             PoseTrack track = LoadBowTrack();
 
-            BowSample end = ActionTrackPoses.SampleBow(track, CombatActionPhase.Recovery, 1f);
-            BowSample start = ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 0f);
+            BowSample end = _actionTrackPoses.SampleBow(track, CombatActionPhase.Recovery, 1f);
+            BowSample start = _actionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 0f);
 
             Assert.That(math.distance(end.BowHand, start.BowHand), Is.LessThan(0.01f));
             Assert.That(math.distance(end.StringHand, start.StringHand), Is.LessThan(0.01f));
         }
 
-        private static PoseTrack LoadBowTrack()
+        private PoseTrack LoadBowTrack()
         {
             LoadPresentation().TryGetBow(LoadBow(), out BowAnimation animation);
 
             return animation.Track;
         }
 
-        private static BowWeaponDefinition LoadBow()
+        private BowWeaponDefinition LoadBow()
         {
             CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
 
@@ -233,7 +245,7 @@ namespace _Project.Code.Tests.Combat
             return combat.Definitions.BowWeaponById(BOW_WEAPON_ID);
         }
 
-        private static ActionPresentationCatalog LoadPresentation()
+        private ActionPresentationCatalog LoadPresentation()
         {
             ActionPresentationCatalog presentation =
                 AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);

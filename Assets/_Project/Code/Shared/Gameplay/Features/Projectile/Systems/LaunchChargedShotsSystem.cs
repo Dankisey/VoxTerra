@@ -11,6 +11,12 @@ using Entitas;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
@@ -30,14 +36,107 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         private readonly List<GameEntity> _targetBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<ChargedShotCombatEffectData> _firingShots = new List<ChargedShotCombatEffectData>(ProjectilePredictionKey.MAX_PROJECTILES_PER_ACTION);
         private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
+        private readonly ActionCharge _actionCharge;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly ActionStepTiming _actionStepTiming;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly ChargedShots _chargedShots;
+        private readonly ClaimedAimPoint _claimedAimPoint;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatAimRayCast _combatAimRayCast;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly LookDirection _lookDirection;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly ProjectileDamage _projectileDamage;
+        private readonly ProjectileFall _projectileFall;
+        private readonly ProjectileImpactEmitter _projectileImpactEmitter;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly ProjectileMotion _projectileMotion;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly StatusRemover _statusRemover;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly MovementStep _movementStep;
 
-        public LaunchChargedShotsSystem(Contexts contexts, IWorld world, CombatCatalog catalog, ICombatHistory history)
+        public LaunchChargedShotsSystem(Contexts contexts, IWorld world, CombatCatalog catalog, ICombatHistory history,
+            ActionCharge actionChargeDependency,
+            ActionInputRules actionInputRulesDependency,
+            ActionStepTiming actionStepTimingDependency,
+            ActionTriggerClock actionTriggerClockDependency,
+            ChargedShots chargedShotsDependency,
+            ClaimedAimPoint claimedAimPointDependency,
+            CombatAimOrigin combatAimOriginDependency,
+            CombatAimRayCast combatAimRayCastDependency,
+            CombatHitQuery combatHitQueryDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            CombatPoseGeometry combatPoseGeometryDependency,
+            CombatPoseReader combatPoseReaderDependency,
+            LookDirection lookDirectionDependency,
+            ParryWindowRules parryWindowRulesDependency,
+            PlayerInteraction playerInteractionDependency,
+            ProjectileDamage projectileDamageDependency,
+            ProjectileFall projectileFallDependency,
+            ProjectileImpactEmitter projectileImpactEmitterDependency,
+            ProjectileLaunchCreator projectileLaunchCreatorDependency,
+            ProjectileMotion projectileMotionDependency,
+            ProjectilePredictionKey projectilePredictionKeyDependency,
+            StatusRemover statusRemoverDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            MovementStep movementStepDependency
+        )
         {
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _movementStep = movementStepDependency;
+            _actionCharge = actionChargeDependency;
+            _actionInputRules = actionInputRulesDependency;
+            _actionStepTiming = actionStepTimingDependency;
+            _actionTriggerClock = actionTriggerClockDependency;
+            _chargedShots = chargedShotsDependency;
+            _claimedAimPoint = claimedAimPointDependency;
+            _combatAimOrigin = combatAimOriginDependency;
+            _combatAimRayCast = combatAimRayCastDependency;
+            _combatHitQuery = combatHitQueryDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _combatPoseGeometry = combatPoseGeometryDependency;
+            _combatPoseReader = combatPoseReaderDependency;
+            _lookDirection = lookDirectionDependency;
+            _parryWindowRules = parryWindowRulesDependency;
+            _playerInteraction = playerInteractionDependency;
+            _projectileDamage = projectileDamageDependency;
+            _projectileFall = projectileFallDependency;
+            _projectileImpactEmitter = projectileImpactEmitterDependency;
+            _projectileLaunchCreator = projectileLaunchCreatorDependency;
+            _projectileMotion = projectileMotionDependency;
+            _projectilePredictionKey = projectilePredictionKeyDependency;
+            _statusRemover = statusRemoverDependency;
             _game = contexts.game;
             _world = world;
             _catalog = catalog;
             _history = history;
-            _flight = new ProjectileFlight(_game, world, catalog);
+            _flight = new ProjectileFlight(_game, world, catalog,
+                claimedAimPointDependency: _claimedAimPoint,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatAimRayCastDependency: _combatAimRayCast,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _playerInteraction,
+                projectileDamageDependency: _projectileDamage,
+                projectileFallDependency: _projectileFall,
+                projectileImpactEmitterDependency: _projectileImpactEmitter,
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _projectileMotion,
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachine: _combatActionStateMachine,
+                movementStep: _movementStep
+            );
             _sources = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Input, GameMatcher.CombatActionState, GameMatcher.CanPerformCombatActions));
             _targets = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health).NoneOf(GameMatcher.Dead));
         }
@@ -62,7 +161,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
                 return;
 
             CombatActionDefinition definition = _catalog.Definitions.ActionById(action.DefinitionId);
-            uint releaseTick = ActionStepTiming.JudgedTickOf(source, tick);
+            uint releaseTick = _actionStepTiming.JudgedTickOf(source, tick);
 
             if (definition == null || CollectFiringShots(definition, action, releaseTick) == 0)
                 return;
@@ -70,7 +169,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             if (TryAcceptRelease(source, definition, releaseTick, tick) == false)
                 return;
 
-            float charge = ChargedShots.ChargeAtRelease(definition, action);
+            float charge = _chargedShots.ChargeAtRelease(definition, action);
 
             for (int ordinal = 0; ordinal < _firingShots.Count; ordinal++)
             {
@@ -86,15 +185,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 
             foreach (ActionInstructionData instruction in definition.Instructions)
             {
-                bool firesNow = ChargedShots.AreIn(instruction)
-                    && ActionTriggerClock.FiresAt(instruction.Trigger, definition, action, releaseTick);
+                bool firesNow = _chargedShots.AreIn(instruction)
+                    && _actionTriggerClock.FiresAt(instruction.Trigger, definition, action, releaseTick);
 
                 if (firesNow == false)
                     continue;
 
                 foreach (CombatEffectData effect in instruction.Effects)
                 {
-                    if (ChargedShots.IsLaunch(effect))
+                    if (_chargedShots.IsLaunch(effect))
                         _firingShots.Add((ChargedShotCombatEffectData)effect);
                 }
             }
@@ -106,9 +205,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         {
             CombatActionState action = source.combatActionState.Value;
             bool isFromFuture = releaseTick > tick;
-            uint chargeTicks = ActionCharge.TicksAtRelease(ActionInputRules.ChargeOf(definition), action);
+            uint chargeTicks = _actionCharge.TicksAtRelease(_actionInputRules.ChargeOf(definition), action);
 
-            if (isFromFuture || ActionInputRules.IsCancelledOnRelease(definition, chargeTicks))
+            if (isFromFuture || _actionInputRules.IsCancelledOnRelease(definition, chargeTicks))
                 return false;
 
             if (_history == null)
@@ -127,7 +226,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         {
             CombatActionState action = source.combatActionState.Value;
             ProjectileDefinition projectileDefinition = shot.Projectile;
-            ProjectileLaunch launch = ProjectileLaunch.OfChargedShot(
+            ProjectileLaunch launch = _projectileLaunchCreator.OfChargedShot(
                 _world,
                 _catalog.Aim,
                 shot,
@@ -137,7 +236,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
                 source.input.Value
             );
             uint lifetimeEndsAtTick = releaseTick + (uint)projectileDefinition.LifetimeTicks;
-            float damageMultiplier = ChargedShots.DamageMultiplierOf(shot, charge);
+            float damageMultiplier = _chargedShots.DamageMultiplierOf(shot, charge);
 
             GameEntity projectile = _game.CreateEntity();
             projectile.AddPosition(launch.Position);
@@ -145,7 +244,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             projectile.AddProjectile(
                 projectileDefinition.Id,
                 source.networkId.Value,
-                ProjectilePredictionKey.OfAction(action.ActionInstanceId, ordinal),
+                _projectilePredictionKey.OfAction(action.ActionInstanceId, ordinal),
                 releaseTick,
                 lifetimeEndsAtTick,
                 damageMultiplier,

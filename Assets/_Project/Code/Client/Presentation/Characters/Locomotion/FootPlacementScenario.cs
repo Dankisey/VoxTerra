@@ -10,13 +10,18 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
     internal abstract class FootPlacementScenario : IPoseLayer
     {
         private readonly FootPlacementMemory _memory;
+        private readonly BonePlacement _bonePlacement;
+        private readonly DodgePose _dodgePose;
 
-        protected FootPlacementScenario(FootPlacementMemory memory)
+        protected FootPlacementScenario(FootPlacementMemory memory, BonePlacement bonePlacementDependency, DodgePose dodgePoseDependency)
         {
+            _bonePlacement = bonePlacementDependency;
+            _dodgePose = dodgePoseDependency;
             _memory = memory;
         }
 
         public PoseLayerKind Kind => PoseLayerKind.Stepper;
+
         public abstract FootPlacementMode Mode { get; }
 
         public abstract void Advance(in FootPlacementFrame frame);
@@ -35,10 +40,10 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             if (frame.HasHumanoidPose)
             {
                 float dodgeTrail = frame.Settings.Pose.DodgeFootTrail * frame.Body.Scale;
-                position = DodgePose.TrailingFoot(foot.Rendered, frame.Input.Action.DodgeYaw, frame.DodgePoseShare, dodgeTrail);
+                position = _dodgePose.TrailingFoot(foot.Rendered, frame.Input.Action.DodgeYaw, frame.DodgePoseShare, dodgeTrail);
             }
-            Quaternion rotation = BonePlacement.TargetRotationOf(frame.Rig, bone, foot.RenderedYaw, foot.Pitch);
-            target = BoneTarget.Place((Vector3)position, rotation, BoneTarget.FULL_WEIGHT);
+            Quaternion rotation = _bonePlacement.TargetRotationOf(frame.Rig, bone, foot.RenderedYaw, foot.Pitch);
+            target = new BoneTarget((Vector3)position, true, rotation, true, BoneTarget.FULL_WEIGHT, false);
 
             return true;
         }

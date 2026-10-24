@@ -9,9 +9,25 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     public sealed class MobTargetSelector
     {
         private readonly GameContext _game;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly MobAttackerHistory _mobAttackerHistory;
+        private readonly MobChaseRange _mobChaseRange;
+        private readonly MobTargetMemory _mobTargetMemory;
+        private readonly TeamRelation _teamRelation;
 
-        public MobTargetSelector(GameContext game)
+        public MobTargetSelector(GameContext game,
+            LivingEntityFinder livingEntityFinderDependency,
+            MobAttackerHistory mobAttackerHistoryDependency,
+            MobChaseRange mobChaseRangeDependency,
+            MobTargetMemory mobTargetMemoryDependency,
+            TeamRelation teamRelationDependency
+        )
         {
+            _livingEntityFinder = livingEntityFinderDependency;
+            _mobAttackerHistory = mobAttackerHistoryDependency;
+            _mobChaseRange = mobChaseRangeDependency;
+            _mobTargetMemory = mobTargetMemoryDependency;
+            _teamRelation = teamRelationDependency;
             _game = game;
         }
 
@@ -22,15 +38,15 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
 
             MobTargetComponent memory = mob.mobTarget;
             GameEntity target = _game.GetEntityWithNetworkId(memory.NetworkId);
-            bool isAlive = MobTargetMemory.CanRemember(target, memory.LastSeenTick);
+            bool isAlive = _mobTargetMemory.CanRemember(target, memory.LastSeenTick);
 
-            return isAlive && TeamRelation.AreEnemies(mob, target);
+            return isAlive && _teamRelation.AreEnemies(mob, target);
         }
 
         public MobTargetChoice Choose(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
             GameEntity seenEnemy = SeenEnemyOf(mob, behaviour);
-            bool seesAttacker = seenEnemy != null && MobAttackerHistory.TryFind(mob, seenEnemy, out _);
+            bool seesAttacker = seenEnemy != null && _mobAttackerHistory.TryFind(mob, seenEnemy, out _);
 
             if (seesAttacker)
                 return SightOf(mob, seenEnemy, tick);
@@ -49,21 +65,21 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
 
         private GameEntity SeenEnemyOf(GameEntity mob, MobBehaviourDefinition behaviour)
         {
-            GameEntity seen = mob.hasMobSight ? LivingEntityFinder.Find(_game, mob.mobSight.NetworkId) : null;
-            bool isHostileSight = seen != null && TeamRelation.AreEnemies(mob, seen)
-                && MobChaseRange.IsWithinDistance(mob, seen, behaviour);
+            GameEntity seen = mob.hasMobSight ? _livingEntityFinder.Find(_game, mob.mobSight.NetworkId) : null;
+            bool isHostileSight = seen != null && _teamRelation.AreEnemies(mob, seen)
+                && _mobChaseRange.IsWithinDistance(mob, seen, behaviour);
 
             return isHostileSight ? seen : null;
         }
 
-        private static MobTargetChoice SightOf(GameEntity mob, GameEntity seen, uint tick)
+        private MobTargetChoice SightOf(GameEntity mob, GameEntity seen, uint tick)
         {
-            return MobTargetChoice.Remember(mob.mobSight.NetworkId, mob.mobSight.Position, tick, IsProvokedBy(mob, seen));
+            return new MobTargetChoice(mob.mobSight.NetworkId, mob.mobSight.Position, tick, IsProvokedBy(mob, seen));
         }
 
         private bool TryChooseRememberedAttacker(GameEntity mob, MobBehaviourDefinition behaviour, uint tick, out MobTargetChoice choice)
         {
-            choice = MobTargetChoice.Keep;
+            choice = new MobTargetChoice(MobTargetChoiceKind.Keep);
 
             if (mob.hasMobAttackers == false)
                 return false;
@@ -92,10 +108,10 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             if (hasNearest == false)
                 return false;
 
-            GameEntity chosen = LivingEntityFinder.Find(_game, nearest.NetworkId);
+            GameEntity chosen = _livingEntityFinder.Find(_game, nearest.NetworkId);
             bool isTracked = tick - nearest.LastKnownPositionTick <= (uint)behaviour.TrackLostTargetTicks;
             float3 position = isTracked && chosen.hasPosition ? chosen.position.Value : nearest.Position;
-            choice = MobTargetChoice.Remember(nearest.NetworkId, position, nearest.LastKnownPositionTick, nearest.IsProvoked);
+            choice = new MobTargetChoice(nearest.NetworkId, position, nearest.LastKnownPositionTick, nearest.IsProvoked);
             bool clearsIgnore = mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == nearest.NetworkId;
 
             if (clearsIgnore)
@@ -106,8 +122,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
 
         private bool CanChooseAttacker(GameEntity mob, MobBehaviourDefinition behaviour, uint tick, MobAttackerMemory memory)
         {
-            GameEntity attacker = LivingEntityFinder.Find(_game, memory.NetworkId);
-            bool isAlive = MobTargetMemory.CanRemember(attacker, memory.LastHitTick);
+            GameEntity attacker = _livingEntityFinder.Find(_game, memory.NetworkId);
+            bool isAlive = _mobTargetMemory.CanRemember(attacker, memory.LastHitTick);
             bool isFresh = tick - memory.LastKnownPositionTick <= (uint)behaviour.ForgetTargetAfterTicks;
             bool isIgnored = IsIgnored(mob, memory.NetworkId, tick);
             bool hasNewHit = memory.LastHitTick > mob.mobBehaviourState.EnteredAtTick;
@@ -115,12 +131,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
 
             return isAlive && isFresh && isNoticeable
                 && IsHostile(mob, attacker, memory.IsProvoked)
-                && MobChaseRange.IsWithinDistance(mob, attacker, behaviour);
+                && _mobChaseRange.IsWithinDistance(mob, attacker, behaviour);
         }
 
         private bool TryChoosePackAlert(GameEntity mob, MobBehaviourDefinition behaviour, uint tick, out MobTargetChoice choice)
         {
-            choice = MobTargetChoice.Keep;
+            choice = new MobTargetChoice(MobTargetChoiceKind.Keep);
             bool hasPack = mob.hasMobPackId && mob.mobPackId.Value != MobSpawn.NO_PACK;
 
             if (hasPack == false)
@@ -136,16 +152,16 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             bool isFresh = tick - alert.SeenAtTick <= (uint)behaviour.ForgetTargetAfterTicks;
             bool isNewer = mob.hasMobTarget == false || alert.SeenAtTick > mob.mobTarget.LastSeenTick;
             bool isIgnored = IsIgnored(mob, alert.NetworkId, tick);
-            GameEntity target = LivingEntityFinder.Find(_game, alert.NetworkId);
-            bool isTargetAlive = MobTargetMemory.CanRemember(target, alert.SeenAtTick) && IsHostile(mob, target, alert.IsProvoked);
-            bool isInChaseRange = MobChaseRange.IsWithinDistance(mob, target, behaviour);
+            GameEntity target = _livingEntityFinder.Find(_game, alert.NetworkId);
+            bool isTargetAlive = _mobTargetMemory.CanRemember(target, alert.SeenAtTick) && IsHostile(mob, target, alert.IsProvoked);
+            bool isInChaseRange = _mobChaseRange.IsWithinDistance(mob, target, behaviour);
             bool isClearedProvocation = alert.IsProvoked && mob.hasMobAttackers
                 && alert.SeenAtTick <= mob.mobAttackers.ClearedAtTick;
 
             if (isFresh == false || isNewer == false || isIgnored || isTargetAlive == false || isInChaseRange == false || isClearedProvocation)
                 return false;
 
-            choice = MobTargetChoice.Remember(alert.NetworkId, alert.Position, alert.SeenAtTick, IsProvokedBy(mob, target));
+            choice = new MobTargetChoice(alert.NetworkId, alert.Position, alert.SeenAtTick, IsProvokedBy(mob, target));
 
             return true;
         }
@@ -153,42 +169,42 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         private MobTargetChoice ChooseFromOwnMemory(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
             if (mob.hasMobTarget == false)
-                return MobTargetChoice.Keep;
+                return new MobTargetChoice(MobTargetChoiceKind.Keep);
 
             MobTargetComponent target = mob.mobTarget;
-            GameEntity hunted = LivingEntityFinder.Find(_game, target.NetworkId);
+            GameEntity hunted = _livingEntityFinder.Find(_game, target.NetworkId);
             uint ticksUnseen = tick - target.LastSeenTick;
             bool isForgotten = ticksUnseen > (uint)behaviour.ForgetTargetAfterTicks;
-            bool isInChaseRange = MobChaseRange.IsWithinDistance(mob, hunted, behaviour);
+            bool isInChaseRange = _mobChaseRange.IsWithinDistance(mob, hunted, behaviour);
 
-            if (hunted == null || isForgotten || isInChaseRange == false || TeamRelation.AreEnemies(mob, hunted) == false)
-                return MobTargetChoice.Forget;
+            if (hunted == null || isForgotten || isInChaseRange == false || _teamRelation.AreEnemies(mob, hunted) == false)
+                return new MobTargetChoice(MobTargetChoiceKind.Forget);
 
             bool isStillTracked = ticksUnseen <= (uint)behaviour.TrackLostTargetTicks && hunted.hasPosition;
 
             if (isStillTracked)
-                return MobTargetChoice.Remember(target.NetworkId, hunted.position.Value, target.LastSeenTick, target.IsProvoked);
+                return new MobTargetChoice(target.NetworkId, hunted.position.Value, target.LastSeenTick, target.IsProvoked);
 
-            return MobTargetChoice.Keep;
+            return new MobTargetChoice(MobTargetChoiceKind.Keep);
         }
 
-        private static bool IsIgnored(GameEntity mob, uint networkId, uint tick)
+        private bool IsIgnored(GameEntity mob, uint networkId, uint tick)
         {
             return mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == networkId
                 && tick < mob.mobIgnoredTarget.UntilTick;
         }
 
-        private static bool IsHostile(GameEntity mob, GameEntity other, bool isProvoked)
+        private bool IsHostile(GameEntity mob, GameEntity other, bool isProvoked)
         {
             if (isProvoked)
-                return TeamRelation.AreAllies(mob, other) == false;
+                return _teamRelation.AreAllies(mob, other) == false;
 
-            return TeamRelation.AreEnemies(mob, other);
+            return _teamRelation.AreEnemies(mob, other);
         }
 
-        private static bool IsProvokedBy(GameEntity mob, GameEntity enemy)
+        private bool IsProvokedBy(GameEntity mob, GameEntity enemy)
         {
-            return TeamRelation.AreEnemiesBySide(mob, enemy) == false;
+            return _teamRelation.AreEnemiesBySide(mob, enemy) == false;
         }
     }
 }

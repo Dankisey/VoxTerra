@@ -4,14 +4,28 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    public static class CreatureSpeciesValidator
+    public sealed class CreatureSpeciesValidator
     {
         private const float NO_PREVIOUS_SPEED = -1f;
         private const float PHASE_START = 0f;
         private const float PHASE_END = 1f;
         private const int BIPED_LEG_COUNT = 2;
+        private readonly CreatureLegLayout _creatureLegLayout;
+        private readonly CreatureRigValidator _creatureRigValidator;
+        private readonly CreatureWingFinder _creatureWingFinder;
 
-        public static bool TryValidate(CreatureSpecies species, List<string> errors)
+        public CreatureSpeciesValidator(
+            CreatureLegLayout creatureLegLayoutDependency,
+            CreatureRigValidator creatureRigValidatorDependency,
+            CreatureWingFinder creatureWingFinderDependency
+        )
+        {
+            _creatureLegLayout = creatureLegLayoutDependency;
+            _creatureRigValidator = creatureRigValidatorDependency;
+            _creatureWingFinder = creatureWingFinderDependency;
+        }
+
+        public bool TryValidate(CreatureSpecies species, List<string> errors)
         {
             if (species == null)
             {
@@ -37,7 +51,7 @@ namespace _Project.Code.Client.Presentation.Creatures
                 return false;
             }
 
-            CreatureRigValidator.TryValidateRig(species.Rig, errors);
+            _creatureRigValidator.TryValidateRig(species.Rig, errors);
             ValidateParts(species, title, errors);
             ValidateGaits(species, title, errors);
             ValidateWings(species, title, errors);
@@ -45,7 +59,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return errors.Count == errorCountBefore;
         }
 
-        private static void ValidateParts(CreatureSpecies species, string title, List<string> errors)
+        private void ValidateParts(CreatureSpecies species, string title, List<string> errors)
         {
             int fittedTorsos = 0;
 
@@ -80,9 +94,9 @@ namespace _Project.Code.Client.Presentation.Creatures
                 errors.Add(title + ": exactly one humanoid torso is required");
         }
 
-        private static void ValidateWings(CreatureSpecies species, string title, List<string> errors)
+        private void ValidateWings(CreatureSpecies species, string title, List<string> errors)
         {
-            bool hasWingLimbs = CreatureAssembler.WingsOf(species.Rig).Count > 0;
+            bool hasWingLimbs = _creatureWingFinder.WingsOf(species.Rig).Count > 0;
             bool hasWingSettings = species.Wings != null;
 
             if (hasWingLimbs && hasWingSettings == false)
@@ -92,9 +106,9 @@ namespace _Project.Code.Client.Presentation.Creatures
                 errors.Add(title + ": flap settings are present but rig has no wings");
         }
 
-        private static void ValidateGaits(CreatureSpecies species, string title, List<string> errors)
+        private void ValidateGaits(CreatureSpecies species, string title, List<string> errors)
         {
-            int legCount = CreatureLegLayout.LegsOf(species.Rig).Count;
+            int legCount = _creatureLegLayout.LegsOf(species.Rig).Count;
             bool hasGaits = species.Gaits != null && species.Gaits.Count > 0;
 
             if (hasGaits == false)
@@ -115,7 +129,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        private static void ValidateGait(Gait gait, int legCount, float previousSpeed, string gaitTitle, List<string> errors)
+        private void ValidateGait(Gait gait, int legCount, float previousSpeed, string gaitTitle, List<string> errors)
         {
             int phaseCount = gait.Phases.Count;
             bool areAllLegsInAir = gait.MaxLegsInAir >= legCount && legCount > BIPED_LEG_COUNT;

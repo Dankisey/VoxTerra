@@ -13,6 +13,12 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Navigation
 {
@@ -28,7 +34,7 @@ namespace _Project.Code.Tests.Navigation
         private const float TOLERANCE = 0.0001f;
         private const uint FIRST_TICK = 100u;
 
-        private static readonly float3 TowardTheGap = new float3(1f, 0f, 0f);
+        private readonly float3 _towardTheGap = new float3(1f, 0f, 0f);
 
         private MovementTestWorld _world;
         private CombatCatalog _catalog;
@@ -36,25 +42,60 @@ namespace _Project.Code.Tests.Navigation
         private MobEntityFactory _mobs;
         private Systems _systems;
         private uint _tick;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
+        private readonly ActionEventRules _actionEventRules = new ActionEventRules();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobJumpTests()
+        {
+            _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _strikeVolumeFinder = _testComposition.Get<StrikeVolumeFinder>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
 
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
             _systems = new Systems();
             _systems.Add(capabilities);
-            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _mobSettings));
+            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _mobSettings,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>(),
+                    bodyHitboxFinder: _bodyHitboxFinder,
+                    combatHitQuery: _combatHitQuery,
+                    strikeVolumeFinder: _strikeVolumeFinder,
+                    actionEventRules: _actionEventRules,
+                    actionEventRecorder: _actionEventRecorder
+                ));
             _systems.Add(capabilities);
-            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
-            _systems.Add(new ApplyJumpSystem(_world.Contexts));
-            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings));
-            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings));
+            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new ApplyJumpSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings,
+                    flightStepDependency: _testComposition.Get<FlightStep>(),
+                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                    swimStepDependency: _testComposition.Get<SwimStep>(),
+                    waterDepthDependency: new WaterDepth()
+                ));
+            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
             _systems.Initialize();
             _tick = FIRST_TICK;
@@ -89,11 +130,11 @@ namespace _Project.Code.Tests.Navigation
                 BlockType.Air
             );
 
-            GameEntity mob = _mobs.Create(wolf, MobSpawn.At(new float3(TAKEOFF_X + 0.5f, GROUND, 0.5f), 0f));
+            GameEntity mob = _mobs.Create(wolf, new MobSpawn(new float3(TAKEOFF_X + 0.5f, GROUND, 0.5f), 0f));
             RunTicks(2);
             Assert.That(mob.isGrounded, Is.True);
 
-            mob.ReplaceDirection(TowardTheGap);
+            mob.ReplaceDirection(_towardTheGap);
             mob.isJumpSelfRequest = true;
             RunTicks(FLIGHT_TICKS);
 
@@ -112,7 +153,7 @@ namespace _Project.Code.Tests.Navigation
             }
         }
 
-        private static MobSpeciesDefinition LoadWolf()
+        private MobSpeciesDefinition LoadWolf()
         {
             MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
             Assert.That(wolf, Is.Not.Null, WOLF_PATH);

@@ -1,6 +1,7 @@
 using _Project.Code.Editor.Poses.Preview;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -13,13 +14,18 @@ namespace _Project.Code.Tests.Characters
         private const float MAX_TRACK_TURN_DEGREES = 35f;
 
         private const float RESTED_TURN_DEGREES = 1f;
+        private readonly HumanoidPoseScenarios _humanoidPoseScenarios;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public StrikeHipsTurnTests()
+        {
+            _humanoidPoseScenarios = _testComposition.Get<HumanoidPoseScenarios>();
+        }
 
         [Test]
         public void KatanaCombo_HipsTurnStaysWithinTheTrack_AndComesBackAfterward()
         {
             HipsTurnWatcher watcher = new HipsTurnWatcher();
-
-            HumanoidPoseScenarios.Play(KATANA_COMBO, watcher);
+            _humanoidPoseScenarios.Play(KATANA_COMBO, watcher);
 
             Assert.That(watcher.LargestTurnDegrees, Is.LessThan(MAX_TRACK_TURN_DEGREES), "pelvis turned beyond track");
             Assert.That(Mathf.Abs(watcher.LastTurnDegrees), Is.LessThan(RESTED_TURN_DEGREES), "pelvis did not return after combo");
@@ -49,7 +55,7 @@ namespace _Project.Code.Tests.Characters
                 LargestTurnDegrees = Mathf.Max(LargestTurnDegrees, Mathf.Abs(LastTurnDegrees));
             }
 
-            private static Transform FindDeep(Transform parent, string name)
+            private Transform FindDeep(Transform parent, string name)
             {
                 foreach (Transform child in parent)
                 {

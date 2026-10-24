@@ -4,9 +4,9 @@ using _Project.Code.Shared.Combat.Effects;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    public static class CombatStatusCycleValidator
+    public sealed class CombatStatusCycleValidator
     {
-        public static void Validate(IReadOnlyList<StatusDefinition> statuses, List<string> errors)
+        public void Validate(IReadOnlyList<StatusDefinition> statuses, List<string> errors)
         {
             Dictionary<ushort, StatusDefinition> statusesById = IndexById(statuses);
             HashSet<ushort> visited = new HashSet<ushort>();
@@ -16,7 +16,7 @@ namespace _Project.Code.Shared.Combat.Validation
                 Visit(pair.Key, pair.Value, statusesById, visited, visiting, errors);
         }
 
-        private static Dictionary<ushort, StatusDefinition> IndexById(IReadOnlyList<StatusDefinition> statuses)
+        private Dictionary<ushort, StatusDefinition> IndexById(IReadOnlyList<StatusDefinition> statuses)
         {
             Dictionary<ushort, StatusDefinition> statusesById = new Dictionary<ushort, StatusDefinition>();
 
@@ -31,7 +31,7 @@ namespace _Project.Code.Shared.Combat.Validation
             return statusesById;
         }
 
-        private static void Visit(
+        private void Visit(
             ushort id,
             StatusDefinition status,
             Dictionary<ushort, StatusDefinition> statusesById,
@@ -55,7 +55,7 @@ namespace _Project.Code.Shared.Combat.Validation
                 if ((effect is ApplyStatusCombatEffectData applyStatus) == false)
                     continue;
 
-                ushort childId = CombatDefinition.IdOf(applyStatus.Status);
+                ushort childId = default(CombatDefinitionIdReader).IdOf(applyStatus.Status);
 
                 if (statusesById.TryGetValue(childId, out StatusDefinition child))
                     Visit(child.Id, child, statusesById, visited, visiting, errors);

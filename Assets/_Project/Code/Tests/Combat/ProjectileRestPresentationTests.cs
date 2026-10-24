@@ -22,6 +22,23 @@ using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using _Project.Code.Tests.Characters;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Combat.Actions;
+using _Project.Code.Client.Presentation.Combat.Stagger;
+using _Project.Code.Client.Presentation.Combat.Weapons;
+using _Project.Code.Client.Presentation.Creatures;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Net.Prediction;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -46,6 +63,14 @@ namespace _Project.Code.Tests.Combat
         private CombatCatalog _combatCatalog;
         private CombatVisualCatalog _visualCatalog;
         private MobVisualCatalog _mobCatalog;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly ProjectileMotion _projectileMotion;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ProjectileRestPresentationTests()
+        {
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+            _projectileMotion = _testComposition.Get<ProjectileMotion>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -282,15 +307,16 @@ namespace _Project.Code.Tests.Combat
         {
             const int TICKS = 60;
             const float GRAVITY = -12f;
-            _definition = ProjectileDefinition.Create(2, 30f, GRAVITY, 0.1f);
+            _definition = _projectileDefinitionCreator.Create(2, 30f, GRAVITY, 0.1f);
             UniformWorld world = new(block);
             float3 position = new(2f, 4f, -6f);
             float3 velocity = new(10f, -5f, 20f);
             ProjectileVisualMessage spawn = new(SOURCE_ID, KEY, 2, position, velocity, GRAVITY, 5f);
-            ProjectileView flying = new(spawn, _definition, _mesh, null);
+            ProjectileView flying = new(spawn, _definition, _mesh, null, projectileMotionDependency: _projectileMotion);
 
             for (int tick = 0; tick < TICKS - 1; tick++)
-                Assert.That(ProjectileMotion.MoveThroughVoxels(world, _definition, isFalling: true, ref position, ref velocity, out float3 _), Is.False);
+                Assert.That(
+                    _projectileMotion.MoveThroughVoxels(world, _definition, isFalling: true, ref position, ref velocity, out float3 _), Is.False);
 
             float deltaTime = SimulationTime.TICK_DELTA / framesPerTick;
 
@@ -308,7 +334,7 @@ namespace _Project.Code.Tests.Combat
         {
             ProjectileVisualMessage spawn = new(SOURCE_ID, KEY, 2, Vector3.zero, Vector3.forward * 12f, -4f, 2f);
 
-            return new ProjectileView(spawn, null, _mesh, null);
+            return new ProjectileView(spawn, null, _mesh, null, projectileMotionDependency: _projectileMotion);
         }
 
         private ProjectileRestMessage RestAt(Vector3 contact, Vector3 direction)
@@ -318,7 +344,7 @@ namespace _Project.Code.Tests.Combat
 
         private ProjectilePresentationService CreatePresentation(bool withVisibleShooter = false)
         {
-            _definition = ProjectileDefinition.Create(2, 12f, -4f, 0.1f);
+            _definition = _projectileDefinitionCreator.Create(2, 12f, -4f, 0.1f);
             _combatCatalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _combatCatalog.ApplyDefinitionsForAuthoring(new CombatCatalogData(
                 Array.Empty<AbilityDefinition>(), Array.Empty<StatusDefinition>(), Array.Empty<StatDefinition>(),
@@ -336,7 +362,14 @@ namespace _Project.Code.Tests.Combat
 
             CombatantViews combatants = withVisibleShooter ? CreateVisibleShooter() : null;
 
-            return new ProjectilePresentationService(null, null, combatants, _visualCatalog, null, _combatCatalog, null);
+            return new ProjectilePresentationService(null, null, combatants, _visualCatalog, null, _combatCatalog, null,
+                bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                bodyRestPlacerDependency: _testComposition.Get<BodyRestPlacer>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                projectileMotionDependency: _projectileMotion
+            );
         }
 
         private CombatantViews CreateVisibleShooter()
@@ -352,9 +385,9 @@ namespace _Project.Code.Tests.Combat
                 1, "Projectile test", CreatureBone.RightHand,
                 new[] { new CreatureRigSlot(CreatureBone.RightHand, HAND_NAME) }, Array.Empty<CreatureLimb>()
             );
-            CreatureRigView rig = _surface.AddComponent<CreatureRigView>();
+            CreatureRigView rig = _testComposition.AddComponent<CreatureRigView>(_surface);
             rig.Bind(_rigDefinition);
-            PlayerNetworkBridge bridge = _surface.AddComponent<PlayerNetworkBridge>();
+            PlayerNetworkBridge bridge = _testComposition.AddComponent<PlayerNetworkBridge>(_surface);
             MethodInfo serializeBridge = typeof(NetworkBehaviour).GetMethod("SerializeComponents", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(serializeBridge, Is.Not.Null);
             serializeBridge.Invoke(bridge, new object[] { networkObject, (byte)0 });
@@ -362,11 +395,177 @@ namespace _Project.Code.Tests.Combat
             GameEntity entity = contexts.game.CreateEntity();
             entity.AddNetworkId(SOURCE_ID);
             bridge.LinkEntity(entity, contexts.game, null, null, _combatCatalog);
-            CharacterView character = new(rig, new PlayerPresentationReader(new FixedPlayerEntity(entity), _combatCatalog), bridge, null, null, null, _combatCatalog, null, null);
-            CharacterViewRegistry characters = new CharacterViewRegistry(null, null, null, null, null, _combatCatalog, null, null, contexts);
+            CharacterView character = new(rig, new PlayerPresentationReader(new FixedPlayerEntity(entity), _combatCatalog,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                    combatModeRulesDependency: _testComposition.Get<CombatModeRules>(),
+                    playerEntityStateCopierDependency: _testComposition.Get<PlayerEntityStateCopier>()
+                ), bridge, null, null, null, _combatCatalog, null, null,
+                actionMotionFinderDependency: _testComposition.Get<ActionMotionFinder>(),
+                actionPoseTimingDependency: _testComposition.Get<ActionPoseTiming>(),
+                bodyZoneMeshesDependency: _testComposition.Get<BodyZoneMeshes>(),
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                bowAimDependency: _testComposition.Get<BowAim>(),
+                bowMotionDependency: _testComposition.Get<BowMotion>(),
+                characterRigConstantsDependency: _testComposition.Get<CharacterRigConstants>(),
+                climbHoldFinderDependency: _testComposition.Get<ClimbHoldFinder>(),
+                climbHoldSeparatorDependency: _testComposition.Get<ClimbHoldSeparator>(),
+                climbLimbCycleDependency: _testComposition.Get<ClimbLimbCycle>(),
+                climbPoseBonesDependency: _testComposition.Get<ClimbPoseBones>(),
+                climbPoseProgressDependency: _testComposition.Get<ClimbPoseProgress>(),
+                climbTrackPhaseReaderDependency: _testComposition.Get<ClimbTrackPhaseReader>(),
+                climbTransitionDependency: _testComposition.Get<ClimbTransition>(),
+                combatantHeadTopDependency: _testComposition.Get<CombatantHeadTop>(),
+                combatantTorsoBoneDependency: _testComposition.Get<CombatantTorsoBone>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                gripReachFactoryDependency: _testComposition.Get<GripReachFactory>(),
+                handBonePickerDependency: _testComposition.Get<HandBonePicker>(),
+                humanoidLayerOrderFactoryDependency: _testComposition.Get<HumanoidLayerOrderFactory>(),
+                humanoidLayerOrderValidatorDependency: _testComposition.Get<HumanoidLayerOrderValidator>(),
+                lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                overhangClearanceDependency: _testComposition.Get<OverhangClearance>(),
+                partTurnDependency: _testComposition.Get<PartTurn>(),
+                projectileLaunchPointDependency: _testComposition.Get<ProjectileLaunchPoint>(),
+                torsoTurnDependency: _testComposition.Get<TorsoTurn>(),
+                visibleActionDefinitionFinderDependency: _testComposition.Get<VisibleActionDefinitionFinder>(),
+                wallFinderDependency: _testComposition.Get<WallFinder>(),
+                wallGripDependency: _testComposition.Get<WallGrip>(),
+                armReachLimiterDependency: _testComposition.Get<ArmReachLimiter>(),
+                climbHoldBlenderDependency: _testComposition.Get<ClimbHoldBlender>(),
+                dodgePoseDependency: _testComposition.Get<DodgePose>(),
+                footCadenceDependency: _testComposition.Get<FootCadence>(),
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            );
+            CharacterViewRegistry characters = new CharacterViewRegistry(null, null, null, null, null, _combatCatalog, null, null, contexts,
+                actionMotionFinderDependency: _testComposition.Get<ActionMotionFinder>(),
+                actionPoseTimingDependency: _testComposition.Get<ActionPoseTiming>(),
+                bodyZoneMeshesDependency: _testComposition.Get<BodyZoneMeshes>(),
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                bowAimDependency: _testComposition.Get<BowAim>(),
+                bowMotionDependency: _testComposition.Get<BowMotion>(),
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                characterRigConstantsDependency: _testComposition.Get<CharacterRigConstants>(),
+                climbHoldFinderDependency: _testComposition.Get<ClimbHoldFinder>(),
+                climbHoldSeparatorDependency: _testComposition.Get<ClimbHoldSeparator>(),
+                climbLimbCycleDependency: _testComposition.Get<ClimbLimbCycle>(),
+                climbPoseBonesDependency: _testComposition.Get<ClimbPoseBones>(),
+                climbPoseProgressDependency: _testComposition.Get<ClimbPoseProgress>(),
+                climbTrackPhaseReaderDependency: _testComposition.Get<ClimbTrackPhaseReader>(),
+                climbTransitionDependency: _testComposition.Get<ClimbTransition>(),
+                combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                combatantHeadTopDependency: _testComposition.Get<CombatantHeadTop>(),
+                combatantTorsoBoneDependency: _testComposition.Get<CombatantTorsoBone>(),
+                combatModeRulesDependency: _testComposition.Get<CombatModeRules>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                gripReachFactoryDependency: _testComposition.Get<GripReachFactory>(),
+                handBonePickerDependency: _testComposition.Get<HandBonePicker>(),
+                humanoidLayerOrderFactoryDependency: _testComposition.Get<HumanoidLayerOrderFactory>(),
+                humanoidLayerOrderValidatorDependency: _testComposition.Get<HumanoidLayerOrderValidator>(),
+                lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                overhangClearanceDependency: _testComposition.Get<OverhangClearance>(),
+                partTurnDependency: _testComposition.Get<PartTurn>(),
+                playerEntityStateCopierDependency: _testComposition.Get<PlayerEntityStateCopier>(),
+                projectileLaunchPointDependency: _testComposition.Get<ProjectileLaunchPoint>(),
+                torsoTurnDependency: _testComposition.Get<TorsoTurn>(),
+                visibleActionDefinitionFinderDependency: _testComposition.Get<VisibleActionDefinitionFinder>(),
+                wallFinderDependency: _testComposition.Get<WallFinder>(),
+                wallGripDependency: _testComposition.Get<WallGrip>(),
+                armReachLimiterDependency: _testComposition.Get<ArmReachLimiter>(),
+                climbHoldBlenderDependency: _testComposition.Get<ClimbHoldBlender>(),
+                dodgePoseDependency: _testComposition.Get<DodgePose>(),
+                footCadenceDependency: _testComposition.Get<FootCadence>(),
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>(),
+                container: new AuthoringComposition().Container
+            );
             characters.Add(0, character);
             _mobCatalog = ScriptableObject.CreateInstance<MobVisualCatalog>();
-            MobViewRegistry mobs = new(null, _mobCatalog, null, null, contexts, null, null, null);
+            MobViewRegistry mobs = new(null, _mobCatalog, null, null, contexts, null, null, null,
+                actionMotionFinderDependency: _testComposition.Get<ActionMotionFinder>(),
+                actionPoseTimingDependency: _testComposition.Get<ActionPoseTiming>(),
+                bodyZoneMeshesDependency: _testComposition.Get<BodyZoneMeshes>(),
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                bowAimDependency: _testComposition.Get<BowAim>(),
+                bowMotionDependency: _testComposition.Get<BowMotion>(),
+                bowStringVisualFactoryDependency: _testComposition.Get<BowStringVisualFactory>(),
+                characterProportionCalculatorDependency: _testComposition.Get<CharacterProportionCalculator>(),
+                climbHoldFinderDependency: _testComposition.Get<ClimbHoldFinder>(),
+                climbHoldSeparatorDependency: _testComposition.Get<ClimbHoldSeparator>(),
+                climbLimbCycleDependency: _testComposition.Get<ClimbLimbCycle>(),
+                climbPoseBonesDependency: _testComposition.Get<ClimbPoseBones>(),
+                climbPoseProgressDependency: _testComposition.Get<ClimbPoseProgress>(),
+                climbTrackPhaseReaderDependency: _testComposition.Get<ClimbTrackPhaseReader>(),
+                climbTransitionDependency: _testComposition.Get<ClimbTransition>(),
+                combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                combatantHeadTopDependency: _testComposition.Get<CombatantHeadTop>(),
+                combatantTorsoBoneDependency: _testComposition.Get<CombatantTorsoBone>(),
+                creatureActionPoseBlenderDependency: _testComposition.Get<CreatureActionPoseBlender>(),
+                creatureBiteMotionDependency: _testComposition.Get<CreatureBiteMotion>(),
+                creaturePoserDependency: _testComposition.Get<CreaturePoser>(),
+                creatureSpeciesValidatorDependency: _testComposition.Get<CreatureSpeciesValidator>(),
+                damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                gripReachFactoryDependency: _testComposition.Get<GripReachFactory>(),
+                handBonePickerDependency: _testComposition.Get<HandBonePicker>(),
+                heldBodyReachDependency: _testComposition.Get<HeldBodyReach>(),
+                humanoidLayerOrderFactoryDependency: _testComposition.Get<HumanoidLayerOrderFactory>(),
+                humanoidLayerOrderValidatorDependency: _testComposition.Get<HumanoidLayerOrderValidator>(),
+                lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                mobActionInputReaderDependency: _testComposition.Get<MobActionInputReader>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                overhangClearanceDependency: _testComposition.Get<OverhangClearance>(),
+                partTurnDependency: _testComposition.Get<PartTurn>(),
+                projectileLaunchPointDependency: _testComposition.Get<ProjectileLaunchPoint>(),
+                staggerPresentationRulesDependency: _testComposition.Get<StaggerPresentationRules>(),
+                torsoTurnDependency: _testComposition.Get<TorsoTurn>(),
+                wallFinderDependency: _testComposition.Get<WallFinder>(),
+                wallGripDependency: _testComposition.Get<WallGrip>(),
+                armReachLimiterDependency: _testComposition.Get<ArmReachLimiter>(),
+                boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                climbHoldBlenderDependency: _testComposition.Get<ClimbHoldBlender>(),
+                dodgePoseDependency: _testComposition.Get<DodgePose>(),
+                footCadenceDependency: _testComposition.Get<FootCadence>(),
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                seededFractionDependency: _testComposition.Get<SeededFraction>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>(),
+                container: new AuthoringComposition().Container
+            );
 
             return new CombatantViews(characters, mobs);
         }

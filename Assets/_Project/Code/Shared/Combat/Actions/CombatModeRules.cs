@@ -2,24 +2,24 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Actions
 {
-    public static class CombatModeRules
+    public sealed class CombatModeRules
     {
         public const uint ACTION_DURATION_TICKS = 90u;
         public const float DAMAGE_RUN_AWAY_DOT_THRESHOLD = 0.5f;
 
-        public static bool IsActive(uint untilTick, uint currentTick)
+        public bool IsActive(uint untilTick, uint currentTick)
         {
             return currentTick < untilTick;
         }
 
-        public static uint ExtendedUntil(uint currentUntilTick, uint currentTick, uint durationTicks)
+        public uint ExtendedUntil(uint currentUntilTick, uint currentTick, uint durationTicks)
         {
             uint requestedUntilTick = currentTick + durationTicks;
 
             return currentUntilTick > requestedUntilTick ? currentUntilTick : requestedUntilTick;
         }
 
-        public static bool ShouldExtendFromDamage(
+        public bool ShouldExtendFromDamage(
             float3 victimPosition,
             float3 sourcePosition,
             float3 movementVelocity,

@@ -3,12 +3,18 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class ClimbTransition
+    public sealed class ClimbTransition
     {
         private const float NONE = 0f;
         private const float WHOLE = 1f;
+        private readonly WallFinder _wallFinder;
 
-        public static bool IsGoing(ClimbState climb)
+        public ClimbTransition(WallFinder wallFinderDependency)
+        {
+            _wallFinder = wallFinderDependency;
+        }
+
+        public bool IsGoing(ClimbState climb)
         {
             return climb.Mode == ClimbMode.Mantling
                 || climb.Mode == ClimbMode.WrappingCorner
@@ -16,14 +22,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 || climb.Mode == ClimbMode.Slipping;
         }
 
-        public static float AdvancedProgress(ClimbState climb, float2 moveAxis, ClimbSettings settings)
+        public float AdvancedProgress(ClimbState climb, float2 moveAxis, ClimbSettings settings)
         {
             float step = ProgressStep(climb, math.clamp(moveAxis, -WHOLE, WHOLE), settings);
 
             return math.saturate(climb.TransitionProgress + step);
         }
 
-        public static float3 FeetAt(ClimbState climb, ClimbSettings settings)
+        public float3 FeetAt(ClimbState climb, ClimbSettings settings)
         {
             float progress = climb.TransitionProgress;
             float3 from = climb.TransitionFrom;
@@ -49,14 +55,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             }
         }
 
-        public static float YawAt(ClimbState climb)
+        public float YawAt(ClimbState climb)
         {
-            float turn = WallFinder.TurnBetween(climb.FromWall, climb.Wall);
+            float turn = _wallFinder.TurnBetween(climb.FromWall, climb.Wall);
 
-            return WallFinder.YawFacing(climb.FromWall) + turn * climb.TransitionProgress;
+            return _wallFinder.YawFacing(climb.FromWall) + turn * climb.TransitionProgress;
         }
 
-        public static int MantleTicksFor(float rise, ClimbSettings settings)
+        public int MantleTicksFor(float rise, ClimbSettings settings)
         {
             float highShare = math.saturate(math.unlerp(settings.HighMantleHeight, settings.MantleMaxHeight, rise));
             float ticks = math.lerp(settings.MantleTicks, settings.HighMantleTicks, highShare);
@@ -64,15 +70,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return (int)math.round(ticks);
         }
 
-        public static float SidewaysSignOf(ClimbState climb)
+        public float SidewaysSignOf(ClimbState climb)
         {
-            float3 alongWall = math.cross(math.up(), WallFinder.DirectionOf(climb.FromWall));
+            float3 alongWall = math.cross(math.up(), _wallFinder.DirectionOf(climb.FromWall));
             float3 firstLeg = climb.TransitionVia - climb.TransitionFrom;
 
             return math.dot(firstLeg, alongWall) >= 0f ? WHOLE : -WHOLE;
         }
 
-        private static float ProgressStep(ClimbState climb, float2 moveAxis, ClimbSettings settings)
+        private float ProgressStep(ClimbState climb, float2 moveAxis, ClimbSettings settings)
         {
             switch (climb.Mode)
             {
@@ -99,7 +105,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             }
         }
 
-        private static float3 PastOverhang(float3 underLip, float3 onLipFace, float share, ClimbSettings settings)
+        private float3 PastOverhang(float3 underLip, float3 onLipFace, float share, ClimbSettings settings)
         {
             float gather = settings.OverhangGatherShare;
 
@@ -111,7 +117,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return HorizontalThenVertical(underLip, onLipFace, swing, settings.OverhangOutShare);
         }
 
-        private static float3 AlongBentPath(float3 from, float3 via, float3 to, float share)
+        private float3 AlongBentPath(float3 from, float3 via, float3 to, float share)
         {
             float firstLength = math.distance(from, via);
             float secondLength = math.distance(via, to);
@@ -128,7 +134,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return secondLength > 0f ? math.lerp(via, to, (travelled - firstLength) / secondLength) : to;
         }
 
-        private static float3 VerticalThenHorizontal(float3 from, float3 to, float progress, float verticalShare)
+        private float3 VerticalThenHorizontal(float3 from, float3 to, float progress, float verticalShare)
         {
             if (progress <= verticalShare)
             {
@@ -142,7 +148,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return new float3(math.lerp(from.x, to.x, forward), to.y, math.lerp(from.z, to.z, forward));
         }
 
-        private static float3 HorizontalThenVertical(float3 from, float3 to, float progress, float horizontalShare)
+        private float3 HorizontalThenVertical(float3 from, float3 to, float progress, float horizontalShare)
         {
             if (progress <= horizontalShare)
             {

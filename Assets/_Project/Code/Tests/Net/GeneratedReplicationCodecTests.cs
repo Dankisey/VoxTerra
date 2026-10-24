@@ -8,6 +8,7 @@ using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Tests.Infrastructure;
 using Entitas;
 using NUnit.Framework;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Net
 {
@@ -19,11 +20,19 @@ namespace _Project.Code.Tests.Net
         private const int ROUNDS = 100;
 
         private ReplicatedComponentCatalog _catalog;
+        private readonly AllocationCounter _allocationCounter;
+        private readonly ReplicationRecordedBytes _replicationRecordedBytes;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public GeneratedReplicationCodecTests()
+        {
+            _allocationCounter = _testComposition.Get<AllocationCounter>();
+            _replicationRecordedBytes = _testComposition.Get<ReplicationRecordedBytes>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _catalog = ReplicatedComponentCatalog.Game;
+            _catalog = _testComposition.Get<ReplicatedComponentCatalog>();
         }
 
         [Test]
@@ -52,13 +61,13 @@ namespace _Project.Code.Tests.Net
             {
                 string name = GameComponentsLookup.componentNames[index];
                 string actual = HexOf(Written(_catalog.CodecOf(index), Filled(index, FIRST_SEED)));
-                bool isRecorded = ReplicationRecordedBytes.ByComponent.TryGetValue(name, out string recorded);
+                bool isRecorded = _replicationRecordedBytes.ByComponent.TryGetValue(name, out string recorded);
 
                 if (isRecorded == false || recorded != actual)
                     mismatches.Add($"{{ \"{name}\", \"{actual}\" }},");
             }
 
-            bool hasExtraRecords = ReplicationRecordedBytes.ByComponent.Count != _catalog.SortedIndexes.Count;
+            bool hasExtraRecords = _replicationRecordedBytes.ByComponent.Count != _catalog.SortedIndexes.Count;
 
             Assert.That(
                 mismatches,
@@ -96,7 +105,7 @@ namespace _Project.Code.Tests.Net
             WriteAll(writer, components);
             byte[] packet = writer.WrittenBytes.ToArray();
 
-            int allocations = AllocationCounter.Count(
+            int allocations = _allocationCounter.Count(
                 () =>
                 {
                     writer.Clear();
@@ -127,14 +136,14 @@ namespace _Project.Code.Tests.Net
             }
         }
 
-        private static IComponent Filled(int index, int seed)
+        private IComponent Filled(int index, int seed)
         {
             Type type = GameComponentsLookup.componentTypes[index];
 
             return (IComponent)new DistinctFieldValues(seed).Create(type);
         }
 
-        private static byte[] Written(ReplicatedComponentCodec codec, IComponent component)
+        private byte[] Written(ReplicatedComponentCodec codec, IComponent component)
         {
             ReplicationWriter writer = new ReplicationWriter();
             codec.Write(writer, component);
@@ -142,7 +151,7 @@ namespace _Project.Code.Tests.Net
             return writer.WrittenBytes.ToArray();
         }
 
-        private static string HexOf(byte[] bytes)
+        private string HexOf(byte[] bytes)
         {
             StringBuilder hex = new StringBuilder(bytes.Length * 2);
 

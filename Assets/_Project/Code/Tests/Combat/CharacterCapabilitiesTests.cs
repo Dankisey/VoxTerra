@@ -7,6 +7,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -22,6 +23,16 @@ namespace _Project.Code.Tests.Combat
         private const float BODY_HEIGHT = 2f;
         private const uint STAGGER_START_TICK = 10u;
         private const int STAGGER_TICKS = 10;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CharacterCapabilitiesTests()
+        {
+            _characterCapabilityRules = _testComposition.Get<CharacterCapabilityRules>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+        }
 
         [TestCase(CombatActionPhase.Windup)]
         [TestCase(CombatActionPhase.Active)]
@@ -38,7 +49,7 @@ namespace _Project.Code.Tests.Combat
                 PhaseIndex = (byte)phase
             };
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, action, default(ClimbState), NOT_SWIMMING, NOT_GLIDING);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(false, action, default(ClimbState), NOT_SWIMMING, NOT_GLIDING);
 
             Assert.That(capabilities.IsAlive, Is.True);
             Assert.That(capabilities.CanPerformCombatActions, Is.True);
@@ -47,9 +58,9 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Stagger_BlocksActionsButStillBuffersPresses()
         {
-            CombatActionState staggered = CombatActionStateMachine.Staggered(CombatActionStateMachine.Idle, STAGGER_START_TICK, STAGGER_TICKS);
+            CombatActionState staggered = _combatActionStateMachine.Staggered(_combatActionStateMachine.Idle, STAGGER_START_TICK, STAGGER_TICKS);
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, staggered, default(ClimbState), NOT_SWIMMING, NOT_GLIDING);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(false, staggered, default(ClimbState), NOT_SWIMMING, NOT_GLIDING);
 
             Assert.That(capabilities.CanPerformCombatActions, Is.False);
             Assert.That(capabilities.CanBufferCombatInput, Is.True, "Input waits until interruption ends");
@@ -58,17 +69,17 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Swimming_KeepsWaterActionsButClosesLandOnlyOnes()
         {
-            CombatActionDefinition strike = CombatActionDefinition.Create(1).WithUsableInWater();
-            CombatActionDefinition dash = CombatActionDefinition.Create(2);
+            CombatActionDefinition strike = _combatActionDefinitionCreator.Create(1).WithUsableInWater();
+            CombatActionDefinition dash = _combatActionDefinitionCreator.Create(2);
 
-            CharacterCapabilityState swimming = CharacterCapabilityRules.Resolve(false, CombatActionStateMachine.Idle, default(ClimbState), SWIMMING, NOT_GLIDING);
-            CharacterCapabilityState onLand = CharacterCapabilityRules.Resolve(false, CombatActionStateMachine.Idle, default(ClimbState), NOT_SWIMMING, NOT_GLIDING);
+            CharacterCapabilityState swimming = _characterCapabilityRules.Resolve(false, _combatActionStateMachine.Idle, default(ClimbState), SWIMMING, NOT_GLIDING);
+            CharacterCapabilityState onLand = _characterCapabilityRules.Resolve(false, _combatActionStateMachine.Idle, default(ClimbState), NOT_SWIMMING, NOT_GLIDING);
 
             Assert.That(swimming.CanPerformCombatActions, Is.True);
             Assert.That(swimming.CanPerformLandOnlyActions, Is.False);
-            Assert.That(CharacterCapabilityRules.CanStart(swimming, strike), Is.True);
-            Assert.That(CharacterCapabilityRules.CanStart(swimming, dash), Is.False);
-            Assert.That(CharacterCapabilityRules.CanStart(onLand, dash), Is.True);
+            Assert.That(_characterCapabilityRules.CanStart(swimming, strike), Is.True);
+            Assert.That(_characterCapabilityRules.CanStart(swimming, dash), Is.False);
+            Assert.That(_characterCapabilityRules.CanStart(onLand, dash), Is.True);
             Object.DestroyImmediate(strike);
             Object.DestroyImmediate(dash);
         }
@@ -78,7 +89,7 @@ namespace _Project.Code.Tests.Combat
         {
             ClimbState climbing = new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ };
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, CombatActionStateMachine.Idle, climbing, NOT_SWIMMING, NOT_GLIDING);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(false, _combatActionStateMachine.Idle, climbing, NOT_SWIMMING, NOT_GLIDING);
 
             Assert.That(capabilities.CanMove, Is.True);
             Assert.That(capabilities.CanPerformCombatActions, Is.False);
@@ -88,7 +99,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void OnTheGlider_NeitherActsNorBuffersPresses()
         {
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, CombatActionStateMachine.Idle, default(ClimbState), NOT_SWIMMING, GLIDING);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(false, _combatActionStateMachine.Idle, default(ClimbState), NOT_SWIMMING, GLIDING);
 
             Assert.That(capabilities.CanMove, Is.True);
             Assert.That(capabilities.CanPerformCombatActions, Is.False);
@@ -104,7 +115,7 @@ namespace _Project.Code.Tests.Combat
                 PhaseIndex = (byte)CombatActionPhase.Dodge
             };
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, dodge, default(ClimbState), NOT_SWIMMING, NOT_GLIDING);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(false, dodge, default(ClimbState), NOT_SWIMMING, NOT_GLIDING);
 
             Assert.That(capabilities.IsAlive, Is.True);
             Assert.That(capabilities.CanMove, Is.True);
@@ -118,10 +129,11 @@ namespace _Project.Code.Tests.Combat
             Contexts contexts = new Contexts();
             GameEntity character = contexts.game.CreateEntity();
             character.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
-            character.AddCombatActionState(
-                CombatActionStateMachine.Staggered(CombatActionStateMachine.Idle, STAGGER_START_TICK, STAGGER_TICKS)
+            character.AddCombatActionState(_combatActionStateMachine.Staggered(_combatActionStateMachine.Idle, STAGGER_START_TICK, STAGGER_TICKS)
             );
-            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>());
+            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>(),
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                windupTrackingDependency: _testComposition.Get<WindupTracking>());
 
             resolver.Execute();
 
@@ -137,7 +149,9 @@ namespace _Project.Code.Tests.Combat
             Contexts contexts = new Contexts();
             GameEntity character = contexts.game.CreateEntity();
             character.AddCombatActionState(new CombatActionState { PhaseIndex = (byte)CombatActionPhase.Dead });
-            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>());
+            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>(),
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                windupTrackingDependency: _testComposition.Get<WindupTracking>());
 
             resolver.Execute();
 
@@ -154,7 +168,9 @@ namespace _Project.Code.Tests.Combat
             Contexts contexts = new Contexts();
             GameEntity character = contexts.game.CreateEntity();
             character.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
-            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>());
+            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>(),
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                windupTrackingDependency: _testComposition.Get<WindupTracking>());
 
             resolver.Execute();
 
@@ -171,7 +187,10 @@ namespace _Project.Code.Tests.Combat
             GameEntity character = contexts.game.CreateEntity();
             character.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
             character.AddClimb(new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ });
-            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>());
+            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>(),
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
 
             resolver.Execute();
 
@@ -186,9 +205,11 @@ namespace _Project.Code.Tests.Combat
             Contexts contexts = new Contexts();
             GameEntity character = contexts.game.CreateEntity();
             character.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
-            character.AddCombatActionState(CombatActionStateMachine.Idle);
+            character.AddCombatActionState(_combatActionStateMachine.Idle);
             character.isClientMirror = true;
-            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>());
+            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>(),
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                windupTrackingDependency: _testComposition.Get<WindupTracking>());
 
             resolver.Execute();
 

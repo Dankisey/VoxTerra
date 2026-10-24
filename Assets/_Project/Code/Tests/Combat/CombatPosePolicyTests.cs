@@ -12,6 +12,12 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -40,6 +46,36 @@ namespace _Project.Code.Tests.Combat
         private GameEntity _target;
         private CombatActionDefinition _strike;
         private int _strikeInstructionIndex;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly AimedTargetRules _aimedTargetRules;
+        private readonly CombatActionSource _combatActionSource;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly TeamRelation _teamRelation;
+        private readonly VoxelRaycast _voxelRaycast;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatPosePolicyTests()
+        {
+            _actionTriggerClock = _testComposition.Get<ActionTriggerClock>();
+            _aimedTargetRules = _testComposition.Get<AimedTargetRules>();
+            _combatActionSource = _testComposition.Get<CombatActionSource>();
+            _combatAimOrigin = _testComposition.Get<CombatAimOrigin>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _combatEffectEmitter = _testComposition.Get<CombatEffectEmitter>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _combatInvulnerability = _testComposition.Get<CombatInvulnerability>();
+            _combatPoseGeometry = _testComposition.Get<CombatPoseGeometry>();
+            _combatPoseReader = _testComposition.Get<CombatPoseReader>();
+            _livingEntityFinder = _testComposition.Get<LivingEntityFinder>();
+            _teamRelation = _testComposition.Get<TeamRelation>();
+            _voxelRaycast = _testComposition.Get<VoxelRaycast>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -47,7 +83,7 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)SERVER_TICK);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(_catalog);
+            _combatCatalogTestFactory.ApplyBaseline(_catalog);
             _strike = _catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana).StrikeActionAt(0);
             _strikeInstructionIndex = FindStrikeInstruction();
             _source = CreateCombatant(SOURCE_ID, float3.zero);
@@ -248,7 +284,7 @@ namespace _Project.Code.Tests.Combat
                 NetworkId = TARGET_ID,
                 Position = _target.position.Value,
                 Rotation = quaternion.identity,
-                Hitbox = BodyHitbox.Standing(BODY_RADIUS, BODY_HEIGHT),
+                Hitbox = new BodyHitbox(BODY_RADIUS, BODY_HEIGHT),
                 IsAlive = wasAlive,
                 IsInvulnerable = wasInvulnerable
             };
@@ -260,8 +296,16 @@ namespace _Project.Code.Tests.Combat
                 CombatHitShapeType.Sphere, new Vector3(0f, BODY_HEIGHT * 0.5f, 1f),
                 ATTACK_RADIUS, 0f, 0f, BODY_ZONE, FULL_DAMAGE
             );
-            ActionFiring firing = ActionFiring.Of(_source, _strike, _strikeInstructionIndex, tick);
-            StrikeVolumeJudge judge = new StrikeVolumeJudge(_contexts.game, new EmptyWorld(), _catalog, history);
+            ActionFiring firing = new ActionFiring(_source, _strike, _strikeInstructionIndex, tick, actionTriggerClockDependency: _actionTriggerClock);
+            StrikeVolumeJudge judge = new StrikeVolumeJudge(_contexts.game, new EmptyWorld(), _catalog, history,
+                combatActionSourceDependency: _combatActionSource,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatEffectEmitterDependency: _combatEffectEmitter,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader
+            );
 
             return judge.Strike(firing, volume, new List<GameEntity> { _target }, new ActionHitRecords(_contexts.game));
         }
@@ -285,7 +329,12 @@ namespace _Project.Code.Tests.Combat
                 query = query.WithPosesAt(history, SERVER_TICK, tick);
 
             AbilityTargetBuffer targets = default;
-            new CombatTargetPicker(new EmptyWorld()).Pick(query, new List<GameEntity> { _target }, ref targets);
+            new CombatTargetPicker(new EmptyWorld(),
+                combatHitQueryDependency: _combatHitQuery,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                teamRelationDependency: _teamRelation
+            ).Pick(query, new List<GameEntity> { _target }, ref targets);
 
             return targets;
         }
@@ -293,8 +342,15 @@ namespace _Project.Code.Tests.Combat
         private AbilityTargetBuffer Aim(ICombatHistory history, uint tick)
         {
             AbilityTargetBuffer targets = default;
-            ActionFiring firing = ActionFiring.Of(_source, _strike, _strikeInstructionIndex, tick);
-            AimedTargetFinder finder = new AimedTargetFinder(_contexts.game, new EmptyWorld(), _catalog, history);
+            ActionFiring firing = new ActionFiring(_source, _strike, _strikeInstructionIndex, tick, actionTriggerClockDependency: _actionTriggerClock);
+            AimedTargetFinder finder = new AimedTargetFinder(_contexts.game, new EmptyWorld(), _catalog, history,
+                aimedTargetRulesDependency: _aimedTargetRules,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatPoseReaderDependency: _combatPoseReader,
+                livingEntityFinderDependency: _livingEntityFinder,
+                voxelRaycastDependency: _voxelRaycast,
+                teamRelation: _teamRelation
+            );
             finder.Find(firing, new AimedTargetCombatTargetingData(AIM_REACH, CombatTargetSide.Everyone), ref targets);
 
             return targets;
@@ -307,7 +363,12 @@ namespace _Project.Code.Tests.Combat
 
         private bool TryFindProjectile(ICombatHistory history, uint tick, out ProjectileHit hit)
         {
-            ProjectileTargetFinder finder = new ProjectileTargetFinder(_catalog.Definitions);
+            ProjectileTargetFinder finder = new ProjectileTargetFinder(_catalog.Definitions,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader
+            );
             float3 start = new float3(0f, BODY_HEIGHT * 0.5f, -2f);
             float3 end = new float3(0f, BODY_HEIGHT * 0.5f, 2f);
 

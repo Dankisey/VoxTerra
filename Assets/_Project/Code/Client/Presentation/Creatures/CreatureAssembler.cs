@@ -8,21 +8,97 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
     public sealed class CreatureAssembler
     {
+        private readonly Zenject.DiContainer _container;
         private const float NATURAL_SCALE = 1f;
 
-        private static readonly int TintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID("_Tint");
 
         private readonly Material _material;
         private readonly GameObjectFactory _objects;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
+        private readonly BonePlacement _bonePlacement;
+        private readonly DodgePose _dodgePose;
+        private readonly CreatureLayerOrderFactory _creatureLayerOrderFactory;
+        private readonly CreatureLegLayout _creatureLegLayout;
+        private readonly CreatureWingFinder _creatureWingFinder;
+        private readonly FootCadence _footCadence;
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly FootLegIndices _footLegIndices;
+        private readonly FootMotion _footMotion;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly FootPairTargets _footPairTargets;
+        private readonly FootReach _footReach;
+        private readonly FootReachLimit _footReachLimit;
+        private readonly FootStepper _footStepper;
+        private readonly FootTurnRules _footTurnRules;
+        private readonly GenericPoseLayerOrder _genericPoseLayerOrder;
+        private readonly GroundWingSupportPose _groundWingSupportPose;
+        private readonly HumanRestSizeReader _humanRestSizeReader;
+        private readonly MovementStep _movementStep;
+        private readonly PairGroundProbe _pairGroundProbe;
+        private readonly StepLayoutCalculator _stepLayoutCalculator;
+        private readonly WallPawPlacement _wallPawPlacement;
+        private readonly BoneBlender _boneBlender;
 
-        public CreatureAssembler(Material material, GameObjectFactory objects)
+        public CreatureAssembler(Material material, GameObjectFactory objects,
+            BonePlacement bonePlacementDependency,
+            CreatureLayerOrderFactory creatureLayerOrderFactoryDependency,
+            CreatureLegLayout creatureLegLayoutDependency,
+            CreatureWingFinder creatureWingFinderDependency,
+            FootCadence footCadenceDependency,
+            FootGroundQuery footGroundQueryDependency,
+            FootLegIndices footLegIndicesDependency,
+            FootMotion footMotionDependency,
+            FootMotionMath footMotionMathDependency,
+            FootPairTargets footPairTargetsDependency,
+            FootReach footReachDependency,
+            FootReachLimit footReachLimitDependency,
+            FootStepper footStepperDependency,
+            FootTurnRules footTurnRulesDependency,
+            GenericPoseLayerOrder genericPoseLayerOrderDependency,
+            GroundWingSupportPose groundWingSupportPoseDependency,
+            HumanRestSizeReader humanRestSizeReaderDependency,
+            MovementStep movementStepDependency,
+            PairGroundProbe pairGroundProbeDependency,
+            StepLayoutCalculator stepLayoutCalculatorDependency,
+            WallPawPlacement wallPawPlacementDependency,
+            BoneBlender boneBlenderDependency,
+            DodgePose dodgePoseDependency,
+            Zenject.DiContainer container
+        )
         {
+            _container = container;
+            _boneBlender = boneBlenderDependency;
+            _bonePlacement = bonePlacementDependency;
+            _dodgePose = dodgePoseDependency;
+            _creatureLayerOrderFactory = creatureLayerOrderFactoryDependency;
+            _creatureLegLayout = creatureLegLayoutDependency;
+            _creatureWingFinder = creatureWingFinderDependency;
+            _footCadence = footCadenceDependency;
+            _footGroundQuery = footGroundQueryDependency;
+            _footLegIndices = footLegIndicesDependency;
+            _footMotion = footMotionDependency;
+            _footMotionMath = footMotionMathDependency;
+            _footPairTargets = footPairTargetsDependency;
+            _footReach = footReachDependency;
+            _footReachLimit = footReachLimitDependency;
+            _footStepper = footStepperDependency;
+            _footTurnRules = footTurnRulesDependency;
+            _genericPoseLayerOrder = genericPoseLayerOrderDependency;
+            _groundWingSupportPose = groundWingSupportPoseDependency;
+            _humanRestSizeReader = humanRestSizeReaderDependency;
+            _movementStep = movementStepDependency;
+            _pairGroundProbe = pairGroundProbeDependency;
+            _stepLayoutCalculator = stepLayoutCalculatorDependency;
+            _wallPawPlacement = wallPawPlacementDependency;
             _material = material;
             _objects = objects ?? throw new ArgumentNullException(nameof(objects));
         }
@@ -58,6 +134,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         private CreatureBody AssembleBody(CreatureSpecies species, GameObject root, CombatantRenderParts renderParts)
         {
             CreatureRigView rig = root.AddComponent<CreatureRigView>();
+            _container.Inject(rig);
             rig.Bind(species.Rig);
 
             List<MeshRenderer> renderers = new List<MeshRenderer>();
@@ -76,7 +153,7 @@ namespace _Project.Code.Client.Presentation.Creatures
                 }
             }
 
-            LegPairLayout[] pairs = CreatureLegLayout.PairsOf(
+            LegPairLayout[] pairs = _creatureLegLayout.PairsOf(
                 rig,
                 NATURAL_SCALE,
                 species.Animation,
@@ -86,54 +163,59 @@ namespace _Project.Code.Client.Presentation.Creatures
                 out CreatureBone[] footBones
             );
 
-            FootPlacement feet = new FootPlacement(species.Gaits, footBones);
+            FootPlacement feet = new FootPlacement(species.Gaits, footBones,
+                footCadenceDependency: _footCadence,
+                footGroundQueryDependency: _footGroundQuery,
+                footLegIndicesDependency: _footLegIndices,
+                footMotionDependency: _footMotion,
+                footMotionMathDependency: _footMotionMath,
+                footPairTargetsDependency: _footPairTargets,
+                footReachDependency: _footReach,
+                footReachLimitDependency: _footReachLimit,
+                footStepperDependency: _footStepper,
+                footTurnRulesDependency: _footTurnRules,
+                movementStepDependency: _movementStep,
+                pairGroundProbeDependency: _pairGroundProbe,
+                stepLayoutCalculatorDependency: _stepLayoutCalculator,
+                bonePlacementDependency: _bonePlacement,
+                dodgePoseDependency: _dodgePose
+            );
             int rearPair = pairs.Length - 1;
-            Vector3 rearJoint = CreatureLegLayout.JointRestOf(rig, rearPair);
-            CreatureBody body = new CreatureBody(species, root, rig, feet, pairs, footBones, rearJoint, renderers, renderParts);
+            Vector3 rearJoint = _creatureLegLayout.JointRestOf(rig, rearPair);
+            CreatureBody body = new CreatureBody(species: species,
+                root: root, rig: rig,
+                feet: feet, pairs: pairs, footBones: footBones,
+                rearJointRest: rearJoint, renderers: renderers, renderParts: renderParts,
+                bonePlacementDependency: _bonePlacement,
+                creatureLayerOrderFactoryDependency: _creatureLayerOrderFactory,
+                footMotionMathDependency: _footMotionMath,
+                genericPoseLayerOrderDependency: _genericPoseLayerOrder,
+                groundWingSupportPoseDependency: _groundWingSupportPose,
+                movementStepDependency: _movementStep,
+                wallPawPlacementDependency: _wallPawPlacement,
+                boneBlenderDependency: _boneBlender
+            );
 
             if (torso != null)
             {
-                body.WithTorso(new HumanoidTorsoBinding(rig, torso));
+                body.WithTorso(new HumanoidTorsoBinding(rig, torso, humanRestSizeReaderDependency: _humanRestSizeReader));
                 body.FitTorso();
             }
 
-            List<CreatureLimb> wings = WingsOf(species.Rig);
+            List<CreatureLimb> wings = _creatureWingFinder.WingsOf(species.Rig);
             bool hasTail = rig.BoneOf(CreatureBone.Tail) != null;
 
             if (hasTail)
-                body.WithTail(new TailMotion());
+                body.WithTail(new TailMotion(footMotionMathDependency: _footMotionMath, movementStepDependency: _movementStep));
 
             if (wings.Count == 0 || species.Wings == null)
                 return body;
 
-            WingMotion wingMotion = new WingMotion(species.Wings, wings);
-            List<CreatureLimb> legs = CreatureLegLayout.LegsOf(species.Rig);
-            FlightAttitude flight = new FlightAttitude(species.Wings, WingRootsMiddleOf(rig, wings), legs);
+            WingMotion wingMotion = new WingMotion(species.Wings, wings, footMotionMathDependency: _footMotionMath);
+            List<CreatureLimb> legs = _creatureLegLayout.LegsOf(species.Rig);
+            FlightAttitude flight = new FlightAttitude(species.Wings, _creatureWingFinder.WingRootsMiddleOf(rig, wings), legs, footMotionMathDependency: _footMotionMath);
 
             return body.WithWings(wingMotion, flight);
-        }
-
-        public static List<CreatureLimb> WingsOf(CreatureRigDefinition rig)
-        {
-            List<CreatureLimb> wings = new List<CreatureLimb>();
-
-            foreach (CreatureLimb limb in rig.Limbs)
-            {
-                if (limb.Kind == CreatureLimbKind.Wing)
-                    wings.Add(limb);
-            }
-
-            return wings;
-        }
-
-        private static Vector3 WingRootsMiddleOf(CreatureRigView rig, List<CreatureLimb> wings)
-        {
-            Vector3 sum = Vector3.zero;
-
-            foreach (CreatureLimb wing in wings)
-                sum += rig.RestPositionOf(wing.Root);
-
-            return sum / wings.Count;
         }
 
         private MeshRenderer CreatePart(CreatureRigView rig, CreaturePart part, CombatantRenderParts renderParts)
@@ -150,13 +232,13 @@ namespace _Project.Code.Client.Presentation.Creatures
             renderer.sharedMaterial = _material;
 
             _properties.Clear();
-            _properties.SetColor(TintId, part.Tint);
+            _properties.SetColor(_tintId, part.Tint);
             renderer.SetPropertyBlock(_properties);
 
             if (part.Binding == CreaturePartBinding.FittedHumanoidTorso)
                 partObject.transform.SetParent(rig.transform, false);
             else
-                BonePlacement.Apply(partObject.transform, bone, rig.RestRotationOf(part.Bone), part.Offset, part.Rotation);
+                _bonePlacement.Apply(partObject.transform, bone, rig.RestRotationOf(part.Bone), part.Offset, part.Rotation);
 
             renderParts.Add(renderer, RenderPartKind.Body, part.Bone);
 

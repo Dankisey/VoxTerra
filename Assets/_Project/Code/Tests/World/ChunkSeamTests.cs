@@ -9,6 +9,7 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.World
 {
@@ -24,6 +25,14 @@ namespace _Project.Code.Tests.World
         private const int INDICES_PER_TRIANGLE = 3;
         private const int INSIDE_CHUNK_Z = WorldConstants.CHUNK_SIZE / 2;
         private const int CORNER_COORDINATE = WorldConstants.CHUNK_SIZE - 1;
+        private readonly ChunkTestFactory _chunkTestFactory;
+        private readonly BlockProperties _blockProperties;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ChunkSeamTests()
+        {
+            _blockProperties = _testComposition.Get<BlockProperties>();
+            _chunkTestFactory = _testComposition.Get<ChunkTestFactory>();
+        }
 
         [TestCase(SurfaceShape.FlatLand, 0)]
         [TestCase(SurfaceShape.FlatLand, -WorldConstants.CHUNK_SIZE)]
@@ -56,7 +65,7 @@ namespace _Project.Code.Tests.World
             MeshTriangles triangles = new MeshTriangles();
 
             using (ChunkStore store = new ChunkStore(SLOT_CAPACITY))
-            using (BlockPropertyTables properties = new BlockPropertyTables())
+            using (BlockPropertyTables properties = new BlockPropertyTables(properties: _blockProperties))
             using (NativeList<ChunkVertex> vertices = new NativeList<ChunkVertex>(Allocator.Persistent))
             using (NativeList<int> indices = new NativeList<int>(Allocator.Persistent))
             using (NativeList<int> waterIndices = new NativeList<int>(Allocator.Persistent))
@@ -85,7 +94,7 @@ namespace _Project.Code.Tests.World
 
                     job.Run();
 
-                    int3 chunkOrigin = ChunkCoordinates.ToWorldOrigin(chunk);
+                    int3 chunkOrigin = default(ChunkCoordinates).ToWorldOrigin(chunk);
                     AddTriangles(triangles.OpaqueTriangles, vertices, indices, chunkOrigin, patchOrigin);
                     AddTriangles(triangles.WaterTriangles, vertices, waterIndices, chunkOrigin, patchOrigin);
                 }
@@ -148,7 +157,7 @@ namespace _Project.Code.Tests.World
 
             foreach (KeyValuePair<int3, BlockType> block in blocks)
             {
-                int3 chunk = ChunkCoordinates.ToChunk(block.Key);
+                int3 chunk = default(ChunkCoordinates).ToChunk(block.Key);
 
                 if (chunks.TryGetValue(chunk, out Dictionary<int3, BlockType> chunkBlocks) == false)
                 {
@@ -171,14 +180,14 @@ namespace _Project.Code.Tests.World
                 residentChunks.Add(chunk);
 
                 for (int neighbour = 0; neighbour < ChunkNeighbours.COUNT; neighbour++)
-                    residentChunks.Add(chunk + ChunkNeighbours.OffsetOf(neighbour));
+                    residentChunks.Add(chunk + default(ChunkNeighbours).OffsetOf(neighbour));
             }
 
             foreach (int3 chunk in residentChunks)
-                ChunkTestFactory.StoreUniform(store, chunk, BlockType.Air);
+                _chunkTestFactory.StoreUniform(store, chunk, BlockType.Air);
 
             foreach (KeyValuePair<int3, Dictionary<int3, BlockType>> chunk in chunks)
-                ChunkTestFactory.StoreWithBlocks(store, chunk.Key, BlockType.Air, chunk.Value);
+                _chunkTestFactory.StoreWithBlocks(store, chunk.Key, BlockType.Air, chunk.Value);
         }
 
         private void AssertStoredBlocks(ChunkStoreView world, Dictionary<int3, BlockType> blocks)
@@ -191,7 +200,7 @@ namespace _Project.Code.Tests.World
         {
             for (int neighbour = 0; neighbour < ChunkNeighbours.COUNT; neighbour++)
             {
-                int3 coordinate = chunk + ChunkNeighbours.OffsetOf(neighbour);
+                int3 coordinate = chunk + default(ChunkNeighbours).OffsetOf(neighbour);
                 Assert.That(store.IsResident(coordinate), Is.True, "Missing neighbour " + coordinate);
             }
         }

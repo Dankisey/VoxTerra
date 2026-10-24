@@ -17,6 +17,17 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Combat.Projectiles;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
+using _Project.Code.Shared.Net.Prediction;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -42,6 +53,12 @@ namespace _Project.Code.Tests.Characters
         private CharacterAnimationSettings _animation;
         private AppearanceSet _set;
         private Material _material;
+        private readonly MobActionInputReader _mobActionInputReader;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CharacterPresentationLifetimeTests()
+        {
+            _mobActionInputReader = _testComposition.Get<MobActionInputReader>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -49,26 +66,26 @@ namespace _Project.Code.Tests.Characters
             _scene = EditorSceneManager.NewPreviewScene();
             GameObject prefab = Load<GameObject>(PLAYER_PATH);
             _root = (GameObject)PrefabUtility.InstantiatePrefab(prefab, _scene);
+            _testComposition.Container.InjectGameObject(_root);
             _rig = _root.GetComponentInChildren<CreatureRigView>();
             _rig.Bind(Load<CreatureRigDefinition>(RIG_PATH));
             CharacterPartCatalog parts = Load<CharacterPartCatalog>(PARTS_PATH);
-            _set = AppearanceSet.FromPreset(parts.DefaultPreset);
+            _set = new AppearanceSet(parts.DefaultPreset);
             _material = Load<Material>(MATERIAL_PATH);
             _animation = Load<CharacterAnimationSettings>(ANIMATION_PATH);
-            CharacterAssembler assembler = new CharacterAssembler(parts, _material);
+            CharacterAssembler assembler = new CharacterAssembler(parts, _material, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>());
             _entity = new Contexts().game.CreateEntity();
             _view = new CharacterView(
                 _rig,
-                new PlayerPresentationReader(new FixedPlayerEntity(_entity), null),
+                new PlayerPresentationReader(new FixedPlayerEntity(_entity), null, characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(), combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(), combatModeRulesDependency: _testComposition.Get<CombatModeRules>(), playerEntityStateCopierDependency: _testComposition.Get<PlayerEntityStateCopier>()),
                 _root.GetComponent<PlayerNetworkBridge>(),
                 assembler,
-                new WeaponAssembler(Load<WeaponVisualCatalog>(WEAPONS_PATH), _material),
+                new WeaponAssembler(Load<WeaponVisualCatalog>(WEAPONS_PATH), _material, bonePlacementDependency: _testComposition.Get<BonePlacement>(), bowStringVisualFactoryDependency: _testComposition.Get<BowStringVisualFactory>()),
                 new GliderWingAssembler(_animation),
                 Load<CombatCatalog>(COMBAT_PATH),
                 Load<ActionPresentationCatalog>(PRESENTATION_PATH),
-                _animation
-            );
-            _appearance = new CharacterAppearanceBinding(_rig, assembler, _view.RenderParts);
+                _animation, actionMotionFinderDependency: _testComposition.Get<ActionMotionFinder>(), actionPoseTimingDependency: _testComposition.Get<ActionPoseTiming>(), bodyZoneMeshesDependency: _testComposition.Get<BodyZoneMeshes>(), bonePlacementDependency: _testComposition.Get<BonePlacement>(), bowAimDependency: _testComposition.Get<BowAim>(), bowMotionDependency: _testComposition.Get<BowMotion>(), characterRigConstantsDependency: _testComposition.Get<CharacterRigConstants>(), climbHoldFinderDependency: _testComposition.Get<ClimbHoldFinder>(), climbHoldSeparatorDependency: _testComposition.Get<ClimbHoldSeparator>(), climbLimbCycleDependency: _testComposition.Get<ClimbLimbCycle>(), climbPoseBonesDependency: _testComposition.Get<ClimbPoseBones>(), climbPoseProgressDependency: _testComposition.Get<ClimbPoseProgress>(), climbTrackPhaseReaderDependency: _testComposition.Get<ClimbTrackPhaseReader>(), climbTransitionDependency: _testComposition.Get<ClimbTransition>(), combatantHeadTopDependency: _testComposition.Get<CombatantHeadTop>(), combatantTorsoBoneDependency: _testComposition.Get<CombatantTorsoBone>(), footMotionMathDependency: _testComposition.Get<FootMotionMath>(), footReachDependency: _testComposition.Get<FootReach>(), gripReachFactoryDependency: _testComposition.Get<GripReachFactory>(), handBonePickerDependency: _testComposition.Get<HandBonePicker>(), humanoidLayerOrderFactoryDependency: _testComposition.Get<HumanoidLayerOrderFactory>(), humanoidLayerOrderValidatorDependency: _testComposition.Get<HumanoidLayerOrderValidator>(), lookDirectionDependency: _testComposition.Get<LookDirection>(), movementStepDependency: _testComposition.Get<MovementStep>(), overhangClearanceDependency: _testComposition.Get<OverhangClearance>(), partTurnDependency: _testComposition.Get<PartTurn>(), projectileLaunchPointDependency: _testComposition.Get<ProjectileLaunchPoint>(), torsoTurnDependency: _testComposition.Get<TorsoTurn>(), visibleActionDefinitionFinderDependency: _testComposition.Get<VisibleActionDefinitionFinder>(), wallFinderDependency: _testComposition.Get<WallFinder>(), wallGripDependency: _testComposition.Get<WallGrip>(), armReachLimiterDependency: _testComposition.Get<ArmReachLimiter>(), climbHoldBlenderDependency: _testComposition.Get<ClimbHoldBlender>(), dodgePoseDependency: _testComposition.Get<DodgePose>(), footCadenceDependency: _testComposition.Get<FootCadence>(), footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(), footLegIndicesDependency: _testComposition.Get<FootLegIndices>(), footMotionDependency: _testComposition.Get<FootMotion>(), footPairTargetsDependency: _testComposition.Get<FootPairTargets>(), footReachLimitDependency: _testComposition.Get<FootReachLimit>(), footStepperDependency: _testComposition.Get<FootStepper>(), footTurnRulesDependency: _testComposition.Get<FootTurnRules>(), pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(), poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(), stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(), posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(), wallLimbReachDependency: _testComposition.Get<WallLimbReach>());
+            _appearance = new CharacterAppearanceBinding(_rig, assembler, renderParts: _view.RenderParts, characterRigConstantsDependency: _testComposition.Get<CharacterRigConstants>());
         }
 
         [TearDown]
@@ -180,7 +197,7 @@ namespace _Project.Code.Tests.Characters
                 ActionId = (ushort)CombatActionId.Bow,
                 PhaseIndex = (byte)CombatActionPhase.Draw
             };
-            HumanoidActionInput action = MobHumanoidPose.ActionInputOf(state, (ushort)CombatActionId.Bow, isBow: true);
+            HumanoidActionInput action = _mobActionInputReader.ActionInputOf(state, (ushort)CombatActionId.Bow, isBow: true);
             HumanoidPose pose = _view.Pose;
             pose.RefreshWeapon(action);
             int weaponParts = 0;
@@ -199,7 +216,7 @@ namespace _Project.Code.Tests.Characters
             uint revision = _view.RenderParts.Revision;
 
             state.PhaseIndex = (byte)CombatActionPhase.Release;
-            pose.RefreshWeapon(MobHumanoidPose.ActionInputOf(state, (ushort)CombatActionId.Bow, isBow: true));
+            pose.RefreshWeapon(_mobActionInputReader.ActionInputOf(state, (ushort)CombatActionId.Bow, isBow: true));
 
             Assert.That(_view.RenderParts.Revision, Is.EqualTo(revision));
             Assert.That(_view.RenderParts.BodyRenderers, Is.EqualTo(_appearance.Renderers));
@@ -223,12 +240,12 @@ namespace _Project.Code.Tests.Characters
             Assert.That(_view.TryGetVisibleActionDefinition(out _, out _), Is.False);
         }
 
-        private static MovementBody Body()
+        private MovementBody Body()
         {
             return new MovementBody { Height = CharacterRigConstants.SHAPE_HEIGHT };
         }
 
-        private static T Load<T>(string path) where T : Object
+        private T Load<T>(string path) where T : Object
         {
             T asset = AssetDatabase.LoadAssetAtPath<T>(path);
             Assert.That(asset, Is.Not.Null, path);

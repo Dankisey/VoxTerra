@@ -26,6 +26,11 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -61,7 +66,7 @@ namespace _Project.Code.Tests.Combat
         private const float LEAP_HEIGHT_TOLERANCE = 0.2f;
         private const float SEATED_HEAD_DROP = 0.8f;
 
-        private static readonly float3 _feet = new float3(4f, 2f, -3f);
+        private readonly float3 _feet = new float3(4f, 2f, -3f);
 
         private Contexts _contexts;
         private GameContext _game;
@@ -69,6 +74,30 @@ namespace _Project.Code.Tests.Combat
         private CombatCatalog _catalog;
         private MobSpeciesDefinition _troll;
         private MobEntityFactory _factory;
+        private readonly ActionLeap _actionLeap;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly MobAttackStarter _mobAttackStarter;
+        private readonly MovementStep _movementStep;
+        private readonly TeamRelation _teamRelation;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
+        private readonly ActionEventRules _actionEventRules = new ActionEventRules();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public TrollMoveSetTests()
+        {
+            _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _strikeVolumeFinder = _testComposition.Get<StrikeVolumeFinder>();
+            _actionLeap = _testComposition.Get<ActionLeap>();
+            _characterCapabilityRules = _testComposition.Get<CharacterCapabilityRules>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _mobAttackStarter = _testComposition.Get<MobAttackStarter>();
+            _movementStep = _testComposition.Get<MovementStep>();
+            _teamRelation = _testComposition.Get<TeamRelation>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -179,7 +208,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(flop.LeapHeight, Is.EqualTo(LEAP_HEIGHT));
             Assert.That(flop.IsRootedIn(CombatActionPhase.Windup), Is.False, "Turns after the target during windup");
             Assert.That(flop.TracksTargetInWindup, Is.True);
-            Assert.That(flop.CourseLockTicks, Is.EqualTo(ActionLeap.AirTicksOf(flop.LeapHeight, movement.Gravity)), "Course locks at takeoff: marker and flight share the heading");
+            Assert.That(flop.CourseLockTicks, Is.EqualTo(_actionLeap.AirTicksOf(flop.LeapHeight, movement.Gravity)), "Course locks at takeoff: marker and flight share the heading");
             Assert.That(flop.IsRootedIn(CombatActionPhase.Active), Is.True);
             Assert.That(flop.IsRootedIn(CombatActionPhase.Recovery), Is.True);
             Assert.That(flop.IsRootedIn(CombatActionPhase.Finish), Is.True);
@@ -252,14 +281,14 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BellyFlop_LeapsAheadOnItsCourse_AndLandsForTheBlow()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
                 float ground = MobTestScene.GROUND;
                 float3 start = new float3(0.5f, ground, 0.5f);
                 GameEntity troll = scene.SpawnTroll(start, 0f);
                 scene.RunTicks(SETTLE_TICKS);
                 CombatActionDefinition flop = Action("TrollBellyFlop");
-                Assert.That(MobAttackStarter.TryStart(troll, flop, scene.Tick, 0f), Is.True);
+                Assert.That(_mobAttackStarter.TryStart(troll, flop, scene.Tick, 0f), Is.True);
                 float highest = ground;
 
                 for (int tick = 0; tick < flop.WindupTicks + SETTLE_TICKS && IsBeforeTheBlow(troll, scene.Tick); tick++)
@@ -284,16 +313,17 @@ namespace _Project.Code.Tests.Combat
         {
             CombatActionDefinition flop = Action("TrollBellyFlop");
             float gravity = AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH).Gravity;
-            uint launch = ActionLeap.LaunchTickOf(START_TICK, flop, gravity);
+            uint launch = _actionLeap.LaunchTickOf(START_TICK, flop, gravity);
             uint blow = START_TICK + (uint)flop.WindupTicks;
 
-            Assert.That(launch, Is.EqualTo(blow - (uint)ActionLeap.AirTicksOf(flop.LeapHeight, gravity)), "Takeoff precedes impact by flight time");
-            Assert.That(ActionLeap.FlightShareAt(START_TICK, flop, gravity, START_TICK), Is.Zero);
-            Assert.That(ActionLeap.FlightShareAt(START_TICK, flop, gravity, launch), Is.Zero, "Before takeoff the marker is ahead by the full leap distance");
-            Assert.That(ActionLeap.FlightShareAt(START_TICK, flop, gravity, blow), Is.EqualTo(1f), "Body is over the marker at impact");
+            Assert.That(launch, Is.EqualTo(blow - (uint)_actionLeap.AirTicksOf(flop.LeapHeight, gravity)), "Takeoff precedes impact by flight time");
+            Assert.That(_actionLeap.FlightShareAt(START_TICK, flop, gravity, START_TICK), Is.Zero);
+            Assert.That(
+                _actionLeap.FlightShareAt(START_TICK, flop, gravity, launch), Is.Zero, "Before takeoff the marker is ahead by the full leap distance");
+            Assert.That(_actionLeap.FlightShareAt(START_TICK, flop, gravity, blow), Is.EqualTo(1f), "Body is over the marker at impact");
         }
 
-        private static bool IsBeforeTheBlow(GameEntity troll, uint tick)
+        private bool IsBeforeTheBlow(GameEntity troll, uint tick)
         {
             CombatActionState action = troll.combatActionState.Value;
 
@@ -303,14 +333,14 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BellyFlop_HurtsThePlayer_AndTossesTheGoblinWithoutHarm()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
                 float ground = MobTestScene.GROUND;
                 GameEntity troll = scene.SpawnTroll(new float3(0.5f, ground, 0.5f), 0f);
                 GameEntity goblin = scene.SpawnGoblin(new float3(3.5f, ground, 4.5f), 0f);
                 scene.RunTicks(SETTLE_TICKS);
                 CombatActionDefinition flop = Action("TrollBellyFlop");
-                Assert.That(MobAttackStarter.TryStart(troll, flop, scene.Tick, 0f), Is.True);
+                Assert.That(_mobAttackStarter.TryStart(troll, flop, scene.Tick, 0f), Is.True);
                 float goblinHealth = goblin.health.Current;
                 scene.RunTicks(flop.WindupTicks - 1);
                 float3 blow = troll.position.Value;
@@ -321,7 +351,7 @@ namespace _Project.Code.Tests.Combat
                 for (int tick = 0; tick < flop.ActiveTicks + 2; tick++)
                 {
                     scene.RunTicks(1);
-                    wasGoblinStaggered |= CombatActionStateMachine.IsStaggered(goblin.combatActionState.Value);
+                    wasGoblinStaggered |= _characterCapabilityRules.IsStaggered(goblin.combatActionState.Value);
                 }
 
                 Assert.That(player.health.Current, Is.EqualTo(PLAYER_HEALTH - FLOP_DAMAGE).Within(TOLERANCE), "Enemy takes belly flop damage");
@@ -334,21 +364,21 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void LongTornado_EndsInTheLongStagger_InTheWholeTick()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
                 float ground = MobTestScene.GROUND;
                 GameEntity troll = scene.SpawnTroll(new float3(0.5f, ground, 0.5f), 0f);
                 scene.SpawnDurablePlayer(new float3(0.5f, ground, 6.5f));
                 scene.RunTicks(SETTLE_TICKS);
                 CombatActionDefinition tornado = Action("TrollLongTornado");
-                Assert.That(MobAttackStarter.TryStart(troll, tornado, scene.Tick, 0f), Is.True);
+                Assert.That(_mobAttackStarter.TryStart(troll, tornado, scene.Tick, 0f), Is.True);
                 int spinTicks = tornado.WindupTicks + tornado.ActiveTicks + tornado.RecoveryTicks;
                 bool wasStaggered = false;
 
                 for (int tick = 0; tick < spinTicks + SETTLE_TICKS; tick++)
                 {
                     scene.RunTicks(1);
-                    wasStaggered |= CombatActionStateMachine.IsStaggered(troll.combatActionState.Value);
+                    wasStaggered |= _characterCapabilityRules.IsStaggered(troll.combatActionState.Value);
                 }
 
                 Assert.That(wasStaggered, Is.True, "Falls into stagger after spinning; current phase " + (CombatActionPhase)troll.combatActionState.Value.PhaseIndex);
@@ -359,34 +389,34 @@ namespace _Project.Code.Tests.Combat
         public void Kick_OutsideAnInterruptWindow_DoesNotInterruptTheTroll()
         {
             GameEntity troll = ReadyTroll();
-            Assert.That(MobAttackStarter.TryStart(troll, Action("TrollSweep"), START_TICK, 0f), Is.True);
+            Assert.That(_mobAttackStarter.TryStart(troll, Action("TrollSweep"), START_TICK, 0f), Is.True);
 
             _game.CreateEntity().AddStaggerRequest(troll.networkId.Value, ENEMY_ID, KICK_TICKS);
-            new ApplyStaggerRequestsSystem(_contexts, _catalog).Execute();
+            new ApplyStaggerRequestsSystem(_contexts, _catalog, staggerRulesDependency: _testComposition.Get<StaggerRules>()).Execute();
 
-            Assert.That(CombatActionStateMachine.IsStaggered(troll.combatActionState.Value), Is.False);
+            Assert.That(_characterCapabilityRules.IsStaggered(troll.combatActionState.Value), Is.False);
             Assert.That(troll.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.CreatureAttack), "Sweep continues");
         }
 
         [Test]
         public void KickInAWindow_StaggersTheTrollForItsOwnLongTime_WithTheHeadLow()
         {
-            CombatActionDefinition window = CombatActionDefinition.Create(WINDOW_ACTION_ID);
+            CombatActionDefinition window = _combatActionDefinitionCreator.Create(WINDOW_ACTION_ID);
             window.SetWindupTicks(30);
             window.SetInterruptiblePhases(CombatActionPhaseMask.Windup);
             CombatCatalog catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             catalog.ApplyDefinitionsForAuthoring(new CombatCatalogData().WithActions(window));
             GameEntity troll = ReadyTroll();
-            Assert.That(MobAttackStarter.TryStart(troll, window, START_TICK, 0f), Is.True);
+            Assert.That(_mobAttackStarter.TryStart(troll, window, START_TICK, 0f), Is.True);
 
             _game.CreateEntity().AddStaggerRequest(troll.networkId.Value, ENEMY_ID, KICK_TICKS);
-            new ApplyStaggerRequestsSystem(_contexts, catalog).Execute();
-            new ResolveMobHitboxesSystem(_contexts, _settings, _catalog).Execute();
+            new ApplyStaggerRequestsSystem(_contexts, catalog, staggerRulesDependency: _testComposition.Get<StaggerRules>()).Execute();
+            new ResolveMobHitboxesSystem(_contexts, _settings, _catalog, characterCapabilityRulesDependency: _characterCapabilityRules).Execute();
 
             CombatActionState action = troll.combatActionState.Value;
             Object.DestroyImmediate(catalog);
             Object.DestroyImmediate(window);
-            Assert.That(CombatActionStateMachine.IsStaggered(action), Is.True, "Kick interrupts during the window");
+            Assert.That(_characterCapabilityRules.IsStaggered(action), Is.True, "Kick interrupts during the window");
             Assert.That(action.PhaseEndsAtTick - START_TICK, Is.EqualTo((uint)WINDOW_STAGGER_TICKS), "And lasts longer than the kick's own stagger");
             Assert.That(troll.bodyHitbox.Value.Head.Center.y, Is.EqualTo(_troll.StaggerHitbox.Head.Center.y).Within(TOLERANCE), "Head is lowered");
         }
@@ -396,13 +426,13 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity troll = ReadyTroll();
             CombatActionDefinition tornado = Action("TrollTornado");
-            Assert.That(MobAttackStarter.TryStart(troll, tornado, START_TICK, 0f), Is.True);
-            ApplyStaggerRequestsSystem stagger = new ApplyStaggerRequestsSystem(_contexts, _catalog);
+            Assert.That(_mobAttackStarter.TryStart(troll, tornado, START_TICK, 0f), Is.True);
+            ApplyStaggerRequestsSystem stagger = new ApplyStaggerRequestsSystem(_contexts, _catalog, staggerRulesDependency: _testComposition.Get<StaggerRules>());
 
             RunActionFromCurrentTo(START_TICK + 10u);
             _game.CreateEntity().AddStaggerRequest(troll.networkId.Value, ENEMY_ID, PARRY_REPLY_TICKS);
             stagger.Execute();
-            Assert.That(CombatActionStateMachine.IsStaggered(troll.combatActionState.Value), Is.False, "Cannot interrupt during windup");
+            Assert.That(_characterCapabilityRules.IsStaggered(troll.combatActionState.Value), Is.False, "Cannot interrupt during windup");
 
             uint spinTick = START_TICK + (uint)tornado.WindupTicks + 5u;
             RunActionFromCurrentTo(spinTick);
@@ -410,7 +440,7 @@ namespace _Project.Code.Tests.Combat
             stagger.Execute();
 
             CombatActionState action = troll.combatActionState.Value;
-            Assert.That(CombatActionStateMachine.IsStaggered(action), Is.True, "Parry reply interrupts tornado during spinning");
+            Assert.That(_characterCapabilityRules.IsStaggered(action), Is.True, "Parry reply interrupts tornado during spinning");
             Assert.That(action.PhaseEndsAtTick - spinTick, Is.EqualTo((uint)WINDOW_STAGGER_TICKS), "And lasts as long as a window interruption");
         }
 
@@ -421,9 +451,9 @@ namespace _Project.Code.Tests.Combat
             uint trollId = troll.networkId.Value;
 
             _game.CreateEntity().AddStaggerRequest(trollId, trollId, WINDOW_STAGGER_TICKS);
-            new ApplyStaggerRequestsSystem(_contexts, _catalog).Execute();
+            new ApplyStaggerRequestsSystem(_contexts, _catalog, staggerRulesDependency: _testComposition.Get<StaggerRules>()).Execute();
 
-            Assert.That(CombatActionStateMachine.IsStaggered(troll.combatActionState.Value), Is.True);
+            Assert.That(_characterCapabilityRules.IsStaggered(troll.combatActionState.Value), Is.True);
         }
 
         [Test]
@@ -433,7 +463,7 @@ namespace _Project.Code.Tests.Combat
             float3 direction = new float3(1f, 0f, 0f);
 
             _game.CreateEntity().AddKnockbackRequest(troll.networkId.Value, ENEMY_ID, direction, 20f);
-            new ApplyKnockbackRequestsSystem(_contexts).Execute();
+            new ApplyKnockbackRequestsSystem(_contexts, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()).Execute();
 
             Assert.That(troll.pendingImpulse.Value.x, Is.EqualTo(20f * KNOCKBACK_SHARE).Within(TOLERANCE));
         }
@@ -444,13 +474,14 @@ namespace _Project.Code.Tests.Combat
             MobSpeciesDefinition goblin = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_PATH);
             _settings.AddSpeciesForAuthoring(goblin);
             GameEntity troll = ReadyTroll();
-            GameEntity archer = _factory.Create(goblin, MobSpawn.At(_feet + new float3(2f, 0f, 0f), 0f));
+            GameEntity archer = _factory.Create(goblin, new MobSpawn(_feet + new float3(2f, 0f, 0f), 0f));
             GameEntity player = CreateEnemy(_feet + new float3(-2f, 0f, 0f));
 
-            Assert.That(TeamRelation.Matches(troll, archer, CombatTargetSide.SameFaction), Is.True, "Circular attack scatters the goblin");
-            Assert.That(TeamRelation.Matches(troll, archer, CombatTargetSide.Enemies), Is.False, "But deals no damage to it");
-            Assert.That(TeamRelation.Matches(troll, player, CombatTargetSide.SameFaction), Is.False);
-            Assert.That(TeamRelation.Matches(troll, troll, CombatTargetSide.SameFaction), Is.False);
+            Assert.That(
+                _teamRelation.Matches(troll, archer, CombatTargetSide.SameFaction), Is.True, "Circular attack scatters the goblin");
+            Assert.That(_teamRelation.Matches(troll, archer, CombatTargetSide.Enemies), Is.False, "But deals no damage to it");
+            Assert.That(_teamRelation.Matches(troll, player, CombatTargetSide.SameFaction), Is.False);
+            Assert.That(_teamRelation.Matches(troll, troll, CombatTargetSide.SameFaction), Is.False);
         }
 
         [Test]
@@ -461,18 +492,33 @@ namespace _Project.Code.Tests.Combat
             troll.AddMobTarget(ENEMY_ID, enemy.position.Value, START_TICK, false);
             troll.AddMobSight(ENEMY_ID, enemy.position.Value);
             CombatActionDefinition tornado = Action("TrollTornado");
-            Assert.That(MobAttackStarter.TryStart(troll, tornado, START_TICK, 0f), Is.True);
-            MobSituationReader reader = new MobSituationReader(_game, _settings, new WorldSeed());
+            Assert.That(_mobAttackStarter.TryStart(troll, tornado, START_TICK, 0f), Is.True);
+            MobSituationReader reader = new MobSituationReader(_game, _settings, new WorldSeed(),
+                bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobAttackStarterDependency: _mobAttackStarter,
+                packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                combatHitQuery: _combatHitQuery,
+                strikeVolumeFinder: _strikeVolumeFinder,
+                capabilities: _characterCapabilityRules,
+                grabActionFinderDependency: new GrabActionFinder(),
+                movementStep: _movementStep
+            );
 
             Assert.That(reader.Read(troll, _troll, START_TICK + 1u).ChaseSpeedShare, Is.Zero, "Spins up in place");
 
             uint spinTick = START_TICK + (uint)tornado.WindupTicks;
             RunActionTo(troll, spinTick);
-            float yawBefore = MovementStep.YawOf(troll.rotation.Value);
-            RotateTowardsMoveDirectionSystem rotate = new RotateTowardsMoveDirectionSystem(_contexts, AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH), _catalog);
+            float yawBefore = _movementStep.YawOf(troll.rotation.Value);
+            RotateTowardsMoveDirectionSystem rotate = new RotateTowardsMoveDirectionSystem(_contexts, AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH), _catalog,
+                mobTurnRulesDependency: _testComposition.Get<MobTurnRules>(),
+                movementStepDependency: _movementStep,
+                wallFinderDependency: _testComposition.Get<WallFinder>(),
+                grabActionFinderDependency: new GrabActionFinder()
+            );
             rotate.Execute();
 
-            float turned = math.degrees(math.abs(MovementStep.YawOf(troll.rotation.Value) - yawBefore));
+            float turned = math.degrees(math.abs(_movementStep.YawOf(troll.rotation.Value) - yawBefore));
             Assert.That(turned, Is.EqualTo(math.abs(SPIN_DEGREES_PER_SECOND) * SimulationTime.TICK_DELTA).Within(0.01f), "Spins");
             Assert.That(reader.Read(troll, _troll, spinTick).ChaseSpeedShare, Is.EqualTo(CHASE_SPEED_SHARE).Within(TOLERANCE), "And follows the enemy");
         }
@@ -482,9 +528,14 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity troll = ReadyTroll();
             CombatActionDefinition tornado = Action("TrollTornado");
-            Assert.That(MobAttackStarter.TryStart(troll, tornado, START_TICK, 0f), Is.True);
+            Assert.That(_mobAttackStarter.TryStart(troll, tornado, START_TICK, 0f), Is.True);
             uint brakeStart = START_TICK + (uint)(tornado.WindupTicks + tornado.ActiveTicks);
-            RotateTowardsMoveDirectionSystem rotate = new RotateTowardsMoveDirectionSystem(_contexts, AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH), _catalog);
+            RotateTowardsMoveDirectionSystem rotate = new RotateTowardsMoveDirectionSystem(_contexts, AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH), _catalog,
+                mobTurnRulesDependency: _testComposition.Get<MobTurnRules>(),
+                movementStepDependency: _movementStep,
+                wallFinderDependency: _testComposition.Get<WallFinder>(),
+                grabActionFinderDependency: new GrabActionFinder()
+            );
             float fullTurn = math.abs(SPIN_DEGREES_PER_SECOND) * SimulationTime.TICK_DELTA;
 
             float first = MeasureTurnAt(troll, rotate, brakeStart);
@@ -499,7 +550,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Troll_OnALedge_ComesDownToAnEnemyBelow_InsteadOfSwingingAtTheAir()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
                 int ground = MobTestScene.GROUND;
                 scene.World.PlaceBlocksInBox(new int3(0, ground, -10), new int3(20, ground + 1, 10), BlockType.Stone);
@@ -529,8 +580,7 @@ namespace _Project.Code.Tests.Combat
                 IsActing = true
             };
             MobDecision decision = default(MobDecision);
-
-            AttackActivityData.Create(1f).Act(situation, ref decision);
+            new AttackActivityData(1f).Act(situation, ref decision);
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
             Assert.That(decision.SpeedShare, Is.EqualTo(CHASE_SPEED_SHARE).Within(TOLERANCE));
@@ -554,8 +604,7 @@ namespace _Project.Code.Tests.Combat
                 AttackReach = _troll.AttackReach
             };
             MobDecision decision = default(MobDecision);
-
-            AttackActivityData.Create(1f).Act(situation, ref decision);
+            new AttackActivityData(1f).Act(situation, ref decision);
 
             Assert.That(decision.Move == MobMoveOrder.GoTo, Is.EqualTo(closesIn));
             Assert.That(decision.WantsAttack, Is.EqualTo(closesIn == false), "Strikes when sweep is ready");
@@ -573,14 +622,14 @@ namespace _Project.Code.Tests.Combat
             Assert.That(row.CooldownTicks, Is.EqualTo(cooldownTicks), action);
         }
 
-        private static void AssertPhases(CombatActionDefinition action, int windup, int active, int recovery)
+        private void AssertPhases(CombatActionDefinition action, int windup, int active, int recovery)
         {
             Assert.That(action.WindupTicks, Is.EqualTo(windup));
             Assert.That(action.ActiveTicks, Is.EqualTo(active));
             Assert.That(action.RecoveryTicks, Is.EqualTo(recovery));
         }
 
-        private static void AssertBlow(CombatActionDefinition action, int enemyIndex, float damage, float force)
+        private void AssertBlow(CombatActionDefinition action, int enemyIndex, float damage, float force)
         {
             ActionInstructionData enemies = action.Instructions[enemyIndex];
             ActionInstructionData own = action.Instructions[enemyIndex + 1];
@@ -597,12 +646,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(own.Effects[1], Is.InstanceOf<StaggerCombatEffectData>());
         }
 
-        private static TargetsInVolumeCombatTargetingData Targeting(CombatActionDefinition action, int index)
+        private TargetsInVolumeCombatTargetingData Targeting(CombatActionDefinition action, int index)
         {
             return (TargetsInVolumeCombatTargetingData)action.Instructions[index].Targeting;
         }
 
-        private static CombatActionDefinition Action(string name)
+        private CombatActionDefinition Action(string name)
         {
             CombatActionDefinition action = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + name + ".asset");
             Assert.That(action, Is.Not.Null, name);
@@ -613,9 +662,9 @@ namespace _Project.Code.Tests.Combat
         private float MeasureTurnAt(GameEntity troll, RotateTowardsMoveDirectionSystem rotate, uint tick)
         {
             RunActionFromCurrentTo(tick);
-            float before = MovementStep.YawOf(troll.rotation.Value);
+            float before = _movementStep.YawOf(troll.rotation.Value);
             rotate.Execute();
-            float after = MovementStep.YawOf(troll.rotation.Value);
+            float after = _movementStep.YawOf(troll.rotation.Value);
             float turned = math.degrees(math.abs(after - before));
 
             return turned > 180f ? 360f - turned : turned;
@@ -623,8 +672,22 @@ namespace _Project.Code.Tests.Combat
 
         private void RunActionFromCurrentTo(uint endTick)
         {
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog);
-            AdvanceMobActionsSystem advance = new AdvanceMobActionsSystem(_contexts, _catalog, _settings);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
+            AdvanceMobActionsSystem advance = new AdvanceMobActionsSystem(_contexts, _catalog, _settings,
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                movementStepDependency: _movementStep,
+                windupTrackingDependency: _testComposition.Get<WindupTracking>(),
+                bodyHitboxFinder: _bodyHitboxFinder,
+                combatHitQuery: _combatHitQuery,
+                strikeVolumeFinder: _strikeVolumeFinder,
+                actionEventRules: _actionEventRules,
+                actionEventRecorder: _actionEventRecorder
+            );
 
             for (uint tick = (uint)_game.simulationTick.Value + 1u; tick <= endTick; tick++)
             {
@@ -636,8 +699,22 @@ namespace _Project.Code.Tests.Combat
 
         private void RunActionTo(GameEntity troll, uint endTick)
         {
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog);
-            AdvanceMobActionsSystem advance = new AdvanceMobActionsSystem(_contexts, _catalog, _settings);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
+            AdvanceMobActionsSystem advance = new AdvanceMobActionsSystem(_contexts, _catalog, _settings,
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                movementStepDependency: _movementStep,
+                windupTrackingDependency: _testComposition.Get<WindupTracking>(),
+                bodyHitboxFinder: _bodyHitboxFinder,
+                combatHitQuery: _combatHitQuery,
+                strikeVolumeFinder: _strikeVolumeFinder,
+                actionEventRules: _actionEventRules,
+                actionEventRecorder: _actionEventRecorder
+            );
 
             for (uint tick = START_TICK + 1u; tick <= endTick; tick++)
             {
@@ -649,9 +726,12 @@ namespace _Project.Code.Tests.Combat
 
         private GameEntity ReadyTroll()
         {
-            GameEntity troll = _factory.Create(_troll, MobSpawn.At(_feet, 0f));
+            GameEntity troll = _factory.Create(_troll, new MobSpawn(_feet, 0f));
             troll.isGrounded = true;
-            new ResolveCharacterCapabilitiesSystem(_contexts, _catalog).Execute();
+            new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            ).Execute();
 
             return troll;
         }

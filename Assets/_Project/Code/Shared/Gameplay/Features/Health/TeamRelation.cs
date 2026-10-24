@@ -4,60 +4,64 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    public static class TeamRelation
+    public sealed class TeamRelation
     {
-        public static bool AreAllies(GameEntity left, GameEntity right)
+        private readonly MobFactionRules _mobFactionRules;
+        private readonly MobProvocation _mobProvocation;
+        private readonly TeamAllianceJudge _teamAllianceJudge;
+
+        public TeamRelation(
+            MobFactionRules mobFactionRulesDependency,
+            MobProvocation mobProvocationDependency,
+            TeamAllianceJudge teamAllianceJudgeDependency
+        )
         {
-            if (left == null || right == null)
-                return false;
-
-            if (left == right)
-                return true;
-
-            bool isBetweenPlayers = left.isPlayer && right.isPlayer;
-
-            if (isBetweenPlayers == false && MobFactionRules.TryGetRelation(left, right, out MobFactionRelation relation))
-                return relation == MobFactionRelation.Friendly;
-
-            return left.hasTeamId && right.hasTeamId && AreAllies(left.teamId.Value, right.teamId.Value);
+            _mobFactionRules = mobFactionRulesDependency;
+            _mobProvocation = mobProvocationDependency;
+            _teamAllianceJudge = teamAllianceJudgeDependency;
         }
 
-        public static bool AreEnemies(GameEntity source, GameEntity target)
+        public bool AreAllies(GameEntity left, GameEntity right)
+        {
+            return _teamAllianceJudge.AreAllies(left, right);
+        }
+
+        public bool AreEnemies(GameEntity source, GameEntity target)
         {
             if (source == target)
                 return false;
 
-            if (MobProvocation.IsProvokedBy(source, target))
+            if (_mobProvocation.IsProvokedBy(source, target))
                 return true;
 
             return AreEnemiesBySide(source, target);
         }
 
-        public static bool AreEnemiesBySide(GameEntity source, GameEntity target)
+        public bool AreEnemiesBySide(GameEntity source, GameEntity target)
         {
             if (source == target)
                 return false;
 
             bool isBetweenPlayers = source != null && target != null && source.isPlayer && target.isPlayer;
 
-            if (isBetweenPlayers == false && MobFactionRules.TryGetRelation(source, target, out MobFactionRelation relation))
+            if (isBetweenPlayers == false && _mobFactionRules.TryGetRelation(source, target, out MobFactionRelation relation))
                 return relation == MobFactionRelation.Hostile;
 
             return AreAllies(source, target) == false;
         }
 
-        public static bool AreAllies(byte leftTeam, byte rightTeam)
+        public bool AreAllies(byte leftTeam, byte rightTeam)
         {
-            return leftTeam == rightTeam;
+            return _teamAllianceJudge.AreAllies(leftTeam, rightTeam);
         }
 
-        public static bool Matches(GameEntity source, GameEntity candidate, CombatTargetSide side)
+        public bool Matches(GameEntity source, GameEntity candidate, CombatTargetSide side)
         {
             if (side == CombatTargetSide.Everyone)
                 return true;
 
             if (side == CombatTargetSide.SameFaction)
-                return MobFactionRules.AreSameFaction(source, candidate);
+                return _mobFactionRules.AreSameFaction(source, candidate);
 
             return side == CombatTargetSide.Allies ? AreAllies(source, candidate) : AreEnemies(source, candidate);
         }

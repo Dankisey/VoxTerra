@@ -5,24 +5,38 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Actions
 {
-    public static class CombatActionTimeline
+    public sealed class CombatActionTimeline
     {
         private const int SHORTEST_PHASE_TICKS = 1;
         private const int NO_TICKS = 0;
 
         private const int RELEASED_PHASE_SHORTEST_TICKS = 2;
 
-        private static readonly ActionTriggerPhase[] PhasesInOrder =
+        private readonly ActionTriggerPhase[] _phasesInOrder =
         {
             ActionTriggerPhase.Windup,
             ActionTriggerPhase.Active,
             ActionTriggerPhase.Recovery,
             ActionTriggerPhase.Finish
         };
+        private readonly ActionCharge _actionCharge;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly CombatActionPhaseReader _combatActionPhaseReader;
 
-        public static bool TryGetPhaseStartTick(CombatActionDefinition definition, CombatActionState action, ActionTriggerPhase phase, out uint tick)
+        public CombatActionTimeline(
+            ActionCharge actionChargeDependency,
+            ActionInputRules actionInputRulesDependency,
+            CombatActionPhaseReader combatActionPhaseReaderDependency
+        )
         {
-            if (ActionInputRules.IsCharged(definition) == false)
+            _actionCharge = actionChargeDependency;
+            _actionInputRules = actionInputRulesDependency;
+            _combatActionPhaseReader = combatActionPhaseReaderDependency;
+        }
+
+        public bool TryGetPhaseStartTick(CombatActionDefinition definition, CombatActionState action, ActionTriggerPhase phase, out uint tick)
+        {
+            if (_actionInputRules.IsCharged(definition) == false)
             {
                 tick = PhaseStartTickOf(definition, action.ActionStartedAtTick, phase);
 
@@ -32,7 +46,7 @@ namespace _Project.Code.Shared.Combat.Actions
             return TryGetPhaseStartAfterRelease(definition, action, phase, out tick);
         }
 
-        public static uint PhaseStartTickOf(CombatActionDefinition definition, uint actionStartedAtTick, ActionTriggerPhase phase)
+        public uint PhaseStartTickOf(CombatActionDefinition definition, uint actionStartedAtTick, ActionTriggerPhase phase)
         {
             uint tick = actionStartedAtTick;
 
@@ -52,9 +66,9 @@ namespace _Project.Code.Shared.Combat.Actions
             return tick + (uint)LengthOf(definition, ActionTriggerPhase.Recovery);
         }
 
-        public static int LengthOf(CombatActionDefinition definition, ActionTriggerPhase phase)
+        public int LengthOf(CombatActionDefinition definition, ActionTriggerPhase phase)
         {
-            int authoredTicks = AuthoredTicksOf(definition, phase);
+            int authoredTicks = _combatActionPhaseReader.AuthoredTicksOf(definition, phase);
 
             if (phase == ActionTriggerPhase.Finish)
                 return authoredTicks > NO_TICKS ? authoredTicks : NO_TICKS;
@@ -62,35 +76,16 @@ namespace _Project.Code.Shared.Combat.Actions
             return authoredTicks > SHORTEST_PHASE_TICKS ? authoredTicks : SHORTEST_PHASE_TICKS;
         }
 
-        public static bool HasPhase(CombatActionDefinition definition, ActionTriggerPhase phase)
-        {
-            return AuthoredTicksOf(definition, phase) > NO_TICKS;
-        }
-
-        public static int AuthoredTicksOf(CombatActionDefinition definition, ActionTriggerPhase phase)
-        {
-            return phase switch
-            {
-                ActionTriggerPhase.Windup => definition.WindupTicks,
-
-                ActionTriggerPhase.Active => definition.ActiveTicks,
-
-                ActionTriggerPhase.Recovery => definition.RecoveryTicks,
-
-                _ => definition.FinishTicks
-            };
-        }
-
-        private static bool TryGetPhaseStartAfterRelease(CombatActionDefinition definition, CombatActionState action, ActionTriggerPhase phase, out uint tick)
+        private bool TryGetPhaseStartAfterRelease(CombatActionDefinition definition, CombatActionState action, ActionTriggerPhase phase, out uint tick)
         {
             tick = action.ReleasedAtTick;
 
-            bool hasReleasePhase = ActionInputRules.TryGetReleasePhase(definition, out ActionTriggerPhase releasePhase);
+            bool hasReleasePhase = _actionInputRules.TryGetReleasePhase(definition, out ActionTriggerPhase releasePhase);
 
-            if (ActionCharge.IsCharging(action) || hasReleasePhase == false)
+            if (_actionCharge.IsCharging(action) || hasReleasePhase == false)
                 return false;
 
-            foreach (ActionTriggerPhase next in PhasesInOrder)
+            foreach (ActionTriggerPhase next in _phasesInOrder)
             {
                 bool isBeforeRelease = next < releasePhase;
 

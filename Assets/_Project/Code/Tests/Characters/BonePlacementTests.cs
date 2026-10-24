@@ -1,6 +1,7 @@
 using _Project.Code.Client.Presentation.Characters.Rig;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -11,6 +12,12 @@ namespace _Project.Code.Tests.Characters
 
         private GameObject _bone;
         private GameObject _target;
+        private readonly BonePlacement _bonePlacement;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BonePlacementTests()
+        {
+            _bonePlacement = _testComposition.Get<BonePlacement>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -33,8 +40,7 @@ namespace _Project.Code.Tests.Characters
             Vector3 offset = new Vector3(0.1f, 0.2f, 0.3f);
 
             _bone.transform.rotation = rest;
-
-            BonePlacement.Apply(_target.transform, _bone.transform, rest, offset, Vector3.zero);
+            _bonePlacement.Apply(_target.transform, _bone.transform, rest, offset, Vector3.zero);
 
             Assert.That(Vector3.Distance(_target.transform.position, offset), Is.LessThan(TOLERANCE));
             Assert.That(Quaternion.Angle(_target.transform.rotation, Quaternion.identity), Is.LessThan(TOLERANCE));
@@ -50,13 +56,13 @@ namespace _Project.Code.Tests.Characters
             Quaternion secondRest = Quaternion.Euler(0f, 45f, 30f);
 
             _bone.transform.rotation = firstRest;
-            BonePlacement.Apply(_target.transform, _bone.transform, firstRest, offset, rotation);
+            _bonePlacement.Apply(_target.transform, _bone.transform, firstRest, offset, rotation);
 
             Vector3 firstPosition = _target.transform.position;
             Quaternion firstRotation = _target.transform.rotation;
 
             _bone.transform.rotation = secondRest;
-            BonePlacement.Apply(_target.transform, _bone.transform, secondRest, offset, rotation);
+            _bonePlacement.Apply(_target.transform, _bone.transform, secondRest, offset, rotation);
 
             Assert.That(Vector3.Distance(_target.transform.position, firstPosition), Is.LessThan(TOLERANCE));
             Assert.That(Quaternion.Angle(_target.transform.rotation, firstRotation), Is.LessThan(TOLERANCE));
@@ -67,8 +73,7 @@ namespace _Project.Code.Tests.Characters
         {
             Quaternion rest = Quaternion.identity;
             Vector3 offset = new Vector3(0f, 0f, 0.25f);
-
-            BonePlacement.Apply(_target.transform, _bone.transform, rest, offset, Vector3.zero);
+            _bonePlacement.Apply(_target.transform, _bone.transform, rest, offset, Vector3.zero);
 
             _bone.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
 

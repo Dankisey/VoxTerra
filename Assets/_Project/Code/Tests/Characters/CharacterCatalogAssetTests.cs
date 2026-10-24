@@ -9,6 +9,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -25,15 +27,29 @@ namespace _Project.Code.Tests.Characters
         private const string SHAPE_HEIGHT_FIELD = "_capsuleHeight";
         private const float RIG_VOXELS = 32f;
 
-        private static readonly BindingFlags _sceneMethodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private static readonly MethodInfo _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _sceneMethodFlags, null, new[] { typeof(Scene) }, null);
-        private static readonly MethodInfo _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _sceneMethodFlags);
-        private static readonly MethodInfo _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _sceneMethodFlags);
-
+        private readonly BindingFlags _sceneMethodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private readonly MethodInfo _setTarget;
+        private readonly MethodInfo _getTarget;
+        private readonly MethodInfo _clearTarget;
         private CharacterPartCatalog _catalog;
         private GameObject _rig;
         private Scene _preview;
         private SceneState[] _scenes;
+        private readonly CharacterCatalogValidator _characterCatalogValidator;
+        private readonly CharacterRigConstants _characterRigConstants;
+        private readonly CreatureRigBinder _creatureRigBinder;
+        private readonly CreatureRigValidator _creatureRigValidator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CharacterCatalogAssetTests()
+        {
+            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _sceneMethodFlags, null, new[] { typeof(Scene) }, null);
+            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _sceneMethodFlags);
+            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _sceneMethodFlags);
+            _characterCatalogValidator = _testComposition.Get<CharacterCatalogValidator>();
+            _characterRigConstants = _testComposition.Get<CharacterRigConstants>();
+            _creatureRigBinder = _testComposition.Get<CreatureRigBinder>();
+            _creatureRigValidator = _testComposition.Get<CreatureRigValidator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -76,7 +92,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<string> errors = new List<string>();
 
-            Assert.IsTrue(CharacterCatalogValidator.TryValidateParts(_catalog.Parts, errors), string.Join("; ", errors));
+            Assert.IsTrue(_characterCatalogValidator.TryValidateParts(_catalog.Parts, errors), string.Join("; ", errors));
         }
 
         [Test]
@@ -85,7 +101,7 @@ namespace _Project.Code.Tests.Characters
             List<string> errors = new List<string>();
 
             foreach (CharacterPreset preset in _catalog.Presets)
-                CharacterCatalogValidator.TryValidatePreset(preset, _catalog.Parts, errors);
+                _characterCatalogValidator.TryValidatePreset(preset, _catalog.Parts, errors);
 
             Assert.IsEmpty(errors, string.Join("; ", errors));
         }
@@ -99,7 +115,7 @@ namespace _Project.Code.Tests.Characters
             rig.transform.SetParent(wrapper.transform, false);
             _rig = wrapper;
 
-            CreatureRigView view = wrapper.AddComponent<CreatureRigView>();
+            CreatureRigView view = _testComposition.AddComponent<CreatureRigView>(wrapper);
             view.Bind(LoadRigDefinition());
 
             Transform spine = view.BoneOf(CreatureBone.Spine);
@@ -113,8 +129,8 @@ namespace _Project.Code.Tests.Characters
             spine.localRotation *= Quaternion.Euler(18f, 24f, 0f);
             chest.localRotation *= Quaternion.Euler(-12f, 38f, 0f);
 
-            PoseFrame frame = new PoseFrame(view, null, default(PoseClock));
-            new PoseComposer().Compose(new IPoseLayer[0], frame);
+            PoseFrame frame = new PoseFrame(view, null, default(PoseClock), movementStepDependency: _testComposition.Get<MovementStep>());
+            new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>()).Compose(new IPoseLayer[0], frame);
 
             Assert.That(Quaternion.Angle(spine.localRotation, spineRest), Is.LessThan(0.01f));
             Assert.That(Quaternion.Angle(chest.localRotation, chestRest), Is.LessThan(0.01f));
@@ -135,7 +151,7 @@ namespace _Project.Code.Tests.Characters
             Transform[] bones = BindRig();
 
             foreach (CharacterPart part in _catalog.Parts)
-                Assert.IsNotNull(CreatureRigBinder.BoneOf(bones, part.Bone), part.Name + " refers to bone " + part.Bone);
+                Assert.IsNotNull(_creatureRigBinder.BoneOf(bones, part.Bone), part.Name + " refers to bone " + part.Bone);
         }
 
         [Test]
@@ -143,7 +159,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<string> errors = new List<string>();
 
-            Assert.IsTrue(CreatureRigValidator.TryValidateRig(LoadRigDefinition(), errors), string.Join("; ", errors));
+            Assert.IsTrue(_creatureRigValidator.TryValidateRig(LoadRigDefinition(), errors), string.Join("; ", errors));
         }
 
         [Test]
@@ -156,19 +172,18 @@ namespace _Project.Code.Tests.Characters
 
             List<string> errors = new List<string>();
 
-            Assert.IsTrue(CreatureRigValidator.TryValidateCatalog(catalog.Rigs, errors), string.Join("; ", errors));
+            Assert.IsTrue(_creatureRigValidator.TryValidateCatalog(catalog.Rigs, errors), string.Join("; ", errors));
         }
 
         [Test]
         public void RigDefinition_FindsEveryBoneItDeclares()
         {
             CreatureRigDefinition definition = LoadRigDefinition();
-            Transform[] bones = CreatureRigBinder.Bind(CreateRig().transform, definition);
+            Transform[] bones = _creatureRigBinder.Bind(CreateRig().transform, definition);
 
             foreach (CreatureRigSlot slot in definition.Slots)
             {
-                Assert.IsNotNull(
-                    CreatureRigBinder.BoneOf(bones, slot.Slot),
+                Assert.IsNotNull(_creatureRigBinder.BoneOf(bones, slot.Slot),
                     "rig has no bone " + slot.BoneName + " for slot " + slot.Slot
                 );
             }
@@ -211,7 +226,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void ScaleForShapeHeightInSettings_IsExactlyOne()
         {
-            Assert.AreEqual(1f, CharacterRigConstants.ScaleFor(ShapeHeightFromSettings()), 0.0001f);
+            Assert.AreEqual(1f, _characterRigConstants.ScaleFor(ShapeHeightFromSettings()), 0.0001f);
         }
 
         [Test]
@@ -232,12 +247,12 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void ScaleFor_FollowsShapeHeight()
         {
-            Assert.AreEqual(1f, CharacterRigConstants.ScaleFor(CharacterRigConstants.SHAPE_HEIGHT), 0.0001f);
-            Assert.AreEqual(2f, CharacterRigConstants.ScaleFor(CharacterRigConstants.SHAPE_HEIGHT * 2f), 0.0001f);
-            Assert.AreEqual(0.5f, CharacterRigConstants.ScaleFor(CharacterRigConstants.SHAPE_HEIGHT * 0.5f), 0.0001f);
+            Assert.AreEqual(1f, _characterRigConstants.ScaleFor(CharacterRigConstants.SHAPE_HEIGHT), 0.0001f);
+            Assert.AreEqual(2f, _characterRigConstants.ScaleFor(CharacterRigConstants.SHAPE_HEIGHT * 2f), 0.0001f);
+            Assert.AreEqual(0.5f, _characterRigConstants.ScaleFor(CharacterRigConstants.SHAPE_HEIGHT * 0.5f), 0.0001f);
         }
 
-        private static float ShapeHeightFromSettings()
+        private float ShapeHeightFromSettings()
         {
             ScriptableObject settings = AssetDatabase.LoadAssetAtPath<ScriptableObject>(PLAYER_SETTINGS_PATH);
 
@@ -250,7 +265,7 @@ namespace _Project.Code.Tests.Characters
             return property.floatValue;
         }
 
-        private static CreatureRigDefinition LoadRigDefinition()
+        private CreatureRigDefinition LoadRigDefinition()
         {
             CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_DEFINITION_PATH);
 
@@ -261,7 +276,7 @@ namespace _Project.Code.Tests.Characters
 
         private Transform[] BindRig()
         {
-            return CreatureRigBinder.Bind(CreateRig().transform, LoadRigDefinition());
+            return _creatureRigBinder.Bind(CreateRig().transform, LoadRigDefinition());
         }
 
         private GameObject CreateRig()

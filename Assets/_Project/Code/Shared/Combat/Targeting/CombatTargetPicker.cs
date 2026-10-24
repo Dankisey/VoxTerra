@@ -15,10 +15,24 @@ namespace _Project.Code.Shared.Combat.Targeting
         private readonly IWorld _world;
         private readonly List<CombatHitShape> _zones = new List<CombatHitShape>(1);
         private readonly List<PickedTarget> _picked = new List<PickedTarget>(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<PickedTarget> _byDistance = PickedTarget.Compare;
+        private readonly Comparison<PickedTarget> _byDistance;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly TeamRelation _teamRelation;
 
-        public CombatTargetPicker(IWorld world)
+        public CombatTargetPicker(IWorld world,
+            CombatHitQuery combatHitQueryDependency,
+            CombatPoseGeometry combatPoseGeometryDependency,
+            CombatPoseReader combatPoseReaderDependency,
+            TeamRelation teamRelationDependency
+        )
         {
+            _combatHitQuery = combatHitQueryDependency;
+            _combatPoseGeometry = combatPoseGeometryDependency;
+            _combatPoseReader = combatPoseReaderDependency;
+            _teamRelation = teamRelationDependency;
+            _byDistance = CompareTargets;
             _world = world;
         }
 
@@ -59,10 +73,10 @@ namespace _Project.Code.Shared.Combat.Targeting
                 GameEntity candidate = candidates[index];
                 bool isSource = candidate.networkId.Value == query.SourceNetworkId;
 
-                if (isSource || TeamRelation.Matches(query.Source, candidate, query.Side) == false)
+                if (isSource || _teamRelation.Matches(query.Source, candidate, query.Side) == false)
                     continue;
 
-                if (CombatPoseReader.TryReadPose(candidate, query.PoseTime, out CombatHistoryPose pose) == false)
+                if (_combatPoseReader.TryReadPose(candidate, query.PoseTime, out CombatHistoryPose pose) == false)
                     continue;
 
                 if (IsHitAndVisible(query, pose) == false)
@@ -75,12 +89,12 @@ namespace _Project.Code.Shared.Combat.Targeting
 
         private bool IsHitAndVisible(in CombatTargetQuery query, CombatHistoryPose pose)
         {
-            HitboxPose hitbox = CombatPoseGeometry.ToHitboxPose(pose.NetworkId, pose, _zones);
+            HitboxPose hitbox = _combatPoseGeometry.ToHitboxPose(pose.NetworkId, pose, _zones);
 
-            if (CombatHitQuery.TryHit(query.Shape, hitbox, out CombatHitResult hit) == false)
+            if (_combatHitQuery.TryHit(query.Shape, hitbox, out CombatHitResult hit) == false)
                 return false;
 
-            return CombatHitQuery.HasVoxelVisibility(_world, query.SightOrigin, hit.TargetPoint);
+            return _combatHitQuery.HasVoxelVisibility(_world, query.SightOrigin, hit.TargetPoint);
         }
 
         private void TakeNearest(int maxTargets, ref AbilityTargetBuffer targets)
@@ -94,6 +108,13 @@ namespace _Project.Code.Shared.Combat.Targeting
             }
         }
 
+        private int CompareTargets(PickedTarget left, PickedTarget right)
+            {
+                int comparison = left.DistanceSquared.CompareTo(right.DistanceSquared);
+
+                return comparison != 0 ? comparison : left.NetworkId.CompareTo(right.NetworkId);
+            }
+
         private readonly struct PickedTarget
         {
             public readonly uint NetworkId;
@@ -104,13 +125,6 @@ namespace _Project.Code.Shared.Combat.Targeting
                 NetworkId = networkId;
                 DistanceSquared = distanceSquared;
             }
-
-            public static int Compare(PickedTarget left, PickedTarget right)
-            {
-                int comparison = left.DistanceSquared.CompareTo(right.DistanceSquared);
-
-                return comparison != 0 ? comparison : left.NetworkId.CompareTo(right.NetworkId);
-            }
-        }
     }
+}
 }

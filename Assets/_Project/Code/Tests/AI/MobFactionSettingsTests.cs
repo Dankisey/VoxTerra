@@ -10,6 +10,7 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -24,15 +25,35 @@ namespace _Project.Code.Tests.AI
         private MobPathSettings _paths;
         private CombatActionDefinition _attack;
         private List<string> _errors;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MobBehaviourDefinition.MobBehaviourDefinitionCreator _mobBehaviourDefinitionCreator;
+        private readonly MobFactionRules _mobFactionRules;
+        private readonly MobSettingsValidator _mobSettingsValidator;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly ReplicatedChangeApplier _replicatedChangeApplier;
+        private readonly ReplicatedComponentCatalog _replicatedComponentCatalog;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobFactionSettingsTests()
+        {
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _mobBehaviourDefinitionCreator = _testComposition.Get<MobBehaviourDefinition.MobBehaviourDefinitionCreator>();
+            _mobFactionRules = _testComposition.Get<MobFactionRules>();
+            _mobSettingsValidator = _testComposition.Get<MobSettingsValidator>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+            _replicatedChangeApplier = _testComposition.Get<ReplicatedChangeApplier>();
+            _replicatedComponentCatalog = _testComposition.Get<ReplicatedComponentCatalog>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _settings = ScriptableObject.CreateInstance<MobSettings>();
-            _attack = CombatActionDefinition.Create(ATTACK_ID);
-            _behaviour = MobBehaviourDefinition.Create(MobStateData.Create("Idle", new IdleActivityData()));
+            _attack = _combatActionDefinitionCreator.Create(ATTACK_ID);
+            _behaviour = _mobBehaviourDefinitionCreator.Create(new MobStateData("Idle", new IdleActivityData()));
             _paths = ScriptableObject.CreateInstance<MobPathSettings>();
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, _attack);
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, _attack);
             _species.ApplyBehaviourForAuthoring(_behaviour);
             _species.ApplyPathSettingsForAuthoring(_paths);
             _settings.AddSpeciesForAuthoring(_species);
@@ -68,7 +89,8 @@ namespace _Project.Code.Tests.AI
             _settings.FactionById(MobFaction.Creatures).WithWithinFactionRelation(relation);
 
             Assert.That(_settings.RelationBetween(MobFaction.Creatures, MobFaction.Creatures), Is.EqualTo(relation));
-            Assert.That(MobFactionRules.RelationFromMasks(MobFaction.Creatures,
+            Assert.That(
+                _mobFactionRules.RelationFromMasks(MobFaction.Creatures,
                 _settings.FriendlyMaskOf(MobFaction.Creatures), _settings.HostileMaskOf(MobFaction.Creatures)), Is.EqualTo(relation));
             Assert.That(Validate(), Is.True, string.Join("\n", _errors));
         }
@@ -79,8 +101,7 @@ namespace _Project.Code.Tests.AI
         public void PairRelation_IsMutualAndIndependentFromWithinFaction(MobFactionRelation relation)
         {
             _settings.ApplyFactionsForAuthoring(DefaultFactions(), new List<MobFactionPair>
-            {
-                MobFactionPair.Create(MobFaction.Creatures, MobFaction.Wildlife).WithRelation(relation)
+            { new MobFactionPair(MobFaction.Creatures, MobFaction.Wildlife).WithRelation(relation)
             });
 
             Assert.That(_settings.RelationBetween(MobFaction.Creatures, MobFaction.Wildlife), Is.EqualTo(relation));
@@ -104,8 +125,7 @@ namespace _Project.Code.Tests.AI
         {
             _species.WithFaction(MobFaction.Wildlife);
             _settings.ApplyFactionsForAuthoring(new List<MobFactionSettings>
-            {
-                MobFactionSettings.Create(MobFaction.Players), MobFactionSettings.Create(MobFaction.Creatures)
+            { new MobFactionSettings(MobFaction.Players), new MobFactionSettings(MobFaction.Creatures)
             }, new List<MobFactionPair>());
 
             Assert.That(Validate(), Is.False);
@@ -115,8 +135,7 @@ namespace _Project.Code.Tests.AI
         public void MissingPlayersFaction_IsRejected()
         {
             _settings.ApplyFactionsForAuthoring(new List<MobFactionSettings>
-            {
-                MobFactionSettings.Create(MobFaction.Creatures)
+            { new MobFactionSettings(MobFaction.Creatures)
             }, new List<MobFactionPair>());
 
             Assert.That(Validate(), Is.False);
@@ -127,7 +146,7 @@ namespace _Project.Code.Tests.AI
         public void DuplicateFaction_IsRejected()
         {
             List<MobFactionSettings> factions = DefaultFactions();
-            factions.Add(MobFactionSettings.Create(MobFaction.Creatures));
+            factions.Add(new MobFactionSettings(MobFaction.Creatures));
             _settings.ApplyFactionsForAuthoring(factions, new List<MobFactionPair>());
 
             Assert.That(Validate(), Is.False);
@@ -147,9 +166,7 @@ namespace _Project.Code.Tests.AI
         public void ReverseDuplicatePair_IsRejected()
         {
             _settings.ApplyFactionsForAuthoring(DefaultFactions(), new List<MobFactionPair>
-            {
-                MobFactionPair.Create(MobFaction.Creatures, MobFaction.Wildlife),
-                MobFactionPair.Create(MobFaction.Wildlife, MobFaction.Creatures).WithRelation(MobFactionRelation.Hostile)
+            { new MobFactionPair(MobFaction.Creatures, MobFaction.Wildlife), new MobFactionPair(MobFaction.Wildlife, MobFaction.Creatures).WithRelation(MobFactionRelation.Hostile)
             });
 
             Assert.That(Validate(), Is.False);
@@ -160,8 +177,7 @@ namespace _Project.Code.Tests.AI
         public void SameFactionPair_IsRejectedInFavorOfTheExplicitWithinSetting()
         {
             _settings.ApplyFactionsForAuthoring(DefaultFactions(), new List<MobFactionPair>
-            {
-                MobFactionPair.Create(MobFaction.Creatures, MobFaction.Creatures)
+            { new MobFactionPair(MobFaction.Creatures, MobFaction.Creatures)
             });
 
             Assert.That(Validate(), Is.False);
@@ -173,8 +189,7 @@ namespace _Project.Code.Tests.AI
         public void InvalidPairFactionOrRelation_IsRejected(MobFaction other, MobFactionRelation relation)
         {
             _settings.ApplyFactionsForAuthoring(DefaultFactions(), new List<MobFactionPair>
-            {
-                MobFactionPair.Create(MobFaction.Creatures, other).WithRelation(relation)
+            { new MobFactionPair(MobFaction.Creatures, other).WithRelation(relation)
             });
 
             Assert.That(Validate(), Is.False);
@@ -188,25 +203,25 @@ namespace _Project.Code.Tests.AI
 
             try
             {
-                catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+                catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
                 _species.WithFaction(MobFaction.Wildlife);
                 _settings.FactionById(MobFaction.Wildlife).WithWithinFactionRelation(MobFactionRelation.Friendly);
                 MobEntityFactory factory = new MobEntityFactory(contexts, new NetworkIdAllocator(contexts), catalog, _settings);
-                GameEntity mob = factory.Create(_species, MobSpawn.At(float3.zero, 0f));
+                GameEntity mob = factory.Create(_species, new MobSpawn(float3.zero, 0f));
                 _settings.FactionById(MobFaction.Wildlife).WithWithinFactionRelation(MobFactionRelation.Hostile);
-                ReplicatedComponentCatalog replicated = ReplicatedComponentCatalog.Game;
+                ReplicatedComponentCatalog replicated = _replicatedComponentCatalog;
                 ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(replicated);
                 ReplicationWriter packet = new ReplicationWriter();
                 GameEntity viewer = new Contexts().game.CreateEntity();
                 tracker.Track(mob);
                 tracker.WriteEverything(packet);
                 tracker.Stop();
-                ReplicatedChangeApplier.Apply(packet.WrittenBytes, viewer, replicated, ReplicatedChangeApplier.NothingSkipped);
+                _replicatedChangeApplier.Apply(packet.WrittenBytes, viewer, replicated, _replicatedChangeApplier.NothingSkipped);
 
                 Assert.That(viewer.mobFaction.Value, Is.EqualTo(MobFaction.Wildlife));
-                Assert.That(viewer.mobFaction.FriendlyFactions, Is.EqualTo(MobFactionRules.BitOf(MobFaction.Wildlife)));
+                Assert.That(viewer.mobFaction.FriendlyFactions, Is.EqualTo(_mobFactionRules.BitOf(MobFaction.Wildlife)));
                 Assert.That(viewer.mobFaction.HostileFactions, Is.Zero);
-                Assert.That(MobFactionRules.GetRelation(mob, viewer), Is.EqualTo(MobFactionRelation.Friendly));
+                Assert.That(_mobFactionRules.GetRelation(mob, viewer), Is.EqualTo(MobFactionRelation.Friendly));
             }
             finally
             {
@@ -216,16 +231,16 @@ namespace _Project.Code.Tests.AI
 
         private bool Validate()
         {
-            return MobSettingsValidator.TryValidate(_settings, new CombatCatalogData().WithActions(_attack), _errors);
+            return _mobSettingsValidator.TryValidate(_settings, new CombatCatalogData().WithActions(_attack), _errors);
         }
 
-        private static List<MobFactionSettings> DefaultFactions()
+        private List<MobFactionSettings> DefaultFactions()
         {
             return new List<MobFactionSettings>
             {
-                MobFactionSettings.Create(MobFaction.Players),
-                MobFactionSettings.Create(MobFaction.Creatures),
-                MobFactionSettings.Create(MobFaction.Wildlife)
+                new MobFactionSettings(MobFaction.Players),
+                new MobFactionSettings(MobFaction.Creatures),
+                new MobFactionSettings(MobFaction.Wildlife)
             };
         }
     }

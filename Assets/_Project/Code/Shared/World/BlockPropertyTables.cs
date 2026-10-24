@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Collections;
 using UnityEngine;
 
@@ -11,11 +12,11 @@ namespace _Project.Code.Shared.World
         private NativeArray<bool> _isOpaque;
         private NativeArray<Color32> _colors;
 
-        public BlockPropertyTables()
+        public BlockPropertyTables(BlockProperties properties)
         {
-            _isSolid = ToNative(BlockProperties.IsSolid);
-            _isOpaque = ToNative(BlockProperties.IsOpaque);
-            _colors = ToNative(BlockProperties.Colors);
+            _isSolid = ToNative(properties.IsSolid);
+            _isOpaque = ToNative(properties.IsOpaque);
+            _colors = ToNative(properties.Colors);
         }
 
         public NativeArray<bool> IsSolid => _isSolid;
@@ -36,11 +37,11 @@ namespace _Project.Code.Shared.World
                 _colors.Dispose();
         }
 
-        private static NativeArray<T> ToNative<T>(T[] values) where T : struct
+        private NativeArray<T> ToNative<T>(IReadOnlyList<T> values) where T : struct
         {
-            NativeArray<T> native = new NativeArray<T>(values.Length, Allocator.Persistent);
+            NativeArray<T> native = new NativeArray<T>(values.Count, Allocator.Persistent);
 
-            for (int i = 0; i < values.Length; i++)
+            for (int i = 0; i < values.Count; i++)
                 native[i] = values[i];
 
             return native;

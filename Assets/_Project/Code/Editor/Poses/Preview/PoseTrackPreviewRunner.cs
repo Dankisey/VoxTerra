@@ -12,6 +12,7 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.World;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Rig;
 
 namespace _Project.Code.Editor.Poses.Preview
 {
@@ -32,6 +33,18 @@ namespace _Project.Code.Editor.Poses.Preview
         private int _shownFrame;
         private Material _courseMaterial;
 
+        private readonly BowMotion _bowMotion = new BowMotion(characterBodyVolumeDependency: new CharacterBodyVolume());
+        private readonly PoseTrackSampler _poseTrackSampler = new PoseTrackSampler(
+            motionCurveDependency: new MotionCurve(),
+            posePartGeometryBlenderDependency: new PosePartGeometryBlender(),
+            posePartGeometryFactoryDependency: new PosePartGeometryFactory()
+        );
+        public PoseTrackPreviewRunner(PoseTrackPlay play, Action<GameObject> place)
+        {
+            _play = play;
+            _place = place;
+        }
+
         private sealed class ClimbClockWindow
         {
             public readonly List<PoseTrackPreviewTime> Times = new List<PoseTrackPreviewTime>();
@@ -40,12 +53,6 @@ namespace _Project.Code.Editor.Poses.Preview
             public int StartFrame;
             public int EndFrame;
             public PoseTrackPreviewTime[] Timeline;
-        }
-
-        public PoseTrackPreviewRunner(PoseTrackPlay play, Action<GameObject> place)
-        {
-            _play = play;
-            _place = place;
         }
 
         public int ShownFrames => _play.ShownTicks * HumanoidPoseStand.FRAMES_PER_TICK;
@@ -163,7 +170,7 @@ namespace _Project.Code.Editor.Poses.Preview
             {
                 Transform hand = pose.Rig.BoneOf(bone);
                 Quaternion weapon = hand.rotation * Quaternion.Inverse(pose.Rig.RestRotationOf(bone)) * placement;
-                Quaternion rotation = weapon * Quaternion.Inverse((Quaternion)BowMotion.WeaponRotation(shape));
+                Quaternion rotation = weapon * Quaternion.Inverse((Quaternion)_bowMotion.WeaponRotation(shape));
                 aim = new PoseTrackAim(rotation, frame.BodyYaw);
             }
 
@@ -200,7 +207,7 @@ namespace _Project.Code.Editor.Poses.Preview
             return false;
         }
 
-        private static PoseTrackPreviewCycle CycleOf(PoseTrack track, int firstIndex, int secondIndex, float blend, float main, float secondary, float mainPeriod, float secondaryPeriod)
+        private PoseTrackPreviewCycle CycleOf(PoseTrack track, int firstIndex, int secondIndex, float blend, float main, float secondary, float mainPeriod, float secondaryPeriod)
         {
             if (track == null || track.TryGetPhase(firstIndex, out PoseTrackPhase first) == false)
                 return default(PoseTrackPreviewCycle);
@@ -222,9 +229,9 @@ namespace _Project.Code.Editor.Poses.Preview
                 if (isInPhase == false || track.TryGetPhase(_play.TrackPhaseOf(mark.Phase), out PoseTrackPhase phase) == false)
                     continue;
 
-                PosePartSample[] samples = new PosePartSample[PoseTrackSampler.PartCount];
-                PoseTrackSampler.Sample(phase, (tick - mark.StartTick) / mark.Ticks, samples);
-                shape = BowSample.Of(samples[(int)PosePart.WeaponHand], samples[(int)PosePart.FreeHand], samples[(int)PosePart.Torso], samples[(int)PosePart.Head]);
+                PosePartSample[] samples = new PosePartSample[_poseTrackSampler.PartCount];
+                _poseTrackSampler.Sample(phase, (tick - mark.StartTick) / mark.Ticks, samples);
+                shape = new BowSample(samples[(int)PosePart.WeaponHand], samples[(int)PosePart.FreeHand], samples[(int)PosePart.Torso], samples[(int)PosePart.Head]);
 
                 return true;
             }

@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Creatures
 {
-    public static class WerewolfContentMenu
+    public sealed class WerewolfContentMenu
     {
         private const string SETTINGS_ROOT = "Assets/_Project/Settings";
         private const string PARTS_FOLDER = "Assets/_Project/Art/Parts/Werewolf";
@@ -57,14 +57,21 @@ namespace _Project.Code.Editor.Creatures
 
         private const float LIFT_AT_CYCLE_START = 0f;
         private const float LIFT_AT_CYCLE_MIDDLE = 0.5f;
-
+        private readonly ContentAssetStore _contentAssetStore = new ContentAssetStore();
+        private readonly ContentAuthoringGuard _contentAuthoringGuard = new ContentAuthoringGuard();
+        private readonly CreatureArtAssets _creatureArtAssets = new CreatureArtAssets();
         [MenuItem("VoxTerra/Creatures/Build Werewolf Content")]
         public static void Build()
         {
-            ContentAuthoringGuard.RequireCleanScene();
+            new WerewolfContentMenu().RunBuild();
+        }
+
+        public void RunBuild()
+        {
+            _contentAuthoringGuard.RequireCleanScene();
 
             ImportParts();
-            CreatureArtAssets.ImportRigModel(RIG_MODEL_PATH, "Tools/Blender/build_werewolf_rig.py");
+            _creatureArtAssets.ImportRigModel(RIG_MODEL_PATH, "Tools/Blender/build_werewolf_rig.py");
 
             CreatureRigDefinition rig = BuildRig();
             CreatureSpecies werewolf = BuildSpecies(rig);
@@ -77,7 +84,7 @@ namespace _Project.Code.Editor.Creatures
             Debug.Log("Werewolf content built: " + SPECIES_PATH + ", " + RIG_PATH + ", " + BITE_POSE_PATH + ".");
         }
 
-        private static void ImportParts()
+        private void ImportParts()
         {
             AssetDatabase.ImportAsset(PARTS_FOLDER, ImportAssetOptions.ImportRecursive);
 
@@ -99,20 +106,20 @@ namespace _Project.Code.Editor.Creatures
             }
         }
 
-        private static CreatureRigDefinition BuildRig()
+        private CreatureRigDefinition BuildRig()
         {
-            CreatureRigDefinition rig = ContentAssetStore.LoadOrCreate<CreatureRigDefinition>(RIG_PATH);
+            CreatureRigDefinition rig = _contentAssetStore.LoadOrCreate<CreatureRigDefinition>(RIG_PATH);
             rig.ApplyForAuthoring(RIG_ID, RIG_NAME, CreatureBone.Hips, RigSlots(), RigLimbs());
             EditorUtility.SetDirty(rig);
 
-            CreatureRigCatalog catalog = ContentAssetStore.LoadRequired<CreatureRigCatalog>(RIG_CATALOG_PATH, "creature rig catalog");
+            CreatureRigCatalog catalog = _contentAssetStore.LoadRequired<CreatureRigCatalog>(RIG_CATALOG_PATH, "creature rig catalog");
             catalog.AddRigForAuthoring(rig);
             EditorUtility.SetDirty(catalog);
 
             return rig;
         }
 
-        private static List<CreatureRigSlot> RigSlots()
+        private List<CreatureRigSlot> RigSlots()
         {
             CreatureBone[] bones =
             {
@@ -132,7 +139,7 @@ namespace _Project.Code.Editor.Creatures
             return slots;
         }
 
-        private static List<CreatureLimb> RigLimbs()
+        private List<CreatureLimb> RigLimbs()
         {
             return new List<CreatureLimb>
             {
@@ -143,27 +150,27 @@ namespace _Project.Code.Editor.Creatures
             };
         }
 
-        private static CreatureLimb Leg(string name, CreatureBodySide side, params CreatureBone[] bones)
+        private CreatureLimb Leg(string name, CreatureBodySide side, params CreatureBone[] bones)
         {
             return new CreatureLimb(name, CreatureLimbKind.Leg, side, bones);
         }
 
-        private static CreatureSpecies BuildSpecies(CreatureRigDefinition rig)
+        private CreatureSpecies BuildSpecies(CreatureRigDefinition rig)
         {
-            ContentAssetStore.EnsureFolder(SPECIES_FOLDER);
+            _contentAssetStore.EnsureFolder(SPECIES_FOLDER);
 
             CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
 
             if (species == null)
             {
-                CharacterAnimationSettings animation = ContentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, "werewolf leg settings");
+                CharacterAnimationSettings animation = _contentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, "werewolf leg settings");
 
                 species = ScriptableObject.CreateInstance<CreatureSpecies>();
                 species.ApplyMotionForAuthoring(animation, DefaultGaits());
                 AssetDatabase.CreateAsset(species, SPECIES_PATH);
             }
 
-            GameObject model = ContentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, "werewolf rig");
+            GameObject model = _contentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, "werewolf rig");
 
             species.ApplyBodyForAuthoring(SPECIES_NAME, rig, model, Parts(), BODY_FRONT, BODY_BACK, BODY_HALF_WIDTH);
             EditorUtility.SetDirty(species);
@@ -171,7 +178,7 @@ namespace _Project.Code.Editor.Creatures
             return species;
         }
 
-        private static GaitSet DefaultGaits()
+        private GaitSet DefaultGaits()
         {
             Gait trot = new Gait(TROT_NAME, TROT_MIN_SPEED, GAIT_SWING_SHARE, GAIT_MAX_LEGS_IN_AIR, LIFT_AT_CYCLE_START, LIFT_AT_CYCLE_MIDDLE, LIFT_AT_CYCLE_MIDDLE, LIFT_AT_CYCLE_START);
             Gait bound = new Gait(BOUND_NAME, BOUND_MIN_SPEED, GAIT_SWING_SHARE, GAIT_MAX_LEGS_IN_AIR, LIFT_AT_CYCLE_START, LIFT_AT_CYCLE_START, LIFT_AT_CYCLE_MIDDLE, LIFT_AT_CYCLE_MIDDLE)
@@ -180,7 +187,7 @@ namespace _Project.Code.Editor.Creatures
             return new GaitSet(GAIT_SWITCH_MARGIN, trot, bound);
         }
 
-        private static List<CreaturePart> Parts()
+        private List<CreaturePart> Parts()
         {
             Color glow = new Color(EYE_GLOW, EYE_GLOW, EYE_GLOW, 1f);
             Mesh foot = PartMesh("WerewolfFoot");
@@ -200,17 +207,17 @@ namespace _Project.Code.Editor.Creatures
             };
         }
 
-        private static void BuildBitePose()
+        private void BuildBitePose()
         {
-            CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "restore the bite combat asset and add it to CombatCatalog");
-            CreatureBiteAnimation pose = ContentAssetStore.LoadOrCreate<CreatureBiteAnimation>(BITE_POSE_PATH);
-            ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH, "action presentation catalog");
+            CombatActionDefinition bite = _contentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "restore the bite combat asset and add it to CombatCatalog");
+            CreatureBiteAnimation pose = _contentAssetStore.LoadOrCreate<CreatureBiteAnimation>(BITE_POSE_PATH);
+            ActionPresentationCatalog presentation = _contentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH, "action presentation catalog");
 
             presentation.ApplyPoseForAuthoring(bite, pose);
             EditorUtility.SetDirty(presentation);
         }
 
-        private static void LinkToTheWolf(CreatureSpecies werewolf)
+        private void LinkToTheWolf(CreatureSpecies werewolf)
         {
             MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
             MobVisualCatalog visuals = AssetDatabase.LoadAssetAtPath<MobVisualCatalog>(MOB_VISUAL_CATALOG_PATH);
@@ -228,7 +235,7 @@ namespace _Project.Code.Editor.Creatures
             EditorUtility.SetDirty(visuals);
         }
 
-        private static WerewolfPartImport[] ReadPartsTable()
+        private WerewolfPartImport[] ReadPartsTable()
         {
             if (File.Exists(PARTS_TABLE_PATH) == false)
                 throw new InvalidOperationException("Missing table " + PARTS_TABLE_PATH + ": first run python Tools/Vox/build_werewolf_parts.py.");
@@ -238,12 +245,12 @@ namespace _Project.Code.Editor.Creatures
             return table.Parts;
         }
 
-        private static Mesh PartMesh(string partName)
+        private Mesh PartMesh(string partName)
         {
-            return ContentAssetStore.LoadRequired<Mesh>(PartPathOf(partName), "werewolf part");
+            return _contentAssetStore.LoadRequired<Mesh>(PartPathOf(partName), "werewolf part");
         }
 
-        private static string PartPathOf(string partName)
+        private string PartPathOf(string partName)
         {
             return PARTS_FOLDER + "/" + partName + ".vox";
         }

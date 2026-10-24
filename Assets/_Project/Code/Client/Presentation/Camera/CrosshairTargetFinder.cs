@@ -14,11 +14,18 @@ namespace _Project.Code.Client.Presentation.Camera
         private const float ANY_DAMAGE = 1f;
         private const float HALF = 0.5f;
 
-        private readonly List<CombatHitShape> _zones = new List<CombatHitShape>(ZONES_PER_BODY);
+        private readonly List<CombatHitShape> _zones;
+        private readonly CombatAimRayCast _combatAimRayCast;
+
+        public CrosshairTargetFinder(CombatAimRayCast combatAimRayCastDependency)
+        {
+            _combatAimRayCast = combatAimRayCastDependency;
+            _zones = new List<CombatHitShape>(ZONES_PER_BODY);
+        }
 
         public CrosshairAim Find(IWorld world, CombatAimRay ray, float maxDistance, List<VisibleCharacter> characters)
         {
-            float blockDistance = CombatAimRayCast.DistanceToFirstBlock(world, ray, maxDistance);
+            float blockDistance = _combatAimRayCast.DistanceToFirstBlock(world, ray, maxDistance);
             float nearestEntry = blockDistance;
             float pointDistance = blockDistance;
             uint targetNetworkId = CrosshairAim.NO_TARGET;
@@ -50,7 +57,7 @@ namespace _Project.Code.Client.Presentation.Camera
 
             foreach (CombatHitShape zone in _zones)
             {
-                bool isCrossed = CombatAimRayCast.TryCrossYawBox(ray, zone, blockDistance, out float zoneEntry, out float zoneExit);
+                bool isCrossed = _combatAimRayCast.TryCrossYawBox(ray, zone, blockDistance, out float zoneEntry, out float zoneExit);
                 bool isEarlier = isCrossed && zoneEntry < entry;
 
                 if (isEarlier == false)

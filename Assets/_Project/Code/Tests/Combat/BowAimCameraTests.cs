@@ -3,6 +3,7 @@ using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Aiming;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -13,7 +14,19 @@ namespace _Project.Code.Tests.Combat
         private const float AIM_DISTANCE = 1.5f;
         private const int TRANSITION_TICKS = 6;
 
-        private static readonly float3 _aimShoulder = new float3(0.8f, 0.35f, 0f);
+        private readonly float3 _aimShoulder = new float3(0.8f, 0.35f, 0f);
+        private readonly BowDrawRule _bowDrawRule;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly CombatCameraMath _combatCameraMath;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BowAimCameraTests()
+        {
+            _bowDrawRule = _testComposition.Get<BowDrawRule>();
+            _combatAimOrigin = _testComposition.Get<CombatAimOrigin>();
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _combatCameraMath = _testComposition.Get<CombatCameraMath>();
+        }
 
         [TestCase(CombatActionPhase.Draw, true)]
         [TestCase(CombatActionPhase.Hold, true)]
@@ -27,7 +40,7 @@ namespace _Project.Code.Tests.Combat
                 PhaseIndex = (byte)phase
             };
 
-            Assert.That(BowDrawRule.IsDrawn(action), Is.EqualTo(isAiming));
+            Assert.That(_bowDrawRule.IsDrawn(action), Is.EqualTo(isAiming));
         }
 
         [Test]
@@ -39,7 +52,7 @@ namespace _Project.Code.Tests.Combat
                 PhaseIndex = (byte)CombatActionPhase.Hold
             };
 
-            Assert.That(BowDrawRule.IsDrawn(action), Is.False);
+            Assert.That(_bowDrawRule.IsDrawn(action), Is.False);
         }
 
         [TestCase(0f, 0f)]
@@ -47,29 +60,29 @@ namespace _Project.Code.Tests.Combat
         [TestCase(-120f, 30f)]
         public void PoseBehind_KeepsTheAimDistanceAndAnUnscaledShoulderOffset(float yawDegrees, float pitchDegrees)
         {
-            CombatAimParams aim = CombatAimParams.Default;
+            CombatAimParams aim = _combatAimParamsCreator.Create();
             float3 feet = new float3(4f, 70f, -3f);
             float yaw = math.radians(yawDegrees);
             float pitch = math.radians(pitchDegrees);
 
-            CombatCameraPose pose = CombatCameraMath.PoseBehind(feet, yaw, pitch, AIM_DISTANCE, _aimShoulder, aim);
+            CombatCameraPose pose = _combatCameraMath.PoseBehind(feet, yaw, pitch, AIM_DISTANCE, _aimShoulder, aim);
 
             float3 shoulder = math.mul(quaternion.RotateY(yaw), _aimShoulder);
             float3 behind = pose.Position - (pose.Pivot + shoulder);
             Assert.That(math.length(behind), Is.EqualTo(AIM_DISTANCE).Within(TOLERANCE));
             Assert.That(math.dot(math.normalize(behind), pose.Forward), Is.EqualTo(-1f).Within(TOLERANCE));
-            Assert.That(math.distance(pose.Pivot, CombatAimOrigin.EyeOf(feet, yaw, aim)), Is.LessThan(TOLERANCE));
+            Assert.That(math.distance(pose.Pivot, _combatAimOrigin.EyeOf(feet, yaw, aim)), Is.LessThan(TOLERANCE));
         }
 
         [Test]
         public void DesiredPose_StillScalesTheShoulderWithTheZoom()
         {
-            CombatAimParams aim = CombatAimParams.Default;
-            float distance = CombatCameraMath.ZoomDistance(byte.MaxValue, aim.MinZoom, aim.MaxZoom);
-            float3 scaledShoulder = (float3)aim.ShoulderOffset * CombatCameraMath.ShoulderScale(distance, aim.MinZoom);
+            CombatAimParams aim = _combatAimParamsCreator.Create();
+            float distance = _combatCameraMath.ZoomDistance(byte.MaxValue, aim.MinZoom, aim.MaxZoom);
+            float3 scaledShoulder = (float3)aim.ShoulderOffset * _combatCameraMath.ShoulderScale(distance, aim.MinZoom);
 
-            CombatCameraPose zoomed = CombatCameraMath.DesiredPose(float3.zero, 0f, 0f, byte.MaxValue, aim);
-            CombatCameraPose behind = CombatCameraMath.PoseBehind(float3.zero, 0f, 0f, distance, scaledShoulder, aim);
+            CombatCameraPose zoomed = _combatCameraMath.DesiredPose(float3.zero, 0f, 0f, byte.MaxValue, aim);
+            CombatCameraPose behind = _combatCameraMath.PoseBehind(float3.zero, 0f, 0f, distance, scaledShoulder, aim);
 
             Assert.That(math.distance(zoomed.Position, behind.Position), Is.LessThan(TOLERANCE));
         }
@@ -77,7 +90,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Transition_ReachesTheAimPoseInItsTicks_AndComesBackAfterRelease()
         {
-            CameraModeTransition transition = new CameraModeTransition();
+            CameraModeTransition transition = new CameraModeTransition(combatCameraTickInterpolatorDependency: _testComposition.Get<CombatCameraTickInterpolator>());
             const uint START = 100u;
 
             Assert.That(transition.WeightAt(false, 0u, START, 0f, TRANSITION_TICKS), Is.EqualTo(0f));
@@ -95,7 +108,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Transition_ReleasedHalfWay_StartsBackFromTheCurrentWeight()
         {
-            CameraModeTransition transition = new CameraModeTransition();
+            CameraModeTransition transition = new CameraModeTransition(combatCameraTickInterpolatorDependency: _testComposition.Get<CombatCameraTickInterpolator>());
             const uint START = 100u;
             transition.WeightAt(false, 0u, START, 0f, TRANSITION_TICKS);
             float halfWay = transition.WeightAt(true, START, START + 3u, 0f, TRANSITION_TICKS);

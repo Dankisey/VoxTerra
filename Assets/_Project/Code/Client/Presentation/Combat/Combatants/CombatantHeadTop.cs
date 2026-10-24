@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    public static class CombatantHeadTop
+    public sealed class CombatantHeadTop
     {
-        public static Vector3 Of(Transform head, IReadOnlyList<MeshRenderer> bodyRenderers, Vector3 fallback)
+        public Vector3 Of(Transform head, IReadOnlyList<MeshRenderer> bodyRenderers, Vector3 fallback)
         {
             if (head == null)
                 return fallback;

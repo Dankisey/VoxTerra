@@ -8,9 +8,11 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
     {
         private readonly PoseTrackDraft _draft;
         private readonly PoseTrackAnchorPoints _anchors;
+        private readonly WallGrip _wallGrip;
 
-        public MantlePosePlacer(PoseTrackDraft draft, PoseTrackAnchorPoints anchors)
+        public MantlePosePlacer(PoseTrackDraft draft, PoseTrackAnchorPoints anchors, WallGrip wallGripDependency)
         {
+            _wallGrip = wallGripDependency;
             _draft = draft;
             _anchors = anchors;
         }
@@ -43,7 +45,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
                     continue;
 
                 Vector3 probe = space.PointOf(motion.From.Point);
-                bool hasFoothold = WallGrip.HasWallBehind(frame.World, probe, frame.Facing);
+                bool hasFoothold = _wallGrip.HasWallBehind(frame.World, probe, frame.Facing);
 
                 if (_anchors.TryGet(motion.Part, PoseTrackKey.From, out PoseAnchorPoint from))
                     _anchors.Set(motion.Part, PoseTrackKey.From, new PoseAnchorPoint(from.Position, from.ToSurface, hasFoothold));

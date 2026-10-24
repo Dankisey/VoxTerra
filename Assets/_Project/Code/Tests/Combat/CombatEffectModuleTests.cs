@@ -17,6 +17,11 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -43,6 +48,8 @@ namespace _Project.Code.Tests.Combat
         private const byte FIRST_TEAM = 1;
         private const byte SECOND_TEAM = 2;
 
+        private readonly CombatContentHash _contentHash;
+        private readonly CombatCatalogValidator _catalogValidator;
         private readonly HashSet<CombatDefinition> _owned = new();
         private Contexts _contexts;
         private CombatCatalogData _definitions;
@@ -50,17 +57,49 @@ namespace _Project.Code.Tests.Combat
         private StatusDefinition _shield;
         private ProjectileDefinition _projectile;
         private ZoneDefinition _zone;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly CombatEffectModules _combatEffectModules;
+        private readonly DamageTypeDefinition.DamageTypeDefinitionCreator _damageTypeDefinitionCreator;
+        private readonly EffectSetDefinition.EffectSetDefinitionCreator _effectSetDefinitionCreator;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly StatusApplier _statusApplier;
+        private readonly StatusDefinition.StatusDefinitionCreator _statusDefinitionCreator;
+        private readonly ZoneDefinition.ZoneDefinitionCreator _zoneDefinitionCreator;
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+        private readonly KnockbackDirectionFinder _knockbackDirectionFinder;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatEffectModuleTests()
+        {
+            _combatReferenceValidator = _testComposition.Get<CombatReferenceValidator>();
+            _knockbackDirectionFinder = _testComposition.Get<KnockbackDirectionFinder>();
+            _projectileLaunchCreator = _testComposition.Get<ProjectileLaunchCreator>();
+            _contentHash = new CombatContentHash(new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>()), actionInputRuleModulesDependency: _testComposition.Get<ActionInputRuleModules>(), actionTriggerModulesDependency: _testComposition.Get<ActionTriggerModules>(), combatEffectModulesDependency: _testComposition.Get<CombatEffectModules>(), combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>());
+            _catalogValidator = new CombatCatalogValidator(new CombatDefinitionsValidator(new LastingEffectsValidator(new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>())), combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(), combatEffectsValidatorDependency: _testComposition.Get<CombatEffectsValidator>(), combatTargetLimitValidatorDependency: _testComposition.Get<CombatTargetLimitValidator>()), combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(), combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>(), combatRuntimeCapacityValidatorDependency: _testComposition.Get<CombatRuntimeCapacityValidator>(), combatStatusCycleValidatorDependency: _testComposition.Get<CombatStatusCycleValidator>(), combatWeaponValidatorDependency: _testComposition.Get<CombatWeaponValidator>());
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _combatEffectEmitter = _testComposition.Get<CombatEffectEmitter>();
+            _combatEffectModules = _testComposition.Get<CombatEffectModules>();
+            _damageTypeDefinitionCreator = _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>();
+            _effectSetDefinitionCreator = _testComposition.Get<EffectSetDefinition.EffectSetDefinitionCreator>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+            _statusApplier = _testComposition.Get<StatusApplier>();
+            _statusDefinitionCreator = _testComposition.Get<StatusDefinition.StatusDefinitionCreator>();
+            _zoneDefinitionCreator = _testComposition.Get<ZoneDefinition.ZoneDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick(CURRENT_TICK);
-            _damageType = Own(DamageTypeDefinition.Create(DAMAGE_TYPE_ID));
-            _shield = Own(StatusDefinition.Create(STATUS_ID, SHIELD_TICKS, 1)
+            _damageType = Own(_damageTypeDefinitionCreator.Create(DAMAGE_TYPE_ID));
+            _shield = Own(_statusDefinitionCreator.Create(STATUS_ID, SHIELD_TICKS, 1)
                 .WithLastingEffects(new InvulnerabilityLastingEffectData(false)));
-            _projectile = Own(ProjectileDefinition.Create(PROJECTILE_ID, 10f, 0f, 0.1f));
-            _zone = Own(ZoneDefinition.Create(ZONE_ID, 2f, 1f, 30, 10));
+            _projectile = Own(_projectileDefinitionCreator.Create(PROJECTILE_ID, 10f, 0f, 0.1f));
+            _zone = Own(_zoneDefinitionCreator.Create(ZONE_ID, 2f, 1f, 30, 10));
             _definitions = new CombatCatalogData(
                 Array.Empty<AbilityDefinition>(), new[] { _shield }, Array.Empty<StatDefinition>(),
                 new[] { _damageType }, Array.Empty<WeaponDefinition>(), new[] { _projectile }, new[] { _zone }
@@ -94,7 +133,7 @@ namespace _Project.Code.Tests.Combat
                 if (isEffect == false)
                     continue;
 
-                Assert.That(CombatEffectModules.Default.TryGet(dataType, out CombatEffectModule module), Is.True, dataType.FullName);
+                Assert.That(_combatEffectModules.TryGet(dataType, out CombatEffectModule module), Is.True, dataType.FullName);
                 Assert.That(module.DataType, Is.EqualTo(dataType));
                 Assert.That(module.HashTag, Is.Not.Zero, dataType.FullName);
                 Assert.That(tags.Add(module.HashTag), Is.True, dataType.FullName);
@@ -114,7 +153,7 @@ namespace _Project.Code.Tests.Combat
         [TestCase(typeof(PercentHealCombatEffectData), 17, CombatEffectRequestKind.Target, false)]
         public void RegisteredEffect_KeepsItsHashTagAndExecutionRoute(Type dataType, int tag, CombatEffectRequestKind requestKind, bool usesDamageFilters)
         {
-            Assert.That(CombatEffectModules.Default.TryGet(dataType, out CombatEffectModule module), Is.True);
+            Assert.That(_combatEffectModules.TryGet(dataType, out CombatEffectModule module), Is.True);
             Assert.That(module.HashTag, Is.EqualTo(tag));
             Assert.That(module.RequestKind, Is.EqualTo(requestKind));
             Assert.That(module.UsesDamageFilters, Is.EqualTo(usesDamageFilters));
@@ -123,17 +162,15 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void DuplicateTypeOrHashTag_IsRejectedWhenBuildingTheRegistry()
         {
-            Assert.Throws<ArgumentException>(() => new CombatEffectModules(new HealEffectModule(), new HealEffectModule()));
-            Assert.Throws<ArgumentException>(() => new CombatEffectModules(
-                new TestModule(typeof(UnknownEffect), 1), new TestModule(typeof(OtherUnknownEffect), 1)
-            ));
-            Assert.Throws<ArgumentException>(() => new CombatEffectModules(new TestModule(typeof(UnknownEffect), 0)));
+            Assert.Throws<ArgumentException>(() => new CombatEffectModules(modules: new CombatEffectModule[] { new HealEffectModule(), new HealEffectModule() }));
+            Assert.Throws<ArgumentException>(() => new CombatEffectModules(modules: new CombatEffectModule[] { new TestModule(typeof(UnknownEffect), 1), new TestModule(typeof(OtherUnknownEffect), 1) }));
+            Assert.Throws<ArgumentException>(() => new CombatEffectModules(modules: new CombatEffectModule[] { new TestModule(typeof(UnknownEffect), 0) }));
         }
 
         [Test]
         public void BaselineContent_KeepsTheRecordedHash()
         {
-            CombatCatalogData baseline = CombatCatalogDefaults.CreateBaseline();
+            CombatCatalogData baseline = _combatCatalogDefaults.CreateBaseline();
             OwnDefinitions(baseline.Abilities);
             OwnDefinitions(baseline.Actions);
             OwnDefinitions(baseline.Statuses);
@@ -144,7 +181,7 @@ namespace _Project.Code.Tests.Combat
             OwnDefinitions(baseline.Zones);
             OwnDefinitions(baseline.EffectSets);
 
-            Assert.That(CombatContentHash.Compute(baseline, CombatAimParams.Default), Is.EqualTo(BASELINE_HASH));
+            Assert.That(_contentHash.Compute(baseline, _combatAimParamsCreator.Create()), Is.EqualTo(BASELINE_HASH));
         }
 
         [TestCase(false)]
@@ -199,7 +236,7 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity target = _contexts.game.GetEntityWithNetworkId(FIRST_TARGET_ID);
             uint appliedTick = isShieldedNow ? (uint)CURRENT_TICK : CONTEXT_TICK;
-            StatusApplier.Apply(target, _shield, FIRST_TARGET_ID, 1f, appliedTick);
+            _statusApplier.Apply(target, _shield, FIRST_TARGET_ID, 1f, appliedTick);
             Emit(new CombatEffectData[] { new StaggerCombatEffectData(12), new DamageCombatEffectData(DAMAGE, _damageType) }, Targets(FIRST_TARGET_ID), Context());
 
             Assert.That(_contexts.game.GetGroup(GameMatcher.StaggerRequest).count, Is.EqualTo(isShieldedNow ? 0 : 1));
@@ -220,12 +257,12 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void UnknownEffect_IsRejectedByCatalogAndLoggedByEmitter()
         {
-            Assert.That(CombatEffectModules.Default.TryGet(typeof(UnknownEffect), out _), Is.False);
-            EffectSetDefinition effectSet = Own(EffectSetDefinition.Create(DEFINITION_ID, new UnknownEffect()));
+            Assert.That(_combatEffectModules.TryGet(typeof(UnknownEffect), out _), Is.False);
+            EffectSetDefinition effectSet = Own(_effectSetDefinitionCreator.Create(DEFINITION_ID, new UnknownEffect()));
             _definitions.WithEffectSets(effectSet);
             List<string> errors = new();
 
-            Assert.That(CombatCatalogValidator.TryValidate(_definitions, CombatAimParams.Default, errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(_definitions, _combatAimParamsCreator.Create(), errors), Is.False);
             Assert.That(string.Join("\n", errors), Does.Contain("unknown type"));
             LogAssert.Expect(LogType.Error, new Regex("unknown type"));
             Emit(new CombatEffectData[] { new UnknownEffect() }, Targets(FIRST_TARGET_ID), Context());
@@ -275,7 +312,7 @@ namespace _Project.Code.Tests.Combat
 
         private void Emit(IReadOnlyList<CombatEffectData> effects, AbilityTargetBuffer targets, CombatEffectContext context)
         {
-            CombatEffectEmitter.Emit(_contexts.game, _definitions, effects, context, targets);
+            _combatEffectEmitter.Emit(_contexts.game, _definitions, effects, context, targets);
         }
 
         private List<GameEntity> OrderedRequests()
@@ -332,6 +369,7 @@ namespace _Project.Code.Tests.Combat
 
             public override Type DataType => _dataType;
             public override byte HashTag => _hashTag;
+
             public override void Validate(CombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction) { }
             public override void WriteFields(CombatContentHashWriter writer, CombatEffectData effect) { }
             public override void EmitRequest(GameContext game, CombatEffectData effect, in CombatEffectContext context, ushort effectId, uint targetNetworkId) { }

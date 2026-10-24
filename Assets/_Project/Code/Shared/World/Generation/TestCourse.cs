@@ -3,7 +3,7 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.World.Generation
 {
 
-    public static class TestCourse
+    public readonly struct TestCourse
     {
         public const int OFF = 0;
         public const int ON = 1;
@@ -43,16 +43,27 @@ namespace _Project.Code.Shared.World.Generation
         private const int DEEP_OVERHANG_DEPTH = 2;
         private const int DEEP_OVERHANG_FROM_ROW = 0;
 
-        private static readonly int[] _wallStarts = { 8, 16, 24, 32, 42, 54 };
+        private const int WALL_COUNT = 6;
 
-        private static readonly int[] _wallHeights = { 1, 2, 3, 6, 14, 10 };
+        private const int FIRST_WALL_START = 8;
+        private const int SECOND_WALL_START = 16;
+        private const int THIRD_WALL_START = 24;
+        private const int FOURTH_WALL_START = 32;
+        private const int FIFTH_WALL_START = 42;
+        private const int SIXTH_WALL_START = 54;
+        private const int FIRST_WALL_HEIGHT = 1;
+        private const int SECOND_WALL_HEIGHT = 2;
+        private const int THIRD_WALL_HEIGHT = 3;
+        private const int FOURTH_WALL_HEIGHT = 6;
+        private const int FIFTH_WALL_HEIGHT = 14;
+        private const int SIXTH_WALL_HEIGHT = 10;
 
-        public static bool IsOn(TerrainParams terrain)
+        public bool IsOn(TerrainParams terrain)
         {
             return terrain.TestCourse != OFF;
         }
 
-        public static int SurfaceHeight(int column, int row, int naturalHeight, int padHeight)
+        public int SurfaceHeight(int column, int row, int naturalHeight, int padHeight)
         {
             bool isOnPad = column >= PAD_MIN_X && column <= PAD_MAX_X && math.abs(row) <= PAD_HALF_WIDTH_Z;
 
@@ -62,7 +73,7 @@ namespace _Project.Code.Shared.World.Generation
             return padHeight + WallHeightAt(column, row);
         }
 
-        public static bool IsOverhangBlock(int3 worldPosition, int padHeight)
+        public bool IsOverhangBlock(int3 worldPosition, int padHeight)
         {
             bool isAtOverhangHeight = worldPosition.y == padHeight + OVERHANG_HEIGHT;
             bool isAlongWall = math.abs(worldPosition.z) <= WALL_HALF_WIDTH_Z;
@@ -70,20 +81,20 @@ namespace _Project.Code.Shared.World.Generation
             if (isAtOverhangHeight == false || isAlongWall == false)
                 return false;
 
-            int wallFace = _wallStarts[OVERHANG_WALL_INDEX];
+            int wallFace = WallStartAt(OVERHANG_WALL_INDEX);
             int depth = worldPosition.z >= DEEP_OVERHANG_FROM_ROW ? DEEP_OVERHANG_DEPTH : SHALLOW_OVERHANG_DEPTH;
 
             return worldPosition.x < wallFace && worldPosition.x >= wallFace - depth;
         }
 
-        public static bool IsPoolWater(int3 worldPosition, int padHeight)
+        public bool IsPoolWater(int3 worldPosition, int padHeight)
         {
             bool isInPoolDepth = worldPosition.y <= padHeight && worldPosition.y > padHeight - POOL_DEPTH;
 
             return isInPoolDepth && IsOverPool(worldPosition);
         }
 
-        public static bool IsUpdraft(int3 worldPosition, int padHeight)
+        public bool IsUpdraft(int3 worldPosition, int padHeight)
         {
             bool isAlongX = worldPosition.x >= UPDRAFT_MIN_X && worldPosition.x <= UPDRAFT_MAX_X;
             bool isAlongZ = worldPosition.z >= UPDRAFT_MIN_Z && worldPosition.z <= UPDRAFT_MAX_Z;
@@ -92,24 +103,24 @@ namespace _Project.Code.Shared.World.Generation
             return isAlongX && isAlongZ && isLowEnough;
         }
 
-        public static bool IsPoolFloor(int3 worldPosition, int padHeight)
+        public bool IsPoolFloor(int3 worldPosition, int padHeight)
         {
             return worldPosition.y == padHeight - POOL_DEPTH && IsOverPool(worldPosition);
         }
 
-        public static bool IsJumpGap(int3 worldPosition, int padHeight)
+        public bool IsJumpGap(int3 worldPosition, int padHeight)
         {
             bool isOverFloor = worldPosition.y > padHeight - JUMP_GAP_DEPTH && worldPosition.y <= padHeight;
 
             return isOverFloor && IsOverJumpGap(worldPosition);
         }
 
-        public static bool IsJumpGapFloor(int3 worldPosition, int padHeight)
+        public bool IsJumpGapFloor(int3 worldPosition, int padHeight)
         {
             return worldPosition.y == padHeight - JUMP_GAP_DEPTH && IsOverJumpGap(worldPosition);
         }
 
-        private static bool IsOverJumpGap(int3 worldPosition)
+        private bool IsOverJumpGap(int3 worldPosition)
         {
             bool isAlongX = worldPosition.x >= JUMP_GAP_MIN_X && worldPosition.x <= JUMP_GAP_MAX_X;
             bool isAlongZ = worldPosition.z >= JUMP_GAP_MIN_Z && worldPosition.z <= JUMP_GAP_MAX_Z;
@@ -117,7 +128,7 @@ namespace _Project.Code.Shared.World.Generation
             return isAlongX && isAlongZ;
         }
 
-        private static bool IsOverPool(int3 worldPosition)
+        private bool IsOverPool(int3 worldPosition)
         {
             bool isAlongX = worldPosition.x >= POOL_MIN_X && worldPosition.x <= POOL_MAX_X;
             bool isAlongZ = worldPosition.z >= POOL_MIN_Z && worldPosition.z <= POOL_MAX_Z;
@@ -125,22 +136,64 @@ namespace _Project.Code.Shared.World.Generation
             return isAlongX && isAlongZ;
         }
 
-        private static int WallHeightAt(int column, int row)
+        private int WallHeightAt(int column, int row)
         {
             if (math.abs(row) > WALL_HALF_WIDTH_Z)
                 return 0;
 
-            for (int index = 0; index < _wallStarts.Length; index++)
+            for (int index = 0; index < WALL_COUNT; index++)
             {
                 bool isSteppedBack = index == STEPPED_WALL_INDEX && row >= STEPPED_FROM_ROW;
-                int start = isSteppedBack ? _wallStarts[index] + 1 : _wallStarts[index];
-                bool isInWall = column >= start && column < _wallStarts[index] + WALL_DEPTH_X;
+                int start = isSteppedBack ? WallStartAt(index) + 1 : WallStartAt(index);
+                bool isInWall = column >= start && column < WallStartAt(index) + WALL_DEPTH_X;
 
                 if (isInWall)
-                    return _wallHeights[index];
+                    return WallHeightAt(index);
             }
 
             return 0;
+        }
+
+        private int WallStartAt(int index)
+        {
+            switch (index)
+            {
+                case 0:
+                    return FIRST_WALL_START;
+                case 1:
+                    return SECOND_WALL_START;
+                case 2:
+                    return THIRD_WALL_START;
+                case 3:
+                    return FOURTH_WALL_START;
+                case 4:
+                    return FIFTH_WALL_START;
+                case 5:
+                    return SIXTH_WALL_START;
+                default:
+                    throw new System.IndexOutOfRangeException();
+            }
+}
+
+        private int WallHeightAt(int index)
+        {
+            switch (index)
+            {
+                case 0:
+                    return FIRST_WALL_HEIGHT;
+                case 1:
+                    return SECOND_WALL_HEIGHT;
+                case 2:
+                    return THIRD_WALL_HEIGHT;
+                case 3:
+                    return FOURTH_WALL_HEIGHT;
+                case 4:
+                    return FIFTH_WALL_HEIGHT;
+                case 5:
+                    return SIXTH_WALL_HEIGHT;
+                default:
+                    throw new System.IndexOutOfRangeException();
+            }
         }
     }
 }

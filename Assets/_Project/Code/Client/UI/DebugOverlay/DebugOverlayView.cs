@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace _Project.Code.Client.UI.DebugOverlay
@@ -11,9 +10,9 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private const int LINE_HEIGHT = 16;
         private const float SCREEN_WIDTH_SHARE = 0.45f;
 
-        private static readonly Color _backgroundColor = new(0f, 0f, 0f, 0.6f);
+        private readonly Color _backgroundColor = new(0f, 0f, 0f, 0.6f);
 
-        private static readonly List<DebugOverlayView> _views = new();
+        private DebugOverlayFactory _owner;
 
         private GUIStyle _style;
         private Texture2D _background;
@@ -28,17 +27,12 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
         public bool IsVisible { get; private set; }
 
-        public static DebugOverlayView Create(string objectName, int lineCount, int width, DebugOverlayCorner corner)
+        internal void Configure(DebugOverlayFactory owner, int lineCount, int width, DebugOverlayCorner corner)
         {
-            GameObject instance = new(objectName);
-            DebugOverlayView view = instance.AddComponent<DebugOverlayView>();
-
-            view._lineCount = lineCount;
-            view._width = width;
-            view._corner = corner;
-            _views.Add(view);
-
-            return view;
+            _owner = owner;
+            _lineCount = lineCount;
+            _width = width;
+            _corner = corner;
         }
 
         public void SetText(string text)
@@ -64,7 +58,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
         private void OnDestroy()
         {
-            _views.Remove(this);
+            _owner?.Remove(this);
 
             if (_background != null)
                 Destroy(_background);
@@ -97,7 +91,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
         {
             float offset = _verticalOffset;
 
-            foreach (DebugOverlayView view in _views)
+            foreach (DebugOverlayView view in _owner.Views)
             {
                 if (view == this)
                     break;

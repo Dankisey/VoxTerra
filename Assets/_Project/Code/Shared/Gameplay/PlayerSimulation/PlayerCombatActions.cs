@@ -7,26 +7,46 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    public static class PlayerCombatActions
+    public sealed class PlayerCombatActions
     {
         public const uint INPUT_BUFFER_TICKS = (uint)CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly PlayerActionAdvancer _playerActionAdvancer;
+        private readonly PlayerActionStarter _playerActionStarter;
+        private readonly PlayerInputBufferFiller _playerInputBufferFiller;
+        private readonly PlayerPlayingAction _playerPlayingAction;
 
-        public static PlayerSimulationState AcceptInput(
+        public PlayerCombatActions(
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            PlayerActionAdvancer playerActionAdvancerDependency,
+            PlayerActionStarter playerActionStarterDependency,
+            PlayerInputBufferFiller playerInputBufferFillerDependency,
+            PlayerPlayingAction playerPlayingActionDependency
+        )
+        {
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _playerActionAdvancer = playerActionAdvancerDependency;
+            _playerActionStarter = playerActionStarterDependency;
+            _playerInputBufferFiller = playerInputBufferFillerDependency;
+            _playerPlayingAction = playerPlayingActionDependency;
+        }
+
+        public PlayerSimulationState AcceptInput(
             PlayerSimulationState state,
             InputCommand input,
             PlayerCombatContent combatContent
         )
         {
-            CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Combat.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
+            CombatActionDefinition playingAction = _playerPlayingAction.Of(state.Combat.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
 
-            return PlayerInputBufferFiller.Fill(state, input, combatContent.InputBufferTicks, playingAction);
+            return _playerInputBufferFiller.Fill(state, input, combatContent.InputBufferTicks, playingAction);
         }
 
-        public static PlayerSimulationState SwitchWeaponIfPressedAtRest(PlayerSimulationState state, InputCommand input)
+        public PlayerSimulationState SwitchWeaponIfPressedAtRest(PlayerSimulationState state, InputCommand input)
         {
             bool wantsSwitch = (input.PressedButtons & PlayerInputButtons.SwitchWeapon) != PlayerInputButtons.None;
             bool isNeutral = state.Combat.Action.ActionId == (ushort)CombatActionId.None;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             bool canSwitch = wantsSwitch && isNeutral && capabilities.CanPerformCombatActions;
 
@@ -39,26 +59,26 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
-        public static bool TryStartBufferedAction(
+        public bool TryStartBufferedAction(
             ref PlayerSimulationState state,
             InputCommand input,
             PlayerCombatContent combatContent
         )
         {
-            return PlayerActionStarter.TryStart(ref state, input, combatContent);
+            return _playerActionStarter.TryStart(ref state, input, combatContent);
         }
 
-        public static PlayerSimulationState Advance(
+        public PlayerSimulationState Advance(
             PlayerSimulationState state,
             InputCommand input,
             uint tick,
             PlayerCombatContent combatContent
         )
         {
-            return PlayerActionAdvancer.Advance(state, input, tick, combatContent);
+            return _playerActionAdvancer.Advance(state, input, tick, combatContent);
         }
 
-        public static float3 HorizontalVelocity(PlayerSimulationState state, float3 velocity, uint tick, DodgeDefinition dodge)
+        public float3 HorizontalVelocity(PlayerSimulationState state, float3 velocity, uint tick, DodgeDefinition dodge)
         {
             bool isDodging = state.Combat.Action.ActionId == (ushort)CombatActionId.Dodge && tick < state.Combat.Action.PhaseEndsAtTick;
 

@@ -14,7 +14,7 @@ namespace _Project.Code.Editor.Inspector
         private const string DATA_SUFFIX = "Data";
         private const float SPACING = 2f;
 
-        private static readonly Dictionary<Type, TypeChoice[]> ChoicesByBase = new Dictionary<Type, TypeChoice[]>();
+        private readonly Dictionary<Type, TypeChoice[]> _choicesByBase = new Dictionary<Type, TypeChoice[]>();
 
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
@@ -65,7 +65,7 @@ namespace _Project.Code.Editor.Inspector
             property.serializedObject.ApplyModifiedProperties();
         }
 
-        private static void DrawChildren(Rect position, Rect line, SerializedProperty property)
+        private void DrawChildren(Rect position, Rect line, SerializedProperty property)
         {
             float y = line.yMax + SPACING;
 
@@ -82,7 +82,7 @@ namespace _Project.Code.Editor.Inspector
             EditorGUI.indentLevel--;
         }
 
-        private static IEnumerable<SerializedProperty> VisibleChildrenOf(SerializedProperty property)
+        private IEnumerable<SerializedProperty> VisibleChildrenOf(SerializedProperty property)
         {
             if (property.managedReferenceValue == null)
                 yield break;
@@ -98,7 +98,7 @@ namespace _Project.Code.Editor.Inspector
             }
         }
 
-        private static Type BaseTypeOf(FieldInfo field)
+        private Type BaseTypeOf(FieldInfo field)
         {
             Type type = field.FieldType;
 
@@ -110,9 +110,9 @@ namespace _Project.Code.Editor.Inspector
             return isList ? type.GetGenericArguments()[0] : type;
         }
 
-        private static TypeChoice[] ChoicesFor(Type baseType)
+        private TypeChoice[] ChoicesFor(Type baseType)
         {
-            if (ChoicesByBase.TryGetValue(baseType, out TypeChoice[] cached))
+            if (_choicesByBase.TryGetValue(baseType, out TypeChoice[] cached))
                 return cached;
 
             List<TypeChoice> choices = new List<TypeChoice> { new TypeChoice(null, NONE, string.Empty) };
@@ -127,12 +127,12 @@ namespace _Project.Code.Editor.Inspector
 
             choices.Sort(1, choices.Count - 1, Comparer<TypeChoice>.Create((left, right) => string.CompareOrdinal(left.Name, right.Name)));
             TypeChoice[] result = choices.ToArray();
-            ChoicesByBase[baseType] = result;
+            _choicesByBase[baseType] = result;
 
             return result;
         }
 
-        private static TypeChoice ChoiceOf(Type type)
+        private TypeChoice ChoiceOf(Type type)
         {
             InspectorNameForTypeAttribute naming = type.GetCustomAttribute<InspectorNameForTypeAttribute>();
 
@@ -144,7 +144,7 @@ namespace _Project.Code.Editor.Inspector
             return new TypeChoice(type, ObjectNames.NicifyVariableName(name), string.Empty);
         }
 
-        private static int IndexOf(TypeChoice[] choices, Type type)
+        private int IndexOf(TypeChoice[] choices, Type type)
         {
             for (int i = 0; i < choices.Length; i++)
             {
@@ -155,7 +155,7 @@ namespace _Project.Code.Editor.Inspector
             return 0;
         }
 
-        private static GUIContent[] OptionsOf(TypeChoice[] choices)
+        private GUIContent[] OptionsOf(TypeChoice[] choices)
         {
             GUIContent[] options = new GUIContent[choices.Length];
 

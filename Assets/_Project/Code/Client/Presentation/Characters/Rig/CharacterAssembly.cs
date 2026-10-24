@@ -13,20 +13,26 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
         private readonly List<MeshRenderer> _renderers;
         private readonly HumanoidTorsoBinding _torso;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
+        private readonly DamageFlashPainter _damageFlashPainter;
+        private readonly HumanRestSizeReader _humanRestSizeReader;
 
         public CharacterAssembly(
             CreatureRigView view,
             List<GameObject> objects,
             List<MeshRenderer> renderers,
             Transform torso,
+            DamageFlashPainter damageFlashPainterDependency,
+            HumanRestSizeReader humanRestSizeReaderDependency,
             CombatantRenderParts renderParts = null
         )
         {
+            _damageFlashPainter = damageFlashPainterDependency;
+            _humanRestSizeReader = humanRestSizeReaderDependency;
             _view = view;
             _renderParts = renderParts;
             _objects = objects;
             _renderers = renderers;
-            _torso = new HumanoidTorsoBinding(view, torso);
+            _torso = new HumanoidTorsoBinding(view, torso, humanRestSizeReaderDependency: _humanRestSizeReader);
         }
 
         public CreatureRigView View => _view;
@@ -39,7 +45,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
         public void SetDamageFlash(Color color, float weight)
         {
-            DamageFlashPainter.Paint(_renderers, _properties, color, weight);
+            _damageFlashPainter.Paint(_renderers, _properties, color, weight);
         }
 
         public void Destroy()

@@ -4,8 +4,16 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     public sealed class PoseTrackAnchorPoints
     {
-        private readonly PoseAnchorPoint[] _from = new PoseAnchorPoint[PoseTrackSampler.PartCount];
-        private readonly PoseAnchorPoint[] _to = new PoseAnchorPoint[PoseTrackSampler.PartCount];
+        private readonly PoseAnchorPoint[] _from;
+        private readonly PoseAnchorPoint[] _to;
+        private readonly PoseTrackSampler _poseTrackSampler;
+
+        public PoseTrackAnchorPoints(PoseTrackSampler poseTrackSamplerDependency)
+        {
+            _poseTrackSampler = poseTrackSamplerDependency;
+            _from = new PoseAnchorPoint[_poseTrackSampler.PartCount];
+            _to = new PoseAnchorPoint[_poseTrackSampler.PartCount];
+        }
 
         public void Set(PosePart part, PoseTrackKey key, in PoseAnchorPoint point)
         {

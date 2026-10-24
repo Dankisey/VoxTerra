@@ -5,6 +5,7 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.BodyThrow;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
@@ -14,16 +15,29 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         private readonly MovementSettings _settings;
         private readonly CombatCatalogData _definitions;
         private readonly GrabHeadingFinder _grabHeadings;
+        private readonly MobTurnRules _mobTurnRules;
+        private readonly MovementStep _movementStep;
+        private readonly WallFinder _wallFinder;
+        private readonly GrabActionFinder _grabActionFinder;
 
-        public RotateTowardsMoveDirectionSystem(Contexts contexts, MovementSettings settings, CombatCatalog catalog)
+        public RotateTowardsMoveDirectionSystem(Contexts contexts, MovementSettings settings, CombatCatalog catalog,
+            MobTurnRules mobTurnRulesDependency,
+            MovementStep movementStepDependency,
+            WallFinder wallFinderDependency,
+            GrabActionFinder grabActionFinderDependency
+        )
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Position, GameMatcher.Direction, GameMatcher.Rotation)
                 .NoneOf(GameMatcher.PredictedMovement)
             )
         {
+            _grabActionFinder = grabActionFinderDependency;
+            _mobTurnRules = mobTurnRulesDependency;
+            _movementStep = movementStepDependency;
+            _wallFinder = wallFinderDependency;
             _game = contexts.game;
             _settings = settings;
             _definitions = catalog.Definitions;
-            _grabHeadings = new GrabHeadingFinder(_game, _definitions);
+            _grabHeadings = new GrabHeadingFinder(_game, _definitions, movementStepDependency: _movementStep, grabActionFinderDependency: _grabActionFinder);
         }
 
         protected override void Execute(GameEntity entity)
@@ -43,12 +57,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
             if (isClimbing)
             {
-                entity.ReplaceRotation(quaternion.RotateY(WallFinder.YawFacing(entity.climb.Value.Wall)));
+                entity.ReplaceRotation(quaternion.RotateY(_wallFinder.YawFacing(entity.climb.Value.Wall)));
 
                 return;
             }
 
-            bool keepsAirCourse = entity.isMob && MobTurnRules.CanTurn(entity) == false;
+            bool keepsAirCourse = entity.isMob && _mobTurnRules.CanTurn(entity) == false;
 
             if (keepsAirCourse)
                 return;
@@ -57,7 +71,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             float3 grabHeading = float3.zero;
             bool turnsToGrab = entity.isCanTurnToLookGoal && _grabHeadings.TryGetHeading(entity, out grabHeading);
             bool followsLookGoal = entity.hasMobLookGoal && entity.isCanTurnToLookGoal
-                && (entity.mobLookGoal.WhileMoving || MovementStep.HasMoveDirection(direction) == false);
+                && (entity.mobLookGoal.WhileMoving || _movementStep.HasMoveDirection(direction) == false);
 
             if (turnsToGrab)
             {
@@ -69,13 +83,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 direction.y = 0f;
             }
 
-            if (MovementStep.HasMoveDirection(direction) == false)
+            if (_movementStep.HasMoveDirection(direction) == false)
                 return;
 
-            quaternion turned = MovementStep.TurnedTowards(entity.rotation.Value, direction, _settings);
+            quaternion turned = _movementStep.TurnedTowards(entity.rotation.Value, direction, _settings);
 
             if (entity.hasTurnSpeedLimit)
-                turned = MovementStep.TurnedAtMost(entity.rotation.Value, turned, entity.turnSpeedLimit.Value * SimulationTime.TICK_DELTA);
+                turned = _movementStep.TurnedAtMost(entity.rotation.Value, turned, entity.turnSpeedLimit.Value * SimulationTime.TICK_DELTA);
 
             entity.ReplaceRotation(turned);
         }
@@ -106,7 +120,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             return true;
         }
 
-        private static float RemainingShareOf(in CombatActionState action, uint tick)
+        private float RemainingShareOf(in CombatActionState action, uint tick)
         {
             uint phaseTicks = action.PhaseEndsAtTick - action.PhaseStartedAtTick;
             uint remainingTicks = action.PhaseEndsAtTick > tick ? action.PhaseEndsAtTick - tick : 0u;

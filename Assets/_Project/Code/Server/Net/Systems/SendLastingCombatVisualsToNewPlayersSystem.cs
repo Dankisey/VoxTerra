@@ -17,16 +17,24 @@ namespace _Project.Code.Server.Net.Systems
         private readonly List<uint> _leftPlayers = new(INITIAL_BUFFER_CAPACITY);
         private readonly Comparison<GameEntity> _byCreationIndex = (left, right) => left.creationIndex.CompareTo(right.creationIndex);
         private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
-        private readonly Comparison<GameEntity> _byProjectileKey = ProjectileVisualMessageBuilder.CompareKeys;
+        private readonly Comparison<GameEntity> _byProjectileKey;
         private readonly GameContext _game;
         private readonly ICombatVisualSender _sender;
         private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _zones;
         private readonly IGroup<GameEntity> _players;
         private readonly IGroup<GameEntity> _restingProjectiles;
+        private readonly ProjectileVisualMessageBuilder _projectileVisualMessageBuilder;
+        private readonly ZoneVisualMessageBuilder _zoneVisualMessageBuilder;
 
-        public SendLastingCombatVisualsToNewPlayersSystem(Contexts contexts, ICombatVisualSender sender, CombatCatalog catalog)
+        public SendLastingCombatVisualsToNewPlayersSystem(Contexts contexts, ICombatVisualSender sender, CombatCatalog catalog,
+            ProjectileVisualMessageBuilder projectileVisualMessageBuilderDependency,
+            ZoneVisualMessageBuilder zoneVisualMessageBuilderDependency
+        )
         {
+            _projectileVisualMessageBuilder = projectileVisualMessageBuilderDependency;
+            _byProjectileKey = _projectileVisualMessageBuilder.CompareKeys;
+            _zoneVisualMessageBuilder = zoneVisualMessageBuilderDependency;
             _game = contexts.game;
             _sender = sender;
             _catalog = catalog;
@@ -63,7 +71,7 @@ namespace _Project.Code.Server.Net.Systems
 
             foreach (GameEntity zone in zones)
             {
-                if (ZoneVisualMessageBuilder.TryBuild(zone, _catalog, tick, out ZoneVisualMessage message) == false)
+                if (_zoneVisualMessageBuilder.TryBuild(zone, _catalog, tick, out ZoneVisualMessage message) == false)
                     continue;
 
                 if (_sender.TrySendZoneSnapshot(networkId, message) == false)
@@ -72,7 +80,7 @@ namespace _Project.Code.Server.Net.Systems
 
             foreach (GameEntity projectile in projectiles)
             {
-                if (ProjectileVisualMessageBuilder.TryBuildRest(_game, projectile, tick, out ProjectileRestMessage rest) == false)
+                if (_projectileVisualMessageBuilder.TryBuildRest(_game, projectile, tick, out ProjectileRestMessage rest) == false)
                     continue;
 
                 if (_sender.TrySendProjectileRestSnapshot(networkId, rest) == false)

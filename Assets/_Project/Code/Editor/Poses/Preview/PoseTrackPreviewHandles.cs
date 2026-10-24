@@ -24,9 +24,9 @@ namespace _Project.Code.Editor.Poses.Preview
         private const int TO_WEAPON_HANDLE = 4;
         private const int WEAPON_ARC_HANDLE = 5;
 
-        private static readonly Color _pointColor = new Color(0.35f, 0.85f, 1f);
-        private static readonly Color _arcColor = new Color(0.35f, 1f, 0.4f);
-        private static readonly Color _tipColor = new Color(1f, 0.8f, 0.25f);
+        private readonly Color _pointColor = new Color(0.35f, 0.85f, 1f);
+        private readonly Color _arcColor = new Color(0.35f, 1f, 0.4f);
+        private readonly Color _tipColor = new Color(1f, 0.8f, 0.25f);
 
         private readonly List<HandlePoint> _points = new List<HandlePoint>();
         private readonly PoseTrackCycleCurve _curve = new PoseTrackCycleCurve();
@@ -258,7 +258,7 @@ namespace _Project.Code.Editor.Poses.Preview
             Handles.EndGUI();
         }
 
-        private static PoseTrackKey KeyOf(int handle)
+        private PoseTrackKey KeyOf(int handle)
         {
             return handle switch
             {
@@ -268,12 +268,12 @@ namespace _Project.Code.Editor.Poses.Preview
             };
         }
 
-        private static Vector2 GuiPoint(Rect view, Vector3 viewport)
+        private Vector2 GuiPoint(Rect view, Vector3 viewport)
         {
             return new Vector2(view.x + viewport.x * view.width, view.y + (1f - viewport.y) * view.height);
         }
 
-        private static Ray RayOf(Rect view, Camera camera, Vector2 point)
+        private Ray RayOf(Rect view, Camera camera, Vector2 point)
         {
             return camera.ViewportPointToRay(new Vector3((point.x - view.x) / view.width, 1f - (point.y - view.y) / view.height, 0f));
         }

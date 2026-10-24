@@ -1,8 +1,9 @@
 using UnityEngine;
+using _Project.Code.Client.Presentation.Combat;
 
 namespace _Project.Code.Client.Presentation.Combat.Zones
 {
-    public static class AreaMesh
+    public sealed class AreaMesh
     {
         private const float MIN_BRIGHTNESS = 0.55f;
         private const float MAX_BRIGHTNESS = 1f;
@@ -22,8 +23,14 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
         private const int LEVEL_CHANNEL = 3;
         private const int SIZE_CHANNEL = 4;
         private const int BRIGHTNESS_CHANNEL = 5;
+        private readonly SeededFraction _seededFraction;
 
-        public static Mesh Cloud(float radius, float height, float cubeSize, int cubeCount, uint seed)
+        public AreaMesh(SeededFraction seededFractionDependency)
+        {
+            _seededFraction = seededFractionDependency;
+        }
+
+        public Mesh Cloud(float radius, float height, float cubeSize, int cubeCount, uint seed)
         {
             CubeMeshBuilder builder = new CubeMeshBuilder(cubeCount);
             float halfCube = cubeSize * HALF;
@@ -32,10 +39,10 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
 
             for (int index = 0; index < cubeCount; index++)
             {
-                float angle = SeededFraction.Of(seed, index, ANGLE_CHANNEL) * FULL_TURN;
-                float distance = Mathf.Sqrt(SeededFraction.Of(seed, index, DISTANCE_CHANNEL)) * maxDistance;
-                float level = SeededFraction.Of(seed, index, LEVEL_CHANNEL) * maxLevel;
-                float scale = MIN_CLOUD_CUBE_SCALE + SeededFraction.Of(seed, index, SIZE_CHANNEL) * CLOUD_CUBE_SCALE_SPREAD;
+                float angle = _seededFraction.Of(seed, index, ANGLE_CHANNEL) * FULL_TURN;
+                float distance = Mathf.Sqrt(_seededFraction.Of(seed, index, DISTANCE_CHANNEL)) * maxDistance;
+                float level = _seededFraction.Of(seed, index, LEVEL_CHANNEL) * maxLevel;
+                float scale = MIN_CLOUD_CUBE_SCALE + _seededFraction.Of(seed, index, SIZE_CHANNEL) * CLOUD_CUBE_SCALE_SPREAD;
 
                 Vector3 center = new Vector3(
                     Mathf.Cos(angle) * distance,
@@ -49,7 +56,7 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
             return builder.Build("AreaCloud");
         }
 
-        public static Mesh Ring(float radius, float cubeSize, int cubeCount)
+        public Mesh Ring(float radius, float cubeSize, int cubeCount)
         {
             CubeMeshBuilder builder = new CubeMeshBuilder(cubeCount);
             float level = cubeSize * RING_LIFT_SHARE_OF_CUBE;
@@ -70,7 +77,7 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
             return builder.Build("AreaRing");
         }
 
-        public static Mesh Disc(float radius, float tileSize)
+        public Mesh Disc(float radius, float tileSize)
         {
             int tilesAcross = Mathf.Max(1, Mathf.FloorToInt(radius * 2f / tileSize));
             float start = -tilesAcross * tileSize * HALF + tileSize * HALF;
@@ -95,9 +102,9 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
             return builder.Build("AreaDisc");
         }
 
-        private static Color ShadeOf(uint seed, int index)
+        private Color ShadeOf(uint seed, int index)
         {
-            float brightness = Mathf.Lerp(MIN_BRIGHTNESS, MAX_BRIGHTNESS, SeededFraction.Of(seed, index, BRIGHTNESS_CHANNEL));
+            float brightness = Mathf.Lerp(MIN_BRIGHTNESS, MAX_BRIGHTNESS, _seededFraction.Of(seed, index, BRIGHTNESS_CHANNEL));
 
             return new Color(brightness, brightness, brightness, 1f);
         }

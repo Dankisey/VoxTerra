@@ -6,6 +6,7 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.World;
 using UnityEngine;
 using Zenject;
+using _Project.Code.Client.Presentation.Combat;
 
 namespace _Project.Code.Client.Presentation.Combat.Death
 {
@@ -21,24 +22,38 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         private readonly CombatVisualCatalog _visuals;
         private readonly Material _bodyMaterial;
         private readonly ScatterCubeMover _mover;
-        private readonly BodyShatterer _shatterer = new BodyShatterer();
+        private readonly BodyShatterer _shatterer;
         private readonly Dictionary<ICombatantView, CombatantBodyHider> _hiders = new Dictionary<ICombatantView, CombatantBodyHider>();
-        private readonly List<ICombatantView> _visible = new List<ICombatantView>(INITIAL_CAPACITY);
+        private readonly List<ICombatantView> _visible;
         private readonly Dictionary<ICombatantView, bool> _deadByView = new Dictionary<ICombatantView, bool>();
         private readonly List<MeshRenderer> _parts = new List<MeshRenderer>();
         private readonly List<ScatterCube> _cubes = new List<ScatterCube>();
         private readonly List<VoxelScatter> _shatters = new List<VoxelScatter>();
 
         private uint _shatterCount;
+        private readonly CharacterRigConstants _characterRigConstants;
+        private readonly CombatantDeathRules _combatantDeathRules;
+        private readonly ScatterLaunch _scatterLaunch;
+        private readonly SeededFraction _seededFraction;
 
         public DeathShatterPresentationService(
             Contexts contexts,
             CombatantViews views,
             CombatVisualCatalog visuals,
             IWorld world,
-            Material bodyMaterial
+            Material bodyMaterial,
+            CharacterRigConstants characterRigConstantsDependency,
+            CombatantDeathRules combatantDeathRulesDependency,
+            ScatterLaunch scatterLaunchDependency,
+            SeededFraction seededFractionDependency
         )
         {
+            _characterRigConstants = characterRigConstantsDependency;
+            _combatantDeathRules = combatantDeathRulesDependency;
+            _scatterLaunch = scatterLaunchDependency;
+            _seededFraction = seededFractionDependency;
+            _visible = new List<ICombatantView>(INITIAL_CAPACITY);
+            _shatterer = new BodyShatterer(scatterLaunchDependency: _scatterLaunch, seededFractionDependency: _seededFraction);
             _game = contexts.game;
             _views = views;
             _visuals = visuals;
@@ -89,7 +104,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             if (isStateKnown == false)
                 return;
 
-            bool isDead = CombatantDeathRules.IsDead(combatant);
+            bool isDead = _combatantDeathRules.IsDead(combatant);
             bool wasSeen = _deadByView.TryGetValue(view, out bool wasDead);
             _deadByView[view] = isDead;
 
@@ -124,7 +139,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
 
         private float BodyScaleOf(ICombatantView view)
         {
-            float scale = CharacterRigConstants.ScaleFor(view.Shape.Height);
+            float scale = _characterRigConstants.ScaleFor(view.Shape.Height);
 
             return Mathf.Clamp(scale, STANDARD_BODY_SCALE, _visuals.DeathShatter.MaxBodyScale);
         }

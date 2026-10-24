@@ -66,7 +66,7 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(emptyLength, fullWriter.Length);
         }
 
-        private static AppearanceSet Roundtrip(AppearanceSet value)
+        private AppearanceSet Roundtrip(AppearanceSet value)
         {
             Writer writer = new Writer();
 

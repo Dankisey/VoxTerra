@@ -3,12 +3,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    public static class FootGroundQuery
+    public sealed class FootGroundQuery
     {
         private const int PUSH_OUT_STEPS = 4;
         private const float GROUND_HEIGHT_TOLERANCE = 0.05f;
 
-        public static bool TryFindGround(IWorld world, float3 point, float probeUp, float probeDown, out float groundHeight)
+        public bool TryFindGround(IWorld world, float3 point, float probeUp, float probeDown, out float groundHeight)
         {
             int column = (int)math.floor(point.x);
             int depth = (int)math.floor(point.z);
@@ -30,7 +30,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return false;
         }
 
-        public static bool TryFindStandableGround(IWorld world, float3 point, float probeUp, float probeDown, out float groundHeight)
+        public bool TryFindStandableGround(IWorld world, float3 point, float probeUp, float probeDown, out float groundHeight)
         {
             int column = (int)math.floor(point.x);
             int depth = (int)math.floor(point.z);
@@ -58,7 +58,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return false;
         }
 
-        public static float SupportedGroundOf(
+        public float SupportedGroundOf(
             IWorld world,
             float3 root,
             float3 point,
@@ -80,12 +80,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return math.clamp(ground, rootGround - legs.MaxFootGroundDrop, rootGround + legs.MaxFootRise);
         }
 
-        public static bool HasGroundUnder(IWorld world, float3 root, CharacterAnimationSettings settings)
+        public bool HasGroundUnder(IWorld world, float3 root, CharacterAnimationSettings settings)
         {
             return TryFindGround(world, root, settings.Legs.GroundProbeUp, settings.Legs.GroundProbeDown, out float _);
         }
 
-        public static float3 PushedOutOfSolids(IWorld world, float3 point, float3 towardsBody)
+        public float3 PushedOutOfSolids(IWorld world, float3 point, float3 towardsBody)
         {
             if (IsInsideSolid(world, point) == false)
                 return point;
@@ -101,14 +101,14 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return towardsBody;
         }
 
-        private static float GroundOrDefault(IWorld world, float3 point, float fallback, CharacterAnimationSettings settings)
+        private float GroundOrDefault(IWorld world, float3 point, float fallback, CharacterAnimationSettings settings)
         {
             bool hasGround = TryFindGround(world, point, settings.Legs.GroundProbeUp, settings.Legs.GroundProbeDown, out float ground);
 
             return hasGround ? ground : fallback;
         }
 
-        private static bool IsInsideSolid(IWorld world, float3 point)
+        private bool IsInsideSolid(IWorld world, float3 point)
         {
             int3 block = new int3((int)math.floor(point.x), (int)math.floor(point.y), (int)math.floor(point.z));
 

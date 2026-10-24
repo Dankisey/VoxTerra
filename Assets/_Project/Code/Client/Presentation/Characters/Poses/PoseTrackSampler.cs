@@ -3,22 +3,36 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    public static class PoseTrackSampler
+    public sealed class PoseTrackSampler
     {
-        public static readonly int PartCount = Enum.GetValues(typeof(PosePart)).Length;
+        public readonly int PartCount = Enum.GetValues(typeof(PosePart)).Length;
 
         public const float WEAPON_TIP_DISTANCE = 1.469f;
 
         public const float MIN_PULSE_SHARE = 0.01f;
 
         private const float MIN_DIRECTION_LENGTH = 1e-4f;
+        private readonly MotionCurve _motionCurve;
+        private readonly PosePartGeometryBlender _posePartGeometryBlender;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
 
-        public static void Sample(PoseTrackPhase phase, float phaseShare, PosePartSample[] samples)
+        public PoseTrackSampler(
+            MotionCurve motionCurveDependency,
+            PosePartGeometryBlender posePartGeometryBlenderDependency,
+            PosePartGeometryFactory posePartGeometryFactoryDependency
+        )
+        {
+            _motionCurve = motionCurveDependency;
+            _posePartGeometryBlender = posePartGeometryBlenderDependency;
+            _posePartGeometryFactory = posePartGeometryFactoryDependency;
+        }
+
+        public void Sample(PoseTrackPhase phase, float phaseShare, PosePartSample[] samples)
         {
             Sample(phase, phaseShare, new PoseCycleTime(phaseShare, phaseShare), samples);
         }
 
-        public static void Sample(PoseTrackPhase phase, float phaseShare, in PoseCycleTime clocks, PosePartSample[] samples)
+        public void Sample(PoseTrackPhase phase, float phaseShare, in PoseCycleTime clocks, PosePartSample[] samples)
         {
             Array.Clear(samples, 0, samples.Length);
 
@@ -32,7 +46,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        public static void Blend(PosePartSample[] first, PosePartSample[] second, float share, PosePartSample[] output)
+        public void Blend(PosePartSample[] first, PosePartSample[] second, float share, PosePartSample[] output)
         {
             float blend = math.saturate(share);
 
@@ -65,28 +79,29 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 float3 direction = math.lerp(from.WeaponDirection, to.WeaponDirection, blend);
                 float length = math.length(direction);
                 output[index] = new PosePartSample(
-                    blend >= 1f ? to.Space : from.Space,
-                    math.lerp(from.Point, to.Point, blend),
-                    math.lerp(from.LeanDegrees, to.LeanDegrees, blend),
-                    math.lerp(from.TwistDegrees, to.TwistDegrees, blend),
-                    length >= MIN_DIRECTION_LENGTH ? direction / length : math.up(),
-                    math.lerp(from.WeaponRollDegrees, to.WeaponRollDegrees, blend),
-                    math.lerp(from.HeightShare, to.HeightShare, blend),
-                    blend >= 1f ? to.HasReachLimit : from.HasReachLimit,
-                    blend >= 1f ? to.KeepsWalkerStance : from.KeepsWalkerStance,
-                    blend >= 1f ? to.Motion : from.Motion,
-                    math.lerp(from.WorldPointAddition, to.WorldPointAddition, blend),
-                    math.lerp(from.WorldLegsAddition, to.WorldLegsAddition, blend),
-                    math.lerp(from.PartWeight, to.PartWeight, blend),
-                    PosePartGeometry.Blend(from.Geometry, to.Geometry, blend),
+                    space: blend >= 1f ? to.Space : from.Space,
+                    point: math.lerp(from.Point, to.Point, blend),
+                    leanDegrees: math.lerp(from.LeanDegrees, to.LeanDegrees, blend),
+                    twistDegrees: math.lerp(from.TwistDegrees, to.TwistDegrees, blend),
+                    weaponDirection: length >= MIN_DIRECTION_LENGTH ? direction / length : math.up(),
+                    weaponRollDegrees: math.lerp(from.WeaponRollDegrees, to.WeaponRollDegrees, blend),
+                    heightShare: math.lerp(from.HeightShare, to.HeightShare, blend),
+                    hasReachLimit: blend >= 1f ? to.HasReachLimit : from.HasReachLimit,
+                    keepsWalkerStance: blend >= 1f ? to.KeepsWalkerStance : from.KeepsWalkerStance,
+                    motion: blend >= 1f ? to.Motion : from.Motion,
+                    worldPointAddition: math.lerp(from.WorldPointAddition, to.WorldPointAddition, blend),
+                    worldLegsAddition: math.lerp(from.WorldLegsAddition, to.WorldLegsAddition, blend),
+                    partWeight: math.lerp(from.PartWeight, to.PartWeight, blend),
+                    geometry: _posePartGeometryBlender.Blend(from.Geometry, to.Geometry, blend),
                     pointShare: math.lerp(from.PointShare, to.PointShare, blend),
                     fromPoint: math.lerp(from.FromPoint, to.FromPoint, blend),
-                    fromPointContribution: math.lerp(from.FromPointContribution, to.FromPointContribution, blend)
+                    fromPointContribution: math.lerp(from.FromPointContribution, to.FromPointContribution, blend),
+                    posePartGeometryFactoryDependency: _posePartGeometryFactory
                 );
             }
         }
 
-        public static float WaveAt(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset, float pulseShare, in PoseCycleTime clocks)
+        public float WaveAt(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset, float pulseShare, in PoseCycleTime clocks)
         {
             float turns = clocks.Of(clock) * frequency + offset;
 
@@ -98,7 +113,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             };
         }
 
-        private static float PulseAt(float turns, float pulseShare)
+        private float PulseAt(float turns, float pulseShare)
         {
             float share = math.max(pulseShare, MIN_PULSE_SHARE);
             float periodShare = turns - math.floor(turns);
@@ -106,7 +121,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return periodShare < share ? math.sin(2f * math.PI * periodShare / share) : 0f;
         }
 
-        public static float ProgressOf(PoseProgress progress, PoseTrackPhase phase, float phaseShare, in PoseCycleTime clocks)
+        public float ProgressOf(PoseProgress progress, PoseTrackPhase phase, float phaseShare, in PoseCycleTime clocks)
         {
             float source = progress?.Source switch
             {
@@ -124,17 +139,17 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             {
                 PoseProgressCurve.Linear => share,
                 PoseProgressCurve.SmoothStep => share * share * (3f - 2f * share),
-                _ => MotionCurve.Eased(MotionCurve.MovingShare(share, phase.HoldShare), phase.Ease)
+                _ => _motionCurve.Eased(_motionCurve.MovingShare(share, phase.HoldShare), phase.Ease)
             };
         }
 
-        private static PosePartSample SampleOf(PosePartMotion motion, PoseTrackPhase phase, float phaseShare, in PoseCycleTime clocks)
+        private PosePartSample SampleOf(PosePartMotion motion, PoseTrackPhase phase, float phaseShare, in PoseCycleTime clocks)
         {
             PosePartKey from = motion.From;
             PosePartKey to = motion.To;
             float pointShare = phase.IsCycle ? 0f : ProgressOf(motion.PointProgress, phase, phaseShare, clocks);
             float angleShare = phase.IsCycle ? 0f : ProgressOf(motion.AngleProgress, phase, phaseShare, clocks);
-            float3 point = phase.IsCycle ? (float3)from.Point : MotionCurve.Arc(from.Point, to.Point, motion.Arc, pointShare);
+            float3 point = phase.IsCycle ? (float3)from.Point : _motionCurve.Arc(from.Point, to.Point, motion.Arc, pointShare);
             float lean = phase.IsCycle ? from.LeanDegrees : math.lerp(from.LeanDegrees, to.LeanDegrees, angleShare);
             float twist = phase.IsCycle ? from.TwistDegrees : math.lerp(from.TwistDegrees, to.TwistDegrees, angleShare);
             float3 worldPoint = float3.zero;
@@ -171,28 +186,29 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
 
             return new PosePartSample(
-                motion.Space,
-                point,
-                lean,
-                twist,
-                phase.IsCycle ? (float3)from.WeaponDirection : WeaponDirectionOf(motion, point, pointShare),
-                math.lerp(from.WeaponRollDegrees, to.WeaponRollDegrees, angleShare),
-                math.lerp(from.HeightShare, to.HeightShare, pointShare),
-                motion.HasReachLimit,
-                motion.KeepsWalkerStance,
-                motion,
-                worldPoint,
-                worldLegs,
+                space: motion.Space,
+                point: point,
+                leanDegrees: lean,
+                twistDegrees: twist,
+                weaponDirection: phase.IsCycle ? (float3)from.WeaponDirection : WeaponDirectionOf(motion, point, pointShare),
+                weaponRollDegrees: math.lerp(from.WeaponRollDegrees, to.WeaponRollDegrees, angleShare),
+                heightShare: math.lerp(from.HeightShare, to.HeightShare, pointShare),
+                hasReachLimit: motion.HasReachLimit,
+                keepsWalkerStance: motion.KeepsWalkerStance,
+                motion: motion,
+                worldPointAddition: worldPoint,
+                worldLegsAddition: worldLegs,
                 pointShare: pointShare,
-                fromPoint: from.Point
+                fromPoint: from.Point,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory
             );
         }
 
-        private static float3 WeaponDirectionOf(PosePartMotion motion, float3 point, float share)
+        private float3 WeaponDirectionOf(PosePartMotion motion, float3 point, float share)
         {
             float3 fromTip = (float3)motion.From.Point + (float3)motion.From.WeaponDirection * WEAPON_TIP_DISTANCE;
             float3 toTip = (float3)motion.To.Point + (float3)motion.To.WeaponDirection * WEAPON_TIP_DISTANCE;
-            float3 weapon = MotionCurve.Arc(fromTip, toTip, motion.TipArc, share) - point;
+            float3 weapon = _motionCurve.Arc(fromTip, toTip, motion.TipArc, share) - point;
             float length = math.length(weapon);
 
             return length < MIN_DIRECTION_LENGTH ? math.up() : weapon / length;

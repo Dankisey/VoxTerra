@@ -14,9 +14,22 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private readonly FootPlacementMemory _memory;
         private readonly GaitStepScheduler _scheduler;
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly FootLegIndices _footLegIndices;
+        private readonly FootMotion _footMotion;
+        private readonly FootReachLimit _footReachLimit;
 
-        public LedgeFootPlacement(FootPlacementMemory memory, GaitStepScheduler scheduler)
+        public LedgeFootPlacement(FootPlacementMemory memory, GaitStepScheduler scheduler,
+            FootGroundQuery footGroundQueryDependency,
+            FootLegIndices footLegIndicesDependency,
+            FootMotion footMotionDependency,
+            FootReachLimit footReachLimitDependency
+        )
         {
+            _footGroundQuery = footGroundQueryDependency;
+            _footLegIndices = footLegIndicesDependency;
+            _footMotion = footMotionDependency;
+            _footReachLimit = footReachLimitDependency;
             _memory = memory;
             _scheduler = scheduler;
         }
@@ -33,7 +46,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             if (TryFindLedgeTarget(leg, root, root.y, frame, out float3 target) == false)
                 return false;
 
-            FootMotion.StartLedgeStep(ref _memory.StateOf(leg), target, frame.BodyYaw, frame.Settings.Legs.StepUpSwingSeconds, frame.Settings);
+            _footMotion.StartLedgeStep(ref _memory.StateOf(leg), target, frame.BodyYaw, frame.Settings.Legs.StepUpSwingSeconds, frame.Settings);
             _memory.LeadingLedgeLeg = leg;
             _memory.HasTrailingLegStartedOnLedge = false;
             ReplantWhereDrawn();
@@ -51,22 +64,22 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                     continue;
 
                 float3 drawnOnGround = new float3(foot.Rendered.x, foot.Position.y, foot.Rendered.z);
-                FootMotion.Plant(ref _memory.StateOf(leg), drawnOnGround, foot.Yaw);
+                _footMotion.Plant(ref _memory.StateOf(leg), drawnOnGround, foot.Yaw);
             }
         }
 
         public void StartTrailingLedgeStepWhenDue(in FootPlacementFrame frame, float3 root)
         {
-            int trailing = FootLegIndices.PartnerOf(_memory.LeadingLedgeLeg);
+            int trailing = _footLegIndices.PartnerOf(_memory.LeadingLedgeLeg);
             bool isTrailingPlanted = _memory.StateOf(trailing).Mode == FootMode.Planted;
 
             if (_memory.HasTrailingLegStartedOnLedge || isTrailingPlanted == false)
                 return;
 
             bool isLeadOnLedge = _memory.StateOf(_memory.LeadingLedgeLeg).Mode == FootMode.Planted;
-            CharacterProportions body = frame.Pairs[FootLegIndices.PairOf(trailing)].Body;
-            float stretchedReach = FootPlacementConstraints.StretchedReachOf(body, frame.Settings);
-            bool isOverstretched = math.distance(_memory.StateOf(trailing).Position, _memory.Pairs[FootLegIndices.PairOf(trailing)].Hip) > stretchedReach;
+            CharacterProportions body = frame.Pairs[_footLegIndices.PairOf(trailing)].Body;
+            float stretchedReach = _footReachLimit.StretchedReachOf(body, frame.Settings);
+            bool isOverstretched = math.distance(_memory.StateOf(trailing).Position, _memory.Pairs[_footLegIndices.PairOf(trailing)].Hip) > stretchedReach;
 
             if (isLeadOnLedge == false && isOverstretched == false)
                 return;
@@ -76,7 +89,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             if (TryFindLedgeTarget(trailing, root, trailingGround, frame, out float3 target) == false)
                 return;
 
-            FootMotion.StartLedgeStep(ref _memory.StateOf(trailing), target, frame.BodyYaw, frame.Settings.Legs.StepUpSwingSeconds, frame.Settings);
+            _footMotion.StartLedgeStep(ref _memory.StateOf(trailing), target, frame.BodyYaw, frame.Settings.Legs.StepUpSwingSeconds, frame.Settings);
             _memory.HasTrailingLegStartedOnLedge = true;
         }
 
@@ -95,8 +108,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             target = root;
             LegAnimationSettings legs = frame.Settings.Legs;
-            CharacterProportions body = frame.Pairs[FootLegIndices.PairOf(leg)].Body;
-            float3 side = math.mul(frame.Rotation, new float3(FootLegIndices.SideSignOf(leg) * body.StanceHalfWidth, 0f, 0f));
+            CharacterProportions body = frame.Pairs[_footLegIndices.PairOf(leg)].Body;
+            float3 side = math.mul(frame.Rotation, new float3(_footLegIndices.SideSignOf(leg) * body.StanceHalfWidth, 0f, 0f));
             float searchDistance = legs.StepUpSearchDistance * body.Scale;
             int probes = (int)math.ceil(searchDistance / LEDGE_SEARCH_STEP);
 
@@ -120,10 +133,10 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return false;
         }
 
-        private static bool TryFindGroundAbove(float3 point, float feetHeight, float baseGround, LegAnimationSettings legs, IWorld world, out float ground)
+        private bool TryFindGroundAbove(float3 point, float feetHeight, float baseGround, LegAnimationSettings legs, IWorld world, out float ground)
         {
             float3 probeFrom = new float3(point.x, feetHeight + legs.GroundProbeDown, point.z);
-            bool hasGround = FootGroundQuery.TryFindGround(world, probeFrom, 0f, legs.GroundProbeDown * LEDGE_PROBE_SPANS, out ground);
+            bool hasGround = _footGroundQuery.TryFindGround(world, probeFrom, 0f, legs.GroundProbeDown * LEDGE_PROBE_SPANS, out ground);
 
             return hasGround && ground > baseGround + legs.MaxFootRise;
         }
@@ -133,7 +146,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             if (_memory.LeadingLedgeLeg == NO_LEG)
                 return;
 
-            int next = _memory.HasTrailingLegStartedOnLedge ? _memory.LeadingLedgeLeg : FootLegIndices.PartnerOf(_memory.LeadingLedgeLeg);
+            int next = _memory.HasTrailingLegStartedOnLedge ? _memory.LeadingLedgeLeg : _footLegIndices.PartnerOf(_memory.LeadingLedgeLeg);
 
             _scheduler.BeginStepSequence(next);
             _memory.LeadingLedgeLeg = NO_LEG;

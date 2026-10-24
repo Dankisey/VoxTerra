@@ -31,6 +31,11 @@ using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World.Meshing;
 using _Project.Code.Shared.World.Streaming;
 using Zenject;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.EntryPoint.Installers
 {
@@ -54,9 +59,85 @@ namespace _Project.Code.EntryPoint.Installers
         private const int COMBAT_OVERLAY_ORDER = 1001;
 
         private readonly GameplayAssets _assets;
+        private readonly BonePlacement _bonePlacement;
+        private readonly BowStringVisualFactory _bowStringVisualFactory;
+        private readonly CreatureLayerOrderFactory _creatureLayerOrderFactory;
+        private readonly CreatureLegLayout _creatureLegLayout;
+        private readonly CreatureWingFinder _creatureWingFinder;
+        private readonly DamageFlashPainter _damageFlashPainter;
+        private readonly FootCadence _footCadence;
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly FootLegIndices _footLegIndices;
+        private readonly FootMotion _footMotion;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly FootPairTargets _footPairTargets;
+        private readonly FootReach _footReach;
+        private readonly FootReachLimit _footReachLimit;
+        private readonly FootStepper _footStepper;
+        private readonly FootTurnRules _footTurnRules;
+        private readonly GenericPoseLayerOrder _genericPoseLayerOrder;
+        private readonly GroundWingSupportPose _groundWingSupportPose;
+        private readonly HumanRestSizeReader _humanRestSizeReader;
+        private readonly MovementStep _movementStep;
+        private readonly PairGroundProbe _pairGroundProbe;
+        private readonly StepLayoutCalculator _stepLayoutCalculator;
+        private readonly WallPawPlacement _wallPawPlacement;
+        private readonly BoneBlender _boneBlender;
+        private readonly DodgePose _dodgePose;
 
-        public ClientGameplayInstaller(GameplayAssets assets)
+        public ClientGameplayInstaller(GameplayAssets assets,
+            BonePlacement bonePlacementDependency,
+            BowStringVisualFactory bowStringVisualFactoryDependency,
+            CreatureLayerOrderFactory creatureLayerOrderFactoryDependency,
+            CreatureLegLayout creatureLegLayoutDependency,
+            CreatureWingFinder creatureWingFinderDependency,
+            DamageFlashPainter damageFlashPainterDependency,
+            FootCadence footCadenceDependency,
+            FootGroundQuery footGroundQueryDependency,
+            FootLegIndices footLegIndicesDependency,
+            FootMotion footMotionDependency,
+            FootMotionMath footMotionMathDependency,
+            FootPairTargets footPairTargetsDependency,
+            FootReach footReachDependency,
+            FootReachLimit footReachLimitDependency,
+            FootStepper footStepperDependency,
+            FootTurnRules footTurnRulesDependency,
+            GenericPoseLayerOrder genericPoseLayerOrderDependency,
+            GroundWingSupportPose groundWingSupportPoseDependency,
+            HumanRestSizeReader humanRestSizeReaderDependency,
+            MovementStep movementStepDependency,
+            PairGroundProbe pairGroundProbeDependency,
+            StepLayoutCalculator stepLayoutCalculatorDependency,
+            WallPawPlacement wallPawPlacementDependency,
+            BoneBlender boneBlenderDependency,
+            DodgePose dodgePoseDependency
+        )
         {
+            _dodgePose = dodgePoseDependency;
+            _boneBlender = boneBlenderDependency;
+            _bonePlacement = bonePlacementDependency;
+            _bowStringVisualFactory = bowStringVisualFactoryDependency;
+            _creatureLayerOrderFactory = creatureLayerOrderFactoryDependency;
+            _creatureLegLayout = creatureLegLayoutDependency;
+            _creatureWingFinder = creatureWingFinderDependency;
+            _damageFlashPainter = damageFlashPainterDependency;
+            _footCadence = footCadenceDependency;
+            _footGroundQuery = footGroundQueryDependency;
+            _footLegIndices = footLegIndicesDependency;
+            _footMotion = footMotionDependency;
+            _footMotionMath = footMotionMathDependency;
+            _footPairTargets = footPairTargetsDependency;
+            _footReach = footReachDependency;
+            _footReachLimit = footReachLimitDependency;
+            _footStepper = footStepperDependency;
+            _footTurnRules = footTurnRulesDependency;
+            _genericPoseLayerOrder = genericPoseLayerOrderDependency;
+            _groundWingSupportPose = groundWingSupportPoseDependency;
+            _humanRestSizeReader = humanRestSizeReaderDependency;
+            _movementStep = movementStepDependency;
+            _pairGroundProbe = pairGroundProbeDependency;
+            _stepLayoutCalculator = stepLayoutCalculatorDependency;
+            _wallPawPlacement = wallPawPlacementDependency;
             _assets = assets;
         }
 
@@ -117,10 +198,18 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindCharacters()
         {
             Container.Bind<CharacterAssembler>()
-                .FromMethod(_ => new CharacterAssembler(_assets.CharacterCatalog, _assets.CharacterMaterial, _assets.CharacterRig))
+                .FromMethod(_ => new CharacterAssembler(_assets.CharacterCatalog, _assets.CharacterMaterial,
+                    rig: _assets.CharacterRig,
+                    bonePlacementDependency: _bonePlacement,
+                    damageFlashPainterDependency: _damageFlashPainter,
+                    humanRestSizeReaderDependency: _humanRestSizeReader
+                ))
                 .AsSingle();
             Container.Bind<WeaponAssembler>()
-                .FromMethod(_ => new WeaponAssembler(_assets.WeaponVisualCatalog, _assets.CharacterMaterial))
+                .FromMethod(_ => new WeaponAssembler(_assets.WeaponVisualCatalog, _assets.CharacterMaterial,
+                    bonePlacementDependency: _bonePlacement,
+                    bowStringVisualFactoryDependency: _bowStringVisualFactory
+                ))
                 .AsSingle();
             Container.Bind<GliderWingAssembler>()
                 .AsSingle()
@@ -163,7 +252,32 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindCreatures()
         {
             Container.Bind<CreatureAssembler>()
-                .FromMethod(_ => new CreatureAssembler(_assets.CharacterMaterial, Container.Resolve<GameObjectFactory>()))
+                .FromMethod(_ => new CreatureAssembler(_assets.CharacterMaterial, Container.Resolve<GameObjectFactory>(),
+                    bonePlacementDependency: _bonePlacement,
+                    creatureLayerOrderFactoryDependency: _creatureLayerOrderFactory,
+                    creatureLegLayoutDependency: _creatureLegLayout,
+                    creatureWingFinderDependency: _creatureWingFinder,
+                    footCadenceDependency: _footCadence,
+                    footGroundQueryDependency: _footGroundQuery,
+                    footLegIndicesDependency: _footLegIndices,
+                    footMotionDependency: _footMotion,
+                    footMotionMathDependency: _footMotionMath,
+                    footPairTargetsDependency: _footPairTargets,
+                    footReachDependency: _footReach,
+                    footReachLimitDependency: _footReachLimit,
+                    footStepperDependency: _footStepper,
+                    footTurnRulesDependency: _footTurnRules,
+                    genericPoseLayerOrderDependency: _genericPoseLayerOrder,
+                    groundWingSupportPoseDependency: _groundWingSupportPose,
+                    humanRestSizeReaderDependency: _humanRestSizeReader,
+                    movementStepDependency: _movementStep,
+                    pairGroundProbeDependency: _pairGroundProbe,
+                    stepLayoutCalculatorDependency: _stepLayoutCalculator,
+                    wallPawPlacementDependency: _wallPawPlacement,
+                    boneBlenderDependency: _boneBlender,
+                    dodgePoseDependency: _dodgePose,
+                    container: Container
+                ))
                 .AsSingle();
         }
 

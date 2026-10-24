@@ -4,6 +4,7 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Net.Input;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
@@ -12,10 +13,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         private readonly GameContext _game;
         private readonly HealthDefinition _health;
         private readonly DodgeDefinition _dodge;
+        private readonly SpawnProtectionGiver _spawnProtectionGiver;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
 
-        public RespawnDeadSystem(Contexts contexts, CombatCatalog catalog)
+        public RespawnDeadSystem(Contexts contexts, CombatCatalog catalog,
+            SpawnProtectionGiver spawnProtectionGiverDependency,
+            CombatActionStateMachine combatActionStateMachine
+        )
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Dead, GameMatcher.Health, GameMatcher.RespawnAtTick, GameMatcher.SpawnPosition))
         {
+            _combatActionStateMachine = combatActionStateMachine;
+            _spawnProtectionGiver = spawnProtectionGiverDependency;
             _game = contexts.game;
             _health = catalog.Definitions.Health;
             _dodge = catalog.Definitions.Dodge;
@@ -34,10 +42,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             RestoreStamina(entity);
             entity.ReplaceRespawnAtTick(0u);
             entity.isDead = false;
-            SpawnProtectionGiver.Give(entity, _health, tick);
+            _spawnProtectionGiver.Give(entity, _health, tick);
         }
 
-        private static void ReturnToSpawn(GameEntity entity)
+        private void ReturnToSpawn(GameEntity entity)
         {
             entity.ReplacePosition(entity.spawnPosition.Value);
             entity.ReplaceRotation(quaternion.identity);
@@ -52,13 +60,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 entity.ReplaceDirection(float3.zero);
         }
 
-        private static void ResetCombat(GameEntity entity)
+        private void ResetCombat(GameEntity entity)
         {
             if (entity.hasCombatModeUntilTick)
                 entity.ReplaceCombatModeUntilTick(0u);
 
             if (entity.hasCombatActionState)
-                entity.ReplaceCombatActionState(CombatActionStateMachine.Ended(entity.combatActionState.Value));
+                entity.ReplaceCombatActionState(_combatActionStateMachine.Ended(entity.combatActionState.Value));
 
             if (entity.hasCombatInputBuffer)
                 entity.ReplaceCombatInputBuffer(0u, PlayerInputButtons.None, 0f);

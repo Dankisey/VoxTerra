@@ -13,6 +13,14 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
     public sealed class TrackedProjectileTargetingModule : CombatTargetingModule<TrackedProjectileCombatTargetingData>
     {
         private const byte HASH_TAG = 9;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint;
+
+        public TrackedProjectileTargetingModule(LivingEntityFinder livingEntityFinderDependency, ProjectileLaunchPoint projectileLaunchPointDependency)
+        {
+            _livingEntityFinder = livingEntityFinderDependency;
+            _projectileLaunchPoint = projectileLaunchPointDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
 
@@ -33,7 +41,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
 
         protected override void ValidateInstruction(TrackedProjectileCombatTargetingData targeting, ActionInstructionData instruction, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
         {
-            ushort projectileId = CombatDefinition.IdOf(targeting.Projectile);
+            ushort projectileId = default(CombatDefinitionIdReader).IdOf(targeting.Projectile);
             bool hasMatchingEffect = false;
 
             foreach (CombatEffectData effect in instruction.Effects)
@@ -62,7 +70,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
 
         protected override void Resolve(TrackedProjectileCombatTargetingData targeting, in ActionFiring firing, CombatTargetingContext context, List<GameEntity> candidates, ref AbilityTargetBuffer targets)
         {
-            GameEntity target = LivingEntityFinder.Find(context.Game, firing.ClaimedTargetNetworkId);
+            GameEntity target = _livingEntityFinder.Find(context.Game, firing.ClaimedTargetNetworkId);
             bool hasAim = target != null && firing.Source.hasMobAimPoint;
             targets.Direction = float3.zero;
 
@@ -70,7 +78,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
             {
                 targets.Point = firing.Source.mobAimPoint.Value;
                 float height = firing.Source.hasCapsuleShape ? firing.Source.capsuleShape.Height : 0f;
-                float3 launchPoint = ProjectileLaunchPoint.AtChestOf(firing.SourceFeet, height);
+                float3 launchPoint = _projectileLaunchPoint.AtChestOf(firing.SourceFeet, height);
                 targets.Direction = math.normalizesafe(targets.Point - launchPoint);
             }
         }

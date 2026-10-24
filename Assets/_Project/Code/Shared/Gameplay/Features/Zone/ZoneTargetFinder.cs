@@ -4,6 +4,8 @@ using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.World;
 using Entitas;
 using Unity.Mathematics;
+using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone
 {
@@ -18,11 +20,29 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone
         private readonly CombatTargetPicker _picker;
         private readonly IGroup<GameEntity> _candidates;
         private readonly List<GameEntity> _candidateBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly TeamRelation _teamRelation;
 
-        public ZoneTargetFinder(GameContext game, IWorld world)
+        public ZoneTargetFinder(GameContext game, IWorld world,
+            CombatHitQuery combatHitQueryDependency,
+            CombatPoseGeometry combatPoseGeometryDependency,
+            CombatPoseReader combatPoseReaderDependency,
+            TeamRelation teamRelationDependency
+        )
         {
+            _combatHitQuery = combatHitQueryDependency;
+            _combatPoseGeometry = combatPoseGeometryDependency;
+            _combatPoseReader = combatPoseReaderDependency;
+            _teamRelation = teamRelationDependency;
             _game = game;
-            _picker = new CombatTargetPicker(world);
+            _picker = new CombatTargetPicker(world,
+                combatHitQueryDependency: _combatHitQuery,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                teamRelationDependency: _teamRelation
+            );
             _candidates = game.GetGroup(
                 GameMatcher.AllOf(
                     GameMatcher.NetworkId,
@@ -64,9 +84,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone
             return state.OwnerNetworkId == NO_OWNER ? null : _game.GetEntityWithNetworkId(state.OwnerNetworkId);
         }
 
-        private static CombatHitShape VolumeOf(ZoneDefinition definition, float3 position)
+        private CombatHitShape VolumeOf(ZoneDefinition definition, float3 position)
         {
-            return CombatHitShape.Capsule(
+            return new CombatHitShape(
                 position,
                 definition.Radius,
                 definition.Height,

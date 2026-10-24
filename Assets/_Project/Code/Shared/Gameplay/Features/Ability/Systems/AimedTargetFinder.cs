@@ -7,6 +7,7 @@ using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Net.Input;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
@@ -23,9 +24,28 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         private readonly IWorld _world;
         private readonly CombatCatalog _catalog;
         private readonly ICombatHistory _history;
+        private readonly AimedTargetRules _aimedTargetRules;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly VoxelRaycast _voxelRaycast;
+        private readonly TeamRelation _teamRelation;
 
-        public AimedTargetFinder(GameContext game, IWorld world, CombatCatalog catalog, ICombatHistory history)
+        public AimedTargetFinder(GameContext game, IWorld world, CombatCatalog catalog, ICombatHistory history,
+            AimedTargetRules aimedTargetRulesDependency,
+            CombatAimOrigin combatAimOriginDependency,
+            CombatPoseReader combatPoseReaderDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            VoxelRaycast voxelRaycastDependency,
+            TeamRelation teamRelation
+        )
         {
+            _teamRelation = teamRelation;
+            _aimedTargetRules = aimedTargetRulesDependency;
+            _combatAimOrigin = combatAimOriginDependency;
+            _combatPoseReader = combatPoseReaderDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _voxelRaycast = voxelRaycastDependency;
             _game = game;
             _world = world;
             _catalog = catalog;
@@ -35,24 +55,24 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         public void Find(in ActionFiring firing, AimedTargetCombatTargetingData targeting, ref AbilityTargetBuffer targets)
         {
             GameEntity source = firing.Source;
-            GameEntity target = LivingEntityFinder.Find(_game, firing.ClaimedTargetNetworkId);
+            GameEntity target = _livingEntityFinder.Find(_game, firing.ClaimedTargetNetworkId);
 
             if (IsEligible(source, target, targeting.Side) == false)
                 return;
 
-            CombatPoseTime time = CombatPoseTime.AtTick(_history, (uint)_game.simulationTick.Value, firing.Tick);
+            CombatPoseTime time = new CombatPoseTime(_history, (uint)_game.simulationTick.Value, firing.Tick);
 
-            if (CombatPoseReader.TryReadPose(target, time, out CombatHistoryPose pose) == false)
+            if (_combatPoseReader.TryReadPose(target, time, out CombatHistoryPose pose) == false)
                 return;
 
             float3 casterFeet = firing.SourceFeet;
             float3 nearestBodyPoint = NearestBodyPoint(pose, casterFeet);
             float reach = targeting.MaxDistance + REACH_TOLERANCE;
 
-            if (AimedTargetRules.IsWithinReach(casterFeet, nearestBodyPoint, reach) == false)
+            if (_aimedTargetRules.IsWithinReach(casterFeet, nearestBodyPoint, reach) == false)
                 return;
 
-            float3 aimOrigin = CombatAimOrigin.Of(casterFeet, _catalog.Aim, SeenFrom(firing));
+            float3 aimOrigin = _combatAimOrigin.Of(casterFeet, _catalog.Aim, SeenFrom(firing));
 
             if (IsVisibleFrom(aimOrigin, pose) == false)
                 return;
@@ -61,17 +81,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             targets.Point = BodyPoint(pose, BODY_MIDDLE_SHARE);
         }
 
-        private static bool IsEligible(GameEntity source, GameEntity target, CombatTargetSide side)
+        private bool IsEligible(GameEntity source, GameEntity target, CombatTargetSide side)
         {
             bool isCharacter = target != null && target.hasPosition && target.hasCapsuleShape && target.hasHealth;
 
             if (isCharacter == false || target == source)
                 return false;
 
-            return TeamRelation.Matches(source, target, side);
+            return _teamRelation.Matches(source, target, side);
         }
 
-        private static float3 NearestBodyPoint(CombatHistoryPose pose, float3 point)
+        private float3 NearestBodyPoint(CombatHistoryPose pose, float3 point)
         {
             pose.Hitbox.BoundsOf(pose.Position, pose.Rotation, out float3 minimum, out float3 maximum);
 
@@ -89,17 +109,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         {
             float3 offset = point - origin;
             float distance = math.length(offset);
-            bool hasWall = VoxelRaycast.TryFirstSolid(_world, origin, offset, distance, out _);
+            bool hasWall = _voxelRaycast.TryFirstSolid(_world, origin, offset, distance, out _);
 
             return hasWall == false;
         }
 
-        private static float3 BodyPoint(CombatHistoryPose pose, float heightShare)
+        private float3 BodyPoint(CombatHistoryPose pose, float heightShare)
         {
             return pose.Hitbox.PointAt(pose.Position, pose.Rotation, heightShare);
         }
 
-        private static InputCommand SeenFrom(in ActionFiring firing)
+        private InputCommand SeenFrom(in ActionFiring firing)
         {
             InputCommand command = firing.Command;
             command.Yaw = firing.Action.LockedYaw;

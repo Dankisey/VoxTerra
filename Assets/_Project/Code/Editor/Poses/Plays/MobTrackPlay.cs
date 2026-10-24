@@ -29,7 +29,10 @@ namespace _Project.Code.Editor.Poses.Plays
         public virtual void Write(uint tick, uint startTick, Transform root, ref MobStandFrame frame)
         {
             float3 ahead = (float3)root.position + new float3(0f, AIM_HEIGHT, 0f) + (float3)root.forward * FAR_AIM;
-            frame = MobStandFrame.Ready;
+            frame = new MobStandFrame
+            {
+                IsAlert = true
+            };
             frame.IsGrounded = true;
             frame.AimPoint = ahead;
             frame.LookPoint = ahead;

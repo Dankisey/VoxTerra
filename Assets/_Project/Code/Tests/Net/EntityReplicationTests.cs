@@ -14,6 +14,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Net
 {
@@ -39,6 +40,20 @@ namespace _Project.Code.Tests.Net
         private CombatCatalog _catalog;
         private ReplicatedComponentCatalog _replicated;
         private ReplicationWriter _packet;
+        private readonly AllocationCounter _allocationCounter;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly OwnerPredictedComponents _ownerPredictedComponents;
+        private readonly ReplicatedChangeApplier _replicatedChangeApplier;
+        private readonly StatusApplier _statusApplier;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public EntityReplicationTests()
+        {
+            _allocationCounter = _testComposition.Get<AllocationCounter>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _ownerPredictedComponents = _testComposition.Get<OwnerPredictedComponents>();
+            _replicatedChangeApplier = _testComposition.Get<ReplicatedChangeApplier>();
+            _statusApplier = _testComposition.Get<StatusApplier>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -46,8 +61,8 @@ namespace _Project.Code.Tests.Net
             _server = new Contexts().game;
             _client = new Contexts().game;
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
-            _replicated = ReplicatedComponentCatalog.Game;
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
+            _replicated = _testComposition.Get<ReplicatedComponentCatalog>();
             _packet = new ReplicationWriter();
         }
 
@@ -163,7 +178,7 @@ namespace _Project.Code.Tests.Net
             server.ReplaceHealth(HURT_HEALTH, FULL_HEALTH);
             server.ReplaceTeamId(OTHER_TEAM);
             tracker.TryWriteChanges(_packet);
-            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, OwnerPredictedComponents.Indices);
+            _replicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, _ownerPredictedComponents.Indices);
 
             Assert.That(ownMirror.health.Current, Is.EqualTo(FULL_HEALTH), "Reconcile handles owner health");
             Assert.That(ownMirror.teamId.Value, Is.EqualTo(OTHER_TEAM), "Replicator delivers team; prediction does not handle it");
@@ -178,7 +193,7 @@ namespace _Project.Code.Tests.Net
             ReplicatedEntityTracker tracker = Track(server);
 
             tracker.WriteEverything(_packet);
-            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, OwnerPredictedComponents.Indices);
+            _replicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, _ownerPredictedComponents.Indices);
 
             Assert.That(ownMirror.health.Current, Is.EqualTo(FULL_HEALTH), "Owner health was skipped");
             Assert.That(ownMirror.hasCombatActionState, Is.False, "Owner action state was skipped");
@@ -196,7 +211,7 @@ namespace _Project.Code.Tests.Net
             int cutAtHealth = HeaderEndOf(_packet.WrittenBytes, GameComponentsLookup.Health) + 1;
             ArraySegment<byte> cut = new ArraySegment<byte>(_packet.WrittenBytes.Array, 0, cutAtHealth);
 
-            Assert.Throws<InvalidOperationException>(() => ReplicatedChangeApplier.Apply(cut, ownMirror, _replicated, OwnerPredictedComponents.Indices));
+            Assert.Throws<InvalidOperationException>(() => _replicatedChangeApplier.Apply(cut, ownMirror, _replicated, _ownerPredictedComponents.Indices));
         }
 
         [Test]
@@ -231,12 +246,12 @@ namespace _Project.Code.Tests.Net
             tracker.TryWriteChanges(_packet);
             GameEntity ownMirror = _client.CreateEntity();
             GameEntity otherMirror = _client.CreateEntity();
-            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, OwnerPredictedComponents.Indices);
+            _replicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, _ownerPredictedComponents.Indices);
 
             WarmUpComponentPool(otherMirror);
 
-            int skipped = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, OwnerPredictedComponents.Indices), PACKETS);
-            int applied = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.WrittenBytes, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped), PACKETS);
+            int skipped = _allocationCounter.Count(() => _replicatedChangeApplier.Apply(_packet.WrittenBytes, ownMirror, _replicated, _ownerPredictedComponents.Indices), PACKETS);
+            int applied = _allocationCounter.Count(() => _replicatedChangeApplier.Apply(_packet.WrittenBytes, otherMirror, _replicated, _replicatedChangeApplier.NothingSkipped), PACKETS);
 
             Assert.That(skipped, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "Skipping parses components it discards");
             Assert.That(applied, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "Applying allocates memory per field");
@@ -244,8 +259,8 @@ namespace _Project.Code.Tests.Net
 
         private void WarmUpComponentPool(GameEntity mirror)
         {
-            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, mirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
-            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, mirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
+            _replicatedChangeApplier.Apply(_packet.WrittenBytes, mirror, _replicated, _replicatedChangeApplier.NothingSkipped);
+            _replicatedChangeApplier.Apply(_packet.WrittenBytes, mirror, _replicated, _replicatedChangeApplier.NothingSkipped);
         }
 
         [Test]
@@ -258,7 +273,7 @@ namespace _Project.Code.Tests.Net
             CombatActionState action = server.combatActionState.Value;
             WriteHurtChange(server, tracker, action, ROUNDS);
 
-            int allocations = AllocationCounter.Count(() => WriteHurtChange(server, tracker, action, ROUNDS), 1);
+            int allocations = _allocationCounter.Count(() => WriteHurtChange(server, tracker, action, ROUNDS), 1);
 
             Assert.That(allocations, Is.Zero, "Writing changes allocates memory");
         }
@@ -280,9 +295,9 @@ namespace _Project.Code.Tests.Net
             }
         }
 
-        private static void AssertCounterSeesAllocations()
+        private void AssertCounterSeesAllocations()
         {
-            int allocations = AllocationCounter.Count(() => GC.KeepAlive(new object()), 1);
+            int allocations = _testComposition.Get<AllocationCounter>().Count(() => GC.KeepAlive(new object()), 1);
 
             Assert.That(allocations, Is.GreaterThan(0), "Allocation counter sees nothing: this check needs it");
         }
@@ -325,7 +340,7 @@ namespace _Project.Code.Tests.Net
             entity.AddTeamId(TEAM);
             entity.AddCombatActionState(action);
             entity.AddCombatStatuses(default(CombatStatusBuffer));
-            StatusApplier.Apply(entity, MarkedStatus(), MARKER_NETWORK_ID, STATUS_POTENCY, STATUS_TICK);
+            _statusApplier.Apply(entity, MarkedStatus(), MARKER_NETWORK_ID, STATUS_POTENCY, STATUS_TICK);
 
             return entity;
         }
@@ -353,10 +368,10 @@ namespace _Project.Code.Tests.Net
 
         private void Apply(GameEntity mirror)
         {
-            ReplicatedChangeApplier.Apply(_packet.WrittenBytes, mirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
+            _replicatedChangeApplier.Apply(_packet.WrittenBytes, mirror, _replicated, _replicatedChangeApplier.NothingSkipped);
         }
 
-        private static void AssertSameStatuses(GameEntity server, GameEntity mirror)
+        private void AssertSameStatuses(GameEntity server, GameEntity mirror)
         {
             CombatStatusBuffer sent = server.combatStatuses.Value;
             CombatStatusBuffer received = mirror.combatStatuses.Value;

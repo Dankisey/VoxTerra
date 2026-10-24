@@ -7,6 +7,8 @@ using _Project.Code.Tests.AI;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -22,11 +24,21 @@ namespace _Project.Code.Tests.Combat
         private const float TOLERANCE = 0.001f;
         private const float FACING_DOT = 0.99f;
         private const int LOCKED_WATCH_TICKS = 20;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly MobAttackStarter _mobAttackStarter;
+        private readonly MovementStep _movementStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public TrollRoarTests()
+        {
+            _characterCapabilityRules = _testComposition.Get<CharacterCapabilityRules>();
+            _mobAttackStarter = _testComposition.Get<MobAttackStarter>();
+            _movementStep = _testComposition.Get<MovementStep>();
+        }
 
         [Test]
         public void RoarStartingWithItsBackToTheEnemy_TurnsDuringPreparationWithoutWalking_ThenKeepsItsCourse()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SEED))
+            using (MobTestScene scene = new MobTestScene(SEED, usesProjectCombat: true))
             {
                 float3 feet = new float3(0.5f, MobTestScene.GROUND, 0.5f);
                 GameEntity troll = scene.SpawnTroll(feet, math.PI);
@@ -37,7 +49,7 @@ namespace _Project.Code.Tests.Combat
                 troll.ReplaceCombatActionTarget(player.networkId.Value);
                 CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
 
-                Assert.That(MobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
+                Assert.That(_mobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
                 float3 start = troll.position.Value;
                 float3 forward = math.mul(troll.rotation.Value, new float3(0f, 0f, 1f));
                 Assert.That(forward.z, Is.LessThan(0f), "Roar starts on the old heading without an instant turn");
@@ -47,19 +59,20 @@ namespace _Project.Code.Tests.Combat
 
                 Assert.That(forward.z, Is.GreaterThan(FACING_DOT), "Faces the enemy by the wave");
                 Assert.That(math.distance(troll.position.Value.xz, start.xz), Is.LessThan(TOLERANCE), "Only turns during preparation; does not move");
-                float yaw = MovementStep.YawOf(troll.rotation.Value);
+                float yaw = _movementStep.YawOf(troll.rotation.Value);
                 player.ReplacePosition(feet + new float3(5f, 0f, 0f));
                 troll.ReplaceMobLookGoal(player.position.Value, false);
                 scene.RunTicks(LOCKED_WATCH_TICKS);
 
-                Assert.That(MovementStep.YawOf(troll.rotation.Value), Is.EqualTo(yaw).Within(TOLERANCE), "Roar itself no longer changes heading");
+                Assert.That(
+                    _movementStep.YawOf(troll.rotation.Value), Is.EqualTo(yaw).Within(TOLERANCE), "Roar itself no longer changes heading");
             }
         }
 
         [Test]
         public void Roar_PushesOnlyNearbyEnemiesWithoutDamage_AndBuffsItsWholePackForTheStatusLifetime()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SEED))
+            using (MobTestScene scene = new MobTestScene(SEED, usesProjectCombat: true))
             {
                 uint camp = scene.CreateCamp(BUDGET);
                 uint otherCamp = scene.CreateCamp(BUDGET);
@@ -81,7 +94,7 @@ namespace _Project.Code.Tests.Combat
                 StatusDefinition rally = AssetDatabase.LoadAssetAtPath<StatusDefinition>(RALLY_PATH);
                 troll.ReplaceCombatActionTarget(nearby.networkId.Value);
 
-                Assert.That(MobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
+                Assert.That(_mobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
                 scene.RunTicks(roar.WindupTicks + 1);
 
                 Assert.That(nearby.hasPendingImpulse, Is.True, "Wave leaves impulse for the player step");
@@ -104,7 +117,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void KickDuringTheRoar_DoesNotInterruptItsWindup_AndTheRallyStillFires()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SEED))
+            using (MobTestScene scene = new MobTestScene(SEED, usesProjectCombat: true))
             {
                 uint camp = scene.CreateCamp(BUDGET);
                 float ground = MobTestScene.GROUND;
@@ -116,19 +129,19 @@ namespace _Project.Code.Tests.Combat
                 GameEntity player = scene.SpawnDurablePlayer(new float3(0f, ground, 5f));
                 CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
                 troll.ReplaceCombatActionTarget(player.networkId.Value);
-                Assert.That(MobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
+                Assert.That(_mobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
                 uint instance = troll.combatActionState.Value.ActionInstanceId;
                 scene.World.Game.CreateEntity().AddStaggerRequest(troll.networkId.Value, player.networkId.Value, KICK_TICKS);
                 scene.RunTicks(1);
 
                 Assert.That(troll.combatActionState.Value.ActionInstanceId, Is.EqualTo(instance));
-                Assert.That(CombatActionStateMachine.IsStaggered(troll.combatActionState.Value), Is.False);
+                Assert.That(_characterCapabilityRules.IsStaggered(troll.combatActionState.Value), Is.False);
                 scene.RunTicks(roar.WindupTicks);
                 Assert.That(goblin.combatStatuses.Value.Count, Is.EqualTo(1));
             }
         }
 
-        private static void Freeze(GameEntity mob)
+        private void Freeze(GameEntity mob)
         {
             mob.ReplaceMobBehaviourState(mob.mobBehaviourState.StateIndex, mob.mobBehaviourState.EnteredAtTick, uint.MaxValue);
 

@@ -7,6 +7,9 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Zenject;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Client.Features.Input
 {
@@ -19,6 +22,11 @@ namespace _Project.Code.Client.Features.Input
         private readonly CameraSettings _cameraSettings;
         private readonly MouseLook _look;
         private readonly CrosshairProbe _crosshair;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly DesktopKeyBindings _desktopKeyBindings;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly LookDirection _lookDirection;
+        private readonly CombatAimRayCast _combatAimRayCast;
 
         public DesktopInputSource(
             CombatCameraInputState combatCamera,
@@ -27,14 +35,29 @@ namespace _Project.Code.Client.Features.Input
             MouseLook look,
             IWorld world,
             CombatantViews combatants,
-            Contexts contexts
+            Contexts contexts,
+            BodyHitboxFinder bodyHitboxFinderDependency,
+            DesktopKeyBindings desktopKeyBindingsDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            LookDirection lookDirectionDependency,
+            CombatAimRayCast combatAimRayCastDependency
         )
         {
+            _combatAimRayCast = combatAimRayCastDependency;
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+            _desktopKeyBindings = desktopKeyBindingsDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _lookDirection = lookDirectionDependency;
             _combatCamera = combatCamera;
             _combatContent = combatContent;
             _cameraSettings = cameraSettings;
             _look = look;
-            _crosshair = new CrosshairProbe(world, combatants, contexts.game);
+            _crosshair = new CrosshairProbe(world, combatants, contexts.game,
+                bodyHitboxFinderDependency: _bodyHitboxFinder,
+                livingEntityFinderDependency: _livingEntityFinder,
+                lookDirectionDependency: _lookDirection,
+                combatAimRayCastDependency: _combatAimRayCast
+            );
         }
 
         public void Tick()
@@ -46,7 +69,7 @@ namespace _Project.Code.Client.Features.Input
             Keyboard keyboard = Keyboard.current;
 
             if (keyboard != null)
-                _pressedButtons.Add(DesktopKeyBindings.ReadPressedButtons(keyboard), time);
+                _pressedButtons.Add(_desktopKeyBindings.ReadPressedButtons(keyboard), time);
 
             Mouse mouse = Mouse.current;
             bool isCursorCaptured = Cursor.lockState == CursorLockMode.Locked;
@@ -67,10 +90,10 @@ namespace _Project.Code.Client.Features.Input
             }
 
             Keyboard keyboard = Keyboard.current;
-            float2 moveAxis = DesktopKeyBindings.ReadMoveAxis(keyboard);
-            bool isJumpHeld = DesktopKeyBindings.IsJumpHeld(keyboard);
+            float2 moveAxis = _desktopKeyBindings.ReadMoveAxis(keyboard);
+            bool isJumpHeld = _desktopKeyBindings.IsJumpHeld(keyboard);
             PlayerInputButtons pressedButtons = _pressedButtons.Consume();
-            PlayerInputButtons heldButtons = DesktopKeyBindings.ReadHeldButtons(keyboard, Mouse.current);
+            PlayerInputButtons heldButtons = _desktopKeyBindings.ReadHeldButtons(keyboard, Mouse.current);
             ushort requestId = _requests.Advance(pressedButtons, heldButtons);
             float yaw = _look.Yaw;
             float pitch = _look.Pitch;

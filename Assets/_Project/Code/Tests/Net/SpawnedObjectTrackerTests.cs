@@ -63,7 +63,7 @@ namespace _Project.Code.Tests.Net
             handler.Invoke(_tracker, arguments);
         }
 
-        private static bool RefuseEveryObject(NetworkObject networkObject, out int item)
+        private bool RefuseEveryObject(NetworkObject networkObject, out int item)
         {
             item = 0;
 

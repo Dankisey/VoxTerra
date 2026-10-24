@@ -201,7 +201,7 @@ namespace _Project.Code.Tests.Navigation
 
         private void Find(PathAgent agent, float3 start, float3 goal)
         {
-            _pathfinder.Find(PathQuery.Create(agent, start, goal, WHOLE_WORLD_NODES), _result);
+            _pathfinder.Find(new PathQuery(agent, start, goal, WHOLE_WORLD_NODES), _result);
         }
 
         private bool IsInWater(int3 cell)
@@ -209,12 +209,12 @@ namespace _Project.Code.Tests.Navigation
             return _world.GetBlock(cell) == BlockType.Water;
         }
 
-        private static float3 Feet(int x, int z)
+        private float3 Feet(int x, int z)
         {
             return new float3(x + 0.5f, GROUND, z + 0.5f);
         }
 
-        private static PathAgent Wolf(bool canSwim)
+        private PathAgent Wolf(bool canSwim)
         {
             return new PathAgent
             {

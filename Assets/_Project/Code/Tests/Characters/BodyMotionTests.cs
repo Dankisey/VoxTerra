@@ -5,6 +5,8 @@ using _Project.Code.Client.Presentation.Characters.Rig;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -23,13 +25,30 @@ namespace _Project.Code.Tests.Characters
         private CharacterAnimationSettings _settings;
         private CharacterProportions _proportions;
         private BodyMotion _body;
+        private readonly ArmReachLimiter _armReachLimiter;
+        private readonly CharacterAnimationSettingsFactory _characterAnimationSettingsFactory;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly DodgePose _dodgePose;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BodyMotionTests()
+        {
+            _armReachLimiter = _testComposition.Get<ArmReachLimiter>();
+            _characterAnimationSettingsFactory = _testComposition.Get<CharacterAnimationSettingsFactory>();
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _dodgePose = _testComposition.Get<DodgePose>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _settings = CharacterAnimationSettings.CreateDefault();
-            _body = new BodyMotion();
-            _proportions = CharacterProportions.From(
+            _settings = _characterAnimationSettingsFactory.CreateDefault();
+            _body = new BodyMotion(
+                armReachLimiterDependency: _armReachLimiter,
+                dodgePoseDependency: _dodgePose,
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
+            _proportions = _characterProportionCalculator.From(
                 SCALE,
                 ANKLE_HEIGHT,
                 HIP_HEIGHT,
@@ -208,7 +227,12 @@ namespace _Project.Code.Tests.Characters
         {
             float soft = CrouchAfterFall(-3f);
 
-            _body = new BodyMotion();
+            _body = new BodyMotion(
+                armReachLimiterDependency: _armReachLimiter,
+                dodgePoseDependency: _dodgePose,
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
 
             float hard = CrouchAfterFall(-20f);
 
@@ -278,7 +302,7 @@ namespace _Project.Code.Tests.Characters
         {
             float3 foot = new float3(0.2f, 0.1f, 0.6f);
 
-            float3 trailed = DodgePose.TrailingFoot(foot, 0f, 1f, 0.2f);
+            float3 trailed = _dodgePose.TrailingFoot(foot, 0f, 1f, 0.2f);
 
             Assert.That(trailed.x, Is.EqualTo(0.2f).Within(0.0001f));
             Assert.That(trailed.y, Is.EqualTo(0.1f).Within(0.0001f));
@@ -297,7 +321,12 @@ namespace _Project.Code.Tests.Characters
 
         private float ForwardHandSwingRangeAt(float speed)
         {
-            BodyMotion motion = new BodyMotion();
+            BodyMotion motion = new BodyMotion(
+                armReachLimiterDependency: _armReachLimiter,
+                dodgePoseDependency: _dodgePose,
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
             float3 velocity = new float3(0f, 0f, speed);
             float lowest = float.MaxValue;
             float highest = float.MinValue;
@@ -315,7 +344,7 @@ namespace _Project.Code.Tests.Characters
             return highest - lowest;
         }
 
-        private static float3 PositionAt(int frame)
+        private float3 PositionAt(int frame)
         {
             return new float3(0f, 0f, frame * FRAME * RUN_SPEED);
         }
@@ -366,7 +395,7 @@ namespace _Project.Code.Tests.Characters
         {
             float3 stretched = new float3(0.6f, -0.4f, 0.5f);
 
-            float3 limited = BodyMotion.WithinArmReach(stretched, _proportions);
+            float3 limited = _armReachLimiter.WithinArmReach(stretched, _proportions);
 
             Assert.AreEqual(_proportions.ArmReach, math.length(limited), 0.0001f, "arm was not limited to its length");
             Assert.AreEqual(
@@ -382,7 +411,7 @@ namespace _Project.Code.Tests.Characters
         {
             float3 bent = new float3(0.1f, -0.2f, 0.05f);
 
-            Assert.AreEqual(bent, BodyMotion.WithinArmReach(bent, _proportions));
+            Assert.AreEqual(bent, _armReachLimiter.WithinArmReach(bent, _proportions));
         }
 
         [Test]
@@ -390,7 +419,12 @@ namespace _Project.Code.Tests.Characters
         {
             Assert.Greater(HipTravelOver(float3.zero, 120), 0.001f, "pelvis does not move at rest");
 
-            _body = new BodyMotion();
+            _body = new BodyMotion(
+                armReachLimiterDependency: _armReachLimiter,
+                dodgePoseDependency: _dodgePose,
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
 
             float3 velocity = new float3(0f, 0f, RUN_SPEED);
 

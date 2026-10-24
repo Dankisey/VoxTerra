@@ -62,7 +62,7 @@ namespace _Project.Code.Shared.World.Streaming
         {
             for (int index = 0; index < ChunkNeighbours.COUNT; index++)
             {
-                int3 neighbour = chunkCoordinate + ChunkNeighbours.OffsetOf(index);
+                int3 neighbour = chunkCoordinate + default(ChunkNeighbours).OffsetOf(index);
                 bool hasMesh = _meshes.IsMeshed(neighbour) || _stages.IsMeshing(neighbour);
 
                 if (hasMesh == false)

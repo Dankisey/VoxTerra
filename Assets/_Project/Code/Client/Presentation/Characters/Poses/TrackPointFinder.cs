@@ -9,6 +9,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private const float GROUND_PROBE_DOWN = 0.5f;
 
         private PoseTrackAim _aim;
+        private readonly PairGroundProbe _pairGroundProbe;
+
+        public TrackPointFinder(PairGroundProbe pairGroundProbeDependency)
+        {
+            _pairGroundProbe = pairGroundProbeDependency;
+        }
 
         public void AimAt(in PoseTrackAim aim)
         {
@@ -62,7 +68,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return shoulder + aimTurn * (point - shoulder);
         }
 
-        private static Vector3 GroundPointOf(Vector3 authored, in PoseFrame frame)
+        private Vector3 GroundPointOf(Vector3 authored, in PoseFrame frame)
         {
             Vector3 point = frame.PosePoint(authored);
 
@@ -70,13 +76,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 return point;
 
             float scale = frame.Body.Scale;
-            float ground = PairGroundProbe.GroundBelow(frame.World, point, GROUND_PROBE_DOWN * scale, frame.RigTransform.position.y);
+            float ground = _pairGroundProbe.GroundBelow(frame.World, point, GROUND_PROBE_DOWN * scale, frame.RigTransform.position.y);
             point.y = ground + authored.y * scale;
 
             return point;
         }
 
-        private static Vector3 StanceFootOf(float side, in PoseFrame frame)
+        private Vector3 StanceFootOf(float side, in PoseFrame frame)
         {
             CharacterProportions body = frame.Body;
 

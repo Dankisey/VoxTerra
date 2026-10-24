@@ -4,19 +4,39 @@ using _Project.Code.Editor.Content;
 using _Project.Code.EntryPoint.Content;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.LastingEffects;
+using _Project.Code.Shared.Combat.Validation;
 using UnityEditor;
 using UnityEngine;
 
 namespace _Project.Code.Editor.Combat
 {
-    public static class CombatAuthoringMenu
+    public sealed class CombatAuthoringMenu
     {
+        private readonly AuthoringComposition _composition = new AuthoringComposition();
         public const string REGISTRY_PATH = "Assets/_Project/Editor/CombatIdRegistry.asset";
         public const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string PROJECT_ROOT = "Assets/_Project";
 
         [MenuItem("VoxTerra/Combat/Assign Free ID")]
         public static void AssignFreeId()
+        {
+            new AuthoringComposition().Get<CombatAuthoringMenu>().RunAssignFreeId();
+        }
+
+        [MenuItem("VoxTerra/Combat/Assign Free ID", true)]
+        private static bool CanAssignFreeId()
+        {
+            return new AuthoringComposition().Get<CombatAuthoringMenu>().RunCanAssignFreeId();
+        }
+
+        [MenuItem("VoxTerra/Combat/Validate Combat Catalog")]
+        public static void ValidateCatalog()
+        {
+            new AuthoringComposition().Get<CombatAuthoringMenu>().RunValidateCatalog();
+        }
+
+        public void RunAssignFreeId()
         {
             CombatDefinition definition = Selection.activeObject as CombatDefinition;
             CombatIdAssigner assigner = new CombatIdAssigner(LoadRegistryRequired(), new CombatDefinitionAssets(PROJECT_ROOT));
@@ -27,14 +47,12 @@ namespace _Project.Code.Editor.Combat
             Debug.Log($"{definition.name}: stable combat ID {id} is reserved. Add the asset to its catalog list when ready.", definition);
         }
 
-        [MenuItem("VoxTerra/Combat/Assign Free ID", true)]
-        private static bool CanAssignFreeId()
+        private bool RunCanAssignFreeId()
         {
             return Selection.activeObject is CombatDefinition;
         }
 
-        [MenuItem("VoxTerra/Combat/Validate Combat Catalog")]
-        public static void ValidateCatalog()
+        public void RunValidateCatalog()
         {
             CombatCatalog catalog = Selection.activeObject as CombatCatalog;
 
@@ -42,20 +60,24 @@ namespace _Project.Code.Editor.Combat
                 catalog = LoadGameplayCatalog();
 
             ValidateRequired(catalog);
-            ulong hash = CombatContentHash.Compute(catalog.Definitions, catalog.Aim);
+            CombatContentHash contentHash = _composition.Get<CombatContentHash>();
+            ulong hash = contentHash.Compute(catalog.Definitions, catalog.Aim);
             Debug.Log($"Combat catalog is valid. Content hash: {hash}.", catalog);
         }
 
-        public static void ValidateRequired(CombatCatalog catalog)
+        public void ValidateRequired(CombatCatalog catalog)
         {
             List<string> errors = new List<string>();
-            CombatCatalogAuthoringValidator validator = new CombatCatalogAuthoringValidator(LoadRegistryRequired());
+            LastingEffectsValidator lastingEffects = _composition.Get<LastingEffectsValidator>();
+            CombatDefinitionsValidator definitions = _composition.Get<CombatDefinitionsValidator>();
+            CombatCatalogValidator catalogValidator = _composition.Get<CombatCatalogValidator>();
+            CombatCatalogAuthoringValidator validator = new CombatCatalogAuthoringValidator(LoadRegistryRequired(), catalogValidator);
 
             if (validator.TryValidate(catalog, errors) == false)
                 throw new InvalidOperationException("Combat catalog validation failed:\n" + string.Join("\n", errors));
         }
 
-        public static CombatCatalog LoadGameplayCatalog()
+        public CombatCatalog LoadGameplayCatalog()
         {
             GameplayAssets root = AssetDatabase.LoadAssetAtPath<GameplayAssets>(AddressablesContentMenu.ROOT_PATH);
 
@@ -65,7 +87,7 @@ namespace _Project.Code.Editor.Combat
             return root.CombatCatalog;
         }
 
-        private static CombatIdRegistry LoadRegistryRequired()
+        private CombatIdRegistry LoadRegistryRequired()
         {
             CombatIdRegistry registry = AssetDatabase.LoadAssetAtPath<CombatIdRegistry>(REGISTRY_PATH);
 

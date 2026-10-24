@@ -9,6 +9,7 @@ using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Net.Bridges;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -27,6 +28,14 @@ namespace _Project.Code.Tests.Combat
         private const int ABILITY_WINDUP_TICKS = 5;
         private const int ABILITY_ACTIVE_TICKS = 3;
         private const int ABILITY_RECOVERY_TICKS = 11;
+        private readonly ActionMotionFinder _actionMotionFinder;
+        private readonly ActionPoseTiming _actionPoseTiming;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ActionMotionFinderTests()
+        {
+            _actionMotionFinder = _testComposition.Get<ActionMotionFinder>();
+            _actionPoseTiming = _testComposition.Get<ActionPoseTiming>();
+        }
 
         [Test]
         public void FindMotion_TakesAbilityFromSlotAndLengthFromItsDefinition()
@@ -35,7 +44,7 @@ namespace _Project.Code.Tests.Combat
             CombatCatalog combat = CatalogWith(Katana());
             ActionPresentationCatalog presentation = PresentationWithAbilityMotion(ability);
 
-            bool resolved = ActionMotionFinder.TryFindStrikeTrack(
+            bool resolved = _actionMotionFinder.TryFindStrikeTrack(
                 combat,
                 presentation,
                 KATANA_WEAPON_ID,
@@ -58,7 +67,7 @@ namespace _Project.Code.Tests.Combat
             ActionPresentationCatalog presentation = PresentationWithAbilityMotion(ability);
             AbilitySlots swapped = new AbilitySlots(ability, FirstAbility(), null);
 
-            bool resolved = ActionMotionFinder.TryFindStrikeTrack(
+            bool resolved = _actionMotionFinder.TryFindStrikeTrack(
                 combat,
                 presentation,
                 KATANA_WEAPON_ID,
@@ -75,12 +84,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void FinalPhase_IsRecoveryForAbilityAndFinishForStrike()
         {
-            Assert.That(
-                ActionPoseTiming.FinalPhaseOf((ushort)CombatActionId.Ability),
+            Assert.That(_actionPoseTiming.FinalPhaseOf((ushort)CombatActionId.Ability),
                 Is.EqualTo(CombatActionPhase.Recovery)
             );
-            Assert.That(
-                ActionPoseTiming.FinalPhaseOf((ushort)CombatActionId.Katana),
+            Assert.That(_actionPoseTiming.FinalPhaseOf((ushort)CombatActionId.Katana),
                 Is.EqualTo(CombatActionPhase.Finish)
             );
         }
@@ -93,7 +100,7 @@ namespace _Project.Code.Tests.Combat
             ActionPresentationCatalog presentation = PresentationWithAbilityMotion(ability);
 
             Assert.That(
-                ActionMotionFinder.TryFindStrikeTrack(
+                _actionMotionFinder.TryFindStrikeTrack(
                     combat,
                     presentation,
                     KATANA_WEAPON_ID,
@@ -106,7 +113,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static VisibleCombatAction Ability(byte slot)
+        private VisibleCombatAction Ability(byte slot)
         {
             return new VisibleCombatAction(
                 (ushort)CombatActionId.Ability,
@@ -118,19 +125,19 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static AbilitySlots Loadout(AbilityDefinition drawn)
+        private AbilitySlots Loadout(AbilityDefinition drawn)
         {
             return new AbilitySlots(FirstAbility(), drawn, null);
         }
 
-        private static AbilityDefinition FirstAbility()
+        private AbilityDefinition FirstAbility()
         {
-            return AbilityDefinition.Create(1, new SelfCombatTargetingData());
+            return _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>().Create(1, new SelfCombatTargetingData());
         }
 
-        private static AbilityDefinition SecondAbility()
+        private AbilityDefinition SecondAbility()
         {
-            return AbilityDefinition.Create(SECOND_ABILITY_ID, new SelfCombatTargetingData())
+            return _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>().Create(SECOND_ABILITY_ID, new SelfCombatTargetingData())
                 .WithCooldownTicks(0)
                 .WithMaxCharges(1)
                 .WithWindupTicks(ABILITY_WINDUP_TICKS)
@@ -138,39 +145,40 @@ namespace _Project.Code.Tests.Combat
                 .WithRecoveryTicks(ABILITY_RECOVERY_TICKS);
         }
 
-        private static ActionPresentationCatalog PresentationWithAbilityMotion(AbilityDefinition ability)
+        private ActionPresentationCatalog PresentationWithAbilityMotion(AbilityDefinition ability)
         {
-            PosePartKey from = PosePartKey.At(new Vector3(-0.35f, 0.82f, 0.52f)).WithWeapon(Vector3.down, 0f);
-            PosePartKey to = PosePartKey.At(new Vector3(0.3f, 1.1f, 0.6f)).WithWeapon(Vector3.forward, 0f);
-            PoseTrackPhase phase = PoseTrackPhase.Create("Swing", PosePartMotion.Between(PosePart.WeaponHand, from, to));
+            PosePartKey from = new PosePartKey(new Vector3(-0.35f, 0.82f, 0.52f)).WithWeapon(Vector3.down, 0f);
+            PosePartKey to = new PosePartKey(new Vector3(0.3f, 1.1f, 0.6f)).WithWeapon(Vector3.forward, 0f);
+            PoseTrackPhase phase = new PoseTrackPhase("Swing", new PosePartMotion(PosePart.WeaponHand, from, to));
 
             ActionPresentationCatalog catalog = ScriptableObject.CreateInstance<ActionPresentationCatalog>();
 
             catalog.ApplyForAuthoring(new[]
-            {
-                ActionPresentation.Create(ability, StrikeAnimation.Create(PoseTrack.Create(phase, phase, phase, phase)))
+            { new ActionPresentation(
+                    ability,
+                    _testComposition.Get<StrikeAnimationFactory>().Create(_testComposition.Get<PoseTrackFactory>().Create(phase, phase, phase, phase)))
             });
 
             return catalog;
         }
 
-        private static VisibleCombatAction Strike(byte comboIndex)
+        private VisibleCombatAction Strike(byte comboIndex)
         {
             return new VisibleCombatAction((ushort)CombatActionId.Katana, comboIndex, 1u, 0u, false);
         }
 
-        private static MeleeWeaponDefinition Katana()
+        private MeleeWeaponDefinition Katana()
         {
-            CombatActionDefinition strike = CombatActionDefinition.Create(STRIKE_ID)
+            CombatActionDefinition strike = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>().Create(STRIKE_ID)
                 .WithWindupTicks(WINDUP_TICKS)
                 .WithActiveTicks(ACTIVE_TICKS)
                 .WithRecoveryTicks(RECOVERY_TICKS)
                 .WithFinishTicks(NO_FINISH_TICKS);
 
-            return MeleeWeaponDefinition.Create(KATANA_WEAPON_ID, new ComboStrike(strike, NO_FINISH_TICKS));
+            return _testComposition.Get<MeleeWeaponDefinition.MeleeWeaponDefinitionCreator>().Create(KATANA_WEAPON_ID, new ComboStrike(strike, NO_FINISH_TICKS));
         }
 
-        private static CombatCatalog CatalogWith(MeleeWeaponDefinition katana)
+        private CombatCatalog CatalogWith(MeleeWeaponDefinition katana)
         {
             CombatCatalog catalog = ScriptableObject.CreateInstance<CombatCatalog>();
 

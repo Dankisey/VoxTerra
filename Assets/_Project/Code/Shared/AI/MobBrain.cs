@@ -79,7 +79,7 @@ namespace _Project.Code.Shared.AI
             return decision;
         }
 
-        private static bool TryFindTransition(
+        private bool TryFindTransition(
             MobBehaviourDefinition behaviour,
             MobStateData state,
             in MobSituation situation,

@@ -22,6 +22,12 @@ using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Weapons;
+using _Project.Code.Shared.Combat.Aiming;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
@@ -42,7 +48,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly IWorld _world;
         private readonly MobNetworkBridge _bridge;
         private readonly RigSmoothing _smoothing = new RigSmoothing();
-        private readonly HeldBodyPlacement _heldPlacement = new HeldBodyPlacement();
+        private readonly HeldBodyPlacement _heldPlacement;
 
         private MobView _bodyInHand;
         private readonly CharacterHitReaction _hitReaction = new CharacterHitReaction();
@@ -54,6 +60,62 @@ namespace _Project.Code.Client.Presentation.Mobs
         private MobStatusPresentation _statusPresentation;
         private bool _hasFailedToAssemble;
         private bool _hasAppliedFlash;
+        private readonly ActionMotionFinder _actionMotionFinder;
+        private readonly ActionPoseTiming _actionPoseTiming;
+        private readonly BodyZoneMeshes _bodyZoneMeshes;
+        private readonly BonePlacement _bonePlacement;
+        private readonly BowAim _bowAim;
+        private readonly BowMotion _bowMotion;
+        private readonly BowStringVisualFactory _bowStringVisualFactory;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly ClimbHoldFinder _climbHoldFinder;
+        private readonly ClimbHoldSeparator _climbHoldSeparator;
+        private readonly ClimbLimbCycle _climbLimbCycle;
+        private readonly ClimbPoseBones _climbPoseBones;
+        private readonly ClimbPoseProgress _climbPoseProgress;
+        private readonly ClimbTrackPhaseReader _climbTrackPhaseReader;
+        private readonly ClimbTransition _climbTransition;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatantHeadTop _combatantHeadTop;
+        private readonly CombatantTorsoBone _combatantTorsoBone;
+        private readonly CreaturePoser _creaturePoser;
+        private readonly CreatureSpeciesValidator _creatureSpeciesValidator;
+        private readonly DamageFlashPainter _damageFlashPainter;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly FootReach _footReach;
+        private readonly GripReachFactory _gripReachFactory;
+        private readonly HandBonePicker _handBonePicker;
+        private readonly HeldBodyReach _heldBodyReach;
+        private readonly HumanoidLayerOrderFactory _humanoidLayerOrderFactory;
+        private readonly HumanoidLayerOrderValidator _humanoidLayerOrderValidator;
+        private readonly LookDirection _lookDirection;
+        private readonly MobActionInputReader _mobActionInputReader;
+        private readonly MovementStep _movementStep;
+        private readonly OverhangClearance _overhangClearance;
+        private readonly PartTurn _partTurn;
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint;
+        private readonly StaggerPresentationRules _staggerPresentationRules;
+        private readonly TorsoTurn _torsoTurn;
+        private readonly WallFinder _wallFinder;
+        private readonly WallGrip _wallGrip;
+        private readonly ArmReachLimiter _armReachLimiter;
+        private readonly BoneBlender _boneBlender;
+        private readonly ClimbHoldBlender _climbHoldBlender;
+        private readonly DodgePose _dodgePose;
+        private readonly FootCadence _footCadence;
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly FootLegIndices _footLegIndices;
+        private readonly FootMotion _footMotion;
+        private readonly FootPairTargets _footPairTargets;
+        private readonly FootReachLimit _footReachLimit;
+        private readonly FootStepper _footStepper;
+        private readonly FootTurnRules _footTurnRules;
+        private readonly PairGroundProbe _pairGroundProbe;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly SeededFraction _seededFraction;
+        private readonly StepLayoutCalculator _stepLayoutCalculator;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
+        private readonly WallLimbReach _wallLimbReach;
 
         public MobView(
             EntityReplicator replicator,
@@ -63,9 +125,122 @@ namespace _Project.Code.Client.Presentation.Mobs
             MobAttackPoser attackPoser,
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
-            IWorld world
+            IWorld world,
+            ActionMotionFinder actionMotionFinderDependency,
+            ActionPoseTiming actionPoseTimingDependency,
+            BodyZoneMeshes bodyZoneMeshesDependency,
+            BonePlacement bonePlacementDependency,
+            BowAim bowAimDependency,
+            BowMotion bowMotionDependency,
+            BowStringVisualFactory bowStringVisualFactoryDependency,
+            CharacterProportionCalculator characterProportionCalculatorDependency,
+            ClimbHoldFinder climbHoldFinderDependency,
+            ClimbHoldSeparator climbHoldSeparatorDependency,
+            ClimbLimbCycle climbLimbCycleDependency,
+            ClimbPoseBones climbPoseBonesDependency,
+            ClimbPoseProgress climbPoseProgressDependency,
+            ClimbTrackPhaseReader climbTrackPhaseReaderDependency,
+            ClimbTransition climbTransitionDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            CombatantHeadTop combatantHeadTopDependency,
+            CombatantTorsoBone combatantTorsoBoneDependency,
+            CreaturePoser creaturePoserDependency,
+            CreatureSpeciesValidator creatureSpeciesValidatorDependency,
+            DamageFlashPainter damageFlashPainterDependency,
+            FootMotionMath footMotionMathDependency,
+            FootReach footReachDependency,
+            GripReachFactory gripReachFactoryDependency,
+            HandBonePicker handBonePickerDependency,
+            HeldBodyReach heldBodyReachDependency,
+            HumanoidLayerOrderFactory humanoidLayerOrderFactoryDependency,
+            HumanoidLayerOrderValidator humanoidLayerOrderValidatorDependency,
+            LookDirection lookDirectionDependency,
+            MobActionInputReader mobActionInputReaderDependency,
+            MovementStep movementStepDependency,
+            OverhangClearance overhangClearanceDependency,
+            PartTurn partTurnDependency,
+            ProjectileLaunchPoint projectileLaunchPointDependency,
+            StaggerPresentationRules staggerPresentationRulesDependency,
+            TorsoTurn torsoTurnDependency,
+            WallFinder wallFinderDependency,
+            WallGrip wallGripDependency,
+            ArmReachLimiter armReachLimiterDependency,
+            BoneBlender boneBlenderDependency,
+            ClimbHoldBlender climbHoldBlenderDependency,
+            DodgePose dodgePoseDependency,
+            FootCadence footCadenceDependency,
+            FootGroundQuery footGroundQueryDependency,
+            FootLegIndices footLegIndicesDependency,
+            FootMotion footMotionDependency,
+            FootPairTargets footPairTargetsDependency,
+            FootReachLimit footReachLimitDependency,
+            FootStepper footStepperDependency,
+            FootTurnRules footTurnRulesDependency,
+            PairGroundProbe pairGroundProbeDependency,
+            PoseTrackSampler poseTrackSamplerDependency,
+            SeededFraction seededFractionDependency,
+            StepLayoutCalculator stepLayoutCalculatorDependency,
+            PosePartGeometryFactory posePartGeometryFactoryDependency,
+            WallLimbReach wallLimbReachDependency
         )
         {
+            _posePartGeometryFactory = posePartGeometryFactoryDependency;
+            _wallLimbReach = wallLimbReachDependency;
+            _armReachLimiter = armReachLimiterDependency;
+            _boneBlender = boneBlenderDependency;
+            _climbHoldBlender = climbHoldBlenderDependency;
+            _dodgePose = dodgePoseDependency;
+            _footCadence = footCadenceDependency;
+            _footGroundQuery = footGroundQueryDependency;
+            _footLegIndices = footLegIndicesDependency;
+            _footMotion = footMotionDependency;
+            _footPairTargets = footPairTargetsDependency;
+            _footReachLimit = footReachLimitDependency;
+            _footStepper = footStepperDependency;
+            _footTurnRules = footTurnRulesDependency;
+            _pairGroundProbe = pairGroundProbeDependency;
+            _poseTrackSampler = poseTrackSamplerDependency;
+            _seededFraction = seededFractionDependency;
+            _stepLayoutCalculator = stepLayoutCalculatorDependency;
+            _actionMotionFinder = actionMotionFinderDependency;
+            _actionPoseTiming = actionPoseTimingDependency;
+            _bodyZoneMeshes = bodyZoneMeshesDependency;
+            _bonePlacement = bonePlacementDependency;
+            _bowAim = bowAimDependency;
+            _bowMotion = bowMotionDependency;
+            _bowStringVisualFactory = bowStringVisualFactoryDependency;
+            _characterProportionCalculator = characterProportionCalculatorDependency;
+            _climbHoldFinder = climbHoldFinderDependency;
+            _climbHoldSeparator = climbHoldSeparatorDependency;
+            _climbLimbCycle = climbLimbCycleDependency;
+            _climbPoseBones = climbPoseBonesDependency;
+            _climbPoseProgress = climbPoseProgressDependency;
+            _climbTrackPhaseReader = climbTrackPhaseReaderDependency;
+            _climbTransition = climbTransitionDependency;
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _combatantHeadTop = combatantHeadTopDependency;
+            _combatantTorsoBone = combatantTorsoBoneDependency;
+            _creaturePoser = creaturePoserDependency;
+            _creatureSpeciesValidator = creatureSpeciesValidatorDependency;
+            _damageFlashPainter = damageFlashPainterDependency;
+            _footMotionMath = footMotionMathDependency;
+            _footReach = footReachDependency;
+            _gripReachFactory = gripReachFactoryDependency;
+            _handBonePicker = handBonePickerDependency;
+            _heldBodyReach = heldBodyReachDependency;
+            _humanoidLayerOrderFactory = humanoidLayerOrderFactoryDependency;
+            _humanoidLayerOrderValidator = humanoidLayerOrderValidatorDependency;
+            _lookDirection = lookDirectionDependency;
+            _mobActionInputReader = mobActionInputReaderDependency;
+            _movementStep = movementStepDependency;
+            _overhangClearance = overhangClearanceDependency;
+            _partTurn = partTurnDependency;
+            _projectileLaunchPoint = projectileLaunchPointDependency;
+            _staggerPresentationRules = staggerPresentationRulesDependency;
+            _torsoTurn = torsoTurnDependency;
+            _wallFinder = wallFinderDependency;
+            _wallGrip = wallGripDependency;
+            _heldPlacement = new HeldBodyPlacement(heldBodyReachDependency: _heldBodyReach);
             _replicator = replicator;
             _bridge = replicator.GetComponent<MobNetworkBridge>();
             _game = game;
@@ -102,7 +277,7 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         public Transform FreeHand => _humanoid?.FreeHand;
 
-        public Transform TorsoBone => _body != null ? CombatantTorsoBone.Of(_body.Rig) : null;
+        public Transform TorsoBone => _body != null ? _combatantTorsoBone.Of(_body.Rig) : null;
 
         public Vector3 VisibleHeadTop
         {
@@ -111,13 +286,13 @@ namespace _Project.Code.Client.Presentation.Mobs
                 Vector3 fallback = (Vector3)VisibleFeetPosition + Vector3.up * Shape.Height;
                 Transform head = _body?.Rig.BoneOf(CreatureBone.Head);
 
-                return CombatantHeadTop.Of(head, _renderParts.BodyRenderers, fallback);
+                return _combatantHeadTop.Of(head, _renderParts.BodyRenderers, fallback);
             }
         }
 
         public Vector3 VisibleLaunchPoint => _humanoid != null
             ? _humanoid.VisibleLaunchPoint
-            : (Vector3)ProjectileLaunchPoint.AtChestOf(VisibleFeetPosition, Shape.Height);
+            : (Vector3)_projectileLaunchPoint.AtChestOf(VisibleFeetPosition, Shape.Height);
 
         public MovementBody Shape
         {
@@ -195,7 +370,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes)
         {
             if (_body != null)
-                BodyZoneMeshes.AddTo(zone, _body.Rig, _renderParts.BodyRenderers, meshes);
+                _bodyZoneMeshes.AddTo(zone, _body.Rig, _renderParts.BodyRenderers, meshes);
         }
 
         public void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings)
@@ -316,14 +491,61 @@ namespace _Project.Code.Client.Presentation.Mobs
             _body.Root.transform.SetParent(root, false);
             _body.Root.transform.localPosition = Vector3.zero;
             _body.Root.transform.localRotation = Quaternion.identity;
-            _statusPresentation = new MobStatusPresentation(_body.Renderers, _catalog, speciesId);
+            _statusPresentation = new MobStatusPresentation(_body.Renderers, _catalog, speciesId, seededFractionDependency: _seededFraction);
 
             if (_catalog.TryGetWeapon(speciesId, out MobWeaponVisual weapon))
             {
                 if (weapon.IsValid == false)
                     Debug.LogError("Creature species " + speciesId + " has no valid visual weapon.");
                 else
-                    _humanoid = new MobHumanoidPose(_body, weapon, _combat, _presentation, _world);
+                    _humanoid = new MobHumanoidPose(_body, weapon, _combat, _presentation, _world,
+                        actionMotionFinderDependency: _actionMotionFinder,
+                        actionPoseTimingDependency: _actionPoseTiming,
+                        bonePlacementDependency: _bonePlacement,
+                        bowAimDependency: _bowAim,
+                        bowMotionDependency: _bowMotion,
+                        bowStringVisualFactoryDependency: _bowStringVisualFactory,
+                        characterProportionCalculatorDependency: _characterProportionCalculator,
+                        climbHoldFinderDependency: _climbHoldFinder,
+                        climbHoldSeparatorDependency: _climbHoldSeparator,
+                        climbLimbCycleDependency: _climbLimbCycle,
+                        climbPoseBonesDependency: _climbPoseBones,
+                        climbPoseProgressDependency: _climbPoseProgress,
+                        climbTrackPhaseReaderDependency: _climbTrackPhaseReader,
+                        climbTransitionDependency: _climbTransition,
+                        combatActionStateMachineDependency: _combatActionStateMachine,
+                        footMotionMathDependency: _footMotionMath,
+                        footReachDependency: _footReach,
+                        gripReachFactoryDependency: _gripReachFactory,
+                        handBonePickerDependency: _handBonePicker,
+                        humanoidLayerOrderFactoryDependency: _humanoidLayerOrderFactory,
+                        humanoidLayerOrderValidatorDependency: _humanoidLayerOrderValidator,
+                        lookDirectionDependency: _lookDirection,
+                        mobActionInputReaderDependency: _mobActionInputReader,
+                        movementStepDependency: _movementStep,
+                        overhangClearanceDependency: _overhangClearance,
+                        partTurnDependency: _partTurn,
+                        torsoTurnDependency: _torsoTurn,
+                        wallFinderDependency: _wallFinder,
+                        wallGripDependency: _wallGrip,
+                        armReachLimiterDependency: _armReachLimiter,
+                        boneBlenderDependency: _boneBlender,
+                        climbHoldBlenderDependency: _climbHoldBlender,
+                        dodgePoseDependency: _dodgePose,
+                        footCadenceDependency: _footCadence,
+                        footGroundQueryDependency: _footGroundQuery,
+                        footLegIndicesDependency: _footLegIndices,
+                        footMotionDependency: _footMotion,
+                        footPairTargetsDependency: _footPairTargets,
+                        footReachLimitDependency: _footReachLimit,
+                        footStepperDependency: _footStepper,
+                        footTurnRulesDependency: _footTurnRules,
+                        pairGroundProbeDependency: _pairGroundProbe,
+                        poseTrackSamplerDependency: _poseTrackSampler,
+                        stepLayoutCalculatorDependency: _stepLayoutCalculator,
+                        posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                        wallLimbReachDependency: _wallLimbReach
+                    );
             }
         }
 
@@ -356,14 +578,14 @@ namespace _Project.Code.Client.Presentation.Mobs
         {
             _errors.Clear();
 
-            return CreatureSpeciesValidator.TryValidate(species, _errors);
+            return _creatureSpeciesValidator.TryValidate(species, _errors);
         }
 
         private void Animate(GameEntity mob, float deltaTime, uint tick, float alpha)
         {
             CombatActionState action = mob.hasCombatActionState
                 ? mob.combatActionState.Value
-                : CombatActionStateMachine.Idle;
+                : _combatActionStateMachine.Idle;
             CombatActionPhase phase = (CombatActionPhase)action.PhaseIndex;
             _body.IsPerformingAction = action.ActionId != (ushort)CombatActionId.None && phase != CombatActionPhase.Neutral;
 
@@ -372,18 +594,18 @@ namespace _Project.Code.Client.Presentation.Mobs
             SmoothBody(tick, alpha);
 
             bool isGrounded = mob.isGrounded || mob.hasSteppingUp;
-            bool isStaggered = StaggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick);
+            bool isStaggered = _staggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick);
 
             _body.IsFlightRequested = _body.HasWings && isStaggered == false;
             PoseClock clock = new PoseClock(tick, alpha, deltaTime, Time.unscaledTime);
-            CreaturePoser.Pose(_body, isGrounded, clock, _world, isStaggered, _body.Species.Animation.Body.HeadStagger, mob.isSwimming);
+            _creaturePoser.Pose(_body, isGrounded, clock, _world, isStaggered, _body.Species.Animation.Body.HeadStagger, mob.isSwimming);
         }
 
         private void AnimateHumanoid(GameEntity mob, MobView bodyInHand, float deltaTime, uint tick, float alpha)
         {
             CombatActionState action = mob.hasCombatActionState
                 ? mob.combatActionState.Value
-                : CombatActionStateMachine.Idle;
+                : _combatActionStateMachine.Idle;
 
             if (mob.isDead)
             {
@@ -405,7 +627,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 LookPoint = LookPointOf(mob, aimPoint),
                 Shape = Shape,
                 IsGrounded = mob.isGrounded,
-                IsStaggered = StaggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick),
+                IsStaggered = _staggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick),
                 IsDead = mob.isDead,
                 StepUpDirection = mob.hasSteppingUp ? mob.steppingUp.Direction : float3.zero,
                 IsSwimming = mob.isSwimming,
@@ -428,18 +650,18 @@ namespace _Project.Code.Client.Presentation.Mobs
             bool canReach = mob.isDead == false && body != null && body.hasHeldBody && body.isDead == false && bodyInHand._body != null;
 
             if (canReach == false)
-                return HandReach.None;
+                return default(HandReach);
 
             HeldBodyComponent held = body.heldBody;
             CharacterCarriedPoseSettings settings = bodyInHand._body.Species.Animation.Body.CarriedPose;
             float bodyScale = bodyInHand._body.Rig.ArmatureScale;
-            Vector3 scruff = HeldBodyPlacement.ScruffOf(held.GrabbedFrom, VisibleBody.rotation, bodyScale, settings);
-            float share = HeldBodyPlacement.ReachShareOf(held, action.ActionStartedAtTick, tick, alpha);
+            Vector3 scruff = _heldBodyReach.ScruffOf(held.GrabbedFrom, VisibleBody.rotation, bodyScale, settings);
+            float share = _heldBodyReach.ReachShareOf(held, action.ActionStartedAtTick, tick, alpha);
 
             return new HandReach(scruff, share);
         }
 
-        private static bool IsGrabbedAt(HeldBodyComponent held, uint tick)
+        private bool IsGrabbedAt(HeldBodyComponent held, uint tick)
         {
             int ticksSinceGrab = (int)(tick - held.GrabbedAtTick);
 
@@ -453,7 +675,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (mob.hasMobAimPoint)
                 return mob.mobAimPoint.Value;
 
-            float3 chest = ProjectileLaunchPoint.AtChestOf(FeetPosition, Shape.Height);
+            float3 chest = _projectileLaunchPoint.AtChestOf(FeetPosition, Shape.Height);
 
             return chest + (float3)_body.Root.transform.forward * FALLBACK_AIM_DISTANCE;
         }
@@ -483,7 +705,7 @@ namespace _Project.Code.Client.Presentation.Mobs
 
             if (hitReaction.TryGetFlash(now, out float weight))
             {
-                DamageFlashPainter.Paint(_body.Renderers, _properties, hitReaction.FlashColor, weight);
+                _damageFlashPainter.Paint(_body.Renderers, _properties, hitReaction.FlashColor, weight);
                 _hasAppliedFlash = weight > NO_FLASH;
 
                 return;
@@ -492,7 +714,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (_hasAppliedFlash == false)
                 return;
 
-            DamageFlashPainter.Paint(_body.Renderers, _properties, hitReaction.FlashColor, NO_FLASH);
+            _damageFlashPainter.Paint(_body.Renderers, _properties, hitReaction.FlashColor, NO_FLASH);
             _hasAppliedFlash = false;
         }
     }

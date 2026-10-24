@@ -3,9 +3,9 @@ using _Project.Code.Shared.Combat.Definitions;
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
     /// <remarks>Static: mob systems and the player owner step read the body the same way.</remarks>
-    public static class MovementBodyReader
+    public sealed class MovementBodyReader
     {
-        public static MovementBody Read(GameEntity entity)
+        public MovementBody Read(GameEntity entity)
         {
             return new MovementBody
             {

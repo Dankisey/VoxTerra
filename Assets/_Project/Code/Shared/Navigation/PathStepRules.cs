@@ -6,7 +6,7 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Navigation
 {
 
-    public static class PathStepRules
+    public readonly struct PathStepRules
     {
         public const int DIRECTION_COUNT = 8;
 
@@ -17,9 +17,9 @@ namespace _Project.Code.Shared.Navigation
         private const int RISE_FROM_SURFACE = 1;
         private const int MAX_SURFACE_BLOCKS = WorldConstants.WORLD_HEIGHT_BLOCKS;
 
-        private static int3 Up => new int3(0, 1, 0);
+        private int3 Up => new int3(0, 1, 0);
 
-        public static int3 DirectionAt(int index)
+        public int3 DirectionAt(int index)
         {
             switch (index)
             {
@@ -49,40 +49,40 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        public static bool IsStandable<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
+        public bool IsStandable<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
             where TBlocks : IBlockReader
         {
             return HasRoom(blocks, agent, cell) && IsSupported(blocks, agent, cell);
         }
 
-        public static bool HasRoom<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
+        public bool HasRoom<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
             where TBlocks : IBlockReader
         {
-            float3 feet = PathFootprint.FeetOf(cell, agent.Width);
+            float3 feet = default(PathFootprint).FeetOf(cell, agent.Width);
 
-            return VoxelBox.IsBlocked(blocks, feet, agent.Radius, agent.Height, out _, out _) == false;
+            return default(VoxelBox).IsBlocked(blocks, feet, agent.Radius, agent.Height, out _, out _) == false;
         }
 
-        public static bool IsSupported<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
+        public bool IsSupported<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
             where TBlocks : IBlockReader
         {
-            float3 feet = PathFootprint.FeetOf(cell, agent.Width);
+            float3 feet = default(PathFootprint).FeetOf(cell, agent.Width);
 
-            return VoxelBox.IsSupported(blocks, feet, agent.Radius) || IsAfloat(blocks, agent, cell);
+            return default(VoxelBox).IsSupported(blocks, feet, agent.Radius) || IsAfloat(blocks, agent, cell);
         }
 
-        public static bool IsAfloat<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
+        public bool IsAfloat<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
             where TBlocks : IBlockReader
         {
             if (agent.CanSwim == false)
                 return false;
 
-            float waterDepth = WaterDepth.Of(blocks, PathFootprint.FeetOf(cell, agent.Width));
+            float waterDepth = default(WaterDepth).Of(blocks, default(PathFootprint).FeetOf(cell, agent.Width));
 
             return waterDepth > 0f && waterDepth <= SURFACE_DEPTH;
         }
 
-        public static float3 SurfacePointFor<TBlocks>(in TBlocks blocks, PathAgent agent, float3 feet)
+        public float3 SurfacePointFor<TBlocks>(in TBlocks blocks, PathAgent agent, float3 feet)
             where TBlocks : IBlockReader
         {
             if (agent.CanSwim == false)
@@ -103,11 +103,11 @@ namespace _Project.Code.Shared.Navigation
             return feet;
         }
 
-        public static bool TryGetEntryCost<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell, out float cost)
+        public bool TryGetEntryCost<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell, out float cost)
             where TBlocks : IBlockReader
         {
-            float3 feet = PathFootprint.FeetOf(cell, agent.Width);
-            bool isUnderWater = WaterDepth.Of(blocks, feet) >= agent.Height;
+            float3 feet = default(PathFootprint).FeetOf(cell, agent.Width);
+            bool isUnderWater = default(WaterDepth).Of(blocks, feet) >= agent.Height;
 
             if (isUnderWater && IsAfloat(blocks, agent, cell) == false)
             {
@@ -134,7 +134,7 @@ namespace _Project.Code.Shared.Navigation
             return cost >= 0f;
         }
 
-        public static void FindSteps<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, NativeList<PathStep> steps)
+        public void FindSteps<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
             steps.Clear();
@@ -143,7 +143,7 @@ namespace _Project.Code.Shared.Navigation
                 AddStepsToward(ref cells, from, DirectionAt(index), steps);
         }
 
-        private static void AddStepsToward<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
+        private void AddStepsToward<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
             int3 next = from + direction;
@@ -172,7 +172,7 @@ namespace _Project.Code.Shared.Navigation
                 AddJumpIfClear(ref cells, from, direction, steps);
         }
 
-        private static void AddRiseIfReachable<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
+        private void AddRiseIfReachable<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
             PathAgent agent = cells.Agent;
@@ -208,7 +208,7 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        private static PathMove RiseMoveOf(PathAgent agent, int rise, int stepBlocks)
+        private PathMove RiseMoveOf(PathAgent agent, int rise, int stepBlocks)
         {
             if (rise <= stepBlocks)
                 return PathMove.StepUp;
@@ -218,7 +218,7 @@ namespace _Project.Code.Shared.Navigation
             return canJumpThere ? PathMove.JumpUp : PathMove.Climb;
         }
 
-        private static float RiseCostOf(PathAgent agent, PathMove move, int rise)
+        private float RiseCostOf(PathAgent agent, PathMove move, int rise)
         {
             switch (move)
             {
@@ -233,7 +233,7 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        private static void AddFallIfLanding<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 overEdge, float flatLength, NativeList<PathStep> steps)
+        private void AddFallIfLanding<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 overEdge, float flatLength, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
             PathAgent agent = cells.Agent;
@@ -255,7 +255,7 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        private static void AddJumpIfClear<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
+        private void AddJumpIfClear<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
             PathAgent agent = cells.Agent;
@@ -282,7 +282,7 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        private static void AddIfEnterable<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 to, PathMove move, float cost, NativeList<PathStep> steps)
+        private void AddIfEnterable<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 to, PathMove move, float cost, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
             if (cells.TryGetEntryCost(to, out float entryCost) == false)
@@ -291,7 +291,7 @@ namespace _Project.Code.Shared.Navigation
             steps.Add(new PathStep { To = to, Move = move, Cost = cost + entryCost });
         }
 
-        private static bool HasCornerRoom<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, int rise)
+        private bool HasCornerRoom<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, int rise)
             where TBlocks : struct, IBlockReader
         {
             int3 alongX = from + new int3(direction.x, rise, 0);
@@ -300,14 +300,14 @@ namespace _Project.Code.Shared.Navigation
             return cells.HasRoom(alongX) && cells.HasRoom(alongZ);
         }
 
-        private static float FlatLengthOf(int3 direction)
+        private float FlatLengthOf(int3 direction)
         {
             bool isDiagonal = direction.x != 0 && direction.z != 0;
 
             return isDiagonal ? math.SQRT2 : 1f;
         }
 
-        private static bool HasWater<TBlocks>(in TBlocks blocks, int2 min, int2 max, int y)
+        private bool HasWater<TBlocks>(in TBlocks blocks, int2 min, int2 max, int y)
             where TBlocks : IBlockReader
         {
             for (int z = min.y; z <= max.y; z++)
@@ -322,14 +322,14 @@ namespace _Project.Code.Shared.Navigation
             return false;
         }
 
-        private static int2 FootprintMinOf(float3 feet, float radius)
+        private int2 FootprintMinOf(float3 feet, float radius)
         {
             float reach = radius - MovementConstants.COLLISION_EPSILON;
 
             return (int2)math.floor(feet.xz - reach);
         }
 
-        private static int2 FootprintMaxOf(float3 feet, float radius)
+        private int2 FootprintMaxOf(float3 feet, float radius)
         {
             float reach = radius - MovementConstants.COLLISION_EPSILON;
 

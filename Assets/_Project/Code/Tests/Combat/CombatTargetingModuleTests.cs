@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.LastingEffects;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Combat.Targeting;
@@ -14,6 +15,11 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -38,16 +44,36 @@ namespace _Project.Code.Tests.Combat
         private const float AIM_OFFSET = 0.3f;
         private const byte ZONE_INDEX = 1;
 
+        private readonly CombatContentHash _contentHash;
+        private readonly CombatCatalogValidator _catalogValidator;
         private readonly HashSet<CombatDefinition> _owned = new HashSet<CombatDefinition>();
         private readonly List<string> _errors = new List<string>();
         private CombatCatalogData _catalog;
         private CombatActionDefinition _action;
         private ProjectileDefinition _projectile;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly CombatTargetingModules _combatTargetingModules;
+        private readonly CombatTargetLimitValidator _combatTargetLimitValidator;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatTargetingModuleTests()
+        {
+            _combatTargetLimitValidator = _testComposition.Get<CombatTargetLimitValidator>();
+            _livingEntityFinder = _testComposition.Get<LivingEntityFinder>();
+            _projectileLaunchPoint = _testComposition.Get<ProjectileLaunchPoint>();
+            _contentHash = new CombatContentHash(new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>()), actionInputRuleModulesDependency: _testComposition.Get<ActionInputRuleModules>(), actionTriggerModulesDependency: _testComposition.Get<ActionTriggerModules>(), combatEffectModulesDependency: _testComposition.Get<CombatEffectModules>(), combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>());
+            _catalogValidator = new CombatCatalogValidator(new CombatDefinitionsValidator(new LastingEffectsValidator(new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>())), combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(), combatEffectsValidatorDependency: _testComposition.Get<CombatEffectsValidator>(), combatTargetLimitValidatorDependency: _testComposition.Get<CombatTargetLimitValidator>()), combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(), combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>(), combatRuntimeCapacityValidatorDependency: _testComposition.Get<CombatRuntimeCapacityValidator>(), combatStatusCycleValidatorDependency: _testComposition.Get<CombatStatusCycleValidator>(), combatWeaponValidatorDependency: _testComposition.Get<CombatWeaponValidator>());
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _combatTargetingModules = _testComposition.Get<CombatTargetingModules>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _catalog = CombatCatalogDefaults.CreateBaseline();
+            _catalog = _combatCatalogDefaults.CreateBaseline();
             Own(_catalog.Abilities);
             Own(_catalog.Actions);
             Own(_catalog.Statuses);
@@ -84,7 +110,7 @@ namespace _Project.Code.Tests.Combat
                 if (isTargeting == false)
                     continue;
 
-                Assert.That(CombatTargetingModules.Default.TryGet(dataType, out CombatTargetingModule module), Is.True, dataType.FullName);
+                Assert.That(_combatTargetingModules.TryGet(dataType, out CombatTargetingModule module), Is.True, dataType.FullName);
                 Assert.That(module.DataType, Is.EqualTo(dataType));
                 Assert.That(module.HashTag, Is.Not.Zero, dataType.FullName);
                 Assert.That(tags.Add(module.HashTag), Is.True, dataType.FullName);
@@ -107,7 +133,7 @@ namespace _Project.Code.Tests.Combat
         {
             CombatHitShapeDefinition shape = Shape();
             CombatTargetingData targeting = CreateTargeting(dataType, shape);
-            Assert.That(CombatTargetingModules.Default.TryGet(dataType, out CombatTargetingModule module), Is.True);
+            Assert.That(_combatTargetingModules.TryGet(dataType, out CombatTargetingModule module), Is.True);
             Assert.That(module.HashTag, Is.EqualTo(hashTag));
             Assert.That(module.CanPredictAim, Is.EqualTo(canPredictAim));
             Assert.That(module.TryGetStrikeVolume(targeting, out CombatHitShapeDefinition strikeVolume), Is.EqualTo(isStrike));
@@ -124,18 +150,16 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BaselineContent_KeepsTheRecordedHash()
         {
-            Assert.That(CombatContentHash.Compute(_catalog, CombatAimParams.Default), Is.EqualTo(BASELINE_HASH));
+            Assert.That(_contentHash.Compute(_catalog, _combatAimParamsCreator.Create()), Is.EqualTo(BASELINE_HASH));
         }
 
         [Test]
         public void MissingModulesDuplicateTypesAndInvalidTags_AreRejectedWhenBuildingTheRegistry()
         {
-            Assert.Throws<ArgumentException>(() => new CombatTargetingModules(new CombatTargetingModule[] { null }));
-            Assert.Throws<ArgumentException>(() => new CombatTargetingModules(new SelfTargetingModule(), new SelfTargetingModule()));
-            Assert.Throws<ArgumentException>(() => new CombatTargetingModules(
-                new TestModule(typeof(UnknownTargeting), 1), new TestModule(typeof(OtherUnknownTargeting), 1)
-            ));
-            Assert.Throws<ArgumentException>(() => new CombatTargetingModules(new TestModule(typeof(UnknownTargeting), 0)));
+            Assert.Throws<ArgumentException>(() => new CombatTargetingModules(modules: new CombatTargetingModule[] { null }));
+            Assert.Throws<ArgumentException>(() => new CombatTargetingModules(modules: new CombatTargetingModule[] { new SelfTargetingModule(), new SelfTargetingModule() }));
+            Assert.Throws<ArgumentException>(() => new CombatTargetingModules(modules: new CombatTargetingModule[] { new TestModule(typeof(UnknownTargeting), 1), new TestModule(typeof(OtherUnknownTargeting), 1) }));
+            Assert.Throws<ArgumentException>(() => new CombatTargetingModules(modules: new CombatTargetingModule[] { new TestModule(typeof(UnknownTargeting), 0) }));
         }
 
         [Test]
@@ -178,8 +202,8 @@ namespace _Project.Code.Tests.Combat
             CombatTargetingData targeting = isUnknownType ? new UnknownTargeting() : null;
             _action.WithInstructions(Instruction(targeting));
 
-            Assert.That(CombatTargetingModules.Default.TryGet(typeof(UnknownTargeting), out _), Is.False);
-            Assert.That(CombatCatalogValidator.TryValidate(_catalog, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_combatTargetingModules.TryGet(typeof(UnknownTargeting), out _), Is.False);
+            Assert.That(_catalogValidator.TryValidate(_catalog, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(string.Join("\n", _errors), Does.Contain("targeting"));
         }
 
@@ -202,7 +226,7 @@ namespace _Project.Code.Tests.Combat
             foreach (CombatTargetingData targeting in invalid)
             {
                 _errors.Clear();
-                Assert.That(CombatTargetingModules.Default.TryGet(targeting.GetType(), out CombatTargetingModule module), Is.True);
+                Assert.That(_combatTargetingModules.TryGet(targeting.GetType(), out CombatTargetingModule module), Is.True);
 
                 module.Validate(targeting, "Test", _errors);
 
@@ -220,7 +244,7 @@ namespace _Project.Code.Tests.Combat
         {
             _action.WithInstructions(Instruction(targeting));
 
-            return CombatContentHash.Compute(_catalog, CombatAimParams.Default);
+            return _contentHash.Compute(_catalog, _combatAimParamsCreator.Create());
         }
 
         private ActionInstructionData Instruction(CombatTargetingData targeting)

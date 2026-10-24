@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    public static class CombatantTorsoBone
+    public sealed class CombatantTorsoBone
     {
-        public static Transform Of(CreatureRigView rig)
+        public Transform Of(CreatureRigView rig)
         {
             if (rig == null)
                 return null;

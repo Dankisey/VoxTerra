@@ -15,6 +15,17 @@ using FishNet.Transporting;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -43,6 +54,8 @@ namespace _Project.Code.Tests.Combat
         private Material _material;
         private GameObjectFactory _objects;
         private CreatureBody _body;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
 
         [SetUp]
         public void SetUp()
@@ -80,7 +93,14 @@ namespace _Project.Code.Tests.Combat
         public void RealArrow_BlockRest_HidesTheWholeHeadAndLeavesPartOfTheShaftOutside(bool wasFlying)
         {
             Vector3 contact = new Vector3(2f, 4f, -6f);
-            ProjectilePresentationService service = new ProjectilePresentationService(null, null, null, _visuals, _material, _combat, null);
+            ProjectilePresentationService service = new ProjectilePresentationService(null, null, null, _visuals, _material, _combat, null,
+                bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                bodyRestPlacerDependency: _testComposition.Get<BodyRestPlacer>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>()
+            );
             ProjectileRestMessage rest = RestAt(contact, Vector3.forward, 0u);
 
             if (wasFlying)
@@ -111,7 +131,32 @@ namespace _Project.Code.Tests.Combat
             Assert.That(species, Is.Not.Null);
             Assert.That(gameplay, Is.Not.Null);
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
-            _body = new CreatureAssembler(_material, _objects).Assemble(species, Vector3.zero, Quaternion.identity);
+            _body = new CreatureAssembler(_material, _objects,
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
+                creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                footCadenceDependency: _testComposition.Get<FootCadence>(),
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                dodgePoseDependency: _dodgePose,
+                container: new AuthoringComposition().Container
+            ).Assemble(species, Vector3.zero, Quaternion.identity);
             MeshRenderer torso = TorsoOf(_body);
             Bounds bounds = torso.bounds;
             BodyBox torsoBox = gameplay.Hitbox.Torso;
@@ -137,7 +182,9 @@ namespace _Project.Code.Tests.Combat
             _meshes.Add(mesh);
             Vector3 contact = new Vector3(-2f, 3f, 5f);
             ProjectileVisual configured = new ProjectileVisual(_arrow, "Centered test", mesh).WithRestEmbedDepth(depth);
-            ProjectileView flying = new ProjectileView(SpawnAt(contact, true), _arrow, mesh, _material)
+            ProjectileView flying = new ProjectileView(SpawnAt(contact, true), _arrow, mesh, _material,
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>()
+            )
                 .WithRestEmbedDepth(configured.RestEmbedDepth);
             Transform visual = TrackVisual(mesh);
 
@@ -149,7 +196,9 @@ namespace _Project.Code.Tests.Combat
 
         private ProjectileView CreateFlying(Vector3 contact)
         {
-            ProjectileView flying = new ProjectileView(SpawnAt(contact, false), _arrow, _visual.Mesh, _material)
+            ProjectileView flying = new ProjectileView(SpawnAt(contact, false), _arrow, _visual.Mesh, _material,
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>()
+            )
                 .WithRestEmbedDepth(_visual.RestEmbedDepth);
             TrackVisual(_visual.Mesh);
 
@@ -190,7 +239,7 @@ namespace _Project.Code.Tests.Combat
             return new ProjectileRestMessage(SOURCE_ID, KEY, _arrow.Id, contact, direction, UNTIL_TICK, surfaceId, contact, direction);
         }
 
-        private static MeshRenderer TorsoOf(CreatureBody body)
+        private MeshRenderer TorsoOf(CreatureBody body)
         {
             foreach (MeshRenderer part in body.Renderers)
             {
@@ -205,7 +254,7 @@ namespace _Project.Code.Tests.Combat
             return null;
         }
 
-        private static void DeliverTo<TMessage>(ProjectilePresentationService service, string handlerName, TMessage message)
+        private void DeliverTo<TMessage>(ProjectilePresentationService service, string handlerName, TMessage message)
         {
             MethodInfo handler = typeof(ProjectilePresentationService).GetMethod(handlerName, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(handler, Is.Not.Null);

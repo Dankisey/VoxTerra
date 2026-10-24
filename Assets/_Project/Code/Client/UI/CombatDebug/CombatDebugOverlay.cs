@@ -12,6 +12,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Zenject;
 using Object = UnityEngine.Object;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Net.Prediction;
 
 namespace _Project.Code.Client.UI.CombatDebug
 {
@@ -34,20 +38,59 @@ namespace _Project.Code.Client.UI.CombatDebug
         private DebugOverlayView _view;
         private DebugOverlayView _movementView;
         private float _refreshCountdown;
+        private readonly BreathRules _breathRules;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatDamage _combatDamage;
+        private readonly CombatDebugText _combatDebugText;
+        private readonly CombatInvisibility _combatInvisibility;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatModeRules _combatModeRules;
+        private readonly DebugOverlayFactory _debugOverlayFactory;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly PlayerEntityStateCopier _playerEntityStateCopier;
 
-        public CombatDebugOverlay(NetworkManager network, ICombatHistory history, Contexts contexts, CombatCatalog catalog)
+        public CombatDebugOverlay(NetworkManager network, ICombatHistory history, Contexts contexts, CombatCatalog catalog,
+            BreathRules breathRulesDependency,
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            CombatDamage combatDamageDependency,
+            CombatDebugText combatDebugTextDependency,
+            CombatInvisibility combatInvisibilityDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            CombatModeRules combatModeRulesDependency,
+            DebugOverlayFactory debugOverlayFactoryDependency,
+            ParryWindowRules parryWindowRulesDependency,
+            PlayerEntityStateCopier playerEntityStateCopierDependency
+        )
         {
+            _breathRules = breathRulesDependency;
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _combatDamage = combatDamageDependency;
+            _combatDebugText = combatDebugTextDependency;
+            _combatInvisibility = combatInvisibilityDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _combatModeRules = combatModeRulesDependency;
+            _debugOverlayFactory = debugOverlayFactoryDependency;
+            _parryWindowRules = parryWindowRulesDependency;
+            _playerEntityStateCopier = playerEntityStateCopierDependency;
             _network = network;
             _history = history;
             _game = contexts.game;
             _definitions = catalog.Definitions;
-            _localPlayer = new PlayerPresentationReader(new LocalPlayerEntity(_game), catalog);
+            _localPlayer = new PlayerPresentationReader(new LocalPlayerEntity(_game), catalog,
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                combatModeRulesDependency: _combatModeRules,
+                playerEntityStateCopierDependency: _playerEntityStateCopier
+            );
         }
 
         public void Initialize()
         {
-            _view = DebugOverlayView.Create(OBJECT_NAME, CombatDebugText.COMBAT_LINE_COUNT, WIDTH, DebugOverlayCorner.TopRight);
-            _movementView = DebugOverlayView.Create(MOVEMENT_OBJECT_NAME, CombatDebugText.MOVEMENT_LINE_COUNT, WIDTH, DebugOverlayCorner.BottomRight);
+            _view = _debugOverlayFactory.Create(OBJECT_NAME, CombatDebugText.COMBAT_LINE_COUNT, WIDTH, DebugOverlayCorner.TopRight);
+            _movementView = _debugOverlayFactory.Create(MOVEMENT_OBJECT_NAME, CombatDebugText.MOVEMENT_LINE_COUNT, WIDTH, DebugOverlayCorner.BottomRight);
         }
 
         public void Tick()
@@ -105,8 +148,8 @@ namespace _Project.Code.Client.UI.CombatDebug
             }
 
             CombatDebugContext context = CollectContext();
-            _view.SetText(CombatDebugText.BuildCombat(state, context));
-            _movementView.SetText(CombatDebugText.BuildMovement(state, context));
+            _view.SetText(_combatDebugText.BuildCombat(state, context));
+            _movementView.SetText(_combatDebugText.BuildMovement(state, context));
         }
 
         private void SetWaitingText(string text)
@@ -134,9 +177,9 @@ namespace _Project.Code.Client.UI.CombatDebug
             bool hasStats = hasEntity && entity.hasCombatStats;
             bool hasModifiers = entity != null && entity.hasCombatStatModifiers;
             int? modifierCount = hasModifiers ? entity.combatStatModifiers.Value.Count : (int?)null;
-            uint invulnerableUntilTick = hasEntity ? CombatInvulnerability.UntilTick(entity, _definitions) : NO_TICK;
-            uint parryUntilTick = hasEntity ? ParryWindowRules.UntilTick(entity, _definitions) : NO_TICK;
-            uint invisibleUntilTick = hasEntity ? CombatInvisibility.UntilTick(entity, _definitions) : NO_TICK;
+            uint invulnerableUntilTick = hasEntity ? _combatInvulnerability.UntilTick(entity, _definitions) : NO_TICK;
+            uint parryUntilTick = hasEntity ? _parryWindowRules.UntilTick(entity, _definitions) : NO_TICK;
+            uint invisibleUntilTick = hasEntity ? _combatInvisibility.UntilTick(entity, _definitions) : NO_TICK;
             CombatLagCompensationRejectReason rejectReason = _history.LastRejectReason(networkId);
 
             return new CombatDebugContext(
@@ -149,14 +192,14 @@ namespace _Project.Code.Client.UI.CombatDebug
                 rejectReason,
                 abilities,
                 hasStats,
-                CombatDamage.DealtMultiplierOf(entity),
-                CombatDamage.TakenMultiplierOf(entity),
+                _combatDamage.DealtMultiplierOf(entity),
+                _combatDamage.TakenMultiplierOf(entity),
                 modifierCount,
                 invulnerableUntilTick,
                 parryUntilTick,
                 invisibleUntilTick,
                 hasEntity && entity.hasBreath ? entity.breath.TicksLeft : NO_BREATH,
-                hasEntity && entity.hasCombatStats ? BreathRules.MaxTicksOf(entity.combatStats.Value) : 0,
+                hasEntity && entity.hasCombatStats ? _breathRules.MaxTicksOf(entity.combatStats.Value) : 0,
                 hasEntity && entity.hasCombatStatuses ? entity.combatStatuses.Value.Count : 0
             );
         }

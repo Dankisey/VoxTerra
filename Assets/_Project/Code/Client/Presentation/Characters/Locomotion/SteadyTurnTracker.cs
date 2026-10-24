@@ -7,12 +7,18 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const float NO_TURN = 0f;
 
         private float _smoothedTurnRate;
+        private readonly FootMotionMath _footMotionMath;
+
+        public SteadyTurnTracker(FootMotionMath footMotionMathDependency)
+        {
+            _footMotionMath = footMotionMathDependency;
+        }
 
         public float TurnRate { get; private set; }
 
         public void Track(float turnRate, float deltaTime, float timeConstant)
         {
-            _smoothedTurnRate = FootMotionMath.SmoothedScalar(_smoothedTurnRate, turnRate, deltaTime, timeConstant);
+            _smoothedTurnRate = _footMotionMath.SmoothedScalar(_smoothedTurnRate, turnRate, deltaTime, timeConstant);
 
             bool isTurningTheSameWay = _smoothedTurnRate * turnRate > NO_TURN;
 

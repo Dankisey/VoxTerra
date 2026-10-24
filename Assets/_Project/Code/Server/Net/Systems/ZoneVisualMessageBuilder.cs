@@ -6,14 +6,14 @@ using _Project.Code.Shared.Net.Messages;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    public static class ZoneVisualMessageBuilder
+    public sealed class ZoneVisualMessageBuilder
     {
-        public static uint KeyOf(GameEntity zone)
+        public uint KeyOf(GameEntity zone)
         {
             return (uint)zone.creationIndex;
         }
 
-        public static bool TryBuild(GameEntity zone, CombatCatalog catalog, uint tick, out ZoneVisualMessage message)
+        public bool TryBuild(GameEntity zone, CombatCatalog catalog, uint tick, out ZoneVisualMessage message)
         {
             ZoneComponent state = zone.zone;
             ZoneDefinition definition = catalog.Definitions.ZoneById(state.DefinitionId);
@@ -40,7 +40,7 @@ namespace _Project.Code.Server.Net.Systems
             return true;
         }
 
-        private static float RemainingSeconds(uint expiresAtTick, uint tick)
+        private float RemainingSeconds(uint expiresAtTick, uint tick)
         {
             bool isAlive = expiresAtTick > tick;
 

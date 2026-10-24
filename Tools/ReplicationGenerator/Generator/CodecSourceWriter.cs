@@ -3,7 +3,7 @@ using System.Text;
 
 namespace VoxTerra.ReplicationGenerator
 {
-    internal static class CodecSourceWriter
+    internal sealed class CodecSourceWriter
     {
         public const string REPLICATION_NAMESPACE = "_Project.Code.Shared.Net.Replication";
         public const string REGISTRY_NAME = "GeneratedReplicationCodecs";
@@ -14,7 +14,7 @@ namespace VoxTerra.ReplicationGenerator
 
         private const string INDENT = "    ";
 
-        public static string ComponentCodec(ComponentCodecPlan plan)
+        public string ComponentCodec(ComponentCodecPlan plan)
         {
             StringBuilder source = new StringBuilder(HEADER);
             source.Append("namespace ").Append(REPLICATION_NAMESPACE).Append("\n{\n");
@@ -36,7 +36,7 @@ namespace VoxTerra.ReplicationGenerator
             return source.ToString();
         }
 
-        public static string StructPart(StructCodecPlan plan)
+        public string StructPart(StructCodecPlan plan)
         {
             bool hasNamespace = plan.NamespaceName.Length > 0;
             string indent = hasNamespace ? INDENT : string.Empty;
@@ -67,13 +67,13 @@ namespace VoxTerra.ReplicationGenerator
             return source.ToString();
         }
 
-        public static string Registry(IReadOnlyList<ComponentCodecPlan> plans)
+        public string Registry(IReadOnlyList<ComponentCodecPlan> plans)
         {
             StringBuilder source = new StringBuilder(HEADER);
             source.Append("namespace ").Append(REPLICATION_NAMESPACE).Append("\n{\n");
             source.Append("    /// <summary>Generated codecs by GameComponentsLookup index; null for non-replicated components.</summary>\n");
-            source.Append("    internal static class ").Append(REGISTRY_NAME).Append("\n    {\n");
-            source.Append("        public static ReplicatedComponentCodec[] CreateByComponentIndex()\n        {\n");
+            source.Append("    internal sealed class ").Append(REGISTRY_NAME).Append("\n    {\n");
+            source.Append("        public ReplicatedComponentCodec[] CreateByComponentIndex()\n        {\n");
             source.Append("            ReplicatedComponentCodec[] codecs = new ReplicatedComponentCodec[global::GameComponentsLookup.TotalComponents];\n");
 
             foreach (ComponentCodecPlan plan in plans)
@@ -88,7 +88,7 @@ namespace VoxTerra.ReplicationGenerator
         }
 
         // Empty flags need no cast; emitting one would create an unused local.
-        private static void AppendComponentBody(StringBuilder source, ComponentCodecPlan plan, List<string> lines)
+        private void AppendComponentBody(StringBuilder source, ComponentCodecPlan plan, List<string> lines)
         {
             if (lines.Count == 0)
                 return;
@@ -97,7 +97,7 @@ namespace VoxTerra.ReplicationGenerator
             AppendLines(source, "            ", lines);
         }
 
-        private static void AppendLines(StringBuilder source, string indent, List<string> lines)
+        private void AppendLines(StringBuilder source, string indent, List<string> lines)
         {
             foreach (string line in lines)
                 source.Append(indent).Append(line).Append('\n');

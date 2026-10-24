@@ -9,9 +9,39 @@ using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    public static class CombatActionValidator
+    public sealed class CombatActionValidator
     {
-        public static void Validate(CombatActionDefinition action, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
+        private readonly ActionInputRules _actionInputRules;
+        private readonly ActionInputRulesValidator _actionInputRulesValidator;
+        private readonly ActionProjectiles _actionProjectiles;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly ActionTriggerModules _actionTriggerModules;
+        private readonly ChargedShots _chargedShots;
+        private readonly CombatEffectsValidator _combatEffectsValidator;
+        private readonly CombatTargetingValidator _combatTargetingValidator;
+
+        public CombatActionValidator(
+            ActionInputRules actionInputRulesDependency,
+            ActionInputRulesValidator actionInputRulesValidatorDependency,
+            ActionProjectiles actionProjectilesDependency,
+            ActionTriggerClock actionTriggerClockDependency,
+            ActionTriggerModules actionTriggerModulesDependency,
+            ChargedShots chargedShotsDependency,
+            CombatEffectsValidator combatEffectsValidatorDependency,
+            CombatTargetingValidator combatTargetingValidatorDependency
+        )
+        {
+            _actionInputRules = actionInputRulesDependency;
+            _actionInputRulesValidator = actionInputRulesValidatorDependency;
+            _actionProjectiles = actionProjectilesDependency;
+            _actionTriggerClock = actionTriggerClockDependency;
+            _actionTriggerModules = actionTriggerModulesDependency;
+            _chargedShots = chargedShotsDependency;
+            _combatEffectsValidator = combatEffectsValidatorDependency;
+            _combatTargetingValidator = combatTargetingValidatorDependency;
+        }
+
+        public void Validate(CombatActionDefinition action, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (action == null)
                 return;
@@ -23,8 +53,7 @@ namespace _Project.Code.Shared.Combat.Validation
 
             if (hasNegativePhase)
                 errors.Add(owner + ": phase durations cannot be negative");
-
-            ActionInputRulesValidator.Validate(action, owner, errors);
+            _actionInputRulesValidator.Validate(action, owner, errors);
 
             bool isStartedByPress = action.PressRules.Count > 0;
 
@@ -37,7 +66,7 @@ namespace _Project.Code.Shared.Combat.Validation
             ValidateProjectiles(action, owner, errors);
         }
 
-        private static void ValidateInstruction(
+        private void ValidateInstruction(
             CombatActionDefinition action,
             ActionInstructionData instruction,
             string owner,
@@ -57,18 +86,16 @@ namespace _Project.Code.Shared.Combat.Validation
 
             if (instruction.Targeting == null)
                 errors.Add(owner + ": targeting is missing");
+            _combatTargetingValidator.Validate(instruction.Targeting, owner, errors);
 
-            CombatTargetingValidator.Validate(instruction.Targeting, owner, errors);
-
-            if (ChargedShots.AreIn(instruction))
+            if (_chargedShots.AreIn(instruction))
                 ValidateChargedShotInstruction(action, instruction, owner, knownIds, errors);
             else
-                CombatEffectsValidator.ValidateRequired(instruction.Effects, owner, knownIds, errors);
-
-            CombatTargetingValidator.ValidateInstruction(instruction, owner, knownIds, errors);
+                _combatEffectsValidator.ValidateRequired(instruction.Effects, owner, knownIds, errors);
+            _combatTargetingValidator.ValidateInstruction(instruction, owner, knownIds, errors);
         }
 
-        private static void ValidateChargedShotInstruction(
+        private void ValidateChargedShotInstruction(
             CombatActionDefinition action,
             ActionInstructionData instruction,
             string owner,
@@ -76,23 +103,23 @@ namespace _Project.Code.Shared.Combat.Validation
             List<string> errors
         )
         {
-            if (ActionInputRules.IsCharged(action) == false)
+            if (_actionInputRules.IsCharged(action) == false)
                 errors.Add(owner + ": charged shot belongs to an action without charge");
 
             for (int index = 0; index < instruction.Effects.Count; index++)
             {
                 if (instruction.Effects[index] is ChargedShotCombatEffectData shot)
-                    CombatEffectsValidator.ValidateChargedShot(shot, index, owner, knownIds, errors);
+                    _combatEffectsValidator.ValidateChargedShot(shot, index, owner, knownIds, errors);
                 else
                     errors.Add(owner + ": charged shot is combined with effect " + index + ", which will never run");
             }
         }
 
-        private static void ValidateTrigger(CombatActionDefinition action, ActionTriggerData trigger, string owner, List<string> errors)
+        private void ValidateTrigger(CombatActionDefinition action, ActionTriggerData trigger, string owner, List<string> errors)
         {
             if (trigger == null)
                 errors.Add(owner + ": trigger is missing");
-            else if (ActionTriggerModules.Default.TryGet(trigger.GetType(), out ActionTriggerModule module))
+            else if (_actionTriggerModules.TryGet(trigger.GetType(), out ActionTriggerModule module))
                 module.Validate(trigger, action, owner, errors);
             else
                 errors.Add(owner + ": unknown trigger kind");
@@ -100,20 +127,20 @@ namespace _Project.Code.Shared.Combat.Validation
             ValidateTriggerAfterRelease(action, trigger, owner, errors);
         }
 
-        private static void ValidateEventInstruction(ActionInstructionData instruction, string owner, List<string> errors)
+        private void ValidateEventInstruction(ActionInstructionData instruction, string owner, List<string> errors)
         {
-            bool isOnEvent = ActionTriggerClock.TryGetEventOf(instruction.Trigger, out _);
-            bool launchesProjectiles = ActionProjectiles.CountIn(instruction) > 0;
+            bool isOnEvent = _actionTriggerClock.TryGetEventOf(instruction.Trigger, out _);
+            bool launchesProjectiles = _actionProjectiles.CountIn(instruction) > 0;
 
             if (isOnEvent && launchesProjectiles)
                 errors.Add(owner + ": owner cannot predict an event projectile because its event tick is unknown");
         }
 
-        private static void ValidateTriggerAfterRelease(CombatActionDefinition action, ActionTriggerData trigger, string owner, List<string> errors)
+        private void ValidateTriggerAfterRelease(CombatActionDefinition action, ActionTriggerData trigger, string owner, List<string> errors)
         {
-            bool hasTriggerPhase = ActionTriggerClock.TryGetPhaseOf(trigger, out ActionTriggerPhase triggerPhase);
-            bool hasReleasePhase = ActionInputRules.TryGetReleasePhase(action, out ActionTriggerPhase releasePhase);
-            bool isChargedAction = ActionInputRules.IsCharged(action);
+            bool hasTriggerPhase = _actionTriggerClock.TryGetPhaseOf(trigger, out ActionTriggerPhase triggerPhase);
+            bool hasReleasePhase = _actionInputRules.TryGetReleasePhase(action, out ActionTriggerPhase releasePhase);
+            bool isChargedAction = _actionInputRules.IsCharged(action);
 
             if (hasTriggerPhase == false || isChargedAction == false || hasReleasePhase == false)
                 return;
@@ -122,7 +149,7 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add(owner + ": phase " + triggerPhase + " occurs before release and is absent from a charged action");
         }
 
-        private static void ValidateProjectiles(CombatActionDefinition action, string owner, List<string> errors)
+        private void ValidateProjectiles(CombatActionDefinition action, string owner, List<string> errors)
         {
             int projectiles = 0;
             bool hasChargedShots = false;
@@ -134,18 +161,18 @@ namespace _Project.Code.Shared.Combat.Validation
                 if (instruction == null)
                     continue;
 
-                int launchesPerFiring = ActionProjectiles.CountIn(instruction);
+                int launchesPerFiring = _actionProjectiles.CountIn(instruction);
 
                 if (launchesPerFiring == 0)
                     continue;
 
-                bool isChargedShot = ChargedShots.AreIn(instruction);
+                bool isChargedShot = _chargedShots.AreIn(instruction);
                 hasChargedShots |= isChargedShot;
                 hasOtherProjectiles |= isChargedShot == false;
 
-                int firings = ActionTriggerClock.FiringCountOf(instruction.Trigger, action);
+                int firings = _actionTriggerClock.FiringCountOf(instruction.Trigger, action);
                 projectiles += launchesPerFiring * firings;
-                launchOffsets.Add(ActionTriggerClock.FirstFiringOffsetOf(instruction.Trigger, action));
+                launchOffsets.Add(_actionTriggerClock.FirstFiringOffsetOf(instruction.Trigger, action));
 
                 if (firings > 1)
                     errors.Add(owner + ": projectiles are emitted on multiple ticks of one action");

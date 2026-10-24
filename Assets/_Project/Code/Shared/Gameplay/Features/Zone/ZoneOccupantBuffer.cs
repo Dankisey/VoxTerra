@@ -10,17 +10,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone
 
         private byte _count;
 
-        public int Count => _count;
-
-        public static ZoneOccupantBuffer Of(in AbilityTargetBuffer inside)
+        public ZoneOccupantBuffer(in AbilityTargetBuffer inside) : this()
         {
-            ZoneOccupantBuffer occupants = default(ZoneOccupantBuffer);
-
             for (int index = 0; index < inside.Count; index++)
-                occupants.Add(inside.NetworkIdAt(index));
-
-            return occupants;
+                Add(inside.NetworkIdAt(index));
         }
+
+        public int Count => _count;
 
         public bool Contains(uint networkId)
         {

@@ -6,6 +6,7 @@ using _Project.Code.Editor.Poses.Plays;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -13,6 +14,14 @@ namespace _Project.Code.Tests.Characters
     public sealed class PoseTrackAssetTests
     {
         private const string ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
+        private readonly PoseTrackFactory _poseTrackFactory;
+        private readonly PoseTrackValidator _poseTrackValidator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PoseTrackAssetTests()
+        {
+            _poseTrackFactory = _testComposition.Get<PoseTrackFactory>();
+            _poseTrackValidator = _testComposition.Get<PoseTrackValidator>();
+        }
 
         [Test]
         public void AllPoseTracks_HaveNoProblems()
@@ -25,7 +34,7 @@ namespace _Project.Code.Tests.Characters
             foreach (string guid in guids)
             {
                 PoseTrack track = AssetDatabase.LoadAssetAtPath<PoseTrack>(AssetDatabase.GUIDToAssetPath(guid));
-                PoseTrackValidator.AddProblemsOf(track, problems);
+                _poseTrackValidator.AddProblemsOf(track, problems);
             }
 
             Assert.IsEmpty(problems, string.Join("\n", problems));
@@ -61,11 +70,11 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Validator_FindsAHandNamedBothBySideAndByRole()
         {
-            PoseTrack track = PoseTrack.Create(
-                PoseTrackPhase.Create(
+            PoseTrack track = _poseTrackFactory.Create(
+                new PoseTrackPhase(
                     "Mixed",
-                    PosePartMotion.Still(PosePart.RightHand, PosePartKey.At(Vector3.zero)),
-                    PosePartMotion.Still(PosePart.WeaponHand, PosePartKey.At(Vector3.zero))
+                    new PosePartMotion(PosePart.RightHand, new PosePartKey(Vector3.zero)),
+                    new PosePartMotion(PosePart.WeaponHand, new PosePartKey(Vector3.zero))
                 )
             );
 
@@ -75,11 +84,11 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Validator_FindsAPartListedTwice()
         {
-            PoseTrack track = PoseTrack.Create(
-                PoseTrackPhase.Create(
+            PoseTrack track = _poseTrackFactory.Create(
+                new PoseTrackPhase(
                     "Twice",
-                    PosePartMotion.Still(PosePart.Head, PosePartKey.At(Vector3.zero)),
-                    PosePartMotion.Still(PosePart.Head, PosePartKey.At(Vector3.zero))
+                    new PosePartMotion(PosePart.Head, new PosePartKey(Vector3.zero)),
+                    new PosePartMotion(PosePart.Head, new PosePartKey(Vector3.zero))
                 )
             );
 
@@ -89,24 +98,24 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Validator_FindsAnAnchorThePartCannotUse()
         {
-            PoseTrack track = PoseTrack.Create(
-                PoseTrackPhase.Create(
+            PoseTrack track = _poseTrackFactory.Create(
+                new PoseTrackPhase(
                     "Wrong anchors",
-                    PosePartMotion.Still(PosePart.LeftHand, PosePartKey.At(Vector3.zero)).WithSpace(PoseSpace.StanceFoot),
-                    PosePartMotion.Still(PosePart.Torso, PosePartKey.At(Vector3.zero)).WithSpace(PoseSpace.Ground)
+                    new PosePartMotion(PosePart.LeftHand, new PosePartKey(Vector3.zero)).WithSpace(PoseSpace.StanceFoot),
+                    new PosePartMotion(PosePart.Torso, new PosePartKey(Vector3.zero)).WithSpace(PoseSpace.Ground)
                 )
             );
 
             Assert.AreEqual(2, ProblemsOf(track).Count);
         }
 
-        private static List<string> ProblemsOf(PoseTrack track)
+        private List<string> ProblemsOf(PoseTrack track)
         {
             List<string> problems = new List<string>();
 
             try
             {
-                PoseTrackValidator.AddProblemsOf(track, problems);
+                _testComposition.Get<PoseTrackValidator>().AddProblemsOf(track, problems);
             }
             finally
             {

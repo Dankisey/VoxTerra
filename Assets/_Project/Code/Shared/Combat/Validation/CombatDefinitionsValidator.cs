@@ -4,15 +4,32 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    public static class CombatDefinitionsValidator
+    public sealed class CombatDefinitionsValidator
     {
         private const int MIN_CHARGES = 1;
         private const int MIN_STACKS = 1;
         private const int MIN_PERIOD_TICKS = 1;
         private const int MIN_SOURCE_INSTANCES = 1;
         private const int GLOBAL_SCOPE_SOURCE_INSTANCES = 1;
+        private readonly LastingEffectsValidator _lastingEffects;
+        private readonly CombatActionValidator _combatActionValidator;
+        private readonly CombatEffectsValidator _combatEffectsValidator;
+        private readonly CombatTargetLimitValidator _combatTargetLimitValidator;
 
-        public static void ValidateAbility(AbilityDefinition ability, CombatCatalogKnownIds knownIds, List<string> errors)
+        public CombatDefinitionsValidator(
+            LastingEffectsValidator lastingEffects,
+            CombatActionValidator combatActionValidatorDependency,
+            CombatEffectsValidator combatEffectsValidatorDependency,
+            CombatTargetLimitValidator combatTargetLimitValidatorDependency
+        )
+        {
+            _combatActionValidator = combatActionValidatorDependency;
+            _combatEffectsValidator = combatEffectsValidatorDependency;
+            _combatTargetLimitValidator = combatTargetLimitValidatorDependency;
+            _lastingEffects = lastingEffects;
+        }
+
+        public void ValidateAbility(AbilityDefinition ability, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (ability == null)
                 return;
@@ -29,11 +46,10 @@ namespace _Project.Code.Shared.Combat.Validation
 
             if (hasUnrecoverableCharges)
                 errors.Add(owner + ": charges cannot recover without a cooldown");
-
-            CombatActionValidator.Validate(ability, owner, knownIds, errors);
+            _combatActionValidator.Validate(ability, owner, knownIds, errors);
         }
 
-        public static void ValidateStatus(StatusDefinition status, CombatCatalogKnownIds knownIds, List<string> errors)
+        public void ValidateStatus(StatusDefinition status, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (status == null)
                 return;
@@ -62,12 +78,11 @@ namespace _Project.Code.Shared.Combat.Validation
 
             if (hasNoEffects)
                 errors.Add(owner + ": no periodic or lasting effects");
-
-            CombatEffectsValidator.Validate(status.PeriodicEffects, owner, knownIds, errors);
-            LastingEffectsValidator.Validate(status.LastingEffects, owner, knownIds, errors);
+            _combatEffectsValidator.Validate(status.PeriodicEffects, owner, knownIds, errors);
+            _lastingEffects.Validate(status.LastingEffects, owner, knownIds, errors);
         }
 
-        public static void ValidateProjectile(ProjectileDefinition projectile, CombatCatalogKnownIds knownIds, List<string> errors)
+        public void ValidateProjectile(ProjectileDefinition projectile, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (projectile == null)
                 return;
@@ -91,11 +106,10 @@ namespace _Project.Code.Shared.Combat.Validation
 
             if (float.IsFinite(projectile.ParrySpeedShare) == false || projectile.ParrySpeedShare <= 0f || projectile.ParrySpeedShare > 1f)
                 errors.Add(owner + ": speed share after parry must be greater than zero and no greater than one");
-
-            CombatEffectsValidator.ValidateRequired(projectile.ImpactEffects, owner, knownIds, errors);
+            _combatEffectsValidator.ValidateRequired(projectile.ImpactEffects, owner, knownIds, errors);
         }
 
-        public static void ValidateZone(ZoneDefinition zone, CombatCatalogKnownIds knownIds, List<string> errors)
+        public void ValidateZone(ZoneDefinition zone, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (zone == null)
                 return;
@@ -114,21 +128,19 @@ namespace _Project.Code.Shared.Combat.Validation
             if (zone.PeriodTicks <= 0)
                 errors.Add(owner + ": period must exceed zero ticks");
 
-            if (CombatTargetingValidator.IsTargetLimitOutOfRange(zone.MaxTargets))
+            if (_combatTargetLimitValidator.IsTargetLimitOutOfRange(zone.MaxTargets))
                 errors.Add(owner + ": max targets is out of range");
-
-            CombatEffectsValidator.Validate(zone.EnterEffects, owner + ", enter", knownIds, errors);
-            CombatEffectsValidator.Validate(zone.StayEffects, owner + ", stay", knownIds, errors);
+            _combatEffectsValidator.Validate(zone.EnterEffects, owner + ", enter", knownIds, errors);
+            _combatEffectsValidator.Validate(zone.StayEffects, owner + ", stay", knownIds, errors);
         }
 
-        public static void ValidateEffectSet(EffectSetDefinition effectSet, CombatCatalogKnownIds knownIds, List<string> errors)
+        public void ValidateEffectSet(EffectSetDefinition effectSet, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (effectSet == null)
                 return;
 
             string owner = "Effect set " + effectSet.Id;
-
-            CombatEffectsValidator.Validate(effectSet.Effects, owner, knownIds, errors);
+            _combatEffectsValidator.Validate(effectSet.Effects, owner, knownIds, errors);
         }
     }
 }

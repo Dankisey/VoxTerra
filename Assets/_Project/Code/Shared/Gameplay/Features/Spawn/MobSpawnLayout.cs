@@ -6,7 +6,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    public static class MobSpawnLayout
+    public sealed class MobSpawnLayout
     {
         private const ushort FIRST_SLOT = 0;
         private const int NO_WEIGHT = 0;
@@ -22,24 +22,30 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
         private const int FIRST_GROUP_COUNT_ROLL = 16;
         private const int CAMP_MARGIN = WorldConstants.CHUNK_SIZE / 4;
         private const float BLOCK_CENTER = 0.5f;
+        private readonly MobSpeciesPicker _mobSpeciesPicker;
 
-        public static bool HasCamp(int seed, int2 column, MobSpawnSettings settings)
+        public MobSpawnLayout(MobSpeciesPicker mobSpeciesPickerDependency)
+        {
+            _mobSpeciesPicker = mobSpeciesPickerDependency;
+        }
+
+        public bool HasCamp(int seed, int2 column, MobSpawnSettings settings)
         {
             MobSpawnKey key = new MobSpawnKey(seed, column, MobSpawnKind.Camp, FIRST_SLOT);
-            bool isChosen = DeterministicRandom.Chance(RandomKeyOf(key, PRESENCE_ROLL), settings.CampChance);
+            bool isChosen = default(DeterministicRandom).Chance(RandomKeyOf(key, PRESENCE_ROLL), settings.CampChance);
 
             return settings.IsEnabled && isChosen;
         }
 
-        public static bool HasWanderer(int seed, int2 column, MobSpawnSettings settings)
+        public bool HasWanderer(int seed, int2 column, MobSpawnSettings settings)
         {
             MobSpawnKey key = new MobSpawnKey(seed, column, MobSpawnKind.Wanderer, FIRST_SLOT);
-            bool isChosen = DeterministicRandom.Chance(RandomKeyOf(key, PRESENCE_ROLL), settings.WandererChance);
+            bool isChosen = default(DeterministicRandom).Chance(RandomKeyOf(key, PRESENCE_ROLL), settings.WandererChance);
 
             return settings.IsEnabled && isChosen;
         }
 
-        public static MobCampDefinition CampOf(int seed, int2 column, MobSpawnSettings settings)
+        public MobCampDefinition CampOf(int seed, int2 column, MobSpawnSettings settings)
         {
             int totalWeight = TotalWeightOf(settings.Camps);
 
@@ -47,7 +53,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
                 return null;
 
             MobSpawnKey key = new MobSpawnKey(seed, column, MobSpawnKind.Camp, FIRST_SLOT);
-            int roll = DeterministicRandom.Range(RandomKeyOf(key, CAMP_ROLL), 0, totalWeight);
+            int roll = default(DeterministicRandom).Range(RandomKeyOf(key, CAMP_ROLL), 0, totalWeight);
             int passed = NO_WEIGHT;
 
             foreach (MobCampDefinition camp in settings.Camps)
@@ -64,7 +70,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return null;
         }
 
-        public static int CampSize(int seed, int2 column, MobCampDefinition camp)
+        public int CampSize(int seed, int2 column, MobCampDefinition camp)
         {
             int count = HasLeader(seed, column, camp) ? LEADER_PLACES : 0;
 
@@ -74,14 +80,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return count;
         }
 
-        public static MobCampSlot SlotOf(MobSpawnKey key, MobCampDefinition camp)
+        public MobCampSlot SlotOf(MobSpawnKey key, MobCampDefinition camp)
         {
             int place = key.Slot;
 
             if (HasLeader(key.Seed, key.Column, camp))
             {
                 if (place == FIRST_SLOT)
-                    return MobCampSlot.LeaderOf(camp.Leader);
+                    return new MobCampSlot(camp.Leader, true);
 
                 place -= LEADER_PLACES;
             }
@@ -91,20 +97,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
                 int count = GroupCountOf(key.Seed, key.Column, camp, index);
 
                 if (place < count)
-                    return MobCampSlot.MemberOf(SpeciesOf(key, camp.Groups[index].Species));
+                    return new MobCampSlot(SpeciesOf(key, camp.Groups[index].Species), false);
 
                 place -= count;
             }
 
-            return MobCampSlot.MemberOf(null);
+            return new MobCampSlot(null, false);
         }
 
-        public static MobSpeciesDefinition WandererOf(MobSpawnKey key, MobSpawnSettings settings)
+        public MobSpeciesDefinition WandererOf(MobSpawnKey key, MobSpawnSettings settings)
         {
             return SpeciesOf(key, settings.Wanderers);
         }
 
-        public static float2 ColumnOf(MobSpawnKey key, MobSpawnSettings settings)
+        public float2 ColumnOf(MobSpawnKey key, MobSpawnSettings settings)
         {
             float2 chunkOrigin = new float2(key.Column.x, key.Column.y) * WorldConstants.CHUNK_SIZE;
 
@@ -119,7 +125,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return chunkOrigin + center + GridOffsetOf(key.Slot, count, settings.MobSpacing);
         }
 
-        public static float2 GridOffsetOf(int slot, int count, float spacing)
+        public float2 GridOffsetOf(int slot, int count, float spacing)
         {
             int width = GridWidthOf(count);
             int height = (count + width - 1) / width;
@@ -129,17 +135,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return new float2(gridX, gridZ) * spacing;
         }
 
-        private static bool HasLeader(int seed, int2 column, MobCampDefinition camp)
+        private bool HasLeader(int seed, int2 column, MobCampDefinition camp)
         {
             if (camp.CanHaveLeader == false)
                 return false;
 
             MobSpawnKey key = new MobSpawnKey(seed, column, MobSpawnKind.Camp, FIRST_SLOT);
 
-            return DeterministicRandom.Chance(RandomKeyOf(key, LEADER_ROLL), camp.LeaderChance);
+            return default(DeterministicRandom).Chance(RandomKeyOf(key, LEADER_ROLL), camp.LeaderChance);
         }
 
-        private static int GroupCountOf(int seed, int2 column, MobCampDefinition camp, int index)
+        private int GroupCountOf(int seed, int2 column, MobCampDefinition camp, int index)
         {
             MobCampGroup group = camp.Groups[index];
 
@@ -149,22 +155,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             MobSpawnKey key = new MobSpawnKey(seed, column, MobSpawnKind.Camp, FIRST_SLOT);
             int maxCount = math.max(group.MinCount, group.MaxCount);
 
-            return DeterministicRandom.Range(RandomKeyOf(key, FIRST_GROUP_COUNT_ROLL + index), group.MinCount, maxCount + 1);
+            return default(DeterministicRandom).Range(RandomKeyOf(key, FIRST_GROUP_COUNT_ROLL + index), group.MinCount, maxCount + 1);
         }
 
-        private static MobSpeciesDefinition SpeciesOf(MobSpawnKey key, IReadOnlyList<MobSpeciesChance> chances)
+        private MobSpeciesDefinition SpeciesOf(MobSpawnKey key, IReadOnlyList<MobSpeciesChance> chances)
         {
-            int totalWeight = MobSpeciesChance.TotalWeightOf(chances);
+            int totalWeight = _mobSpeciesPicker.TotalWeightOf(chances);
 
             if (totalWeight == NO_WEIGHT)
                 return null;
 
-            int roll = DeterministicRandom.Range(RandomKeyOf(key, SPECIES_ROLL), 0, totalWeight);
+            int roll = default(DeterministicRandom).Range(RandomKeyOf(key, SPECIES_ROLL), 0, totalWeight);
 
-            return MobSpeciesChance.PickBy(chances, roll);
+            return _mobSpeciesPicker.PickBy(chances, roll);
         }
 
-        private static int TotalWeightOf(IReadOnlyList<MobCampDefinition> camps)
+        private int TotalWeightOf(IReadOnlyList<MobCampDefinition> camps)
         {
             int total = NO_WEIGHT;
 
@@ -177,15 +183,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return total;
         }
 
-        private static float2 CenterOf(MobSpawnKey key, int minBlock, int maxBlock)
+        private float2 CenterOf(MobSpawnKey key, int minBlock, int maxBlock)
         {
-            int x = DeterministicRandom.Range(RandomKeyOf(key, CENTER_X_ROLL), minBlock, maxBlock);
-            int z = DeterministicRandom.Range(RandomKeyOf(key, CENTER_Z_ROLL), minBlock, maxBlock);
+            int x = default(DeterministicRandom).Range(RandomKeyOf(key, CENTER_X_ROLL), minBlock, maxBlock);
+            int z = default(DeterministicRandom).Range(RandomKeyOf(key, CENTER_Z_ROLL), minBlock, maxBlock);
 
             return new float2(x + BLOCK_CENTER, z + BLOCK_CENTER);
         }
 
-        private static int GridWidthOf(int count)
+        private int GridWidthOf(int count)
         {
             int width = 1;
 
@@ -195,9 +201,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return width;
         }
 
-        private static RandomKey RandomKeyOf(MobSpawnKey key, int roll)
+        private RandomKey RandomKeyOf(MobSpawnKey key, int roll)
         {
-            return RandomKey.Of(RandomStream.Spawn, key.Seed)
+            return new RandomKey(RandomStream.Spawn, key.Seed)
                 .WithSubject((uint)key.GetHashCode())
                 .WithTick(LAYOUT_TICK)
                 .WithRoll(roll);

@@ -22,7 +22,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (_reach.IsReaching == false || bone != _hand)
                 return false;
 
-            target = BoneTarget.Move(_reach.Point, _reach.Weight);
+            target = new BoneTarget(_reach.Point, true, UnityEngine.Quaternion.identity, false, _reach.Weight, false);
 
             return true;
         }

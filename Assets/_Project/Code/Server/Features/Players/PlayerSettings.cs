@@ -50,9 +50,9 @@ namespace _Project.Code.Server.Features.Players
         public float CapsuleHeight => _capsuleHeight;
 
         public AbilityLoadout StartingAbilities => new(
-            CombatDefinition.IdOf(_firstAbility),
-            CombatDefinition.IdOf(_secondAbility),
-            CombatDefinition.IdOf(_thirdAbility)
+            default(CombatDefinitionIdReader).IdOf(_firstAbility),
+            default(CombatDefinitionIdReader).IdOf(_secondAbility),
+            default(CombatDefinitionIdReader).IdOf(_thirdAbility)
         );
     }
 }

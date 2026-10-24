@@ -13,8 +13,8 @@ namespace _Project.Code.Client.Presentation
     public sealed class FollowCamera : MonoBehaviour, ILateTickable
     {
         private readonly CameraKick _kick = new();
-        private readonly CameraModeTransition _combatTransition = new();
-        private readonly CameraModeTransition _aimTransition = new();
+        private readonly CameraModeTransition _combatTransition = new(combatCameraTickInterpolatorDependency: new CombatCameraTickInterpolator());
+        private readonly CameraModeTransition _aimTransition = new(combatCameraTickInterpolatorDependency: new CombatCameraTickInterpolator());
 
         private CameraSettings _settings;
         private ICameraLook _look;
@@ -24,7 +24,9 @@ namespace _Project.Code.Client.Presentation
         private Transform _target;
         private Vector3 _pivot;
         private float _freeDistance;
-
+        private CombatAimParamsCreator _combatAimParamsCreator;
+        private CombatCameraMath _combatCameraMath;
+        private CombatCameraTickInterpolator _combatCameraTickInterpolator;
         public bool HasTarget => _target != null;
 
 #if !UNITY_SERVER
@@ -35,9 +37,15 @@ namespace _Project.Code.Client.Presentation
             IWorld world,
             CombatContentState combatContent,
             CombatCameraInputState combatInput,
-            CameraSettings settings
+            CameraSettings settings,
+            CombatAimParamsCreator combatAimParamsCreatorDependency,
+            CombatCameraMath combatCameraMathDependency,
+            CombatCameraTickInterpolator combatCameraTickInterpolatorDependency
         )
         {
+            _combatCameraTickInterpolator = combatCameraTickInterpolatorDependency;
+            _combatAimParamsCreator = combatAimParamsCreatorDependency;
+            _combatCameraMath = combatCameraMathDependency;
             _look = look;
             _world = world;
             _combatContent = combatContent;
@@ -126,7 +134,7 @@ namespace _Project.Code.Client.Presentation
 
         private void ApplyFreePose(Vector3 freePosition, Quaternion freeRotation)
         {
-            CombatAimParams aim = CombatAimParams.Default;
+            CombatAimParams aim = _combatAimParamsCreator.Create();
             CombatCameraPose pose = new(_pivot, freePosition, freeRotation * Vector3.forward);
             Vector3 position = ResolveCollision(pose, aim).Position;
 
@@ -160,7 +168,7 @@ namespace _Project.Code.Client.Presentation
         private CombatCameraPose DesiredShoulderPose(CombatAimParams aim)
         {
             float3 feet = _target.position;
-            CombatCameraPose zoomed = CombatCameraMath.DesiredPose(feet, _look.Yaw, _look.Pitch, _combatInput.Zoom, aim);
+            CombatCameraPose zoomed = _combatCameraMath.DesiredPose(feet, _look.Yaw, _look.Pitch, _combatInput.Zoom, aim);
             float aimWeight = _aimTransition.WeightAt(
                 _combatInput.IsAiming,
                 _combatInput.AimChangedAtTick,
@@ -172,7 +180,7 @@ namespace _Project.Code.Client.Presentation
             if (aimWeight <= 0f)
                 return zoomed;
 
-            CombatCameraPose aimed = CombatCameraMath.PoseBehind(
+            CombatCameraPose aimed = _combatCameraMath.PoseBehind(
                 feet,
                 _look.Yaw,
                 _look.Pitch,
@@ -188,7 +196,7 @@ namespace _Project.Code.Client.Presentation
 
         private CombatCameraPose ResolveCollision(CombatCameraPose pose, CombatAimParams aim)
         {
-            return CombatCameraMath.ResolveCollision(_world, pose, aim.CollisionMargin, aim.CollisionProbeRadius);
+            return _combatCameraMath.ResolveCollision(_world, pose, aim.CollisionMargin, aim.CollisionProbeRadius);
         }
 
         private void PlaceCamera(Vector3 position, Quaternion rotation)

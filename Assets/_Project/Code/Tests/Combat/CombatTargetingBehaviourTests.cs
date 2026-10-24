@@ -14,6 +14,13 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -52,6 +59,14 @@ namespace _Project.Code.Tests.Combat
         private TestWorld _world;
         private ActionTargetResolver _resolver;
         private GameEntity _source;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatTargetingBehaviourTests()
+        {
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatPoseReader = _testComposition.Get<CombatPoseReader>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -61,7 +76,24 @@ namespace _Project.Code.Tests.Combat
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _history = new CombatHistory();
             _world = new TestWorld();
-            _resolver = new ActionTargetResolver(_contexts.game, _world, _catalog, _history);
+            _resolver = new ActionTargetResolver(_contexts.game, _world, _catalog, _history,
+                aimedTargetRulesDependency: _testComposition.Get<AimedTargetRules>(),
+                combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                combatPoseReaderDependency: _combatPoseReader,
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                voxelRaycastDependency: _testComposition.Get<VoxelRaycast>(),
+                abilityAimCalculatorDependency: new AbilityAimCalculator(
+                    claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                    modules: _testComposition.Get<CombatTargetingModules>(),
+                    lookDirection: _testComposition.Get<LookDirection>(),
+                    aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                )
+            );
             _source = CreateCharacter(SOURCE_ID, float3.zero, SOURCE_TEAM);
             _source.AddCombatActionState(default);
             _source.AddInput(new InputCommand { Tick = SERVER_TICK });
@@ -203,9 +235,9 @@ namespace _Project.Code.Tests.Combat
                 Area(isVolume),
                 new HealCombatEffectData(FULL_POTENCY)
             );
-            CombatActionDefinition definition = CombatActionDefinition.Create(ACTION_ID, instruction);
+            CombatActionDefinition definition = _combatActionDefinitionCreator.Create(ACTION_ID, instruction);
             _definitions.Add(definition);
-            ActionFiring firing = ActionFiring.Of(_source, definition, 0, SERVER_TICK);
+            ActionFiring firing = new ActionFiring(_source, definition, 0, SERVER_TICK, actionTriggerClockDependency: _testComposition.Get<ActionTriggerClock>());
 
             for (int call = 0; call < WARMUP_CALLS; call++)
                 _resolver.Resolve(firing, _candidates);
@@ -231,7 +263,7 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity target = CreateCharacter(TARGET_ID, new float3(0f, 0f, 2f), ENEMY_TEAM);
             Record(PAST_TICK, target);
-            _history.Record(CombatPoseReader.ReadBodyAt(_source, new float3(0f, 0f, 20f)));
+            _history.Record(_combatPoseReader.ReadBodyAt(_source, new float3(0f, 0f, 20f)));
             target.ReplacePosition(new float3(0f, 0f, 20f));
             CombatTargetingData targeting = Area(isVolume);
 
@@ -340,9 +372,9 @@ namespace _Project.Code.Tests.Combat
                 targeting,
                 new HealCombatEffectData(FULL_POTENCY)
             );
-            CombatActionDefinition definition = CombatActionDefinition.Create(ACTION_ID, instruction);
+            CombatActionDefinition definition = _combatActionDefinitionCreator.Create(ACTION_ID, instruction);
             _definitions.Add(definition);
-            ActionFiring firing = ActionFiring.Of(_source, definition, 0, tick);
+            ActionFiring firing = new ActionFiring(_source, definition, 0, tick, actionTriggerClockDependency: _testComposition.Get<ActionTriggerClock>());
 
             return _resolver.Resolve(firing, _candidates);
         }
@@ -398,7 +430,7 @@ namespace _Project.Code.Tests.Combat
         private void Record(uint tick, GameEntity target)
         {
             _history.BeginTick(tick);
-            _history.Record(CombatPoseReader.ReadBodyAt(target, target.position.Value));
+            _history.Record(_combatPoseReader.ReadBodyAt(target, target.position.Value));
         }
 
         private void AssertIds(AbilityTargetBuffer result, params uint[] expected)

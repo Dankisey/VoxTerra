@@ -24,9 +24,11 @@ namespace _Project.Code.Server.Features.Combat
         private readonly GameContext _game;
         private readonly CombatCatalog _catalog;
         private readonly PlayerTeamPicker _teams;
+        private readonly AbilitySlotSwapper _abilitySlotSwapper;
 
-        public CombatDebugAuthority(NetworkManager network, Contexts contexts, CombatCatalog catalog)
+        public CombatDebugAuthority(NetworkManager network, Contexts contexts, CombatCatalog catalog, AbilitySlotSwapper abilitySlotSwapperDependency)
         {
+            _abilitySlotSwapper = abilitySlotSwapperDependency;
             _network = network;
             _game = contexts.game;
             _catalog = catalog;
@@ -87,16 +89,15 @@ namespace _Project.Code.Server.Features.Combat
 
             uint tick = (uint)_game.simulationTick.Value;
 
-            if (AbilitySlotSwapper.CanSwap(entity, tick) == false)
+            if (_abilitySlotSwapper.CanSwap(entity, tick) == false)
                 return;
 
             ushort nextId = NextAbilityId(abilities, IdAt(entity.abilityLoadout, slot));
             AbilityDefinition next = _catalog.Definitions.AbilityById(nextId);
-
-            AbilitySlotSwapper.PutInSlot(entity, slot, next, tick);
+            _abilitySlotSwapper.PutInSlot(entity, slot, next, tick);
         }
 
-        private static ushort NextAbilityId(IReadOnlyList<AbilityDefinition> abilities, ushort current)
+        private ushort NextAbilityId(IReadOnlyList<AbilityDefinition> abilities, ushort current)
         {
             ushort firstId = IdOf(abilities[0]);
 
@@ -119,12 +120,12 @@ namespace _Project.Code.Server.Features.Combat
             return firstId;
         }
 
-        private static ushort IdOf(AbilityDefinition ability)
+        private ushort IdOf(AbilityDefinition ability)
         {
             return ability == null ? EMPTY_SLOT_ID : ability.Id;
         }
 
-        private static ushort IdAt(AbilityLoadoutComponent loadout, int slot)
+        private ushort IdAt(AbilityLoadoutComponent loadout, int slot)
         {
             return slot switch
             {
@@ -136,7 +137,7 @@ namespace _Project.Code.Server.Features.Combat
             };
         }
 
-        private static int SlotOf(CombatDebugRequest request)
+        private int SlotOf(CombatDebugRequest request)
         {
             return request switch
             {

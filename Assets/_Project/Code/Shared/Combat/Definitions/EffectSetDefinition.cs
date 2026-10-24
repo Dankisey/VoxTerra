@@ -13,13 +13,16 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         public IReadOnlyList<CombatEffectData> Effects => _effects;
 
-        public static EffectSetDefinition Create(ushort id, params CombatEffectData[] effects)
+        public sealed class EffectSetDefinitionCreator
         {
-            EffectSetDefinition definition = CreateInstance<EffectSetDefinition>();
+            public EffectSetDefinition Create(ushort id, params CombatEffectData[] effects)
+        {
+            EffectSetDefinition definition = ScriptableObject.CreateInstance<EffectSetDefinition>();
             definition.SetId(id);
             definition._effects = new List<CombatEffectData>(effects);
 
             return definition;
         }
     }
+}
 }

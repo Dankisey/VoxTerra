@@ -6,6 +6,11 @@ using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.World;
 using Entitas;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
@@ -23,14 +28,65 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         private readonly IGroup<GameEntity> _acceptedDamage;
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _batchBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _byTargetThenSourceThenBatch = CompareRequests;
+        private readonly Comparison<GameEntity> _byTargetThenSourceThenBatch;
+        private readonly ClaimedAimPoint _claimedAimPoint;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatAimRayCast _combatAimRayCast;
+        private readonly LookDirection _lookDirection;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly StatusRemover _statusRemover;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly MovementStep _movementStep;
 
-        public FilterParriedDamageSystem(Contexts contexts, IWorld world, CombatCatalog catalog)
+        public FilterParriedDamageSystem(Contexts contexts, IWorld world, CombatCatalog catalog,
+            ClaimedAimPoint claimedAimPointDependency,
+            CombatAimOrigin combatAimOriginDependency,
+            CombatAimRayCast combatAimRayCastDependency,
+            LookDirection lookDirectionDependency,
+            ParryWindowRules parryWindowRulesDependency,
+            PlayerInteraction playerInteractionDependency,
+            ProjectileLaunchCreator projectileLaunchCreatorDependency,
+            ProjectilePredictionKey projectilePredictionKeyDependency,
+            StatusRemover statusRemoverDependency,
+            CombatActionStateMachine combatActionStateMachine,
+            MovementStep movementStep
+        )
         {
+            _movementStep = movementStep;
+            _combatActionStateMachine = combatActionStateMachine;
+            _byTargetThenSourceThenBatch = CompareRequests;
+            _claimedAimPoint = claimedAimPointDependency;
+            _combatAimOrigin = combatAimOriginDependency;
+            _combatAimRayCast = combatAimRayCastDependency;
+            _lookDirection = lookDirectionDependency;
+            _parryWindowRules = parryWindowRulesDependency;
+            _playerInteraction = playerInteractionDependency;
+            _projectileLaunchCreator = projectileLaunchCreatorDependency;
+            _projectilePredictionKey = projectilePredictionKeyDependency;
+            _statusRemover = statusRemoverDependency;
             _game = contexts.game;
             _definitions = catalog.Definitions;
-            _guard = new ParryGuard(catalog.Definitions);
-            _projectileParry = new ProjectileParry(_game, world, catalog);
+            _guard = new ParryGuard(catalog.Definitions,
+                parryWindowRulesDependency: _parryWindowRules,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachine: _combatActionStateMachine
+            );
+            _projectileParry = new ProjectileParry(_game, world, catalog,
+                claimedAimPointDependency: _claimedAimPoint,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatAimRayCastDependency: _combatAimRayCast,
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _playerInteraction,
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachine: _combatActionStateMachine,
+                movementStep: _movementStep
+            );
             _damage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted).NoneOf(GameMatcher.DamageParried));
             _acceptedDamage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted));
         }
@@ -57,7 +113,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;
-            uint judgedTick = ParryWindowRules.JudgedTickOf(request, attacker, tick);
+            uint judgedTick = _parryWindowRules.JudgedTickOf(request, attacker, tick);
 
             if (_guard.TryCatch(target, judgedTick, tick, out ushort replyEffectSetId) == false)
                 return;
@@ -116,7 +172,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             );
         }
 
-        private static int CompareRequests(GameEntity left, GameEntity right)
+        private int CompareRequests(GameEntity left, GameEntity right)
         {
             DamageRequestComponent leftRequest = left.damageRequest;
             DamageRequestComponent rightRequest = right.damageRequest;

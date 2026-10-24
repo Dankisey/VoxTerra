@@ -129,7 +129,7 @@ namespace _Project.Code.Client.World
         {
             _roll++;
 
-            return IntegerHash.Mix(_roll);
+            return default(IntegerHash).Mix(_roll);
         }
     }
 }

@@ -3,9 +3,9 @@ using UnityEngine.Profiling;
 
 namespace _Project.Code.Tests.Infrastructure
 {
-    public static class AllocationCounter
+    public sealed class AllocationCounter
     {
-        public static int Count(Action action, int times)
+        public int Count(Action action, int times)
         {
             Recorder recorder = Recorder.Get("GC.Alloc");
             recorder.FilterToCurrentThread();

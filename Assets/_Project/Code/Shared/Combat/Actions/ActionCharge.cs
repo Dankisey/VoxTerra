@@ -4,12 +4,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Actions
 {
-    public static class ActionCharge
+    public sealed class ActionCharge
     {
         private const float NONE = 0f;
         private const float FULL = 1f;
 
-        public static bool IsCharging(CombatActionState action)
+        public bool IsCharging(CombatActionState action)
         {
             bool isDrawing = action.PhaseIndex == (byte)CombatActionPhase.Draw;
             bool isHolding = action.PhaseIndex == (byte)CombatActionPhase.Hold;
@@ -17,7 +17,7 @@ namespace _Project.Code.Shared.Combat.Actions
             return isDrawing || isHolding;
         }
 
-        public static uint TicksAt(ChargeHoldRuleData charge, uint startedAtTick, uint tick)
+        public uint TicksAt(ChargeHoldRuleData charge, uint startedAtTick, uint tick)
         {
             bool hasNotStartedCharging = charge == null || tick <= startedAtTick;
 
@@ -30,17 +30,17 @@ namespace _Project.Code.Shared.Combat.Actions
             return math.min(elapsed, maximum);
         }
 
-        public static uint TicksAtRelease(ChargeHoldRuleData charge, CombatActionState action)
+        public uint TicksAtRelease(ChargeHoldRuleData charge, CombatActionState action)
         {
             return TicksAt(charge, action.ActionStartedAtTick, action.ReleasedAtTick);
         }
 
-        public static bool IsFull(ChargeHoldRuleData charge, uint chargeTicks)
+        public bool IsFull(ChargeHoldRuleData charge, uint chargeTicks)
         {
             return charge != null && chargeTicks >= (uint)charge.MaxChargeTicks;
         }
 
-        public static float Fraction(ChargeHoldRuleData charge, uint chargeTicks)
+        public float Fraction(ChargeHoldRuleData charge, uint chargeTicks)
         {
             if (charge == null)
                 return NONE;
@@ -55,7 +55,7 @@ namespace _Project.Code.Shared.Combat.Actions
             return math.saturate((chargeTicks - minimum) / (float)(maximum - minimum));
         }
 
-        public static CombatActionPhase PhaseEnteredOnRelease(ActionTriggerPhase phase)
+        public CombatActionPhase PhaseEnteredOnRelease(ActionTriggerPhase phase)
         {
             return phase == ActionTriggerPhase.Active ? CombatActionPhase.Release : (CombatActionPhase)(byte)phase;
         }

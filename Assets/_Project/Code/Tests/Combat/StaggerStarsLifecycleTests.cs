@@ -3,6 +3,7 @@ using _Project.Code.Client.Presentation.Combat.Stagger;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -20,6 +21,12 @@ namespace _Project.Code.Tests.Combat
 
         private StaggerStars _stars;
         private GameObject _root;
+        private readonly StaggerStarMesh _staggerStarMesh;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public StaggerStarsLifecycleTests()
+        {
+            _staggerStarMesh = _testComposition.Get<StaggerStarMesh>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -33,7 +40,7 @@ namespace _Project.Code.Tests.Combat
             Material source = AssetDatabase.LoadAssetAtPath<Material>(AREA_MATERIAL_PATH);
             Assert.That(source, Is.Not.Null);
             StaggerStarsVisual visual = new StaggerStarsVisual();
-            Mesh mesh = StaggerStarMesh.Build(visual);
+            Mesh mesh = _staggerStarMesh.Build(visual);
             Material cubeMaterial = new Material(source);
             Material trailMaterial = new Material(source);
             _ownedResources.Add(mesh);

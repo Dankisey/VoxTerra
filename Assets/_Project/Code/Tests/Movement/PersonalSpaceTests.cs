@@ -17,6 +17,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -41,12 +42,27 @@ namespace _Project.Code.Tests.Movement
 
         private MovementTestWorld _world;
         private SeparatePersonalSpacesSystem _spaces;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobSettingsValidator _mobSettingsValidator;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PersonalSpaceTests()
+        {
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobSettingsValidator = _testComposition.Get<MobSettingsValidator>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _spaces = new SeparatePersonalSpacesSystem(_world.Contexts, _world, _world.MovementSettings);
+            _spaces = new SeparatePersonalSpacesSystem(_world.Contexts, _world, _world.MovementSettings,
+                bodySeparationDependency: _testComposition.Get<BodySeparation>(),
+                movementStepDependency: _testComposition.Get<MovementStep>()
+            );
         }
 
         [TearDown]
@@ -173,7 +189,10 @@ namespace _Project.Code.Tests.Movement
             {
                 GameEntity[] forward = CreatePack(_world, false);
                 GameEntity[] reversed = CreatePack(reversedWorld, true);
-                SeparatePersonalSpacesSystem reversedSpaces = new SeparatePersonalSpacesSystem(reversedWorld.Contexts, reversedWorld, reversedWorld.MovementSettings);
+                SeparatePersonalSpacesSystem reversedSpaces = new SeparatePersonalSpacesSystem(reversedWorld.Contexts, reversedWorld, reversedWorld.MovementSettings,
+                    bodySeparationDependency: _testComposition.Get<BodySeparation>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>()
+                );
 
                 for (int tick = 0; tick < OBSERVATION_TICKS; tick++)
                 {
@@ -223,8 +242,8 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void WorldTick_UsesPersonalSpaceAfterPhysicalSeparation()
         {
-            GameEntity left = _world.CreateCharacter(MovementTestWorld.GroundPosition(CENTER, CENTER), 0f, 0f, true);
-            GameEntity right = _world.CreateCharacter(MovementTestWorld.GroundPosition(CENTER + START_GAP, CENTER), 0f, 0f, true);
+            GameEntity left = _world.CreateCharacter(new GroundPositionFinder().At(CENTER, CENTER), 0f, 0f, true);
+            GameEntity right = _world.CreateCharacter(new GroundPositionFinder().At(CENTER + START_GAP, CENTER), 0f, 0f, true);
             left.AddPersonalSpace(SPACE_RADIUS);
             right.AddPersonalSpace(SPACE_RADIUS);
 
@@ -239,15 +258,15 @@ namespace _Project.Code.Tests.Movement
         public void MobFactory_CopiesPersonalSpaceWithoutIncreasingTheCapsule(float spaceRadius)
         {
             CombatCatalog catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            MobSpeciesDefinition species = MobSpeciesDefinition.Create(SPECIES_ID, null);
+            MobSpeciesDefinition species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, null);
             MobSettings mobSettings = ScriptableObject.CreateInstance<MobSettings>();
 
             try
             {
-                catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+                catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
                 species.ApplyPersonalSpaceForAuthoring(spaceRadius);
                 MobEntityFactory factory = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), catalog, mobSettings);
-                GameEntity mob = factory.Create(species, MobSpawn.At(MovementTestWorld.GroundPosition(CENTER, CENTER), 0f));
+                GameEntity mob = factory.Create(species, new MobSpawn(new GroundPositionFinder().At(CENTER, CENTER), 0f));
 
                 Assert.That(mob.hasPersonalSpace, Is.EqualTo(spaceRadius > 0f));
 
@@ -280,17 +299,17 @@ namespace _Project.Code.Tests.Movement
 
             try
             {
-                catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+                catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
                 CombatActionDefinition attack = catalog.Definitions.ActionById((ushort)CombatActionId.CreatureAttack);
-                species = MobSpeciesDefinition.Create(SPECIES_ID, attack);
-                behaviour = MobBehaviourDefaults.CreateWolf(MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions));
+                species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, attack);
+                behaviour = _mobBehaviourDefaults.CreateWolf(_mobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions));
                 species.ApplyPathSettingsForAuthoring(paths);
                 species.ApplyBehaviourForAuthoring(behaviour);
                 species.ApplyPersonalSpaceForAuthoring(radius);
                 settings.AddSpeciesForAuthoring(species);
                 List<string> errors = new List<string>();
 
-                bool isValid = MobSettingsValidator.TryValidate(settings, catalog.Definitions, errors);
+                bool isValid = _mobSettingsValidator.TryValidate(settings, catalog.Definitions, errors);
 
                 Assert.That(isValid, Is.EqualTo(expectsValid), string.Join("\n", errors));
 
@@ -325,7 +344,7 @@ namespace _Project.Code.Tests.Movement
         {
             GameEntity entity = world.Game.CreateEntity();
             entity.AddNetworkId(networkId);
-            entity.AddPosition(MovementTestWorld.GroundPosition(feet.x, feet.y));
+            entity.AddPosition(new GroundPositionFinder().At(feet.x, feet.y));
             entity.AddCapsuleShape(RADIUS, HEIGHT);
             entity.isAlive = true;
 
@@ -350,7 +369,7 @@ namespace _Project.Code.Tests.Movement
 
         private void AssertOutsideBlocks(GameEntity body)
         {
-            bool isBlocked = VoxelBox.IsBlocked(_world, body.position.Value, body.capsuleShape.Radius, body.capsuleShape.Height, out _, out _);
+            bool isBlocked = default(VoxelBox).IsBlocked(_world, body.position.Value, body.capsuleShape.Radius, body.capsuleShape.Height, out _, out _);
 
             Assert.That(isBlocked, Is.False);
         }

@@ -14,12 +14,13 @@ namespace _Project.Code.Shared.AI.Conditions
         [Tooltip("Also matches health exactly at the chosen share.")]
         [SerializeField] private bool _includesEqual;
 
-        public static HealthBelowConditionData Create(float share)
+        public HealthBelowConditionData()
         {
-            return new HealthBelowConditionData
-            {
-                _share = share
-            };
+        }
+
+        public HealthBelowConditionData(float share)
+        {
+            _share = share;
         }
 
         protected override bool Check(in MobSituation situation)

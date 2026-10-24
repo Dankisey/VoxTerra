@@ -18,6 +18,13 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.AI
 {
@@ -57,6 +64,21 @@ namespace _Project.Code.Tests.AI
         private DecideMobBehaviourSystem _decide;
         private RegisterPackTargetsSystem _alerts;
         private AssignPackAttackPermissionsSystem _permissions;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobBehaviourValidator _mobBehaviourValidator;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobChaseDistanceTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobBehaviourValidator = _testComposition.Get<MobBehaviourValidator>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         public enum TargetSource
         {
@@ -72,21 +94,56 @@ namespace _Project.Code.Tests.AI
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)START_TICK);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
-            _behaviour = MobBehaviourDefaults.CreateWolf(null);
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, FindBite());
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
+            _behaviour = _mobBehaviourDefaults.CreateWolf(null);
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, FindBite());
             _species.ApplyBehaviourForAuthoring(_behaviour);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_species);
             _networkIds = new NetworkIdAllocator(_contexts);
             _mobs = new MobEntityFactory(_contexts, _networkIds, _catalog, _settings);
             _packs = new PackEntityFactory(_contexts, _networkIds);
-            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog);
-            _sense = new SenseMobTargetsSystem(_contexts, _world, _settings, _brain, _catalog);
-            _decide = new DecideMobBehaviourSystem(_contexts, _settings, _brain, new WorldSeed());
-            FactionPackGroupRelations relations = new FactionPackGroupRelations();
-            _alerts = new RegisterPackTargetsSystem(_contexts, _settings, _brain, relations);
-            _permissions = new AssignPackAttackPermissionsSystem(_contexts, _settings, _brain, relations);
+            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
+            _sense = new SenseMobTargetsSystem(_contexts, _world, _settings, _brain, _catalog,
+                combatInvisibilityDependency: _testComposition.Get<CombatInvisibility>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                voxelRaycastDependency: _testComposition.Get<VoxelRaycast>()
+            );
+            _decide = new DecideMobBehaviourSystem(_contexts, _settings, _brain, new WorldSeed(),
+                bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                grabActionFinderDependency: new GrabActionFinder(),
+                strikeVolumeFinderDependency: _testComposition.Get<StrikeVolumeFinder>(),
+                movementStepDependency: _movementStep
+            );
+            FactionPackGroupRelations relations = new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>());
+            _alerts = new RegisterPackTargetsSystem(_contexts, _settings, _brain, relations,
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>()
+            );
+            _permissions = new AssignPackAttackPermissionsSystem(_contexts, _settings, _brain, relations,
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>()
+            );
         }
 
         [TearDown]
@@ -112,12 +169,11 @@ namespace _Project.Code.Tests.AI
         public void InvalidChaseDistance_IsRejectedByTheBehaviourValidator(float distance)
         {
             List<string> baselineErrors = new List<string>();
-            MobBehaviourValidator.Validate(_behaviour, "Wolf", baselineErrors);
+            _mobBehaviourValidator.Validate(_behaviour, "Wolf", baselineErrors);
             Assert.That(baselineErrors, Is.Empty, "The original graph must be valid");
             _behaviour.WithChaseDistance(distance);
             List<string> errors = new List<string>();
-
-            MobBehaviourValidator.Validate(_behaviour, "Wolf", errors);
+            _mobBehaviourValidator.Validate(_behaviour, "Wolf", errors);
 
             Assert.That(errors, Is.Not.Empty);
         }
@@ -295,7 +351,7 @@ namespace _Project.Code.Tests.AI
 
         private GameEntity SpawnMob(uint packId = MobSpawn.NO_PACK)
         {
-            GameEntity mob = _mobs.Create(_species, MobSpawn.At(new float3(0f, GROUND_HEIGHT, 0f), 0f).WithPack(packId));
+            GameEntity mob = _mobs.Create(_species, new MobSpawn(new float3(0f, GROUND_HEIGHT, 0f), 0f).WithPack(packId));
             int idle = _behaviour.IndexOfKey(MobBehaviourDefaults.IDLE);
             mob.ReplaceMobBehaviourState(idle, START_TICK, START_TICK);
 
@@ -312,7 +368,7 @@ namespace _Project.Code.Tests.AI
             player.AddCapsuleShape(PLAYER_RADIUS, CharacterRigConstants.SHAPE_HEIGHT);
             player.AddHealth(PLAYER_HEALTH, PLAYER_HEALTH);
             player.AddTeamId(PLAYER_TEAM);
-            player.AddCombatActionState(CombatActionStateMachine.Idle);
+            player.AddCombatActionState(_combatActionStateMachine.Idle);
             player.AddCombatStatuses(default(CombatStatusBuffer));
 
             return player;
@@ -360,7 +416,7 @@ namespace _Project.Code.Tests.AI
             }
         }
 
-        private static void RecordHit(GameEntity mob, uint attackerId, float3 point)
+        private void RecordHit(GameEntity mob, uint attackerId, float3 point)
         {
             MobAttackerMemory hit = new MobAttackerMemory
             {

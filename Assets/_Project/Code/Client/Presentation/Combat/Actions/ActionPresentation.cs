@@ -24,19 +24,16 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         {
         }
 
+        public ActionPresentation(CombatActionDefinition action, ActionAnimation pose)
+        {
+            _action = action;
+            _pose = pose;
+        }
+
         public CombatActionDefinition Action => _action;
         public ActionAnimation Pose => _pose;
         public IReadOnlyList<ActionVisualInstructionData> Visuals => _visuals;
         public bool ShowsStrikeMarker => _showsStrikeMarker;
-
-        public static ActionPresentation Create(CombatActionDefinition action, ActionAnimation pose)
-        {
-            return new ActionPresentation
-            {
-                _action = action,
-                _pose = pose
-            };
-        }
 
         public ActionPresentation WithVisuals(params ActionVisualInstructionData[] visuals)
         {

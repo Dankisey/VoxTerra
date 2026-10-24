@@ -9,20 +9,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
     public sealed class CombatantShapeLines
     {
-        public readonly struct Line
-        {
-            public readonly Vector3 Start;
-            public readonly Vector3 End;
-            public readonly Color Color;
-
-            public Line(Vector3 start, Vector3 end, Color color)
-            {
-                Start = start;
-                End = end;
-                Color = color;
-            }
-        }
-
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
         private const int LINE_CAPACITY = 128;
         private const int ZONE_CAPACITY = 2;
         private const int CIRCLE_SEGMENTS = 32;
@@ -37,14 +24,33 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private const float ANY_DAMAGE = 1f;
         private const byte FIRST_ZONE = 0;
 
-        private static readonly Color _voxelColor = new Color(1f, 0.85f, 0.2f, 1f);
-        private static readonly Color _separationColor = Color.cyan;
-        private static readonly Color _torsoColor = new Color(1f, 0.55f, 0.15f, 1f);
-        private static readonly Color _headColor = new Color(1f, 0.2f, 0.3f, 1f);
+        private readonly Color _voxelColor = new Color(1f, 0.85f, 0.2f, 1f);
+        private readonly Color _separationColor = Color.cyan;
+        private readonly Color _torsoColor = new Color(1f, 0.55f, 0.15f, 1f);
+        private readonly Color _headColor = new Color(1f, 0.2f, 0.3f, 1f);
 
         private readonly List<Line> _lines = new List<Line>(LINE_CAPACITY);
         private readonly List<CombatHitShape> _zones = new List<CombatHitShape>(ZONE_CAPACITY);
         private readonly Vector3[] _corners = new Vector3[BOX_CORNERS];
+
+        public CombatantShapeLines(BodyHitboxFinder bodyHitboxFinderDependency)
+        {
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+        }
+
+        public readonly struct Line
+        {
+            public readonly Vector3 Start;
+            public readonly Vector3 End;
+            public readonly Color Color;
+
+            public Line(Vector3 start, Vector3 end, Color color)
+            {
+                Start = start;
+                End = end;
+                Color = color;
+            }
+        }
 
         public IReadOnlyList<Line> Lines => _lines;
 
@@ -56,7 +62,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         public void AddBody(GameEntity body, CombatantShapeMode mode, Transform displayedBody)
         {
             Vector3 feet = displayedBody != null ? displayedBody.position : (Vector3)body.position.Value;
-            Quaternion rotation = displayedBody != null ? displayedBody.rotation : (Quaternion)BodyHitboxFinder.RotationOf(body);
+            Quaternion rotation = displayedBody != null ? displayedBody.rotation : (Quaternion)_bodyHitboxFinder.RotationOf(body);
             bool showsCollision = mode == CombatantShapeMode.Collision || mode == CombatantShapeMode.All;
             bool showsHitboxes = mode == CombatantShapeMode.Hitboxes || mode == CombatantShapeMode.All;
 
@@ -131,7 +137,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         public void AddHitboxes(GameEntity body, Vector3 feet, Quaternion rotation)
         {
             _zones.Clear();
-            BodyHitboxFinder.Of(body).AddZonesTo(_zones, feet, rotation, FIRST_ZONE, ANY_DAMAGE);
+            _bodyHitboxFinder.Of(body).AddZonesTo(_zones, feet, rotation, FIRST_ZONE, ANY_DAMAGE);
 
             foreach (CombatHitShape zone in _zones)
             {

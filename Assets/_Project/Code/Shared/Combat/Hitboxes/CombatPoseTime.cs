@@ -6,7 +6,11 @@ namespace _Project.Code.Shared.Combat.Hitboxes
         public readonly uint ServerTick;
         public readonly uint Tick;
 
-        private CombatPoseTime(ICombatHistory history, uint serverTick, uint tick)
+        public CombatPoseTime(uint tick) : this(null, tick, tick)
+        {
+        }
+
+        public CombatPoseTime(ICombatHistory history, uint serverTick, uint tick)
         {
             History = history;
             ServerTick = serverTick;
@@ -14,15 +18,5 @@ namespace _Project.Code.Shared.Combat.Hitboxes
         }
 
         public bool IsPresent => Tick == ServerTick;
-
-        public static CombatPoseTime AtPresent(uint tick)
-        {
-            return new CombatPoseTime(null, tick, tick);
-        }
-
-        public static CombatPoseTime AtTick(ICombatHistory history, uint serverTick, uint tick)
-        {
-            return new CombatPoseTime(history, serverTick, tick);
-        }
     }
-}
+    }

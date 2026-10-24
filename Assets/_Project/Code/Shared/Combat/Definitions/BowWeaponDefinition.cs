@@ -10,13 +10,16 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         public CombatActionDefinition Shot => _shot;
 
-        public static BowWeaponDefinition Create(ushort id, CombatActionDefinition shot)
+        public sealed class BowWeaponDefinitionCreator
         {
-            BowWeaponDefinition definition = CreateInstance<BowWeaponDefinition>();
+            public BowWeaponDefinition Create(ushort id, CombatActionDefinition shot)
+        {
+            BowWeaponDefinition definition = ScriptableObject.CreateInstance<BowWeaponDefinition>();
             definition.SetId(id);
             definition._shot = shot;
 
             return definition;
         }
     }
+}
 }

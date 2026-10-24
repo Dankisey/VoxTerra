@@ -35,9 +35,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 
         private readonly List<CombatHitShape> _targetZones = new List<CombatHitShape>(ZONES_PER_BODY);
         private readonly CombatCatalogData _definitions;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
 
-        public ProjectileTargetFinder(CombatCatalogData definitions)
+        public ProjectileTargetFinder(CombatCatalogData definitions,
+            CombatHitQuery combatHitQueryDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            CombatPoseGeometry combatPoseGeometryDependency,
+            CombatPoseReader combatPoseReaderDependency
+        )
         {
+            _combatHitQuery = combatHitQueryDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _combatPoseGeometry = combatPoseGeometryDependency;
+            _combatPoseReader = combatPoseReaderDependency;
             _definitions = definitions;
         }
 
@@ -51,7 +64,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             out ProjectileHit hit
         )
         {
-            return TryFind(start, end, radius, sourceNetworkId, targets, CombatPoseTime.AtPresent(tick), out hit);
+            return TryFind(start, end, radius, sourceNetworkId, targets, new CombatPoseTime(tick), out hit);
         }
 
         public bool TryFindInPast(
@@ -66,7 +79,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             out ProjectileHit hit
         )
         {
-            CombatPoseTime time = CombatPoseTime.AtTick(history, serverTick, tick);
+            CombatPoseTime time = new CombatPoseTime(history, serverTick, tick);
 
             return TryFind(start, end, radius, sourceNetworkId, targets, time, out hit);
         }
@@ -102,7 +115,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 if (isEarlier == false)
                     continue;
 
-                hit = new ProjectileHit(target, sweep.Fraction, sweep.ContactPoint, CombatPoseGeometry.ToRigidTransform(pose), sweep.DamageMultiplier);
+                hit = new ProjectileHit(target, sweep.Fraction, sweep.ContactPoint, _combatPoseGeometry.ToRigidTransform(pose), sweep.DamageMultiplier);
                 hasHit = true;
             }
 
@@ -111,11 +124,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 
         private bool TryGetHittablePose(GameEntity target, in CombatPoseTime time, out CombatHistoryPose pose)
         {
-            if (CombatPoseReader.TryReadPose(target, time, out pose) == false)
+            if (_combatPoseReader.TryReadPose(target, time, out pose) == false)
                 return false;
 
             if (time.IsPresent)
-                pose.IsInvulnerable = CombatInvulnerability.IsInvulnerable(target, _definitions, time.Tick);
+                pose.IsInvulnerable = _combatInvulnerability.IsInvulnerable(target, _definitions, time.Tick);
 
             bool isHittable = pose.IsAlive && pose.IsInvulnerable == false;
 
@@ -124,9 +137,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 
         private bool TrySweep(float3 start, float3 end, float radius, uint targetNetworkId, CombatHistoryPose pose, out CombatSweepHit hit)
         {
-            HitboxPose hitboxPose = CombatPoseGeometry.ToHitboxPose(targetNetworkId, pose, _targetZones);
+            HitboxPose hitboxPose = _combatPoseGeometry.ToHitboxPose(targetNetworkId, pose, _targetZones);
 
-            return CombatHitQuery.TrySweepSphere(start, end, radius, hitboxPose, out hit);
+            return _combatHitQuery.TrySweepSphere(start, end, radius, hitboxPose, out hit);
         }
     }
 }

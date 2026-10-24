@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private const int FACE_INDICES = 6;
         private const float HALF = 0.5f;
 
-        private static readonly Vector3[] FaceNormals =
+        private readonly Vector3[] _faceNormals =
         {
             Vector3.right,
             Vector3.left,
@@ -27,8 +27,8 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public CubeMeshBuilder(int cubeCount)
         {
-            int vertexCount = cubeCount * FaceNormals.Length * FACE_CORNERS;
-            int indexCount = cubeCount * FaceNormals.Length * FACE_INDICES;
+            int vertexCount = cubeCount * _faceNormals.Length * FACE_CORNERS;
+            int indexCount = cubeCount * _faceNormals.Length * FACE_INDICES;
 
             _vertices = new List<Vector3>(vertexCount);
             _normals = new List<Vector3>(vertexCount);
@@ -45,7 +45,7 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             Vector3 half = size * HALF;
 
-            foreach (Vector3 normal in FaceNormals)
+            foreach (Vector3 normal in _faceNormals)
                 AddFace(center, normal, half, color);
         }
 

@@ -29,7 +29,7 @@ New and changed code follows the user's agreed style. Cube-out is the main refer
 - A basic creation call takes only data needed to build the object. Extra settings use named `With<PropertyName>` methods, not overload chains. Group parameters always needed together into a context. Update tests with the API.
 
 ```csharp
-AbilityDefinition.Create(KICK_ABILITY_ID, targeting, effects)
+abilityCreator.Create(KICK_ABILITY_ID, targeting, effects)
     .WithCooldownTicks(KICK_COOLDOWN_TICKS)
     .WithMaxCharges(KICK_CHARGES);
 ```

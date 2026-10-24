@@ -4,13 +4,23 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class StepUpRules
+    public sealed class StepUpRules
     {
         private const float TOUCH_DISTANCE = 0.05f;
 
         private const float WALL_SEARCH_STEP = 0.1f;
+        private readonly LedgeFinder _ledgeFinder;
+        private readonly MovementStep _movementStep;
+        private readonly WaterDepth _waterDepth;
 
-        public static bool TryRise(
+        public StepUpRules(LedgeFinder ledgeFinderDependency, MovementStep movementStepDependency, WaterDepth waterDepthDependency)
+        {
+            _ledgeFinder = ledgeFinderDependency;
+            _movementStep = movementStepDependency;
+            _waterDepth = waterDepthDependency;
+        }
+
+        public bool TryRise(
             IWorld world,
             MovementBody body,
             float3 feet,
@@ -30,7 +40,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 return false;
 
             bool isSteppingUp = math.lengthsq(currentStep) > 0f;
-            float waterDepth = WaterDepth.Of(world, feet);
+            float waterDepth = _waterDepth.Of(world, feet);
 
             if (isSteppingUp)
             {
@@ -40,7 +50,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             }
 
             float3 flatWanted = new float3(wantedDirection.x, 0f, wantedDirection.z);
-            bool canStart = (isGrounded || isAfloat) && MovementStep.HasMoveDirection(flatWanted);
+            bool canStart = (isGrounded || isAfloat) && _movementStep.HasMoveDirection(flatWanted);
 
             if (canStart == false)
                 return false;
@@ -52,12 +62,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return TryStart(world, starting, feet, horizontalSpeed, towardStep, out stepDirection, out riseSpeed);
         }
 
-        public static float3 WithoutLeftoverRise(float3 velocity)
+        public float3 WithoutLeftoverRise(float3 velocity)
         {
             return new float3(velocity.x, 0f, velocity.z);
         }
 
-        private static bool TryStart(
+        private bool TryStart(
             IWorld world,
             MovementBody body,
             float3 feet,
@@ -85,7 +95,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return true;
         }
 
-        private static bool TryContinue(
+        private bool TryContinue(
             IWorld world,
             MovementBody body,
             float3 feet,
@@ -113,8 +123,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             }
 
             float3 nextFeet = feet + currentStep * (horizontalSpeed * SimulationTime.TICK_DELTA);
-            bool isFreeAhead = VoxelBox.IsBlocked(world, nextFeet, body.Radius, body.Height, out _, out _) == false;
-            bool isAboutToStand = isFreeAhead && VoxelBox.IsSupported(world, nextFeet, body.Radius);
+            bool isFreeAhead = default(VoxelBox).IsBlocked(world, nextFeet, body.Radius, body.Height, out _, out _) == false;
+            bool isAboutToStand = isFreeAhead && default(VoxelBox).IsSupported(world, nextFeet, body.Radius);
 
             if (isAboutToStand)
                 return true;
@@ -124,14 +134,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return false;
         }
 
-        private static float StartDistanceOf(MovementBody body, float horizontalSpeed, float rise)
+        private float StartDistanceOf(MovementBody body, float horizontalSpeed, float rise)
         {
             float riseSeconds = rise / body.StepSpeed + SimulationTime.TICK_DELTA;
 
             return TOUCH_DISTANCE + horizontalSpeed * riseSeconds;
         }
 
-        private static bool TryFindLedge(
+        private bool TryFindLedge(
             IWorld world,
             MovementBody body,
             float3 feet,
@@ -149,27 +159,27 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             {
                 float distance = math.min(TOUCH_DISTANCE + probe * WALL_SEARCH_STEP, farthest);
                 float3 ahead = feet + direction * distance;
-                bool isWallAhead = VoxelBox.IsBlocked(world, ahead, body.Radius, body.Height, out _, out _);
+                bool isWallAhead = default(VoxelBox).IsBlocked(world, ahead, body.Radius, body.Height, out _, out _);
 
                 if (isWallAhead == false)
                     continue;
 
                 wallDistance = distance;
 
-                return LedgeFinder.TryFindAhead(world, feet, direction, distance, body.Radius, body.Height, body.StepHeight, out ledgeTop);
+                return _ledgeFinder.TryFindAhead(world, feet, direction, distance, body.Radius, body.Height, body.StepHeight, out ledgeTop);
             }
 
             return false;
         }
 
-        private static float RiseSpeedTo(float ledgeTop, float3 feet, MovementBody body)
+        private float RiseSpeedTo(float ledgeTop, float3 feet, MovementBody body)
         {
             float speedToTop = (ledgeTop - feet.y) / SimulationTime.TICK_DELTA;
 
             return math.clamp(speedToTop, 0f, body.StepSpeed);
         }
 
-        private static MovementBody WithShoreStepHeight(MovementBody body, float waterDepth)
+        private MovementBody WithShoreStepHeight(MovementBody body, float waterDepth)
         {
             body.StepHeight += waterDepth;
 

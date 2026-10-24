@@ -3,6 +3,7 @@ using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
 using _Project.Code.Shared.World.Generation;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -13,13 +14,19 @@ namespace _Project.Code.Tests.AI
 
         private readonly HashSet<int3> _missingChunks = new HashSet<int3>();
         private readonly HashSet<int3> _solidBlocks = new HashSet<int3>();
+        private readonly TerrainParamsFactory _terrainParamsFactory;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobSpawnTestWorld()
+        {
+            _terrainParamsFactory = _testComposition.Get<TerrainParamsFactory>();
+        }
 
         public int SurfaceHeight { get; set; } = SURFACE;
         public bool HasGround { get; set; } = true;
 
         public WorldSeed CreateSeed(int value)
         {
-            TerrainParams terrain = TerrainParams.Default;
+            TerrainParams terrain = _terrainParamsFactory.Create();
             terrain.BaseHeight = SurfaceHeight;
             terrain.Amplitude = 0;
             terrain.SeaLevel = 0;
@@ -36,7 +43,7 @@ namespace _Project.Code.Tests.AI
 
         public BlockType GetBlock(int3 worldPosition)
         {
-            bool isSolid = IsResident(ChunkCoordinates.ToChunk(worldPosition)) == false
+            bool isSolid = IsResident(default(ChunkCoordinates).ToChunk(worldPosition)) == false
                 || worldPosition.y < 0
                 || _solidBlocks.Contains(worldPosition)
                 || (HasGround && worldPosition.y <= SurfaceHeight);

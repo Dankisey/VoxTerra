@@ -3,6 +3,7 @@ using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
@@ -29,9 +30,11 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int WOLF_BITE_DELAY_TICKS = 0;
 
         private readonly CombatDefinitionFactory _factory;
-
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public CreatureCombatDefaults(CombatDefinitionFactory factory)
         {
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
             _factory = factory;
         }
 
@@ -39,7 +42,7 @@ namespace _Project.Code.Tests.Combat.Defaults
         {
             CombatHitShapeDefinition jaws = _factory.CreateForwardSector(WOLF_BITE_REACH, WOLF_BITE_ANGLE_DEGREES, WOLF_BITE_HEIGHT);
 
-            CombatActionDefinition bite = CombatActionDefinition.Create(
+            CombatActionDefinition bite = _combatActionDefinitionCreator.Create(
                 id,
                 new ActionInstructionData(
                     new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, WOLF_BITE_DELAY_TICKS),
@@ -58,7 +61,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public CombatActionDefinition CreateGoblinBowShot(ushort id, ProjectileDefinition arrow)
         {
-            CombatActionDefinition shot = CombatActionDefinition.Create(
+            CombatActionDefinition shot = _combatActionDefinitionCreator.Create(
                 id,
                 new ActionInstructionData(
                     new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, 0),

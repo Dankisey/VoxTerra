@@ -6,21 +6,21 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Editor.Vox
 {
-    public static class VoxMeshBuilder
+    public sealed class VoxMeshBuilder
     {
         private const int COORDINATE_LIMIT = 255;
         private const int Y_SHIFT = 8;
         private const int X_SHIFT = 16;
         private const float HALF = 0.5f;
 
-        private static readonly float3 CellCenter = new(HALF, HALF, HALF);
+        private readonly float3 _cellCenter = new(HALF, HALF, HALF);
 
-        public static int3 SizeInUnityAxes(VoxModel model)
+        public int3 SizeInUnityAxes(VoxModel model)
         {
             return ToUnityAxes(model.Size);
         }
 
-        public static Vector3 PivotOf(VoxModel model, VoxPivot pivot, Vector3 customPivotVoxels)
+        public Vector3 PivotOf(VoxModel model, VoxPivot pivot, Vector3 customPivotVoxels)
         {
             int3 size = SizeInUnityAxes(model);
 
@@ -34,7 +34,7 @@ namespace _Project.Code.Editor.Vox
             };
         }
 
-        public static Mesh Build(VoxModel model, float voxelSize, Vector3 pivotVoxels, string name)
+        public Mesh Build(VoxModel model, float voxelSize, Vector3 pivotVoxels, string name)
         {
             HashSet<int> filled = FilledCellsOf(model);
             MeshLists lists = new();
@@ -45,17 +45,17 @@ namespace _Project.Code.Editor.Vox
             return lists.ToMesh(name);
         }
 
-        public static int3 ToUnityAxes(int3 fileCoordinate)
+        public int3 ToUnityAxes(int3 fileCoordinate)
         {
             return new int3(fileCoordinate.x, fileCoordinate.z, fileCoordinate.y);
         }
 
-        public static int3 ToFileAxes(int3 unityCoordinate)
+        public int3 ToFileAxes(int3 unityCoordinate)
         {
             return new int3(unityCoordinate.x, unityCoordinate.z, unityCoordinate.y);
         }
 
-        private static void AddVisibleFaces(
+        private void AddVisibleFaces(
             VoxVoxel voxel,
             VoxModel model,
             HashSet<int> filled,
@@ -69,7 +69,7 @@ namespace _Project.Code.Editor.Vox
 
             for (int direction = 0; direction < ChunkFaces.DIRECTION_COUNT; direction++)
             {
-                ChunkFaces.BasisOf(direction, out int3 normal, out int3 right, out int3 up);
+                default(ChunkFaces).BasisOf(direction, out int3 normal, out int3 right, out int3 up);
                 bool isHidden = IsFilled(filled, cell + normal);
 
                 if (isHidden == false)
@@ -77,7 +77,7 @@ namespace _Project.Code.Editor.Vox
             }
         }
 
-        private static void AddFace(
+        private void AddFace(
             int3 cell,
             int3 normal,
             int3 right,
@@ -88,13 +88,13 @@ namespace _Project.Code.Editor.Vox
             MeshLists lists
         )
         {
-            float3 faceCenter = cell + CellCenter + (float3)normal * HALF - pivot;
+            float3 faceCenter = cell + _cellCenter + (float3)normal * HALF - pivot;
             int firstVertex = lists.Vertices.Count;
 
             for (int corner = 0; corner < ChunkFaces.CORNER_COUNT; corner++)
             {
-                float rightStep = ChunkFaces.RightStepOf(corner) - HALF;
-                float upStep = ChunkFaces.UpStepOf(corner) - HALF;
+                float rightStep = default(ChunkFaces).RightStepOf(corner) - HALF;
+                float upStep = default(ChunkFaces).UpStepOf(corner) - HALF;
                 float3 cornerOffset = (float3)right * rightStep + (float3)up * upStep;
                 float3 position = (faceCenter + cornerOffset) * voxelSize;
 
@@ -106,7 +106,7 @@ namespace _Project.Code.Editor.Vox
             lists.AddQuad(firstVertex);
         }
 
-        private static HashSet<int> FilledCellsOf(VoxModel model)
+        private HashSet<int> FilledCellsOf(VoxModel model)
         {
             HashSet<int> filled = new();
 
@@ -116,7 +116,7 @@ namespace _Project.Code.Editor.Vox
             return filled;
         }
 
-        private static bool IsFilled(HashSet<int> filled, int3 unityCell)
+        private bool IsFilled(HashSet<int> filled, int3 unityCell)
         {
             int3 fileCell = ToFileAxes(unityCell);
             bool isOutsideFile = math.any(fileCell < 0) || math.any(fileCell > COORDINATE_LIMIT);
@@ -124,7 +124,7 @@ namespace _Project.Code.Editor.Vox
             return isOutsideFile == false && filled.Contains(KeyOf(fileCell));
         }
 
-        private static int KeyOf(int3 fileCell)
+        private int KeyOf(int3 fileCell)
         {
             return (fileCell.x << X_SHIFT) | (fileCell.y << Y_SHIFT) | fileCell.z;
         }

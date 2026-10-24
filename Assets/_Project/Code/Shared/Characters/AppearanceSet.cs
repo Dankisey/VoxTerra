@@ -11,40 +11,35 @@ namespace _Project.Code.Shared.Characters
         private const uint NO_PACKED_TINT = 0u;
         private const byte NO_PART = 0;
 
-        private static Color32 UntintedColor => new Color32(255, 255, 255, 255);
-
         private fixed byte _mainParts[CharacterCatalogLimits.MAIN_SLOT_COUNT];
         private fixed uint _mainTints[CharacterCatalogLimits.MAIN_SLOT_COUNT];
         private fixed byte _attachments[CharacterCatalogLimits.MAX_ATTACHMENTS];
 
         private byte _attachmentCount;
 
-        public int AttachmentCount => _attachmentCount;
-
-        public static AppearanceSet FromPreset(CharacterPreset preset)
+        public AppearanceSet(CharacterPreset preset) : this()
         {
-            AppearanceSet set = default(AppearanceSet);
-
             if (preset == null)
-                return set;
+                return;
 
             int partCount = Mathf.Min(preset.SlotParts.Length, CharacterCatalogLimits.MAIN_SLOT_COUNT);
 
             for (int slot = 0; slot < partCount; slot++)
-                set.SetMainPart(slot, preset.SlotParts[slot]);
+                SetMainPart(slot, preset.SlotParts[slot]);
 
             int tintCount = Mathf.Min(preset.SlotTints.Length, CharacterCatalogLimits.MAIN_SLOT_COUNT);
 
             for (int slot = 0; slot < tintCount; slot++)
-                set.SetMainTint(slot, preset.SlotTints[slot]);
+                SetMainTint(slot, preset.SlotTints[slot]);
 
             int attachmentCount = Mathf.Min(preset.Attachments.Length, CharacterCatalogLimits.MAX_ATTACHMENTS);
 
             for (int index = 0; index < attachmentCount; index++)
-                set.TryAddAttachment(preset.Attachments[index]);
-
-            return set;
+                TryAddAttachment(preset.Attachments[index]);
         }
+
+        private Color32 UntintedColor => new Color32(255, 255, 255, 255);
+        public int AttachmentCount => _attachmentCount;
 
         public byte MainPart(int slot)
         {
@@ -154,12 +149,12 @@ namespace _Project.Code.Shared.Characters
             return true;
         }
 
-        private static bool IsMainSlot(int slot)
+        private bool IsMainSlot(int slot)
         {
             return slot >= 0 && slot < CharacterCatalogLimits.MAIN_SLOT_COUNT;
         }
 
-        private static uint Pack(Color32 color)
+        private uint Pack(Color32 color)
         {
             return color.r
                 | ((uint)color.g << GREEN_SHIFT)
@@ -167,7 +162,7 @@ namespace _Project.Code.Shared.Characters
                 | ((uint)color.a << ALPHA_SHIFT);
         }
 
-        private static Color32 Unpack(uint packed)
+        private Color32 Unpack(uint packed)
         {
             byte red = (byte)(packed & CHANNEL_MASK);
             byte green = (byte)((packed >> GREEN_SHIFT) & CHANNEL_MASK);

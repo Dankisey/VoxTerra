@@ -5,6 +5,7 @@ using _Project.Code.Shared.Gameplay.Features.Spawn;
 using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -15,6 +16,16 @@ namespace _Project.Code.Tests.AI
         private Contexts _contexts;
         private List<GameEntity> _players;
         private MovementBody _body;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly MobSpawnVisibility _mobSpawnVisibility;
+        private readonly VoxelRaycast _voxelRaycast;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobSpawnVisibilityTests()
+        {
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _mobSpawnVisibility = _testComposition.Get<MobSpawnVisibility>();
+            _voxelRaycast = _testComposition.Get<VoxelRaycast>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -104,7 +115,7 @@ namespace _Project.Code.Tests.AI
             float3 feet = new float3(0f, height, TARGET_Z);
             float3 top = feet + new float3(0f, _body.Height, 0f);
             float3 ray = top - command.CameraPosition;
-            bool isTopHidden = VoxelRaycast.TryFirstSolid(_world, command.CameraPosition, ray, math.length(ray), out _);
+            bool isTopHidden = _voxelRaycast.TryFirstSolid(_world, command.CameraPosition, ray, math.length(ray), out _);
 
             Assert.That(isTopHidden, Is.False, "The upper body edge is exposed above the wall");
             Assert.That(IsAllowed(feet), Is.False);
@@ -148,7 +159,7 @@ namespace _Project.Code.Tests.AI
 
         private bool IsAllowed(float3 feet)
         {
-            return MobSpawnVisibility.IsAllowed(feet, _body, _players, _world, CombatAimParams.Default, 24f, 160f);
+            return _mobSpawnVisibility.IsAllowed(feet, _body, _players, _world, _combatAimParamsCreator.Create(), 24f, 160f);
         }
     }
 }

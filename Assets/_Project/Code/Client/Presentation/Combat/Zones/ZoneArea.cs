@@ -8,8 +8,8 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
     {
         private const float FULLY_SHOWN = 1f;
 
-        private static readonly int TintId = Shader.PropertyToID("_Tint");
-        private static readonly int GhostId = Shader.PropertyToID("_Ghost");
+        private readonly int _tintId = Shader.PropertyToID("_Tint");
+        private readonly int _ghostId = Shader.PropertyToID("_Ghost");
 
         private readonly GameObject _object;
         private readonly Mesh _mesh;
@@ -20,9 +20,13 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
         private readonly float _lifetimeSeconds;
 
         private float _elapsedSeconds;
+        private readonly AreaMesh _areaMesh;
 
-        public ZoneArea(ZoneVisualMessage message, ZoneVisual visual, Material material, Material propMaterial)
+        public ZoneArea(ZoneVisualMessage message, ZoneVisual visual, Material material, Material propMaterial,
+            AreaMesh areaMeshDependency
+        )
         {
+            _areaMesh = areaMeshDependency;
             _visual = visual;
             _lifetimeSeconds = message.LifetimeSeconds;
             _mesh = BuildMesh(message, visual);
@@ -52,12 +56,12 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
             Object.Destroy(_mesh);
         }
 
-        private static Mesh BuildMesh(ZoneVisualMessage message, ZoneVisual visual)
+        private Mesh BuildMesh(ZoneVisualMessage message, ZoneVisual visual)
         {
             if (visual.Shape == ZoneVisualShape.Ring)
-                return AreaMesh.Ring(message.Radius, visual.CubeSize, visual.CubeCount);
+                return _areaMesh.Ring(message.Radius, visual.CubeSize, visual.CubeCount);
 
-            return AreaMesh.Cloud(message.Radius, message.Height, visual.CubeSize, visual.CubeCount, message.Key);
+            return _areaMesh.Cloud(message.Radius, message.Height, visual.CubeSize, visual.CubeCount, message.Key);
         }
 
         private MeshRenderer CreateProp(Mesh mesh, Material material)
@@ -72,7 +76,7 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
             return AddRenderer(prop, mesh, material);
         }
 
-        private static MeshRenderer AddRenderer(GameObject owner, Mesh mesh, Material material)
+        private MeshRenderer AddRenderer(GameObject owner, Mesh mesh, Material material)
         {
             owner.AddComponent<MeshFilter>().sharedMesh = mesh;
 
@@ -103,14 +107,14 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
         {
             Color color = _visual.Color;
             color.a = _visual.Color.a * visibility;
-            _properties.SetColor(TintId, color);
+            _properties.SetColor(_tintId, color);
             _renderer.SetPropertyBlock(_properties);
 
             if (_propRenderer == null)
                 return;
 
-            _properties.SetColor(TintId, Color.white);
-            _properties.SetFloat(GhostId, 1f - Mathf.Clamp01(visibility));
+            _properties.SetColor(_tintId, Color.white);
+            _properties.SetFloat(_ghostId, 1f - Mathf.Clamp01(visibility));
             _propRenderer.SetPropertyBlock(_properties);
         }
     }

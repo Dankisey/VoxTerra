@@ -20,28 +20,28 @@ namespace _Project.Code.Tests.Randomness
         {
             RandomKey key = PatrolKey(WORLD_SEED).WithTick(TICK);
 
-            Assert.That(DeterministicRandom.Bits(key), Is.EqualTo(DeterministicRandom.Bits(key)));
-            Assert.That(DeterministicRandom.Fraction(key), Is.EqualTo(DeterministicRandom.Fraction(key)));
+            Assert.That(default(DeterministicRandom).Bits(key), Is.EqualTo(default(DeterministicRandom).Bits(key)));
+            Assert.That(default(DeterministicRandom).Fraction(key), Is.EqualTo(default(DeterministicRandom).Fraction(key)));
         }
 
         [Test]
         public void Algorithm_MatchesGoldenValues()
         {
             RandomKey patrol = PatrolKey(WORLD_SEED).WithTick(TICK);
-            RandomKey attack = RandomKey.Of(RandomStream.AttackChoice, WORLD_SEED).WithSubject(MOB_NETWORK_ID).WithTick(TICK);
-            RandomKey spawn = RandomKey.Of(RandomStream.Spawn, -7);
+            RandomKey attack = new RandomKey(RandomStream.AttackChoice, WORLD_SEED).WithSubject(MOB_NETWORK_ID).WithTick(TICK);
+            RandomKey spawn = new RandomKey(RandomStream.Spawn, -7);
 
-            Assert.That(DeterministicRandom.Bits(patrol), Is.EqualTo(2405047449u));
-            Assert.That(DeterministicRandom.Bits(attack), Is.EqualTo(808240201u));
-            Assert.That(DeterministicRandom.Bits(spawn), Is.EqualTo(3662008087u));
-            Assert.That(DeterministicRandom.Range(patrol, 0, RANGE_SIZE), Is.EqualTo(55));
+            Assert.That(default(DeterministicRandom).Bits(patrol), Is.EqualTo(2405047449u));
+            Assert.That(default(DeterministicRandom).Bits(attack), Is.EqualTo(808240201u));
+            Assert.That(default(DeterministicRandom).Bits(spawn), Is.EqualTo(3662008087u));
+            Assert.That(default(DeterministicRandom).Range(patrol, 0, RANGE_SIZE), Is.EqualTo(55));
         }
 
         [Test]
         public void DifferentStreams_GiveUnrelatedSequences()
         {
             RandomKey patrol = PatrolKey(WORLD_SEED);
-            RandomKey attack = RandomKey.Of(RandomStream.AttackChoice, WORLD_SEED).WithSubject(MOB_NETWORK_ID);
+            RandomKey attack = new RandomKey(RandomStream.AttackChoice, WORLD_SEED).WithSubject(MOB_NETWORK_ID);
 
             Assert.That(CountTicksWithSameRoll(patrol, attack), Is.LessThan(MAX_MATCHES_OF_INDEPENDENT_ROLLS));
         }
@@ -68,15 +68,15 @@ namespace _Project.Code.Tests.Randomness
             int[] interleaved = new int[SAMPLE_TICKS];
 
             for (uint tick = 0u; tick < SAMPLE_TICKS; tick++)
-                alone[tick] = DeterministicRandom.Range(PatrolKey(WORLD_SEED).WithTick(tick), 0, RANGE_SIZE);
+                alone[tick] = default(DeterministicRandom).Range(PatrolKey(WORLD_SEED).WithTick(tick), 0, RANGE_SIZE);
 
             for (uint tick = 0u; tick < SAMPLE_TICKS; tick++)
             {
-                RandomKey attack = RandomKey.Of(RandomStream.AttackChoice, WORLD_SEED).WithSubject(MOB_NETWORK_ID).WithTick(tick);
-                DeterministicRandom.Bits(attack);
-                DeterministicRandom.Bits(attack.WithRoll(1));
+                RandomKey attack = new RandomKey(RandomStream.AttackChoice, WORLD_SEED).WithSubject(MOB_NETWORK_ID).WithTick(tick);
+                default(DeterministicRandom).Bits(attack);
+                default(DeterministicRandom).Bits(attack.WithRoll(1));
 
-                interleaved[tick] = DeterministicRandom.Range(PatrolKey(WORLD_SEED).WithTick(tick), 0, RANGE_SIZE);
+                interleaved[tick] = default(DeterministicRandom).Range(PatrolKey(WORLD_SEED).WithTick(tick), 0, RANGE_SIZE);
             }
 
             Assert.That(interleaved, Is.EqualTo(alone));
@@ -93,7 +93,7 @@ namespace _Project.Code.Tests.Randomness
 
             for (uint tick = 0u; tick < SAMPLES; tick++)
             {
-                float fraction = DeterministicRandom.Fraction(PatrolKey(WORLD_SEED).WithTick(tick));
+                float fraction = default(DeterministicRandom).Fraction(PatrolKey(WORLD_SEED).WithTick(tick));
                 counts[(int)(fraction * BUCKETS)]++;
             }
 
@@ -116,7 +116,7 @@ namespace _Project.Code.Tests.Randomness
 
             for (uint tick = 0u; tick < SAMPLE_TICKS; tick++)
             {
-                int value = DeterministicRandom.Range(PatrolKey(WORLD_SEED).WithTick(tick), MIN, MAX_EXCLUSIVE);
+                int value = default(DeterministicRandom).Range(PatrolKey(WORLD_SEED).WithTick(tick), MIN, MAX_EXCLUSIVE);
 
                 Assert.That(value, Is.InRange(MIN, MAX_EXCLUSIVE - 1));
                 seen[value - MIN] = true;
@@ -130,8 +130,8 @@ namespace _Project.Code.Tests.Randomness
         {
             RandomKey key = PatrolKey(WORLD_SEED);
 
-            Assert.That(DeterministicRandom.Range(key, 4, 4), Is.EqualTo(4));
-            Assert.That(DeterministicRandom.Range(key, 4, 2), Is.EqualTo(4));
+            Assert.That(default(DeterministicRandom).Range(key, 4, 4), Is.EqualTo(4));
+            Assert.That(default(DeterministicRandom).Range(key, 4, 2), Is.EqualTo(4));
         }
 
         [Test]
@@ -141,24 +141,24 @@ namespace _Project.Code.Tests.Randomness
             {
                 RandomKey key = PatrolKey(WORLD_SEED).WithTick(tick);
 
-                Assert.That(DeterministicRandom.Chance(key, 0f), Is.False);
-                Assert.That(DeterministicRandom.Chance(key, 1f), Is.True);
+                Assert.That(default(DeterministicRandom).Chance(key, 0f), Is.False);
+                Assert.That(default(DeterministicRandom).Chance(key, 1f), Is.True);
             }
         }
 
-        private static RandomKey PatrolKey(int worldSeed)
+        private RandomKey PatrolKey(int worldSeed)
         {
-            return RandomKey.Of(RandomStream.Patrol, worldSeed).WithSubject(MOB_NETWORK_ID);
+            return new RandomKey(RandomStream.Patrol, worldSeed).WithSubject(MOB_NETWORK_ID);
         }
 
-        private static int CountTicksWithSameRoll(RandomKey left, RandomKey right)
+        private int CountTicksWithSameRoll(RandomKey left, RandomKey right)
         {
             int matches = 0;
 
             for (uint tick = 0u; tick < SAMPLE_TICKS; tick++)
             {
-                int leftValue = DeterministicRandom.Range(left.WithTick(tick), 0, RANGE_SIZE);
-                int rightValue = DeterministicRandom.Range(right.WithTick(tick), 0, RANGE_SIZE);
+                int leftValue = default(DeterministicRandom).Range(left.WithTick(tick), 0, RANGE_SIZE);
+                int rightValue = default(DeterministicRandom).Range(right.WithTick(tick), 0, RANGE_SIZE);
 
                 if (leftValue == rightValue)
                     matches++;

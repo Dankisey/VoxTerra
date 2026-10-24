@@ -22,6 +22,10 @@ namespace _Project.Code.Server.Features.Mobs
         private readonly MovementSettings _movement;
 
         private NetworkObject _prefab;
+        private readonly FlyingSpawnPlacement _flyingSpawnPlacement;
+        private readonly SpawnablePrefabFinder _spawnablePrefabFinder;
+        private readonly MobSpeciesPicker _mobSpeciesPicker;
+        private readonly MobSettingsValidator _settingsValidator;
 
         public MobFactory(
             NetworkManager network,
@@ -30,9 +34,17 @@ namespace _Project.Code.Server.Features.Mobs
             IWorld world,
             MovementSettings movement,
             MobSettings settings,
-            CombatCatalog catalog
+            CombatCatalog catalog,
+            FlyingSpawnPlacement flyingSpawnPlacementDependency,
+            SpawnablePrefabFinder spawnablePrefabFinderDependency,
+            MobSpeciesPicker mobSpeciesPickerDependency,
+            MobSettingsValidator settingsValidator
         )
         {
+            _settingsValidator = settingsValidator;
+            _mobSpeciesPicker = mobSpeciesPickerDependency;
+            _flyingSpawnPlacement = flyingSpawnPlacementDependency;
+            _spawnablePrefabFinder = spawnablePrefabFinderDependency;
             _network = network;
             _spawner = spawner;
             _entities = entities;
@@ -42,7 +54,7 @@ namespace _Project.Code.Server.Features.Mobs
             RequireValid(settings, catalog);
         }
 
-        private NetworkObject Prefab => _prefab ??= SpawnablePrefabFinder.Find<MobNetworkBridge>(_network);
+        private NetworkObject Prefab => _prefab ??= _spawnablePrefabFinder.Find<MobNetworkBridge>(_network);
 
         public GameEntity Create(MobSpeciesDefinition species, MobSpawn spawn)
         {
@@ -61,7 +73,7 @@ namespace _Project.Code.Server.Features.Mobs
             _spawner.Despawn(entity);
         }
 
-        private static void NothingToPrepare(MobNetworkBridge bridge)
+        private void NothingToPrepare(MobNetworkBridge bridge)
         {
         }
 
@@ -72,16 +84,16 @@ namespace _Project.Code.Server.Features.Mobs
                 Radius = entity.capsuleShape.Radius,
                 Height = entity.capsuleShape.Height
             };
-            float3 spawnFeet = FlyingSpawnPlacement.FindAtHeight(surfaceFeet, entity.flight.TargetHeight, body, _world, _movement);
+            float3 spawnFeet = _flyingSpawnPlacement.FindAtHeight(surfaceFeet, entity.flight.TargetHeight, body, _world, _movement);
 
             entity.ReplacePosition(spawnFeet);
         }
 
-        private static void RequireValid(MobSettings settings, CombatCatalog catalog)
+        private void RequireValid(MobSettings settings, CombatCatalog catalog)
         {
             List<string> errors = new List<string>();
 
-            if (MobSettingsValidator.TryValidate(settings, catalog.Definitions, errors))
+            if (_settingsValidator.TryValidate(settings, catalog.Definitions, errors))
                 return;
 
             string reasons = string.Join("\n", errors);

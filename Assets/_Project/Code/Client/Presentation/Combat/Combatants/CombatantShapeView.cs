@@ -7,14 +7,14 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
     public sealed class CombatantShapeView : MonoBehaviour
     {
-        private const string OBJECT_NAME = "CombatantShapes";
+        public const string OBJECT_NAME = "CombatantShapes";
         private const int BUFFER_CAPACITY = 4096;
         private const float HALF_LINE_WIDTH = 0.006f;
         private const float VERTICAL_SHARE = 0.9f;
         private const int OVERLAY_QUEUE = 4000;
         private const int QUAD_CORNERS = 4;
 
-        private static readonly int _depthTestId = Shader.PropertyToID("_ZTest");
+        private readonly int _depthTestId = Shader.PropertyToID("_ZTest");
 
         private readonly List<Vector3> _vertices = new List<Vector3>(BUFFER_CAPACITY);
         private readonly List<Color32> _colors = new List<Color32>(BUFFER_CAPACITY);
@@ -24,26 +24,22 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private Material _material;
         private MeshRenderer _renderer;
 
-        public static CombatantShapeView Create(Material material)
+        internal void Configure(Material material)
         {
-            GameObject instance = new GameObject(OBJECT_NAME);
-            CombatantShapeView view = instance.AddComponent<CombatantShapeView>();
-            view._mesh = new Mesh { name = OBJECT_NAME, indexFormat = IndexFormat.UInt32 };
-            view._mesh.MarkDynamic();
-            view._material = new Material(material) { name = OBJECT_NAME, renderQueue = OVERLAY_QUEUE };
-            view._material.SetInt(_depthTestId, (int)CompareFunction.Always);
-            instance.AddComponent<MeshFilter>().sharedMesh = view._mesh;
-            view._renderer = instance.AddComponent<MeshRenderer>();
-            view._renderer.sharedMaterial = view._material;
-            view._renderer.shadowCastingMode = ShadowCastingMode.Off;
-            view._renderer.receiveShadows = false;
-            view._renderer.enabled = false;
+            _mesh = new Mesh { name = OBJECT_NAME, indexFormat = IndexFormat.UInt32 };
+            _mesh.MarkDynamic();
+            _material = new Material(material) { name = OBJECT_NAME, renderQueue = OVERLAY_QUEUE };
+            _material.SetInt(_depthTestId, (int)CompareFunction.Always);
+            gameObject.AddComponent<MeshFilter>().sharedMesh = _mesh;
+            _renderer = gameObject.AddComponent<MeshRenderer>();
+            _renderer.sharedMaterial = _material;
+            _renderer.shadowCastingMode = ShadowCastingMode.Off;
+            _renderer.receiveShadows = false;
+            _renderer.enabled = false;
 
 #if UNITY_EDITOR
-            UnityEditor.SceneVisibilityManager.instance.Hide(instance, false);
+            UnityEditor.SceneVisibilityManager.instance.Hide(gameObject, false);
 #endif
-
-            return view;
         }
 
         public void Show(IReadOnlyList<CombatantShapeLines.Line> lines)

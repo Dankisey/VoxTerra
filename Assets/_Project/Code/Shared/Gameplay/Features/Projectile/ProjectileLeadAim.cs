@@ -8,26 +8,40 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    public static class ProjectileLeadAim
+    public sealed class ProjectileLeadAim
     {
         private const int INTERCEPT_ITERATIONS = 8;
         private const float MIN_SPEED = 0.0001f;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly ProjectileArcAim _projectileArcAim;
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint;
 
-        public static float3 PointOf(IWorld world, GameEntity shooter, GameEntity target, TrackedProjectileCombatTargetingData targeting)
+        public ProjectileLeadAim(
+            BodyHitboxFinder bodyHitboxFinderDependency,
+            ProjectileArcAim projectileArcAimDependency,
+            ProjectileLaunchPoint projectileLaunchPointDependency
+        )
         {
-            BodyHitbox hitbox = BodyHitboxFinder.Of(target);
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+            _projectileArcAim = projectileArcAimDependency;
+            _projectileLaunchPoint = projectileLaunchPointDependency;
+        }
+
+        public float3 PointOf(IWorld world, GameEntity shooter, GameEntity target, TrackedProjectileCombatTargetingData targeting)
+        {
+            BodyHitbox hitbox = _bodyHitboxFinder.Of(target);
             quaternion rotation = target.hasRotation ? target.rotation.Value : quaternion.identity;
 
             return PointFrom(world, shooter, target, targeting, hitbox.CenterOf(target.position.Value, rotation));
         }
 
-        public static float3 PointFrom(IWorld world, GameEntity shooter, GameEntity target, TrackedProjectileCombatTargetingData targeting, float3 center)
+        public float3 PointFrom(IWorld world, GameEntity shooter, GameEntity target, TrackedProjectileCombatTargetingData targeting, float3 center)
         {
             float height = shooter.hasCapsuleShape ? shooter.capsuleShape.Height : 0f;
             float3 feet = shooter.position.Value;
-            float3 chest = ProjectileLaunchPoint.AtChestOf(feet, height);
+            float3 chest = _projectileLaunchPoint.AtChestOf(feet, height);
             ProjectileDefinition projectile = targeting.Projectile;
-            float3 launch = ProjectileLaunchPoint.Of(world, projectile, feet, height, center - chest);
+            float3 launch = _projectileLaunchPoint.Of(world, projectile, feet, height, center - chest);
             float3 velocity = target.hasVelocity ? target.velocity.Value : float3.zero;
             float maximumSeconds = math.min(targeting.MaxLeadTicks, projectile.LifetimeTicks) * SimulationTime.TICK_DELTA;
             bool canLead = projectile.Speed > MIN_SPEED && targeting.LeadShare > 0f && maximumSeconds > 0f && math.lengthsq(velocity) > 0f;
@@ -48,9 +62,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return point;
         }
 
-        private static float FlightSecondsOf(float3 launch, float3 point, ProjectileDefinition projectile)
+        private float FlightSecondsOf(float3 launch, float3 point, ProjectileDefinition projectile)
         {
-            return ProjectileArcAim.FlightSecondsTo(launch, point, projectile);
+            return _projectileArcAim.FlightSecondsTo(launch, point, projectile);
         }
     }
 }

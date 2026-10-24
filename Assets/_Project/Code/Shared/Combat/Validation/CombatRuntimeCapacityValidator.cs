@@ -5,11 +5,11 @@ using _Project.Code.Shared.Combat.LastingEffects;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    public static class CombatRuntimeCapacityValidator
+    public sealed class CombatRuntimeCapacityValidator
     {
         private const int GLOBAL_STATUS_INSTANCES = 1;
 
-        public static void Validate(CombatCatalogData data, List<string> errors)
+        public void Validate(CombatCatalogData data, List<string> errors)
         {
             int statusInstances = CountStatusInstances(data.Statuses);
 
@@ -32,7 +32,7 @@ namespace _Project.Code.Shared.Combat.Validation
             }
         }
 
-        private static int CountStatusInstances(IReadOnlyList<StatusDefinition> statuses)
+        private int CountStatusInstances(IReadOnlyList<StatusDefinition> statuses)
         {
             int count = 0;
 
@@ -45,7 +45,7 @@ namespace _Project.Code.Shared.Combat.Validation
             return count;
         }
 
-        private static int CountModifiers(IReadOnlyList<StatusDefinition> statuses)
+        private int CountModifiers(IReadOnlyList<StatusDefinition> statuses)
         {
             int count = 0;
 
@@ -58,14 +58,14 @@ namespace _Project.Code.Shared.Combat.Validation
             return count;
         }
 
-        private static int InstancesOf(StatusDefinition status)
+        private int InstancesOf(StatusDefinition status)
         {
             return status.StackScope == StatusStackScope.Global
                 ? GLOBAL_STATUS_INSTANCES
                 : status.MaximumSourceInstances;
         }
 
-        private static int CountModifiers(IReadOnlyList<LastingEffectData> effects)
+        private int CountModifiers(IReadOnlyList<LastingEffectData> effects)
         {
             int count = 0;
 

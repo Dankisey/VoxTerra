@@ -13,6 +13,11 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -41,6 +46,19 @@ namespace _Project.Code.Tests.Characters
         private MovementTestWorld _world;
         private CreatureSpecies _species;
         private GameObjectFactory _objects;
+        private readonly CreaturePoser _creaturePoser;
+        private readonly CreatureRigBinder _creatureRigBinder;
+        private readonly CreatureSpeciesValidator _creatureSpeciesValidator;
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public WerewolfLegsAssetTests()
+        {
+            _creaturePoser = _testComposition.Get<CreaturePoser>();
+            _creatureRigBinder = _testComposition.Get<CreatureRigBinder>();
+            _creatureSpeciesValidator = _testComposition.Get<CreatureSpeciesValidator>();
+            _footGroundQuery = _testComposition.Get<FootGroundQuery>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -77,17 +95,17 @@ namespace _Project.Code.Tests.Characters
         {
             CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
             GameObject model = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RIG_MODEL_PATH));
-            Transform[] bones = CreatureRigBinder.Bind(model.transform, rig);
+            Transform[] bones = _creatureRigBinder.Bind(model.transform, rig);
 
             foreach (CreatureRigSlot slot in rig.Slots)
-                Assert.IsNotNull(CreatureRigBinder.BoneOf(bones, slot.Slot), "missing bone " + slot.BoneName);
+                Assert.IsNotNull(_creatureRigBinder.BoneOf(bones, slot.Slot), "missing bone " + slot.BoneName);
 
             AssertJoint(model, bones, CreatureBone.LeftFrontUpperLeg, -1f, 1f);
             AssertJoint(model, bones, CreatureBone.RightFrontUpperLeg, 1f, 1f);
             AssertJoint(model, bones, CreatureBone.LeftUpperLeg, -1f, -1f);
             AssertJoint(model, bones, CreatureBone.RightUpperLeg, 1f, -1f);
 
-            Vector3 ankle = model.transform.InverseTransformPoint(CreatureRigBinder.BoneOf(bones, CreatureBone.LeftFrontFoot).position);
+            Vector3 ankle = model.transform.InverseTransformPoint(_creatureRigBinder.BoneOf(bones, CreatureBone.LeftFrontFoot).position);
 
             Assert.AreEqual(WerewolfRigConstants.ANKLE_HEIGHT, ankle.y, POSITION_TOLERANCE, "ankle");
         }
@@ -97,7 +115,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<string> errors = new List<string>();
 
-            Assert.IsTrue(CreatureSpeciesValidator.TryValidate(_species, errors), string.Join("\n", errors));
+            Assert.IsTrue(_creatureSpeciesValidator.TryValidate(_species, errors), string.Join("\n", errors));
         }
 
         [Test]
@@ -221,7 +239,7 @@ namespace _Project.Code.Tests.Characters
                     before[leg] = body.Feet.FootOf(leg);
 
                 body.Root.transform.SetPositionAndRotation(root, quaternion.RotateY(yaw));
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 for (int leg = 0; leg < before.Length; leg++)
                 {
@@ -288,7 +306,7 @@ namespace _Project.Code.Tests.Characters
                     before[leg] = body.Feet.FootOf(leg);
 
                 body.Root.transform.SetPositionAndRotation(root, Quaternion.identity);
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 if (frame == RUN_FRAMES - 1)
                     Assert.AreEqual(1, body.Feet.GaitIndex, "wolf did not reach gallop before retreat");
@@ -349,7 +367,7 @@ namespace _Project.Code.Tests.Characters
             {
                 root.z += 5f * FRAME;
                 body.Root.transform.position = root;
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 bool isFrontInAir = body.Feet.IsPlanted(0) == false && body.Feet.IsPlanted(1) == false;
 
@@ -383,7 +401,7 @@ namespace _Project.Code.Tests.Characters
             {
                 motion.Step(CreatureTestRoute.Line, float3.zero, speed, FRAME, _world, settings);
                 body.Root.transform.SetPositionAndRotation(motion.RenderedFeetPosition, motion.Rotation);
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 float3 forward = math.mul(motion.Rotation, math.forward());
 
@@ -413,7 +431,7 @@ namespace _Project.Code.Tests.Characters
             {
                 root.z += (frame < 180 ? 2f : 5f) * FRAME;
                 body.Root.transform.position = root;
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 if (frame < 270)
                     continue;
@@ -455,11 +473,11 @@ namespace _Project.Code.Tests.Characters
             {
                 root.z += speed * FRAME;
 
-                if (FootGroundQuery.TryFindGround(_world, root, 1.05f, 3f, out float ground))
+                if (_footGroundQuery.TryFindGround(_world, root, 1.05f, 3f, out float ground))
                     root.y = ground;
 
                 body.Root.transform.position = root;
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 bool isAnyPlanted = false;
 
@@ -499,7 +517,7 @@ namespace _Project.Code.Tests.Characters
             {
                 motion.Step(CreatureTestRoute.Line, float3.zero, speed, FRAME, _world, settings);
                 body.Root.transform.SetPositionAndRotation(motion.RenderedFeetPosition, motion.Rotation);
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 if (IsAnyPawWide(body, motion.Rotation, WIDE))
                     wideFrames++;
@@ -539,7 +557,7 @@ namespace _Project.Code.Tests.Characters
 
                 motion.Step(CreatureTestRoute.FollowPlayer, player, speed, FRAME, _world, settings);
                 body.Root.transform.SetPositionAndRotation(motion.RenderedFeetPosition, motion.Rotation);
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 bool isMoving = math.length((motion.RenderedFeetPosition - previous).xz) / FRAME > MOVING_SPEED;
                 bool isWatched = frame >= 180;
@@ -589,7 +607,7 @@ namespace _Project.Code.Tests.Characters
 
                 motion.Step(CreatureTestRoute.ToCrosshair, target, wolf.MoveSpeed, FRAME, _world, settings);
                 body.Root.transform.SetPositionAndRotation(motion.RenderedFeetPosition, motion.Rotation);
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 bool isSettled = frame >= SETTLED_FROM_FRAME;
 
@@ -655,7 +673,7 @@ namespace _Project.Code.Tests.Characters
                 root.z = math.min(root.z + 3f * FRAME, wallFace);
                 float yaw = frame < 180 ? 0f : math.radians((frame - 180) * 1.5f);
                 body.Root.transform.SetPositionAndRotation(root, Quaternion.Euler(0f, math.degrees(yaw), 0f));
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 for (int leg = 0; leg < body.FootBones.Length; leg++)
                 {
@@ -670,7 +688,32 @@ namespace _Project.Code.Tests.Characters
 
         private CreatureBody Assemble(float3 feet)
         {
-            CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, Quaternion.identity);
+            CreatureBody body = new CreatureAssembler(null, _objects,
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
+                creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                footCadenceDependency: _testComposition.Get<FootCadence>(),
+                footGroundQueryDependency: _footGroundQuery,
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                dodgePoseDependency: _dodgePose,
+                container: new AuthoringComposition().Container
+            ).Assemble(_species, feet, Quaternion.identity);
 
             _created.Add(body.Root);
 
@@ -697,11 +740,11 @@ namespace _Project.Code.Tests.Characters
                 float z = math.min(frame, moveFrames) * speed * FRAME;
                 float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, z);
 
-                if (FootGroundQuery.TryFindGround(_world, root, 1.05f, 3f, out float ground))
+                if (_footGroundQuery.TryFindGround(_world, root, 1.05f, 3f, out float ground))
                     root.y = ground;
 
                 body.Root.transform.position = root;
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 check(frame, body.Feet);
             }
@@ -721,7 +764,7 @@ namespace _Project.Code.Tests.Characters
             return record;
         }
 
-        private static bool IsAnyPawWide(CreatureBody body, quaternion rotation, float wide)
+        private bool IsAnyPawWide(CreatureBody body, quaternion rotation, float wide)
         {
             quaternion inverse = math.inverse(rotation);
 
@@ -737,7 +780,7 @@ namespace _Project.Code.Tests.Characters
             return false;
         }
 
-        private static bool IsAnyGirdleSplayed(CreatureBody body, quaternion rotation, float stanceShare)
+        private bool IsAnyGirdleSplayed(CreatureBody body, quaternion rotation, float stanceShare)
         {
             quaternion inverse = math.inverse(rotation);
 
@@ -794,9 +837,9 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        private static void AssertJoint(GameObject model, Transform[] bones, CreatureBone bone, float side, float girdle)
+        private void AssertJoint(GameObject model, Transform[] bones, CreatureBone bone, float side, float girdle)
         {
-            Vector3 joint = model.transform.InverseTransformPoint(CreatureRigBinder.BoneOf(bones, bone).position);
+            Vector3 joint = model.transform.InverseTransformPoint(_testComposition.Get<CreatureRigBinder>().BoneOf(bones, bone).position);
 
             Assert.AreEqual(side * WerewolfRigConstants.LEG_SIDE, joint.x, POSITION_TOLERANCE, bone + ": side");
             Assert.AreEqual(WerewolfRigConstants.JOINT_HEIGHT, joint.y, POSITION_TOLERANCE, bone + ": height");

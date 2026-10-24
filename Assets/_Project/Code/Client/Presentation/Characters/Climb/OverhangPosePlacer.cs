@@ -9,13 +9,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
 {
     internal sealed class OverhangPosePlacer
     {
-        private const float NO_WEIGHT = 0f;
-        private const float FULL_WEIGHT = 1f;
-        private const float SLIP_CEILING_CLEARANCE = 0.1f;
-        private const float CEILING_SEARCH_MARGIN = 0.1f;
-
-        private const float BODY_HALF_DEPTH = 0.25f;
-
         private const int LEAN_SEARCH_STEPS = 5;
         private const float REACH_TOLERANCE = 0.02f;
 
@@ -25,44 +18,19 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
 
         private readonly PoseTrackDraft _draft;
         private readonly PoseTrackAnchorPoints _anchors;
+        private readonly OverhangClearance _overhangClearance;
 
-        public OverhangPosePlacer(PoseTrackDraft draft, PoseTrackAnchorPoints anchors)
+        public OverhangPosePlacer(PoseTrackDraft draft, PoseTrackAnchorPoints anchors, OverhangClearance overhangClearanceDependency)
         {
+            _overhangClearance = overhangClearanceDependency;
             _draft = draft;
             _anchors = anchors;
-        }
-
-        public static float SlipLiftOf(in ClimbPoseFrame frame, float leanBackDegrees, Vector3 hips)
-        {
-            if (frame.Climb.Mode != ClimbMode.Slipping)
-                return 0f;
-
-            CharacterProportions body = frame.Body;
-            float lean = leanBackDegrees * Mathf.Deg2Rad;
-            float lipBottom = frame.Climb.TransitionFrom.y + frame.Height;
-            float headTopAboveHips = (CharacterRigConstants.RIG_HEIGHT * body.Scale - body.HipHeight) * Mathf.Cos(lean);
-            float chestAboveHips = BODY_HALF_DEPTH * body.Scale * Mathf.Sin(lean);
-            float highestTop = Mathf.Max(headTopAboveHips, chestAboveHips);
-            float highestHips = lipBottom - SLIP_CEILING_CLEARANCE * body.Scale - highestTop;
-
-            return Mathf.Max(0f, highestHips - hips.y);
-        }
-
-        public static float LipOutShareOf(in ClimbPoseFrame frame)
-        {
-            if (frame.Climb.Mode != ClimbMode.PassingOverhang)
-                return NO_WEIGHT;
-
-            LipEnds(frame.Climb, out Vector3 underLip, out Vector3 onLipFace);
-            float across = HorizontalDistance(underLip, onLipFace);
-
-            return across > 0f ? Mathf.Clamp01(HorizontalDistance(underLip, frame.Root) / across) : FULL_WEIGHT;
         }
 
         public void FindLipAnchors(in ClimbPoseFrame frame)
         {
             CharacterClimbPoseSettings settings = frame.Settings;
-            LipEnds(frame.Climb, out Vector3 underLip, out Vector3 onLipFace);
+            _overhangClearance.LipEnds(frame.Climb, out Vector3 underLip, out Vector3 onLipFace);
             float lipFace = Vector3.Dot(onLipFace - frame.Root, frame.Facing) + frame.Radius - settings.OffWall * frame.Body.Scale;
             float lipBottom = underLip.y + frame.Height;
             Vector3 point = frame.Root + frame.Facing * lipFace;
@@ -74,8 +42,8 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
 
         public float LiftToReach(in ClimbPoseFrame frame, float lipOutShare)
         {
-            LipEnds(frame.Climb, out _, out Vector3 onLipFace);
-            float outOfTheLip = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LIFT_START_OUT_SHARE, FULL_WEIGHT, lipOutShare));
+            _overhangClearance.LipEnds(frame.Climb, out _, out Vector3 onLipFace);
+            float outOfTheLip = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LIFT_START_OUT_SHARE, OverhangClearance.FULL_WEIGHT, lipOutShare));
             float remainingRise = Mathf.Max(0f, onLipFace.y - frame.Root.y) * outOfTheLip;
             float leftLift = LiftForReach(PosePart.LeftHand);
             float rightLift = LiftForReach(PosePart.RightHand);
@@ -108,32 +76,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             _draft.PlaceBody(new PoseBodyCorrection { LeanDeltaDegrees = reachable - lean, WorldOffset = surge });
         }
 
-        public static void KeepHeadUnderCeiling(in ClimbPoseFrame frame)
-        {
-            CreatureRigView rig = frame.Rig;
-            Transform head = rig.BoneOf(CreatureBone.Head);
-            Transform hips = rig.BoneOf(CreatureBone.Hips);
-            bool hasBones = head != null && hips != null && frame.World != null;
-
-            if (hasBones == false)
-                return;
-
-            float scale = frame.Body.Scale;
-            float headSize = (CharacterRigConstants.RIG_HEIGHT - rig.RestPositionOf(CreatureBone.Head).y) * scale;
-            Vector3 headUp = head.rotation * Quaternion.Inverse(rig.RestRotationOf(CreatureBone.Head)) * Vector3.up;
-            float headTopRise = Mathf.Max(0f, headUp.y * headSize);
-            float searchHeight = headTopRise + SLIP_CEILING_CLEARANCE * scale + CEILING_SEARCH_MARGIN;
-            bool hasCeiling = VoxelRaycast.TryFirstSolid(frame.World, head.position, Vector3.up, searchHeight, out float ceilingDistance);
-
-            if (hasCeiling == false)
-                return;
-
-            float sink = headTopRise + SLIP_CEILING_CLEARANCE * scale - ceilingDistance;
-
-            if (sink > 0f)
-                hips.position -= Vector3.up * sink;
-        }
-
         private bool AreHandsWithinReach()
         {
             return IsWithinReach(PosePart.LeftHand) && IsWithinReach(PosePart.RightHand);
@@ -161,17 +103,5 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
 
             return Mathf.Max(0f, offset.y - allowedHeight);
         }
-
-        private static void LipEnds(ClimbState climb, out Vector3 underLip, out Vector3 onLipFace)
-        {
-            bool isGoingUp = climb.TransitionTo.y >= climb.TransitionFrom.y;
-            underLip = isGoingUp ? climb.TransitionFrom : climb.TransitionTo;
-            onLipFace = isGoingUp ? climb.TransitionTo : climb.TransitionFrom;
-        }
-
-        private static float HorizontalDistance(Vector3 from, Vector3 to)
-        {
-            return Vector2.Distance(new Vector2(from.x, from.z), new Vector2(to.x, to.z));
-        }
     }
-}
+    }

@@ -40,10 +40,15 @@ namespace _Project.Code.Shared.Combat.Hitboxes
         private const int FRAME_CAPACITY = 32;
         private const int HALF_REQUEST_ID_RANGE = ushort.MaxValue / 2;
 
-        private readonly Frame[] _frames = CreateFrames();
+        private readonly Frame[] _frames;
         private readonly Dictionary<uint, AcceptedAction> _acceptedActions = new Dictionary<uint, AcceptedAction>();
 
         private int _currentFrameIndex;
+
+        public CombatHistory()
+        {
+            _frames = CreateFrames();
+        }
 
         public void BeginTick(uint tick)
         {
@@ -112,7 +117,7 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             _acceptedActions.Remove(sourceNetworkId);
         }
 
-        private static Frame[] CreateFrames()
+        private Frame[] CreateFrames()
         {
             Frame[] frames = new Frame[FRAME_CAPACITY];
 
@@ -122,12 +127,12 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return frames;
         }
 
-        private static int FrameIndexOf(uint tick)
+        private int FrameIndexOf(uint tick)
         {
             return (int)(tick % FRAME_CAPACITY);
         }
 
-        private static CombatLagCompensationRejectReason TickRejectReasonOf(uint serverTick, uint claimedTick)
+        private CombatLagCompensationRejectReason TickRejectReasonOf(uint serverTick, uint claimedTick)
         {
             if (claimedTick > serverTick)
                 return CombatLagCompensationRejectReason.FutureTick;
@@ -139,7 +144,7 @@ namespace _Project.Code.Shared.Combat.Hitboxes
                 : CombatLagCompensationRejectReason.None;
         }
 
-        private static bool IsNewerAcrossWrap(ushort candidate, ushort previous)
+        private bool IsNewerAcrossWrap(ushort candidate, ushort previous)
         {
             ushort difference = (ushort)(candidate - previous);
 

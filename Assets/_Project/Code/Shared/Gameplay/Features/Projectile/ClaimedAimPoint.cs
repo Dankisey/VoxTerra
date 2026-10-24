@@ -4,15 +4,21 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    public static class ClaimedAimPoint
+    public sealed class ClaimedAimPoint
     {
         public const float MAX_PROBE_DISTANCE = 64f;
 
         private const float ON_RAY_TOLERANCE = 0.05f;
 
         private const float MIN_DISTANCE = 0.0001f;
+        private readonly CombatAimRayCast _combatAimRayCast;
 
-        public static float3 Resolve(IWorld world, CombatAimRay ray, float maxDistance, float3 claimedPoint)
+        public ClaimedAimPoint(CombatAimRayCast combatAimRayCastDependency)
+        {
+            _combatAimRayCast = combatAimRayCastDependency;
+        }
+
+        public float3 Resolve(IWorld world, CombatAimRay ray, float maxDistance, float3 claimedPoint)
         {
             float rayLength = math.max(MIN_DISTANCE, maxDistance);
             bool isClaimAccepted = TryMeasureAlongRay(ray, claimedPoint, out float claimedDistance);
@@ -25,7 +31,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return ray.Origin + ray.Direction * distance;
         }
 
-        private static bool TryMeasureAlongRay(CombatAimRay ray, float3 claimedPoint, out float distance)
+        private bool TryMeasureAlongRay(CombatAimRay ray, float3 claimedPoint, out float distance)
         {
             distance = 0f;
 
@@ -44,9 +50,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return isAhead && isOnRay;
         }
 
-        private static float3 FirstBlockAlong(IWorld world, CombatAimRay ray, float rayLength)
+        private float3 FirstBlockAlong(IWorld world, CombatAimRay ray, float rayLength)
         {
-            float distance = CombatAimRayCast.DistanceToFirstBlock(world, ray, rayLength);
+            float distance = _combatAimRayCast.DistanceToFirstBlock(world, ray, rayLength);
 
             return ray.Origin + ray.Direction * distance;
         }

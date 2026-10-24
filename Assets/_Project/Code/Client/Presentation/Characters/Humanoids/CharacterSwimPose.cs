@@ -4,6 +4,9 @@ using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
@@ -17,7 +20,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private const int TREAD_PHASE = 0;
         private const int STROKE_PHASE = 1;
 
-        private readonly PoseTrackDraft _draft = new PoseTrackDraft();
+        private readonly PoseTrackDraft _draft;
         private CharacterSwimPoseSettings _settings;
         private float _fadeShare;
         private float _actionShare;
@@ -27,6 +30,32 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private float _bobPhase;
         private Vector3 _lastRoot;
         private bool _hasLastRoot;
+        private readonly MovementStep _movementStep;
+        private readonly FootReach _footReach;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly WallLimbReach _wallLimbReach;
+
+        public CharacterSwimPose(
+            MovementStep movementStepDependency,
+            FootReach footReachDependency,
+            PosePartGeometryFactory posePartGeometryFactoryDependency,
+            PoseTrackSampler poseTrackSamplerDependency,
+            WallLimbReach wallLimbReachDependency
+        )
+        {
+            _footReach = footReachDependency;
+            _posePartGeometryFactory = posePartGeometryFactoryDependency;
+            _poseTrackSampler = poseTrackSamplerDependency;
+            _wallLimbReach = wallLimbReachDependency;
+            _movementStep = movementStepDependency;
+            _draft = new PoseTrackDraft(
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                wallLimbReachDependency: _wallLimbReach
+            );
+        }
 
         public float Weight => LegsWeight * (1f - math.smoothstep(0f, 1f, _actionShare));
         public float LegsWeight => math.smoothstep(0f, 1f, _fadeShare);
@@ -84,7 +113,15 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public void PlaceOver(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings)
         {
-            PoseFrame frame = new PoseFrame(default, rig, body, 0f, 0f, 0f, null, null);
+            PoseFrame frame = new PoseFrame(
+                input: default, rig: rig, body: body,
+                stanceYaw: 0f,
+                headPitchOffset: 0f,
+                headBaseYaw: 0f,
+                world: null,
+                settings: null,
+                movementStepDependency: _movementStep
+            );
             PlaceTrack(frame, settings);
         }
 
@@ -152,7 +189,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             return Mathf.Lerp(treadLean, alongMotion, _moveShare);
         }
 
-        private static float TreadLeanOf(PoseTrack track)
+        private float TreadLeanOf(PoseTrack track)
         {
             if (track == null || track.TryGetPhase(TREAD_PHASE, out PoseTrackPhase phase) == false)
                 return 0f;

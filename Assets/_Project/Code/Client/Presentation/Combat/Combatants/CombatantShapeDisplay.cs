@@ -12,6 +12,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Zenject;
 using Object = UnityEngine.Object;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
@@ -23,11 +24,11 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private const int PANEL_LINES = 2;
         private const int PANEL_WIDTH = 440;
 
-        private static readonly Color _idleColor = Color.white;
-        private static readonly Color _activeColor = Color.red;
+        private readonly Color _idleColor = Color.white;
+        private readonly Color _activeColor = Color.red;
 
         private readonly List<ICombatantView> _buffer = new List<ICombatantView>(VIEW_CAPACITY);
-        private readonly CombatantShapeLines _lines = new CombatantShapeLines();
+        private readonly CombatantShapeLines _lines = new CombatantShapeLines(bodyHitboxFinderDependency: new BodyHitboxFinder());
         private readonly CombatantViews _views;
         private readonly GameContext _game;
         private readonly CombatCatalog _combat;
@@ -35,9 +36,22 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
 
         private CombatantShapeView _view;
         private DebugOverlayView _panel;
+        private readonly CombatantShapeViewFactory _combatantShapeViewFactory;
+        private readonly DebugOverlayFactory _debugOverlayFactory;
+        private readonly DesktopKeyBindings _desktopKeyBindings;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
 
-        public CombatantShapeDisplay(CombatantViews views, Contexts contexts, CombatCatalog combat, Material material)
+        public CombatantShapeDisplay(CombatantViews views, Contexts contexts, CombatCatalog combat, Material material,
+            CombatantShapeViewFactory combatantShapeViewFactoryDependency,
+            DebugOverlayFactory debugOverlayFactoryDependency,
+            DesktopKeyBindings desktopKeyBindingsDependency,
+            StrikeVolumeFinder strikeVolumeFinderDependency
+        )
         {
+            _combatantShapeViewFactory = combatantShapeViewFactoryDependency;
+            _debugOverlayFactory = debugOverlayFactoryDependency;
+            _desktopKeyBindings = desktopKeyBindingsDependency;
+            _strikeVolumeFinder = strikeVolumeFinderDependency;
             _views = views;
             _game = contexts.game;
             _combat = combat;
@@ -48,13 +62,13 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
 
         public void Initialize()
         {
-            _view = CombatantShapeView.Create(_material);
-            _panel = DebugOverlayView.Create(PANEL_NAME, PANEL_LINES, PANEL_WIDTH, DebugOverlayCorner.TopLeft);
+            _view = _combatantShapeViewFactory.Create(_material);
+            _panel = _debugOverlayFactory.Create(PANEL_NAME, PANEL_LINES, PANEL_WIDTH, DebugOverlayCorner.TopLeft);
         }
 
         public void LateTick()
         {
-            if (DesktopKeyBindings.IsF3ChordPressed(Keyboard.current, Key.B))
+            if (_desktopKeyBindings.IsF3ChordPressed(Keyboard.current, Key.B))
                 CycleMode();
 
             if (Mode == CombatantShapeMode.Off)
@@ -90,7 +104,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             bool hasAction = body.hasCombatActionState && _combat != null;
             CombatActionState action = hasAction ? body.combatActionState.Value : default(CombatActionState);
             CombatActionDefinition definition = hasAction ? _combat.Definitions.ActionById(action.DefinitionId) : null;
-            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindFirstTargetVolume(definition);
+            CombatHitShapeDefinition volume = _strikeVolumeFinder.FindFirstTargetVolume(definition);
 
             if (volume == null || action.ActionId == (ushort)CombatActionId.None)
                 return;

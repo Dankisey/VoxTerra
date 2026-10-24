@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using _Project.Code.Shared.Characters;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -10,6 +11,12 @@ namespace _Project.Code.Tests.Characters
     {
         private readonly List<Mesh> _meshes = new List<Mesh>();
         private readonly List<string> _errors = new List<string>();
+        private readonly CharacterCatalogValidator _characterCatalogValidator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public AppearanceSetTests()
+        {
+            _characterCatalogValidator = _testComposition.Get<CharacterCatalogValidator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -30,7 +37,7 @@ namespace _Project.Code.Tests.Characters
         public void FromPreset_KeepsPartsTintsAndAttachments()
         {
             CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 });
-            AppearanceSet set = AppearanceSet.FromPreset(preset);
+            AppearanceSet set = new AppearanceSet(preset);
 
             for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
                 Assert.AreEqual(slot + 1, set.MainPart(slot), "slot " + slot);
@@ -48,7 +55,7 @@ namespace _Project.Code.Tests.Characters
 
             preset.SlotTints[0] = expected;
 
-            AppearanceSet set = AppearanceSet.FromPreset(preset);
+            AppearanceSet set = new AppearanceSet(preset);
             Color actual = set.MainTint(0);
 
             Assert.AreEqual(expected.r, actual.r, 0.005f);
@@ -78,8 +85,8 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void SameAs_DetectsChangedPartAndTint()
         {
-            AppearanceSet first = AppearanceSet.FromPreset(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[0]));
-            AppearanceSet same = AppearanceSet.FromPreset(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[0]));
+            AppearanceSet first = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[0]));
+            AppearanceSet same = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[0]));
 
             Assert.IsTrue(first.SameAs(same));
 
@@ -97,7 +104,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Set_IsCopiedByValue()
         {
-            AppearanceSet original = AppearanceSet.FromPreset(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 }));
+            AppearanceSet original = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 }));
             AppearanceSet copy = original;
 
             copy.SetMainPart(0, 9);
@@ -110,47 +117,47 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void ValidateAppearance_FullSet_Passes()
         {
-            AppearanceSet set = AppearanceSet.FromPreset(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 }));
+            AppearanceSet set = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 }));
 
-            Assert.IsTrue(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors), Join());
+            Assert.IsTrue(_characterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors), Join());
         }
 
         [Test]
         public void ValidateAppearance_UnknownPartId_Fails()
         {
-            AppearanceSet set = AppearanceSet.FromPreset(PresetOf(new byte[] { 1, 2, 3, 4, 5, 200 }, new byte[0]));
+            AppearanceSet set = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 200 }, new byte[0]));
 
-            Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
         }
 
         [Test]
         public void ValidateAppearance_UnknownAttachmentId_Fails()
         {
-            AppearanceSet set = AppearanceSet.FromPreset(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 200 }));
+            AppearanceSet set = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 200 }));
 
-            Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
         }
 
         [Test]
         public void ValidateAppearance_PartInWrongSlot_Fails()
         {
-            AppearanceSet set = AppearanceSet.FromPreset(PresetOf(new byte[] { 2, 1, 3, 4, 5, 6 }, new byte[0]));
+            AppearanceSet set = new AppearanceSet(PresetOf(new byte[] { 2, 1, 3, 4, 5, 6 }, new byte[0]));
 
-            Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
         }
 
         [Test]
         public void ValidateAppearance_MainPartUsedAsAttachment_Fails()
         {
-            AppearanceSet set = AppearanceSet.FromPreset(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 1 }));
+            AppearanceSet set = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 1 }));
 
-            Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
         }
 
         [Test]
         public void ValidateAppearance_EmptySet_Fails()
         {
-            Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(default(AppearanceSet), FullSet(), _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidateAppearance(default(AppearanceSet), FullSet(), _errors));
         }
 
         private List<CharacterPart> FullSet()
@@ -172,7 +179,7 @@ namespace _Project.Code.Tests.Characters
             return new CharacterPart(id, "Part " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf());
         }
 
-        private static CharacterPreset PresetOf(byte[] slotParts, byte[] attachments)
+        private CharacterPreset PresetOf(byte[] slotParts, byte[] attachments)
         {
             Color[] tints = new Color[CharacterCatalogLimits.MAIN_SLOT_COUNT];
 

@@ -16,22 +16,23 @@ namespace _Project.Code.Shared.AI.Conditions
         [Tooltip("Longest time, in ticks. Equal to the shortest for a fixed time.")]
         [Min(0)] [SerializeField] private int _maxTicks;
 
-        public static TimeInStateConditionData Create(int minTicks, int maxTicks)
+        public TimeInStateConditionData()
         {
-            return new TimeInStateConditionData
-            {
-                _minTicks = minTicks,
-                _maxTicks = maxTicks
-            };
+        }
+
+        public TimeInStateConditionData(int minTicks, int maxTicks)
+        {
+            _minTicks = minTicks;
+            _maxTicks = maxTicks;
         }
 
         protected override bool Check(in MobSituation situation)
         {
-            RandomKey key = RandomKey.Of(RandomStream.DecisionJitter, situation.WorldSeed)
+            RandomKey key = new RandomKey(RandomStream.DecisionJitter, situation.WorldSeed)
                 .WithSubject(situation.NetworkId)
                 .WithTick(situation.StateEnteredAtTick);
             int longest = math.max(_minTicks, _maxTicks);
-            int wantedTicks = DeterministicRandom.Range(key, _minTicks, longest + 1);
+            int wantedTicks = default(DeterministicRandom).Range(key, _minTicks, longest + 1);
 
             return situation.TicksInState >= wantedTicks;
         }

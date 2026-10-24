@@ -38,6 +38,11 @@ namespace _Project.Code.Server.Features.Mobs
         private readonly SpawnPointFinder _surface;
         private readonly IWorld _world;
         private readonly WorldSeed _seed;
+        private readonly GroundSpawnPlacement _groundSpawnPlacement;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly LookDirection _lookDirection;
+        private readonly MobSpawnArea _mobSpawnArea;
+        private readonly MobSpawnLayout _mobSpawnLayout;
 
         public MobDebugSpawner(
             NetworkManager network,
@@ -47,9 +52,19 @@ namespace _Project.Code.Server.Features.Mobs
             MobSettings settings,
             WorldSeed seed,
             SpawnSettings spawn,
-            IWorld world
+            IWorld world,
+            GroundSpawnPlacement groundSpawnPlacementDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            LookDirection lookDirectionDependency,
+            MobSpawnArea mobSpawnAreaDependency,
+            MobSpawnLayout mobSpawnLayoutDependency
         )
         {
+            _groundSpawnPlacement = groundSpawnPlacementDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _lookDirection = lookDirectionDependency;
+            _mobSpawnArea = mobSpawnAreaDependency;
+            _mobSpawnLayout = mobSpawnLayoutDependency;
             _network = network;
             _game = contexts.game;
             _mobs = mobs;
@@ -74,7 +89,7 @@ namespace _Project.Code.Server.Features.Mobs
         {
             GameEntity player = _game.GetEntityWithOwnerConnectionId(connection.ClientId);
             IReadOnlyList<MobSpeciesDefinition> species = _settings.Species;
-            bool canSpawn = LivingEntityFinder.IsLiving(player) && player.hasPosition && species.Count > 0;
+            bool canSpawn = _livingEntityFinder.IsLiving(player) && player.hasPosition && species.Count > 0;
 
             if (canSpawn == false)
                 return;
@@ -153,19 +168,19 @@ namespace _Project.Code.Server.Features.Mobs
                 return;
 
             float yaw = player.hasInput ? player.input.Value.Yaw : 0f;
-            float3 forward = LookDirection.Of(yaw, LEVEL_PITCH);
+            float3 forward = _lookDirection.Of(yaw, LEVEL_PITCH);
             float3 center = player.position.Value + forward * (_settings.DebugSpawnDistance + CAMP_EXTRA_DISTANCE);
-            int2 column = MobSpawnArea.ColumnAt(player.position.Value);
+            int2 column = _mobSpawnArea.ColumnAt(player.position.Value);
             MobSpawnKey groupKey = new MobSpawnKey(_seed.Value, column, MobSpawnKind.Camp, FIRST_SLOT);
-            int count = MobSpawnLayout.CampSize(groupKey.Seed, groupKey.Column, camp);
+            int count = _mobSpawnLayout.CampSize(groupKey.Seed, groupKey.Column, camp);
             uint packId = _packs.CreateFixed(camp.AttackBudget).packId.Value;
             float yawTowardsPlayer = yaw + math.PI;
 
             for (int slot = FIRST_SLOT; slot < count; slot++)
             {
                 MobSpawnKey key = new MobSpawnKey(groupKey.Seed, groupKey.Column, groupKey.Kind, (ushort)slot);
-                MobCampSlot place = MobSpawnLayout.SlotOf(key, camp);
-                float2 offset = MobSpawnLayout.GridOffsetOf(slot, count, _settings.Spawning.MobSpacing);
+                MobCampSlot place = _mobSpawnLayout.SlotOf(key, camp);
+                float2 offset = _mobSpawnLayout.GridOffsetOf(slot, count, _settings.Spawning.MobSpacing);
                 float3 spot = center + new float3(offset.x, 0f, offset.y);
 
                 if (place.Species != null)
@@ -173,7 +188,7 @@ namespace _Project.Code.Server.Features.Mobs
             }
         }
 
-        private static bool HasRangedAttack(MobSpeciesDefinition species)
+        private bool HasRangedAttack(MobSpeciesDefinition species)
         {
             if (species.Behaviour == null)
                 return false;
@@ -190,7 +205,7 @@ namespace _Project.Code.Server.Features.Mobs
         private void SpawnInFrontOf(GameEntity player, MobSpeciesDefinition species)
         {
             float yaw = player.hasInput ? player.input.Value.Yaw : 0f;
-            float3 forward = LookDirection.Of(yaw, LEVEL_PITCH);
+            float3 forward = _lookDirection.Of(yaw, LEVEL_PITCH);
             float3 spot = player.position.Value + forward * _settings.DebugSpawnDistance;
             float yawTowardsPlayer = yaw + math.PI;
 
@@ -200,7 +215,7 @@ namespace _Project.Code.Server.Features.Mobs
         private void SpawnPackInFrontOf(GameEntity player, MobSpeciesDefinition species)
         {
             float yaw = player.hasInput ? player.input.Value.Yaw : 0f;
-            float3 forward = LookDirection.Of(yaw, LEVEL_PITCH);
+            float3 forward = _lookDirection.Of(yaw, LEVEL_PITCH);
             float3 right = new float3(forward.z, 0f, -forward.x);
             float halfWidth = (PACK_COLUMNS - 1) * PACK_SPACING * CENTER_SHARE;
             float3 first = player.position.Value + forward * _settings.DebugSpawnDistance - right * halfWidth;
@@ -221,10 +236,10 @@ namespace _Project.Code.Server.Features.Mobs
             float3 feet = _surface.FeetOnSurfaceAt(spot.xz);
             MovementBody body = new() { Radius = species.Radius, Height = species.Height };
 
-            if (GroundSpawnPlacement.TryAt(_world, feet, body, out float3 safeFeet) == false)
+            if (_groundSpawnPlacement.TryAt(_world, feet, body, out float3 safeFeet) == false)
                 return false;
 
-            MobSpawn spawn = MobSpawn.At(safeFeet, yaw).WithHome().WithPack(packId);
+            MobSpawn spawn = new MobSpawn(safeFeet, yaw).WithHome().WithPack(packId);
 
             if (isLeader)
                 spawn = spawn.WithLeader();

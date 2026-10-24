@@ -6,31 +6,31 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Navigation
 {
 
-    public static class FlightStepRules
+    public readonly struct FlightStepRules
     {
         private const float LINE_CHECK_STEP = 0.1f;
         private const float SHORT_EDGE_LENGTH = 1.75f;
         private const int NO_SURFACE = int.MinValue;
 
-        public static float3 SurfaceFeetOf(int3 cell, PathQuery query)
+        public float3 SurfaceFeetOf(int3 cell, PathQuery query)
         {
-            float3 feet = PathFootprint.FeetOf(cell, query.Agent.Width);
+            float3 feet = default(PathFootprint).FeetOf(cell, query.Agent.Width);
             feet.y += query.HoverHeight;
 
             return feet;
         }
 
-        public static float3 AirFeetOf(int3 cell, PathQuery query)
+        public float3 AirFeetOf(int3 cell, PathQuery query)
         {
-            float3 feet = PathFootprint.FeetOf(cell, query.Agent.Width);
-            int3 startCell = PathFootprint.CellOf(query.StartFeet, query.Agent.Width);
-            float3 startGridFeet = PathFootprint.FeetOf(startCell, query.Agent.Width);
+            float3 feet = default(PathFootprint).FeetOf(cell, query.Agent.Width);
+            int3 startCell = default(PathFootprint).CellOf(query.StartFeet, query.Agent.Width);
+            float3 startGridFeet = default(PathFootprint).FeetOf(startCell, query.Agent.Width);
             feet += query.StartFeet - startGridFeet;
 
             return feet;
         }
 
-        public static bool TryFindSurface<TBlocks>(
+        public bool TryFindSurface<TBlocks>(
             in TBlocks blocks,
             PathQuery query,
             int3 column,
@@ -48,7 +48,7 @@ namespace _Project.Code.Shared.Navigation
             );
         }
 
-        public static bool TryFindReachableSurface<TBlocks>(
+        public bool TryFindReachableSurface<TBlocks>(
             in TBlocks blocks,
             PathQuery query,
             int3 column,
@@ -69,7 +69,7 @@ namespace _Project.Code.Shared.Navigation
             );
         }
 
-        private static bool FindSurface<TBlocks>(
+        private bool FindSurface<TBlocks>(
             in TBlocks blocks,
             PathQuery query,
             int3 column,
@@ -87,7 +87,7 @@ namespace _Project.Code.Shared.Navigation
         {
             surface = column;
             end = fromFeet;
-            float3 feet = PathFootprint.FeetOf(column, query.Agent.Width);
+            float3 feet = default(PathFootprint).FeetOf(column, query.Agent.Width);
 
             for (int below = 0; below <= depth; below++)
             {
@@ -137,16 +137,16 @@ namespace _Project.Code.Shared.Navigation
             return false;
         }
 
-        public static bool HasRoom<TBlocks>(in TBlocks blocks, PathAgent agent, float3 feet, float groundClearance)
+        public bool HasRoom<TBlocks>(in TBlocks blocks, PathAgent agent, float3 feet, float groundClearance)
             where TBlocks : IBlockReader
         {
             FlightBlockReader<TBlocks> airBlocks = new FlightBlockReader<TBlocks>(blocks);
             float3 bottom = feet - new float3(0f, groundClearance, 0f);
 
-            return VoxelBox.IsBlocked(airBlocks, bottom, agent.Radius, agent.Height + groundClearance, out _, out _) == false;
+            return default(VoxelBox).IsBlocked(airBlocks, bottom, agent.Radius, agent.Height + groundClearance, out _, out _) == false;
         }
 
-        public static bool HasVerticalRoom<TBlocks>(in TBlocks blocks, float3 feet, float toHeight, float radius, float height, float groundClearance)
+        public bool HasVerticalRoom<TBlocks>(in TBlocks blocks, float3 feet, float toHeight, float radius, float height, float groundClearance)
             where TBlocks : IBlockReader
         {
             FlightBlockReader<TBlocks> airBlocks = new FlightBlockReader<TBlocks>(blocks);
@@ -154,10 +154,10 @@ namespace _Project.Code.Shared.Navigation
             float highest = math.max(feet.y, toHeight) + height;
             float3 bottom = new float3(feet.x, lowest, feet.z);
 
-            return VoxelBox.IsBlocked(airBlocks, bottom, radius, highest - lowest, out _, out _) == false;
+            return default(VoxelBox).IsBlocked(airBlocks, bottom, radius, highest - lowest, out _, out _) == false;
         }
 
-        public static bool CanTravel<TBlocks>(
+        public bool CanTravel<TBlocks>(
             in TBlocks blocks,
             PathAgent agent,
             float3 from,
@@ -170,7 +170,7 @@ namespace _Project.Code.Shared.Navigation
             return TryTravel(blocks, agent, from, to, groundClearance, ref budget, out _);
         }
 
-        public static bool TryTravel<TBlocks>(
+        public bool TryTravel<TBlocks>(
             in TBlocks blocks,
             PathAgent agent,
             float3 from,
@@ -209,7 +209,7 @@ namespace _Project.Code.Shared.Navigation
             return TryTravelStraight(blocks, agent, across, to, groundClearance, ref budget, out end);
         }
 
-        public static void FindSurfaceSteps<TBlocks>(
+        public void FindSurfaceSteps<TBlocks>(
             in TBlocks blocks,
             PathQuery query,
             int3 from,
@@ -230,7 +230,7 @@ namespace _Project.Code.Shared.Navigation
 
             for (int index = 0; index < PathStepRules.DIRECTION_COUNT && budget.IsLimited == false; index++)
             {
-                int3 column = from + PathStepRules.DirectionAt(index);
+                int3 column = from + default(PathStepRules).DirectionAt(index);
 
                 bool hasSurface = TryFindReachableSurface(
                     blocks, query, column, top, depth, fromFeet, settings.GroundClearance,
@@ -246,7 +246,7 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        private static bool TryFindSurfaceTop<TBlocks>(
+        private bool TryFindSurfaceTop<TBlocks>(
             in TBlocks blocks,
             PathQuery query,
             int3 from,
@@ -274,7 +274,7 @@ namespace _Project.Code.Shared.Navigation
             return true;
         }
 
-        public static void FindAirSteps<TBlocks>(
+        public void FindAirSteps<TBlocks>(
             in TBlocks blocks,
             PathQuery query,
             int3 from,
@@ -326,7 +326,7 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        public static bool TryTravelStraight<TBlocks>(
+        public bool TryTravelStraight<TBlocks>(
             in TBlocks blocks,
             PathAgent agent,
             float3 from,
@@ -356,7 +356,7 @@ namespace _Project.Code.Shared.Navigation
                     return false;
 
                 float3 feet = math.lerp(from, to, (float)index / checks) - offset;
-                bool isBlocked = VoxelBox.IsBlockedBetween(airBlocks, previous, feet, agent.Radius, agent.Height + groundClearance);
+                bool isBlocked = default(VoxelBox).IsBlockedBetween(airBlocks, previous, feet, agent.Radius, agent.Height + groundClearance);
 
                 if (isBlocked)
                     return false;
@@ -368,7 +368,7 @@ namespace _Project.Code.Shared.Navigation
             return true;
         }
 
-        private static bool HasSurfaceAt<TBlocks>(in TBlocks blocks, float2 position, int y, float radius)
+        private bool HasSurfaceAt<TBlocks>(in TBlocks blocks, float2 position, int y, float radius)
             where TBlocks : IBlockReader
         {
             float width = radius - MovementConstants.COLLISION_EPSILON;

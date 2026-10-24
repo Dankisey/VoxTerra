@@ -47,8 +47,6 @@ namespace _Project.Code.Shared.Combat.Definitions
         public float StaminaRegenPerTick => _staminaRegenPerTick;
         public int StaminaRegenBlockTicks => _staminaRegenBlockTicks;
 
-        public static DodgeDefinition Default => new DodgeDefinition();
-
         public DodgeDefinition WithIframeStatus(StatusDefinition iframeStatus)
         {
             _iframeStatus = iframeStatus;

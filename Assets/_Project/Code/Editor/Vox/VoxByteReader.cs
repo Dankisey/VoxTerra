@@ -1,10 +1,10 @@
 namespace _Project.Code.Editor.Vox
 {
-    public static class VoxByteReader
+    public sealed class VoxByteReader
     {
         public const int INT_SIZE = 4;
 
-        public static string ReadId(byte[] bytes, int offset)
+        public string ReadId(byte[] bytes, int offset)
         {
             char[] id = new char[INT_SIZE];
 
@@ -14,7 +14,7 @@ namespace _Project.Code.Editor.Vox
             return new string(id);
         }
 
-        public static int ReadInt(byte[] bytes, int offset)
+        public int ReadInt(byte[] bytes, int offset)
         {
             return bytes[offset]
                 | bytes[offset + 1] << 8

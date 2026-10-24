@@ -6,6 +6,8 @@ using _Project.Code.Shared.Combat.Triggers;
 using _Project.Code.Shared.Net.Bridges;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.InputRules;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -22,13 +24,24 @@ namespace _Project.Code.Tests.Combat
         private const byte FIRST_STRIKE = 0;
 
         private const uint EXPECTED_FIRING_TICK = ACTION_STARTED_AT_TICK + WINDUP_TICKS + DELAY_TICKS;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ActionVisualTrackTests()
+        {
+            _actionTriggerClock = _testComposition.Get<ActionTriggerClock>();
+        }
 
         [Test]
         public void PhaseDelayVisual_FiresOnSameTickAsCombatInstruction_ForOwner()
         {
             CombatActionDefinition definition = Definition();
             PhaseDelayActionTriggerData trigger = ActiveFivePlusTrigger();
-            ActionVisualTimeline timeline = new ActionVisualTimeline();
+            ActionVisualTimeline timeline = new ActionVisualTimeline(
+                actionInputRulesDependency: _testComposition.Get<ActionInputRules>(),
+                actionTriggerClockDependency: _actionTriggerClock,
+                actionVisualPhaseReaderDependency: _testComposition.Get<ActionVisualPhaseReader>(),
+                combatActionTimelineDependency: _testComposition.Get<CombatActionTimeline>()
+            );
             List<uint> visualTicks = new List<uint>();
             List<uint> combatTicks = new List<uint>();
 
@@ -39,7 +52,7 @@ namespace _Project.Code.Tests.Combat
                 if (timeline.FiresAt(trigger, tick))
                     visualTicks.Add(tick);
 
-                if (ActionTriggerClock.FiresAt(trigger, definition, ACTION_STARTED_AT_TICK, tick))
+                if (_actionTriggerClock.FiresAt(trigger, definition, ACTION_STARTED_AT_TICK, tick))
                     combatTicks.Add(tick);
             }
 
@@ -52,7 +65,12 @@ namespace _Project.Code.Tests.Combat
         {
             CombatActionDefinition definition = Definition();
             PhaseDelayActionTriggerData trigger = ActiveFivePlusTrigger();
-            ActionVisualTimeline timeline = new ActionVisualTimeline();
+            ActionVisualTimeline timeline = new ActionVisualTimeline(
+                actionInputRulesDependency: _testComposition.Get<ActionInputRules>(),
+                actionTriggerClockDependency: _actionTriggerClock,
+                actionVisualPhaseReaderDependency: _testComposition.Get<ActionVisualPhaseReader>(),
+                combatActionTimelineDependency: _testComposition.Get<CombatActionTimeline>()
+            );
             List<uint> visualTicks = new List<uint>();
 
             for (uint tick = ACTION_STARTED_AT_TICK; tick < ActionEndTick(definition); tick++)
@@ -70,7 +88,12 @@ namespace _Project.Code.Tests.Combat
         public void SkippedPhase_IsRebuiltFromDefinition()
         {
             CombatActionDefinition definition = Definition();
-            ActionVisualTimeline timeline = new ActionVisualTimeline();
+            ActionVisualTimeline timeline = new ActionVisualTimeline(
+                actionInputRulesDependency: _testComposition.Get<ActionInputRules>(),
+                actionTriggerClockDependency: _actionTriggerClock,
+                actionVisualPhaseReaderDependency: _testComposition.Get<ActionVisualPhaseReader>(),
+                combatActionTimelineDependency: _testComposition.Get<CombatActionTimeline>()
+            );
             uint recoveryStartTick = PhaseStartOf(definition, ActionTriggerPhase.Recovery);
 
             timeline.Observe(definition, ViewerActionAt(definition, ACTION_STARTED_AT_TICK), ACTION_STARTED_AT_TICK);
@@ -84,7 +107,7 @@ namespace _Project.Code.Tests.Combat
         {
             CombatActionDefinition definition = Definition();
             ActionPresentation presentation = PresentationWithVisual(definition, out ActionVisualData _);
-            ActionVisualTrack track = new ActionVisualTrack();
+            ActionVisualTrack track = _testComposition.Get<ActionVisualTrack>();
             List<ActionVisualData> due = new List<ActionVisualData>();
             int shownCount = 0;
 
@@ -102,7 +125,7 @@ namespace _Project.Code.Tests.Combat
         {
             CombatActionDefinition definition = Definition();
             ActionPresentation presentation = PresentationWithVisual(definition, out ActionVisualData visual);
-            ActionVisualTrack track = new ActionVisualTrack();
+            ActionVisualTrack track = _testComposition.Get<ActionVisualTrack>();
             List<ActionVisualData> due = new List<ActionVisualData>();
 
             DueCount(track, presentation, definition, EXPECTED_FIRING_TICK - 1u, due);
@@ -111,7 +134,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(due, Is.EqualTo(new[] { visual }));
         }
 
-        private static int DueCount(
+        private int DueCount(
             ActionVisualTrack track,
             ActionPresentation presentation,
             CombatActionDefinition definition,
@@ -124,33 +147,33 @@ namespace _Project.Code.Tests.Combat
             return due.Count;
         }
 
-        private static ActionPresentation PresentationWithVisual(CombatActionDefinition definition, out ActionVisualData visual)
+        private ActionPresentation PresentationWithVisual(CombatActionDefinition definition, out ActionVisualData visual)
         {
             visual = new VoxelBurstActionVisualData();
             ActionVisualInstructionData instruction = new ActionVisualInstructionData(ActiveFivePlusTrigger(), visual);
             StrikeAnimation pose = ScriptableObject.CreateInstance<StrikeAnimation>();
 
-            return ActionPresentation.Create(definition, pose).WithVisuals(instruction);
+            return new ActionPresentation(definition, pose).WithVisuals(instruction);
         }
 
-        private static CombatActionDefinition Definition()
+        private CombatActionDefinition Definition()
         {
-            return CombatActionDefinition.Create(ACTION_ID)
+            return _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>().Create(ACTION_ID)
                 .WithWindupTicks(WINDUP_TICKS)
                 .WithActiveTicks(ACTIVE_TICKS)
                 .WithRecoveryTicks(RECOVERY_TICKS);
         }
 
-        private static PhaseDelayActionTriggerData ActiveFivePlusTrigger()
+        private PhaseDelayActionTriggerData ActiveFivePlusTrigger()
         {
             return new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, DELAY_TICKS);
         }
 
-        private static VisibleCombatAction OwnerActionAt(CombatActionDefinition definition, uint tick)
+        private VisibleCombatAction OwnerActionAt(CombatActionDefinition definition, uint tick)
         {
             ActionTriggerPhase phase = PhaseAt(definition, tick);
             uint phaseStartTick = PhaseStartOf(definition, phase);
-            uint phaseEndTick = phaseStartTick + (uint)CombatActionTimeline.LengthOf(definition, phase);
+            uint phaseEndTick = phaseStartTick + (uint)_testComposition.Get<CombatActionTimeline>().LengthOf(definition, phase);
 
             return new VisibleCombatAction(
                 (ushort)CombatActionId.Katana,
@@ -164,7 +187,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static VisibleCombatAction ViewerActionAt(CombatActionDefinition definition, uint tick)
+        private VisibleCombatAction ViewerActionAt(CombatActionDefinition definition, uint tick)
         {
             return new VisibleCombatAction(
                 (ushort)CombatActionId.Katana,
@@ -176,7 +199,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static ActionTriggerPhase PhaseAt(CombatActionDefinition definition, uint tick)
+        private ActionTriggerPhase PhaseAt(CombatActionDefinition definition, uint tick)
         {
             if (tick >= PhaseStartOf(definition, ActionTriggerPhase.Recovery))
                 return ActionTriggerPhase.Recovery;
@@ -187,12 +210,12 @@ namespace _Project.Code.Tests.Combat
             return ActionTriggerPhase.Windup;
         }
 
-        private static uint PhaseStartOf(CombatActionDefinition definition, ActionTriggerPhase phase)
+        private uint PhaseStartOf(CombatActionDefinition definition, ActionTriggerPhase phase)
         {
-            return CombatActionTimeline.PhaseStartTickOf(definition, ACTION_STARTED_AT_TICK, phase);
+            return _testComposition.Get<CombatActionTimeline>().PhaseStartTickOf(definition, ACTION_STARTED_AT_TICK, phase);
         }
 
-        private static uint ActionEndTick(CombatActionDefinition definition)
+        private uint ActionEndTick(CombatActionDefinition definition)
         {
             return PhaseStartOf(definition, ActionTriggerPhase.Recovery) + (uint)RECOVERY_TICKS;
         }

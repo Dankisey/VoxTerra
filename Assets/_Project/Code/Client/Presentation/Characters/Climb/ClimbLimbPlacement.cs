@@ -14,13 +14,24 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
 
         private const float NO_CROSS_GAP = 0.05f;
 
-        private const float MIN_DIRECTION = 0.0005f;
-
         private readonly PoseTrackDraft _draft;
         private readonly ClimbHoldMemory _memory;
+        private readonly ClimbHoldFinder _climbHoldFinder;
+        private readonly ClimbLimbCycle _climbLimbCycle;
+        private readonly ClimbPoseBones _climbPoseBones;
+        private readonly WallFinder _wallFinder;
 
-        public ClimbLimbPlacement(PoseTrackDraft draft, ClimbHoldMemory memory)
+        public ClimbLimbPlacement(PoseTrackDraft draft, ClimbHoldMemory memory,
+            ClimbHoldFinder climbHoldFinderDependency,
+            ClimbLimbCycle climbLimbCycleDependency,
+            ClimbPoseBones climbPoseBonesDependency,
+            WallFinder wallFinderDependency
+        )
         {
+            _climbHoldFinder = climbHoldFinderDependency;
+            _climbLimbCycle = climbLimbCycleDependency;
+            _climbPoseBones = climbPoseBonesDependency;
+            _wallFinder = wallFinderDependency;
             _draft = draft;
             _memory = memory;
         }
@@ -41,21 +52,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return _memory.WithRegrab(LimbOf(index), aim);
         }
 
-        public static void KeepApart(ref ClimbHold left, ref ClimbHold right, float minGap, in ClimbPoseFrame frame)
-        {
-            Vector3 between = right.Point - left.Point;
-            float distance = between.magnitude;
-
-            if (distance >= minGap)
-                return;
-
-            Vector3 apart = distance > MIN_DIRECTION ? between / distance : frame.Right;
-            float push = (minGap - distance) * 0.5f;
-
-            left = new ClimbHold(left.Point - AlongSurface(apart, left.ToSurface, frame) * push, left.ToSurface);
-            right = new ClimbHold(right.Point + AlongSurface(apart, right.ToSurface, frame) * push, right.ToSurface);
-        }
-
         public void ReleaseUnreachableHolds()
         {
             ReleaseUnreachableHold(PosePart.LeftHand, ClimbPoseBones.LEFT_HAND);
@@ -64,19 +60,12 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             ReleaseUnreachableHold(PosePart.RightFoot, ClimbPoseBones.RIGHT_FOOT);
         }
 
-        private static int LimbOf(int index)
+        private int LimbOf(int index)
         {
             return index - ClimbPoseBones.LEFT_HAND;
         }
 
-        private static Vector3 AlongSurface(Vector3 direction, Vector3 toSurface, in ClimbPoseFrame frame)
-        {
-            Vector3 along = Vector3.ProjectOnPlane(direction, toSurface);
-
-            return along.sqrMagnitude > MIN_DIRECTION ? along.normalized : Vector3.ProjectOnPlane(frame.Right, toSurface).normalized;
-        }
-
-        private static float StanceSide(float side, float plantedTravel, in ClimbPoseFrame frame, Vector3 motion)
+        private float StanceSide(float side, float plantedTravel, in ClimbPoseFrame frame, Vector3 motion)
         {
             float sideways = Mathf.Abs(Vector3.Dot(motion, frame.Right));
             float apart = Mathf.Max(Mathf.Abs(side), plantedTravel * 0.5f + NO_CROSS_GAP) * Mathf.Sign(side);
@@ -98,13 +87,13 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             CharacterClimbPoseSettings settings = frame.Settings;
             float scale = frame.Body.Scale;
             float stride = settings.Stride * scale;
-            float cycleOffset = ClimbLimbCycle.HeightOffset(pathMeters, phaseShift, stride, settings.PlantShare);
+            float cycleOffset = _climbLimbCycle.HeightOffset(pathMeters, phaseShift, stride, settings.PlantShare);
             float stanceSide = StanceSide(side * scale, stride * settings.PlantShare, frame, motion);
             Vector3 start = frame.Root + Vector3.up * height + frame.Right * stanceSide + motion * cycleOffset;
             bool hasNewHold = TryFindHold(frame, index, start, joint, out ClimbHold newHold);
             ClimbHold aim = hasNewHold ? newHold : WithoutHold(frame, index);
-            bool isPlanted = ClimbLimbCycle.IsPlanted(pathMeters, phaseShift, stride, settings.PlantShare);
-            float swingShare = ClimbLimbCycle.SwingShare(pathMeters, phaseShift, stride, settings.PlantShare);
+            bool isPlanted = _climbLimbCycle.IsPlanted(pathMeters, phaseShift, stride, settings.PlantShare);
+            float swingShare = _climbLimbCycle.SwingShare(pathMeters, phaseShift, stride, settings.PlantShare);
 
             return _memory.Follow(LimbOf(index), start, hasNewHold, newHold, aim, isPlanted, swingShare);
         }
@@ -120,8 +109,8 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
                 return true;
             }
 
-            Vector3 wallDirection = WallFinder.DirectionOf(frame.Climb.Wall);
-            Vector3 fromWallDirection = WallFinder.DirectionOf(frame.Climb.FromWall);
+            Vector3 wallDirection = _wallFinder.DirectionOf(frame.Climb.Wall);
+            Vector3 fromWallDirection = _wallFinder.DirectionOf(frame.Climb.FromWall);
             float sideSign = Mathf.Sign(Vector3.Dot(start - frame.Root, frame.Right));
             Vector3 aroundTheEdge = (frame.Facing - frame.Right * sideSign).normalized;
 
@@ -148,7 +137,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
                 towardBody.y = 0f;
                 towardBody = towardBody.normalized;
 
-                bool hasHandHold = ClimbHoldFinder.TryFindHandHold(
+                bool hasHandHold = _climbHoldFinder.TryFindHandHold(
                     frame.World,
                     bodyCenter,
                     start,
@@ -162,7 +151,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
                 return hasHandHold && Vector3.Distance(hold.Point, joint) <= frame.HandReach;
             }
 
-            bool hasFoothold = ClimbHoldFinder.TryFindFootHold(
+            bool hasFoothold = _climbHoldFinder.TryFindFootHold(
                 frame.World,
                 bodyCenter,
                 start,
@@ -177,7 +166,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
 
         private ClimbHold WithoutHold(in ClimbPoseFrame frame, int index)
         {
-            return new ClimbHold(_draft.BeneathPointOf(ClimbPoseBones.BoneAt(index)), frame.Facing);
+            return new ClimbHold(_draft.BeneathPointOf(_climbPoseBones.BoneAt(index)), frame.Facing);
         }
 
         private void ReleaseUnreachableHold(PosePart part, int index)

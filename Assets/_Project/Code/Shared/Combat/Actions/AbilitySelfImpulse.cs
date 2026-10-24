@@ -48,9 +48,9 @@ namespace _Project.Code.Shared.Combat.Actions
             return horizontal * _speed + lift;
         }
 
-        private static float3 HorizontalAimOf(float yaw, float pitch)
+        private float3 HorizontalAimOf(float yaw, float pitch)
         {
-            float3 aim = LookDirection.Of(yaw, pitch);
+            float3 aim = default(LookDirection).Of(yaw, pitch);
             float3 horizontal = new float3(aim.x, 0f, aim.z);
             float length = math.length(horizontal);
             bool hasHorizontalPart = length > math.EPSILON;

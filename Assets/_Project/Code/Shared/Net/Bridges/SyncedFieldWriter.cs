@@ -1,8 +1,8 @@
 namespace _Project.Code.Shared.Net.Bridges
 {
-    internal static class SyncedFieldWriter
+    public sealed class SyncedFieldWriter
     {
-        public static void WriteNetworkIdIfLinked(GameEntity entity, uint networkId)
+        public void WriteNetworkIdIfLinked(GameEntity entity, uint networkId)
         {
             if (networkId == 0u || IsAlive(entity) == false)
                 return;
@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.Net.Bridges
                 entity.ReplaceNetworkId(networkId);
         }
 
-        private static bool IsAlive(GameEntity entity)
+        private bool IsAlive(GameEntity entity)
         {
             return entity != null && entity.isEnabled;
         }

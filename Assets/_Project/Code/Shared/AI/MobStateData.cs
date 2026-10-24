@@ -24,6 +24,18 @@ namespace _Project.Code.Shared.AI
         [Tooltip("Checked top to bottom at every decision; the first one that holds switches the state.")]
         [SerializeField] private List<MobTransitionData> _transitions = new List<MobTransitionData>();
 
+        public MobStateData()
+        {
+        }
+
+        public MobStateData(string name, MobActivityData activity, params MobTransitionData[] transitions)
+        {
+            _name = name;
+            _key = name;
+            _activity = activity;
+            _transitions = new List<MobTransitionData>(transitions);
+        }
+
         public string Name => _name;
 
         public string Key => _key;
@@ -31,17 +43,6 @@ namespace _Project.Code.Shared.AI
         public int DecisionPeriodTicks => _decisionPeriodTicks;
         public MobActivityData Activity => _activity;
         public IReadOnlyList<MobTransitionData> Transitions => _transitions;
-
-        public static MobStateData Create(string name, MobActivityData activity, params MobTransitionData[] transitions)
-        {
-            return new MobStateData
-            {
-                _name = name,
-                _key = name,
-                _activity = activity,
-                _transitions = new List<MobTransitionData>(transitions)
-            };
-        }
 
         public MobStateData WithDecisionPeriodTicks(int ticks)
         {

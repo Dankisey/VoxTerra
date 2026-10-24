@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Projectile.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile

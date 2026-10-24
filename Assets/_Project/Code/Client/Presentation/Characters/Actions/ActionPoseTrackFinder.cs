@@ -10,9 +10,16 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
     {
         private readonly CombatCatalog _combatCatalog;
         private readonly ActionPresentationCatalog _presentationCatalog;
+        private readonly ActionMotionFinder _actionMotionFinder;
+        private readonly ActionPoseTiming _actionPoseTiming;
 
-        public ActionPoseTrackFinder(CombatCatalog combatCatalog, ActionPresentationCatalog presentationCatalog)
+        public ActionPoseTrackFinder(CombatCatalog combatCatalog, ActionPresentationCatalog presentationCatalog,
+            ActionMotionFinder actionMotionFinderDependency,
+            ActionPoseTiming actionPoseTimingDependency
+        )
         {
+            _actionMotionFinder = actionMotionFinderDependency;
+            _actionPoseTiming = actionPoseTimingDependency;
             _combatCatalog = combatCatalog;
             _presentationCatalog = presentationCatalog;
         }
@@ -22,9 +29,9 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
 
             if (isCreatureAttack == false)
-                return ActionPoseTiming.FinalPhaseOf(action.VisibleAction.ActionId);
+                return _actionPoseTiming.FinalPhaseOf(action.VisibleAction.ActionId);
 
-            return ActionPoseTiming.CreatureFinalPhaseOf(_combatCatalog?.Definitions.ActionById(action.State.DefinitionId));
+            return _actionPoseTiming.CreatureFinalPhaseOf(_combatCatalog?.Definitions.ActionById(action.State.DefinitionId));
         }
 
         public bool TryFindStrikeTrack(in HumanoidActionInput action, out PoseTrack track, out int phaseDurationTicks)
@@ -33,7 +40,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
 
             if (isCreatureAttack)
             {
-                return ActionMotionFinder.TryFindCreatureStrikeTrack(
+                return _actionMotionFinder.TryFindCreatureStrikeTrack(
                     _combatCatalog,
                     _presentationCatalog,
                     action.State.DefinitionId,
@@ -43,7 +50,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
                 );
             }
 
-            return ActionMotionFinder.TryFindStrikeTrack(
+            return _actionMotionFinder.TryFindStrikeTrack(
                 _combatCatalog,
                 _presentationCatalog,
                 action.EquippedWeaponId,
@@ -60,7 +67,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
 
             if (isCreatureAttack)
             {
-                return ActionMotionFinder.TryFindCreatureBowTrack(
+                return _actionMotionFinder.TryFindCreatureBowTrack(
                     _combatCatalog,
                     _presentationCatalog,
                     action.State.DefinitionId,
@@ -70,7 +77,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
                 );
             }
 
-            return ActionMotionFinder.TryFindBowTrack(
+            return _actionMotionFinder.TryFindBowTrack(
                 _combatCatalog,
                 _presentationCatalog,
                 action.EquippedWeaponId,

@@ -3,11 +3,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
 {
-    public static class BodyThrowArc
+    public sealed class BodyThrowArc
     {
         private const float MIN_DISTANCE = 0.5f;
 
-        public static float3 LaunchVelocityOf(float3 from, float3 to, float3 course, float angleDegrees, float maxSpeed, float gravity)
+        public float3 LaunchVelocityOf(float3 from, float3 to, float3 course, float angleDegrees, float maxSpeed, float gravity)
         {
             float angle = math.radians(angleDegrees);
             float cosine = math.cos(angle);
@@ -17,7 +17,7 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
             return course * (speed * cosine) + new float3(0f, speed * sine, 0f);
         }
 
-        public static float FlightSecondsTo(float3 from, float3 to, float3 course, float angleDegrees, float maxSpeed, float gravity)
+        public float FlightSecondsTo(float3 from, float3 to, float3 course, float angleDegrees, float maxSpeed, float gravity)
         {
             float3 velocity = LaunchVelocityOf(from, to, course, angleDegrees, maxSpeed, gravity);
             float horizontalSpeed = math.length(velocity.xz);
@@ -26,7 +26,7 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
             return horizontalSpeed > 0f ? distance / horizontalSpeed : 0f;
         }
 
-        private static float SpeedToReach(float3 from, float3 to, float3 course, float angle, float gravity)
+        private float SpeedToReach(float3 from, float3 to, float3 course, float angle, float gravity)
         {
             float distance = DistanceAlong(from, to, course);
             float rise = to.y - from.y;
@@ -45,7 +45,7 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
             return horizontalSpeed / math.cos(angle);
         }
 
-        private static float DistanceAlong(float3 from, float3 to, float3 course)
+        private float DistanceAlong(float3 from, float3 to, float3 course)
         {
             float3 offset = to - from;
 

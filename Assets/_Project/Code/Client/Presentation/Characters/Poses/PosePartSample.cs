@@ -23,6 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public readonly float PointShare;
         public readonly float3 FromPoint;
         public readonly float3 FromPointContribution;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
 
         public PosePartSample(
             PoseSpace space,
@@ -34,6 +35,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float heightShare,
             bool hasReachLimit,
             bool keepsWalkerStance,
+            PosePartGeometryFactory posePartGeometryFactoryDependency,
             PosePartMotion motion = null,
             float3 worldPointAddition = default,
             float3 worldLegsAddition = default,
@@ -45,6 +47,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float3? fromPointContribution = null
         )
         {
+            _posePartGeometryFactory = posePartGeometryFactoryDependency;
             IsPosed = true;
             Space = space;
             Point = point;
@@ -59,7 +62,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             WorldPointAddition = worldPointAddition;
             WorldLegsAddition = worldLegsAddition;
             PartWeight = partWeight;
-            Geometry = geometry ?? PosePartGeometry.Of(motion);
+            Geometry = geometry ?? _posePartGeometryFactory.Of(motion);
             UsesPlacedBase = usesPlacedBase;
             PointShare = pointShare;
             FromPoint = fromPoint;
@@ -69,9 +72,24 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public PosePartSample WithPartWeight(float partWeight, bool? usesPlacedBase = null)
         {
             return new PosePartSample(
-                Space, Point, LeanDegrees, TwistDegrees, WeaponDirection, WeaponRollDegrees, HeightShare,
-                HasReachLimit, KeepsWalkerStance, Motion, WorldPointAddition, WorldLegsAddition, partWeight, Geometry,
-                usesPlacedBase ?? UsesPlacedBase, PointShare, FromPoint, FromPointContribution
+                space: Space,
+                point: Point,
+                leanDegrees: LeanDegrees,
+                twistDegrees: TwistDegrees,
+                weaponDirection: WeaponDirection,
+                weaponRollDegrees: WeaponRollDegrees,
+                heightShare: HeightShare,
+                hasReachLimit: HasReachLimit,
+                keepsWalkerStance: KeepsWalkerStance,
+                motion: Motion,
+                worldPointAddition: WorldPointAddition,
+                worldLegsAddition: WorldLegsAddition, partWeight: partWeight,
+                geometry: Geometry,
+                usesPlacedBase: usesPlacedBase ?? UsesPlacedBase,
+                pointShare: PointShare,
+                fromPoint: FromPoint,
+                fromPointContribution: FromPointContribution,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory
             );
         }
 
@@ -81,9 +99,25 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 return default;
 
             return new PosePartSample(
-                Space, Point, degrees, TwistDegrees, WeaponDirection, WeaponRollDegrees, HeightShare,
-                HasReachLimit, KeepsWalkerStance, Motion, WorldPointAddition, WorldLegsAddition, PartWeight, Geometry,
-                UsesPlacedBase, PointShare, FromPoint, FromPointContribution
+                space: Space,
+                point: Point,
+                leanDegrees: degrees,
+                twistDegrees: TwistDegrees,
+                weaponDirection: WeaponDirection,
+                weaponRollDegrees: WeaponRollDegrees,
+                heightShare: HeightShare,
+                hasReachLimit: HasReachLimit,
+                keepsWalkerStance: KeepsWalkerStance,
+                motion: Motion,
+                worldPointAddition: WorldPointAddition,
+                worldLegsAddition: WorldLegsAddition,
+                partWeight: PartWeight,
+                geometry: Geometry,
+                usesPlacedBase: UsesPlacedBase,
+                pointShare: PointShare,
+                fromPoint: FromPoint,
+                fromPointContribution: FromPointContribution,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory
             );
         }
     }

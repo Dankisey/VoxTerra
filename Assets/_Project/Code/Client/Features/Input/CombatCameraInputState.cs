@@ -5,6 +5,13 @@ namespace _Project.Code.Client.Features.Input
 {
     public sealed class CombatCameraInputState
     {
+        private readonly CombatCameraMath _combatCameraMath;
+
+        public CombatCameraInputState(CombatCameraMath combatCameraMathDependency)
+        {
+            _combatCameraMath = combatCameraMathDependency;
+        }
+
         public bool IsCombatMode { get; private set; }
         public uint CurrentTick { get; private set; }
         public float TickPercent { get; private set; }
@@ -43,7 +50,7 @@ namespace _Project.Code.Client.Features.Input
         public void ApplyZoomDelta(float scrollDelta, CombatAimParams aim, float step)
         {
             float distanceDelta = -scrollDelta * step;
-            Zoom = CombatCameraMath.ZoomByteAfterDistanceDelta(Zoom, distanceDelta, aim);
+            Zoom = _combatCameraMath.ZoomByteAfterDistanceDelta(Zoom, distanceDelta, aim);
         }
     }
 }

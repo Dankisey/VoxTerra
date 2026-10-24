@@ -23,15 +23,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Faction membership is separate from player PvP teams. Players share the Players faction for all mob relations.")]
         [SerializeField] private List<MobFactionSettings> _factions = new List<MobFactionSettings>
         {
-            MobFactionSettings.Create(MobFaction.Players),
-            MobFactionSettings.Create(MobFaction.Creatures),
-            MobFactionSettings.Create(MobFaction.Wildlife)
+            new MobFactionSettings(MobFaction.Players),
+            new MobFactionSettings(MobFaction.Creatures),
+            new MobFactionSettings(MobFaction.Wildlife)
         };
 
         [Tooltip("Mutual relations between different factions. Unlisted pairs are neutral. Existing creatures are explicitly hostile to players.")]
         [SerializeField] private List<MobFactionPair> _factionRelations = new List<MobFactionPair>
         {
-            MobFactionPair.Create(MobFaction.Creatures, MobFaction.Players).WithRelation(MobFactionRelation.Hostile)
+            new MobFactionPair(MobFaction.Creatures, MobFaction.Players).WithRelation(MobFactionRelation.Hostile)
         };
 
         [Tooltip("How long a dead creature stays in the world before it disappears for everybody, in ticks. 30 ticks are one second.")]
@@ -182,7 +182,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             foreach (MobFactionSettings other in _factions)
             {
                 if (other != null && RelationBetween(faction, other.Faction) == relation)
-                    mask |= MobFactionRules.BitOf(other.Faction);
+                    mask |= default(MobFactionRules).BitOf(other.Faction);
             }
 
             return mask;

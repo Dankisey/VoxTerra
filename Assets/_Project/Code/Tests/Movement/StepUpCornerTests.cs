@@ -7,6 +7,7 @@ using _Project.Code.Shared.Net.Input;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -27,11 +28,21 @@ namespace _Project.Code.Tests.Movement
         private const int REPLAY_TICKS = 30;
         private const uint START_TICK = 100u;
 
-        private static readonly float3 OldStep = new float3(-0.9999707f, 0f, -0.00765912654f);
-        private static readonly float3 NewDirection = new float3(-0.2682f, 0f, 0.2967f);
-        private static readonly float2 PlayerInput = new float2(0f, 1f);
+        private readonly float3 _oldStep = new float3(-0.9999707f, 0f, -0.00765912654f);
+        private readonly float3 _newDirection = new float3(-0.2682f, 0f, 0.2967f);
+        private readonly float2 _playerInput = new float2(0f, 1f);
 
         private MovementTestWorld _world;
+        private readonly MovementStep _movementStep;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly StepUpRules _stepUpRules;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public StepUpCornerTests()
+        {
+            _movementStep = _testComposition.Get<MovementStep>();
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+            _stepUpRules = _testComposition.Get<StepUpRules>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -52,12 +63,12 @@ namespace _Project.Code.Tests.Movement
             PlaceCorner();
             MovementBody body = Body(radius, height, speed);
             float3 feet = CornerFeet(body);
-            float3 nextFeet = feet + OldStep * (speed * SimulationTime.TICK_DELTA);
+            float3 nextFeet = feet + _oldStep * (speed * SimulationTime.TICK_DELTA);
             AssertIsFree(feet, body);
-            Assert.That(VoxelBox.IsSupported(_world, nextFeet, radius), Is.True, "Blocking voxel also supports the probe");
-            Assert.That(VoxelBox.IsBlocked(_world, nextFeet, radius, height, out _, out _), Is.True);
+            Assert.That(default(VoxelBox).IsSupported(_world, nextFeet, radius), Is.True, "Blocking voxel also supports the probe");
+            Assert.That(default(VoxelBox).IsBlocked(_world, nextFeet, radius, height, out _, out _), Is.True);
 
-            bool keepsRising = StepUpRules.TryRise(_world, body, feet, speed, NewDirection, false, false, OldStep,
+            bool keepsRising = _stepUpRules.TryRise(_world, body, feet, speed, _newDirection, false, false, _oldStep,
                 out float3 stepDirection, out float riseSpeed
             );
 
@@ -74,22 +85,22 @@ namespace _Project.Code.Tests.Movement
             MovementBody body = Body(radius, height, speed);
             float3 feet = CornerFeet(body);
             feet.y = MovementTestWorld.GROUND_HEIGHT + STEP_HEIGHT;
-            Assert.That(VoxelBox.IsSupported(_world, feet, radius), Is.False, "Body is still over the edge");
+            Assert.That(default(VoxelBox).IsSupported(_world, feet, radius), Is.False, "Body is still over the edge");
 
-            bool keepsRising = StepUpRules.TryRise(_world, body, feet, speed, float3.zero, false, false, OldStep,
+            bool keepsRising = _stepUpRules.TryRise(_world, body, feet, speed, float3.zero, false, false, _oldStep,
                 out float3 stepDirection, out float riseSpeed
             );
             float3 velocity = stepDirection * speed;
             velocity.y = riseSpeed;
             float3 landedFeet = feet;
-            MovementStep.MoveThroughVoxels(_world, _world.MovementSettings, radius, height, ref landedFeet, ref velocity);
+            _movementStep.MoveThroughVoxels(_world, _world.MovementSettings, radius, height, ref landedFeet, ref velocity);
 
             Assert.That(keepsRising, Is.True, "Free movement over the edge must continue");
             Assert.That(riseSpeed, Is.EqualTo(0f));
             Assert.That(landedFeet.y, Is.EqualTo(feet.y));
             Assert.That(math.distance(landedFeet, feet), Is.GreaterThan(0f));
             AssertIsFree(landedFeet, body);
-            Assert.That(VoxelBox.IsSupported(_world, landedFeet, radius), Is.True);
+            Assert.That(default(VoxelBox).IsSupported(_world, landedFeet, radius), Is.True);
         }
 
         [Test]
@@ -130,12 +141,12 @@ namespace _Project.Code.Tests.Movement
             mob.AddNetworkId(1u);
             mob.AddPosition(CornerFeet(body));
             mob.AddRotation(quaternion.identity);
-            mob.AddVelocity(OldStep * body.Speed);
-            mob.AddDirection(NewDirection);
+            mob.AddVelocity(_oldStep * body.Speed);
+            mob.AddDirection(_newDirection);
             mob.AddMoveSpeed(body.Speed);
             mob.AddCapsuleShape(body.Radius, body.Height);
             mob.AddStepUp(body.StepHeight, body.StepSpeed);
-            mob.AddSteppingUp(OldStep);
+            mob.AddSteppingUp(_oldStep);
             MovementState[] states = new MovementState[REPLAY_TICKS];
 
             for (int index = 0; index < REPLAY_TICKS; index++)
@@ -166,9 +177,9 @@ namespace _Project.Code.Tests.Movement
                 Movement = new MovementState
                 {
                     Position = CornerFeet(body),
-                    Velocity = OldStep * body.Speed,
+                    Velocity = _oldStep * body.Speed,
                     Rotation = quaternion.identity,
-                    StepUpDirection = OldStep
+                    StepUpDirection = _oldStep
                 },
                 Stamina = { Current = FULL_STAMINA },
             };
@@ -177,8 +188,8 @@ namespace _Project.Code.Tests.Movement
             for (int index = 0; index < REPLAY_TICKS; index++)
             {
                 uint tick = START_TICK + (uint)index;
-                InputCommand input = new InputCommand(tick, PlayerInput, 0f, 0f, false);
-                state = PlayerSimulationStep.Execute(state, input, body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
+                InputCommand input = new InputCommand(tick, _playerInput, 0f, 0f, false);
+                state = _playerSimulationStep.Execute(state, input, body, _world, _world.MovementSettings, new PlayerCombatContent(new DodgeDefinition()));
                 AssertIsFree(state.Movement.Position, body);
                 states[index] = state.Movement;
             }
@@ -194,18 +205,18 @@ namespace _Project.Code.Tests.Movement
 
         private void AssertIsFree(float3 feet, MovementBody body)
         {
-            bool isBlocked = VoxelBox.IsBlocked(_world, feet, body.Radius, body.Height, out _, out _);
+            bool isBlocked = default(VoxelBox).IsBlocked(_world, feet, body.Radius, body.Height, out _, out _);
 
             Assert.That(isBlocked, Is.False, $"Body intersected a block at {feet}");
         }
 
-        private static void AssertReplay(MovementState[] first, MovementState[] replay)
+        private void AssertReplay(MovementState[] first, MovementState[] replay)
         {
             for (int index = 0; index < first.Length; index++)
                 Assert.That(replay[index], Is.EqualTo(first[index]), $"Replay differs at tick {index}");
         }
 
-        private static MovementBody Body(float radius, float height, float speed)
+        private MovementBody Body(float radius, float height, float speed)
         {
             return new MovementBody
             {
@@ -218,7 +229,7 @@ namespace _Project.Code.Tests.Movement
             };
         }
 
-        private static float3 CornerFeet(MovementBody body)
+        private float3 CornerFeet(MovementBody body)
         {
             float z = CORNER_Z + body.Radius - WOLF_RADIUS;
 

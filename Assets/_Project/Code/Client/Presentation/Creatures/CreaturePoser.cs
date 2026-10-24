@@ -5,9 +5,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    public static class CreaturePoser
+    public sealed class CreaturePoser
     {
-        public static void Pose(
+        public void Pose(
             CreatureBody body,
             bool isGrounded,
             float deltaTime,
@@ -21,7 +21,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             Pose(body, isGrounded, clock, world, isStaggered, headSettings, isSwimming);
         }
 
-        public static void Pose(
+        public void Pose(
             CreatureBody body,
             bool isGrounded,
             in PoseClock clock,

@@ -2,13 +2,19 @@ using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.AI
 {
-    public static class MobTargetMemory
+    public sealed class MobTargetMemory
     {
         private const uint NEVER_DIED = 0u;
+        private readonly LivingEntityFinder _livingEntityFinder;
 
-        public static bool CanRemember(GameEntity target, uint observedAtTick)
+        public MobTargetMemory(LivingEntityFinder livingEntityFinderDependency)
         {
-            if (LivingEntityFinder.IsLiving(target) == false)
+            _livingEntityFinder = livingEntityFinderDependency;
+        }
+
+        public bool CanRemember(GameEntity target, uint observedAtTick)
+        {
+            if (_livingEntityFinder.IsLiving(target) == false)
                 return false;
 
             bool hasDied = target.hasDeathTick && target.deathTick.Value != NEVER_DIED;

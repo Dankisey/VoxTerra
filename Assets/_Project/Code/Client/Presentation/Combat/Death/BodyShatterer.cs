@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Scatter;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Combat;
 
 namespace _Project.Code.Client.Presentation.Combat.Death
 {
@@ -14,7 +15,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         private const int FIRST_SIDE_CHANNEL = 2;
         private const int SECOND_SIDE_CHANNEL = 3;
 
-        private static readonly int TintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID("_Tint");
 
         private readonly List<Vector3> _vertices = new List<Vector3>();
         private readonly List<Color> _colors = new List<Color>();
@@ -24,6 +25,14 @@ namespace _Project.Code.Client.Presentation.Combat.Death
 
         private float _totalArea;
         private Vector3 _weightedCenter;
+        private readonly ScatterLaunch _scatterLaunch;
+        private readonly SeededFraction _seededFraction;
+
+        public BodyShatterer(ScatterLaunch scatterLaunchDependency, SeededFraction seededFractionDependency)
+        {
+            _scatterLaunch = scatterLaunchDependency;
+            _seededFraction = seededFractionDependency;
+        }
 
         public void Shatter(
             IReadOnlyList<MeshRenderer> parts,
@@ -58,7 +67,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
                 cubes.Add(CubeAt(index, seed, center, cubeSize, visual));
         }
 
-        private static int CubeCountFor(float area, DeathShatterVisual visual, float bodyScale)
+        private int CubeCountFor(float area, DeathShatterVisual visual, float bodyScale)
         {
             int wanted = Mathf.CeilToInt(area * visual.CubesPerSquareMeter);
             int limit = Mathf.RoundToInt(visual.MaxCubes * bodyScale);
@@ -66,7 +75,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             return Mathf.Clamp(wanted, MIN_CUBES, limit);
         }
 
-        private static bool IsShattered(MeshRenderer part, Material bodyMaterial)
+        private bool IsShattered(MeshRenderer part, Material bodyMaterial)
         {
             bool isDrawn = part != null
                 && part.enabled
@@ -118,28 +127,30 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         {
             part.GetPropertyBlock(_properties);
 
-            if (_properties.HasColor(TintId))
-                return _properties.GetColor(TintId);
+            if (_properties.HasColor(_tintId))
+                return _properties.GetColor(_tintId);
 
             Material material = part.sharedMaterial;
-            bool hasMaterialTint = material != null && material.HasColor(TintId);
+            bool hasMaterialTint = material != null && material.HasColor(_tintId);
 
-            return hasMaterialTint ? material.GetColor(TintId) : Color.white;
+            return hasMaterialTint ? material.GetColor(_tintId) : Color.white;
         }
 
         private ScatterCube CubeAt(int index, uint seed, Vector3 center, float cubeSize, DeathShatterVisual visual)
         {
-            SurfaceTriangle triangle = TriangleAt(SeededFraction.Of(seed, index, TRIANGLE_CHANNEL) * _totalArea);
-            Vector3 surfacePoint = PointOn(triangle, SeededFraction.Of(seed, index, FIRST_SIDE_CHANNEL), SeededFraction.Of(seed, index, SECOND_SIDE_CHANNEL));
+            SurfaceTriangle triangle = TriangleAt(_seededFraction.Of(seed, index, TRIANGLE_CHANNEL) * _totalArea);
+            Vector3 surfacePoint = PointOn(triangle,
+                _seededFraction.Of(seed, index, FIRST_SIDE_CHANNEL),
+                _seededFraction.Of(seed, index, SECOND_SIDE_CHANNEL));
             Vector3 position = surfacePoint - triangle.Normal * (cubeSize * HALF);
 
             return new ScatterCube
             {
                 Position = position,
                 Size = cubeSize,
-                Velocity = ScatterLaunch.VelocityOf(position, center, seed, index, visual.Motion),
+                Velocity = _scatterLaunch.VelocityOf(position, center, seed, index, visual.Motion),
                 Color = triangle.Color,
-                LifetimeSeconds = ScatterLaunch.LifetimeOf(seed, index, visual.Motion)
+                LifetimeSeconds = _scatterLaunch.LifetimeOf(seed, index, visual.Motion)
             };
         }
 
@@ -162,7 +173,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         }
 
         // Reflecting across the diagonal gives a uniform point inside the triangle.
-        private static Vector3 PointOn(SurfaceTriangle triangle, float firstShare, float secondShare)
+        private Vector3 PointOn(SurfaceTriangle triangle, float firstShare, float secondShare)
         {
             bool isPastDiagonal = firstShare + secondShare > 1f;
 

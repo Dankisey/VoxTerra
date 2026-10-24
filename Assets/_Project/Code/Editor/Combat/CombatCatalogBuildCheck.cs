@@ -7,14 +7,15 @@ namespace _Project.Code.Editor.Combat
 {
     public sealed class CombatCatalogBuildCheck : IPreprocessBuildWithReport
     {
+        private readonly CombatAuthoringMenu _combatAuthoringMenu = new CombatAuthoringMenu();
         public int callbackOrder => 0;
 
         public void OnPreprocessBuild(BuildReport report)
         {
             try
             {
-                CombatCatalog catalog = CombatAuthoringMenu.LoadGameplayCatalog();
-                CombatAuthoringMenu.ValidateRequired(catalog);
+                CombatCatalog catalog = _combatAuthoringMenu.LoadGameplayCatalog();
+                _combatAuthoringMenu.ValidateRequired(catalog);
             }
             catch (InvalidOperationException exception)
             {

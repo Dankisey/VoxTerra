@@ -3,15 +3,20 @@ using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
 using Unity.Mathematics;
+using _Project.Code.Client.Presentation.Creatures;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
     public sealed class CreatureStepperLayer : IPoseLayer
     {
         private readonly CreatureBody _body;
+        private readonly BonePlacement _bonePlacement;
+        private readonly WallPawPlacement _wallPawPlacement;
 
-        public CreatureStepperLayer(CreatureBody body)
+        public CreatureStepperLayer(CreatureBody body, BonePlacement bonePlacementDependency, WallPawPlacement wallPawPlacementDependency)
         {
+            _bonePlacement = bonePlacementDependency;
+            _wallPawPlacement = wallPawPlacementDependency;
             _body = body;
         }
 
@@ -30,7 +35,7 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
 
             float3 point = default(float3);
             bool isLeaning = false;
-            bool hasWall = frame.World != null && WallPawPlacement.TryMoveOutOfWall(
+            bool hasWall = frame.World != null && _wallPawPlacement.TryMoveOutOfWall(
                 frame.World, target.Position, _body.Root.transform.position, out point, out isLeaning
             );
 
@@ -40,12 +45,12 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
             if (isLeaning)
             {
                 int leg = _body.Feet.LegOf(bone);
-                Quaternion rotation = BonePlacement.TargetRotationOf(frame.Rig, bone, _body.Feet.FootYawOf(leg), WallPawPlacement.WALL_PITCH);
-                target = BoneTarget.Place(point, rotation, BoneTarget.FULL_WEIGHT);
+                Quaternion rotation = _bonePlacement.TargetRotationOf(frame.Rig, bone, _body.Feet.FootYawOf(leg), WallPawPlacement.WALL_PITCH);
+                target = new BoneTarget(point, true, rotation, true, BoneTarget.FULL_WEIGHT, false);
             }
             else
             {
-                target = BoneTarget.Place(point, target.Rotation, BoneTarget.FULL_WEIGHT);
+                target = new BoneTarget(point, true, target.Rotation, true, BoneTarget.FULL_WEIGHT, false);
             }
 
             return true;

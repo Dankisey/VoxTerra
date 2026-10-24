@@ -6,9 +6,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    internal static class PoseBoneOrderBuilder
+    public sealed class PoseBoneOrderBuilder
     {
-        private static readonly CreatureBone[] _humanBodyBones =
+        private readonly CreatureBone[] _humanBodyBones =
         {
             CreatureBone.Hips,
             CreatureBone.Spine,
@@ -24,7 +24,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             CreatureBone.RightLowerArm
         };
 
-        private static readonly CreatureBone[] _humanLegBones =
+        private readonly CreatureBone[] _humanLegBones =
         {
             CreatureBone.LeftUpperLeg,
             CreatureBone.LeftLowerLeg,
@@ -33,8 +33,14 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             CreatureBone.RightLowerLeg,
             CreatureBone.RightFoot
         };
+        private readonly HandBonePicker _handBonePicker;
 
-        public static CreatureBone[] Build(CreatureRigView rig, CreatureBone firstHand)
+        public PoseBoneOrderBuilder(HandBonePicker handBonePickerDependency)
+        {
+            _handBonePicker = handBonePickerDependency;
+        }
+
+        public CreatureBone[] Build(CreatureRigView rig, CreatureBone firstHand)
         {
             bool isMissingRig = rig == null || rig.Definition == null;
 
@@ -48,7 +54,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             {
                 AddBoundBones(priority, rig, _humanBodyBones);
                 AddBoundBone(priority, rig, firstHand);
-                AddBoundBone(priority, rig, PoseComposer.OppositeHandOf(firstHand));
+                AddBoundBone(priority, rig, _handBonePicker.OppositeHandOf(firstHand));
                 AddBoundBones(priority, rig, _humanLegBones);
             }
 
@@ -72,13 +78,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return ordered;
         }
 
-        private static void AddBoundBones(List<CreatureBone> priority, CreatureRigView rig, IReadOnlyList<CreatureBone> bones)
+        private void AddBoundBones(List<CreatureBone> priority, CreatureRigView rig, IReadOnlyList<CreatureBone> bones)
         {
             for (int index = 0; index < bones.Count; index++)
                 AddBoundBone(priority, rig, bones[index]);
         }
 
-        private static void AddBoundBone(List<CreatureBone> priority, CreatureRigView rig, CreatureBone bone)
+        private void AddBoundBone(List<CreatureBone> priority, CreatureRigView rig, CreatureBone bone)
         {
             bool isManaged = bone != CreatureBone.None && bone != CreatureBone.WeaponSocket;
             bool isBound = isManaged && rig.BoneOf(bone) != null;
@@ -87,7 +93,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 priority.Add(bone);
         }
 
-        private static int FirstReadyBone(IReadOnlyList<CreatureBone> priority, bool[] isPlaced, CreatureRigView rig)
+        private int FirstReadyBone(IReadOnlyList<CreatureBone> priority, bool[] isPlaced, CreatureRigView rig)
         {
             for (int index = 0; index < priority.Count; index++)
             {
@@ -103,7 +109,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return -1;
         }
 
-        private static bool HasUnplacedParent(Transform parent, IReadOnlyList<CreatureBone> priority, bool[] isPlaced, CreatureRigView rig)
+        private bool HasUnplacedParent(Transform parent, IReadOnlyList<CreatureBone> priority, bool[] isPlaced, CreatureRigView rig)
         {
             while (parent != null)
             {

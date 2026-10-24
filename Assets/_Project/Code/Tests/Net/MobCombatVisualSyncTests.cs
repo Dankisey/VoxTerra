@@ -18,6 +18,15 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Tests.Net
 {
@@ -43,8 +52,8 @@ namespace _Project.Code.Tests.Net
         private const float BODY_RADIUS = 0.35f;
         private const float BODY_HEIGHT = 1.5f;
 
-        private static readonly float3 _position = new(2f, 6f, -4f);
-        private static readonly float3 _velocity = new(0f, 2f, LAUNCH_SPEED);
+        private readonly float3 _position = new(2f, 6f, -4f);
+        private readonly float3 _velocity = new(0f, 2f, LAUNCH_SPEED);
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
@@ -52,6 +61,34 @@ namespace _Project.Code.Tests.Net
         private ZoneDefinition _zone;
         private CombatActionDefinition _action;
         private RecordingSender _sender;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly ZoneDefinition.ZoneDefinitionCreator _zoneDefinitionCreator;
+        private readonly CombatActionStateMachine _combatActionStateMachine = new CombatActionStateMachine(
+            actionChargeDependency: new ActionCharge(),
+            actionInputRulesDependency: new ActionInputRules(
+                actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+            ),
+            characterCapabilityRulesDependency: new CharacterCapabilityRules(),
+            combatActionPhaseReaderDependency: new CombatActionPhaseReader(),
+            combatActionTimelineDependency: new CombatActionTimeline(
+                actionChargeDependency: new ActionCharge(),
+                actionInputRulesDependency: new ActionInputRules(
+                    actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+                ),
+                combatActionPhaseReaderDependency: new CombatActionPhaseReader()
+            )
+        );
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobCombatVisualSyncTests()
+        {
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+            _projectilePredictionKey = _testComposition.Get<ProjectilePredictionKey>();
+            _zoneDefinitionCreator = _testComposition.Get<ZoneDefinition.ZoneDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -59,14 +96,14 @@ namespace _Project.Code.Tests.Net
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)FIRST_TICK);
             _sender = new RecordingSender();
-            _projectile = ProjectileDefinition.Create(PROJECTILE_ID, LAUNCH_SPEED, GRAVITY, PROJECTILE_RADIUS);
-            _zone = ZoneDefinition.Create(ZONE_ID, 2f, 3f, (int)(EXPIRES_AT_TICK - FIRST_TICK), 15);
+            _projectile = _projectileDefinitionCreator.Create(PROJECTILE_ID, LAUNCH_SPEED, GRAVITY, PROJECTILE_RADIUS);
+            _zone = _zoneDefinitionCreator.Create(ZONE_ID, 2f, 3f, (int)(EXPIRES_AT_TICK - FIRST_TICK), 15);
             ActionInstructionData launch = new(
                 new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, 0),
                 new SelfCombatTargetingData(),
                 new SpawnProjectileCombatEffectData(_projectile)
             );
-            _action = CombatActionDefinition.Create(ACTION_ID, launch).WithWindupTicks(1);
+            _action = _combatActionDefinitionCreator.Create(ACTION_ID, launch).WithWindupTicks(1);
             CombatCatalogData definitions = new(
                 Array.Empty<AbilityDefinition>(),
                 Array.Empty<StatusDefinition>(),
@@ -96,11 +133,35 @@ namespace _Project.Code.Tests.Net
             _contexts.game.CreateEntity().AddProjectileSpawnRequest(
                 PROJECTILE_ID, MOB_ID, _position, new float3(0f, 0f, 1f), FULL_POTENCY, FIRST_TICK - 10u
             );
-            SpawnRequestedProjectilesSystem spawn = new(_contexts, new EmptyWorld(), _catalog, null);
+            SpawnRequestedProjectilesSystem spawn = new(_contexts, new EmptyWorld(), _catalog, null,
+                claimedAimPointDependency: _testComposition.Get<ClaimedAimPoint>(),
+                combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                parryWindowRulesDependency: _testComposition.Get<ParryWindowRules>(),
+                playerInteractionDependency: _testComposition.Get<PlayerInteraction>(),
+                projectileDamageDependency: _testComposition.Get<ProjectileDamage>(),
+                projectileFallDependency: _testComposition.Get<ProjectileFall>(),
+                projectileImpactEmitterDependency: _testComposition.Get<ProjectileImpactEmitter>(),
+                projectileLaunchCreatorDependency: _testComposition.Get<ProjectileLaunchCreator>(),
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>(),
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _testComposition.Get<StatusRemover>(),
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                movementStepDependency: _movementStep
+            );
             spawn.Execute();
             GameEntity projectile = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
 
-            new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog).Execute();
+            new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog,
+                actionProjectilesDependency: _testComposition.Get<ActionProjectiles>(),
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>()
+            ).Execute();
 
             Assert.That(mob.hasInput, Is.False);
             Assert.That(projectile.projectile.SpawnTick, Is.EqualTo(FIRST_TICK));
@@ -120,7 +181,11 @@ namespace _Project.Code.Tests.Net
         {
             GameEntity mob = CreateMob();
             GameEntity projectile = CreateProjectile(MOB_ID, PREDICTION_KEY);
-            IExecuteSystem sync = new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog);
+            IExecuteSystem sync = new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog,
+                actionProjectilesDependency: _testComposition.Get<ActionProjectiles>(),
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>()
+            );
             sync.Execute();
             sync.Execute();
             mob.Destroy();
@@ -140,7 +205,11 @@ namespace _Project.Code.Tests.Net
         {
             GameEntity second = CreateProjectile(SECOND_MOB_ID, PREDICTION_KEY);
             GameEntity first = CreateProjectile(MOB_ID, PREDICTION_KEY);
-            IExecuteSystem sync = new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog);
+            IExecuteSystem sync = new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog,
+                actionProjectilesDependency: _testComposition.Get<ActionProjectiles>(),
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>()
+            );
             sync.Execute();
             first.Destroy();
             sync.Execute();
@@ -157,10 +226,14 @@ namespace _Project.Code.Tests.Net
         public void ReflectedProjectileWithANewAimAndSpeed_ReplacesTheOldVisualAtContact()
         {
             GameEntity projectile = CreateProjectile(MOB_ID, PREDICTION_KEY);
-            IExecuteSystem sync = new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog);
+            IExecuteSystem sync = new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog,
+                actionProjectilesDependency: _testComposition.Get<ActionProjectiles>(),
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>()
+            );
             sync.Execute();
             projectile.Destroy();
-            uint reflectedKey = ProjectilePredictionKey.Unpredicted((int)PREDICTION_KEY + 1);
+            uint reflectedKey = _projectilePredictionKey.Unpredicted((int)PREDICTION_KEY + 1);
             GameEntity reflected = CreateProjectile(PLAYER_ID, reflectedKey);
             float3 reflectedVelocity = new(7f, 2f, 0f);
             reflected.ReplaceVelocity(reflectedVelocity);
@@ -185,7 +258,11 @@ namespace _Project.Code.Tests.Net
         {
             GameEntity projectile = CreateProjectile(MOB_ID, PREDICTION_KEY);
             projectile.AddProjectileResting(EXPIRES_AT_TICK, 0u, _position, new float3(0f, 0f, 1f));
-            IExecuteSystem sync = new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog);
+            IExecuteSystem sync = new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog,
+                actionProjectilesDependency: _testComposition.Get<ActionProjectiles>(),
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>()
+            );
 
             sync.Execute();
             sync.Execute();
@@ -203,7 +280,11 @@ namespace _Project.Code.Tests.Net
         public void ProjectileViewThatRests_AnnouncesTheTransitionAndRemovalOnce()
         {
             GameEntity projectile = CreateProjectile(MOB_ID, PREDICTION_KEY);
-            IExecuteSystem sync = new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog);
+            IExecuteSystem sync = new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog,
+                actionProjectilesDependency: _testComposition.Get<ActionProjectiles>(),
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>()
+            );
             sync.Execute();
             projectile.AddProjectileResting(EXPIRES_AT_TICK, 0u, _position, new float3(0f, 0f, 1f));
             sync.Execute();
@@ -230,7 +311,11 @@ namespace _Project.Code.Tests.Net
             GameEntity projectile = CreateProjectile(SECOND_MOB_ID, PREDICTION_KEY);
             projectile.AddProjectileResting(EXPIRES_AT_TICK, MOB_ID, localPosition, localDirection);
 
-            new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog).Execute();
+            new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog,
+                actionProjectilesDependency: _testComposition.Get<ActionProjectiles>(),
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>()
+            ).Execute();
 
             Assert.That(_sender.Rests.Count, Is.EqualTo(1));
             ProjectileRestMessage rest = _sender.Rests[0];
@@ -243,11 +328,15 @@ namespace _Project.Code.Tests.Net
         [Test]
         public void AcceptedPlayerProjectile_KeepsTheOwnerPredictionKey()
         {
-            uint key = ProjectilePredictionKey.OfAction(ACTION_INSTANCE_ID, 0);
+            uint key = _projectilePredictionKey.OfAction(ACTION_INSTANCE_ID, 0);
             CreatePlayerAction();
             CreateProjectile(PLAYER_ID, key);
 
-            new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog).Execute();
+            new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog,
+                actionProjectilesDependency: _testComposition.Get<ActionProjectiles>(),
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>()
+            ).Execute();
 
             Assert.That(_sender.Projectiles.Count, Is.EqualTo(1));
             Assert.That(_sender.Projectiles[0].SourceNetworkId, Is.EqualTo(PLAYER_ID));
@@ -260,13 +349,17 @@ namespace _Project.Code.Tests.Net
         {
             CreatePlayerAction();
 
-            new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog).Execute();
+            new SynchronizeProjectileVisualsSystem(_contexts, _sender, _catalog,
+                actionProjectilesDependency: _testComposition.Get<ActionProjectiles>(),
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>()
+            ).Execute();
 
             Assert.That(_sender.Projectiles, Is.Empty);
             Assert.That(_sender.Cancellations.Count, Is.EqualTo(1));
             Assert.That(_sender.Cancellations[0].SourceNetworkId, Is.EqualTo(PLAYER_ID));
             Assert.That(_sender.Cancellations[0].PredictionKey,
-                Is.EqualTo(ProjectilePredictionKey.OfAction(ACTION_INSTANCE_ID, 0)));
+                Is.EqualTo(_projectilePredictionKey.OfAction(ACTION_INSTANCE_ID, 0)));
         }
 
         [TestCase(MOB_ID)]
@@ -276,7 +369,9 @@ namespace _Project.Code.Tests.Net
             GameEntity mob = CreateMob();
             GameEntity zone = CreateZone(ownerNetworkId);
             uint key = (uint)zone.creationIndex;
-            IExecuteSystem sync = new SynchronizeZoneVisualsSystem(_contexts, _sender, _catalog);
+            IExecuteSystem sync = new SynchronizeZoneVisualsSystem(_contexts, _sender, _catalog,
+                zoneVisualMessageBuilderDependency: _testComposition.Get<ZoneVisualMessageBuilder>()
+            );
             sync.Execute();
             sync.Execute();
             mob.Destroy();
@@ -301,7 +396,10 @@ namespace _Project.Code.Tests.Net
             CreatePlayer();
             _sender.Players.Add(PLAYER_ID);
             _contexts.game.ReplaceSimulationTick((int)(FIRST_TICK + 15u));
-            IExecuteSystem sync = new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog);
+            IExecuteSystem sync = new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>(),
+                zoneVisualMessageBuilderDependency: _testComposition.Get<ZoneVisualMessageBuilder>()
+            );
 
             sync.Execute();
             sync.Execute();
@@ -318,7 +416,10 @@ namespace _Project.Code.Tests.Net
         {
             CreatePlayer();
             CreateZone(MOB_ID);
-            IExecuteSystem sync = new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog);
+            IExecuteSystem sync = new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>(),
+                zoneVisualMessageBuilderDependency: _testComposition.Get<ZoneVisualMessageBuilder>()
+            );
             sync.Execute();
             Assert.That(_sender.Snapshots, Is.Empty);
 
@@ -339,7 +440,10 @@ namespace _Project.Code.Tests.Net
             CreatePlayer();
             CreateZone(MOB_ID);
             _sender.Players.Add(PLAYER_ID);
-            IExecuteSystem sync = new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog);
+            IExecuteSystem sync = new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>(),
+                zoneVisualMessageBuilderDependency: _testComposition.Get<ZoneVisualMessageBuilder>()
+            );
             sync.Execute();
             _sender.Players.Remove(PLAYER_ID);
             sync.Execute();
@@ -361,8 +465,13 @@ namespace _Project.Code.Tests.Net
             _sender.Players.Add(PLAYER_ID);
             _contexts.game.ReplaceSimulationTick((int)EXPIRES_AT_TICK);
 
-            new SynchronizeZoneVisualsSystem(_contexts, _sender, _catalog).Execute();
-            new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog).Execute();
+            new SynchronizeZoneVisualsSystem(_contexts, _sender, _catalog,
+                zoneVisualMessageBuilderDependency: _testComposition.Get<ZoneVisualMessageBuilder>()
+            ).Execute();
+            new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>(),
+                zoneVisualMessageBuilderDependency: _testComposition.Get<ZoneVisualMessageBuilder>()
+            ).Execute();
 
             Assert.That(_sender.Zones, Is.Empty);
             Assert.That(_sender.Snapshots, Is.Empty);
@@ -377,7 +486,10 @@ namespace _Project.Code.Tests.Net
             GameEntity projectile = CreateProjectile(MOB_ID, PREDICTION_KEY);
             projectile.AddProjectileResting(restEndsAtTick, 0u, _position, new float3(0f, 0f, 1f));
             _contexts.game.ReplaceSimulationTick((int)(EXPIRES_AT_TICK + 15u));
-            IExecuteSystem sync = new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog);
+            IExecuteSystem sync = new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>(),
+                zoneVisualMessageBuilderDependency: _testComposition.Get<ZoneVisualMessageBuilder>()
+            );
 
             sync.Execute();
             sync.Execute();
@@ -397,7 +509,10 @@ namespace _Project.Code.Tests.Net
             GameEntity projectile = CreateProjectile(MOB_ID, PREDICTION_KEY);
             projectile.AddProjectileResting(EXPIRES_AT_TICK, 0u, _position, new float3(0f, 0f, 1f));
             _sender.CanSendRestSnapshot = false;
-            IExecuteSystem sync = new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog);
+            IExecuteSystem sync = new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>(),
+                zoneVisualMessageBuilderDependency: _testComposition.Get<ZoneVisualMessageBuilder>()
+            );
             sync.Execute();
             _sender.CanSendRestSnapshot = true;
 
@@ -417,7 +532,10 @@ namespace _Project.Code.Tests.Net
             projectile.AddProjectileResting(EXPIRES_AT_TICK, 0u, _position, new float3(0f, 0f, 1f));
             _contexts.game.ReplaceSimulationTick((int)EXPIRES_AT_TICK);
 
-            new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog).Execute();
+            new SendLastingCombatVisualsToNewPlayersSystem(_contexts, _sender, _catalog,
+                projectileVisualMessageBuilderDependency: _testComposition.Get<ProjectileVisualMessageBuilder>(),
+                zoneVisualMessageBuilderDependency: _testComposition.Get<ZoneVisualMessageBuilder>()
+            ).Execute();
 
             Assert.That(_sender.RestSnapshots, Is.Empty);
         }

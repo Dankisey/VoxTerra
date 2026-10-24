@@ -13,9 +13,19 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
     public sealed class PlayerStartingStateWriter
     {
         private readonly CombatCatalogData _definitions;
+        private readonly AbilityRules _abilityRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly MovementStep _movementStep;
 
-        public PlayerStartingStateWriter(CombatCatalogData definitions)
+        public PlayerStartingStateWriter(CombatCatalogData definitions,
+            AbilityRules abilityRulesDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            MovementStep movementStep
+        )
         {
+            _movementStep = movementStep;
+            _abilityRules = abilityRulesDependency;
+            _combatActionStateMachine = combatActionStateMachineDependency;
             _definitions = definitions;
         }
 
@@ -28,11 +38,11 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             AddMissingAbilities(entity);
         }
 
-        private static void WriteStartingMovement(GameEntity entity, float3 position, quaternion rotation)
+        private void WriteStartingMovement(GameEntity entity, float3 position, quaternion rotation)
         {
             entity.ReplacePosition(position);
             entity.ReplaceRotation(rotation);
-            entity.ReplaceBodyYaw(MovementStep.YawOf(rotation));
+            entity.ReplaceBodyYaw(_movementStep.YawOf(rotation));
             entity.ReplaceVelocity(float3.zero);
             entity.ReplaceDirection(float3.zero);
             entity.ReplaceInput(default(InputCommand));
@@ -56,7 +66,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 entity.AddEquippedWeaponId((ushort)CombatActionId.Katana);
 
             if (entity.hasCombatActionState == false)
-                entity.AddCombatActionState(CombatActionStateMachine.Idle);
+                entity.AddCombatActionState(_combatActionStateMachine.Idle);
 
             if (entity.hasCombatInputBuffer == false)
                 entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
@@ -88,7 +98,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 entity.AddSpawnPosition(position);
         }
 
-        private static void AddMissingStats(GameEntity entity)
+        private void AddMissingStats(GameEntity entity)
         {
             CombatStatBuffer stats = entity.combatStats.Value;
 
@@ -111,12 +121,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return;
 
             AbilityLoadoutComponent loadout = entity.abilityLoadout;
-            AbilitySlots slots = AbilitySlots.FromCatalog(_definitions, loadout.AbilityOneId, loadout.AbilityTwoId, loadout.AbilityThreeId);
+            AbilitySlots slots = new AbilitySlots(_definitions, loadout.AbilityOneId, loadout.AbilityTwoId, loadout.AbilityThreeId);
 
             entity.AddAbilityCharges(
-                AbilityRules.FullChargesOf(slots, 0),
-                AbilityRules.FullChargesOf(slots, 1),
-                AbilityRules.FullChargesOf(slots, 2)
+                _abilityRules.FullChargesOf(slots, 0),
+                _abilityRules.FullChargesOf(slots, 1),
+                _abilityRules.FullChargesOf(slots, 2)
             );
         }
     }

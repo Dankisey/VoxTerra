@@ -7,6 +7,7 @@ using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -42,6 +43,14 @@ namespace _Project.Code.Tests.AI
         private const int ARRIVAL_TICKS = 30;
         private const float HEIGHT_CHANGE = 1.2f;
         private const int HEIGHT_CHANGE_TICKS = 90;
+        private readonly FlightNavigationSettingsFactory _flightNavigationSettingsFactory;
+        private readonly MovementStep _movementStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BatPursuitTests()
+        {
+            _flightNavigationSettingsFactory = _testComposition.Get<FlightNavigationSettingsFactory>();
+            _movementStep = _testComposition.Get<MovementStep>();
+        }
 
         [Test]
         public void FlyingWaiter_AimsAtTheWaitHeightAboveTheEnemyNotItsOwnHeight()
@@ -116,7 +125,7 @@ namespace _Project.Code.Tests.AI
             }
 
             Assert.That(bat.position.Value.y, Is.LessThan(MobTestScene.GROUND + HIGH_ABOVE_ENEMY), "A point at the current height must not raise the bat by 0.5 m per path");
-            Assert.That(bat.position.Value.y, Is.EqualTo(MobTestScene.GROUND + 1.5f).Within(FlightNavigationSettings.Default.LevelTolerance), "The goal is away from the enemy: no body height offset");
+            Assert.That(bat.position.Value.y, Is.EqualTo(MobTestScene.GROUND + 1.5f).Within(_flightNavigationSettingsFactory.Create().LevelTolerance), "The goal is away from the enemy: no body height offset");
         }
 
         [Test]
@@ -142,8 +151,8 @@ namespace _Project.Code.Tests.AI
             }
 
             float waitHeight = player.position.Value.y + new WaitForAttackActivityData().FlyingWaitHeight;
-            float allowedTop = waitHeight + 0.5f + FlightNavigationSettings.Default.LevelTolerance;
-            Assert.That(highest, Is.LessThanOrEqualTo(startHeight + FlightNavigationSettings.Default.LevelTolerance), "A waiting bat must not gain height with each path");
+            float allowedTop = waitHeight + 0.5f + _flightNavigationSettingsFactory.Create().LevelTolerance;
+            Assert.That(highest, Is.LessThanOrEqualTo(startHeight + _flightNavigationSettingsFactory.Create().LevelTolerance), "A waiting bat must not gain height with each path");
 
             foreach (GameEntity bat in bats)
             {
@@ -245,8 +254,10 @@ namespace _Project.Code.Tests.AI
 
             foreach (GameEntity bat in bats)
             {
-                Assert.That(meter.ExcessTurnDegreesOf(bat), Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Bat #" + bat.networkId.Value + " spun during descent; " + meter.Report());
-                Assert.That(math.abs(meter.NetDegreesOf(bat)), Is.LessThanOrEqualTo(MAX_ALIGNMENT_TURN_DEGREES), "Bat #" + bat.networkId.Value + " turned during descent; " + meter.Report());
+                Assert.That(meter.ExcessTurnDegreesOf(bat), Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Bat #" + bat.networkId.Value + " spun during descent; " + meter.Report()
+                );
+                Assert.That(math.abs(meter.NetDegreesOf(bat)), Is.LessThanOrEqualTo(MAX_ALIGNMENT_TURN_DEGREES), "Bat #" + bat.networkId.Value + " turned during descent; " + meter.Report()
+                );
             }
         }
 
@@ -314,14 +325,14 @@ namespace _Project.Code.Tests.AI
             bat.ReplaceMobMoveGoal(raisedPoint, 1f, RAISED_STOP_DISTANCE, false);
             MobSteeringComponent steering = bat.mobSteering;
             bat.ReplaceMobSteering(steering.SpeedShare, steering.WaypointIndex, steering.PathFoundAtTick, scene.Tick, steering.ProgressPosition, steering.ProgressTick);
-            float previousYaw = MovementStep.YawOf(bat.rotation.Value);
+            float previousYaw = _movementStep.YawOf(bat.rotation.Value);
             float turnedDegrees = 0f;
-            float levelTolerance = FlightNavigationSettings.Default.LevelTolerance;
+            float levelTolerance = _flightNavigationSettingsFactory.Create().LevelTolerance;
 
             for (int tick = 0; tick < HEIGHT_CHANGE_TICKS && math.abs(raisedPoint.y - bat.position.Value.y) > levelTolerance; tick++)
             {
                 scene.RunTicks(1);
-                float yaw = MovementStep.YawOf(bat.rotation.Value);
+                float yaw = _movementStep.YawOf(bat.rotation.Value);
                 turnedDegrees += math.degrees(math.abs(math.atan2(math.sin(yaw - previousYaw), math.cos(yaw - previousYaw))));
                 previousYaw = yaw;
             }
@@ -330,7 +341,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(turnedDegrees, Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "The bat changed heading above its goal");
         }
 
-        private static void DecideToWait(WaitForAttackActivityData activity, GameEntity bat, GameEntity player)
+        private void DecideToWait(WaitForAttackActivityData activity, GameEntity bat, GameEntity player)
         {
             MobSituation situation = new MobSituation
             {
@@ -355,7 +366,7 @@ namespace _Project.Code.Tests.AI
                 bat.RemoveMobLookGoal();
         }
 
-        private static MobSituation WaitingSituation(float3 position, bool isFlying)
+        private MobSituation WaitingSituation(float3 position, bool isFlying)
         {
             return new MobSituation
             {
@@ -378,9 +389,11 @@ namespace _Project.Code.Tests.AI
             private readonly Dictionary<GameEntity, float> _previousYaws = new Dictionary<GameEntity, float>();
             private readonly Dictionary<GameEntity, float> _previousHeights = new Dictionary<GameEntity, float>();
             private readonly Dictionary<GameEntity, int> _descentTicks = new Dictionary<GameEntity, int>();
-
+            private readonly MovementStep _movementStep;
+            private readonly AuthoringComposition _testComposition = new AuthoringComposition();
             public DescentTurnMeter(List<GameEntity> bats)
             {
+                _movementStep = _testComposition.Get<MovementStep>();
                 _bats = bats;
 
                 foreach (GameEntity bat in bats)
@@ -402,7 +415,7 @@ namespace _Project.Code.Tests.AI
 
                     if (isDescending && wasAboveLowHeight)
                     {
-                        float turn = WrappedAngle(MovementStep.YawOf(bat.rotation.Value) - _previousYaws[bat]);
+                        float turn = WrappedAngle(_movementStep.YawOf(bat.rotation.Value) - _previousYaws[bat]);
                         _turnedDegrees[bat] += math.degrees(math.abs(turn));
                         _netDegrees[bat] += math.degrees(turn);
                         _descentTicks[bat]++;
@@ -432,18 +445,18 @@ namespace _Project.Code.Tests.AI
                 List<string> parts = new List<string>();
 
                 foreach (GameEntity bat in _bats)
-                    parts.Add("#" + bat.networkId.Value + ": " + _turnedDegrees[bat].ToString("F1") + "° (net " + _netDegrees[bat].ToString("F1") + "°) over " + _descentTicks[bat] + " descent ticks");
-
+                    parts.Add("#" + bat.networkId.Value + ": " + _turnedDegrees[bat].ToString("F1") + "° (net " + _netDegrees[bat].ToString("F1") + "°) over " + _descentTicks[bat] + " descent ticks"
+                    );
                 return string.Join(", ", parts);
             }
 
             private void Remember(GameEntity bat)
             {
-                _previousYaws[bat] = MovementStep.YawOf(bat.rotation.Value);
+                _previousYaws[bat] = _movementStep.YawOf(bat.rotation.Value);
                 _previousHeights[bat] = bat.position.Value.y;
             }
 
-            private static float WrappedAngle(float angle)
+            private float WrappedAngle(float angle)
             {
                 return math.atan2(math.sin(angle), math.cos(angle));
             }

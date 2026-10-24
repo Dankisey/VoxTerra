@@ -11,15 +11,19 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         [SerializeField] private float _end = 1f;
         [SerializeField] private PoseProgressCurve _curve;
 
+        public PoseProgress()
+        {
+        }
+
+        public PoseProgress(PoseProgressSource source)
+        {
+            _source = source;
+        }
+
         public PoseProgressSource Source => _source;
         public float Start => _start;
         public float End => _end;
         public PoseProgressCurve Curve => _curve;
-
-        public static PoseProgress From(PoseProgressSource source)
-        {
-            return new PoseProgress { _source = source };
-        }
 
         public PoseProgress WithRange(float start, float end)
         {

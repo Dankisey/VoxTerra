@@ -7,6 +7,12 @@ using _Project.Code.Shared.Infrastructure;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Feedback;
+using _Project.Code.Client.Presentation.Combat.Scatter;
+using _Project.Code.Client.Presentation.Combat.Zones;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.World;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -17,12 +23,19 @@ namespace _Project.Code.Tests.Combat
 
         private GameObjectPool _pool;
         private ActionVisualPlayer _player;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
         [SetUp]
         public void SetUp()
         {
             _pool = new GameObjectPool(new PreloadedAssetsLoader());
-            _player = new ActionVisualPlayer(null, null, _pool, null);
+            _player = new ActionVisualPlayer(null, null, _pool, null,
+                areaMeshDependency: _testComposition.Get<AreaMesh>(),
+                blockPropertiesDependency: _testComposition.Get<BlockProperties>(),
+                scatterLaunchDependency: _testComposition.Get<ScatterLaunch>(),
+                seededFractionDependency: _testComposition.Get<SeededFraction>(),
+                sparkMeshDependency: _testComposition.Get<SparkMesh>()
+            );
         }
 
         [TearDown]

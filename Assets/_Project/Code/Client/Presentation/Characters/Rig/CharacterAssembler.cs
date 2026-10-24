@@ -2,20 +2,31 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
     public sealed class CharacterAssembler
     {
-        private static readonly int TintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID("_Tint");
 
         private readonly CharacterPartCatalog _catalog;
         private readonly Material _material;
         private readonly CreatureRigDefinition _rig;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
+        private readonly BonePlacement _bonePlacement;
+        private readonly DamageFlashPainter _damageFlashPainter;
+        private readonly HumanRestSizeReader _humanRestSizeReader;
 
-        public CharacterAssembler(CharacterPartCatalog catalog, Material material, CreatureRigDefinition rig = null)
+        public CharacterAssembler(CharacterPartCatalog catalog, Material material,
+            BonePlacement bonePlacementDependency,
+            DamageFlashPainter damageFlashPainterDependency,
+            HumanRestSizeReader humanRestSizeReaderDependency,
+            CreatureRigDefinition rig = null)
         {
+            _bonePlacement = bonePlacementDependency;
+            _damageFlashPainter = damageFlashPainterDependency;
+            _humanRestSizeReader = humanRestSizeReaderDependency;
             _catalog = catalog;
             _material = material;
             _rig = rig;
@@ -58,7 +69,12 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
                 CreateOnBone(view, part, Color.white, objects, renderers, renderParts, RenderPartKind.Attachment);
             }
 
-            CharacterAssembly assembly = new CharacterAssembly(view, objects, renderers, torso, renderParts);
+            CharacterAssembly assembly = new CharacterAssembly(view: view,
+                objects: objects, renderers: renderers,
+                torso: torso, renderParts: renderParts,
+                damageFlashPainterDependency: _damageFlashPainter,
+                humanRestSizeReaderDependency: _humanRestSizeReader
+            );
             assembly.FitTorso();
 
             return assembly;
@@ -80,7 +96,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
                 return;
 
             GameObject partObject = CreatePartObject(part, tint, objects, renderers, renderParts, kind);
-            BonePlacement.Apply(partObject.transform, bone, view.RestRotationOf(part.Bone), part.Offset, part.Rotation);
+            _bonePlacement.Apply(partObject.transform, bone, view.RestRotationOf(part.Bone), part.Offset, part.Rotation);
         }
 
         private Transform CreateTorso(
@@ -114,7 +130,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             renderer.sharedMaterial = _material;
 
             _properties.Clear();
-            _properties.SetColor(TintId, tint);
+            _properties.SetColor(_tintId, tint);
             renderer.SetPropertyBlock(_properties);
 
             objects.Add(partObject);

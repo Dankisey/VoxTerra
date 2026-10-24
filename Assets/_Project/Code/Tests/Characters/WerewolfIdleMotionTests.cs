@@ -14,6 +14,11 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -33,13 +38,13 @@ namespace _Project.Code.Tests.Characters
         private const float QUARTER_CYCLE = 0.25f;
         private const float HALF_CYCLE = 0.5f;
 
-        private static readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private static readonly MethodInfo _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
-        private static readonly MethodInfo _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
-        private static readonly MethodInfo _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
+        private readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private readonly MethodInfo _setTarget;
+        private readonly MethodInfo _getTarget;
+        private readonly MethodInfo _clearTarget;
         private readonly List<GameObject> _created = new List<GameObject>();
         private readonly List<CreatureBody> _bodies = new List<CreatureBody>();
-        private readonly PoseComposer _composer = new PoseComposer();
+        private readonly PoseComposer _composer;
 
         private Scene _preview;
         private Scene _activeScene;
@@ -48,6 +53,17 @@ namespace _Project.Code.Tests.Characters
         private CreatureSpecies _species;
         private GameObjectFactory _objects;
         private MovementTestWorld _world;
+        private readonly CreaturePoser _creaturePoser;
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public WerewolfIdleMotionTests()
+        {
+            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
+            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
+            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
+            _composer = new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>());
+            _creaturePoser = _testComposition.Get<CreaturePoser>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -124,7 +140,7 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame < OBSERVE_FRAMES; frame++)
             {
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 minimumX = Mathf.Min(minimumX, hips.position.x);
                 maximumX = Mathf.Max(maximumX, hips.position.x);
@@ -156,8 +172,7 @@ namespace _Project.Code.Tests.Characters
             reference.ActionPose = bite;
             body.IsPerformingAction = true;
             reference.IsPerformingAction = true;
-
-            CreaturePoser.Pose(body, true, FRAME, _world);
+            _creaturePoser.Pose(body, true, FRAME, _world);
 
             Assert.That(body.Idle.Weight, Is.InRange(0.1f, 0.99f), "idle must fade smoothly");
 
@@ -174,7 +189,7 @@ namespace _Project.Code.Tests.Characters
             }
 
             body.IsPerformingAction = false;
-            body.ActionPose = CreatureActionPose.Stance;
+            body.ActionPose = default(CreatureActionPose);
             PoseFrames(body, SETTLE_FRAMES);
 
             Assert.AreEqual(1f, body.Idle.Weight, "idle did not return after attack");
@@ -192,7 +207,7 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 0; frame < RELEASE_FRAMES; frame++)
             {
                 networkRoot.position += Vector3.forward * (RUN_SPEED * FRAME);
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
             }
 
             Assert.AreEqual(0f, body.Idle.Weight, "idle remained while running");
@@ -211,13 +226,13 @@ namespace _Project.Code.Tests.Characters
             PoseFrames(body, SETTLE_FRAMES);
 
             for (int frame = 0; frame < RELEASE_FRAMES; frame++)
-                CreaturePoser.Pose(body, true, FRAME, _world, true, settings);
+                _creaturePoser.Pose(body, true, FRAME, _world, true, settings);
 
             Assert.AreEqual(0f, body.Idle.Weight, "idle conflicts with stagger");
             Assert.Greater(body.HeadStagger.Weight, 0f, "head does not show stagger");
 
             for (int frame = 0; frame < SETTLE_FRAMES; frame++)
-                CreaturePoser.Pose(body, true, FRAME, _world, false, settings);
+                _creaturePoser.Pose(body, true, FRAME, _world, false, settings);
 
             Assert.AreEqual(1f, body.Idle.Weight, "idle did not return after stagger");
             Assert.AreEqual(0f, body.HeadStagger.Weight, "stagger remained after its phase");
@@ -383,7 +398,32 @@ namespace _Project.Code.Tests.Characters
                 Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
                 GameObject networkRoot = new GameObject("Idle test network root");
                 _created.Add(networkRoot);
-                CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, Quaternion.identity);
+                CreatureBody body = new CreatureAssembler(null, _objects,
+                    bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                    creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
+                    creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                    creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                    footCadenceDependency: _testComposition.Get<FootCadence>(),
+                    footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                    footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                    footMotionDependency: _testComposition.Get<FootMotion>(),
+                    footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                    footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                    footReachDependency: _testComposition.Get<FootReach>(),
+                    footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                    footStepperDependency: _testComposition.Get<FootStepper>(),
+                    footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                    genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                    groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                    humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                    stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                    wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                    boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                    dodgePoseDependency: _dodgePose,
+                    container: new AuthoringComposition().Container
+                ).Assemble(_species, feet, Quaternion.identity);
                 _bodies.Add(body);
                 Assert.AreEqual(_preview, networkRoot.scene);
                 Assert.AreEqual(_preview, body.Root.scene);
@@ -407,14 +447,14 @@ namespace _Project.Code.Tests.Characters
         private void PoseFrames(CreatureBody body, int frameCount)
         {
             for (int frame = 0; frame < frameCount; frame++)
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
         }
 
         private PoseFrame FrameOf(CreatureBody body)
         {
             PoseClock clock = new PoseClock(0u, 0f, 0f, 0f);
 
-            return new PoseFrame(body.Rig, _world, clock);
+            return new PoseFrame(body.Rig, _world, clock, movementStepDependency: _testComposition.Get<MovementStep>());
         }
 
         private TransformPose[] Capture(CreatureBody body)
@@ -438,7 +478,7 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        private static Vector3[] FootPositionsOf(CreatureBody body)
+        private Vector3[] FootPositionsOf(CreatureBody body)
         {
             Vector3[] positions = new Vector3[body.FootBones.Length];
 
@@ -448,7 +488,7 @@ namespace _Project.Code.Tests.Characters
             return positions;
         }
 
-        private static void AssertPlantedFeet(CreatureBody body, Vector3[] plantedFeet)
+        private void AssertPlantedFeet(CreatureBody body, Vector3[] plantedFeet)
         {
             for (int index = 0; index < plantedFeet.Length; index++)
             {
@@ -487,6 +527,7 @@ namespace _Project.Code.Tests.Characters
             }
 
             public PoseLayerKind Kind => PoseLayerKind.BodyMotion;
+
             public Vector3 RootPosition { get; }
             public Quaternion RootRotation { get; }
             public Quaternion HeadRotation { get; }
@@ -497,7 +538,7 @@ namespace _Project.Code.Tests.Characters
 
                 if (bone == _rootBone)
                 {
-                    target = BoneTarget.PlaceInParent(RootPosition, RootRotation, BoneTarget.FULL_WEIGHT);
+                    target = new BoneTarget(RootPosition, true, RootRotation, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true);
 
                     return true;
                 }
@@ -505,7 +546,7 @@ namespace _Project.Code.Tests.Characters
                 if (bone != CreatureBone.Head)
                     return false;
 
-                target = BoneTarget.TurnInParent(HeadRotation, BoneTarget.FULL_WEIGHT);
+                target = new BoneTarget(UnityEngine.Vector3.zero, false, HeadRotation, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true);
 
                 return true;
             }

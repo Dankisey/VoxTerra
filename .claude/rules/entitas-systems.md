@@ -12,7 +12,7 @@ Pitfalls: `.claude/pitfalls/determinism.md`. Decisions: `.claude/decisions/archi
 
 ## Role and form
 
-- Simulation logic belongs in systems and shared pure calculations called by systems and the prediction step. Components, services, and `MonoBehaviour` do not run it.
+- Systems execute simulation and may delegate calculations and focused operations to ordinary C# objects shared with the prediction step where needed. Zenject supplies these collaborators through system constructors; statelessness does not require static methods. Game state remains in components; infrastructure services do not own mechanics, and `MonoBehaviour` remains a bridge or view.
 - One system does one action. Name = verb + subject: `ApplyDamage`, `MarkDead`, `DestroyExpiredProjectiles`.
 - Inject dependencies through constructors. Create systems through `SystemsFactory.Get<T>()`, never `new`.
 - Get the group once in the constructor. Its matcher describes the data it handles, including future entity types: body gravity requires `CapsuleShape`; `Velocity` alone is not enough.

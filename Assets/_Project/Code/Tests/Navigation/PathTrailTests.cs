@@ -71,7 +71,7 @@ namespace _Project.Code.Tests.Navigation
 
         private void RunLeader(PathAgent agent, float3 start, float3 goal)
         {
-            _leader.CreateJob(_world.BlockReader, _world.PathGraph.View, PathQuery.Create(agent, start, goal, MAX_VISITED_NODES)).Run();
+            _leader.CreateJob(_world.BlockReader, _world.PathGraph.View, new PathQuery(agent, start, goal, MAX_VISITED_NODES)).Run();
             _leader.CopyTo(_leaderResult);
             _leader.IndexTrail();
             Assert.That(_leaderResult.ReachesGoal, Is.True);
@@ -79,7 +79,7 @@ namespace _Project.Code.Tests.Navigation
 
         private void RunFollower(PathAgent agent, float3 start, float3 goal)
         {
-            PathQuery query = PathQuery.Create(agent, start, goal, MAX_VISITED_NODES);
+            PathQuery query = new PathQuery(agent, start, goal, MAX_VISITED_NODES);
             _follower.CreateJobFollowing(_world.BlockReader, _world.PathGraph.View, query, _leader).Run();
             _follower.CopyTo(_followerResult);
         }
@@ -89,7 +89,7 @@ namespace _Project.Code.Tests.Navigation
             for (int index = 0; index < result.Cells.Count; index++)
             {
                 int3 cell = result.Cells[index];
-                Assert.That(PathStepRules.IsStandable(_world, agent, cell), Is.True, "cell " + cell);
+                Assert.That(default(PathStepRules).IsStandable(_world, agent, cell), Is.True, "cell " + cell);
 
                 if (index == 0)
                     continue;
@@ -99,17 +99,17 @@ namespace _Project.Code.Tests.Navigation
             }
         }
 
-        private static int3 Last(PathSearchResult result)
+        private int3 Last(PathSearchResult result)
         {
             return result.Cells[result.Cells.Count - 1];
         }
 
-        private static float3 Feet(int x, int z)
+        private float3 Feet(int x, int z)
         {
             return new float3(x + 0.5f, GROUND, z + 0.5f);
         }
 
-        private static PathAgent Wolf()
+        private PathAgent Wolf()
         {
             return new PathAgent
             {

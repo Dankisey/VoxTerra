@@ -160,7 +160,7 @@ namespace _Project.Code.Tests.Characters
                 bow,
                 CreateBowPlay(true),
                 new PlayerSeatPlay("Player stagger", CombatContentIds.Weapons.BOW),
-                new MobSeatPlay("Goblin stagger", MobStandBody.Goblin),
+                new MobSeatPlay("Goblin stagger", new global::_Project.Code.Editor.Content.AuthoringComposition().Get<global::_Project.Code.Editor.Poses.Stands.MobStandBodies>().Goblin),
                 swimmingWithBow
             };
             bool[] expected = { true, true, false, false, false };
@@ -200,7 +200,7 @@ namespace _Project.Code.Tests.Characters
             AssertPosition(runner.FocusPoint, _root.transform.position + Vector3.up * height);
         }
 
-        private static TransformState[] SnapshotOf(GameObject root)
+        private TransformState[] SnapshotOf(GameObject root)
         {
             Transform[] transforms = root.GetComponentsInChildren<Transform>(true);
             TransformState[] states = new TransformState[transforms.Length];
@@ -211,7 +211,7 @@ namespace _Project.Code.Tests.Characters
             return states;
         }
 
-        private static void AssertSnapshot(TransformState[] expected, GameObject root)
+        private void AssertSnapshot(TransformState[] expected, GameObject root)
         {
             TransformState[] actual = SnapshotOf(root);
             Assert.That(actual.Length, Is.EqualTo(expected.Length));
@@ -226,7 +226,7 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        private static void AssertPosition(Vector3 actual, Vector3 expected)
+        private void AssertPosition(Vector3 actual, Vector3 expected)
         {
             Assert.That(Vector3.Distance(actual, expected), Is.LessThan(TOLERANCE));
         }

@@ -108,11 +108,8 @@ namespace _Project.Code.Shared.Combat.Effects
 
         private byte _count;
 
-        public int Count => _count;
-
-        public static CombatStatBuffer FromDefinitions(IReadOnlyList<StatDefinition> definitions)
+        public CombatStatBuffer(IReadOnlyList<StatDefinition> definitions) : this()
         {
-            CombatStatBuffer buffer = default(CombatStatBuffer);
             int count = math.min(definitions.Count, CombatRuntimeLimits.STAT_CAPACITY);
 
             for (int index = 0; index < count; index++)
@@ -122,11 +119,11 @@ namespace _Project.Code.Shared.Combat.Effects
                 if (definition == null)
                     continue;
 
-                buffer.Add(definition.Id, definition.Kind, definition.BaseValue);
+                Add(definition.Id, definition.Kind, definition.BaseValue);
             }
-
-            return buffer;
         }
+
+        public int Count => _count;
 
         public ushort IdAt(int index)
         {
@@ -259,7 +256,7 @@ namespace _Project.Code.Shared.Combat.Effects
             return NOT_FOUND;
         }
 
-        private static void SortModifierIndexesByStableKey(CombatStatModifierBuffer modifiers, int* ordered)
+        private void SortModifierIndexesByStableKey(CombatStatModifierBuffer modifiers, int* ordered)
         {
             for (int index = 1; index < modifiers.Count; index++)
             {
@@ -276,7 +273,7 @@ namespace _Project.Code.Shared.Combat.Effects
             }
         }
 
-        private static int CompareByStableKey(CombatStatModifierEntry left, CombatStatModifierEntry right)
+        private int CompareByStableKey(CombatStatModifierEntry left, CombatStatModifierEntry right)
         {
             int comparison = left.StatId.CompareTo(right.StatId);
 

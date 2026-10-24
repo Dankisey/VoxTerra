@@ -3,13 +3,13 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
-    public static class KnockbackDirectionFinder
+    public sealed class KnockbackDirectionFinder
     {
         private const uint NO_SOURCE = 0u;
 
-        private static readonly float3 DefaultForward = new(0f, 0f, 1f);
+        private readonly float3 _defaultForward = new(0f, 0f, 1f);
 
-        public static float3 Find(GameContext game, in CombatEffectContext context, KnockbackCombatEffectData knockback, uint targetNetworkId)
+        public float3 Find(GameContext game, in CombatEffectContext context, KnockbackCombatEffectData knockback, uint targetNetworkId)
         {
             float3 horizontal = HorizontalOf(game, context, knockback.Direction, targetNetworkId);
 
@@ -21,7 +21,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             return math.normalize(horizontal + lift);
         }
 
-        private static float3 HorizontalOf(GameContext game, in CombatEffectContext context, KnockbackDirectionSource source, uint targetNetworkId)
+        private float3 HorizontalOf(GameContext game, in CombatEffectContext context, KnockbackDirectionSource source, uint targetNetworkId)
         {
             switch (source)
             {
@@ -36,16 +36,16 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             }
         }
 
-        private static float3 HorizontalAim(in CombatEffectContext context)
+        private float3 HorizontalAim(in CombatEffectContext context)
         {
             float3 direction = context.Direction;
             direction.y = 0f;
             bool hasDirection = math.lengthsq(direction) > math.EPSILON;
 
-            return hasDirection ? math.normalize(direction) : DefaultForward;
+            return hasDirection ? math.normalize(direction) : _defaultForward;
         }
 
-        private static float3 AwayFromSource(GameContext game, in CombatEffectContext context, uint targetNetworkId)
+        private float3 AwayFromSource(GameContext game, in CombatEffectContext context, uint targetNetworkId)
         {
             GameEntity source = context.SourceNetworkId == NO_SOURCE ? null : game.GetEntityWithNetworkId(context.SourceNetworkId);
             GameEntity target = game.GetEntityWithNetworkId(targetNetworkId);

@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
@@ -7,12 +8,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
     {
         private readonly GameContext _game;
         private readonly CombatCatalog _catalog;
+        private readonly CombatInvulnerability _combatInvulnerability;
 
-        public FilterInvulnerableDamageSystem(Contexts contexts, CombatCatalog catalog)
+        public FilterInvulnerableDamageSystem(Contexts contexts, CombatCatalog catalog, CombatInvulnerability combatInvulnerabilityDependency)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted)
                 .NoneOf(GameMatcher.DamageParried)
             )
         {
+            _combatInvulnerability = combatInvulnerabilityDependency;
             _game = contexts.game;
             _catalog = catalog;
         }
@@ -32,7 +35,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;
-            bool isInvulnerable = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, tick);
+            bool isInvulnerable = _combatInvulnerability.IsInvulnerable(target, _catalog.Definitions, tick);
 
             if (isInvulnerable == false)
                 entity.isDamageAllowed = true;

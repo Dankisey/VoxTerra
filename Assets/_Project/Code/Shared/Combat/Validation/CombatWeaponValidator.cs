@@ -5,9 +5,16 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    public static class CombatWeaponValidator
+    public sealed class CombatWeaponValidator
     {
-        public static void Validate(WeaponDefinition weapon, CombatCatalogKnownIds knownIds, List<string> errors)
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+
+        public CombatWeaponValidator(CombatReferenceValidator combatReferenceValidatorDependency)
+        {
+            _combatReferenceValidator = combatReferenceValidatorDependency;
+        }
+
+        public void Validate(WeaponDefinition weapon, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (weapon == null)
                 return;
@@ -31,7 +38,7 @@ namespace _Project.Code.Shared.Combat.Validation
             }
         }
 
-        private static void ValidateMelee(MeleeWeaponDefinition melee, CombatCatalogKnownIds knownIds, List<string> errors)
+        private void ValidateMelee(MeleeWeaponDefinition melee, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (melee.Strikes.Count == 0)
                 errors.Add("Weapon " + melee.Id + ": no strikes");
@@ -51,7 +58,7 @@ namespace _Project.Code.Shared.Combat.Validation
             }
         }
 
-        private static void ValidateStrike(
+        private void ValidateStrike(
             ComboStrike strike,
             int index,
             ushort weaponId,
@@ -61,8 +68,7 @@ namespace _Project.Code.Shared.Combat.Validation
         {
             string owner = "Weapon " + weaponId + ", strike " + index;
             CombatActionDefinition action = strike.Action;
-
-            CombatEffectsValidator.ValidateReference(action, "combat action", owner, knownIds.Actions, errors);
+            _combatReferenceValidator.ValidateReference(action, "combat action", owner, knownIds.Actions, errors);
 
             if (action == null)
                 return;
@@ -76,9 +82,9 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add("Weapon " + weaponId + ": combo continuation window is outside strike commitment " + index);
         }
 
-        private static void ValidateBow(BowWeaponDefinition bow, CombatCatalogKnownIds knownIds, List<string> errors)
+        private void ValidateBow(BowWeaponDefinition bow, CombatCatalogKnownIds knownIds, List<string> errors)
         {
-            CombatEffectsValidator.ValidateReference(bow.Shot, "shot combat action", "Weapon " + bow.Id, knownIds.Actions, errors);
+            _combatReferenceValidator.ValidateReference(bow.Shot, "shot combat action", "Weapon " + bow.Id, knownIds.Actions, errors);
         }
     }
 }

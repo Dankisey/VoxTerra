@@ -21,9 +21,31 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         private readonly CombatCatalog _catalog;
         private readonly ICombatHistory _history;
         private readonly List<CombatHitShape> _targetZones = new List<CombatHitShape>(1);
+        private readonly CombatActionSource _combatActionSource;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
 
-        public StrikeVolumeJudge(GameContext game, IWorld world, CombatCatalog catalog, ICombatHistory history)
+        public StrikeVolumeJudge(GameContext game, IWorld world, CombatCatalog catalog, ICombatHistory history,
+            CombatActionSource combatActionSourceDependency,
+            CombatAimOrigin combatAimOriginDependency,
+            CombatEffectEmitter combatEffectEmitterDependency,
+            CombatHitQuery combatHitQueryDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            CombatPoseGeometry combatPoseGeometryDependency,
+            CombatPoseReader combatPoseReaderDependency
+        )
         {
+            _combatActionSource = combatActionSourceDependency;
+            _combatAimOrigin = combatAimOriginDependency;
+            _combatEffectEmitter = combatEffectEmitterDependency;
+            _combatHitQuery = combatHitQueryDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _combatPoseGeometry = combatPoseGeometryDependency;
+            _combatPoseReader = combatPoseReaderDependency;
             _game = game;
             _world = world;
             _catalog = catalog;
@@ -90,25 +112,25 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             if (hasPose == false || targetPose.IsAlive == false || targetPose.IsInvulnerable)
                 return false;
 
-            HitboxPose hitboxPose = CombatPoseGeometry.ToHitboxPose(targetNetworkId, targetPose, _targetZones);
+            HitboxPose hitboxPose = _combatPoseGeometry.ToHitboxPose(targetNetworkId, targetPose, _targetZones);
 
-            if (CombatHitQuery.TryHit(attackShape, hitboxPose, out hit) == false)
+            if (_combatHitQuery.TryHit(attackShape, hitboxPose, out hit) == false)
                 return false;
 
-            float3 eye = CombatAimOrigin.EyeOf(firing.SourceFeet, firing.Action.LockedYaw, _catalog.Aim);
+            float3 eye = _combatAimOrigin.EyeOf(firing.SourceFeet, firing.Action.LockedYaw, _catalog.Aim);
 
-            return CombatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
+            return _combatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
         }
 
         private bool TryGetTargetPose(GameEntity target, uint judgedTick, out CombatHistoryPose pose)
         {
-            CombatPoseTime time = CombatPoseTime.AtTick(_history, CurrentTick, judgedTick);
+            CombatPoseTime time = new CombatPoseTime(_history, CurrentTick, judgedTick);
 
-            if (CombatPoseReader.TryReadPose(target, time, out pose) == false)
+            if (_combatPoseReader.TryReadPose(target, time, out pose) == false)
                 return false;
 
             if (time.IsPresent)
-                pose.IsInvulnerable = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, judgedTick);
+                pose.IsInvulnerable = _combatInvulnerability.IsInvulnerable(target, _catalog.Definitions, judgedTick);
 
             return true;
         }
@@ -118,18 +140,17 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             float3 strikeDirection = math.mul(quaternion.RotateY(firing.Action.LockedYaw), new float3(0f, 0f, 1f));
             CombatEffectContext context = new CombatEffectContext(
                 firing.SourceNetworkId,
-                CombatActionSource.KindOf(firing.Definition),
-                CombatActionSource.IdOf(firing.Action, firing.Definition),
-                CombatEffectEmitter.NextBatchId(_game),
+                _combatActionSource.KindOf(firing.Definition),
+                _combatActionSource.IdOf(firing.Action, firing.Definition),
+                _combatEffectEmitter.NextBatchId(_game),
                 firing.Tick,
                 hit.DamageMultiplier,
                 firing.SourceFeet,
                 strikeDirection,
                 IS_HISTORICALLY_VALIDATED
             )
-                .WithWeakSpot(BodyHitbox.IsWeakSpot(hit.DamageMultiplier));
-
-            CombatEffectEmitter.Emit(_game, _catalog.Definitions, firing.Instruction.Effects, context, targetNetworkId);
+                .WithWeakSpot(default(WeakSpotJudge).IsWeakSpot(hit.DamageMultiplier));
+            _combatEffectEmitter.Emit(_game, _catalog.Definitions, firing.Instruction.Effects, context, targetNetworkId);
         }
     }
 }

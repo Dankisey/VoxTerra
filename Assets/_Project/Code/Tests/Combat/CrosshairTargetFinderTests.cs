@@ -6,6 +6,7 @@ using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -17,10 +18,16 @@ namespace _Project.Code.Tests.Combat
         private const float RANGE = 64f;
         private const float TOLERANCE = 0.0001f;
 
-        private static readonly float3 _turnedHalf = new float3(0.3f, 0.9f, 0.3f);
-        private static readonly float3 _turnedFeet = new float3(0f, 0f, 5f);
+        private readonly float3 _turnedHalf = new float3(0.3f, 0.9f, 0.3f);
+        private readonly float3 _turnedFeet = new float3(0f, 0f, 5f);
 
-        private static readonly CombatAimRay _forwardRay = new CombatAimRay(new float3(0.5f, 1.5f, 0f), new float3(0f, 0f, 1f));
+        private readonly CombatAimRay _forwardRay = new CombatAimRay(new float3(0.5f, 1.5f, 0f), new float3(0f, 0f, 1f));
+        private readonly ClaimedAimPoint _claimedAimPoint;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CrosshairTargetFinderTests()
+        {
+            _claimedAimPoint = _testComposition.Get<ClaimedAimPoint>();
+        }
 
         [Test]
         public void Crosshair_StopsAtTheNearestVisibleCharacter_AndNamesIt()
@@ -31,7 +38,7 @@ namespace _Project.Code.Tests.Combat
                 Standing(3u, new float3(0.5f, 0f, 5f))
             };
 
-            CrosshairAim aim = new CrosshairTargetFinder().Find(new TestWorld(), _forwardRay, RANGE, characters);
+            CrosshairAim aim = new CrosshairTargetFinder(combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>()).Find(new TestWorld(), _forwardRay, RANGE, characters);
 
             Assert.That(aim.TargetNetworkId, Is.EqualTo(3u));
             float expectedRayPathMiddleZ = 5f;
@@ -46,7 +53,7 @@ namespace _Project.Code.Tests.Combat
                 Standing(3u, new float3(0.5f, 0f, 5f))
             };
 
-            CrosshairAim aim = new CrosshairTargetFinder().Find(new TestWorld(new int3(0, 1, 3)), _forwardRay, RANGE, characters);
+            CrosshairAim aim = new CrosshairTargetFinder(combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>()).Find(new TestWorld(new int3(0, 1, 3)), _forwardRay, RANGE, characters);
 
             Assert.That(aim.TargetNetworkId, Is.EqualTo(CrosshairAim.NO_TARGET));
             Assert.That(aim.Point.z, Is.EqualTo(3f).Within(TOLERANCE));
@@ -55,7 +62,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Crosshair_WithNothingAhead_EndsAtItsRange()
         {
-            CrosshairAim aim = new CrosshairTargetFinder().Find(new TestWorld(), _forwardRay, RANGE, new List<VisibleCharacter>());
+            CrosshairAim aim = new CrosshairTargetFinder(combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>()).Find(new TestWorld(), _forwardRay, RANGE, new List<VisibleCharacter>());
 
             Assert.That(aim.TargetNetworkId, Is.EqualTo(CrosshairAim.NO_TARGET));
             Assert.That(aim.Point.z, Is.EqualTo(RANGE).Within(TOLERANCE));
@@ -69,7 +76,7 @@ namespace _Project.Code.Tests.Combat
             CombatAimRay ray = new CombatAimRay(corner - direction * 5f, direction);
             List<VisibleCharacter> characters = new List<VisibleCharacter> { Turned(3u, _turnedFeet) };
 
-            CrosshairAim aim = new CrosshairTargetFinder().Find(new TestWorld(), ray, RANGE, characters);
+            CrosshairAim aim = new CrosshairTargetFinder(combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>()).Find(new TestWorld(), ray, RANGE, characters);
 
             Assert.That(aim.TargetNetworkId, Is.EqualTo(CrosshairAim.NO_TARGET));
         }
@@ -80,7 +87,7 @@ namespace _Project.Code.Tests.Combat
             CombatAimRay ray = new CombatAimRay(new float3(0.1f, 1f, 0f), new float3(0f, 0f, 1f));
             List<VisibleCharacter> characters = new List<VisibleCharacter> { Turned(3u, _turnedFeet) };
 
-            CrosshairAim aim = new CrosshairTargetFinder().Find(new TestWorld(), ray, RANGE, characters);
+            CrosshairAim aim = new CrosshairTargetFinder(combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>()).Find(new TestWorld(), ray, RANGE, characters);
 
             Assert.That(aim.TargetNetworkId, Is.EqualTo(3u));
             Assert.That(IsInsideTurnedBox(aim.Point, _turnedFeet), Is.True, "Point " + aim.Point + " floats in empty space");
@@ -92,9 +99,9 @@ namespace _Project.Code.Tests.Combat
         {
             CombatAimRay ray = new CombatAimRay(new float3(0.1f, 1.2f, -3f), math.normalize(new float3(0.02f, -0.03f, 1f)));
             List<VisibleCharacter> characters = new List<VisibleCharacter> { Turned(3u, _turnedFeet) };
-            CrosshairAim aim = new CrosshairTargetFinder().Find(new TestWorld(), ray, RANGE, characters);
+            CrosshairAim aim = new CrosshairTargetFinder(combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>()).Find(new TestWorld(), ray, RANGE, characters);
 
-            float3 resolved = ClaimedAimPoint.Resolve(new TestWorld(), ray, RANGE, aim.Point);
+            float3 resolved = _claimedAimPoint.Resolve(new TestWorld(), ray, RANGE, aim.Point);
 
             Assert.That(aim.TargetNetworkId, Is.EqualTo(3u));
             Assert.That(math.distance(resolved, aim.Point), Is.LessThan(0.001f));
@@ -132,12 +139,12 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static VisibleCharacter Standing(uint networkId, float3 feet)
+        private VisibleCharacter Standing(uint networkId, float3 feet)
         {
-            return new VisibleCharacter(networkId, BodyHitbox.Standing(RADIUS, HEIGHT), feet, quaternion.identity);
+            return new VisibleCharacter(networkId, new BodyHitbox(RADIUS, HEIGHT), feet, quaternion.identity);
         }
 
-        private static VisibleCharacter Turned(uint networkId, float3 feet)
+        private VisibleCharacter Turned(uint networkId, float3 feet)
         {
             BodyBox torso = new BodyBox(new float3(0f, _turnedHalf.y, 0f), _turnedHalf * 2f);
             BodyHitbox hitbox = new BodyHitbox(torso, default);
@@ -145,7 +152,7 @@ namespace _Project.Code.Tests.Combat
             return new VisibleCharacter(networkId, hitbox, feet, quaternion.RotateY(math.radians(45f)));
         }
 
-        private static bool IsInsideTurnedBox(float3 point, float3 feet)
+        private bool IsInsideTurnedBox(float3 point, float3 feet)
         {
             float3 local = math.mul(quaternion.RotateY(-math.radians(45f)), point - feet) - new float3(0f, _turnedHalf.y, 0f);
 

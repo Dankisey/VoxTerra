@@ -13,12 +13,9 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
 
         public override bool HasMotion => _track != null;
 
-        public static BowAnimation Create(PoseTrack track)
+        internal void Configure(PoseTrack track)
         {
-            BowAnimation animation = CreateInstance<BowAnimation>();
-            animation._track = track;
-
-            return animation;
+            _track = track;
         }
     }
 }

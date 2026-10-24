@@ -48,7 +48,7 @@ namespace _Project.Code.Shared.AI.Activities
                 return;
             }
 
-            float3 goal = situation.TargetPosition + EnemySideFinder.DirectionOf(situation) * waitDistance;
+            float3 goal = situation.TargetPosition + default(EnemySideFinder).DirectionOf(situation) * waitDistance;
 
             goal.y = situation.IsFlying ? waitHeight : situation.Position.y;
             bool isRetreating = distance < waitDistance;

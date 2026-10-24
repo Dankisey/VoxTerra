@@ -33,8 +33,6 @@ namespace _Project.Code.Shared.Combat.Definitions
         public int RespawnTicks => _respawnTicks;
         public StatusDefinition SpawnProtectionStatus => _spawnProtectionStatus;
 
-        public static HealthDefinition Default => new HealthDefinition();
-
         public HealthDefinition WithSpawnProtectionStatus(StatusDefinition spawnProtectionStatus)
         {
             _spawnProtectionStatus = spawnProtectionStatus;

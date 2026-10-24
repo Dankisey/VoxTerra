@@ -13,6 +13,7 @@ using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -41,13 +42,35 @@ namespace _Project.Code.Tests.Combat
         private ChargeHoldRuleData _charge;
         private CombatActionDefinition _comboStrike;
         private CombatActionDefinition _plainStrike;
+        private readonly ActionCharge _actionCharge;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly ActionInputRulesValidator _actionInputRulesValidator;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly ChargedShots _chargedShots;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatActionTimeline _combatActionTimeline;
+        private readonly PlayerInputBufferFiller _playerInputBufferFiller;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ActionInputRulesTests()
+        {
+            _actionCharge = _testComposition.Get<ActionCharge>();
+            _actionInputRules = _testComposition.Get<ActionInputRules>();
+            _actionInputRulesValidator = _testComposition.Get<ActionInputRulesValidator>();
+            _actionTriggerClock = _testComposition.Get<ActionTriggerClock>();
+            _chargedShots = _testComposition.Get<ChargedShots>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatActionTimeline = _testComposition.Get<CombatActionTimeline>();
+            _playerInputBufferFiller = _testComposition.Get<PlayerInputBufferFiller>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _charge = new ChargeHoldRuleData(MIN_CHARGE_TICKS, MAX_CHARGE_TICKS, MOVEMENT_MULTIPLIER);
             _shot = new ChargedShotCombatEffectData(null, MIN_SPEED, MAX_SPEED, MIN_DAMAGE_MULTIPLIER, MAX_DAMAGE_MULTIPLIER);
-            _charged = CombatActionDefinition.Create(
+            _charged = _combatActionDefinitionCreator.Create(
                 CHARGED_ACTION_ID,
                 new ActionInstructionData(
                     new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, SHOT_DELAY_TICKS),
@@ -63,9 +86,9 @@ namespace _Project.Code.Tests.Combat
                     new CancelBelowChargeReleaseRuleData(MIN_CHARGE_TICKS),
                     new GoToPhaseReleaseRuleData(ActionTriggerPhase.Active)
                 );
-            _comboStrike = CombatActionDefinition.Create(COMBO_STRIKE_ID)
+            _comboStrike = _combatActionDefinitionCreator.Create(COMBO_STRIKE_ID)
                 .WithHoldRules(new ContinueComboHoldRuleData());
-            _plainStrike = CombatActionDefinition.Create(PLAIN_ACTION_ID);
+            _plainStrike = _combatActionDefinitionCreator.Create(PLAIN_ACTION_ID);
         }
 
         [TearDown]
@@ -79,7 +102,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void NewAction_StartsOnPressByDefault()
         {
-            Assert.That(ActionInputRules.StartsOnPress(_plainStrike), Is.True);
+            Assert.That(_actionInputRules.StartsOnPress(_plainStrike), Is.True);
         }
 
         [Test]
@@ -88,7 +111,7 @@ namespace _Project.Code.Tests.Combat
             CombatActionState action = StartedCharge();
 
             Assert.That(action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
-            Assert.That(ActionCharge.IsCharging(action), Is.True);
+            Assert.That(_actionCharge.IsCharging(action), Is.True);
             Assert.That(action.DefinitionId, Is.EqualTo(CHARGED_ACTION_ID));
         }
 
@@ -97,7 +120,7 @@ namespace _Project.Code.Tests.Combat
         {
             uint tooEarly = STARTED_AT_TICK + MIN_CHARGE_TICKS - 1u;
 
-            CombatActionState action = CombatActionStateMachine.AdvanceCharge(StartedCharge(), tooEarly, _charged, false);
+            CombatActionState action = _combatActionStateMachine.AdvanceCharge(StartedCharge(), tooEarly, _charged, false);
 
             Assert.That(action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
             Assert.That(action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
@@ -108,7 +131,7 @@ namespace _Project.Code.Tests.Combat
         {
             uint releaseTick = STARTED_AT_TICK + MIN_CHARGE_TICKS;
 
-            CombatActionState action = CombatActionStateMachine.AdvanceCharge(StartedCharge(), releaseTick, _charged, false);
+            CombatActionState action = _combatActionStateMachine.AdvanceCharge(StartedCharge(), releaseTick, _charged, false);
 
             Assert.That(action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Release));
             Assert.That(action.PhaseStartedAtTick, Is.EqualTo(releaseTick));
@@ -120,7 +143,7 @@ namespace _Project.Code.Tests.Combat
         {
             uint longAfterFull = STARTED_AT_TICK + MAX_CHARGE_TICKS + 50u;
 
-            CombatActionState action = CombatActionStateMachine.AdvanceCharge(StartedCharge(), longAfterFull, _charged, true);
+            CombatActionState action = _combatActionStateMachine.AdvanceCharge(StartedCharge(), longAfterFull, _charged, true);
 
             Assert.That(action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Hold));
             Assert.That(action.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
@@ -130,26 +153,26 @@ namespace _Project.Code.Tests.Combat
         public void FullCharge_GivesFullStrength()
         {
             uint releaseTick = STARTED_AT_TICK + MAX_CHARGE_TICKS + 50u;
-            CombatActionState action = CombatActionStateMachine.AdvanceCharge(StartedCharge(), releaseTick, _charged, false);
+            CombatActionState action = _combatActionStateMachine.AdvanceCharge(StartedCharge(), releaseTick, _charged, false);
 
-            float charge = ChargedShots.ChargeAtRelease(_charged, action);
+            float charge = _chargedShots.ChargeAtRelease(_charged, action);
 
             Assert.That(charge, Is.EqualTo(1f));
-            Assert.That(ChargedShots.SpeedOf(_shot, charge), Is.EqualTo(MAX_SPEED));
-            Assert.That(ChargedShots.DamageMultiplierOf(_shot, charge), Is.EqualTo(MAX_DAMAGE_MULTIPLIER));
+            Assert.That(_chargedShots.SpeedOf(_shot, charge), Is.EqualTo(MAX_SPEED));
+            Assert.That(_chargedShots.DamageMultiplierOf(_shot, charge), Is.EqualTo(MAX_DAMAGE_MULTIPLIER));
         }
 
         [Test]
         public void WeakestCharge_GivesWeakestStrength()
         {
             uint releaseTick = STARTED_AT_TICK + MIN_CHARGE_TICKS;
-            CombatActionState action = CombatActionStateMachine.AdvanceCharge(StartedCharge(), releaseTick, _charged, false);
+            CombatActionState action = _combatActionStateMachine.AdvanceCharge(StartedCharge(), releaseTick, _charged, false);
 
-            float charge = ChargedShots.ChargeAtRelease(_charged, action);
+            float charge = _chargedShots.ChargeAtRelease(_charged, action);
 
             Assert.That(charge, Is.EqualTo(0f));
-            Assert.That(ChargedShots.SpeedOf(_shot, charge), Is.EqualTo(MIN_SPEED));
-            Assert.That(ChargedShots.DamageMultiplierOf(_shot, charge), Is.EqualTo(MIN_DAMAGE_MULTIPLIER));
+            Assert.That(_chargedShots.SpeedOf(_shot, charge), Is.EqualTo(MIN_SPEED));
+            Assert.That(_chargedShots.DamageMultiplierOf(_shot, charge), Is.EqualTo(MIN_DAMAGE_MULTIPLIER));
         }
 
         [Test]
@@ -158,23 +181,24 @@ namespace _Project.Code.Tests.Combat
             uint releaseTick = STARTED_AT_TICK + MIN_CHARGE_TICKS + 2u;
             ActionTriggerData trigger = _charged.Instructions[0].Trigger;
             CombatActionState charging = StartedCharge();
-            CombatActionState released = CombatActionStateMachine.AdvanceCharge(charging, releaseTick, _charged, false);
+            CombatActionState released = _combatActionStateMachine.AdvanceCharge(charging, releaseTick, _charged, false);
 
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _charged, charging, releaseTick), Is.False, "Fired while charging");
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _charged, released, releaseTick), Is.True, "Did not fire on the release tick");
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _charged, released, releaseTick + 1u), Is.False, "Fired after release");
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _charged, charging, releaseTick), Is.False, "Fired while charging");
+            Assert.That(
+                _actionTriggerClock.FiresAt(trigger, _charged, released, releaseTick), Is.True, "Did not fire on the release tick");
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _charged, released, releaseTick + 1u), Is.False, "Fired after release");
         }
 
         [Test]
         public void RecoveryAfterRelease_StartsWhereTheMachineStartsIt()
         {
             uint releaseTick = STARTED_AT_TICK + MIN_CHARGE_TICKS;
-            CombatActionState action = CombatActionStateMachine.AdvanceCharge(StartedCharge(), releaseTick, _charged, false);
+            CombatActionState action = _combatActionStateMachine.AdvanceCharge(StartedCharge(), releaseTick, _charged, false);
 
             for (uint tick = releaseTick + 1u; action.PhaseIndex != (byte)CombatActionPhase.Recovery; tick++)
-                action = CombatActionStateMachine.AdvanceAction(action, tick, _charged);
+                action = _combatActionStateMachine.AdvanceAction(action, tick, _charged);
 
-            bool hasRecovery = CombatActionTimeline.TryGetPhaseStartTick(_charged, action, ActionTriggerPhase.Recovery, out uint recoveryStartTick);
+            bool hasRecovery = _combatActionTimeline.TryGetPhaseStartTick(_charged, action, ActionTriggerPhase.Recovery, out uint recoveryStartTick);
 
             Assert.That(hasRecovery, Is.True);
             Assert.That(recoveryStartTick, Is.EqualTo(action.PhaseStartedAtTick));
@@ -185,7 +209,7 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState idle = default(PlayerSimulationState);
 
-            PlayerSimulationState state = PlayerInputBufferFiller.Fill(idle, Held(STARTED_AT_TICK), BUFFER_TICKS, null);
+            PlayerSimulationState state = _playerInputBufferFiller.Fill(idle, Held(STARTED_AT_TICK), BUFFER_TICKS, null);
 
             Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.None));
         }
@@ -195,7 +219,7 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState striking = Striking(_comboStrike);
 
-            PlayerSimulationState state = PlayerInputBufferFiller.Fill(striking, Held(STARTED_AT_TICK), BUFFER_TICKS, _comboStrike);
+            PlayerSimulationState state = _playerInputBufferFiller.Fill(striking, Held(STARTED_AT_TICK), BUFFER_TICKS, _comboStrike);
 
             Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.PrimaryAttack));
             Assert.That(state.Combat.BufferedInputUntilTick, Is.EqualTo(STARTED_AT_TICK + 1u));
@@ -208,7 +232,7 @@ namespace _Project.Code.Tests.Combat
             striking.Combat.BufferedButtons = PlayerInputButtons.Dodge;
             striking.Combat.BufferedInputUntilTick = STARTED_AT_TICK + BUFFER_TICKS;
 
-            PlayerSimulationState state = PlayerInputBufferFiller.Fill(striking, Held(STARTED_AT_TICK), BUFFER_TICKS, _comboStrike);
+            PlayerSimulationState state = _playerInputBufferFiller.Fill(striking, Held(STARTED_AT_TICK), BUFFER_TICKS, _comboStrike);
 
             Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
             Assert.That(state.Combat.BufferedInputUntilTick, Is.EqualTo(STARTED_AT_TICK + BUFFER_TICKS));
@@ -219,7 +243,7 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState striking = Striking(_plainStrike);
 
-            PlayerSimulationState state = PlayerInputBufferFiller.Fill(striking, Held(STARTED_AT_TICK), BUFFER_TICKS, _plainStrike);
+            PlayerSimulationState state = _playerInputBufferFiller.Fill(striking, Held(STARTED_AT_TICK), BUFFER_TICKS, _plainStrike);
 
             Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.None));
         }
@@ -227,11 +251,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Validator_RejectsReleaseRulesWithoutACharge()
         {
-            CombatActionDefinition releaseOnly = CombatActionDefinition.Create(PLAIN_ACTION_ID)
+            CombatActionDefinition releaseOnly = _combatActionDefinitionCreator.Create(PLAIN_ACTION_ID)
                 .WithReleaseRules(new GoToPhaseReleaseRuleData(ActionTriggerPhase.Active));
             List<string> errors = new List<string>();
-
-            ActionInputRulesValidator.Validate(releaseOnly, "test", errors);
+            _actionInputRulesValidator.Validate(releaseOnly, "test", errors);
 
             Assert.That(errors, Is.Not.Empty);
             Object.DestroyImmediate(releaseOnly);
@@ -240,11 +263,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Validator_RejectsAChargeThatNoReleaseEnds()
         {
-            CombatActionDefinition endless = CombatActionDefinition.Create(PLAIN_ACTION_ID)
+            CombatActionDefinition endless = _combatActionDefinitionCreator.Create(PLAIN_ACTION_ID)
                 .WithHoldRules(new ChargeHoldRuleData(MIN_CHARGE_TICKS, MAX_CHARGE_TICKS, MOVEMENT_MULTIPLIER));
             List<string> errors = new List<string>();
-
-            ActionInputRulesValidator.Validate(endless, "test", errors);
+            _actionInputRulesValidator.Validate(endless, "test", errors);
 
             Assert.That(errors, Is.Not.Empty);
             Object.DestroyImmediate(endless);
@@ -252,18 +274,18 @@ namespace _Project.Code.Tests.Combat
 
         private CombatActionState StartedCharge()
         {
-            return CombatActionStateMachine.StartedAction(CombatActionStateMachine.Idle, CombatActionId.Bow, _charged, STARTED_AT_TICK);
+            return _combatActionStateMachine.StartedAction(_combatActionStateMachine.Idle, CombatActionId.Bow, _charged, STARTED_AT_TICK);
         }
 
-        private static PlayerSimulationState Striking(CombatActionDefinition strike)
+        private PlayerSimulationState Striking(CombatActionDefinition strike)
         {
             return new PlayerSimulationState
             {
-                Combat = { Action = CombatActionStateMachine.StartedAction(CombatActionStateMachine.Idle, CombatActionId.Katana, strike, STARTED_AT_TICK - 1u) },
+                Combat = { Action = _testComposition.Get<CombatActionStateMachine>().StartedAction(_testComposition.Get<CombatActionStateMachine>().Idle, CombatActionId.Katana, strike, STARTED_AT_TICK - 1u) },
             };
         }
 
-        private static InputCommand Held(uint tick)
+        private InputCommand Held(uint tick)
         {
             return new InputCommand(tick, default(float2), 0f, 0f, false, PlayerInputButtons.PrimaryAttack, PlayerInputButtons.None, 0, 0);
         }

@@ -8,6 +8,8 @@ using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Zones;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
@@ -17,16 +19,33 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private readonly Material _scatterMaterial;
         private readonly GameObjectPool _prefabPool;
         private readonly IBlockReader _blocks;
-        private readonly GroundScatterer _groundScatterer = new GroundScatterer();
+        private readonly GroundScatterer _groundScatterer;
         private readonly List<SparkBurst> _bursts = new List<SparkBurst>();
         private readonly List<VoxelScatter> _scatters = new List<VoxelScatter>();
         private readonly List<ActionShockwave> _waves = new List<ActionShockwave>();
         private readonly List<ScatterCube> _cubes = new List<ScatterCube>();
         private readonly List<ShownPrefab> _prefabs = new List<ShownPrefab>();
         private readonly Dictionary<float, Mesh> _burstCubes = new Dictionary<float, Mesh>();
+        private readonly AreaMesh _areaMesh;
+        private readonly BlockProperties _blockProperties;
+        private readonly ScatterLaunch _scatterLaunch;
+        private readonly SeededFraction _seededFraction;
+        private readonly SparkMesh _sparkMesh;
 
-        public ActionVisualPlayer(Material burstMaterial, Material scatterMaterial, GameObjectPool prefabPool, IBlockReader blocks)
+        public ActionVisualPlayer(Material burstMaterial, Material scatterMaterial, GameObjectPool prefabPool, IBlockReader blocks,
+            AreaMesh areaMeshDependency,
+            BlockProperties blockPropertiesDependency,
+            ScatterLaunch scatterLaunchDependency,
+            SeededFraction seededFractionDependency,
+            SparkMesh sparkMeshDependency
+        )
         {
+            _areaMesh = areaMeshDependency;
+            _blockProperties = blockPropertiesDependency;
+            _scatterLaunch = scatterLaunchDependency;
+            _seededFraction = seededFractionDependency;
+            _sparkMesh = sparkMeshDependency;
+            _groundScatterer = new GroundScatterer(scatterLaunchDependency: _scatterLaunch, seededFractionDependency: _seededFraction);
             _burstMaterial = burstMaterial;
             _scatterMaterial = scatterMaterial;
             _prefabPool = prefabPool ?? throw new ArgumentNullException(nameof(prefabPool));
@@ -103,7 +122,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
                 && character != null && _burstMaterial != null;
 
             if (canShow)
-                _waves.Add(new ActionShockwave(character.VisibleFeetPosition, visual, _burstMaterial));
+                _waves.Add(new ActionShockwave(character.VisibleFeetPosition, visual, _burstMaterial, areaMeshDependency: _areaMesh));
         }
 
         private void ShowPrefab(PrefabActionVisualData visual, ICombatantView character)
@@ -132,7 +151,9 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (character.TryGetPointNearBone(visual.Point.Bone, visual.Point.Offset, out Vector3 position, out Quaternion _) == false)
                 return;
 
-            _bursts.Add(new SparkBurst(position, seed, burst, burst.Color, CubeOf(burst.CubeSize), _burstMaterial));
+            _bursts.Add(new SparkBurst(position, seed, burst, burst.Color, CubeOf(burst.CubeSize), _burstMaterial,
+                    seededFractionDependency: _seededFraction
+                ));
         }
 
         private void ShowGroundScatter(GroundScatterActionVisualData visual, ICombatantView character, uint seed)
@@ -148,7 +169,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (TryFindSurface(point, visual.SearchBlocks, out Vector3 surface, out BlockType block) == false)
                 return;
 
-            Color color = BlockProperties.Colors[(int)block];
+            Color color = _blockProperties.Colors[(int)block];
             bool isWater = block == BlockType.Water;
             _groundScatterer.Scatter(visual, surface, color, isWater, seed, _cubes);
             ScatterCubeMover mover = new ScatterCubeMover(_blocks, visual.Motion);
@@ -199,7 +220,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (_burstCubes.TryGetValue(size, out Mesh cube))
                 return cube;
 
-            cube = SparkMesh.Cube(size);
+            cube = _sparkMesh.Cube(size);
             _burstCubes.Add(size, cube);
 
             return cube;

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Build
 {
-    public static class PlayerBuild
+    public sealed class PlayerBuild
     {
         private const string PLAYER_OUTPUT_PATH = "Builds/VoxTerra.exe";
         private const string SERVER_OUTPUT_PATH = "Builds/Server/VoxTerraServer.exe";
@@ -15,16 +15,26 @@ namespace _Project.Code.Editor.Build
         [MenuItem("_Project/Build Windows Player")]
         public static void BuildWindows()
         {
-            Build(PLAYER_OUTPUT_PATH, StandaloneBuildSubtarget.Player);
+            new PlayerBuild().RunBuildWindows();
         }
 
         [MenuItem("_Project/Build Windows Dedicated Server")]
         public static void BuildWindowsServer()
         {
+            new PlayerBuild().RunBuildWindowsServer();
+        }
+
+        public void RunBuildWindows()
+        {
+            Build(PLAYER_OUTPUT_PATH, StandaloneBuildSubtarget.Player);
+        }
+
+        public void RunBuildWindowsServer()
+        {
             Build(SERVER_OUTPUT_PATH, StandaloneBuildSubtarget.Server);
         }
 
-        private static void Build(string outputPath, StandaloneBuildSubtarget subtarget)
+        private void Build(string outputPath, StandaloneBuildSubtarget subtarget)
         {
             BuildPlayerOptions options = new BuildPlayerOptions
             {
@@ -58,7 +68,7 @@ namespace _Project.Code.Editor.Build
         }
 
         // Changing the subtarget does not recompile scripts automatically.
-        private static void RestoreSubtarget(StandaloneBuildSubtarget subtarget)
+        private void RestoreSubtarget(StandaloneBuildSubtarget subtarget)
         {
             if (EditorUserBuildSettings.standaloneBuildSubtarget == subtarget)
                 return;
@@ -67,7 +77,7 @@ namespace _Project.Code.Editor.Build
             CompilationPipeline.RequestScriptCompilation();
         }
 
-        private static string[] ScenePaths()
+        private string[] ScenePaths()
         {
             List<string> paths = new List<string>();
 

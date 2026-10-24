@@ -8,6 +8,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -20,17 +22,23 @@ namespace _Project.Code.Tests.Characters
         private const float ROOT_SCALE = 2f;
         private const float SCALE_TOLERANCE = 0.000001f;
 
-        private static readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private static readonly MethodInfo _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
-        private static readonly MethodInfo _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
-        private static readonly MethodInfo _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
-
+        private readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private readonly MethodInfo _setTarget;
+        private readonly MethodInfo _getTarget;
+        private readonly MethodInfo _clearTarget;
         private GameObject _root;
         private CreatureRigDefinition _definition;
         private CreatureRigView _rig;
         private PoseComposer _composer;
         private PoseFrame _frame;
         private Scene _preview;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PoseComposerTests()
+        {
+            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
+            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
+            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
+        }
 
         [SetUp]
         public void SetUp()
@@ -85,10 +93,10 @@ namespace _Project.Code.Tests.Characters
                 },
                 new CreatureLimb[0]
             );
-            _rig = _root.AddComponent<CreatureRigView>();
+            _rig = _testComposition.AddComponent<CreatureRigView>(_root);
             _rig.Bind(_definition);
-            _composer = new PoseComposer();
-            _frame = new PoseFrame(_rig, null, new PoseClock(7, 0.5f, 0.02f, 3f));
+            _composer = new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>());
+            _frame = new PoseFrame(_rig, null, new PoseClock(7, 0.5f, 0.02f, 3f), movementStepDependency: _testComposition.Get<MovementStep>());
         }
 
         [TearDown]
@@ -131,12 +139,12 @@ namespace _Project.Code.Tests.Characters
             Quaternion addition = Quaternion.Euler(7f, 4f, -6f);
             TargetLayer lower = new TargetLayer(
                 CreatureBone.Hips,
-                BoneTarget.PlaceInParent(hipsPosition, hipsTurn, BoneTarget.FULL_WEIGHT)
+                new BoneTarget(hipsPosition, true, hipsTurn, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true)
             ).WithTarget(
                 CreatureBone.Head,
-                BoneTarget.PlaceInParent(headPosition, headTurn, BoneTarget.FULL_WEIGHT)
+                new BoneTarget(headPosition, true, headTurn, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true)
             );
-            TargetLayer upper = new TargetLayer(CreatureBone.Head, BoneTarget.AddInLocalPose(offset, addition));
+            TargetLayer upper = new TargetLayer(CreatureBone.Head, new BoneTarget(offset, true, addition, true, BoneTarget.FULL_WEIGHT, true, true, true));
             IPoseLayer[] layers = { lower, upper };
 
             _composer.Compose(layers, _frame);
@@ -163,10 +171,15 @@ namespace _Project.Code.Tests.Characters
             Quaternion rotation = Quaternion.Euler(21f, 72f, -9f);
             TargetLayer layer = new TargetLayer(
                 CreatureBone.Hips,
-                BoneTarget.PlaceInParent(new Vector3(0f, 0.9f, 0f), Quaternion.Euler(30f, 40f, 20f), BoneTarget.FULL_WEIGHT)
+                new BoneTarget(new Vector3(0f, 0.9f, 0f),
+                    true, Quaternion.Euler(30f, 40f, 20f),
+                    true,
+                    BoneTarget.FULL_WEIGHT,
+                    false,
+                    isInParentAxes: true
+                )
             ).WithTarget(
-                CreatureBone.Head,
-                BoneTarget.Place(position, rotation, BoneTarget.FULL_WEIGHT)
+                CreatureBone.Head, new BoneTarget(position, true, rotation, true, BoneTarget.FULL_WEIGHT, false)
             );
 
             _composer.Compose(new IPoseLayer[] { layer }, _frame);
@@ -183,7 +196,7 @@ namespace _Project.Code.Tests.Characters
             _composer.Compose(new IPoseLayer[] { layer }, _frame, CreatureBone.RightHand);
 
             Transform left = _rig.BoneOf(CreatureBone.LeftHand);
-            Vector3 expected = HandReader.RightPosition + HandReader.LeftOffset;
+            Vector3 expected = layer.RightPosition + layer.LeftOffset;
             Assert.That(Vector3.Distance(left.position, expected), Is.LessThan(POSITION_TOLERANCE));
         }
 
@@ -206,7 +219,8 @@ namespace _Project.Code.Tests.Characters
             Vector3 frozen = new Vector3(0.2f, 0.8f, -0.1f);
             hips.localPosition = frozen;
             Quaternion wanted = Quaternion.Euler(10f, 15f, 5f);
-            TargetLayer layer = new TargetLayer(CreatureBone.Head, BoneTarget.TurnInParent(wanted, BoneTarget.FULL_WEIGHT));
+            TargetLayer layer = new TargetLayer(CreatureBone.Head,
+                new BoneTarget(UnityEngine.Vector3.zero, false, wanted, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true));
 
             _composer.ComposeSingleBone(CreatureBone.Head, new IPoseLayer[] { layer }, _frame);
 
@@ -214,7 +228,7 @@ namespace _Project.Code.Tests.Characters
             Assert.That(Quaternion.Angle(_rig.BoneOf(CreatureBone.Head).localRotation, wanted), Is.LessThan(ROTATION_TOLERANCE));
         }
 
-        private static Transform AddBone(string name, Transform parent, Vector3 position)
+        private Transform AddBone(string name, Transform parent, Vector3 position)
         {
             Transform bone = new GameObject(name).transform;
             bone.SetParent(parent, false);
@@ -264,8 +278,8 @@ namespace _Project.Code.Tests.Characters
 
         private sealed class HandReader : IPoseLayer
         {
-            public static readonly Vector3 RightPosition = new Vector3(1f, 4f, 2f);
-            public static readonly Vector3 LeftOffset = new Vector3(-0.2f, 0.1f, 0f);
+            public readonly Vector3 RightPosition = new Vector3(1f, 4f, 2f);
+            public readonly Vector3 LeftOffset = new Vector3(-0.2f, 0.1f, 0f);
 
             public PoseLayerKind Kind => PoseLayerKind.OffHand;
 
@@ -274,9 +288,15 @@ namespace _Project.Code.Tests.Characters
                 target = default;
 
                 if (bone == CreatureBone.RightHand)
-                    target = BoneTarget.Move(RightPosition, BoneTarget.FULL_WEIGHT);
+                    target = new BoneTarget(RightPosition, true, UnityEngine.Quaternion.identity, false, BoneTarget.FULL_WEIGHT, false);
                 else if (bone == CreatureBone.LeftHand)
-                    target = BoneTarget.Move(frame.Rig.BoneOf(CreatureBone.RightHand).position + LeftOffset, BoneTarget.FULL_WEIGHT);
+                    target = new BoneTarget(frame.Rig.BoneOf(CreatureBone.RightHand).position + LeftOffset,
+                        true,
+                        UnityEngine.Quaternion.identity,
+                        false,
+                        BoneTarget.FULL_WEIGHT,
+                        false
+                    );
                 else
                     return false;
 

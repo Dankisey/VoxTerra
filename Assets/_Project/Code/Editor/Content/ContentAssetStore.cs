@@ -5,11 +5,11 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Content
 {
-    public static class ContentAssetStore
+    public sealed class ContentAssetStore
     {
         private const char PATH_SEPARATOR = '/';
 
-        public static T LoadRequired<T>(string path, string hint) where T : Object
+        public T LoadRequired<T>(string path, string hint) where T : Object
         {
             T asset = AssetDatabase.LoadAssetAtPath<T>(path);
 
@@ -19,7 +19,7 @@ namespace _Project.Code.Editor.Content
             return asset;
         }
 
-        public static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        public T LoadOrCreate<T>(string path) where T : ScriptableObject
         {
             T asset = AssetDatabase.LoadAssetAtPath<T>(path);
 
@@ -33,7 +33,7 @@ namespace _Project.Code.Editor.Content
             return asset;
         }
 
-        public static T CopyOf<T>(T source, string path) where T : Object
+        public T CopyOf<T>(T source, string path) where T : Object
         {
             if (AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(source), path) == false)
                 throw new InvalidOperationException("Could not copy " + source.name + " to " + path + ".");
@@ -41,7 +41,7 @@ namespace _Project.Code.Editor.Content
             return AssetDatabase.LoadAssetAtPath<T>(path);
         }
 
-        public static void EnsureFolder(string path)
+        public void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path))
                 return;

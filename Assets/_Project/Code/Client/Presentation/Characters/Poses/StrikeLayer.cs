@@ -2,6 +2,9 @@ using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Shared.Characters;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Rig;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
@@ -13,11 +16,41 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private readonly PoseTrackLayer _track;
 
         private PoseTrackMoment _moment;
+        private readonly BonePlacement _bonePlacement;
+        private readonly BowMotion _bowMotion;
+        private readonly FootReach _footReach;
+        private readonly PartTurn _partTurn;
+        private readonly TorsoTurn _torsoTurn;
+        private readonly PairGroundProbe _pairGroundProbe;
+        private readonly PoseTrackSampler _poseTrackSampler;
 
-        public StrikeLayer(HumanoidPose pose)
+        public StrikeLayer(HumanoidPose pose,
+            BonePlacement bonePlacementDependency,
+            BowMotion bowMotionDependency,
+            FootReach footReachDependency,
+            PartTurn partTurnDependency,
+            TorsoTurn torsoTurnDependency,
+            PairGroundProbe pairGroundProbeDependency,
+            PoseTrackSampler poseTrackSamplerDependency
+        )
         {
+            _pairGroundProbe = pairGroundProbeDependency;
+            _poseTrackSampler = poseTrackSamplerDependency;
+            _bonePlacement = bonePlacementDependency;
+            _bowMotion = bowMotionDependency;
+            _footReach = footReachDependency;
+            _partTurn = partTurnDependency;
+            _torsoTurn = torsoTurnDependency;
             _pose = pose;
-            _track = new PoseTrackLayer(PoseLayerKind.Strike, pose.Feet);
+            _track = new PoseTrackLayer(PoseLayerKind.Strike, pose.Feet,
+                bonePlacementDependency: _bonePlacement,
+                bowMotionDependency: _bowMotion,
+                footReachDependency: _footReach,
+                pairGroundProbeDependency: _pairGroundProbe,
+                partTurnDependency: _partTurn,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                torsoTurnDependency: _torsoTurn
+            );
         }
 
         public PoseLayerKind Kind => PoseLayerKind.Strike;
@@ -54,7 +87,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 && _pose.Equipment.IsHoldingWeapon
                 && _pose.Equipment.TryGetHeldPiece(out holdBone, out placement);
 
-            PoseTrackHands hands = holdsWeapon ? PoseTrackHands.HoldingBlade(holdBone, placement) : PoseTrackHands.EmptyLeading(holdBone);
+            PoseTrackHands hands = holdsWeapon ? new PoseTrackHands(holdBone, PoseTrackGrip.Blade, placement) : new PoseTrackHands(holdBone, PoseTrackGrip.EmptyHands, UnityEngine.Quaternion.identity);
             _track.ShowAt(_moment.Track, _moment.PhaseIndex, _moment.PhaseShare, Weight, hands);
         }
 

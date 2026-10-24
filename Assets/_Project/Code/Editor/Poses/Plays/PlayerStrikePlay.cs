@@ -6,6 +6,7 @@ using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
@@ -13,6 +14,7 @@ namespace _Project.Code.Editor.Poses.Plays
     {
         private readonly CombatActionId _kind;
         private readonly byte _actionIndex;
+        private readonly VisibleActionDefinitionFinder _visibleActionDefinitionFinder = new VisibleActionDefinitionFinder(playerPlayingActionDependency: new PlayerPlayingAction());
 
         public PlayerStrikePlay(
             string label,
@@ -29,7 +31,7 @@ namespace _Project.Code.Editor.Poses.Plays
 
             VisibleCombatAction probe = new VisibleCombatAction((ushort)kind, actionIndex, 0u, 0u, false);
 
-            if (VisibleActionDefinitionFinder.TryFind(combat, weaponId, abilities, probe, out CombatActionDefinition definition) == false)
+            if (_visibleActionDefinitionFinder.TryFind(combat, weaponId, abilities, probe, out CombatActionDefinition definition) == false)
                 return;
 
             AddPhase(CombatActionPhase.Windup, definition.WindupTicks);

@@ -30,10 +30,10 @@ namespace _Project.Code.Client.Presentation.Mobs
         private const float VITALS_SPACE = 60f;
         private const float REFRESH_INTERVAL_SECONDS = 0.1f;
 
-        private static readonly Color ReachingColor = new Color(0.3f, 1f, 0.4f, 0.9f);
-        private static readonly Color FailingColor = new Color(1f, 0.35f, 0.3f, 0.9f);
+        private readonly Color _reachingColor = new Color(0.3f, 1f, 0.4f, 0.9f);
+        private readonly Color _failingColor = new Color(1f, 0.35f, 0.3f, 0.9f);
 
-        private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly List<GameEntity> _buffer;
         private readonly Dictionary<uint, LineRenderer> _lines = new Dictionary<uint, LineRenderer>();
         private readonly HashSet<uint> _shown = new HashSet<uint>();
         private readonly List<uint> _gone = new List<uint>();
@@ -52,9 +52,17 @@ namespace _Project.Code.Client.Presentation.Mobs
         private float _refreshCountdown;
         private Vector3 _cameraPosition;
         private int _page;
+        private readonly DebugOverlayFactory _debugOverlayFactory;
+        private readonly PackAttackPermissionRules _packAttackPermissionRules;
 
-        public MobDebugDisplay(Contexts contexts, NetworkManager network, Material lineMaterial, [InjectOptional] MobSettings settings)
+        public MobDebugDisplay(Contexts contexts, NetworkManager network, Material lineMaterial, [InjectOptional] MobSettings settings,
+            DebugOverlayFactory debugOverlayFactoryDependency,
+            PackAttackPermissionRules packAttackPermissionRulesDependency
+        )
         {
+            _debugOverlayFactory = debugOverlayFactoryDependency;
+            _packAttackPermissionRules = packAttackPermissionRulesDependency;
+            _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
             _mobs = contexts.game.GetGroup(GameMatcher.AllOf(GameMatcher.Mob, GameMatcher.NetworkId, GameMatcher.Position));
             _lineMaterial = lineMaterial;
             _settings = settings;
@@ -69,7 +77,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             _root = new GameObject(OBJECT_NAME);
             _labels = _root.AddComponent<MobDebugLabels>();
             _root.SetActive(false);
-            _panel = DebugOverlayView.Create(OBJECT_NAME + "Panel", PANEL_LINES, PANEL_WIDTH, DebugOverlayCorner.BottomLeft)
+            _panel = _debugOverlayFactory.Create(OBJECT_NAME + "Panel", PANEL_LINES, PANEL_WIDTH, DebugOverlayCorner.BottomLeft)
                 .WithVerticalOffset(VITALS_SPACE);
         }
 
@@ -106,7 +114,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 Object.Destroy(_panel.gameObject);
         }
 
-        private static bool IsTogglePressed()
+        private bool IsTogglePressed()
         {
             Keyboard keyboard = Keyboard.current;
 
@@ -143,7 +151,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             for (int index = first; index < path.Waypoints.Length; index++)
                 _points.Add(Lifted(path.Waypoints[index].Feet));
 
-            Color color = path.ReachesGoal ? ReachingColor : FailingColor;
+            Color color = path.ReachesGoal ? _reachingColor : _failingColor;
             line.startColor = color;
             line.endColor = color;
             line.positionCount = _points.Count;
@@ -230,7 +238,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (hasPack == false)
                 return string.Empty;
 
-            string turn = PackAttackPermissionRules.HasPermission(mob) ? "turn" : "wait";
+            string turn = _packAttackPermissionRules.HasPermission(mob) ? "turn" : "wait";
 
             return " · pack #" + mob.mobPackId.Value + " · " + turn;
         }
@@ -246,7 +254,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             return behaviour != null && behaviour.HasState(index) ? behaviour.StateAt(index).Name : "starting";
         }
 
-        private static string PathTextOf(GameEntity mob)
+        private string PathTextOf(GameEntity mob)
         {
             if (mob.hasFindPathSelfRequest)
                 return "path: searching";
@@ -295,12 +303,12 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
-        private static float HeightOf(GameEntity mob)
+        private float HeightOf(GameEntity mob)
         {
             return mob.hasCapsuleShape ? mob.capsuleShape.Height : 1f;
         }
 
-        private static Vector3 Lifted(Unity.Mathematics.float3 feet)
+        private Vector3 Lifted(Unity.Mathematics.float3 feet)
         {
             return (Vector3)feet + Vector3.up * LINE_LIFT;
         }

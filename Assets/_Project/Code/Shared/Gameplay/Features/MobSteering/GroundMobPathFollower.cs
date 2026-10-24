@@ -5,9 +5,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
     public sealed class GroundMobPathFollower
     {
         private readonly MobPathProgress _progress;
+        private readonly MobPathMath _mobPathMath;
 
-        public GroundMobPathFollower(MobPathProgress progress)
+        public GroundMobPathFollower(MobPathProgress progress, MobPathMath mobPathMathDependency)
         {
+            _mobPathMath = mobPathMathDependency;
             _progress = progress;
         }
 
@@ -38,7 +40,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
                     return false;
                 }
 
-                float3 towardsGoal = MobPathMath.Flat(input.GoalPoint - position);
+                float3 towardsGoal = _mobPathMath.Flat(input.GoalPoint - position);
                 float flatDistance = math.length(towardsGoal);
                 bool isWithinStop = flatDistance <= input.GoalStopDistance;
 
@@ -58,7 +60,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             int index = result.WaypointIndex;
             float3 aim = _progress.AimAlongPath(input, input.Waypoints, index);
 
-            heading = math.normalizesafe(MobPathMath.Flat(aim - position));
+            heading = math.normalizesafe(_mobPathMath.Flat(aim - position));
             needsRunUp = _progress.IsJumpAhead(input.Waypoints, index) && _progress.IsAtTakeoffLevel(input, input.Waypoints, index);
             _progress.RequestJumpAtTakeoff(input, input.Waypoints, index, ref result);
 

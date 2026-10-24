@@ -63,7 +63,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Min(0.05f)] [SerializeField] private float _verticalAcceleration = 12f;
 
         [Tooltip("Surface flight corridor and short air movement near a living target.")]
-        [SerializeField] private FlightNavigationSettings _flightNavigation = FlightNavigationSettings.Default;
+        [SerializeField] private FlightNavigationSettings _flightNavigation = new FlightNavigationSettingsFactory().Create();
 
         [Tooltip("Highest ledge the creature walks up without jumping, in meters. One block by default.")]
         [Min(0f)] [SerializeField] private float _stepHeight = 1f;
@@ -253,11 +253,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return this;
         }
 
-        public static ushort IdOf(MobSpeciesDefinition species)
-        {
-            return species == null ? NO_ID : species.Id;
-        }
-
         public PathAgent ToPathAgent()
         {
             PathAgent agent = _pathSettings.ToAgent(_radius, _height, _stepHeight);
@@ -285,15 +280,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return false;
         }
 
-        public static MobSpeciesDefinition Create(ushort id, CombatActionDefinition attack)
+        public sealed class MobSpeciesDefinitionCreator
         {
-            MobSpeciesDefinition species = CreateInstance<MobSpeciesDefinition>();
+            public MobSpeciesDefinition Create(ushort id, CombatActionDefinition attack)
+        {
+            MobSpeciesDefinition species = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
             species.ApplyForAuthoring(id, string.Empty);
 
             if (attack != null)
-                species.ApplyAttacksForAuthoring(MobAttackOption.Create(attack, MobAttackOption.DEFAULT_MAX_DISTANCE));
+                species.ApplyAttacksForAuthoring(new MobAttackOption(attack, MobAttackOption.DEFAULT_MAX_DISTANCE));
 
             return species;
+            }
         }
 
         public MobSpeciesDefinition WithAttacks(params MobAttackOption[] attacks)

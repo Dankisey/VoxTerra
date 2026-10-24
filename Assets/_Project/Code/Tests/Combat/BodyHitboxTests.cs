@@ -14,6 +14,12 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -30,7 +36,8 @@ namespace _Project.Code.Tests.Combat
         private const uint TARGET_ID = 5u;
 
         private const float PART_TOLERANCE = 0.1f;
-
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
         [Test]
         public void WolfSnout_IsHitOutsideTheMovementCapsule()
         {
@@ -38,7 +45,7 @@ namespace _Project.Code.Tests.Combat
             CombatHitShape strikeAtSnout = Sphere(new float3(0f, 0.9f, 1.25f), 0.1f);
 
             bool isHitByBody = IsHit(strikeAtSnout, wolf.Hitbox);
-            bool isHitByMovementCapsule = IsHit(strikeAtSnout, BodyHitbox.Standing(wolf.Radius, wolf.Height));
+            bool isHitByMovementCapsule = IsHit(strikeAtSnout, new BodyHitbox(wolf.Radius, wolf.Height));
 
             Assert.That(isHitByMovementCapsule, Is.False, "Scenario does not reproduce the issue: movement capsule already reaches the muzzle");
             Assert.That(isHitByBody, Is.True, "Hit misses the muzzle");
@@ -78,7 +85,32 @@ namespace _Project.Code.Tests.Combat
             Assert.That(visuals.TryGetBody(speciesId, out CreatureSpecies body), Is.True);
 
             using GameObjectFactory objects = new GameObjectFactory(new PreloadedAssetsLoader());
-            CreatureBody assembled = new CreatureAssembler(null, objects).Assemble(body, Vector3.zero, Quaternion.identity);
+            CreatureBody assembled = new CreatureAssembler(null, objects,
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
+                creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                footCadenceDependency: _testComposition.Get<FootCadence>(),
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                dodgePoseDependency: _dodgePose,
+                container: new AuthoringComposition().Container
+            ).Assemble(body, Vector3.zero, Quaternion.identity);
             Bounds torso = TorsoBoundsOf(assembled, body);
             Bounds head = HeadBoundsOf(assembled, body);
             assembled.Destroy();
@@ -119,7 +151,7 @@ namespace _Project.Code.Tests.Combat
         {
             BodyHitbox longBody = new BodyHitbox(new BodyBox(new float3(0f, 0.5f, 0f), new float3(0.4f, 1f, 2f)), default);
             quaternion facingRight = quaternion.RotateY(math.PI * 0.5f);
-            CombatHitShape capsuleAtTheSide = CombatHitShape.Capsule(new float3(0.9f, 0f, 0f), 0.1f, 1f, ZONE, FULL);
+            CombatHitShape capsuleAtTheSide = new CombatHitShape(new float3(0.9f, 0f, 0f), 0.1f, 1f, ZONE, FULL);
 
             Assert.That(IsHit(capsuleAtTheSide, longBody, quaternion.identity), Is.False, "Space beside the narrow body is empty");
             Assert.That(IsHit(capsuleAtTheSide, longBody, facingRight), Is.True, "Rotated body extends sideways");
@@ -136,20 +168,20 @@ namespace _Project.Code.Tests.Combat
             Assert.That(IsHit(sectorLookingAway, plank, quaternion.identity), Is.False);
         }
 
-        private static void AssertStanding(BodyHitbox hitbox, string message)
+        private void AssertStanding(BodyHitbox hitbox, string message)
         {
             Assert.That(hitbox.Head.Center.y, Is.GreaterThan(hitbox.Torso.Center.y), message);
             Assert.That(hitbox.Torso.Size.y, Is.GreaterThan(hitbox.Torso.Size.z), message);
         }
 
-        private static void AssertLying(BodyHitbox hitbox, float pivotHeight, string message)
+        private void AssertLying(BodyHitbox hitbox, float pivotHeight, string message)
         {
             Assert.That(hitbox.Torso.Size.z, Is.GreaterThan(hitbox.Torso.Size.y), message + ": torso follows heading");
             Assert.That(hitbox.Head.Center.z, Is.GreaterThan(hitbox.Torso.Center.z), message + ": head is forward");
             Assert.That(hitbox.Torso.Center.y, Is.EqualTo(pivotHeight).Within(0.0001f), message + ": at pose height");
         }
 
-        private static void AssertBoxCovers(BodyBox box, Bounds part, string name)
+        private void AssertBoxCovers(BodyBox box, Bounds part, string name)
         {
             float3 minimum = box.Center - box.Size * 0.5f;
             float3 maximum = box.Center + box.Size * 0.5f;
@@ -161,17 +193,17 @@ namespace _Project.Code.Tests.Combat
             Assert.That(maximum.x, Is.LessThanOrEqualTo(part.max.x + PART_TOLERANCE), name + ": no wider than the part");
         }
 
-        private static Bounds TorsoBoundsOf(CreatureBody body, CreatureSpecies species)
+        private Bounds TorsoBoundsOf(CreatureBody body, CreatureSpecies species)
         {
             return PartBoundsOf(body, species, part => part.Name.StartsWith("Torso"));
         }
 
-        private static Bounds HeadBoundsOf(CreatureBody body, CreatureSpecies species)
+        private Bounds HeadBoundsOf(CreatureBody body, CreatureSpecies species)
         {
             return PartBoundsOf(body, species, part => part.Bone == CreatureBone.Head || part.Bone == CreatureBone.Jaw);
         }
 
-        private static Bounds PartBoundsOf(CreatureBody body, CreatureSpecies species, System.Func<CreaturePart, bool> isWanted)
+        private Bounds PartBoundsOf(CreatureBody body, CreatureSpecies species, System.Func<CreaturePart, bool> isWanted)
         {
             bool hasBounds = false;
             Bounds bounds = default;
@@ -196,37 +228,37 @@ namespace _Project.Code.Tests.Combat
             return bounds;
         }
 
-        private static bool IsHit(CombatHitShape attack, BodyHitbox hitbox)
+        private bool IsHit(CombatHitShape attack, BodyHitbox hitbox)
         {
             return IsHit(attack, hitbox, quaternion.identity);
         }
 
-        private static bool IsHit(CombatHitShape attack, BodyHitbox hitbox, quaternion rotation)
+        private bool IsHit(CombatHitShape attack, BodyHitbox hitbox, quaternion rotation)
         {
             return TryHit(attack, hitbox, rotation, out _);
         }
 
-        private static byte ZoneOf(CombatHitShape attack, BodyHitbox hitbox)
+        private byte ZoneOf(CombatHitShape attack, BodyHitbox hitbox)
         {
             Assert.That(TryHit(attack, hitbox, quaternion.identity, out CombatHitResult hit), Is.True);
 
             return hit.ZoneIndex;
         }
 
-        private static bool TryHit(CombatHitShape attack, BodyHitbox hitbox, quaternion rotation, out CombatHitResult hit)
+        private bool TryHit(CombatHitShape attack, BodyHitbox hitbox, quaternion rotation, out CombatHitResult hit)
         {
             List<CombatHitShape> zones = new List<CombatHitShape>();
             hitbox.AddZonesTo(zones, float3.zero, rotation, ZONE, FULL);
 
-            return CombatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, zones), out hit);
+            return _testComposition.Get<CombatHitQuery>().TryHit(attack, new HitboxPose(TARGET_ID, zones), out hit);
         }
 
-        private static CombatHitShape Sphere(float3 center, float radius)
+        private CombatHitShape Sphere(float3 center, float radius)
         {
             return new CombatHitShape(CombatHitShapeType.Sphere, center, 0f, radius, 0f, 0f, ZONE, FULL);
         }
 
-        private static T Load<T>(string path) where T : Object
+        private T Load<T>(string path) where T : Object
         {
             T asset = AssetDatabase.LoadAssetAtPath<T>(path);
             Assert.That(asset, Is.Not.Null, path);

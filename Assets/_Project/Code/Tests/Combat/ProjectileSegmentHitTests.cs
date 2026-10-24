@@ -10,6 +10,16 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -34,21 +44,77 @@ namespace _Project.Code.Tests.Combat
         private const float BODY_BEFORE_WALL_FACE_Z = -0.1f;
         private const float BODY_BEHIND_WALL_FACE_Z = 0.2f;
 
-        private static readonly float3 _wallShotStart = new float3(0.5f, 1.3f, -0.3f);
+        private readonly float3 _wallShotStart = new float3(0.5f, 1.3f, -0.3f);
 
-        private static readonly BodyBox _batTorso = new BodyBox(new float3(0f, 0.3125f, 0f), new float3(0.28125f, 0.25f, 0.5f));
+        private readonly BodyBox _batTorso = new BodyBox(new float3(0f, 0.3125f, 0f), new float3(0.28125f, 0.25f, 0.5f));
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private ProjectileDefinition _arrow;
         private EmptyWorld _world;
+        private readonly ClaimedAimPoint _claimedAimPoint;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatAimRayCast _combatAimRayCast;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly LookDirection _lookDirection;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly ProjectileDamage _projectileDamage;
+        private readonly ProjectileFall _projectileFall;
+        private readonly ProjectileImpactEmitter _projectileImpactEmitter;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly ProjectileMotion _projectileMotion;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly StatusRemover _statusRemover;
+        private readonly CombatActionStateMachine _combatActionStateMachine = new CombatActionStateMachine(
+            actionChargeDependency: new ActionCharge(),
+            actionInputRulesDependency: new ActionInputRules(
+                actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+            ),
+            characterCapabilityRulesDependency: new CharacterCapabilityRules(),
+            combatActionPhaseReaderDependency: new CombatActionPhaseReader(),
+            combatActionTimelineDependency: new CombatActionTimeline(
+                actionChargeDependency: new ActionCharge(),
+                actionInputRulesDependency: new ActionInputRules(
+                    actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+                ),
+                combatActionPhaseReaderDependency: new CombatActionPhaseReader()
+            )
+        );
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ProjectileSegmentHitTests()
+        {
+            _claimedAimPoint = _testComposition.Get<ClaimedAimPoint>();
+            _combatAimOrigin = _testComposition.Get<CombatAimOrigin>();
+            _combatAimRayCast = _testComposition.Get<CombatAimRayCast>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _combatInvulnerability = _testComposition.Get<CombatInvulnerability>();
+            _combatPoseGeometry = _testComposition.Get<CombatPoseGeometry>();
+            _combatPoseReader = _testComposition.Get<CombatPoseReader>();
+            _lookDirection = _testComposition.Get<LookDirection>();
+            _parryWindowRules = _testComposition.Get<ParryWindowRules>();
+            _playerInteraction = _testComposition.Get<PlayerInteraction>();
+            _projectileDamage = _testComposition.Get<ProjectileDamage>();
+            _projectileFall = _testComposition.Get<ProjectileFall>();
+            _projectileImpactEmitter = _testComposition.Get<ProjectileImpactEmitter>();
+            _projectileLaunchCreator = _testComposition.Get<ProjectileLaunchCreator>();
+            _projectileMotion = _testComposition.Get<ProjectileMotion>();
+            _projectilePredictionKey = _testComposition.Get<ProjectilePredictionKey>();
+            _statusRemover = _testComposition.Get<StatusRemover>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(_catalog);
+            _combatCatalogTestFactory.ApplyBaseline(_catalog);
             _arrow = _catalog.Definitions.ProjectileById(ARROW_ID);
             _world = new EmptyWorld();
             _contexts.game.SetSimulationTick((int)FLIGHT_TICK);
@@ -82,7 +148,27 @@ namespace _Project.Code.Tests.Combat
             Assert.That(middleDistance, Is.EqualTo(0f), "Substep midpoint is inside the torso");
 
             GameEntity projectile = CreateProjectile(start, velocity);
-            new ProjectileFlight(_contexts.game, _world, _catalog).TryFlyAtPresent(projectile, _arrow, Targets(bat), FLIGHT_TICK);
+            new ProjectileFlight(_contexts.game, _world, _catalog,
+                claimedAimPointDependency: _claimedAimPoint,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatAimRayCastDependency: _combatAimRayCast,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _playerInteraction,
+                projectileDamageDependency: _projectileDamage,
+                projectileFallDependency: _projectileFall,
+                projectileImpactEmitterDependency: _projectileImpactEmitter,
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _projectileMotion,
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachine: _combatActionStateMachine,
+                movementStep: _movementStep
+            ).TryFlyAtPresent(projectile, _arrow, Targets(bat), FLIGHT_TICK);
 
             Assert.That(
                 projectile.hasProjectileResting,
@@ -104,7 +190,27 @@ namespace _Project.Code.Tests.Combat
             GameEntity projectile = CreateProjectile(start, new float3(0f, 0f, _arrow.Speed));
             float faceZ = feet.z + _batTorso.Center.z - _batTorso.Size.z * 0.5f;
 
-            new ProjectileFlight(_contexts.game, _world, _catalog).TryFlyAtPresent(projectile, _arrow, Targets(target), FLIGHT_TICK);
+            new ProjectileFlight(_contexts.game, _world, _catalog,
+                claimedAimPointDependency: _claimedAimPoint,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatAimRayCastDependency: _combatAimRayCast,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _playerInteraction,
+                projectileDamageDependency: _projectileDamage,
+                projectileFallDependency: _projectileFall,
+                projectileImpactEmitterDependency: _projectileImpactEmitter,
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _projectileMotion,
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachine: _combatActionStateMachine,
+                movementStep: _movementStep
+            ).TryFlyAtPresent(projectile, _arrow, Targets(target), FLIGHT_TICK);
 
             Assert.That(projectile.hasProjectileResting, Is.True);
             Assert.That(projectile.position.Value.z, Is.EqualTo(faceZ).Within(SURFACE_TOLERANCE), "Contact is on the torso front face");
@@ -116,7 +222,27 @@ namespace _Project.Code.Tests.Combat
             GameEntity target = CreateTarget(FeetWithTorsoFaceAt(BODY_BEFORE_WALL_FACE_Z), quaternion.identity, BatHitbox());
             GameEntity projectile = CreateProjectile(_wallShotStart, new float3(0f, 0f, _arrow.Speed));
 
-            new ProjectileFlight(_contexts.game, WalledWorld(), _catalog).TryFlyAtPresent(projectile, _arrow, Targets(target), FLIGHT_TICK);
+            new ProjectileFlight(_contexts.game, WalledWorld(), _catalog,
+                claimedAimPointDependency: _claimedAimPoint,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatAimRayCastDependency: _combatAimRayCast,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _playerInteraction,
+                projectileDamageDependency: _projectileDamage,
+                projectileFallDependency: _projectileFall,
+                projectileImpactEmitterDependency: _projectileImpactEmitter,
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _projectileMotion,
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachine: _combatActionStateMachine,
+                movementStep: _movementStep
+            ).TryFlyAtPresent(projectile, _arrow, Targets(target), FLIGHT_TICK);
 
             Assert.That(projectile.hasProjectileResting, Is.True);
             Assert.That(
@@ -133,7 +259,27 @@ namespace _Project.Code.Tests.Combat
             GameEntity target = CreateTarget(FeetWithTorsoFaceAt(BODY_BEHIND_WALL_FACE_Z), quaternion.identity, BatHitbox());
             GameEntity projectile = CreateProjectile(_wallShotStart, new float3(0f, 0f, _arrow.Speed));
 
-            new ProjectileFlight(_contexts.game, WalledWorld(), _catalog).TryFlyAtPresent(projectile, _arrow, Targets(target), FLIGHT_TICK);
+            new ProjectileFlight(_contexts.game, WalledWorld(), _catalog,
+                claimedAimPointDependency: _claimedAimPoint,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatAimRayCastDependency: _combatAimRayCast,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _playerInteraction,
+                projectileDamageDependency: _projectileDamage,
+                projectileFallDependency: _projectileFall,
+                projectileImpactEmitterDependency: _projectileImpactEmitter,
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _projectileMotion,
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachine: _combatActionStateMachine,
+                movementStep: _movementStep
+            ).TryFlyAtPresent(projectile, _arrow, Targets(target), FLIGHT_TICK);
 
             Assert.That(projectile.hasProjectileResting, Is.True);
             Assert.That(projectile.projectileResting.SurfaceNetworkId, Is.EqualTo(ProjectileImpactEmitter.NO_TARGET));
@@ -168,7 +314,27 @@ namespace _Project.Code.Tests.Combat
             float3 start = new float3(0f, _batTorso.Center.y, 1f);
             GameEntity projectile = CreateProjectile(start, new float3(0f, 0f, _arrow.Speed));
 
-            new ProjectileFlight(_contexts.game, _world, _catalog).CatchUp(projectile, _arrow, Targets(target), history, spawnTick, FLIGHT_TICK);
+            new ProjectileFlight(_contexts.game, _world, _catalog,
+                claimedAimPointDependency: _claimedAimPoint,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatAimRayCastDependency: _combatAimRayCast,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _playerInteraction,
+                projectileDamageDependency: _projectileDamage,
+                projectileFallDependency: _projectileFall,
+                projectileImpactEmitterDependency: _projectileImpactEmitter,
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _projectileMotion,
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachine: _combatActionStateMachine,
+                movementStep: _movementStep
+            ).CatchUp(projectile, _arrow, Targets(target), history, spawnTick, FLIGHT_TICK);
 
             Assert.That(projectile.hasProjectileResting, Is.True);
             float3 contact = projectile.position.Value;
@@ -218,7 +384,27 @@ namespace _Project.Code.Tests.Combat
 
             float3 start = new float3(0f, _batTorso.Center.y, 3.9f);
             GameEntity projectile = CreateProjectile(start, new float3(0f, 0f, _arrow.Speed));
-            new ProjectileFlight(_contexts.game, _world, _catalog).CatchUp(projectile, _arrow, Targets(target), history, spawnTick, SERVER_TICK);
+            new ProjectileFlight(_contexts.game, _world, _catalog,
+                claimedAimPointDependency: _claimedAimPoint,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatAimRayCastDependency: _combatAimRayCast,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _playerInteraction,
+                projectileDamageDependency: _projectileDamage,
+                projectileFallDependency: _projectileFall,
+                projectileImpactEmitterDependency: _projectileImpactEmitter,
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _projectileMotion,
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachine: _combatActionStateMachine,
+                movementStep: _movementStep
+            ).CatchUp(projectile, _arrow, Targets(target), history, spawnTick, SERVER_TICK);
 
             Assert.That(projectile.hasProjectileResting, Is.EqualTo(expectedHit));
 
@@ -232,12 +418,12 @@ namespace _Project.Code.Tests.Combat
         {
             List<float3> ends = new List<float3> { start };
             float3 position = start;
-            bool isInWater = ProjectileMotion.IsInWater(_world, position);
-            int substeps = ProjectileMotion.BeginSubsteps(_arrow, isInWater, isFalling: true, ref velocity, out float substepTickFraction);
+            bool isInWater = _projectileMotion.IsInWater(_world, position);
+            int substeps = _projectileMotion.BeginSubsteps(_arrow, isInWater, isFalling: true, ref velocity, out float substepTickFraction);
 
             for (int index = 0; index < substeps; index++)
             {
-                position += ProjectileMotion.CalculateSubstep(_world, position, _arrow, ref velocity, substepTickFraction);
+                position += _projectileMotion.CalculateSubstep(_world, position, _arrow, ref velocity, substepTickFraction);
                 ends.Add(position);
             }
 
@@ -246,24 +432,24 @@ namespace _Project.Code.Tests.Combat
             return ends;
         }
 
-        private static EmptyWorld WalledWorld()
+        private EmptyWorld WalledWorld()
         {
             return new EmptyWorld { HasSolid = true, Solid = new int3(0, 1, 0) };
         }
 
-        private static float3 FeetWithTorsoFaceAt(float faceZ)
+        private float3 FeetWithTorsoFaceAt(float faceZ)
         {
             float centerZ = faceZ + _batTorso.Size.z * 0.5f;
 
             return new float3(_wallShotStart.x, _wallShotStart.y - _batTorso.Center.y, centerZ - _batTorso.Center.z);
         }
 
-        private static BodyHitbox BatHitbox()
+        private BodyHitbox BatHitbox()
         {
             return new BodyHitbox(_batTorso, default(BodyBox));
         }
 
-        private static float DistanceToTorso(float3 point, float3 feet)
+        private float DistanceToTorso(float3 point, float3 feet)
         {
             float3 local = point - feet - _batTorso.Center;
             float3 half = _batTorso.Size * 0.5f;
@@ -272,7 +458,7 @@ namespace _Project.Code.Tests.Combat
             return math.length(outside);
         }
 
-        private static float DistanceToPath(float3 point, float3 start, float3 direction)
+        private float DistanceToPath(float3 point, float3 start, float3 direction)
         {
             float3 offset = point - start;
 
@@ -303,7 +489,7 @@ namespace _Project.Code.Tests.Combat
             return target;
         }
 
-        private static List<GameEntity> Targets(GameEntity target)
+        private List<GameEntity> Targets(GameEntity target)
         {
             return new List<GameEntity> { target };
         }

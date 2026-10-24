@@ -4,6 +4,7 @@ using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 
 namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
 {
@@ -11,12 +12,19 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
     {
         private readonly GameContext _game;
         private readonly CombatCatalog _catalog;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly WindupTracking _windupTracking;
 
-        public ResolveCharacterCapabilitiesSystem(Contexts contexts, CombatCatalog catalog)
+        public ResolveCharacterCapabilitiesSystem(Contexts contexts, CombatCatalog catalog,
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            WindupTracking windupTrackingDependency
+        )
             : base(contexts.game, GameMatcher.AnyOf(GameMatcher.CapsuleShape, GameMatcher.CombatActionState)
                 .NoneOf(GameMatcher.ClientMirror)
             )
         {
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _windupTracking = windupTrackingDependency;
             _game = contexts.game;
             _catalog = catalog;
         }
@@ -28,7 +36,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
             bool isGliding = entity.hasGlide && entity.glide.Value.IsOpen;
             bool hasTrackedAim = entity.hasMobAimPoint || IsTrackingInWindup(entity, action);
             bool isHeldOrThrown = entity.hasHeldBody || entity.hasThrownBody;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(
                 entity.isDead, action, climb, entity.isSwimming, isGliding, hasTrackedAim, IsRooted(entity, action), isHeldOrThrown
             );
 
@@ -69,7 +77,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
             if (definition == null || definition.TracksTargetInWindup == false)
                 return false;
 
-            return WindupTracking.IsTracking(action, definition, (uint)_game.simulationTick.Value);
+            return _windupTracking.IsTracking(action, definition, (uint)_game.simulationTick.Value);
         }
     }
 }

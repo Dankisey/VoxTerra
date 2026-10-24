@@ -10,7 +10,7 @@ namespace _Project.Code.Tests.Combat
         private const float TOLERANCE = 0.0001f;
         private const float CATCH_UP_SECONDS = 0.18f;
 
-        private static readonly Vector3 _handBehindTheArc = new Vector3(0.3f, -0.2f, -5f);
+        private readonly Vector3 _handBehindTheArc = new Vector3(0.3f, -0.2f, -5f);
 
         [Test]
         public void LaunchOffset_StartsAtTheVisibleOrigin()
@@ -44,12 +44,12 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void NoLaunchOffset_DrawsTheProjectileOnTheArc()
         {
-            ProjectileLaunchOffset offset = ProjectileLaunchOffset.None;
+            ProjectileLaunchOffset offset = default(ProjectileLaunchOffset);
 
             AssertNear(Vector3.zero, offset.At(0f));
         }
 
-        private static void AssertNear(Vector3 expected, Vector3 actual)
+        private void AssertNear(Vector3 expected, Vector3 actual)
         {
             float distance = (expected - actual).magnitude;
 

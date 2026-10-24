@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    public static class CharacterBodyVolume
+    public sealed class CharacterBodyVolume
     {
         public const float HAND_MARGIN = 0.125f;
 
@@ -12,18 +12,18 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
         private const float OUTSIDE = 0f;
         private const int MIN_SEGMENT_STEPS = 1;
 
-        private static readonly BodyBox Torso = new BodyBox(0.281f, 0.188f, 0.5f, 1.25f);
-        private static readonly BodyBox Head = new BodyBox(0.375f, 0.344f, 1.25f, 2f);
+        private readonly BodyBox _torso = new BodyBox(0.281f, 0.188f, 0.5f, 1.25f);
+        private readonly BodyBox _head = new BodyBox(0.375f, 0.344f, 1.25f, 2f);
 
-        public static float Penetration(float3 point, float margin, float scale)
+        public float Penetration(float3 point, float margin, float scale)
         {
-            float intoTorso = Torso.PenetrationOf(point, margin, scale);
-            float intoHead = Head.PenetrationOf(point, margin, scale);
+            float intoTorso = _torso.PenetrationOf(point, margin, scale);
+            float intoHead = _head.PenetrationOf(point, margin, scale);
 
             return math.max(intoTorso, intoHead);
         }
 
-        public static float SegmentPenetration(float3 from, float3 to, float margin, float scale, int steps)
+        public float SegmentPenetration(float3 from, float3 to, float margin, float scale, int steps)
         {
             float worst = OUTSIDE;
             int count = math.max(steps, MIN_SEGMENT_STEPS);
@@ -39,11 +39,11 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             return worst;
         }
 
-        public static float3 PushedOut(float3 point, float margin, float scale)
+        public float3 PushedOut(float3 point, float margin, float scale)
         {
-            float3 outOfTorso = Torso.PushedOut(point, margin, scale);
+            float3 outOfTorso = _torso.PushedOut(point, margin, scale);
 
-            return Head.PushedOut(outOfTorso, margin, scale);
+            return _head.PushedOut(outOfTorso, margin, scale);
         }
 
         private readonly struct BodyBox

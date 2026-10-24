@@ -3,9 +3,18 @@ using _Project.Code.Shared.Combat.Actions;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    public static class CreatureBiteMotion
+    public sealed class CreatureBiteMotion
     {
-        public static bool IsShownIn(CombatActionPhase phase)
+        private readonly CreatureActionPoseBlender _creatureActionPoseBlender;
+        private readonly MotionCurve _motionCurve;
+
+        public CreatureBiteMotion(CreatureActionPoseBlender creatureActionPoseBlenderDependency, MotionCurve motionCurveDependency)
+        {
+            _creatureActionPoseBlender = creatureActionPoseBlenderDependency;
+            _motionCurve = motionCurveDependency;
+        }
+
+        public bool IsShownIn(CombatActionPhase phase)
         {
             return phase == CombatActionPhase.Windup
                 || phase == CombatActionPhase.Active
@@ -13,30 +22,30 @@ namespace _Project.Code.Client.Presentation.Creatures
                 || phase == CombatActionPhase.Finish;
         }
 
-        public static CreatureActionPose Evaluate(CreatureBiteAnimation bite, CombatActionPhase phase, float progress)
+        public CreatureActionPose Evaluate(CreatureBiteAnimation bite, CombatActionPhase phase, float progress)
         {
             if (bite == null || IsShownIn(phase) == false)
-                return CreatureActionPose.Stance;
+                return default(CreatureActionPose);
 
             CreatureActionPose from = StartOf(bite, phase);
             bool isFinish = phase == CombatActionPhase.Finish;
 
             if (isFinish)
-                return Moved(from, CreatureActionPose.Stance, bite.FinishEase, bite.FinishHoldShare, progress);
+                return Moved(from, default(CreatureActionPose), bite.FinishEase, bite.FinishHoldShare, progress);
 
             CreatureBitePhase motion = PhaseOf(bite, phase);
 
             return Moved(from, motion.To, motion.Ease, motion.HoldShare, progress);
         }
 
-        private static CreatureActionPose Moved(CreatureActionPose from, CreatureActionPose to, float ease, float holdShare, float progress)
+        private CreatureActionPose Moved(CreatureActionPose from, CreatureActionPose to, float ease, float holdShare, float progress)
         {
-            float share = MotionCurve.Eased(MotionCurve.MovingShare(progress, holdShare), ease);
+            float share = _motionCurve.Eased(_motionCurve.MovingShare(progress, holdShare), ease);
 
-            return CreatureActionPose.Lerp(from, to, share);
+            return _creatureActionPoseBlender.Lerp(from, to, share);
         }
 
-        private static CreatureBitePhase PhaseOf(CreatureBiteAnimation bite, CombatActionPhase phase)
+        private CreatureBitePhase PhaseOf(CreatureBiteAnimation bite, CombatActionPhase phase)
         {
             switch (phase)
             {
@@ -51,7 +60,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        private static CreatureActionPose StartOf(CreatureBiteAnimation bite, CombatActionPhase phase)
+        private CreatureActionPose StartOf(CreatureBiteAnimation bite, CombatActionPhase phase)
         {
             switch (phase)
             {
@@ -65,7 +74,7 @@ namespace _Project.Code.Client.Presentation.Creatures
                     return bite.Recovery.To;
 
                 default:
-                    return CreatureActionPose.Stance;
+                    return default(CreatureActionPose);
             }
         }
     }

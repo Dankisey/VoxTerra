@@ -5,6 +5,8 @@ using _Project.Code.Shared.Combat.Targeting;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -14,7 +16,8 @@ namespace _Project.Code.Tests.Combat
         private const float RADIUS = 0.4f;
         private const float HEIGHT = 1.9375f;
         private const float TOLERANCE = 0.0001f;
-        private static readonly float3 _feet = new float3(10f, 20f, 30f);
+        private readonly float3 _feet = new float3(10f, 20f, 30f);
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
         [TestCase(CombatantShapeMode.Hitboxes)]
         [TestCase(CombatantShapeMode.Collision)]
@@ -26,7 +29,7 @@ namespace _Project.Code.Tests.Combat
 
             try
             {
-                CombatantShapeLines lines = new CombatantShapeLines();
+                CombatantShapeLines lines = new CombatantShapeLines(bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>());
                 model.transform.position = _feet;
                 lines.AddBody(body, mode, model.transform);
                 Vector3 first = lines.Lines[0].Start;
@@ -49,7 +52,7 @@ namespace _Project.Code.Tests.Combat
         public void Collision_StaysAtSimulationFeet_WhenHitboxesFollowTheModel()
         {
             GameEntity body = CreateBody();
-            CombatantShapeLines lines = new CombatantShapeLines();
+            CombatantShapeLines lines = new CombatantShapeLines(bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>());
             Vector3 displayedFeet = (Vector3)_feet + Vector3.right * 5f;
             lines.AddVoxelCollision(body, body.position.Value);
             Bounds collision = BoundsOf(lines);
@@ -74,7 +77,7 @@ namespace _Project.Code.Tests.Combat
             try
             {
                 model.transform.SetPositionAndRotation(_feet, Quaternion.Euler(0f, 90f, 0f));
-                CombatantShapeLines lines = new CombatantShapeLines();
+                CombatantShapeLines lines = new CombatantShapeLines(bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>());
                 lines.AddBody(body, CombatantShapeMode.Hitboxes, model.transform);
                 Bounds hitboxes = BoundsOf(lines);
                 lines.Clear();
@@ -98,7 +101,7 @@ namespace _Project.Code.Tests.Combat
         public void GameShapes_UseEcsPosition_WhileDisplayedBodyIsMissing()
         {
             GameEntity body = CreateBody();
-            CombatantShapeLines lines = new CombatantShapeLines();
+            CombatantShapeLines lines = new CombatantShapeLines(bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>());
             lines.AddBody(body, CombatantShapeMode.All, null);
             Bounds bounds = BoundsOf(lines);
 
@@ -112,7 +115,7 @@ namespace _Project.Code.Tests.Combat
         public void Separation_HasFlatEndsAtTheFeetAndFullHeight()
         {
             GameEntity body = CreateBody();
-            CombatantShapeLines lines = new CombatantShapeLines();
+            CombatantShapeLines lines = new CombatantShapeLines(bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>());
             lines.AddSeparation(body, body.position.Value);
 
             foreach (CombatantShapeLines.Line line in lines.Lines)
@@ -132,7 +135,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity body = CreateBody();
             body.ReplaceRotation(quaternion.RotateY(math.PI * 0.5f));
             body.ReplaceBodyHitbox(new BodyHitbox(new BodyBox(new float3(0f, 1f, 2f), new float3(1f, 1f, 3f)), default));
-            CombatantShapeLines lines = new CombatantShapeLines();
+            CombatantShapeLines lines = new CombatantShapeLines(bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>());
             lines.AddVoxelCollision(body, body.position.Value);
             Bounds collision = BoundsOf(lines);
             lines.Clear();
@@ -153,7 +156,7 @@ namespace _Project.Code.Tests.Combat
             body.AddPosition(_feet);
             body.AddRotation(quaternion.identity);
             body.AddCapsuleShape(RADIUS, HEIGHT);
-            body.AddBodyHitbox(BodyHitbox.Standing(RADIUS, HEIGHT));
+            body.AddBodyHitbox(new BodyHitbox(RADIUS, HEIGHT));
 
             return body;
         }
@@ -161,9 +164,9 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void StrikeBox_IsDrawnWhereTheServerPlacesIt_TurnedByTheStrikeCourse()
         {
-            CombatHitShapeDefinition volume = CombatHitShapeDefinition.Box(new Vector3(0f, 1.25f, 3f), new Vector3(1.5f, 2.5f, 5f), 1f);
+            CombatHitShapeDefinition volume = new CombatHitShapeDefinition(new Vector3(0f, 1.25f, 3f), new Vector3(1.5f, 2.5f, 5f), 1f);
             CombatHitShape shape = volume.ToWorld(_feet, math.PI * 0.5f);
-            CombatantShapeLines lines = new CombatantShapeLines();
+            CombatantShapeLines lines = new CombatantShapeLines(bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>());
 
             lines.AddStrikeVolume(shape, Color.red);
             Bounds bounds = BoundsOf(lines);
@@ -181,7 +184,7 @@ namespace _Project.Code.Tests.Combat
             const float REACH = 2f;
             const float SECTOR_HEIGHT = 1.5f;
             CombatHitShape sector = new CombatHitShape(CombatHitShapeType.YawSector, _feet, 0f, REACH, SECTOR_HEIGHT, math.radians(60f), 0, 1f);
-            CombatantShapeLines lines = new CombatantShapeLines();
+            CombatantShapeLines lines = new CombatantShapeLines(bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>());
 
             lines.AddStrikeVolume(sector, Color.white);
             Bounds bounds = BoundsOf(lines);

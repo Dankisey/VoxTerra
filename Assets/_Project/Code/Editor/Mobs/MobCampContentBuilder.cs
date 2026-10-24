@@ -6,7 +6,7 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class MobCampContentBuilder
+    public sealed class MobCampContentBuilder
     {
         private const string CAMPS_FOLDER = "Assets/_Project/Settings/Mobs/Camps";
         private const string WOLVES_PATH = CAMPS_FOLDER + "/Wolves.asset";
@@ -35,33 +35,30 @@ namespace _Project.Code.Editor.Mobs
         private const int GANG_GOBLIN_COUNT_MAX = 6;
         private const int GANG_BUDGET = 3;
         private const float GANG_LEADER_CHANCE = 1f;
-
-        public static void Create(MobSettings settings)
+        private readonly MobCampDefinition.MobCampDefinitionCreator _campCreator = new MobCampDefinition.MobCampDefinitionCreator();
+        private readonly ContentAssetStore _contentAssetStore = new ContentAssetStore();
+        public void Create(MobSettings settings)
         {
-            MobSpeciesDefinition wolf = ContentAssetStore.LoadRequired<MobSpeciesDefinition>(WOLF_PATH, CAMP_DEPENDENCY);
-            MobSpeciesDefinition bat = ContentAssetStore.LoadRequired<MobSpeciesDefinition>(BAT_PATH, CAMP_DEPENDENCY);
-            MobSpeciesDefinition archer = ContentAssetStore.LoadRequired<MobSpeciesDefinition>(GOBLIN_ARCHER_PATH, CAMP_DEPENDENCY);
-            MobSpeciesDefinition spearman = ContentAssetStore.LoadRequired<MobSpeciesDefinition>(GOBLIN_SPEARMAN_PATH, CAMP_DEPENDENCY);
-            MobSpeciesDefinition troll = ContentAssetStore.LoadRequired<MobSpeciesDefinition>(TROLL_PATH, CAMP_DEPENDENCY);
-            ContentAssetStore.EnsureFolder(CAMPS_FOLDER);
+            MobSpeciesDefinition wolf = _contentAssetStore.LoadRequired<MobSpeciesDefinition>(WOLF_PATH, CAMP_DEPENDENCY);
+            MobSpeciesDefinition bat = _contentAssetStore.LoadRequired<MobSpeciesDefinition>(BAT_PATH, CAMP_DEPENDENCY);
+            MobSpeciesDefinition archer = _contentAssetStore.LoadRequired<MobSpeciesDefinition>(GOBLIN_ARCHER_PATH, CAMP_DEPENDENCY);
+            MobSpeciesDefinition spearman = _contentAssetStore.LoadRequired<MobSpeciesDefinition>(GOBLIN_SPEARMAN_PATH, CAMP_DEPENDENCY);
+            MobSpeciesDefinition troll = _contentAssetStore.LoadRequired<MobSpeciesDefinition>(TROLL_PATH, CAMP_DEPENDENCY);
+            _contentAssetStore.EnsureFolder(CAMPS_FOLDER);
 
-            MobCampDefinition wolves = LoadOrCreate(WOLVES_PATH, () => MobCampDefinition
-                .Create(MobCampGroup.Create(WOLF_COUNT_MIN, WOLF_COUNT_MAX, MobSpeciesChance.Create(wolf)))
+            MobCampDefinition wolves = LoadOrCreate(WOLVES_PATH, () => _campCreator.Create(new MobCampGroup(WOLF_COUNT_MIN, WOLF_COUNT_MAX, new MobSpeciesChance(wolf)))
                 .WithWeight(COMMON_CAMP_WEIGHT)
                 .WithAttackBudget(WOLF_BUDGET)
             );
-            MobCampDefinition bats = LoadOrCreate(BATS_PATH, () => MobCampDefinition
-                .Create(MobCampGroup.Create(BAT_COUNT_MIN, BAT_COUNT_MAX, MobSpeciesChance.Create(bat)))
+            MobCampDefinition bats = LoadOrCreate(BATS_PATH, () => _campCreator.Create(new MobCampGroup(BAT_COUNT_MIN, BAT_COUNT_MAX, new MobSpeciesChance(bat)))
                 .WithWeight(COMMON_CAMP_WEIGHT)
                 .WithAttackBudget(BAT_BUDGET)
             );
-            MobCampDefinition goblins = LoadOrCreate(GOBLINS_PATH, () => MobCampDefinition
-                .Create(MobCampGroup.Create(GOBLIN_COUNT_MIN, GOBLIN_COUNT_MAX, MobSpeciesChance.Create(archer)))
+            MobCampDefinition goblins = LoadOrCreate(GOBLINS_PATH, () => _campCreator.Create(new MobCampGroup(GOBLIN_COUNT_MIN, GOBLIN_COUNT_MAX, new MobSpeciesChance(archer)))
                 .WithWeight(COMMON_CAMP_WEIGHT)
                 .WithAttackBudget(GOBLIN_BUDGET)
             );
-            MobCampDefinition gang = LoadOrCreate(GOBLIN_GANG_PATH, () => MobCampDefinition
-                .Create(MobCampGroup.Create(GANG_GOBLIN_COUNT_MIN, GANG_GOBLIN_COUNT_MAX, MobSpeciesChance.Create(archer)))
+            MobCampDefinition gang = LoadOrCreate(GOBLIN_GANG_PATH, () => _campCreator.Create(new MobCampGroup(GANG_GOBLIN_COUNT_MIN, GANG_GOBLIN_COUNT_MAX, new MobSpeciesChance(archer)))
                 .WithWeight(GANG_WEIGHT)
                 .WithAttackBudget(GANG_BUDGET)
                 .WithLeader(troll, GANG_LEADER_CHANCE)
@@ -76,9 +73,9 @@ namespace _Project.Code.Editor.Mobs
             spawning.AddCampForAuthoring(gang);
 
             if (spawning.Wanderers.Count == 0)
-                spawning.WithWanderers(MobSpeciesChance.Create(wolf), MobSpeciesChance.Create(bat), MobSpeciesChance.Create(archer));
+                spawning.WithWanderers(new MobSpeciesChance(wolf), new MobSpeciesChance(bat), new MobSpeciesChance(archer));
 
-            spawning.AddWandererIfMissingForAuthoring(MobSpeciesChance.Create(spearman));
+            spawning.AddWandererIfMissingForAuthoring(new MobSpeciesChance(spearman));
             MobSpeciesDefinition largeSpecies = settings.DebugLargeSpecies != null ? settings.DebugLargeSpecies : troll;
             MobCampDefinition debugCamp = settings.DebugCamp != null ? settings.DebugCamp : gang;
             MobSpeciesDefinition debugGoblin = settings.DebugGoblinSpecies != null ? settings.DebugGoblinSpecies : spearman;
@@ -87,16 +84,16 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssetIfDirty(settings);
         }
 
-        private static void AddToGoblinLines(MobCampDefinition camp, MobSpeciesDefinition spearman)
+        private void AddToGoblinLines(MobCampDefinition camp, MobSpeciesDefinition spearman)
         {
             foreach (MobCampGroup group in camp.Groups)
-                group?.AddSpeciesIfMissingForAuthoring(MobSpeciesChance.Create(spearman));
+                group?.AddSpeciesIfMissingForAuthoring(new MobSpeciesChance(spearman));
 
             EditorUtility.SetDirty(camp);
             AssetDatabase.SaveAssetIfDirty(camp);
         }
 
-        private static MobCampDefinition LoadOrCreate(string path, Func<MobCampDefinition> create)
+        private MobCampDefinition LoadOrCreate(string path, Func<MobCampDefinition> create)
         {
             MobCampDefinition camp = AssetDatabase.LoadAssetAtPath<MobCampDefinition>(path);
 

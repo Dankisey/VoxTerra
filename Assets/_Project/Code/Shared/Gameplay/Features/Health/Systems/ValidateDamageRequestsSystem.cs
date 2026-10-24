@@ -1,15 +1,18 @@
 using _Project.Code.Shared.EntitasCore;
 using UnityEngine;
+using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
     public sealed class ValidateDamageRequestsSystem : IteratingSystem
     {
         private readonly GameContext _game;
+        private readonly LivingEntityFinder _livingEntityFinder;
 
-        public ValidateDamageRequestsSystem(Contexts contexts)
+        public ValidateDamageRequestsSystem(Contexts contexts, LivingEntityFinder livingEntityFinderDependency)
             : base(contexts.game, GameMatcher.DamageRequest)
         {
+            _livingEntityFinder = livingEntityFinderDependency;
             _game = contexts.game;
         }
 
@@ -23,7 +26,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             if (isValidAmount == false || isFromFuture)
                 return;
 
-            GameEntity target = LivingEntityFinder.Find(_game, request.TargetNetworkId);
+            GameEntity target = _livingEntityFinder.Find(_game, request.TargetNetworkId);
 
             if (target != null && target.hasHealth)
                 entity.isDamageValidated = true;

@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class TrollContentBuilder
+    public sealed class TrollContentBuilder
     {
         public const float MODEL_SCALE = 2f;
 
@@ -46,25 +46,29 @@ namespace _Project.Code.Editor.Mobs
         private const float GAIT_SWITCH_MARGIN = 0.3f;
 
         private const float HEALTH_BAR_SCALE = 1.6f;
-
-        public static CreatureSpecies Create()
+        private readonly ContentAssetStore _contentAssetStore = new ContentAssetStore();
+        private readonly CreatureArtAssets _creatureArtAssets = new CreatureArtAssets();
+        private readonly TrollActionPresentationBuilder _trollActionPresentationBuilder = new TrollActionPresentationBuilder();
+        private readonly TrollGaitSettings _trollGaitSettings = new TrollGaitSettings();
+        private readonly TrollVoxelParts _trollVoxelParts = new TrollVoxelParts();
+        public CreatureSpecies Create()
         {
-            CreatureArtAssets.ImportRigModel(RIG_MODEL_PATH, "Tools/Blender/build_troll_rig.py");
-            ContentAssetStore.EnsureFolder(PARTS_FOLDER);
-            ContentAssetStore.EnsureFolder(SETTINGS_FOLDER);
+            _creatureArtAssets.ImportRigModel(RIG_MODEL_PATH, "Tools/Blender/build_troll_rig.py");
+            _contentAssetStore.EnsureFolder(PARTS_FOLDER);
+            _contentAssetStore.EnsureFolder(SETTINGS_FOLDER);
 
             CreatureRigDefinition rig = BuildRig();
-            GameObject source = ContentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, TROLL_DEPENDENCY);
-            GameObject model = CreatureArtAssets.SaveScaledRig(source, RIG_PREFAB_PATH, "TrollRig", MODEL_SCALE);
-            Mesh hand = SaveMesh(TrollVoxelParts.Hand(), "Hand");
-            Mesh foot = SaveMesh(TrollVoxelParts.Foot(), "Foot");
+            GameObject source = _contentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, TROLL_DEPENDENCY);
+            GameObject model = _creatureArtAssets.SaveScaledRig(source, RIG_PREFAB_PATH, "TrollRig", MODEL_SCALE);
+            Mesh hand = SaveMesh(_trollVoxelParts.Hand(), "Hand");
+            Mesh foot = SaveMesh(_trollVoxelParts.Foot(), "Foot");
             List<CreaturePart> parts = new List<CreaturePart>
             {
-                new CreaturePart("Head", CreatureBone.Head, SaveMesh(TrollVoxelParts.Head(), "Head"), Color.white),
-                new CreaturePart("Jaw and tusks", CreatureBone.Jaw, SaveMesh(TrollVoxelParts.Jaw(), "Jaw"), Color.white),
-                new CreaturePart("Torso and loincloth", CreatureBone.Hips, SaveMesh(TrollVoxelParts.Torso(), "Torso"), Color.white)
+                new CreaturePart("Head", CreatureBone.Head, SaveMesh(_trollVoxelParts.Head(), "Head"), Color.white),
+                new CreaturePart("Jaw and tusks", CreatureBone.Jaw, SaveMesh(_trollVoxelParts.Jaw(), "Jaw"), Color.white),
+                new CreaturePart("Torso and loincloth", CreatureBone.Hips, SaveMesh(_trollVoxelParts.Torso(), "Torso"), Color.white)
                     .WithBinding(CreaturePartBinding.FittedHumanoidTorso),
-                new CreaturePart("Belly", CreatureBone.Belly, SaveMesh(TrollVoxelParts.Belly(), "Belly"), Color.white),
+                new CreaturePart("Belly", CreatureBone.Belly, SaveMesh(_trollVoxelParts.Belly(), "Belly"), Color.white),
                 new CreaturePart("Left hand", CreatureBone.LeftHand, hand, Color.white),
                 new CreaturePart("Right hand", CreatureBone.RightHand, hand, Color.white),
                 new CreaturePart("Left foot", CreatureBone.LeftFoot, foot, Color.white),
@@ -83,52 +87,52 @@ namespace _Project.Code.Editor.Mobs
             species.ApplyBodyForAuthoring(SPECIES_NAME, rig, model, parts, BODY_FRONT, BODY_BACK, BODY_HALF_WIDTH);
             EditorUtility.SetDirty(species);
             AssetDatabase.SaveAssetIfDirty(species);
-            TrollActionPresentationBuilder.ApplyStaggerSeat(species.Animation.Body);
+            _trollActionPresentationBuilder.ApplyStaggerSeat(species.Animation.Body);
 
             return species;
         }
 
-        public static MobWeaponVisual CreateClubVisual(CreatureWeaponDefinition club)
+        public MobWeaponVisual CreateClubVisual(CreatureWeaponDefinition club)
         {
-            return TrollActionPresentationBuilder.CreateClubVisual(club);
+            return _trollActionPresentationBuilder.CreateClubVisual(club);
         }
 
-        public static void CreateStrikePose(CombatActionDefinition strike)
+        public void CreateStrikePose(CombatActionDefinition strike)
         {
-            TrollActionPresentationBuilder.CreateStrikePose(strike);
+            _trollActionPresentationBuilder.CreateStrikePose(strike);
         }
 
-        public static void CreateMovePoses(CombatActionDefinition sweep, CombatActionDefinition flop, CombatActionDefinition tornado, CombatActionDefinition longTornado)
+        public void CreateMovePoses(CombatActionDefinition sweep, CombatActionDefinition flop, CombatActionDefinition tornado, CombatActionDefinition longTornado)
         {
-            TrollActionPresentationBuilder.CreateMovePoses(sweep, flop, tornado, longTornado);
+            _trollActionPresentationBuilder.CreateMovePoses(sweep, flop, tornado, longTornado);
         }
 
-        public static void CreateThrowPoses(CombatActionDefinition goblinThrow, CombatActionDefinition emptyHand)
+        public void CreateThrowPoses(CombatActionDefinition goblinThrow, CombatActionDefinition emptyHand)
         {
-            TrollActionPresentationBuilder.CreateThrowPoses(goblinThrow, emptyHand);
+            _trollActionPresentationBuilder.CreateThrowPoses(goblinThrow, emptyHand);
         }
 
-        public static void CreateRoarPose(CombatActionDefinition roar)
+        public void CreateRoarPose(CombatActionDefinition roar)
         {
-            TrollActionPresentationBuilder.CreateRoarPose(roar);
+            _trollActionPresentationBuilder.CreateRoarPose(roar);
         }
 
-        public static MobHealthBarLook HealthBar => MobHealthBarLook.Create(HEALTH_BAR_SCALE, true);
+        public MobHealthBarLook HealthBar => new MobHealthBarLook(HEALTH_BAR_SCALE, true);
 
-        private static CreatureRigDefinition BuildRig()
+        private CreatureRigDefinition BuildRig()
         {
-            CreatureRigDefinition rig = ContentAssetStore.LoadOrCreate<CreatureRigDefinition>(RIG_PATH);
+            CreatureRigDefinition rig = _contentAssetStore.LoadOrCreate<CreatureRigDefinition>(RIG_PATH);
             rig.ApplyForAuthoring(RIG_ID, RIG_NAME, CreatureBone.Hips, RigSlots(), RigLimbs());
             EditorUtility.SetDirty(rig);
 
-            CreatureRigCatalog catalog = ContentAssetStore.LoadRequired<CreatureRigCatalog>(RIG_CATALOG_PATH, "creature rig catalog");
+            CreatureRigCatalog catalog = _contentAssetStore.LoadRequired<CreatureRigCatalog>(RIG_CATALOG_PATH, "creature rig catalog");
             catalog.AddRigForAuthoring(rig);
             EditorUtility.SetDirty(catalog);
 
             return rig;
         }
 
-        private static List<CreatureRigSlot> RigSlots()
+        private List<CreatureRigSlot> RigSlots()
         {
             CreatureBone[] bones =
             {
@@ -148,7 +152,7 @@ namespace _Project.Code.Editor.Mobs
             return slots;
         }
 
-        private static List<CreatureLimb> RigLimbs()
+        private List<CreatureLimb> RigLimbs()
         {
             return new List<CreatureLimb>
             {
@@ -159,23 +163,23 @@ namespace _Project.Code.Editor.Mobs
             };
         }
 
-        private static CreatureLimb Limb(string name, CreatureLimbKind kind, CreatureBodySide side, params CreatureBone[] bones)
+        private CreatureLimb Limb(string name, CreatureLimbKind kind, CreatureBodySide side, params CreatureBone[] bones)
         {
             return new CreatureLimb(name, kind, side, bones);
         }
 
-        private static CharacterAnimationSettings LoadOrCreateAnimation()
+        private CharacterAnimationSettings LoadOrCreateAnimation()
         {
             CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
 
             if (animation != null)
                 return animation;
 
-            CharacterAnimationSettings player = ContentAssetStore.LoadRequired<CharacterAnimationSettings>(PLAYER_ANIMATION_PATH, TROLL_DEPENDENCY);
-            LegAnimationSettings legs = ContentAssetStore.CopyOf(player.Legs, LEGS_PATH);
-            ArmAnimationSettings arms = ContentAssetStore.CopyOf(player.Arms, ARMS_PATH);
-            BodyAnimationSettings body = ContentAssetStore.CopyOf(player.Body, BODY_PATH);
-            TrollGaitSettings.ApplyHeavyGait(legs, arms, body);
+            CharacterAnimationSettings player = _contentAssetStore.LoadRequired<CharacterAnimationSettings>(PLAYER_ANIMATION_PATH, TROLL_DEPENDENCY);
+            LegAnimationSettings legs = _contentAssetStore.CopyOf(player.Legs, LEGS_PATH);
+            ArmAnimationSettings arms = _contentAssetStore.CopyOf(player.Arms, ARMS_PATH);
+            BodyAnimationSettings body = _contentAssetStore.CopyOf(player.Body, BODY_PATH);
+            _trollGaitSettings.ApplyHeavyGait(legs, arms, body);
 
             animation = ScriptableObject.CreateInstance<CharacterAnimationSettings>();
             AssetDatabase.CreateAsset(animation, ANIMATION_PATH);
@@ -192,9 +196,9 @@ namespace _Project.Code.Editor.Mobs
             return animation;
         }
 
-        private static Mesh SaveMesh(Mesh built, string name)
+        private Mesh SaveMesh(Mesh built, string name)
         {
-            return CreatureArtAssets.SaveMesh(built, PARTS_FOLDER + "/" + name + ".asset");
+            return _creatureArtAssets.SaveMesh(built, PARTS_FOLDER + "/" + name + ".asset");
         }
     }
 }

@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Gameplay.Features.Health;
 using NUnit.Framework;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -8,6 +9,12 @@ namespace _Project.Code.Tests.Combat
     {
         private Contexts _contexts;
         private PlayerTeamPicker _teams;
+        private readonly TeamRelation _teamRelation;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PlayerTeamPickerTests()
+        {
+            _teamRelation = _testComposition.Get<TeamRelation>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -23,9 +30,9 @@ namespace _Project.Code.Tests.Combat
             GameEntity second = CreatePlayer(_teams.FreeTeam());
             GameEntity third = CreatePlayer(_teams.FreeTeam());
 
-            Assert.That(TeamRelation.AreAllies(first, second), Is.False);
-            Assert.That(TeamRelation.AreAllies(first, third), Is.False);
-            Assert.That(TeamRelation.AreAllies(second, third), Is.False);
+            Assert.That(_teamRelation.AreAllies(first, second), Is.False);
+            Assert.That(_teamRelation.AreAllies(first, third), Is.False);
+            Assert.That(_teamRelation.AreAllies(second, third), Is.False);
         }
 
         [Test]
@@ -47,11 +54,11 @@ namespace _Project.Code.Tests.Combat
 
             second.ReplaceTeamId(_teams.NextTeamFor(second));
 
-            Assert.That(TeamRelation.AreAllies(first, second), Is.True, "First press joins the other player's team");
+            Assert.That(_teamRelation.AreAllies(first, second), Is.True, "First press joins the other player's team");
 
             second.ReplaceTeamId(_teams.NextTeamFor(second));
 
-            Assert.That(TeamRelation.AreAllies(first, second), Is.False, "Second press returns to the original team");
+            Assert.That(_teamRelation.AreAllies(first, second), Is.False, "Second press returns to the original team");
         }
 
         [Test]

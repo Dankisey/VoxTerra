@@ -12,9 +12,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         private readonly SampledTrack _track;
         private readonly TrackPointFinder _points;
+        private readonly PartTurn _partTurn;
+        private readonly TorsoTurn _torsoTurn;
 
-        public TrackTorsoPlacer(SampledTrack track, TrackPointFinder points)
+        public TrackTorsoPlacer(SampledTrack track, TrackPointFinder points, PartTurn partTurnDependency, TorsoTurn torsoTurnDependency)
         {
+            _partTurn = partTurnDependency;
+            _torsoTurn = torsoTurnDependency;
             _track = track;
             _points = points;
         }
@@ -69,8 +73,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
 
             Vector3 point = _points.PointOf(hips, HIPS_SIDE, frame);
-            Quaternion rotation = PartTurn.InBody(frame, _track.HipsTurn, CreatureBone.Hips);
-            target = BoneTarget.Place(point, rotation, _track.Weight);
+            Quaternion rotation = _partTurn.InBody(frame, _track.HipsTurn, CreatureBone.Hips);
+            target = new BoneTarget(point, true, rotation, true, _track.Weight, false);
 
             return true;
         }
@@ -82,30 +86,30 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Quaternion turnInWorld = body * _track.HipsTurn * Quaternion.Inverse(body);
             Quaternion weightedTurn = Quaternion.Slerp(Quaternion.identity, turnInWorld, _track.Weight);
 
-            return BoneTarget.AddTurn(weightedTurn);
+            return new BoneTarget(UnityEngine.Vector3.zero, false, weightedTurn, true, BoneTarget.FULL_WEIGHT, true);
         }
 
         private bool TryGetSpineTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
 
-            if (_track.Torso.IsPosed == false || TorsoTurn.TryGetShare(bone, out float share) == false)
+            if (_track.Torso.IsPosed == false || _torsoTurn.TryGetShare(bone, out float share) == false)
                 return false;
 
             Quaternion rotation = SpineRotationOf(bone, share, frame);
             target = _track.IsTorsoLowered
-                ? BoneTarget.Place(LoweredPointOf(bone, frame), rotation, _track.Weight)
-                : BoneTarget.Turn(rotation, _track.Weight);
+                ? new BoneTarget(LoweredPointOf(bone, frame), true, rotation, true, _track.Weight, false)
+                : new BoneTarget(UnityEngine.Vector3.zero, false, rotation, true, _track.Weight, false);
 
             return true;
         }
 
         private Quaternion SpineRotationOf(CreatureBone bone, float share, in PoseFrame frame)
         {
-            Quaternion turn = _track.HipsTurn * PartTurn.Of(_track.Torso, share);
+            Quaternion turn = _track.HipsTurn * _partTurn.Of(_track.Torso, share);
 
             if (_track.Torso.Space != PoseSpace.Aim)
-                return PartTurn.InBody(frame, turn, bone);
+                return _partTurn.InBody(frame, turn, bone);
 
             Quaternion course = quaternion.RotateY(_points.AimYawOf(frame) + frame.StanceYaw);
 
@@ -119,7 +123,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (_track.IsTorsoLowered == false)
                 return false;
 
-            target = BoneTarget.Move(LoweredPointOf(bone, frame), _track.Weight);
+            target = new BoneTarget(LoweredPointOf(bone, frame), true, UnityEngine.Quaternion.identity, false, _track.Weight, false);
 
             return true;
         }
@@ -131,11 +135,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (_track.IsHeadPlaced == false)
                 return TryGetLoweredTarget(CreatureBone.Neck, frame, out target);
 
-            Quaternion turn = Quaternion.Slerp(_track.ChestTurn, PartTurn.Of(_track.Head, PartTurn.WHOLE), NECK_SHARE);
-            Quaternion rotation = PartTurn.InBody(frame, turn, CreatureBone.Neck);
+            Quaternion turn = Quaternion.Slerp(_track.ChestTurn, _partTurn.Of(_track.Head, PartTurn.WHOLE), NECK_SHARE);
+            Quaternion rotation = _partTurn.InBody(frame, turn, CreatureBone.Neck);
             target = _track.IsTorsoLowered
-                ? BoneTarget.Place(LoweredPointOf(CreatureBone.Neck, frame), rotation, _track.Weight)
-                : BoneTarget.Turn(rotation, _track.Weight);
+                ? new BoneTarget(LoweredPointOf(CreatureBone.Neck, frame), true, rotation, true, _track.Weight, false)
+                : new BoneTarget(UnityEngine.Vector3.zero, false, rotation, true, _track.Weight, false);
 
             return true;
         }
@@ -147,12 +151,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (_track.IsHeadPlaced == false)
                 return false;
 
-            Quaternion turn = PartTurn.Of(_track.Head, PartTurn.WHOLE);
-            Quaternion rotation = PartTurn.InBody(frame, turn, CreatureBone.Head);
+            Quaternion turn = _partTurn.Of(_track.Head, PartTurn.WHOLE);
+            Quaternion rotation = _partTurn.InBody(frame, turn, CreatureBone.Head);
             bool hasOffset = _track.Head.Space == PoseSpace.Body && math.lengthsq(_track.Head.Point) > 0f;
             target = hasOffset
-                ? BoneTarget.Place(HeadPointOf(frame), rotation, _track.Weight)
-                : BoneTarget.Turn(rotation, _track.Weight);
+                ? new BoneTarget(HeadPointOf(frame), true, rotation, true, _track.Weight, false)
+                : new BoneTarget(UnityEngine.Vector3.zero, false, rotation, true, _track.Weight, false);
 
             return true;
         }
@@ -176,9 +180,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 return false;
 
             Quaternion rest = frame.Rig.RestRotationOf(CreatureBone.Jaw);
-            Quaternion turnInBone = Quaternion.Inverse(rest) * PartTurn.Of(jaw, PartTurn.WHOLE) * rest;
+            Quaternion turnInBone = Quaternion.Inverse(rest) * _partTurn.Of(jaw, PartTurn.WHOLE) * rest;
             Quaternion rotation = frame.Rig.RestLocalRotationOf(CreatureBone.Jaw) * turnInBone;
-            target = BoneTarget.TurnInParent(rotation, _track.Weight * jaw.PartWeight);
+            target = new BoneTarget(UnityEngine.Vector3.zero, false, rotation, true, _track.Weight * jaw.PartWeight, false, isInParentAxes: true);
 
             return true;
         }
@@ -197,7 +201,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Vector3 rest = frame.Rig.RestLocalPositionOf(bone);
             float restHeight = Vector3.Dot(rest, localUp);
             Vector3 lowered = rest + localUp * (restHeight * (_track.HeightShare - FULL_HEIGHT));
-            target = BoneTarget.Move(parent.TransformPoint(lowered), _track.Weight);
+            target = new BoneTarget(parent.TransformPoint(lowered), true, UnityEngine.Quaternion.identity, false, _track.Weight, false);
 
             return true;
         }

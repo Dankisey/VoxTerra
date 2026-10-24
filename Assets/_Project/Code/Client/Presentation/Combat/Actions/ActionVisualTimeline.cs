@@ -14,7 +14,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private const int RECOVERY_INDEX = 2;
         private const int FINISH_INDEX = 3;
 
-        private static readonly ActionTriggerPhase[] PhasesInOrder =
+        private readonly ActionTriggerPhase[] _phasesInOrder =
         {
             ActionTriggerPhase.Windup,
             ActionTriggerPhase.Active,
@@ -22,13 +22,32 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             ActionTriggerPhase.Finish
         };
 
-        private readonly uint[] _phaseStartTicks = new uint[PHASE_COUNT];
-        private readonly bool[] _hasPhaseStart = new bool[PHASE_COUNT];
+        private readonly uint[] _phaseStartTicks;
+        private readonly bool[] _hasPhaseStart;
 
         private CombatActionDefinition _definition;
         private uint _actionInstanceId;
         private uint _actionStartedAtTick;
         private bool _isCountedFromActionStart;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly ActionVisualPhaseReader _actionVisualPhaseReader;
+        private readonly CombatActionTimeline _combatActionTimeline;
+
+        public ActionVisualTimeline(
+            ActionInputRules actionInputRulesDependency,
+            ActionTriggerClock actionTriggerClockDependency,
+            ActionVisualPhaseReader actionVisualPhaseReaderDependency,
+            CombatActionTimeline combatActionTimelineDependency
+        )
+        {
+            _actionInputRules = actionInputRulesDependency;
+            _actionTriggerClock = actionTriggerClockDependency;
+            _actionVisualPhaseReader = actionVisualPhaseReaderDependency;
+            _combatActionTimeline = combatActionTimelineDependency;
+            _phaseStartTicks = new uint[PHASE_COUNT];
+            _hasPhaseStart = new bool[PHASE_COUNT];
+        }
 
         public bool HasAction => _definition != null;
 
@@ -39,7 +58,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (isNewRun)
                 Restart(definition, action);
 
-            if (TryGetTriggerPhaseOf((CombatActionPhase)action.PhaseIndex, out ActionTriggerPhase phase) == false)
+            if (_actionVisualPhaseReader.TryGetTriggerPhaseOf((CombatActionPhase)action.PhaseIndex, out ActionTriggerPhase phase) == false)
                 return;
 
             int index = IndexOf(phase);
@@ -66,44 +85,15 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
                 return false;
 
             if (_isCountedFromActionStart)
-                return ActionTriggerClock.FiresAt(trigger, _definition, _actionStartedAtTick, tick);
+                return _actionTriggerClock.FiresAt(trigger, _definition, _actionStartedAtTick, tick);
 
-            if (ActionTriggerClock.TryGetPhaseOf(trigger, out ActionTriggerPhase phase) == false)
+            if (_actionTriggerClock.TryGetPhaseOf(trigger, out ActionTriggerPhase phase) == false)
                 return false;
 
             int index = IndexOf(phase);
 
             return _hasPhaseStart[index]
-                && ActionTriggerClock.FiresInPhaseStartedAt(trigger, _definition, _phaseStartTicks[index], tick);
-        }
-
-        public static bool TryGetTriggerPhaseOf(CombatActionPhase visiblePhase, out ActionTriggerPhase phase)
-        {
-            switch (visiblePhase)
-            {
-                case CombatActionPhase.Windup:
-                case CombatActionPhase.Draw:
-                case CombatActionPhase.Hold:
-                    phase = ActionTriggerPhase.Windup;
-                    return true;
-
-                case CombatActionPhase.Active:
-                case CombatActionPhase.Release:
-                    phase = ActionTriggerPhase.Active;
-                    return true;
-
-                case CombatActionPhase.Recovery:
-                    phase = ActionTriggerPhase.Recovery;
-                    return true;
-
-                case CombatActionPhase.Finish:
-                    phase = ActionTriggerPhase.Finish;
-                    return true;
-
-                default:
-                    phase = ActionTriggerPhase.Windup;
-                    return false;
-            }
+                && _actionTriggerClock.FiresInPhaseStartedAt(trigger, _definition, _phaseStartTicks[index], tick);
         }
 
         private void Restart(CombatActionDefinition definition, in VisibleCombatAction action)
@@ -113,7 +103,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             _definition = definition;
             _actionInstanceId = action.InstanceId;
             _actionStartedAtTick = action.StartedAtTick;
-            _isCountedFromActionStart = action.HasStartedAtTick && ActionInputRules.IsCharged(definition) == false;
+            _isCountedFromActionStart = action.HasStartedAtTick && _actionInputRules.IsCharged(definition) == false;
         }
 
         private void ClearPhaseStarts()
@@ -131,7 +121,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         // Charge duration depends on release, so skipped phase starts cannot be reconstructed.
         private void BackFillSkippedPhases(int observedIndex)
         {
-            if (ActionInputRules.IsCharged(_definition))
+            if (_actionInputRules.IsCharged(_definition))
                 return;
 
             for (int index = observedIndex - 1; index >= 0; index--)
@@ -140,7 +130,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
                     return;
 
                 uint nextPhaseStartTick = _phaseStartTicks[index + 1];
-                uint length = (uint)CombatActionTimeline.LengthOf(_definition, PhasesInOrder[index]);
+                uint length = (uint)_combatActionTimeline.LengthOf(_definition, _phasesInOrder[index]);
                 bool startsBeforeTickZero = length > nextPhaseStartTick;
 
                 if (startsBeforeTickZero)
@@ -150,7 +140,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             }
         }
 
-        private static int IndexOf(ActionTriggerPhase phase)
+        private int IndexOf(ActionTriggerPhase phase)
         {
             return phase switch
             {

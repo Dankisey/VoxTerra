@@ -25,19 +25,20 @@ namespace _Project.Code.Shared.AI.Activities
         [Tooltip("How close to the spot counts as being there, in meters.")]
         [Min(0f)] [SerializeField] private float _stopDistance = DEFAULT_STOP_DISTANCE;
 
-        public static WanderActivityData Create(float radius, float speedShare)
+        public WanderActivityData()
         {
-            return new WanderActivityData
-            {
-                _radius = radius,
-                _speedShare = speedShare
-            };
+        }
+
+        public WanderActivityData(float radius, float speedShare)
+        {
+            _radius = radius;
+            _speedShare = speedShare;
         }
 
         public override void Enter(in MobSituation situation, ref MobDecision decision)
         {
             float3 center = situation.HasHome ? situation.Home : situation.Position;
-            RandomKey key = RandomKey.Of(RandomStream.Patrol, situation.WorldSeed)
+            RandomKey key = new RandomKey(RandomStream.Patrol, situation.WorldSeed)
                 .WithSubject(situation.NetworkId)
                 .WithTick(situation.Tick);
             float offsetX = SignedFraction(key.WithRoll(ROLL_X)) * _radius;
@@ -51,9 +52,9 @@ namespace _Project.Code.Shared.AI.Activities
         {
         }
 
-        private static float SignedFraction(RandomKey key)
+        private float SignedFraction(RandomKey key)
         {
-            return DeterministicRandom.Fraction(key) * 2f - 1f;
+            return default(DeterministicRandom).Fraction(key) * 2f - 1f;
         }
     }
 }

@@ -3,6 +3,7 @@ using _Project.Code.Editor.Vox;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Vox
 {
@@ -16,7 +17,15 @@ namespace _Project.Code.Tests.Vox
         private const int SIZE_CHILDREN_SIZE_OFFSET = 28;
         private const int VOXEL_COUNT_OFFSET = 56;
 
-        private static readonly int3 Size = new int3(4, 5, 6);
+        private readonly int3 _size = new int3(4, 5, 6);
+        private readonly VoxParser _voxParser;
+        private readonly VoxTestFile _voxTestFile;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public VoxParserTests()
+        {
+            _voxParser = _testComposition.Get<VoxParser>();
+            _voxTestFile = _testComposition.Get<VoxTestFile>();
+        }
 
         [Test]
         public void Parse_ReadsSizeAndVoxels()
@@ -27,10 +36,10 @@ namespace _Project.Code.Tests.Vox
                 new VoxVoxel(3, 4, 5, 2)
             };
 
-            byte[] bytes = VoxTestFile.Build(Size, voxels);
+            byte[] bytes = _voxTestFile.Build(_size, voxels);
 
-            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
-            Assert.AreEqual(Size, model.Size);
+            Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
+            Assert.AreEqual(_size, model.Size);
             Assert.AreEqual(voxels.Length, model.Voxels.Length);
             Assert.AreEqual(3, model.Voxels[1].X);
             Assert.AreEqual(4, model.Voxels[1].Y);
@@ -46,9 +55,9 @@ namespace _Project.Code.Tests.Vox
 
             Color32 expected = new Color32(10, 20, 30, 255);
             VoxVoxel[] voxels = { new VoxVoxel(0, 0, 0, COLOR_INDEX) };
-            byte[] bytes = VoxTestFile.Build(Size, voxels, VoxTestFile.PaletteWith(COLOR_INDEX, expected));
+            byte[] bytes = _voxTestFile.Build(_size, voxels, _voxTestFile.PaletteWith(COLOR_INDEX, expected));
 
-            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+            Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
             Assert.IsTrue(model.HasPalette);
             Assert.AreEqual(expected, model.Palette[COLOR_INDEX]);
         }
@@ -57,9 +66,9 @@ namespace _Project.Code.Tests.Vox
         public void Parse_WithoutPaletteChunk_FillsWhite()
         {
             VoxVoxel[] voxels = { new VoxVoxel(0, 0, 0, 7) };
-            byte[] bytes = VoxTestFile.Build(Size, voxels);
+            byte[] bytes = _voxTestFile.Build(_size, voxels);
 
-            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+            Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
             Assert.IsFalse(model.HasPalette);
             Assert.AreEqual(new Color32(255, 255, 255, 255), model.Palette[7]);
         }
@@ -69,7 +78,7 @@ namespace _Project.Code.Tests.Vox
         {
             byte[] bytes = new byte[64];
 
-            Assert.IsFalse(VoxParser.TryParse(bytes, out VoxModel model, out string error));
+            Assert.IsFalse(_voxParser.TryParse(bytes, out VoxModel model, out string error));
             Assert.IsNull(model);
             Assert.IsNotEmpty(error);
         }
@@ -78,12 +87,12 @@ namespace _Project.Code.Tests.Vox
         public void Parse_TruncatedFile_Fails()
         {
             VoxVoxel[] voxels = { new VoxVoxel(0, 0, 0, 1) };
-            byte[] bytes = VoxTestFile.Build(Size, voxels);
+            byte[] bytes = _voxTestFile.Build(_size, voxels);
             byte[] truncated = new byte[bytes.Length - 4];
 
             Array.Copy(bytes, truncated, truncated.Length);
 
-            Assert.IsFalse(VoxParser.TryParse(truncated, out VoxModel model, out string error));
+            Assert.IsFalse(_voxParser.TryParse(truncated, out VoxModel model, out string error));
             Assert.IsNull(model);
             Assert.IsNotEmpty(error);
         }
@@ -116,17 +125,17 @@ namespace _Project.Code.Tests.Vox
             AssertRejected(MAIN_CONTENT_SIZE_OFFSET, NEGATIVE_SIZE);
         }
 
-        private static void AssertRejected(int offset, int value)
+        private void AssertRejected(int offset, int value)
         {
             VoxVoxel[] voxels = { new VoxVoxel(0, 0, 0, 1) };
-            byte[] bytes = VoxTestFile.Build(Size, voxels);
+            byte[] bytes = _testComposition.Get<VoxTestFile>().Build(_size, voxels);
             BitConverter.GetBytes(value).CopyTo(bytes, offset);
 
             bool isParsed = true;
             VoxModel model = null;
             string error = null;
 
-            Assert.DoesNotThrow(() => isParsed = VoxParser.TryParse(bytes, out model, out error));
+            Assert.DoesNotThrow(() => isParsed = _testComposition.Get<VoxParser>().TryParse(bytes, out model, out error));
             Assert.IsFalse(isParsed);
             Assert.IsNull(model);
             Assert.IsNotEmpty(error);

@@ -8,6 +8,7 @@ using FishNet.Serializing;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -19,12 +20,18 @@ namespace _Project.Code.Tests.Combat
         private const ushort DEFINITION_ID = 10;
         private const uint TICK = 50u;
         private const uint BATCH_ID = 1u;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public WeakSpotFeedbackTests()
+        {
+            _combatEffectEmitter = _testComposition.Get<CombatEffectEmitter>();
+        }
 
         [TestCase(1.5f, true)]
         [TestCase(1f, false)]
         public void WeakSpot_IsAMultiplierAboveOne(float zoneMultiplier, bool expected)
         {
-            Assert.That(BodyHitbox.IsWeakSpot(zoneMultiplier), Is.EqualTo(expected));
+            Assert.That(default(WeakSpotJudge).IsWeakSpot(zoneMultiplier), Is.EqualTo(expected));
         }
 
         [TestCase(true)]
@@ -43,8 +50,7 @@ namespace _Project.Code.Tests.Combat
                 new float3(0f, 0f, 1f)
             )
                 .WithWeakSpot(isAtWeakSpot);
-
-            CombatEffectEmitter.Emit(contexts.game, new CombatCatalogData(), new CombatEffectData[] { new DamageCombatEffectData(10f, null) }, context, TARGET_ID);
+            _combatEffectEmitter.Emit(contexts.game, new CombatCatalogData(), new CombatEffectData[] { new DamageCombatEffectData(10f, null) }, context, TARGET_ID);
 
             GameEntity[] requests = contexts.game.GetGroup(GameMatcher.DamageRequest).GetEntities();
             Assert.That(requests.Length, Is.EqualTo(1));

@@ -1,3 +1,4 @@
+using _Project.Code.Editor.Content;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Editor.Poses.Editing;
 using _Project.Code.Editor.Poses.Stands;
@@ -17,7 +18,7 @@ namespace _Project.Code.Editor.Poses.Plays
         private const float HALF = 0.5f;
         private const float TICK_SECONDS = MobPoseStand.FRAMES_PER_TICK * MobPoseStand.FRAME_SECONDS;
 
-        public GoblinCarriedPlay(string label) : base(label, MobStandBody.Goblin)
+        public GoblinCarriedPlay(string label) : base(label, new AuthoringComposition().Get<MobStandBodies>().Goblin)
         {
             AddPhase(CombatActionPhase.Windup, HANG_TICKS);
             AddPhase(CombatActionPhase.Active, FLIGHT_TICKS);

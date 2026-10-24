@@ -16,6 +16,11 @@ namespace _Project.Code.EntryPoint.Installers
 
         public override void InstallBindings()
         {
+            SharedCalculatorsInstaller.Install(Container);
+            ServerCalculatorsInstaller.Install(Container);
+#if !UNITY_SERVER
+            ClientCalculatorsInstaller.Install(Container);
+#endif
             SharedGameplayInstaller.Install(Container, _assets);
             ServerGameplayInstaller.Install(Container, _assets);
 

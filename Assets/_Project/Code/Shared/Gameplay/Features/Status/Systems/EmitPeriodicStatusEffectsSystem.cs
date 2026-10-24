@@ -20,9 +20,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly Comparison<GameEntity> _byNetworkId =
             (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
+        private readonly CombatEffectEmitter _combatEffectEmitter;
 
-        public EmitPeriodicStatusEffectsSystem(Contexts contexts, CombatCatalog catalog)
+        public EmitPeriodicStatusEffectsSystem(Contexts contexts, CombatCatalog catalog, CombatEffectEmitter combatEffectEmitterDependency)
         {
+            _combatEffectEmitter = combatEffectEmitterDependency;
             _game = contexts.game;
             _catalog = catalog;
 
@@ -77,7 +79,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
         {
             float3 origin = carrier.hasPosition ? carrier.position.Value : float3.zero;
             float stackedPotency = entry.Potency * entry.Stacks;
-            uint batchId = CombatEffectEmitter.NextBatchId(_game);
+            uint batchId = _combatEffectEmitter.NextBatchId(_game);
 
             CombatEffectContext context = new CombatEffectContext(
                 entry.SourceNetworkId,
@@ -89,8 +91,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
                 origin,
                 float3.zero
             );
-
-            CombatEffectEmitter.Emit(_game, _catalog.Definitions, definition.PeriodicEffects, context, carrier.networkId.Value);
+            _combatEffectEmitter.Emit(_game, _catalog.Definitions, definition.PeriodicEffects, context, carrier.networkId.Value);
         }
     }
 }

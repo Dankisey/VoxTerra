@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    public static class DamageFlashPainter
+    public sealed class DamageFlashPainter
     {
-        private static readonly int DamageFlashId = Shader.PropertyToID("_DamageFlash");
-        private static readonly int DamageFlashColorId = Shader.PropertyToID("_DamageFlashColor");
+        private readonly int _damageFlashId = Shader.PropertyToID("_DamageFlash");
+        private readonly int _damageFlashColorId = Shader.PropertyToID("_DamageFlashColor");
 
-        public static void Paint(IReadOnlyList<MeshRenderer> renderers, MaterialPropertyBlock properties, Color color, float weight)
+        public void Paint(IReadOnlyList<MeshRenderer> renderers, MaterialPropertyBlock properties, Color color, float weight)
         {
             float value = Mathf.Clamp01(weight);
 
@@ -18,8 +18,8 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
                     continue;
 
                 renderer.GetPropertyBlock(properties);
-                properties.SetColor(DamageFlashColorId, color);
-                properties.SetFloat(DamageFlashId, value);
+                properties.SetColor(_damageFlashColorId, color);
+                properties.SetFloat(_damageFlashId, value);
                 renderer.SetPropertyBlock(properties);
             }
         }

@@ -6,11 +6,31 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    public static class MobSettingsValidator
+    public sealed class MobSettingsValidator
     {
         private const ushort NO_ID = 0;
+        private readonly MobAttackSettingsValidator _mobAttackSettingsValidator;
+        private readonly MobBehaviourValidator _mobBehaviourValidator;
+        private readonly MobFactionRules _mobFactionRules;
+        private readonly MobNavigationSettingsValidator _mobNavigationSettingsValidator;
+        private readonly MobPopulationValidator _mobPopulationValidator;
 
-        public static bool TryValidate(MobSettings settings, CombatCatalogData definitions, List<string> errors)
+        public MobSettingsValidator(
+            MobAttackSettingsValidator mobAttackSettingsValidatorDependency,
+            MobBehaviourValidator mobBehaviourValidatorDependency,
+            MobFactionRules mobFactionRulesDependency,
+            MobNavigationSettingsValidator mobNavigationSettingsValidatorDependency,
+            MobPopulationValidator mobPopulationValidatorDependency
+        )
+        {
+            _mobAttackSettingsValidator = mobAttackSettingsValidatorDependency;
+            _mobBehaviourValidator = mobBehaviourValidatorDependency;
+            _mobFactionRules = mobFactionRulesDependency;
+            _mobNavigationSettingsValidator = mobNavigationSettingsValidatorDependency;
+            _mobPopulationValidator = mobPopulationValidatorDependency;
+        }
+
+        public bool TryValidate(MobSettings settings, CombatCatalogData definitions, List<string> errors)
         {
             int errorCountBefore = errors.Count;
 
@@ -23,24 +43,23 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             HashSet<ushort> ids = new HashSet<ushort>();
             ValidateFactions(settings, errors);
-            MobPopulationValidator.ValidateSpawning(settings.Spawning, errors);
-            MobAttackSettingsValidator.ValidateAttackMargins(settings, errors);
+            _mobPopulationValidator.ValidateSpawning(settings.Spawning, errors);
+            _mobAttackSettingsValidator.ValidateAttackMargins(settings, errors);
 
             foreach (MobSpeciesDefinition species in settings.Species)
                 Validate(species, settings, definitions, ids, errors);
-
-            MobPopulationValidator.ValidatePopulation(settings, errors);
+            _mobPopulationValidator.ValidatePopulation(settings, errors);
 
             return errors.Count == errorCountBefore;
         }
 
-        private static void ValidateFactions(MobSettings settings, List<string> errors)
+        private void ValidateFactions(MobSettings settings, List<string> errors)
         {
             HashSet<MobFaction> factions = new HashSet<MobFaction>();
 
             foreach (MobFactionSettings faction in settings.Factions)
             {
-                if (faction == null || MobFactionRules.IsKnown(faction.Faction) == false)
+                if (faction == null || _mobFactionRules.IsKnown(faction.Faction) == false)
                 {
                     errors.Add("Mob faction is missing or unknown");
 
@@ -50,7 +69,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 if (factions.Add(faction.Faction) == false)
                     errors.Add("Mob faction " + faction.Faction + ": duplicate settings entry");
 
-                if (MobFactionRules.IsKnownRelation(faction.WithinFactionRelation) == false)
+                if (_mobFactionRules.IsKnownRelation(faction.WithinFactionRelation) == false)
                     errors.Add("Mob faction " + faction.Faction + ": unknown relation within faction");
             }
 
@@ -63,7 +82,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 ValidateFactionPair(pair, factions, pairs, errors);
         }
 
-        private static void ValidateFactionPair(MobFactionPair pair, HashSet<MobFaction> factions, HashSet<int> pairs, List<string> errors)
+        private void ValidateFactionPair(MobFactionPair pair, HashSet<MobFaction> factions, HashSet<int> pairs, List<string> errors)
         {
             if (pair == null)
             {
@@ -88,11 +107,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             if (pairs.Add(key) == false)
                 errors.Add("Duplicate faction pair, including reversed order");
 
-            if (MobFactionRules.IsKnownRelation(pair.Relation) == false)
+            if (_mobFactionRules.IsKnownRelation(pair.Relation) == false)
                 errors.Add("Unknown faction relation");
         }
 
-        private static void Validate(MobSpeciesDefinition species, MobSettings settings, CombatCatalogData definitions, HashSet<ushort> ids, List<string> errors)
+        private void Validate(MobSpeciesDefinition species, MobSettings settings, CombatCatalogData definitions, HashSet<ushort> ids, List<string> errors)
         {
             if (species == null)
             {
@@ -102,7 +121,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             }
 
             string owner = "Creature species " + species.Id;
-            bool hasMobFaction = MobFactionRules.IsKnown(species.Faction)
+            bool hasMobFaction = _mobFactionRules.IsKnown(species.Faction)
                 && settings.FactionById(species.Faction) != null;
 
             if (hasMobFaction == false)
@@ -115,8 +134,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             ValidateBody(species, owner, errors);
             ValidateHitbox(species, owner, errors);
-            MobNavigationSettingsValidator.ValidateFlight(species, owner, errors);
-            MobAttackSettingsValidator.ValidatePack(species, owner, errors);
+            _mobNavigationSettingsValidator.ValidateFlight(species, owner, errors);
+            _mobAttackSettingsValidator.ValidatePack(species, owner, errors);
             bool hasValidPersonalSpace = species.PersonalSpaceRadius >= 0f && species.PersonalSpaceRadius < float.PositiveInfinity;
 
             if (hasValidPersonalSpace == false)
@@ -125,23 +144,21 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             if (species.PathSettings == null)
                 errors.Add(owner + ": path settings are missing; the creature cannot find a route");
             else
-                MobNavigationSettingsValidator.ValidatePathLimits(species.ToPathAgent(), owner, errors);
-
-            MobBehaviourValidator.Validate(species.Behaviour, owner, errors);
-            MobAttackSettingsValidator.ValidateBehaviourStatuses(species.Behaviour, definitions, owner, errors);
-
-            MobAttackSettingsValidator.ValidateAttacks(species, definitions, owner, errors);
+                _mobNavigationSettingsValidator.ValidatePathLimits(species.ToPathAgent(), owner, errors);
+            _mobBehaviourValidator.Validate(species.Behaviour, owner, errors);
+            _mobAttackSettingsValidator.ValidateBehaviourStatuses(species.Behaviour, definitions, owner, errors);
+            _mobAttackSettingsValidator.ValidateAttacks(species, definitions, owner, errors);
         }
 
-        private static void ValidateBody(MobSpeciesDefinition species, string owner, List<string> errors)
+        private void ValidateBody(MobSpeciesDefinition species, string owner, List<string> errors)
         {
-            bool hasValidBody = IsPositiveFinite(species.Radius) && IsPositiveFinite(species.Height);
+            bool hasValidBody = _mobPopulationValidator.IsPositiveFinite(species.Radius) && _mobPopulationValidator.IsPositiveFinite(species.Height);
 
             if (hasValidBody == false)
                 errors.Add(owner + ": body radius and height must be positive and finite");
         }
 
-        private static void ValidateHitbox(MobSpeciesDefinition species, string owner, List<string> errors)
+        private void ValidateHitbox(MobSpeciesDefinition species, string owner, List<string> errors)
         {
             BodyHitbox hitbox = species.Hitbox;
             bool isHeadOff = hitbox.Head.Size.Equals(float3.zero);
@@ -153,17 +170,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 errors.Add(owner + ": head box must have a finite center and positive dimensions or zero size");
         }
 
-        private static bool IsValidBox(BodyBox box)
+        private bool IsValidBox(BodyBox box)
         {
             bool hasFiniteCenter = math.all(math.isfinite(box.Center));
-            bool hasPositiveSize = IsPositiveFinite(box.Size.x) && IsPositiveFinite(box.Size.y) && IsPositiveFinite(box.Size.z);
+            bool hasPositiveSize = _mobPopulationValidator.IsPositiveFinite(box.Size.x) && _mobPopulationValidator.IsPositiveFinite(box.Size.y) && _mobPopulationValidator.IsPositiveFinite(box.Size.z);
 
             return hasFiniteCenter && hasPositiveSize;
         }
-
-        internal static bool IsPositiveFinite(float value)
-        {
-            return value > 0f && value < float.PositiveInfinity;
-        }
     }
-}
+    }

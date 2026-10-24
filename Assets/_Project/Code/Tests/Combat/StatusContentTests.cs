@@ -4,6 +4,7 @@ using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Combat.LastingEffects;
 using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -36,11 +37,17 @@ namespace _Project.Code.Tests.Combat
         private const int SPAWN_PROTECTION_TICKS = 60;
 
         private CombatCatalogData _content;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public StatusContentTests()
+        {
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _content = CombatCatalogDefaults.CreateBaseline();
+            _content = _combatCatalogDefaults.CreateBaseline();
         }
 
         [Test]
@@ -151,7 +158,7 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(status.StackScope, Is.EqualTo(StatusStackScope.PerSource), status.name);
         }
 
-        private static StatusDefinition AppliedStatusOf(System.Collections.Generic.IReadOnlyList<CombatEffectData> effects, int index)
+        private StatusDefinition AppliedStatusOf(System.Collections.Generic.IReadOnlyList<CombatEffectData> effects, int index)
         {
             ApplyStatusCombatEffectData applyStatus = effects[index] as ApplyStatusCombatEffectData;
 
@@ -160,7 +167,7 @@ namespace _Project.Code.Tests.Combat
             return applyStatus.Status;
         }
 
-        private static float MultiplierOf(StatusDefinition status, CombatStatKind kind)
+        private float MultiplierOf(StatusDefinition status, CombatStatKind kind)
         {
             foreach (LastingEffectData effect in status.LastingEffects)
             {

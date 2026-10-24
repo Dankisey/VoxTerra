@@ -12,6 +12,12 @@ namespace _Project.Code.Client.Presentation.Camera
         private uint _startTick;
         private float _startWeight;
         private uint _seenChangeTick;
+        private readonly CombatCameraTickInterpolator _combatCameraTickInterpolator;
+
+        public CameraModeTransition(CombatCameraTickInterpolator combatCameraTickInterpolatorDependency)
+        {
+            _combatCameraTickInterpolator = combatCameraTickInterpolatorDependency;
+        }
 
         public float WeightAt(bool isEntered, uint changedAtTick, uint tick, float tickPercent, int transitionTicks)
         {
@@ -26,7 +32,7 @@ namespace _Project.Code.Client.Presentation.Camera
             float currentWeight = WeightAtTick(tick, transitionTicks);
             float nextTickWeight = WeightAtTick(tick + 1u, transitionTicks);
 
-            return CombatCameraTickInterpolator.Interpolate(currentWeight, nextTickWeight, tickPercent);
+            return _combatCameraTickInterpolator.Interpolate(currentWeight, nextTickWeight, tickPercent);
         }
 
         private void StartAtRest(bool isEntered, uint changedAtTick, uint tick)

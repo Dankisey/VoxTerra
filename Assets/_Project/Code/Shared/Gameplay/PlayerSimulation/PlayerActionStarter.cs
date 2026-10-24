@@ -9,11 +9,34 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    public static class PlayerActionStarter
+    public sealed class PlayerActionStarter
     {
         private const byte FIRST_COMBO_INDEX = 0;
+        private readonly AbilityRules _abilityRules;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly AimedTargetRules _aimedTargetRules;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly PlayerInputBufferFiller _playerInputBufferFiller;
 
-        public static bool TryStart(
+        public PlayerActionStarter(
+            AbilityRules abilityRulesDependency,
+            ActionInputRules actionInputRulesDependency,
+            AimedTargetRules aimedTargetRulesDependency,
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            PlayerInputBufferFiller playerInputBufferFillerDependency
+        )
+        {
+            _abilityRules = abilityRulesDependency;
+            _actionInputRules = actionInputRulesDependency;
+            _aimedTargetRules = aimedTargetRulesDependency;
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _playerInputBufferFiller = playerInputBufferFillerDependency;
+        }
+
+        public bool TryStart(
             ref PlayerSimulationState state,
             InputCommand input,
             PlayerCombatContent combatContent
@@ -30,7 +53,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return false;
             }
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             if (capabilities.CanPerformCombatActions == false)
                 return false;
@@ -38,7 +61,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (state.Combat.BufferedButtons == PlayerInputButtons.Dodge)
                 return TryStartDodge(ref state, input, combatContent.Dodge);
 
-            int abilitySlot = AbilityRules.SlotOf(state.Combat.BufferedButtons);
+            int abilitySlot = _abilityRules.SlotOf(state.Combat.BufferedButtons);
 
             if (abilitySlot != AbilityRules.NO_SLOT)
                 return TryStartAbility(ref state, input, combatContent.Abilities, abilitySlot, combatContent.AimTargets);
@@ -52,10 +75,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return TryStartKatana(ref state, input, combatContent.Katana);
         }
 
-        public static bool CanStartDodge(PlayerSimulationState state)
+        public bool CanStartDodge(PlayerSimulationState state)
         {
             CombatActionState action = state.Combat.Action;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.Health.IsDead, action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(state.Health.IsDead, action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             if (capabilities.CanPerformLandOnlyActions == false)
                 return false;
@@ -75,7 +98,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             };
         }
 
-        private static bool TryStartDodge(ref PlayerSimulationState state, InputCommand input, DodgeDefinition dodge)
+        private bool TryStartDodge(ref PlayerSimulationState state, InputCommand input, DodgeDefinition dodge)
         {
             if (CanStartDodge(state) == false)
                 return false;
@@ -90,7 +113,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             uint endsAtTick = input.ClaimedTick + (uint)dodge.DurationTicks;
             uint regenBlockedUntilTick = input.ClaimedTick + (uint)dodge.StaminaRegenBlockTicks;
 
-            CombatActionState dodgeAction = CombatActionStateMachine.Started(state.Combat.Action, CombatActionId.Dodge, CombatActionPhase.Dodge, input.ClaimedTick, endsAtTick);
+            CombatActionState dodgeAction = _combatActionStateMachine.Started(state.Combat.Action, CombatActionId.Dodge, CombatActionPhase.Dodge, input.ClaimedTick, endsAtTick);
             state = WithStartedAction(state, input, dodgeAction, FIRST_COMBO_INDEX);
             state.Stamina.Current -= dodge.StaminaCost;
             state.Stamina.RegenBlockedUntilTick = math.max(state.Stamina.RegenBlockedUntilTick, regenBlockedUntilTick);
@@ -98,7 +121,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return true;
         }
 
-        private static bool TryStartKatana(ref PlayerSimulationState state, InputCommand input, MeleeWeaponDefinition katana)
+        private bool TryStartKatana(ref PlayerSimulationState state, InputCommand input, MeleeWeaponDefinition katana)
         {
             if (CanStartKatana(state, input.ClaimedTick, katana) == false)
                 return false;
@@ -106,7 +129,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             int comboIndex = NextKatanaComboIndex(state, katana);
             CombatActionDefinition strike = katana.StrikeActionAt(comboIndex);
 
-            if (ActionInputRules.StartsOnPress(strike) == false || CanStartHere(state, strike) == false)
+            if (_actionInputRules.StartsOnPress(strike) == false || CanStartHere(state, strike) == false)
                 return false;
 
             state = WithStartedCombatAction(state, input, CombatActionId.Katana, strike, (byte)comboIndex);
@@ -114,7 +137,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return true;
         }
 
-        private static bool TryStartAbility(
+        private bool TryStartAbility(
             ref PlayerSimulationState state,
             InputCommand input,
             AbilitySlots abilities,
@@ -122,39 +145,39 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IAimTargetFilter aimTargets
         )
         {
-            if (CombatActionStateMachine.CanStartAction(state.Combat.Action) == false)
+            if (_combatActionStateMachine.CanStartAction(state.Combat.Action) == false)
                 return false;
 
-            if (AbilityRules.CanUse(state, abilities, slot) == false)
+            if (_abilityRules.CanUse(state, abilities, slot) == false)
                 return ClearBufferAndRefuse(ref state);
 
             AbilityDefinition definition = abilities.At(slot);
 
-            if (ActionInputRules.StartsOnPress(definition) == false)
+            if (_actionInputRules.StartsOnPress(definition) == false)
                 return ClearBufferAndRefuse(ref state);
 
-            if (AimedTargetRules.CanStart(definition, state.Movement.Position, input, aimTargets) == false)
+            if (_aimedTargetRules.CanStart(definition, state.Movement.Position, input, aimTargets) == false)
                 return ClearBufferAndRefuse(ref state);
 
-            state = AbilityRules.Use(state, definition, slot, input.ClaimedTick);
+            state = _abilityRules.Use(state, definition, slot, input.ClaimedTick);
             state = WithStartedCombatAction(state, input, CombatActionId.Ability, definition, (byte)slot);
-            state.Combat.ActionTargetNetworkId = AimedTargetRules.TargetOf(definition, input);
+            state.Combat.ActionTargetNetworkId = _aimedTargetRules.TargetOf(definition, input);
 
             return true;
         }
 
-        private static bool ClearBufferAndRefuse(ref PlayerSimulationState state)
+        private bool ClearBufferAndRefuse(ref PlayerSimulationState state)
         {
-            state = PlayerInputBufferFiller.Clear(state);
+            state = _playerInputBufferFiller.Clear(state);
 
             return false;
         }
 
-        private static bool TryStartBow(ref PlayerSimulationState state, InputCommand input, BowWeaponDefinition bow)
+        private bool TryStartBow(ref PlayerSimulationState state, InputCommand input, BowWeaponDefinition bow)
         {
             CombatActionDefinition shot = bow == null ? null : bow.Shot;
-            bool canShoot = ActionInputRules.StartsOnPress(shot)
-                && CombatActionStateMachine.CanStartAction(state.Combat.Action)
+            bool canShoot = _actionInputRules.StartsOnPress(shot)
+                && _combatActionStateMachine.CanStartAction(state.Combat.Action)
                 && CanStartHere(state, shot);
 
             if (canShoot == false)
@@ -165,7 +188,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return true;
         }
 
-        private static PlayerSimulationState WithStartedCombatAction(
+        private PlayerSimulationState WithStartedCombatAction(
             PlayerSimulationState state,
             InputCommand input,
             CombatActionId actionId,
@@ -173,12 +196,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             byte comboIndex
         )
         {
-            CombatActionState started = CombatActionStateMachine.StartedAction(state.Combat.Action, actionId, definition, input.ClaimedTick);
+            CombatActionState started = _combatActionStateMachine.StartedAction(state.Combat.Action, actionId, definition, input.ClaimedTick);
 
             return WithStartedAction(state, input, started, comboIndex);
         }
 
-        private static PlayerSimulationState WithStartedAction(PlayerSimulationState state, InputCommand input, CombatActionState started, byte comboIndex)
+        private PlayerSimulationState WithStartedAction(PlayerSimulationState state, InputCommand input, CombatActionState started, byte comboIndex)
         {
             state.Combat.Action = started
                 .WithComboIndex(comboIndex)
@@ -186,17 +209,17 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 .WithRequestId(input.RequestId);
             state.Combat.ActionTargetNetworkId = AimedTargetRules.NO_TARGET;
 
-            return PlayerInputBufferFiller.Clear(state);
+            return _playerInputBufferFiller.Clear(state);
         }
 
-        private static bool CanStartHere(PlayerSimulationState state, CombatActionDefinition action)
+        private bool CanStartHere(PlayerSimulationState state, CombatActionDefinition action)
         {
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
-            return CharacterCapabilityRules.CanStart(capabilities, action);
+            return _characterCapabilityRules.CanStart(capabilities, action);
         }
 
-        private static bool CanStartKatana(PlayerSimulationState state, uint tick, MeleeWeaponDefinition katana)
+        private bool CanStartKatana(PlayerSimulationState state, uint tick, MeleeWeaponDefinition katana)
         {
             bool hasStrikes = katana != null && katana.Strikes.Count > 0;
 
@@ -205,7 +228,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             CombatActionState action = state.Combat.Action;
 
-            if (CombatActionStateMachine.CanStartAction(action))
+            if (_combatActionStateMachine.CanStartAction(action))
                 return true;
 
             bool isFinishingStrike = action.ActionId == (ushort)CombatActionId.Katana
@@ -224,7 +247,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return tick >= continueStartsAtTick;
         }
 
-        private static int NextKatanaComboIndex(PlayerSimulationState state, MeleeWeaponDefinition katana)
+        private int NextKatanaComboIndex(PlayerSimulationState state, MeleeWeaponDefinition katana)
         {
             if (state.Combat.Action.ActionId != (ushort)CombatActionId.Katana)
                 return FIRST_COMBO_INDEX;

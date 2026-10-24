@@ -2,9 +2,9 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Tests.Net
 {
-    internal static class ReplicationRecordedBytes
+    public sealed class ReplicationRecordedBytes
     {
-        public static readonly Dictionary<string, string> ByComponent = new Dictionary<string, string>
+        public readonly Dictionary<string, string> ByComponent = new Dictionary<string, string>
         {
             { "AbilityLoadout", "010002000300" },
             { "Appearance", "020304050607030405060708090a0b0c0d0e0f101112131415161718191a0405060708090a0b05" },

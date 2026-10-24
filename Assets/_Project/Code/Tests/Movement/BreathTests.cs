@@ -10,6 +10,10 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Gameplay.Features.Breath;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -28,6 +32,18 @@ namespace _Project.Code.Tests.Movement
         private CombatCatalog _catalog;
         private Systems _systems;
         private uint _tick;
+        private readonly BreathRules _breathRules;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BreathTests()
+        {
+            _breathRules = _testComposition.Get<BreathRules>();
+            _combatAimOrigin = _testComposition.Get<CombatAimOrigin>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _combatEffectEmitter = _testComposition.Get<CombatEffectEmitter>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -36,10 +52,14 @@ namespace _Project.Code.Tests.Movement
             _swim = ScriptableObject.CreateInstance<SwimSettings>();
             _world.MovementSettings.ApplySwimForAuthoring(_swim);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(_catalog);
+            _combatCatalogTestFactory.ApplyBaseline(_catalog);
 
             _systems = new Systems();
-            _systems.Add(new UpdateBreathSystem(_world.Contexts, _world, _world.MovementSettings, _catalog));
+            _systems.Add(new UpdateBreathSystem(_world.Contexts, _world, _world.MovementSettings, _catalog,
+                    breathRulesDependency: _breathRules,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatEffectEmitterDependency: _combatEffectEmitter
+                ));
             _systems.Initialize();
             _tick = START_TICK;
             DigPool();
@@ -97,7 +117,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void AboveWater_RecoversUpToTheStat()
         {
-            GameEntity breather = CreateBreather(MovementTestWorld.GroundPosition(0.5f, POOL_HALF_WIDTH + 3.5f));
+            GameEntity breather = CreateBreather(new GroundPositionFinder().At(0.5f, POOL_HALF_WIDTH + 3.5f));
             CombatStatBuffer stats = breather.combatStats.Value;
             stats.SetBaseIfPresent(CombatStatKind.MaxBreath, SMALL_MAX_BREATH);
             stats.Resolve(default(CombatStatModifierBuffer));
@@ -126,7 +146,7 @@ namespace _Project.Code.Tests.Movement
 
         private GameEntity CreateBreather(float3 feet)
         {
-            CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(_catalog.Definitions.Stats);
+            CombatStatBuffer stats = new CombatStatBuffer(_catalog.Definitions.Stats);
             stats.Resolve(default(CombatStatModifierBuffer));
             GameEntity entity = _world.Game.CreateEntity();
 
@@ -145,7 +165,7 @@ namespace _Project.Code.Tests.Movement
             return _world.Game.GetGroup(GameMatcher.DamageRequest).count;
         }
 
-        private static float3 AtPoolBottom()
+        private float3 AtPoolBottom()
         {
             return new float3(0.5f, MovementTestWorld.FLAT_SURFACE_HEIGHT - POOL_DEPTH_BLOCKS + 1, 0.5f);
         }

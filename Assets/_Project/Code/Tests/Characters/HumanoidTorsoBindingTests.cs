@@ -4,6 +4,8 @@ using _Project.Code.Shared.Characters;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -16,6 +18,7 @@ namespace _Project.Code.Tests.Characters
         private const float EPSILON = 0.0001f;
 
         private GameObject _root;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
         [TearDown]
         public void TearDown()
@@ -31,7 +34,10 @@ namespace _Project.Code.Tests.Characters
             CreatureRigView view = CreateRig(modelScale);
             GameObject torso = new GameObject("Complete torso and belt");
             torso.transform.SetParent(view.transform, false);
-            CharacterAssembly assembly = new CharacterAssembly(view, new List<GameObject>(), new List<MeshRenderer>(), torso.transform);
+            CharacterAssembly assembly = new CharacterAssembly(view, new List<GameObject>(), new List<MeshRenderer>(), torso.transform,
+                damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(),
+                humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>()
+            );
             assembly.FitTorso();
 
             AssertVector(torso.transform.localScale, Vector3.one * modelScale);
@@ -65,13 +71,13 @@ namespace _Project.Code.Tests.Characters
             _root.transform.localScale = Vector3.one * VIEW_SCALE;
             GameObject model = Object.Instantiate(source, _root.transform, false);
             model.transform.localScale = Vector3.one * modelScale;
-            CreatureRigView view = _root.AddComponent<CreatureRigView>();
+            CreatureRigView view = _testComposition.AddComponent<CreatureRigView>(_root);
             view.Bind(definition);
 
             return view;
         }
 
-        private static void AssertVector(Vector3 actual, Vector3 expected)
+        private void AssertVector(Vector3 actual, Vector3 expected)
         {
             Assert.That(Vector3.Distance(actual, expected), Is.LessThan(EPSILON));
         }

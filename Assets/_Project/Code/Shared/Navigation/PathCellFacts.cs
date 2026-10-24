@@ -33,7 +33,7 @@ namespace _Project.Code.Shared.Navigation
 
             if ((fact.Known & PathCellFact.ROOM) == 0)
             {
-                fact.HasRoom = PathStepRules.HasRoom(_blocks, Agent, cell);
+                fact.HasRoom = default(PathStepRules).HasRoom(_blocks, Agent, cell);
                 fact.Known |= PathCellFact.ROOM;
                 _facts[cell] = fact;
             }
@@ -47,7 +47,7 @@ namespace _Project.Code.Shared.Navigation
 
             if ((fact.Known & PathCellFact.SUPPORT) == 0)
             {
-                fact.IsSupported = PathStepRules.IsSupported(_blocks, Agent, cell);
+                fact.IsSupported = default(PathStepRules).IsSupported(_blocks, Agent, cell);
                 fact.Known |= PathCellFact.SUPPORT;
                 _facts[cell] = fact;
             }
@@ -57,7 +57,7 @@ namespace _Project.Code.Shared.Navigation
 
         public bool IsAfloat(int3 cell)
         {
-            return PathStepRules.IsAfloat(_blocks, Agent, cell);
+            return default(PathStepRules).IsAfloat(_blocks, Agent, cell);
         }
 
         public bool TryGetEntryCost(int3 cell, out float cost)
@@ -66,7 +66,7 @@ namespace _Project.Code.Shared.Navigation
 
             if ((fact.Known & PathCellFact.COST) == 0)
             {
-                PathStepRules.TryGetEntryCost(_blocks, Agent, cell, out fact.EntryCost);
+                default(PathStepRules).TryGetEntryCost(_blocks, Agent, cell, out fact.EntryCost);
                 fact.Known |= PathCellFact.COST;
                 _facts[cell] = fact;
             }

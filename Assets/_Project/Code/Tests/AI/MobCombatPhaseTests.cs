@@ -7,6 +7,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -26,13 +27,24 @@ namespace _Project.Code.Tests.AI
         private CombatActionDefinition _attack;
         private MobBehaviourDefinition _behaviour;
         private MobBrain _brain;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly MobAttackChooser _mobAttackChooser = new MobAttackChooser();
+        private readonly MobAttackStarter _mobAttackStarter;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobCombatPhaseTests()
+        {
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _mobAttackStarter = _testComposition.Get<MobAttackStarter>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _roar = CombatActionDefinition.Create(ROAR_ID);
-            _attack = CombatActionDefinition.Create(ATTACK_ID);
-            _behaviour = MobBehaviourDefaults.CreateBrute(null, _roar);
+            _roar = _combatActionDefinitionCreator.Create(ROAR_ID);
+            _attack = _combatActionDefinitionCreator.Create(ATTACK_ID);
+            _behaviour = _mobBehaviourDefaults.CreateBrute(null, _roar);
             _brain = new MobBrain();
         }
 
@@ -138,9 +150,8 @@ namespace _Project.Code.Tests.AI
             MobStateData authored = _behaviour.StateAt(0).WithDecisionPeriodTicks(AUTHORED_PERIOD);
             int stateCount = _behaviour.StateCount;
             int transitionCount = authored.Transitions.Count;
-
-            MobBehaviourDefaults.ApplyPhaseChangeForAuthoring(_behaviour, _roar);
-            MobBehaviourDefaults.ApplyPhaseChangeForAuthoring(_behaviour, _roar);
+            _mobBehaviourDefaults.ApplyPhaseChangeForAuthoring(_behaviour, _roar);
+            _mobBehaviourDefaults.ApplyPhaseChangeForAuthoring(_behaviour, _roar);
 
             Assert.That(_behaviour.StateAt(0), Is.SameAs(authored));
             Assert.That(_behaviour.StateAt(0).DecisionPeriodTicks, Is.EqualTo(AUTHORED_PERIOD));
@@ -194,9 +205,9 @@ namespace _Project.Code.Tests.AI
             MobSituation situation = Ready();
             situation.Attacks = new[]
             {
-                MobAttackOption.Create(_attack, 10f).WithCombatPhases(0, 0),
-                MobAttackOption.Create(_attack, 10f).WithCombatPhases(LATER_PHASE),
-                MobAttackOption.Create(_roar, 10f).WithOnlyFromBehaviour()
+                new MobAttackOption(_attack, 10f).WithCombatPhases(0, 0),
+                new MobAttackOption(_attack, 10f).WithCombatPhases(LATER_PHASE),
+                new MobAttackOption(_roar, 10f).WithOnlyFromBehaviour()
             };
             situation.ReadyAttacks = 0b111;
 
@@ -204,10 +215,10 @@ namespace _Project.Code.Tests.AI
             {
                 situation.Tick = tick;
                 situation.CombatPhase = 0;
-                Assert.That(MobAttackChooser.TryChoose(situation, 5f, out int initial), Is.True);
+                Assert.That(_mobAttackChooser.TryChoose(situation, 5f, out int initial), Is.True);
                 Assert.That(initial, Is.EqualTo(0));
                 situation.CombatPhase = LATER_PHASE;
-                Assert.That(MobAttackChooser.TryChoose(situation, 5f, out int later), Is.True);
+                Assert.That(_mobAttackChooser.TryChoose(situation, 5f, out int later), Is.True);
                 Assert.That(later, Is.EqualTo(1));
             }
         }
@@ -215,7 +226,7 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void WholeTick_FinishesTheCurrentRecovery_ThenRoarsOnce()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(1234))
+            using (MobTestScene scene = new MobTestScene(1234, usesProjectCombat: true))
             {
                 float3 feet = new float3(0.5f, MobTestScene.GROUND, 0.5f);
                 GameEntity troll = scene.SpawnTroll(feet, 0f);
@@ -225,7 +236,7 @@ namespace _Project.Code.Tests.AI
                 CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
                 troll.ReplaceMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
                 troll.ReplaceCombatActionTarget(player.networkId.Value);
-                Assert.That(MobAttackStarter.TryStart(troll, sweep, scene.Tick, 0f), Is.True);
+                Assert.That(_mobAttackStarter.TryStart(troll, sweep, scene.Tick, 0f), Is.True);
                 uint startedAt = scene.Tick;
                 uint instance = troll.combatActionState.Value.ActionInstanceId;
                 int duration = sweep.WindupTicks + sweep.ActiveTicks + sweep.RecoveryTicks + sweep.FinishTicks;
@@ -256,7 +267,7 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void WholeTick_DistantCampLeader_ApproachesIntoTheQueueAndThenRoars()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(1234))
+            using (MobTestScene scene = new MobTestScene(1234, usesProjectCombat: true))
             {
                 float3 feet = new float3(0.5f, MobTestScene.GROUND, 0.5f);
                 uint camp = scene.CreateCamp(3);
@@ -285,7 +296,7 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void WholeTick_HomeArrival_ResetsThePhaseOnlyAfterTheRequestedFullHeal()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(1234))
+            using (MobTestScene scene = new MobTestScene(1234, usesProjectCombat: true))
             {
                 GameEntity troll = scene.SpawnTroll(new float3(0.5f, MobTestScene.GROUND, 0.5f), 0f);
                 scene.RunTicks(2);
@@ -326,8 +337,8 @@ namespace _Project.Code.Tests.AI
                 AttackWaitDistance = 4f,
                 Attacks = new[]
                 {
-                    MobAttackOption.Create(_attack, 10f),
-                    MobAttackOption.Create(_roar, 18f).WithOnlyFromBehaviour()
+                    new MobAttackOption(_attack, 10f),
+                    new MobAttackOption(_roar, 18f).WithOnlyFromBehaviour()
                 },
                 ReadyAttacks = 0b11
             };

@@ -1,6 +1,6 @@
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    internal static class FootLegIndices
+    public sealed class FootLegIndices
     {
         private const int LEFT = 0;
 
@@ -10,22 +10,22 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private const float RIGHT_SIDE = 1f;
 
-        public static int PairOf(int leg)
+        public int PairOf(int leg)
         {
             return leg / LEGS_PER_PAIR;
         }
 
-        public static int PartnerOf(int leg)
+        public int PartnerOf(int leg)
         {
             return leg % LEGS_PER_PAIR == LEFT ? leg + 1 : leg - 1;
         }
 
-        public static float SideSignOf(int leg)
+        public float SideSignOf(int leg)
         {
             return leg % LEGS_PER_PAIR == LEFT ? LEFT_SIDE : RIGHT_SIDE;
         }
 
-        public static int FirstLegOf(int pair)
+        public int FirstLegOf(int pair)
         {
             return pair * LEGS_PER_PAIR;
         }

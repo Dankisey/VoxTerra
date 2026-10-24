@@ -3,9 +3,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class VoxelBox
+    public readonly struct VoxelBox
     {
-        public static bool IsBlocked<TBlocks>(
+        public bool IsBlocked<TBlocks>(
             in TBlocks world,
             float3 position,
             float halfWidth,
@@ -20,7 +20,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return IsBlockedInRange(world, blockMin, blockMax);
         }
 
-        public static bool IsBlockedBetween<TBlocks>(in TBlocks world, float3 from, float3 to, float halfWidth, float height)
+        public bool IsBlockedBetween<TBlocks>(in TBlocks world, float3 from, float3 to, float halfWidth, float height)
             where TBlocks : IBlockReader
         {
             RangeOf(from, halfWidth, height, out int3 fromMin, out int3 fromMax);
@@ -29,7 +29,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return IsBlockedInRange(world, math.min(fromMin, toMin), math.max(fromMax, toMax));
         }
 
-        public static bool IsSupported<TBlocks>(in TBlocks world, float3 position, float halfWidth)
+        public bool IsSupported<TBlocks>(in TBlocks world, float3 position, float halfWidth)
             where TBlocks : IBlockReader
         {
             int probeY = (int)math.floor(position.y - MovementConstants.GROUND_PROBE_DEPTH);
@@ -50,7 +50,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return false;
         }
 
-        private static bool IsBlockedInRange<TBlocks>(in TBlocks world, int3 blockMin, int3 blockMax)
+        private bool IsBlockedInRange<TBlocks>(in TBlocks world, int3 blockMin, int3 blockMax)
             where TBlocks : IBlockReader
         {
             for (int y = blockMin.y; y <= blockMax.y; y++)
@@ -68,7 +68,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return false;
         }
 
-        private static void RangeOf(float3 position, float halfWidth, float height, out int3 blockMin, out int3 blockMax)
+        private void RangeOf(float3 position, float halfWidth, float height, out int3 blockMin, out int3 blockMax)
         {
             float shrink = halfWidth - MovementConstants.COLLISION_EPSILON;
             float3 minimum = new(position.x - shrink, position.y, position.z - shrink);

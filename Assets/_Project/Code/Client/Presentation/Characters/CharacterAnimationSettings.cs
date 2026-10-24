@@ -21,7 +21,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField] private CombatPoseSettings _pose;
 
         [Tooltip("Pose layers from the lowest to the highest priority. For each bone the higher layer wins: at full weight the lower layers are not asked at all, at part weight they show through. Each layer must be listed once. Changing the order changes how the character looks.")]
-        [SerializeField] private PoseLayerKind[] _layerOrder = DefaultLayerOrder();
+        [SerializeField] private PoseLayerKind[] _layerOrder = new HumanoidLayerOrderFactory().DefaultLayerOrder();
 
         public LegAnimationSettings Legs => _legs;
         public ArmAnimationSettings Arms => _arms;
@@ -30,41 +30,12 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public PoseLayerKind[] LayerOrder => _layerOrder;
 
-        public static CharacterAnimationSettings CreateDefault()
+        internal void Configure(LegAnimationSettings legs, ArmAnimationSettings arms, BodyAnimationSettings body, CombatPoseSettings pose)
         {
-            CharacterAnimationSettings settings = CreateInstance<CharacterAnimationSettings>();
-            settings._legs = CreateInstance<LegAnimationSettings>();
-            settings._arms = CreateInstance<ArmAnimationSettings>();
-            settings._body = CreateInstance<BodyAnimationSettings>();
-            settings._pose = CreateInstance<CombatPoseSettings>();
-
-            return settings;
-        }
-
-        public static bool IsCompleteLayerOrder(PoseLayerKind[] order)
-        {
-            return GenericPoseLayerOrder.IsComplete(order, DefaultLayerOrder());
-        }
-
-        public static PoseLayerKind[] DefaultLayerOrder()
-        {
-            return new[]
-            {
-                PoseLayerKind.Stepper,
-                PoseLayerKind.BodyMotion,
-                PoseLayerKind.Strike,
-                PoseLayerKind.OffHand,
-                PoseLayerKind.Bow,
-                PoseLayerKind.DamageLean,
-                PoseLayerKind.Climb,
-                PoseLayerKind.Swim,
-                PoseLayerKind.Glide,
-                PoseLayerKind.Carried,
-                PoseLayerKind.HandReach,
-                PoseLayerKind.StaggerSeat,
-                PoseLayerKind.StaggerHead,
-                PoseLayerKind.Belly
-            };
+            _legs = legs;
+            _arms = arms;
+            _body = body;
+            _pose = pose;
         }
     }
 }

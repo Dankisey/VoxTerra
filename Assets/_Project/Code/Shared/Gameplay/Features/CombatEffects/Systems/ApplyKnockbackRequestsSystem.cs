@@ -7,10 +7,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
     public sealed class ApplyKnockbackRequestsSystem : IteratingSystem
     {
         private readonly GameContext _game;
+        private readonly LivingEntityFinder _livingEntityFinder;
 
-        public ApplyKnockbackRequestsSystem(Contexts contexts)
+        public ApplyKnockbackRequestsSystem(Contexts contexts, LivingEntityFinder livingEntityFinderDependency)
             : base(contexts.game, GameMatcher.KnockbackRequest)
         {
+            _livingEntityFinder = livingEntityFinderDependency;
             _game = contexts.game;
         }
 
@@ -22,7 +24,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
                 return;
 
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-            bool isAliveTarget = LivingEntityFinder.IsLiving(target);
+            bool isAliveTarget = _livingEntityFinder.IsLiving(target);
 
             if (isAliveTarget == false)
                 return;

@@ -4,6 +4,7 @@ using _Project.Code.Shared.World.Generation;
 using _Project.Code.Shared.World.Streaming;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.World
 {
@@ -12,13 +13,14 @@ namespace _Project.Code.Tests.World
     {
         private const int SEED = 12345;
 
-        private static readonly TerrainParams Terrain = TerrainParams.Default;
+        private readonly TerrainParams _terrain = new AuthoringComposition().Get<TerrainParamsFactory>().Create();
         private const int RADIUS = 3;
         private const int UNDERGROUND_MESH_RADIUS = 2;
 
         private const int COLUMN_SEARCH_RANGE = 64;
 
         private ChunkResidencyPolicy _policy;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
         [SetUp]
         public void SetUp()
@@ -85,7 +87,7 @@ namespace _Project.Code.Tests.World
         {
             int topLayer = WorldConstants.WORLD_HEIGHT_CHUNKS - 1;
 
-            Assert.That(ChunkResidencyPolicy.IsUnderground(new int3(0, topLayer, 0), SEED, Terrain), Is.False);
+            Assert.That(_policy.IsUnderground(new int3(0, topLayer, 0), SEED, _terrain), Is.False);
         }
 
         [Test]
@@ -93,7 +95,7 @@ namespace _Project.Code.Tests.World
         {
             int2 column = ColumnWithSurfaceAboveSeaLevel();
 
-            Assert.That(ChunkResidencyPolicy.IsUnderground(new int3(column.x, 0, column.y), SEED, Terrain), Is.True);
+            Assert.That(_policy.IsUnderground(new int3(column.x, 0, column.y), SEED, _terrain), Is.True);
         }
 
         [Test]
@@ -105,7 +107,7 @@ namespace _Project.Code.Tests.World
 
             Rebuild(new ResidencyCenter(center, RADIUS, true));
 
-            Assert.That(ChunkResidencyPolicy.IsUnderground(far, SEED, Terrain), Is.True, "Selected chunk is not underground; test is invalid.");
+            Assert.That(_policy.IsUnderground(far, SEED, _terrain), Is.True, "Selected chunk is not underground; test is invalid.");
             Assert.That(_policy.TryGet(far, out ChunkRequest request), Is.True);
             Assert.That(request.NeedsMesh, Is.False);
         }
@@ -126,12 +128,12 @@ namespace _Project.Code.Tests.World
                     int3 coordinate = new int3(chunkX, layerHoldingSurface, chunkZ);
 
                     Assert.That(
-                        ChunkResidencyPolicy.IsUnderground(coordinate, SEED, Terrain),
+                        _policy.IsUnderground(coordinate, SEED, _terrain),
                         Is.False,
                         $"Chunk {coordinate} is marked underground but has a surface at height {lowestSurface}."
                     );
 
-                    if (ChunkResidencyPolicy.IsUnderground(new int3(chunkX, 0, chunkZ), SEED, Terrain))
+                    if (_policy.IsUnderground(new int3(chunkX, 0, chunkZ), SEED, _terrain))
                         undergroundFound++;
                 }
             }
@@ -139,7 +141,7 @@ namespace _Project.Code.Tests.World
             Assert.That(undergroundFound, Is.GreaterThan(0), "No chunk is marked underground; optimization is disabled.");
         }
 
-        private static int ExactMinimumSurfaceOf(int chunkX, int chunkZ)
+        private int ExactMinimumSurfaceOf(int chunkX, int chunkZ)
         {
             int originX = chunkX * WorldConstants.CHUNK_SIZE;
             int originZ = chunkZ * WorldConstants.CHUNK_SIZE;
@@ -150,7 +152,7 @@ namespace _Project.Code.Tests.World
                 for (int z = 0; z < WorldConstants.CHUNK_SIZE; z++)
                 {
                     float2 column = new float2(originX + x, originZ + z);
-                    int height = TerrainShape.SurfaceHeight(column, SEED, Terrain);
+                    int height = default(TerrainShape).SurfaceHeight(column, SEED, _terrain);
 
                     if (height < minimum)
                         minimum = height;
@@ -160,7 +162,7 @@ namespace _Project.Code.Tests.World
             return minimum;
         }
 
-        private static int2 ColumnWithSurfaceAboveSeaLevel()
+        private int2 ColumnWithSurfaceAboveSeaLevel()
         {
             for (int chunkX = 0; chunkX < COLUMN_SEARCH_RANGE; chunkX++)
             {
@@ -173,7 +175,7 @@ namespace _Project.Code.Tests.World
             return int2.zero;
         }
 
-        private static bool IsColumnAboveSeaLevel(int chunkX, int chunkZ)
+        private bool IsColumnAboveSeaLevel(int chunkX, int chunkZ)
         {
             int last = WorldConstants.CHUNK_SIZE - 1;
             int originX = chunkX * WorldConstants.CHUNK_SIZE;
@@ -185,19 +187,19 @@ namespace _Project.Code.Tests.World
                 {
                     float2 sample = new float2(originX + cornerX, originZ + cornerZ);
 
-                    if (TerrainShape.SurfaceHeight(sample, SEED, Terrain) <= Terrain.SeaLevel)
+                    if (default(TerrainShape).SurfaceHeight(sample, SEED, _terrain) <= _terrain.SeaLevel)
                         return false;
                 }
             }
 
             float2 middle = new float2(originX + last / 2, originZ + last / 2);
 
-            return TerrainShape.SurfaceHeight(middle, SEED, Terrain) > Terrain.SeaLevel;
+            return default(TerrainShape).SurfaceHeight(middle, SEED, _terrain) > _terrain.SeaLevel;
         }
 
         private void Rebuild(params ResidencyCenter[] centers)
         {
-            _policy.Rebuild(new List<ResidencyCenter>(centers), UNDERGROUND_MESH_RADIUS, SEED, Terrain);
+            _policy.Rebuild(new List<ResidencyCenter>(centers), UNDERGROUND_MESH_RADIUS, SEED, _terrain);
         }
     }
 }

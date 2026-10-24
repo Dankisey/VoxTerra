@@ -78,7 +78,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return true;
         }
 
-        private static float3 OffsetToLineThrough(float3 target, float3 linePoint, float3 direction)
+        private float3 OffsetToLineThrough(float3 target, float3 linePoint, float3 direction)
         {
             float3 fromLine = target - linePoint;
 
@@ -134,21 +134,21 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return part != null;
         }
 
-        private static float DepthInside(float thickness, BodyRestLine line)
+        private float DepthInside(float thickness, BodyRestLine line)
         {
             float deepest = math.max(thickness - line.Look.TipInset, thickness * HALF);
 
             return math.min(line.Depth, deepest);
         }
 
-        private static bool IsNearZone(float3 point, BodyBox zone, float margin)
+        private bool IsNearZone(float3 point, BodyBox zone, float margin)
         {
             float3 limit = zone.Size * HALF + margin;
 
             return math.all(math.abs(point - zone.Center) <= limit);
         }
 
-        private static bool TryGetBounds(IReadOnlyList<MeshFilter> meshes, out Bounds bounds)
+        private bool TryGetBounds(IReadOnlyList<MeshFilter> meshes, out Bounds bounds)
         {
             bounds = default;
             bool hasBounds = false;

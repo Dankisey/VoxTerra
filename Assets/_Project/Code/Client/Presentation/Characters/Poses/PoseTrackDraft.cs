@@ -3,27 +3,30 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     public sealed class PoseTrackDraft
     {
         private const float HALF = 0.5f;
-        private static readonly CreatureBone[] _bones =
+
+        private readonly CreatureBone[] _bones =
         {
             CreatureBone.Hips, CreatureBone.Spine, CreatureBone.Chest, CreatureBone.Neck, CreatureBone.Head,
             CreatureBone.LeftHand, CreatureBone.RightHand, CreatureBone.LeftFoot, CreatureBone.RightFoot
         };
 
-        private readonly PosePointSpaceResolver _pointSpaces = new PosePointSpaceResolver();
-        private readonly PosePartSample[] _first = new PosePartSample[PoseTrackSampler.PartCount];
-        private readonly PosePartSample[] _second = new PosePartSample[PoseTrackSampler.PartCount];
-        private readonly PosePartSample[] _samples = new PosePartSample[PoseTrackSampler.PartCount];
-        private readonly Vector3[] _sourcePoints = new Vector3[_bones.Length];
-        private readonly Quaternion[] _sourceRotations = new Quaternion[_bones.Length];
-        private readonly Vector3[] _placedSourcePoints = new Vector3[_bones.Length];
-        private readonly Quaternion[] _placedSourceRotations = new Quaternion[_bones.Length];
-        private readonly bool[] _hasPlacedBones = new bool[_bones.Length];
+        private readonly PosePointSpaceResolver _pointSpaces;
+        private readonly PosePartSample[] _first;
+        private readonly PosePartSample[] _second;
+        private readonly PosePartSample[] _samples;
+        private readonly Vector3[] _sourcePoints;
+        private readonly Quaternion[] _sourceRotations;
+        private readonly Vector3[] _placedSourcePoints;
+        private readonly Quaternion[] _placedSourceRotations;
+        private readonly bool[] _hasPlacedBones;
 
         private PoseTrackDraftContext _context;
         private Quaternion _bodyRotation;
@@ -33,6 +36,32 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private bool _hasFrame;
         private bool _hasReportedMissingTrack;
         private bool _hasReportedBrokenBlend;
+        private readonly FootReach _footReach;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly WallLimbReach _wallLimbReach;
+
+        public PoseTrackDraft(
+            FootReach footReachDependency,
+            PosePartGeometryFactory posePartGeometryFactoryDependency,
+            PoseTrackSampler poseTrackSamplerDependency,
+            WallLimbReach wallLimbReachDependency
+        )
+        {
+            _footReach = footReachDependency;
+            _posePartGeometryFactory = posePartGeometryFactoryDependency;
+            _poseTrackSampler = poseTrackSamplerDependency;
+            _wallLimbReach = wallLimbReachDependency;
+            _sourcePoints = new Vector3[_bones.Length];
+            _sourceRotations = new Quaternion[_bones.Length];
+            _placedSourcePoints = new Vector3[_bones.Length];
+            _placedSourceRotations = new Quaternion[_bones.Length];
+            _hasPlacedBones = new bool[_bones.Length];
+            _pointSpaces = new PosePointSpaceResolver(footReachDependency: _footReach, wallLimbReachDependency: _wallLimbReach);
+            _first = new PosePartSample[_poseTrackSampler.PartCount];
+            _second = new PosePartSample[_poseTrackSampler.PartCount];
+            _samples = new PosePartSample[_poseTrackSampler.PartCount];
+        }
 
         public IReadOnlyList<CreatureBone> PlacedBones => _bones;
 
@@ -63,8 +92,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 return;
             }
 
-            PoseTrackSampler.Sample(first, context.PhaseShare, context.Clocks, _first);
-            PoseTrackSampler.Sample(second, context.PhaseShare, context.Clocks, _second);
+            _poseTrackSampler.Sample(first, context.PhaseShare, context.Clocks, _first);
+            _poseTrackSampler.Sample(second, context.PhaseShare, context.Clocks, _second);
 
             if (_hasReportedBrokenBlend == false && HasBrokenBlend())
             {
@@ -72,7 +101,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 _hasReportedBrokenBlend = true;
             }
 
-            PoseTrackSampler.Blend(_first, _second, context.Blend, _samples);
+            _poseTrackSampler.Blend(_first, _second, context.Blend, _samples);
             CapturePose(context.Frame.Rig);
             _placedHips = _samples[(int)PosePart.Hips];
             _bodyCorrection = default;
@@ -136,7 +165,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
 
             PosePartSample sample = _samples[(int)motion.Part];
-            PosePartGeometry geometry = sample.IsPosed ? sample.Geometry : PosePartGeometry.Of(motion);
+            PosePartGeometry geometry = sample.IsPosed ? sample.Geometry : _posePartGeometryFactory.Of(motion);
 
             return TryGetSpace(geometry, bone, sample.UsesPlacedBase, key, motion.From.Point, out space);
         }
@@ -347,7 +376,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return false;
         }
 
-        private static int IndexOf(CreatureBone bone)
+        private int IndexOf(CreatureBone bone)
         {
             for (int index = 0; index < _bones.Length; index++)
             {
@@ -358,7 +387,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return -1;
         }
 
-        private static bool TryGetBone(PosePart part, out CreatureBone bone)
+        private bool TryGetBone(PosePart part, out CreatureBone bone)
         {
             bone = part switch
             {

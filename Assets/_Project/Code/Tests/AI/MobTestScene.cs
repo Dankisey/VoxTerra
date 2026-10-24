@@ -19,6 +19,7 @@ using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -52,20 +53,24 @@ namespace _Project.Code.Tests.AI
         private readonly MobEntityFactory _mobs;
         private readonly ParallelPathfinder _pathfinder;
         private readonly SimulationTestHost _simulation;
-
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public MobTestScene(int seed)
             : this(seed, false)
         {
         }
 
-        private MobTestScene(int seed, bool usesProjectCombat)
+        public MobTestScene(int seed, bool usesProjectCombat)
         {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
             _catalog = usesProjectCombat
                 ? Object.Instantiate(AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH))
                 : ScriptableObject.CreateInstance<CombatCatalog>();
 
             if (usesProjectCombat == false)
-                _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+                _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
 
             _wolf = TestSpeciesFrom(WOLF_PATH);
             _bat = TestSpeciesFrom(BAT_PATH);
@@ -83,27 +88,23 @@ namespace _Project.Code.Tests.AI
 
         public MovementTestWorld World => _world;
         public MobBehaviourDefinition Behaviour => _wolf.Behaviour;
+
         public uint Tick => (uint)_world.Game.simulationTick.Value;
         public SimulationTestHost Simulation => _simulation;
 
-        public static MobTestScene WithProjectCombat(int seed)
-        {
-            return new MobTestScene(seed, true);
-        }
-
         public GameEntity SpawnTroll(float3 feet, float yaw)
         {
-            return _mobs.Create(ProjectSpecies(TROLL_PATH), MobSpawn.At(feet, yaw).WithHome());
+            return _mobs.Create(ProjectSpecies(TROLL_PATH), new MobSpawn(feet, yaw).WithHome());
         }
 
         public GameEntity SpawnGoblin(float3 feet, float yaw)
         {
-            return _mobs.Create(ProjectSpecies(GOBLIN_PATH), MobSpawn.At(feet, yaw).WithHome());
+            return _mobs.Create(ProjectSpecies(GOBLIN_PATH), new MobSpawn(feet, yaw).WithHome());
         }
 
         public GameEntity SpawnSpearman(float3 feet, float yaw)
         {
-            return _mobs.Create(ProjectSpecies(SPEARMAN_PATH), MobSpawn.At(feet, yaw).WithHome());
+            return _mobs.Create(ProjectSpecies(SPEARMAN_PATH), new MobSpawn(feet, yaw).WithHome());
         }
 
         public MobTestScene WithPathSearchLimit(int maxVisitedNodes)
@@ -122,12 +123,12 @@ namespace _Project.Code.Tests.AI
 
         public GameEntity SpawnWolf(float3 feet, float yaw)
         {
-            return _mobs.Create(_wolf, MobSpawn.At(feet, yaw).WithHome());
+            return _mobs.Create(_wolf, new MobSpawn(feet, yaw).WithHome());
         }
 
         public GameEntity SpawnBat(float3 feet, float yaw)
         {
-            return _mobs.Create(_bat, MobSpawn.At(feet, yaw).WithHome());
+            return _mobs.Create(_bat, new MobSpawn(feet, yaw).WithHome());
         }
 
         public GameEntity CreatePack()
@@ -142,22 +143,22 @@ namespace _Project.Code.Tests.AI
 
         public GameEntity SpawnCampTroll(float3 feet, float yaw, uint campId)
         {
-            return _mobs.Create(ProjectSpecies(TROLL_PATH), MobSpawn.At(feet, yaw).WithHome().WithPack(campId).WithLeader());
+            return _mobs.Create(ProjectSpecies(TROLL_PATH), new MobSpawn(feet, yaw).WithHome().WithPack(campId).WithLeader());
         }
 
         public GameEntity SpawnCampGoblin(float3 feet, float yaw, uint campId)
         {
-            return _mobs.Create(ProjectSpecies(GOBLIN_PATH), MobSpawn.At(feet, yaw).WithHome().WithPack(campId));
+            return _mobs.Create(ProjectSpecies(GOBLIN_PATH), new MobSpawn(feet, yaw).WithHome().WithPack(campId));
         }
 
         public GameEntity SpawnPackWolf(float3 feet, float yaw, uint packId)
         {
-            return _mobs.Create(_wolf, MobSpawn.At(feet, yaw).WithHome().WithPack(packId));
+            return _mobs.Create(_wolf, new MobSpawn(feet, yaw).WithHome().WithPack(packId));
         }
 
         public GameEntity SpawnPackBat(float3 feet, float yaw, uint packId)
         {
-            return _mobs.Create(_bat, MobSpawn.At(feet, yaw).WithHome().WithPack(packId));
+            return _mobs.Create(_bat, new MobSpawn(feet, yaw).WithHome().WithPack(packId));
         }
 
         public List<GameEntity> SpawnWolves(int count)
@@ -200,7 +201,7 @@ namespace _Project.Code.Tests.AI
             entity.AddDeathTick(0u);
             entity.AddTeamId(PLAYER_TEAM);
             entity.AddPvPEnabled(false);
-            entity.AddCombatActionState(CombatActionStateMachine.Idle);
+            entity.AddCombatActionState(_combatActionStateMachine.Idle);
             entity.AddCombatStatuses(default(CombatStatusBuffer));
 
             return entity;
@@ -259,7 +260,7 @@ namespace _Project.Code.Tests.AI
             return copy;
         }
 
-        private static MobSpeciesDefinition TestSpeciesFrom(string path)
+        private MobSpeciesDefinition TestSpeciesFrom(string path)
         {
             MobSpeciesDefinition asset = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(path);
             MobSpeciesDefinition species = Object.Instantiate(asset);
@@ -267,7 +268,7 @@ namespace _Project.Code.Tests.AI
             return species.WithFaction(MobFaction.Creatures);
         }
 
-        private static float3 WolfFeetInRow(int index)
+        private float3 WolfFeetInRow(int index)
         {
             return new float3(-6.5f + index * 2f, GROUND, -1.5f - (index % 2) * 2f);
         }
@@ -285,7 +286,7 @@ namespace _Project.Code.Tests.AI
                 .With<ICombatHistory>(new CombatHistory())
                 .With(new MobBrain())
                 .With(new PackEntityFactory(_world.Contexts, _networkIds))
-                .With<IPackGroupRelations>(new FactionPackGroupRelations());
+                .With<IPackGroupRelations>(new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>()));
 
             simulation.StartWithout(typeof(MobSpawnFeature));
             _world.Game.ReplaceSimulationTick((int)FIRST_TICK);

@@ -38,36 +38,13 @@ namespace _Project.Code.Client.Presentation.Creatures
             _jawOpenDegrees = jawOpenDegrees;
         }
 
-        public static CreatureActionPose Stance => default(CreatureActionPose);
-
         public float BodyForward => _bodyForward;
         public float ChestPitchDegrees => _chestPitchDegrees;
         public float NeckPitchDegrees => _neckPitchDegrees;
         public float HeadPitchDegrees => _headPitchDegrees;
         public float JawOpenDegrees => _jawOpenDegrees;
 
-        public bool IsStance => Equals(Stance);
-
-        public static CreatureActionPose Lerp(CreatureActionPose from, CreatureActionPose to, float share)
-        {
-            return new CreatureActionPose(
-                math.lerp(from._bodyForward, to._bodyForward, share),
-                math.lerp(from._chestPitchDegrees, to._chestPitchDegrees, share),
-                math.lerp(from._neckPitchDegrees, to._neckPitchDegrees, share),
-                math.lerp(from._headPitchDegrees, to._headPitchDegrees, share),
-                math.lerp(from._jawOpenDegrees, to._jawOpenDegrees, share)
-            );
-        }
-
-        public static CreatureActionPose Smoothed(CreatureActionPose current, CreatureActionPose wanted, float deltaTime, float timeConstant)
-        {
-            return new CreatureActionPose(
-                FootMotionMath.SmoothedScalar(current._bodyForward, wanted._bodyForward, deltaTime, timeConstant),
-                FootMotionMath.SmoothedScalar(current._chestPitchDegrees, wanted._chestPitchDegrees, deltaTime, timeConstant),
-                FootMotionMath.SmoothedScalar(current._neckPitchDegrees, wanted._neckPitchDegrees, deltaTime, timeConstant),
-                FootMotionMath.SmoothedScalar(current._headPitchDegrees, wanted._headPitchDegrees, deltaTime, timeConstant),
-                FootMotionMath.SmoothedScalar(current._jawOpenDegrees, wanted._jawOpenDegrees, deltaTime, timeConstant)
+        public bool IsStance => Equals(default(CreatureActionPose)
             );
         }
     }
-}

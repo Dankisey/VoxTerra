@@ -2,23 +2,34 @@ using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
     public sealed class CleanseStatusesSystem : IteratingSystem
     {
         private readonly GameContext _game;
+        private readonly CombatStatusWriter _combatStatusWriter;
+        private readonly StatusCarrierFinder _statusCarrierFinder;
+        private readonly TeamRelation _teamRelation;
 
-        public CleanseStatusesSystem(Contexts contexts)
+        public CleanseStatusesSystem(Contexts contexts,
+            CombatStatusWriter combatStatusWriterDependency,
+            StatusCarrierFinder statusCarrierFinderDependency,
+            TeamRelation teamRelationDependency
+        )
             : base(contexts.game, GameMatcher.CleanseRequest)
         {
+            _combatStatusWriter = combatStatusWriterDependency;
+            _statusCarrierFinder = statusCarrierFinderDependency;
+            _teamRelation = teamRelationDependency;
             _game = contexts.game;
         }
 
         protected override void Execute(GameEntity entity)
         {
             CleanseRequestComponent request = entity.cleanseRequest;
-            GameEntity target = StatusCarrierFinder.Find(_game, request.TargetNetworkId);
+            GameEntity target = _statusCarrierFinder.Find(_game, request.TargetNetworkId);
 
             if (target == null)
                 return;
@@ -31,7 +42,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
                 CombatStatusEntry status = statuses.EntryAt(index);
                 GameEntity source = _game.GetEntityWithNetworkId(status.SourceNetworkId);
 
-                if (TeamRelation.AreAllies(target, source))
+                if (_teamRelation.AreAllies(target, source))
                     continue;
 
                 statuses.RemoveAt(index);
@@ -39,7 +50,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
             }
 
             if (hasChanged)
-                CombatStatusWriter.Write(target, statuses);
+                _combatStatusWriter.Write(target, statuses);
         }
     }
 }

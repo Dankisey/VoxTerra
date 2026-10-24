@@ -26,9 +26,11 @@ namespace _Project.Code.Shared.Combat.Definitions
         public CombatStatKind Kind => _kind;
         public float BaseValue => _baseValue;
 
-        public static StatDefinition Create(ushort id, CombatStatKind kind, float baseValue)
+        public sealed class StatDefinitionCreator
         {
-            StatDefinition definition = CreateInstance<StatDefinition>();
+            public StatDefinition Create(ushort id, CombatStatKind kind, float baseValue)
+        {
+            StatDefinition definition = ScriptableObject.CreateInstance<StatDefinition>();
             definition.SetId(id);
             definition._kind = kind;
             definition._baseValue = baseValue;
@@ -36,4 +38,5 @@ namespace _Project.Code.Shared.Combat.Definitions
             return definition;
         }
     }
+}
 }

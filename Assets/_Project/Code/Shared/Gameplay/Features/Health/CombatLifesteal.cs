@@ -7,13 +7,19 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    public static class CombatLifesteal
+    public sealed class CombatLifesteal
     {
         private const float NO_LIFESTEAL = 0f;
+        private readonly LastingEffectFinder _lastingEffectFinder;
 
-        public static float FractionOf(GameEntity carrier, CombatCatalogData definitions)
+        public CombatLifesteal(LastingEffectFinder lastingEffectFinderDependency)
         {
-            if (LastingEffectFinder.CanCarryStatuses(carrier) == false || definitions == null)
+            _lastingEffectFinder = lastingEffectFinderDependency;
+        }
+
+        public float FractionOf(GameEntity carrier, CombatCatalogData definitions)
+        {
+            if (_lastingEffectFinder.CanCarryStatuses(carrier) == false || definitions == null)
                 return NO_LIFESTEAL;
 
             CombatStatusBuffer statuses = carrier.combatStatuses.Value;

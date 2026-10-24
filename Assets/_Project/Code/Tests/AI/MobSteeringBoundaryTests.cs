@@ -5,6 +5,9 @@ using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.MobSteering;
+using _Project.Code.Shared.Gameplay.Features.Navigation;
 
 namespace _Project.Code.Tests.AI
 {
@@ -20,8 +23,8 @@ namespace _Project.Code.Tests.AI
         private const float NEXT_WAYPOINT_DISTANCE = 4f;
         private const float DISTANCE_OVER_LIMIT = 0.01f;
 
-        private static readonly float3 _origin = new float3(0.5f, GROUND, 0.5f);
-        private static readonly float3 _goal = _origin + new float3(0f, 0f, GOAL_DISTANCE);
+        private readonly float3 _origin = new float3(0.5f, GROUND, 0.5f);
+        private readonly float3 _goal;
         private readonly IWorld _world = new FlatWorld();
 
         private Contexts _contexts;
@@ -29,13 +32,20 @@ namespace _Project.Code.Tests.AI
         private MobSettings _settings;
         private GameEntity _mob;
         private SteerMobsAlongPathsSystem _system;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobSteeringBoundaryTests()
+        {
+            _goal = _origin + new float3(0f, 0f, GOAL_DISTANCE);
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)START_TICK);
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, null);
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, null);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_species);
             _mob = _contexts.game.CreateEntity();
@@ -50,7 +60,10 @@ namespace _Project.Code.Tests.AI
             _mob.AddMobMoveGoal(_goal, 1f, STOP_DISTANCE, false);
             _mob.AddPath(new[] { Waypoint(_origin), Waypoint(_goal) }, _goal, true, PathFailure.None, 2, FOUND_TICK);
             _mob.isGrounded = true;
-            _system = new SteerMobsAlongPathsSystem(_contexts, _world, _settings);
+            _system = new SteerMobsAlongPathsSystem(_contexts, _world, _settings,
+                flightGoalRulesDependency: _testComposition.Get<FlightGoalRules>(),
+                mobPathMathDependency: _testComposition.Get<MobPathMath>()
+            );
         }
 
         [TearDown]
@@ -202,7 +215,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(_mob.findPathSelfRequest.RequestedAtTick, Is.EqualTo(tick));
         }
 
-        private static PathWaypoint Waypoint(float3 feet)
+        private PathWaypoint Waypoint(float3 feet)
         {
             return new PathWaypoint { Feet = feet, Move = PathMove.Walk };
         }

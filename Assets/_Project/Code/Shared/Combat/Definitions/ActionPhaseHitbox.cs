@@ -17,18 +17,19 @@ namespace _Project.Code.Shared.Combat.Definitions
         [Tooltip("Box around the head during the phase, from the feet in body axes. A zero size leaves the torso only.")]
         [SerializeField] private BodyBox _head;
 
+        public ActionPhaseHitbox()
+        {
+        }
+
+        public ActionPhaseHitbox(CombatActionPhase phase, BodyBox torso, BodyBox head)
+        {
+            _phase = phase;
+            _torso = torso;
+            _head = head;
+        }
+
         public CombatActionPhase Phase => _phase;
         public BodyBox Torso => _torso;
         public BodyBox Head => _head;
-
-        public static ActionPhaseHitbox Create(CombatActionPhase phase, BodyBox torso, BodyBox head)
-        {
-            return new ActionPhaseHitbox
-            {
-                _phase = phase,
-                _torso = torso,
-                _head = head
-            };
-        }
     }
-}
+    }

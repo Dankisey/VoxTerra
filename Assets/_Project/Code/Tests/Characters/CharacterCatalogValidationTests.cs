@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using _Project.Code.Shared.Characters;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -10,6 +11,12 @@ namespace _Project.Code.Tests.Characters
     {
         private readonly List<Mesh> _meshes = new List<Mesh>();
         private readonly List<string> _errors = new List<string>();
+        private readonly CharacterCatalogValidator _characterCatalogValidator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CharacterCatalogValidationTests()
+        {
+            _characterCatalogValidator = _testComposition.Get<CharacterCatalogValidator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -31,7 +38,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<CharacterPart> parts = new List<CharacterPart> { PartOf(1, CharacterSlot.Head, 0.5f) };
 
-            Assert.IsTrue(CharacterCatalogValidator.TryValidateParts(parts, _errors), Join());
+            Assert.IsTrue(_characterCatalogValidator.TryValidateParts(parts, _errors), Join());
         }
 
         [Test]
@@ -43,7 +50,7 @@ namespace _Project.Code.Tests.Characters
                 PartOf(1, CharacterSlot.Torso, 0.5f)
             };
 
-            Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
         [Test]
@@ -51,7 +58,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<CharacterPart> parts = new List<CharacterPart> { PartOf(0, CharacterSlot.Head, 0.5f) };
 
-            Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
         [Test]
@@ -62,7 +69,7 @@ namespace _Project.Code.Tests.Characters
                 new CharacterPart(1, "Empty", CharacterSlot.Head, CreatureBone.Head, Vector3.zero, Vector3.zero, null)
             };
 
-            Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
         [Test]
@@ -71,7 +78,7 @@ namespace _Project.Code.Tests.Characters
             float tooWide = CharacterCatalogLimits.MAX_PART_WIDTH + CharacterCatalogLimits.ART_VOXEL_SIZE;
             List<CharacterPart> parts = new List<CharacterPart> { PartOf(1, CharacterSlot.Head, tooWide) };
 
-            Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
         [Test]
@@ -80,7 +87,7 @@ namespace _Project.Code.Tests.Characters
             float tooWide = CharacterCatalogLimits.MAX_PART_WIDTH + CharacterCatalogLimits.ART_VOXEL_SIZE * 4f;
             List<CharacterPart> parts = new List<CharacterPart> { PartOf(1, CharacterSlot.Attachment, tooWide) };
 
-            Assert.IsTrue(CharacterCatalogValidator.TryValidateParts(parts, _errors), Join());
+            Assert.IsTrue(_characterCatalogValidator.TryValidateParts(parts, _errors), Join());
         }
 
         [Test]
@@ -91,7 +98,7 @@ namespace _Project.Code.Tests.Characters
                 PartOf(1, CharacterSlot.Head, CharacterCatalogLimits.MAX_PART_WIDTH)
             };
 
-            Assert.IsTrue(CharacterCatalogValidator.TryValidateParts(parts, _errors), Join());
+            Assert.IsTrue(_characterCatalogValidator.TryValidateParts(parts, _errors), Join());
         }
 
         [Test]
@@ -100,7 +107,7 @@ namespace _Project.Code.Tests.Characters
             List<CharacterPart> parts = FullSet();
             CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 200 }, new byte[0]);
 
-            Assert.IsFalse(CharacterCatalogValidator.TryValidatePreset(preset, parts, _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidatePreset(preset, parts, _errors));
         }
 
         [Test]
@@ -109,7 +116,7 @@ namespace _Project.Code.Tests.Characters
             List<CharacterPart> parts = FullSet();
             CharacterPreset preset = PresetOf(new byte[] { 2, 1, 3, 4, 5, 6 }, new byte[0]);
 
-            Assert.IsFalse(CharacterCatalogValidator.TryValidatePreset(preset, parts, _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidatePreset(preset, parts, _errors));
         }
 
         [Test]
@@ -123,7 +130,7 @@ namespace _Project.Code.Tests.Characters
 
             CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, attachments);
 
-            Assert.IsFalse(CharacterCatalogValidator.TryValidatePreset(preset, parts, _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidatePreset(preset, parts, _errors));
         }
 
         [Test]
@@ -132,7 +139,7 @@ namespace _Project.Code.Tests.Characters
             List<CharacterPart> parts = FullSet();
             CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 });
 
-            Assert.IsTrue(CharacterCatalogValidator.TryValidatePreset(preset, parts, _errors), Join());
+            Assert.IsTrue(_characterCatalogValidator.TryValidatePreset(preset, parts, _errors), Join());
         }
 
         private List<CharacterPart> FullSet()
@@ -154,7 +161,7 @@ namespace _Project.Code.Tests.Characters
             return new CharacterPart(id, "Part " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf(width));
         }
 
-        private static CharacterPreset PresetOf(byte[] slotParts, byte[] attachments)
+        private CharacterPreset PresetOf(byte[] slotParts, byte[] attachments)
         {
             Color[] tints = new Color[CharacterCatalogLimits.MAIN_SLOT_COUNT];
 

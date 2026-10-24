@@ -60,7 +60,9 @@ namespace _Project.Code.Shared.Combat.Definitions
         public IReadOnlyList<CombatEffectData> EnterEffects => _enterEffects;
         public IReadOnlyList<CombatEffectData> StayEffects => _stayEffects;
 
-        public static ZoneDefinition Create(
+        public sealed class ZoneDefinitionCreator
+        {
+            public ZoneDefinition Create(
             ushort id,
             float radius,
             float height,
@@ -68,7 +70,7 @@ namespace _Project.Code.Shared.Combat.Definitions
             int periodTicks
         )
         {
-            ZoneDefinition definition = CreateInstance<ZoneDefinition>();
+            ZoneDefinition definition = ScriptableObject.CreateInstance<ZoneDefinition>();
             definition.SetId(id);
             definition._radius = radius;
             definition._height = height;
@@ -76,6 +78,7 @@ namespace _Project.Code.Shared.Combat.Definitions
             definition._periodTicks = periodTicks;
 
             return definition;
+            }
         }
 
         public ZoneDefinition WithEnterEffects(params CombatEffectData[] effects)

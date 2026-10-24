@@ -4,9 +4,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    public static class PoseTrackValidator
+    public sealed class PoseTrackValidator
     {
-        public static void AddProblemsOf(PoseTrack track, List<string> problems)
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
+
+        public PoseTrackValidator(PosePartGeometryFactory posePartGeometryFactoryDependency)
+        {
+            _posePartGeometryFactory = posePartGeometryFactoryDependency;
+        }
+
+        public void AddProblemsOf(PoseTrack track, List<string> problems)
         {
             if (track.PhaseCount == 0)
             {
@@ -28,7 +35,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        public static void AddBlendProblemsOf(PoseTrack track, int firstIndex, int secondIndex, List<string> problems)
+        public void AddBlendProblemsOf(PoseTrack track, int firstIndex, int secondIndex, List<string> problems)
         {
             if (track.TryGetPhase(firstIndex, out PoseTrackPhase first) == false || track.TryGetPhase(secondIndex, out PoseTrackPhase second) == false)
             {
@@ -47,7 +54,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                     if (to == null || to.Part != from.Part)
                         continue;
 
-                    bool compatible = PosePartGeometry.Of(from).CanBlendWith(PosePartGeometry.Of(to))
+                    bool compatible = _posePartGeometryFactory.Of(from).CanBlendWith(_posePartGeometryFactory.Of(to))
                         && from.Space == to.Space && from.HasReachLimit == to.HasReachLimit && from.KeepsWalkerStance == to.KeepsWalkerStance;
 
                     if (compatible == false)
@@ -56,7 +63,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        private static void AddProblemsOf(PoseTrackPhase phase, string where, List<string> problems)
+        private void AddProblemsOf(PoseTrackPhase phase, string where, List<string> problems)
         {
             HashSet<PosePart> parts = new HashSet<PosePart>();
             bool hasHandBySide = false;
@@ -92,7 +99,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 problems.Add($"{where}: hands are named both by side and by role, one hand may get two keys");
         }
 
-        private static void AddCycleProblems(PosePartMotion motion, string where, List<string> problems)
+        private void AddCycleProblems(PosePartMotion motion, string where, List<string> problems)
         {
             foreach (PosePointCycle cycle in motion.PointCycles)
             {
@@ -134,7 +141,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 problems.Add(where + ": " + motion.Part + " has no leg point frame axis");
         }
 
-        private static void AddProgressProblems(PoseProgress progress, string where, List<string> problems)
+        private void AddProgressProblems(PoseProgress progress, string where, List<string> problems)
         {
             if (progress == null)
                 return;
@@ -147,7 +154,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 problems.Add(where + " has an invalid progress source or range");
         }
 
-        private static bool IsClockValid(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset, float pulseShare)
+        private bool IsClockValid(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset, float pulseShare)
         {
             bool isPulseValid = wave != PoseCycleWave.Pulse
                 || (math.isfinite(pulseShare) && pulseShare >= PoseTrackSampler.MIN_PULSE_SHARE && pulseShare <= 1f);
@@ -156,7 +163,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 && math.isfinite(frequency) && frequency >= 0f && math.isfinite(offset) && isPulseValid;
         }
 
-        private static bool IsSpaceAllowed(PosePart part, PoseSpace space)
+        private bool IsSpaceAllowed(PosePart part, PoseSpace space)
         {
             switch (space)
             {
@@ -180,12 +187,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        private static bool IsFoot(PosePart part)
+        private bool IsFoot(PosePart part)
         {
             return part == PosePart.LeftFoot || part == PosePart.RightFoot;
         }
 
-        private static bool HasPoint(PosePart part)
+        private bool HasPoint(PosePart part)
         {
             return part != PosePart.Torso && part != PosePart.Head;
         }

@@ -11,10 +11,23 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
     {
         private readonly GameContext _game;
         private readonly MobSettings _settings;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly MobAttackStarter _mobAttackStarter;
+        private readonly PackAttackPermissionRules _packAttackPermissionRules;
+        private readonly TeamRelation _teamRelation;
 
-        public StartRequestedMobAttacksSystem(Contexts contexts, MobSettings settings)
+        public StartRequestedMobAttacksSystem(Contexts contexts, MobSettings settings,
+            LivingEntityFinder livingEntityFinderDependency,
+            MobAttackStarter mobAttackStarterDependency,
+            PackAttackPermissionRules packAttackPermissionRulesDependency,
+            TeamRelation teamRelationDependency
+        )
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.MobAttackSelfRequest, GameMatcher.MobSpeciesId))
         {
+            _livingEntityFinder = livingEntityFinderDependency;
+            _mobAttackStarter = mobAttackStarterDependency;
+            _packAttackPermissionRules = packAttackPermissionRulesDependency;
+            _teamRelation = teamRelationDependency;
             _game = contexts.game;
             _settings = settings;
         }
@@ -41,14 +54,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
             MobAttackOption option = species.Attacks[index];
             MobAttackCooldownBuffer cooldowns = mob.hasMobAttackCooldowns ? mob.mobAttackCooldowns.Value : default(MobAttackCooldownBuffer);
-            GameEntity target = mob.hasMobTarget ? LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
+            GameEntity target = mob.hasMobTarget ? _livingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
             bool canAttack = target != null
                 && option.FitsCombatPhase(mob.hasMobCombatPhase ? mob.mobCombatPhase.Value : (byte)0)
                 && cooldowns.IsReadyAt(index, tick)
-                && PackAttackPermissionRules.HasPermission(mob)
-                && TeamRelation.AreEnemies(mob, target);
+                && _packAttackPermissionRules.HasPermission(mob)
+                && _teamRelation.AreEnemies(mob, target);
 
-            if (canAttack == false || MobAttackStarter.TryStart(mob, option.Action, tick, yaw) == false)
+            if (canAttack == false || _mobAttackStarter.TryStart(mob, option.Action, tick, yaw) == false)
                 return;
 
             mob.ReplaceCombatActionTarget(target.networkId.Value);
@@ -56,7 +69,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             mob.ReplaceMobAttackCooldowns(CooldownsAfterStart(species, cooldowns, index, tick, combatPhase));
         }
 
-        private static MobAttackCooldownBuffer CooldownsAfterStart(MobSpeciesDefinition species, MobAttackCooldownBuffer cooldowns, int startedIndex, uint tick, byte combatPhase)
+        private MobAttackCooldownBuffer CooldownsAfterStart(MobSpeciesDefinition species, MobAttackCooldownBuffer cooldowns, int startedIndex, uint tick, byte combatPhase)
         {
             int rows = math.min(species.Attacks.Count, MobSpeciesDefinition.MAX_ATTACKS);
 

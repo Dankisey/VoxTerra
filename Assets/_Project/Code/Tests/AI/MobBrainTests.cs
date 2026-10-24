@@ -10,6 +10,7 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -29,14 +30,26 @@ namespace _Project.Code.Tests.AI
         private StatusDefinition _shield;
         private MobBehaviourDefinition _wolf;
         private MobBrain _brain;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobBehaviourDefinition.MobBehaviourDefinitionCreator _mobBehaviourDefinitionCreator;
+        private readonly MobBehaviourValidator _mobBehaviourValidator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobBrainTests()
+        {
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobBehaviourDefinitionCreator = _testComposition.Get<MobBehaviourDefinition.MobBehaviourDefinitionCreator>();
+            _mobBehaviourValidator = _testComposition.Get<MobBehaviourValidator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
-            _shield = MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions);
-            _wolf = MobBehaviourDefaults.CreateWolf(_shield);
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
+            _shield = _mobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions);
+            _wolf = _mobBehaviourDefaults.CreateWolf(_shield);
             _brain = new MobBrain();
         }
 
@@ -333,12 +346,10 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void Validator_RejectsATransitionToAStateThatIsNotThere()
         {
-            MobBehaviourDefinition broken = MobBehaviourDefinition.Create(
-                MobStateData.Create("Idle", new IdleActivityData(), MobTransitionData.To("Nowhere", new HasTargetConditionData()))
+            MobBehaviourDefinition broken = _mobBehaviourDefinitionCreator.Create(new MobStateData("Idle", new IdleActivityData(), new MobTransitionData("Nowhere", new HasTargetConditionData()))
             );
             List<string> errors = new List<string>();
-
-            MobBehaviourValidator.Validate(broken, "test", errors);
+            _mobBehaviourValidator.Validate(broken, "test", errors);
             Object.DestroyImmediate(broken);
 
             Assert.That(errors, Has.Some.Contains("state missing from this behavior"));
@@ -348,8 +359,7 @@ namespace _Project.Code.Tests.AI
         public void Validator_AcceptsTheWolf()
         {
             List<string> errors = new List<string>();
-
-            MobBehaviourValidator.Validate(_wolf, "wolf", errors);
+            _mobBehaviourValidator.Validate(_wolf, "wolf", errors);
 
             Assert.That(errors, Is.Empty, string.Join("\n", errors));
         }
@@ -364,9 +374,10 @@ namespace _Project.Code.Tests.AI
             return _wolf.StateAt(decision.StateIndex).Name;
         }
 
-        private static MobSituation Calm()
+        private MobSituation Calm()
         {
-            return new MobSituation
+            return new MobSituationTestAttacks().WithReadyAttack(
+                new MobSituation
             {
                 Tick = TICK,
                 WorldSeed = WORLD_SEED,
@@ -375,11 +386,11 @@ namespace _Project.Code.Tests.AI
                 HealthShare = 1f,
                 CanStartAttack = true,
                 HasAttackPermission = true
-            }
-                .WithReadyAttack(MobAttackOption.DEFAULT_MAX_DISTANCE);
+            },
+                MobAttackOption.DEFAULT_MAX_DISTANCE);
         }
 
-        private static MobSituation Hunting(float3 enemy)
+        private MobSituation Hunting(float3 enemy)
         {
             MobSituation situation = Calm();
             situation.HasTarget = true;

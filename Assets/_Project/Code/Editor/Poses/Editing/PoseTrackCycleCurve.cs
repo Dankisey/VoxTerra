@@ -10,15 +10,32 @@ namespace _Project.Code.Editor.Poses.Editing
         private const int CURVE_SEGMENTS = 64;
         private const float LINE_WIDTH = 2f;
 
-        private static readonly Color _pointColor = new Color(0.35f, 0.85f, 1f);
-        private static readonly Color _cycleColor = new Color(1f, 0.45f, 0.85f);
-        private static readonly Color _tipColor = new Color(1f, 0.8f, 0.25f);
+        private readonly Color _pointColor = new Color(0.35f, 0.85f, 1f);
+        private readonly Color _cycleColor = new Color(1f, 0.45f, 0.85f);
+        private readonly Color _tipColor = new Color(1f, 0.8f, 0.25f);
 
-        private readonly PosePartSample[] _first = new PosePartSample[PoseTrackSampler.PartCount];
-        private readonly PosePartSample[] _second = new PosePartSample[PoseTrackSampler.PartCount];
-        private readonly PosePartSample[] _mixed = new PosePartSample[PoseTrackSampler.PartCount];
+        private readonly PosePartSample[] _first = new PosePartSample[new PoseTrackSampler(
+            motionCurveDependency: new MotionCurve(),
+            posePartGeometryBlenderDependency: new PosePartGeometryBlender(),
+            posePartGeometryFactoryDependency: new PosePartGeometryFactory()
+        ).PartCount];
+        private readonly PosePartSample[] _second = new PosePartSample[new PoseTrackSampler(
+            motionCurveDependency: new MotionCurve(),
+            posePartGeometryBlenderDependency: new PosePartGeometryBlender(),
+            posePartGeometryFactoryDependency: new PosePartGeometryFactory()
+        ).PartCount];
+        private readonly PosePartSample[] _mixed = new PosePartSample[new PoseTrackSampler(
+            motionCurveDependency: new MotionCurve(),
+            posePartGeometryBlenderDependency: new PosePartGeometryBlender(),
+            posePartGeometryFactoryDependency: new PosePartGeometryFactory()
+        ).PartCount];
         private readonly Vector3[] _points = new Vector3[CURVE_SEGMENTS + 1];
         private readonly Vector3[] _tips = new Vector3[CURVE_SEGMENTS + 1];
+        private readonly PoseTrackSampler _poseTrackSampler = new PoseTrackSampler(
+            motionCurveDependency: new MotionCurve(),
+            posePartGeometryBlenderDependency: new PosePartGeometryBlender(),
+            posePartGeometryFactoryDependency: new PosePartGeometryFactory()
+        );
 
         public void Draw(
             Rect view,
@@ -70,14 +87,14 @@ namespace _Project.Code.Editor.Poses.Editing
             if (cycle.HasTimeline)
             {
                 PoseTrackPreviewTime time = cycle.TimeAt(share);
-                PoseTrackSampler.Sample(time.Phase, time.PhaseShare, time.Clocks, _first);
+                _poseTrackSampler.Sample(time.Phase, time.PhaseShare, time.Clocks, _first);
 
                 return _first[(int)part];
             }
 
             if (cycle.IsActive == false)
             {
-                PoseTrackSampler.Sample(phase, share, _first);
+                _poseTrackSampler.Sample(phase, share, _first);
 
                 return _first[(int)part];
             }
@@ -86,18 +103,18 @@ namespace _Project.Code.Editor.Poses.Editing
                 cycle.StartClocks.Main + cycle.ClockSpan.Main * share,
                 cycle.StartClocks.Secondary + cycle.ClockSpan.Secondary * share
             );
-            PoseTrackSampler.Sample(cycle.FirstPhase, 0f, clocks, _first);
+            _poseTrackSampler.Sample(cycle.FirstPhase, 0f, clocks, _first);
 
             if (cycle.SecondPhase == null)
                 return _first[(int)part];
 
-            PoseTrackSampler.Sample(cycle.SecondPhase, 0f, clocks, _second);
-            PoseTrackSampler.Blend(_first, _second, cycle.Blend, _mixed);
+            _poseTrackSampler.Sample(cycle.SecondPhase, 0f, clocks, _second);
+            _poseTrackSampler.Blend(_first, _second, cycle.Blend, _mixed);
 
             return _mixed[(int)part];
         }
 
-        private static bool TryProject(Rect view, Camera camera, Vector3 world, out Vector3 point)
+        private bool TryProject(Rect view, Camera camera, Vector3 world, out Vector3 point)
         {
             Vector3 viewport = camera.WorldToViewportPoint(world);
             Vector2 gui = new Vector2(view.x + viewport.x * view.width, view.y + (1f - viewport.y) * view.height);

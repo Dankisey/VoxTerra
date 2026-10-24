@@ -18,7 +18,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class GoblinGameplayContentBuilder
+    public sealed class GoblinGameplayContentBuilder
     {
         private const float SHOT_REACH = 16f;
 
@@ -29,8 +29,8 @@ namespace _Project.Code.Editor.Mobs
         private const float MOVEMENT_RADIUS = 0.28f;
         private const float MOVEMENT_HEIGHT = 1.32f;
         private const float SWIMMING_HITBOX_PIVOT_HEIGHT = 1.1f;
-        private static readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 0.63f, 0f), new float3(0.36f, 0.54f, 0.36f));
-        private static readonly BodyBox _headBox = new BodyBox(new float3(0f, 1.08f, 0.045f), new float3(0.54f, 0.54f, 0.54f));
+        private readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 0.63f, 0f), new float3(0.36f, 0.54f, 0.36f));
+        private readonly BodyBox _headBox = new BodyBox(new float3(0f, 1.08f, 0.045f), new float3(0.54f, 0.54f, 0.54f));
         private const float ATTACK_WAIT_DISTANCE = 12f;
         private const float ATTACK_APPROACH_DISTANCE = 18f;
         private const int CLIMB_BLOCKS = 6;
@@ -41,11 +41,13 @@ namespace _Project.Code.Editor.Mobs
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string WEAPONS_PATH = "Assets/_Project/Settings/Combat/WeaponModels/WeaponVisualCatalog.asset";
         private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
-
-        public static void Create(MobSettings settings, MobVisualCatalog visuals, MobPathSettings paths)
+        private readonly ContentAssetStore _contentAssetStore = new ContentAssetStore();
+        private readonly GoblinContentBuilder _goblinContentBuilder = new GoblinContentBuilder();
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults = new MobBehaviourDefaults();
+        public void Create(MobSettings settings, MobVisualCatalog visuals, MobPathSettings paths)
         {
             RequireDependencies();
-            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, GOBLIN_DEPENDENCY);
+            CombatCatalog catalog = _contentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, GOBLIN_DEPENDENCY);
             CombatActionDefinition shot = catalog.Definitions.ActionById(SHOT_ID);
             BowWeaponDefinition bow = catalog.Definitions.BowWeaponById(BOW_ID);
 
@@ -65,21 +67,21 @@ namespace _Project.Code.Editor.Mobs
 
             if (behaviour == null)
             {
-                behaviour = MobBehaviourDefaults.CreateArcher(MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions));
+                behaviour = _mobBehaviourDefaults.CreateArcher(_mobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions));
                 AssetDatabase.CreateAsset(behaviour, BEHAVIOUR_PATH);
             }
 
             species.ApplyForAuthoring(SPECIES_ID, "Goblin Archer");
-            species.ApplyAttacksForAuthoring(MobAttackOption.Create(shot, SHOT_REACH));
+            species.ApplyAttacksForAuthoring(new MobAttackOption(shot, SHOT_REACH));
             species.ApplySwimmingHitboxForAuthoring(SWIMMING_HITBOX_PIVOT_HEIGHT);
             species.ApplyBehaviourForAuthoring(behaviour);
             species.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(paths));
-            CreatureSpecies body = GoblinContentBuilder.Create();
-            MobWeaponVisual bowVisual = GoblinContentBuilder.CreateBowVisual(ContentAssetStore.LoadRequired<WeaponVisualCatalog>(WEAPONS_PATH, GOBLIN_DEPENDENCY), bow);
+            CreatureSpecies body = _goblinContentBuilder.Create();
+            MobWeaponVisual bowVisual = _goblinContentBuilder.CreateBowVisual(_contentAssetStore.LoadRequired<WeaponVisualCatalog>(WEAPONS_PATH, GOBLIN_DEPENDENCY), bow);
             visuals.ApplyVisualForAuthoring(species, body, bowVisual);
             settings.AddSpeciesForAuthoring(species);
             AddPlayerRelationIfMissing(settings, species.Faction);
-            ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_PATH, GOBLIN_DEPENDENCY);
+            ActionPresentationCatalog presentation = _contentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_PATH, GOBLIN_DEPENDENCY);
 
             if (presentation.TryGetPose(bow.Shot, out BowAnimation bowDraw) == false)
                 throw new InvalidOperationException("The existing bow needs its procedural BowAnimation.");
@@ -95,32 +97,32 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssetIfDirty(presentation);
         }
 
-        public static void RequireDependencies()
+        public void RequireDependencies()
         {
-            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, GOBLIN_DEPENDENCY);
+            CombatCatalog catalog = _contentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, GOBLIN_DEPENDENCY);
             CombatActionDefinition shot = catalog.Definitions.ActionById(SHOT_ID);
             BowWeaponDefinition bow = catalog.Definitions.BowWeaponById(BOW_ID);
 
             if (shot == null || bow == null)
                 throw new InvalidOperationException("Rebuild combat content before creating the goblin archer.");
 
-            WeaponVisualCatalog weapons = ContentAssetStore.LoadRequired<WeaponVisualCatalog>(WEAPONS_PATH, GOBLIN_DEPENDENCY);
-            ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_PATH, GOBLIN_DEPENDENCY);
+            WeaponVisualCatalog weapons = _contentAssetStore.LoadRequired<WeaponVisualCatalog>(WEAPONS_PATH, GOBLIN_DEPENDENCY);
+            ActionPresentationCatalog presentation = _contentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_PATH, GOBLIN_DEPENDENCY);
 
             if (presentation.TryGetPose(bow.Shot, out BowAnimation _) == false)
                 throw new InvalidOperationException("The existing bow needs its procedural BowAnimation.");
 
             bool needsBehaviour = AssetDatabase.LoadAssetAtPath<MobBehaviourDefinition>(BEHAVIOUR_PATH) == null;
-            bool isMissingShield = needsBehaviour && MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions) == null;
+            bool isMissingShield = needsBehaviour && _mobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions) == null;
 
             if (isMissingShield)
                 throw new InvalidOperationException("Rebuild combat content before creating the goblin behaviour.");
 
-            GoblinContentBuilder.RequireDependencies();
-            GoblinContentBuilder.RequireBowModel(weapons, bow);
+            _goblinContentBuilder.RequireDependencies();
+            _goblinContentBuilder.RequireBowModel(weapons, bow);
         }
 
-        private static void AddPlayerRelationIfMissing(MobSettings settings, MobFaction faction)
+        private void AddPlayerRelationIfMissing(MobSettings settings, MobFaction faction)
         {
             if (faction == MobFaction.Players)
                 return;
@@ -134,11 +136,11 @@ namespace _Project.Code.Editor.Mobs
             }
 
             List<MobFactionPair> relations = new(settings.FactionRelations);
-            relations.Add(MobFactionPair.Create(faction, MobFaction.Players).WithRelation(MobFactionRelation.Hostile));
+            relations.Add(new MobFactionPair(faction, MobFaction.Players).WithRelation(MobFactionRelation.Hostile));
             settings.ApplyFactionsForAuthoring(new List<MobFactionSettings>(settings.Factions), relations);
         }
 
-        private static MobPathSettings LoadOrCreatePaths(MobPathSettings template)
+        private MobPathSettings LoadOrCreatePaths(MobPathSettings template)
         {
             MobPathSettings paths = AssetDatabase.LoadAssetAtPath<MobPathSettings>(PATHS_PATH);
 

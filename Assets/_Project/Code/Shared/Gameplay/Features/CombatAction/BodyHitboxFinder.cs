@@ -3,19 +3,19 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    public static class BodyHitboxFinder
+    public sealed class BodyHitboxFinder
     {
-        public static BodyHitbox Of(GameEntity entity)
+        public BodyHitbox Of(GameEntity entity)
         {
             if (entity.hasBodyHitbox)
                 return entity.bodyHitbox.Value;
 
             return entity.hasCapsuleShape
-                ? BodyHitbox.Standing(entity.capsuleShape.Radius, entity.capsuleShape.Height)
+                ? new BodyHitbox(entity.capsuleShape.Radius, entity.capsuleShape.Height)
                 : default;
         }
 
-        public static quaternion RotationOf(GameEntity entity)
+        public quaternion RotationOf(GameEntity entity)
         {
             return entity.hasRotation ? entity.rotation.Value : quaternion.identity;
         }

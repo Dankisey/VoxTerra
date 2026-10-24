@@ -8,6 +8,10 @@ namespace _Project.Code.Shared.Randomness
         public readonly uint Tick;
         public readonly int Roll;
 
+        public RandomKey(RandomStream stream, int worldSeed) : this(worldSeed, stream, 0u, 0u, 0)
+        {
+        }
+
         private RandomKey(int worldSeed, RandomStream stream, uint subject, uint tick, int roll)
         {
             WorldSeed = worldSeed;
@@ -15,11 +19,6 @@ namespace _Project.Code.Shared.Randomness
             Subject = subject;
             Tick = tick;
             Roll = roll;
-        }
-
-        public static RandomKey Of(RandomStream stream, int worldSeed)
-        {
-            return new RandomKey(worldSeed, stream, 0u, 0u, 0);
         }
 
         public RandomKey WithSubject(uint subject)

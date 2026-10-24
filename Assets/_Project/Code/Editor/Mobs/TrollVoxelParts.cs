@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class TrollVoxelParts
+    public sealed class TrollVoxelParts
     {
         public const float VOXEL_SIZE = CharacterCatalogLimits.ART_VOXEL_SIZE * 0.5f;
 
@@ -37,7 +37,17 @@ namespace _Project.Code.Editor.Mobs
         private const int JAW_HINGE_HEIGHT = JAW_DROP + 2;
         private const int JAW_BACK = 3;
 
-        public static Mesh Head()
+        private readonly TorsoLayer[] _torsoLayers =
+        {
+            new TorsoLayer(0, 1, 4, 4, 3, 4),
+            new TorsoLayer(2, 3, 2, 3, 2, 5),
+            new TorsoLayer(4, 21, 0, 2, 0, 7),
+            new TorsoLayer(22, 29, 0, 0, 0, 7),
+            new TorsoLayer(30, 33, 1, 0, 1, 7),
+            new TorsoLayer(34, 35, 4, 1, 2, 6),
+            new TorsoLayer(36, 37, 8, 3, 4, 5)
+        };
+        public Mesh Head()
         {
             int width = SKULL_WIDTH + EAR_WIDTH * 2;
             int left = EAR_WIDTH;
@@ -62,7 +72,7 @@ namespace _Project.Code.Editor.Mobs
             return cells.Build("Troll Head", new Vector3(width * 0.5f, JAW_DROP, SKULL_DEPTH * 0.5f - 1f));
         }
 
-        public static Mesh Jaw()
+        public Mesh Jaw()
         {
             int width = SKULL_WIDTH + EAR_WIDTH * 2;
             int jawLeft = (width - JAW_WIDTH) / 2;
@@ -81,7 +91,7 @@ namespace _Project.Code.Editor.Mobs
             return cells.Build("Troll Jaw and Tusks", new Vector3(width * 0.5f, JAW_HINGE_HEIGHT, JAW_BACK));
         }
 
-        public static Mesh Torso()
+        public Mesh Torso()
         {
             const int BELT_HEIGHT = 4;
             const int FLAP_WIDTH = 12;
@@ -90,7 +100,7 @@ namespace _Project.Code.Editor.Mobs
             int bottom = LOINCLOTH_DROP;
             VoxelCells cells = Cells(TORSO_WIDTH, height, TORSO_DEPTH);
 
-            foreach (TorsoLayer layer in TorsoLayers)
+            foreach (TorsoLayer layer in _torsoLayers)
             {
                 for (int y = layer.From; y <= layer.To; y++)
                     cells.FillRoundedLayer(bottom + y, layer.Side, TORSO_WIDTH - layer.Side, layer.Back, TORSO_DEPTH - layer.Front, layer.Round, SKIN);
@@ -114,7 +124,7 @@ namespace _Project.Code.Editor.Mobs
             return cells.Build("Troll Torso and Loincloth", new Vector3(TORSO_WIDTH * 0.5f, LOINCLOTH_DROP, TORSO_BACK_TO_PIVOT));
         }
 
-        public static Mesh Belly()
+        public Mesh Belly()
         {
             const int WIDTH = 28;
             const int HEIGHT = 20;
@@ -132,7 +142,7 @@ namespace _Project.Code.Editor.Mobs
             return cells.Build("Troll Belly", new Vector3(WIDTH * 0.5f, HEIGHT * 0.5f, 0f));
         }
 
-        public static Mesh Hand()
+        public Mesh Hand()
         {
             const int SIZE = 10;
             VoxelCells cells = Cells(SIZE, SIZE, SIZE + 1);
@@ -146,7 +156,7 @@ namespace _Project.Code.Editor.Mobs
             return cells.Build("Troll Hand", new Vector3(SIZE * 0.5f, SIZE * 0.5f, SIZE * 0.5f));
         }
 
-        public static Mesh Foot()
+        public Mesh Foot()
         {
             const int WIDTH = 10;
             const int HEIGHT = 4;
@@ -166,17 +176,6 @@ namespace _Project.Code.Editor.Mobs
 
             return cells.Build("Troll Foot", new Vector3(WIDTH * 0.5f, HEIGHT, HEEL_TO_ANKLE));
         }
-
-        private static readonly TorsoLayer[] TorsoLayers =
-        {
-            new TorsoLayer(0, 1, 4, 4, 3, 4),
-            new TorsoLayer(2, 3, 2, 3, 2, 5),
-            new TorsoLayer(4, 21, 0, 2, 0, 7),
-            new TorsoLayer(22, 29, 0, 0, 0, 7),
-            new TorsoLayer(30, 33, 1, 0, 1, 7),
-            new TorsoLayer(34, 35, 4, 1, 2, 6),
-            new TorsoLayer(36, 37, 8, 3, 4, 5)
-        };
 
         private readonly struct TorsoLayer
         {
@@ -198,7 +197,7 @@ namespace _Project.Code.Editor.Mobs
             }
         }
 
-        private static void AddEyesAndBrow(VoxelCells cells, int left, int face)
+        private void AddEyesAndBrow(VoxelCells cells, int left, int face)
         {
             int eyes = JAW_DROP + 7;
 
@@ -210,7 +209,7 @@ namespace _Project.Code.Editor.Mobs
             cells.Box(left + 1, eyes + 2, face, 10, 2, 1, SKIN_SHADOW);
         }
 
-        private static void AddEars(VoxelCells cells, int left, int skullWidth)
+        private void AddEars(VoxelCells cells, int left, int skullWidth)
         {
             int low = JAW_DROP + 5;
             int right = left + skullWidth;
@@ -223,12 +222,12 @@ namespace _Project.Code.Editor.Mobs
             cells.Paint(right + 1, low, 5, 1, 2, 1, SKIN_SHADOW);
         }
 
-        private static VoxelCells Cells(int width, int height, int depth)
+        private VoxelCells Cells(int width, int height, int depth)
         {
             return new VoxelCells(width, height, depth, Palette(), VOXEL_SIZE);
         }
 
-        private static Color32[] Palette()
+        private Color32[] Palette()
         {
             Color32[] palette = new Color32[PALETTE_SIZE];
             palette[SKIN] = new Color32(92, 118, 78, 255);

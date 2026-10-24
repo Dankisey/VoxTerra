@@ -296,14 +296,14 @@ namespace _Project.Code.Shared.Combat.Effects
             _nextPeriodicAtTicks[index] = nextPeriodicAtTick;
         }
 
-        private static uint EndTick(uint tick, int durationTicks)
+        private uint EndTick(uint tick, int durationTicks)
         {
             bool isEndless = durationTicks == 0;
 
             return isEndless ? NEVER : tick + (uint)durationTicks;
         }
 
-        private static uint PeriodicTick(uint tick, StatusDefinition definition)
+        private uint PeriodicTick(uint tick, StatusDefinition definition)
         {
             bool hasPeriodicEffects = definition.PeriodicEffects.Count > 0;
 

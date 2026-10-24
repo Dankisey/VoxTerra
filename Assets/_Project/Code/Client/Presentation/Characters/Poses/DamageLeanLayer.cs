@@ -45,12 +45,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             switch (bone)
             {
                 case CreatureBone.Spine:
-                    target = BoneTarget.AddTurn(_spineTurn);
+                    target = new BoneTarget(UnityEngine.Vector3.zero, false, _spineTurn, true, BoneTarget.FULL_WEIGHT, true);
 
                     return true;
 
                 case CreatureBone.Chest:
-                    target = BoneTarget.AddTurn(_chestTurn);
+                    target = new BoneTarget(UnityEngine.Vector3.zero, false, _chestTurn, true, BoneTarget.FULL_WEIGHT, true);
 
                     return true;
 

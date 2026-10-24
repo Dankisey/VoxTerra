@@ -9,11 +9,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net.Prediction
 {
-    public static class PlayerEntityStateCopier
+    public sealed class PlayerEntityStateCopier
     {
         private const uint NO_TARGET = 0u;
 
-        public static PlayerSimulationState Read(GameEntity entity)
+        public PlayerSimulationState Read(GameEntity entity)
         {
             return new PlayerSimulationState
             {
@@ -29,7 +29,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        public static void Write(GameEntity entity, PlayerSimulationState state)
+        public void Write(GameEntity entity, PlayerSimulationState state)
         {
             WriteMovement(entity, state.Movement);
             WriteStats(entity, state.Stats);
@@ -42,7 +42,7 @@ namespace _Project.Code.Shared.Net.Prediction
             WriteAbilities(entity, state.Abilities);
         }
 
-        public static int[] WrittenComponentIndices()
+        public int[] WrittenComponentIndices()
         {
             GameContext scratch = new GameContext();
             GameEntity entity = scratch.CreateEntity();
@@ -59,7 +59,7 @@ namespace _Project.Code.Shared.Net.Prediction
             return indices;
         }
 
-        private static MovementState MovementOf(GameEntity entity)
+        private MovementState MovementOf(GameEntity entity)
         {
             return new MovementState
             {
@@ -76,7 +76,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static void WriteMovement(GameEntity entity, MovementState movement)
+        private void WriteMovement(GameEntity entity, MovementState movement)
         {
             entity.ReplacePosition(movement.Position);
             entity.ReplaceVelocity(movement.Velocity);
@@ -89,12 +89,12 @@ namespace _Project.Code.Shared.Net.Prediction
             entity.ReplacePendingImpulse(movement.PendingImpulse);
         }
 
-        private static float3 StepUpDirectionOf(GameEntity entity)
+        private float3 StepUpDirectionOf(GameEntity entity)
         {
             return entity.hasSteppingUp ? entity.steppingUp.Direction : float3.zero;
         }
 
-        private static void WriteStepUp(GameEntity entity, MovementState movement)
+        private void WriteStepUp(GameEntity entity, MovementState movement)
         {
             if (movement.IsSteppingUp)
             {
@@ -107,7 +107,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 entity.RemoveSteppingUp();
         }
 
-        private static MovementStats StatsOf(GameEntity entity)
+        private MovementStats StatsOf(GameEntity entity)
         {
             return new MovementStats
             {
@@ -116,23 +116,23 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static void WriteStats(GameEntity entity, MovementStats stats)
+        private void WriteStats(GameEntity entity, MovementStats stats)
         {
             entity.ReplaceMoveSpeed(stats.MoveSpeed);
             entity.ReplaceSwimSpeedShare(stats.SwimSpeedShare);
         }
 
-        private static ClimbState ClimbOf(GameEntity entity)
+        private ClimbState ClimbOf(GameEntity entity)
         {
             return entity.hasClimb ? entity.climb.Value : default(ClimbState);
         }
 
-        private static GlideState GlideOf(GameEntity entity)
+        private GlideState GlideOf(GameEntity entity)
         {
             return entity.hasGlide ? entity.glide.Value : default(GlideState);
         }
 
-        private static PlayerCombatState CombatOf(GameEntity entity)
+        private PlayerCombatState CombatOf(GameEntity entity)
         {
             return new PlayerCombatState
             {
@@ -145,7 +145,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static void WriteCombat(GameEntity entity, PlayerCombatState combat)
+        private void WriteCombat(GameEntity entity, PlayerCombatState combat)
         {
             entity.ReplaceEquippedWeaponId(combat.EquippedWeaponId);
             entity.ReplaceCombatActionState(combat.Action);
@@ -157,12 +157,12 @@ namespace _Project.Code.Shared.Net.Prediction
             );
         }
 
-        private static uint ActionTargetOf(GameEntity entity)
+        private uint ActionTargetOf(GameEntity entity)
         {
             return entity.hasCombatActionTarget ? entity.combatActionTarget.Value : NO_TARGET;
         }
 
-        private static StaminaState StaminaOf(GameEntity entity)
+        private StaminaState StaminaOf(GameEntity entity)
         {
             return new StaminaState
             {
@@ -171,13 +171,13 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static void WriteStamina(GameEntity entity, StaminaState stamina)
+        private void WriteStamina(GameEntity entity, StaminaState stamina)
         {
             entity.ReplaceStamina(stamina.Current);
             entity.ReplaceStaminaRegenBlockedUntilTick(stamina.RegenBlockedUntilTick);
         }
 
-        private static HealthState HealthOf(GameEntity entity)
+        private HealthState HealthOf(GameEntity entity)
         {
             return new HealthState
             {
@@ -190,7 +190,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static void WriteHealth(GameEntity entity, HealthState health)
+        private void WriteHealth(GameEntity entity, HealthState health)
         {
             entity.ReplaceHealth(health.Current, health.Max);
             entity.ReplaceLastDamagedTick(health.LastDamagedTick);
@@ -199,7 +199,7 @@ namespace _Project.Code.Shared.Net.Prediction
             entity.isDead = health.IsDead;
         }
 
-        private static AbilityCooldownState AbilitiesOf(GameEntity entity)
+        private AbilityCooldownState AbilitiesOf(GameEntity entity)
         {
             return new AbilityCooldownState
             {
@@ -212,7 +212,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static void WriteAbilities(GameEntity entity, AbilityCooldownState abilities)
+        private void WriteAbilities(GameEntity entity, AbilityCooldownState abilities)
         {
             entity.ReplaceAbilityCharges(abilities.SlotOneCharges, abilities.SlotTwoCharges, abilities.SlotThreeCharges);
             entity.ReplaceAbilityCooldowns(

@@ -12,7 +12,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Shared.Combat.Content
 {
-    public static class CombatContentHash
+    public sealed class CombatContentHash
     {
         private const byte ABSENT = 0;
         private const byte PRESENT = 1;
@@ -26,8 +26,28 @@ namespace _Project.Code.Shared.Combat.Content
         private const byte UNKNOWN_INPUT_RULE = 0;
 
         private const byte UNKNOWN_LASTING_EFFECT = 0;
+        private readonly LastingEffectModules _lastingEffects;
+        private readonly ActionInputRuleModules _actionInputRuleModules;
+        private readonly ActionTriggerModules _actionTriggerModules;
+        private readonly CombatEffectModules _combatEffectModules;
+        private readonly CombatTargetingModules _combatTargetingModules;
 
-        public static ulong Compute(CombatCatalogData data, CombatAimParams aim)
+        public CombatContentHash(
+            LastingEffectModules lastingEffects,
+            ActionInputRuleModules actionInputRuleModulesDependency,
+            ActionTriggerModules actionTriggerModulesDependency,
+            CombatEffectModules combatEffectModulesDependency,
+            CombatTargetingModules combatTargetingModulesDependency
+        )
+        {
+            _actionInputRuleModules = actionInputRuleModulesDependency;
+            _actionTriggerModules = actionTriggerModulesDependency;
+            _combatEffectModules = combatEffectModulesDependency;
+            _combatTargetingModules = combatTargetingModulesDependency;
+            _lastingEffects = lastingEffects;
+        }
+
+        public ulong Compute(CombatCatalogData data, CombatAimParams aim)
         {
             CombatContentHashWriter writer = new CombatContentHashWriter();
 
@@ -48,7 +68,7 @@ namespace _Project.Code.Shared.Combat.Content
             return writer.Hash;
         }
 
-        private static void AddAim(CombatContentHashWriter writer, CombatAimParams aim)
+        private void AddAim(CombatContentHashWriter writer, CombatAimParams aim)
         {
             writer.AddFloat(aim.MinZoom);
             writer.AddFloat(aim.MaxZoom);
@@ -62,7 +82,7 @@ namespace _Project.Code.Shared.Combat.Content
             writer.AddFloat(aim.CollisionProbeRadius);
         }
 
-        private static void AddAbilities(CombatContentHashWriter writer, IReadOnlyList<AbilityDefinition> definitions)
+        private void AddAbilities(CombatContentHashWriter writer, IReadOnlyList<AbilityDefinition> definitions)
         {
             List<AbilityDefinition> abilities = SortedById(definitions);
             writer.AddInt(abilities.Count);
@@ -76,7 +96,7 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddActions(CombatContentHashWriter writer, IReadOnlyList<CombatActionDefinition> definitions)
+        private void AddActions(CombatContentHashWriter writer, IReadOnlyList<CombatActionDefinition> definitions)
         {
             List<CombatActionDefinition> actions = SortedById(definitions);
             writer.AddInt(actions.Count);
@@ -88,7 +108,7 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddActionBody(CombatContentHashWriter writer, CombatActionDefinition action)
+        private void AddActionBody(CombatContentHashWriter writer, CombatActionDefinition action)
         {
             writer.AddInt(action.WindupTicks);
             writer.AddInt(action.ActiveTicks);
@@ -104,14 +124,14 @@ namespace _Project.Code.Shared.Combat.Content
                 AddInstruction(writer, instruction);
         }
 
-        private static void AddPressRules(CombatContentHashWriter writer, IReadOnlyList<ActionPressRuleData> rules)
+        private void AddPressRules(CombatContentHashWriter writer, IReadOnlyList<ActionPressRuleData> rules)
         {
             writer.AddInt(rules.Count);
 
             foreach (ActionPressRuleData rule in rules)
             {
                 ActionPressRuleModule module = null;
-                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetPress(rule.GetType(), out module);
+                bool hasModule = rule != null && _actionInputRuleModules.TryGetPress(rule.GetType(), out module);
 
                 if (hasModule == false)
                 {
@@ -125,14 +145,14 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddHoldRules(CombatContentHashWriter writer, IReadOnlyList<ActionHoldRuleData> rules)
+        private void AddHoldRules(CombatContentHashWriter writer, IReadOnlyList<ActionHoldRuleData> rules)
         {
             writer.AddInt(rules.Count);
 
             foreach (ActionHoldRuleData rule in rules)
             {
                 ActionHoldRuleModule module = null;
-                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetHold(rule.GetType(), out module);
+                bool hasModule = rule != null && _actionInputRuleModules.TryGetHold(rule.GetType(), out module);
 
                 if (hasModule == false)
                 {
@@ -146,14 +166,14 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddReleaseRules(CombatContentHashWriter writer, IReadOnlyList<ActionReleaseRuleData> rules)
+        private void AddReleaseRules(CombatContentHashWriter writer, IReadOnlyList<ActionReleaseRuleData> rules)
         {
             writer.AddInt(rules.Count);
 
             foreach (ActionReleaseRuleData rule in rules)
             {
                 ActionReleaseRuleModule module = null;
-                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetRelease(rule.GetType(), out module);
+                bool hasModule = rule != null && _actionInputRuleModules.TryGetRelease(rule.GetType(), out module);
 
                 if (hasModule == false)
                 {
@@ -167,7 +187,7 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddInstruction(CombatContentHashWriter writer, ActionInstructionData instruction)
+        private void AddInstruction(CombatContentHashWriter writer, ActionInstructionData instruction)
         {
             if (instruction == null)
             {
@@ -182,10 +202,10 @@ namespace _Project.Code.Shared.Combat.Content
             AddEffects(writer, instruction.Effects);
         }
 
-        private static void AddTrigger(CombatContentHashWriter writer, ActionTriggerData trigger)
+        private void AddTrigger(CombatContentHashWriter writer, ActionTriggerData trigger)
         {
             ActionTriggerModule module = null;
-            bool hasModule = trigger != null && ActionTriggerModules.Default.TryGet(trigger.GetType(), out module);
+            bool hasModule = trigger != null && _actionTriggerModules.TryGet(trigger.GetType(), out module);
 
             if (hasModule == false)
             {
@@ -198,7 +218,7 @@ namespace _Project.Code.Shared.Combat.Content
             module.WriteFields(writer, trigger);
         }
 
-        private static void AddStatuses(CombatContentHashWriter writer, IReadOnlyList<StatusDefinition> definitions)
+        private void AddStatuses(CombatContentHashWriter writer, IReadOnlyList<StatusDefinition> definitions)
         {
             List<StatusDefinition> statuses = SortedById(definitions);
             writer.AddInt(statuses.Count);
@@ -218,7 +238,7 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddStats(CombatContentHashWriter writer, IReadOnlyList<StatDefinition> definitions)
+        private void AddStats(CombatContentHashWriter writer, IReadOnlyList<StatDefinition> definitions)
         {
             List<StatDefinition> stats = SortedById(definitions);
             writer.AddInt(stats.Count);
@@ -231,7 +251,7 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddDamageTypes(CombatContentHashWriter writer, IReadOnlyList<DamageTypeDefinition> definitions)
+        private void AddDamageTypes(CombatContentHashWriter writer, IReadOnlyList<DamageTypeDefinition> definitions)
         {
             List<DamageTypeDefinition> damageTypes = SortedById(definitions);
             writer.AddInt(damageTypes.Count);
@@ -240,7 +260,7 @@ namespace _Project.Code.Shared.Combat.Content
                 writer.AddUshort(damageType.Id);
         }
 
-        private static void AddWeapons(CombatContentHashWriter writer, IReadOnlyList<WeaponDefinition> definitions)
+        private void AddWeapons(CombatContentHashWriter writer, IReadOnlyList<WeaponDefinition> definitions)
         {
             List<WeaponDefinition> weapons = SortedById(definitions);
             writer.AddInt(weapons.Count);
@@ -253,7 +273,7 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddBow(CombatContentHashWriter writer, BowWeaponDefinition bow)
+        private void AddBow(CombatContentHashWriter writer, BowWeaponDefinition bow)
         {
             if (bow == null)
             {
@@ -266,7 +286,7 @@ namespace _Project.Code.Shared.Combat.Content
             writer.AddDefinition(bow.Shot);
         }
 
-        private static void AddMeleeStrikes(CombatContentHashWriter writer, MeleeWeaponDefinition melee)
+        private void AddMeleeStrikes(CombatContentHashWriter writer, MeleeWeaponDefinition melee)
         {
             if (melee == null)
             {
@@ -292,7 +312,7 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddProjectiles(CombatContentHashWriter writer, IReadOnlyList<ProjectileDefinition> definitions)
+        private void AddProjectiles(CombatContentHashWriter writer, IReadOnlyList<ProjectileDefinition> definitions)
         {
             List<ProjectileDefinition> projectiles = SortedById(definitions);
             writer.AddInt(projectiles.Count);
@@ -320,7 +340,7 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddZones(CombatContentHashWriter writer, IReadOnlyList<ZoneDefinition> definitions)
+        private void AddZones(CombatContentHashWriter writer, IReadOnlyList<ZoneDefinition> definitions)
         {
             List<ZoneDefinition> zones = SortedById(definitions);
             writer.AddInt(zones.Count);
@@ -341,7 +361,7 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddEffectSets(CombatContentHashWriter writer, IReadOnlyList<EffectSetDefinition> definitions)
+        private void AddEffectSets(CombatContentHashWriter writer, IReadOnlyList<EffectSetDefinition> definitions)
         {
             List<EffectSetDefinition> effectSets = SortedById(definitions);
             writer.AddInt(effectSets.Count);
@@ -353,7 +373,7 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        private static void AddDodge(CombatContentHashWriter writer, DodgeDefinition dodge)
+        private void AddDodge(CombatContentHashWriter writer, DodgeDefinition dodge)
         {
             writer.AddInt(dodge.DurationTicks);
             writer.AddInt(dodge.IframeStartTick);
@@ -365,7 +385,7 @@ namespace _Project.Code.Shared.Combat.Content
             writer.AddInt(dodge.StaminaRegenBlockTicks);
         }
 
-        private static void AddHealth(CombatContentHashWriter writer, HealthDefinition health)
+        private void AddHealth(CombatContentHashWriter writer, HealthDefinition health)
         {
             writer.AddFloat(health.MaxHealth);
             writer.AddFloat(health.RegenPerTick);
@@ -374,10 +394,10 @@ namespace _Project.Code.Shared.Combat.Content
             writer.AddDefinition(health.SpawnProtectionStatus);
         }
 
-        private static void AddTargeting(CombatContentHashWriter writer, CombatTargetingData targeting)
+        private void AddTargeting(CombatContentHashWriter writer, CombatTargetingData targeting)
         {
             CombatTargetingModule module = null;
-            bool hasModule = targeting != null && CombatTargetingModules.Default.TryGet(targeting.GetType(), out module);
+            bool hasModule = targeting != null && _combatTargetingModules.TryGet(targeting.GetType(), out module);
 
             if (hasModule == false)
             {
@@ -390,7 +410,7 @@ namespace _Project.Code.Shared.Combat.Content
             module.WriteFields(writer, targeting);
         }
 
-        private static void AddEffects(CombatContentHashWriter writer, IReadOnlyList<CombatEffectData> effects)
+        private void AddEffects(CombatContentHashWriter writer, IReadOnlyList<CombatEffectData> effects)
         {
             writer.AddInt(effects.Count);
 
@@ -398,11 +418,11 @@ namespace _Project.Code.Shared.Combat.Content
                 AddEffect(writer, effect);
         }
 
-        private static void AddEffect(CombatContentHashWriter writer, CombatEffectData effect)
+        private void AddEffect(CombatContentHashWriter writer, CombatEffectData effect)
         {
             CombatEffectModule module = null;
             bool hasModule = effect != null
-                && CombatEffectModules.Default.TryGet(effect.GetType(), out module);
+                && _combatEffectModules.TryGet(effect.GetType(), out module);
 
             if (hasModule == false)
             {
@@ -415,7 +435,7 @@ namespace _Project.Code.Shared.Combat.Content
             module.WriteFields(writer, effect);
         }
 
-        private static void AddLastingEffects(CombatContentHashWriter writer, IReadOnlyList<LastingEffectData> effects)
+        private void AddLastingEffects(CombatContentHashWriter writer, IReadOnlyList<LastingEffectData> effects)
         {
             writer.AddInt(effects.Count);
 
@@ -423,10 +443,10 @@ namespace _Project.Code.Shared.Combat.Content
                 AddLastingEffect(writer, effect);
         }
 
-        private static void AddLastingEffect(CombatContentHashWriter writer, LastingEffectData effect)
+        private void AddLastingEffect(CombatContentHashWriter writer, LastingEffectData effect)
         {
             LastingEffectModule module = null;
-            bool hasModule = effect != null && LastingEffectModules.Default.TryGet(effect.GetType(), out module);
+            bool hasModule = effect != null && _lastingEffects.TryGet(effect.GetType(), out module);
 
             if (hasModule == false)
             {
@@ -439,7 +459,7 @@ namespace _Project.Code.Shared.Combat.Content
             module.WriteFields(writer, effect);
         }
 
-        private static List<T> SortedById<T>(IReadOnlyList<T> definitions) where T : CombatDefinition
+        private List<T> SortedById<T>(IReadOnlyList<T> definitions) where T : CombatDefinition
         {
             List<T> sorted = new List<T>(definitions.Count);
 

@@ -24,7 +24,7 @@ namespace _Project.Code.Tests.Net
             Assert.That(filled.AimTargetNetworkId, Is.EqualTo(AIM_TARGET_NETWORK_ID));
         }
 
-        private static InputCommand RealCommand(float3 aimPoint)
+        private InputCommand RealCommand(float3 aimPoint)
         {
             return new InputCommand(
                 LOCAL_TICK,
@@ -42,7 +42,7 @@ namespace _Project.Code.Tests.Net
             );
         }
 
-        private static InputCommand MissingCommand(uint tick)
+        private InputCommand MissingCommand(uint tick)
         {
             InputCommand missing = default(InputCommand);
             missing.SetTick(tick);

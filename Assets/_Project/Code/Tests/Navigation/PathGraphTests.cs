@@ -108,7 +108,7 @@ namespace _Project.Code.Tests.Navigation
             foreach (int3 cell in _result.Cells)
             {
                 Assert.That(cell.y, Is.EqualTo(top), "Retreat cannot allow a forbidden six-block drop");
-                Assert.That(PathStepRules.IsStandable(_world, goblin, cell), Is.True);
+                Assert.That(default(PathStepRules).IsStandable(_world, goblin, cell), Is.True);
             }
         }
 
@@ -221,17 +221,17 @@ namespace _Project.Code.Tests.Navigation
             return _result.Cells[_result.Cells.Count - 1];
         }
 
-        private static PathQuery Query(PathAgent agent, float3 start, float3 goal, int maxVisitedNodes)
+        private PathQuery Query(PathAgent agent, float3 start, float3 goal, int maxVisitedNodes)
         {
-            return PathQuery.Create(agent, start, goal, maxVisitedNodes);
+            return new PathQuery(agent, start, goal, maxVisitedNodes);
         }
 
-        private static float3 Feet(int x, int z)
+        private float3 Feet(int x, int z)
         {
             return new float3(x + 0.5f, GROUND, z + 0.5f);
         }
 
-        private static PathAgent Wolf()
+        private PathAgent Wolf()
         {
             return new PathAgent
             {
@@ -243,7 +243,7 @@ namespace _Project.Code.Tests.Navigation
             };
         }
 
-        private static PathAgent Wide()
+        private PathAgent Wide()
         {
             PathAgent wide = Wolf();
             wide.Radius = 1.4f;

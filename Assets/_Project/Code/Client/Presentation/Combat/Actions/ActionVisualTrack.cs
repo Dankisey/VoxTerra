@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Triggers;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
@@ -9,10 +12,25 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
     {
         private const uint MAX_CATCH_UP_TICKS = 4u;
 
-        private readonly ActionVisualTimeline _timeline = new ActionVisualTimeline();
+        private readonly ActionVisualTimeline _timeline;
 
         private uint _lastShownTick;
         private bool _hasShownTick;
+
+        public ActionVisualTrack(
+            ActionInputRules actionInputRules,
+            ActionTriggerClock actionTriggerClock,
+            ActionVisualPhaseReader actionVisualPhaseReader,
+            CombatActionTimeline combatActionTimeline
+        )
+        {
+            _timeline = new ActionVisualTimeline(
+                actionInputRulesDependency: actionInputRules,
+                actionTriggerClockDependency: actionTriggerClock,
+                actionVisualPhaseReaderDependency: actionVisualPhaseReader,
+                combatActionTimelineDependency: combatActionTimeline
+            );
+        }
 
         public void CollectDue(
             ActionPresentation presentation,

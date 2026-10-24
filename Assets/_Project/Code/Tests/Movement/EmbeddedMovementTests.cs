@@ -3,6 +3,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -15,6 +16,12 @@ namespace _Project.Code.Tests.Movement
         private const float TOLERANCE = 0.00001f;
         private const int AXIS_X = 0;
         private const int AXIS_Z = 2;
+        private readonly MovementStep _movementStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public EmbeddedMovementTests()
+        {
+            _movementStep = _testComposition.Get<MovementStep>();
+        }
 
         [TestCase(AXIS_X, 1f)]
         [TestCase(AXIS_X, -1f)]
@@ -29,9 +36,8 @@ namespace _Project.Code.Tests.Movement
             float3 position = start;
             float3 velocity = float3.zero;
             velocity[axis] = GENTLE_SPEED * sign;
-            Assert.That(VoxelBox.IsBlocked(world, start, RADIUS, HEIGHT, out _, out _), Is.True, "Exact shape of stuck wolf #9");
-
-            MovementStep.MoveThroughVoxels(world, world.MovementSettings, RADIUS, HEIGHT, ref position, ref velocity);
+            Assert.That(default(VoxelBox).IsBlocked(world, start, RADIUS, HEIGHT, out _, out _), Is.True, "Exact shape of stuck wolf #9");
+            _movementStep.MoveThroughVoxels(world, world.MovementSettings, RADIUS, HEIGHT, ref position, ref velocity);
 
             float signedShift = (position[axis] - start[axis]) * sign;
             float maximumShift = GENTLE_SPEED * SimulationTime.TICK_DELTA + TOLERANCE;

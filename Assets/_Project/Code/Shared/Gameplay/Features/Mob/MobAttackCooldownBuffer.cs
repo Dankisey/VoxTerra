@@ -29,7 +29,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return changed;
         }
 
-        private static void ThrowIfOutside(int index)
+        private void ThrowIfOutside(int index)
         {
             bool isOutside = index < 0 || index >= CAPACITY;
 

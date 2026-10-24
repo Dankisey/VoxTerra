@@ -7,6 +7,8 @@ using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -29,6 +31,18 @@ namespace _Project.Code.Tests.Movement
         private MovementSettings _settings;
         private CombatCatalog _catalog;
         private RotateTowardsMoveDirectionSystem _turn;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly MobAttackStarter _mobAttackStarter;
+        private readonly MovementStep _movementStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobAirTurnTests()
+        {
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _mobAttackStarter = _testComposition.Get<MobAttackStarter>();
+            _movementStep = _testComposition.Get<MovementStep>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -36,7 +50,12 @@ namespace _Project.Code.Tests.Movement
             _contexts = new Contexts();
             _settings = ScriptableObject.CreateInstance<MovementSettings>();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _turn = new RotateTowardsMoveDirectionSystem(_contexts, _settings, _catalog);
+            _turn = new RotateTowardsMoveDirectionSystem(_contexts, _settings, _catalog,
+                mobTurnRulesDependency: _testComposition.Get<MobTurnRules>(),
+                movementStepDependency: _movementStep,
+                wallFinderDependency: _testComposition.Get<WallFinder>(),
+                grabActionFinderDependency: new GrabActionFinder()
+            );
         }
 
         [TearDown]
@@ -72,7 +91,7 @@ namespace _Project.Code.Tests.Movement
 
                 _turn.Execute();
 
-                Assert.That(MovementStep.YawOf(mob.rotation.Value), Is.EqualTo(INITIAL_YAW).Within(YAW_TOLERANCE), "air tick " + tick);
+                Assert.That(_movementStep.YawOf(mob.rotation.Value), Is.EqualTo(INITIAL_YAW).Within(YAW_TOLERANCE), "air tick " + tick);
             }
         }
 
@@ -82,12 +101,12 @@ namespace _Project.Code.Tests.Movement
             GameEntity mob = SpawnMob(FALL_SPEED);
             mob.ReplaceDirection(new float3(1f, 0f, 0f));
             _turn.Execute();
-            Assert.That(MovementStep.YawOf(mob.rotation.Value), Is.EqualTo(INITIAL_YAW).Within(YAW_TOLERANCE));
+            Assert.That(_movementStep.YawOf(mob.rotation.Value), Is.EqualTo(INITIAL_YAW).Within(YAW_TOLERANCE));
 
             mob.isGrounded = true;
             _turn.Execute();
 
-            Assert.That(MovementStep.YawOf(mob.rotation.Value), Is.GreaterThan(INITIAL_YAW + YAW_TOLERANCE));
+            Assert.That(_movementStep.YawOf(mob.rotation.Value), Is.GreaterThan(INITIAL_YAW + YAW_TOLERANCE));
         }
 
         [TestCase(true, false, false)]
@@ -107,7 +126,7 @@ namespace _Project.Code.Tests.Movement
 
             _turn.Execute();
 
-            Assert.That(MovementStep.YawOf(mob.rotation.Value), Is.GreaterThan(INITIAL_YAW + YAW_TOLERANCE));
+            Assert.That(_movementStep.YawOf(mob.rotation.Value), Is.GreaterThan(INITIAL_YAW + YAW_TOLERANCE));
         }
 
         [TestCase(false)]
@@ -119,14 +138,14 @@ namespace _Project.Code.Tests.Movement
             mob.isCanPerformCombatActions = true;
             mob.isCanPerformLandOnlyActions = true;
             mob.AddBodyYaw(INITIAL_YAW);
-            mob.AddCombatActionState(CombatActionStateMachine.Idle);
-            CombatActionDefinition attack = CombatActionDefinition.Create(ATTACK_ID);
+            mob.AddCombatActionState(_combatActionStateMachine.Idle);
+            CombatActionDefinition attack = _combatActionDefinitionCreator.Create(ATTACK_ID);
 
             try
             {
-                Assert.That(MobAttackStarter.TryStart(mob, attack, ATTACK_TICK, REQUESTED_YAW), Is.True);
+                Assert.That(_mobAttackStarter.TryStart(mob, attack, ATTACK_TICK, REQUESTED_YAW), Is.True);
                 float expectedYaw = isGrounded ? REQUESTED_YAW : INITIAL_YAW;
-                Assert.That(MovementStep.YawOf(mob.rotation.Value), Is.EqualTo(expectedYaw).Within(YAW_TOLERANCE));
+                Assert.That(_movementStep.YawOf(mob.rotation.Value), Is.EqualTo(expectedYaw).Within(YAW_TOLERANCE));
                 Assert.That(mob.bodyYaw.Value, Is.EqualTo(expectedYaw).Within(YAW_TOLERANCE));
                 Assert.That(mob.combatActionState.Value.LockedYaw, Is.EqualTo(expectedYaw).Within(YAW_TOLERANCE));
             }

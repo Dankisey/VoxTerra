@@ -26,7 +26,7 @@ namespace _Project.Code.Shared.Gameplay.Features
 {
     public sealed class SimulationFeatureOrder
     {
-        private static readonly Type[] _order =
+        private readonly Type[] _order =
         {
             typeof(SimulationTickFeature),
             typeof(CharacterCapabilitiesFeature),
@@ -102,7 +102,7 @@ namespace _Project.Code.Shared.Gameplay.Features
             return features;
         }
 
-        private static void RequireKnown(Type[] featureTypes)
+        private void RequireKnown(Type[] featureTypes)
         {
             foreach (Type featureType in featureTypes)
             {

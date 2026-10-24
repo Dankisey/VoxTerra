@@ -18,6 +18,15 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -76,6 +85,26 @@ namespace _Project.Code.Tests.Combat
         private CombatCatalog _catalog;
         private MovementSettings _movementSettings;
         private Systems _systems;
+        private readonly AbilityDefinition.AbilityDefinitionCreator _abilityDefinitionCreator;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatActionTimeline _combatActionTimeline;
+        private readonly CombatActionValidator _combatActionValidator;
+        private readonly DamageTypeDefinition.DamageTypeDefinitionCreator _damageTypeDefinitionCreator;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ActionEventTests()
+        {
+            _abilityDefinitionCreator = _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatActionTimeline = _testComposition.Get<CombatActionTimeline>();
+            _combatActionValidator = _testComposition.Get<CombatActionValidator>();
+            _damageTypeDefinitionCreator = _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>();
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -133,7 +162,7 @@ namespace _Project.Code.Tests.Combat
         public void HitTargetEvent_FiresOnTheTickOfTheFirstHitAndOnlyOnce()
         {
             CombatActionDefinition action = UseAction(HealOnHit(), CutForTheWholeActivePhase());
-            uint activeStartTick = CombatActionTimeline.PhaseStartTickOf(action, ACTION_STARTED_AT_TICK, ActionTriggerPhase.Active);
+            uint activeStartTick = _combatActionTimeline.PhaseStartTickOf(action, ACTION_STARTED_AT_TICK, ActionTriggerPhase.Active);
             GameEntity actor = CreateActor();
             CreateTarget();
 
@@ -164,7 +193,7 @@ namespace _Project.Code.Tests.Combat
             ActionInstructionData damageSelfOnHit = new ActionInstructionData(
                 new EventActionTriggerData(ActionEvent.HitTarget),
                 new SelfCombatTargetingData(),
-                new DamageCombatEffectData(DAMAGE, DamageTypeDefinition.Create(PHYSICAL_DAMAGE_TYPE_ID))
+                new DamageCombatEffectData(DAMAGE, _damageTypeDefinitionCreator.Create(PHYSICAL_DAMAGE_TYPE_ID))
             );
             UseAction(healSelf, damageSelfOnHit);
             GameEntity actor = CreateActor();
@@ -181,7 +210,7 @@ namespace _Project.Code.Tests.Combat
             AbilitySlots slots = UseLeapSlam();
             GameEntity caster = CreateActor();
             caster.AddAbilityLoadout(LEAP_SLAM_ID, 0, 0);
-            caster.ReplaceCombatActionState(CombatActionStateMachine.Idle);
+            caster.ReplaceCombatActionState(_combatActionStateMachine.Idle);
             CreateTarget(new float3(0.5f, 0f, -2f));
             FloorWorld world = new FloorWorld();
             PlayerSimulationState state = GroundedState();
@@ -223,13 +252,13 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Validator_RejectsAProjectileLaunchedOnAnEvent()
         {
-            ProjectileDefinition projectile = ProjectileDefinition.Create(PROJECTILE_ID, PROJECTILE_SPEED, PROJECTILE_GRAVITY, PROJECTILE_RADIUS);
+            ProjectileDefinition projectile = _projectileDefinitionCreator.Create(PROJECTILE_ID, PROJECTILE_SPEED, PROJECTILE_GRAVITY, PROJECTILE_RADIUS);
             ActionInstructionData throwOnLanding = new ActionInstructionData(
                 new EventActionTriggerData(ActionEvent.Landed),
                 new SelfCombatTargetingData(),
                 new SpawnProjectileCombatEffectData(projectile)
             );
-            CombatActionDefinition action = CombatActionDefinition.Create(ACTION_ID, throwOnLanding);
+            CombatActionDefinition action = _combatActionDefinitionCreator.Create(ACTION_ID, throwOnLanding);
             CombatCatalogKnownIds knownIds = new CombatCatalogKnownIds(
                 new Dictionary<ushort, CombatDefinition>(),
                 new Dictionary<ushort, CombatDefinition>(),
@@ -240,8 +269,7 @@ namespace _Project.Code.Tests.Combat
                 new Dictionary<ushort, CombatDefinition> { { ACTION_ID, action } }
             );
             List<string> errors = new List<string>();
-
-            CombatActionValidator.Validate(action, "Test", knownIds, errors);
+            _combatActionValidator.Validate(action, "Test", knownIds, errors);
 
             Assert.That(string.Join(ERROR_SEPARATOR, errors), Does.Contain("event projectile"));
 
@@ -249,16 +277,16 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(projectile);
         }
 
-        private static ActionInstructionData LandingSlam()
+        private ActionInstructionData LandingSlam()
         {
             return new ActionInstructionData(
                 new EventActionTriggerData(ActionEvent.Landed),
                 new RadialAroundSelfCombatTargetingData(SLAM_RADIUS),
-                new DamageCombatEffectData(DAMAGE, DamageTypeDefinition.Create(PHYSICAL_DAMAGE_TYPE_ID))
+                new DamageCombatEffectData(DAMAGE, _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>().Create(PHYSICAL_DAMAGE_TYPE_ID))
             );
         }
 
-        private static ActionInstructionData HealOnHit()
+        private ActionInstructionData HealOnHit()
         {
             return new ActionInstructionData(
                 new EventActionTriggerData(ActionEvent.HitTarget),
@@ -267,21 +295,21 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static ActionInstructionData CutForTheWholeActivePhase()
+        private ActionInstructionData CutForTheWholeActivePhase()
         {
             return new ActionInstructionData(
                 new WholePhaseActionTriggerData(ActionTriggerPhase.Active),
                 new StrikeVolumeCombatTargetingData(ForwardSector()),
-                new DamageCombatEffectData(DAMAGE, DamageTypeDefinition.Create(PHYSICAL_DAMAGE_TYPE_ID))
+                new DamageCombatEffectData(DAMAGE, _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>().Create(PHYSICAL_DAMAGE_TYPE_ID))
             );
         }
 
-        private static bool AlwaysGrounded(uint tick)
+        private bool AlwaysGrounded(uint tick)
         {
             return true;
         }
 
-        private static bool IsGroundedByFlightSchedule(uint tick)
+        private bool IsGroundedByFlightSchedule(uint tick)
         {
             bool isInFirstFlight = tick >= FIRST_TAKEOFF_TICK && tick < FIRST_LANDING_TICK;
             bool isInSecondFlight = tick >= SECOND_TAKEOFF_TICK && tick < SECOND_LANDING_TICK;
@@ -289,7 +317,7 @@ namespace _Project.Code.Tests.Combat
             return isInFirstFlight == false && isInSecondFlight == false;
         }
 
-        private static bool IsGroundedByLateLandingSchedule(uint tick)
+        private bool IsGroundedByLateLandingSchedule(uint tick)
         {
             bool isInFlight = tick >= LATE_TAKEOFF_TICK && tick < LATE_LANDING_TICK;
 
@@ -298,7 +326,7 @@ namespace _Project.Code.Tests.Combat
 
         private CombatActionDefinition UseAction(params ActionInstructionData[] instructions)
         {
-            CombatActionDefinition action = CombatActionDefinition.Create(ACTION_ID, instructions)
+            CombatActionDefinition action = _combatActionDefinitionCreator.Create(ACTION_ID, instructions)
                 .WithWindupTicks(WINDUP_TICKS)
                 .WithActiveTicks(ACTIVE_TICKS)
                 .WithRecoveryTicks(RECOVERY_TICKS);
@@ -317,9 +345,9 @@ namespace _Project.Code.Tests.Combat
             ActionInstructionData slamOnLanding = new ActionInstructionData(
                 new EventActionTriggerData(ActionEvent.Landed),
                 new RadialAroundSelfCombatTargetingData(LEAP_SLAM_RADIUS),
-                new DamageCombatEffectData(DAMAGE, DamageTypeDefinition.Create(PHYSICAL_DAMAGE_TYPE_ID))
+                new DamageCombatEffectData(DAMAGE, _damageTypeDefinitionCreator.Create(PHYSICAL_DAMAGE_TYPE_ID))
             );
-            AbilityDefinition leapSlam = AbilityDefinition.Create(LEAP_SLAM_ID, new SelfCombatTargetingData())
+            AbilityDefinition leapSlam = _abilityDefinitionCreator.Create(LEAP_SLAM_ID, new SelfCombatTargetingData())
                 .WithCooldownTicks(LEAP_COOLDOWN_TICKS)
                 .WithMaxCharges(1)
                 .WithWindupTicks(0)
@@ -331,15 +359,43 @@ namespace _Project.Code.Tests.Combat
             _catalog.ApplyDefinitionsForAuthoring(new CombatCatalogData(new[] { leapSlam }, null, null, null, null, null));
             CreateSystems(new FloorWorld());
 
-            return AbilitySlots.FromCatalog(_catalog.Definitions, LEAP_SLAM_ID, 0, 0);
+            return new AbilitySlots(_catalog.Definitions, LEAP_SLAM_ID, 0, 0);
         }
 
         private void CreateSystems(IWorld world)
         {
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
-            _systems.Add(new TrackActionGroundContactSystem(_contexts));
-            _systems.Add(new FireActionInstructionsSystem(_contexts, world, _catalog));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>()
+                ));
+            _systems.Add(new TrackActionGroundContactSystem(_contexts, actionEventRecorderDependency: _testComposition.Get<ActionEventRecorder>()));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, world, _catalog,
+                    actionEventRecorderDependency: _testComposition.Get<ActionEventRecorder>(),
+                    actionEventRulesDependency: _testComposition.Get<ActionEventRules>(),
+                    actionStepTimingDependency: _testComposition.Get<ActionStepTiming>(),
+                    actionTriggerClockDependency: _testComposition.Get<ActionTriggerClock>(),
+                    aimedTargetRulesDependency: _testComposition.Get<AimedTargetRules>(),
+                    chargedShotsDependency: _testComposition.Get<ChargedShots>(),
+                    combatActionSourceDependency: _testComposition.Get<CombatActionSource>(),
+                    combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                    combatEffectEmitterDependency: _testComposition.Get<CombatEffectEmitter>(),
+                    combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                    combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                    combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                    combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                    combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                    teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                    voxelRaycastDependency: _testComposition.Get<VoxelRaycast>(),
+                    abilityAimCalculatorDependency: new AbilityAimCalculator(
+                        claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                        modules: _testComposition.Get<CombatTargetingModules>(),
+                        lookDirection: _testComposition.Get<LookDirection>(),
+                        aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                    )
+                ));
             _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();
         }
@@ -354,7 +410,7 @@ namespace _Project.Code.Tests.Combat
             for (uint tick = ACTION_STARTED_AT_TICK; tick <= lastTick; tick++)
             {
                 if (tick == actionEndTick)
-                    actor.ReplaceCombatActionState(CombatActionStateMachine.Idle);
+                    actor.ReplaceCombatActionState(_combatActionStateMachine.Idle);
 
                 actor.isGrounded = isGroundedAt(tick);
                 SetTick(tick);
@@ -412,7 +468,7 @@ namespace _Project.Code.Tests.Combat
             return target;
         }
 
-        private static void WriteMovementActionState(GameEntity entity, PlayerSimulationState state, InputCommand input)
+        private void WriteMovementActionState(GameEntity entity, PlayerSimulationState state, InputCommand input)
         {
             entity.ReplaceInput(input);
             entity.ReplacePosition(state.Movement.Position);
@@ -430,18 +486,18 @@ namespace _Project.Code.Tests.Combat
                 JumpSpeed = JUMP_SPEED
             };
 
-            return PlayerSimulationStep.Execute(
+            return _playerSimulationStep.Execute(
                 state,
                 input,
                 body,
                 world,
                 _movementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
                     .WithAbilities(slots)
             );
         }
 
-        private static PlayerSimulationState GroundedState()
+        private PlayerSimulationState GroundedState()
         {
             return new PlayerSimulationState
             {
@@ -453,12 +509,12 @@ namespace _Project.Code.Tests.Combat
                 },
                 Stats = { MoveSpeed = BASE_MOVE_SPEED },
                 Combat = { EquippedWeaponId = (ushort)CombatActionId.Katana },
-                Stamina = { Current = DodgeDefinition.Default.StaminaMax },
+                Stamina = { Current = new DodgeDefinition().StaminaMax },
                 Abilities = { SlotOneCharges = 1 },
             };
         }
 
-        private static InputCommand PressFirstAbility(uint tick)
+        private InputCommand PressFirstAbility(uint tick)
         {
             return new InputCommand(
                 tick,
@@ -474,12 +530,12 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static InputCommand Idle(uint tick)
+        private InputCommand Idle(uint tick)
         {
             return new InputCommand(tick, float2.zero, 0f, 0f, false);
         }
 
-        private static CombatHitShapeDefinition ForwardSector()
+        private CombatHitShapeDefinition ForwardSector()
         {
             return new CombatHitShapeDefinition(
                 CombatHitShapeType.YawSector,

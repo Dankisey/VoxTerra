@@ -11,6 +11,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -26,13 +27,19 @@ namespace _Project.Code.Tests.Combat
         private const float FULL_DRAW = 0f;
 
         private const float MAX_DIFFERENCE = 0.005f;
-
-        public static float3 MeasureBowSide(PoseTrack track)
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BowLaunchOffsetMeasurementTests()
         {
-            BowSample fullDraw = ActionTrackPoses.SampleBow(track, CombatActionPhase.Hold, FULL_DRAW);
-            float3 nock = BowMotion.ArrowNock(fullDraw);
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+        }
+
+        public float3 MeasureBowSide(PoseTrack track)
+        {
+            BowSample fullDraw = new AuthoringComposition().Get<ActionTrackPoses>().SampleBow(track, CombatActionPhase.Hold, FULL_DRAW);
+            float3 nock = new AuthoringComposition().Get<BowMotion>().ArrowNock(fullDraw);
             float3 betweenHands = math.lerp(fullDraw.BowHand, nock, BETWEEN_HANDS);
-            float3 chest = ProjectileLaunchPoint.AtChestOf(float3.zero, CharacterRigConstants.SHAPE_HEIGHT);
+            float3 chest = new AuthoringComposition().Get<ProjectileLaunchPoint>().AtChestOf(float3.zero, CharacterRigConstants.SHAPE_HEIGHT);
 
             return betweenHands - chest;
         }
@@ -53,7 +60,7 @@ namespace _Project.Code.Tests.Combat
 
             try
             {
-                CombatCatalogTestFactory.ApplyBaseline(catalog);
+                _combatCatalogTestFactory.ApplyBaseline(catalog);
                 AssertMatches(catalog.Definitions.ProjectileById(ARROW_ID).LaunchOffset, "CombatCatalogDefaults");
             }
             finally
@@ -62,7 +69,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static void AssertMatches(float3 offset, string owner)
+        private void AssertMatches(float3 offset, string owner)
         {
             float3 measured = MeasureBowSide(LoadBowTrack());
             float difference = math.distance(offset, measured);
@@ -76,7 +83,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static PoseTrack LoadBowTrack()
+        private PoseTrack LoadBowTrack()
         {
             ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
             CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);

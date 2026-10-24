@@ -6,11 +6,17 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone
 {
-    public static class ZoneEffectEmitter
+    public sealed class ZoneEffectEmitter
     {
         private const float FULL_POTENCY = 1f;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
 
-        public static void Emit(
+        public ZoneEffectEmitter(CombatEffectEmitter combatEffectEmitterDependency)
+        {
+            _combatEffectEmitter = combatEffectEmitterDependency;
+        }
+
+        public void Emit(
             GameContext game,
             CombatCatalogData definitions,
             GameEntity zone,
@@ -25,14 +31,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone
                 state.OwnerNetworkId,
                 CombatSourceKind.Zone,
                 state.DefinitionId,
-                CombatEffectEmitter.NextBatchId(game),
+                _combatEffectEmitter.NextBatchId(game),
                 tick,
                 FULL_POTENCY,
                 targets.Point,
                 targets.Direction
             );
-
-            CombatEffectEmitter.Emit(game, definitions, effects, context, targets);
+            _combatEffectEmitter.Emit(game, definitions, effects, context, targets);
         }
     }
 }

@@ -22,9 +22,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Dodge.Systems
         private readonly GameContext _game;
         private readonly DodgeDefinition _dodge;
         private readonly IGroup<GameEntity> _dodgers;
+        private readonly StatusApplier _statusApplier;
 
-        public ApplyDodgeIframesSystem(Contexts contexts, CombatCatalog catalog)
+        public ApplyDodgeIframesSystem(Contexts contexts, CombatCatalog catalog, StatusApplier statusApplierDependency)
         {
+            _statusApplier = statusApplierDependency;
             _game = contexts.game;
             _dodge = catalog.Definitions.Dodge;
             _dodgers = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Input, GameMatcher.CombatActionState, GameMatcher.CombatStatuses, GameMatcher.CanPerformCombatActions)
@@ -57,7 +59,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Dodge.Systems
             bool doIframesStartNow = iframesStartAtTick == input.ClaimedTick;
 
             if (doIframesStartNow && HasIframesOfThisDodge(dodger, action) == false)
-                StatusApplier.Apply(dodger, _dodge.IframeStatus, dodger.networkId.Value, FULL_POTENCY, tick);
+                _statusApplier.Apply(dodger, _dodge.IframeStatus, dodger.networkId.Value, FULL_POTENCY, tick);
         }
 
         private bool HasIframesOfThisDodge(GameEntity dodger, CombatActionState action)

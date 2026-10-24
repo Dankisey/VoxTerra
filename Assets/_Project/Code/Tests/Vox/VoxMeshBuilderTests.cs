@@ -4,6 +4,7 @@ using _Project.Code.Shared.Characters;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Vox
 {
@@ -16,10 +17,22 @@ namespace _Project.Code.Tests.Vox
         private const int FACES_PER_VOXEL = 6;
         private const float TOLERANCE = 0.0001f;
 
-        private static readonly int3 Size = new int3(2, 2, 2);
-        private static readonly Vector3 ZeroPivot = Vector3.zero;
+        private readonly int3 _size = new int3(2, 2, 2);
+        private readonly Vector3 _zeroPivot = Vector3.zero;
 
         private readonly List<Mesh> _meshes = new List<Mesh>();
+        private readonly VoxMeshBuilder _voxMeshBuilder;
+        private readonly VoxParser _voxParser;
+        private readonly VoxSizeCalculator _voxSizeCalculator;
+        private readonly VoxTestFile _voxTestFile;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public VoxMeshBuilderTests()
+        {
+            _voxMeshBuilder = _testComposition.Get<VoxMeshBuilder>();
+            _voxParser = _testComposition.Get<VoxParser>();
+            _voxSizeCalculator = _testComposition.Get<VoxSizeCalculator>();
+            _voxTestFile = _testComposition.Get<VoxTestFile>();
+        }
 
         [TearDown]
         public void TearDown()
@@ -33,7 +46,7 @@ namespace _Project.Code.Tests.Vox
         [Test]
         public void Build_SingleVoxel_EmitsSixFaces()
         {
-            Mesh mesh = Build(ZeroPivot, new VoxVoxel(0, 0, 0, 1));
+            Mesh mesh = Build(_zeroPivot, new VoxVoxel(0, 0, 0, 1));
 
             Assert.AreEqual(FACES_PER_VOXEL * VERTICES_PER_FACE, mesh.vertexCount);
             Assert.AreEqual(FACES_PER_VOXEL * INDICES_PER_FACE, mesh.triangles.Length);
@@ -44,7 +57,7 @@ namespace _Project.Code.Tests.Vox
         {
             const int SHARED_FACES = 2;
 
-            Mesh mesh = Build(ZeroPivot, new VoxVoxel(0, 0, 0, 1), new VoxVoxel(0, 0, 1, 1));
+            Mesh mesh = Build(_zeroPivot, new VoxVoxel(0, 0, 0, 1), new VoxVoxel(0, 0, 1, 1));
 
             int expectedFaces = FACES_PER_VOXEL * 2 - SHARED_FACES;
 
@@ -54,7 +67,7 @@ namespace _Project.Code.Tests.Vox
         [Test]
         public void Build_MapsFileUpAxisToUnityUp()
         {
-            Mesh mesh = Build(ZeroPivot, new VoxVoxel(0, 0, 1, 1));
+            Mesh mesh = Build(_zeroPivot, new VoxVoxel(0, 0, 1, 1));
 
             Assert.AreEqual(1f, mesh.bounds.min.y, TOLERANCE);
             Assert.AreEqual(0f, mesh.bounds.min.z, TOLERANCE);
@@ -63,7 +76,7 @@ namespace _Project.Code.Tests.Vox
         [Test]
         public void Build_MapsFileDepthAxisToUnityForward()
         {
-            Mesh mesh = Build(ZeroPivot, new VoxVoxel(0, 1, 0, 1));
+            Mesh mesh = Build(_zeroPivot, new VoxVoxel(0, 1, 0, 1));
 
             Assert.AreEqual(1f, mesh.bounds.min.z, TOLERANCE);
             Assert.AreEqual(0f, mesh.bounds.min.y, TOLERANCE);
@@ -73,12 +86,12 @@ namespace _Project.Code.Tests.Vox
         public void Build_BottomCenterPivot_PutsModelOnZeroAndCentersIt()
         {
             VoxVoxel[] voxels = FilledCube();
-            byte[] bytes = VoxTestFile.Build(Size, voxels);
+            byte[] bytes = _voxTestFile.Build(_size, voxels);
 
-            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+            Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
 
-            Vector3 pivot = VoxMeshBuilder.PivotOf(model, VoxPivot.BottomCenter, Vector3.zero);
-            Mesh mesh = Track(VoxMeshBuilder.Build(model, VOXEL_SIZE, pivot, "cube"));
+            Vector3 pivot = _voxMeshBuilder.PivotOf(model, VoxPivot.BottomCenter, Vector3.zero);
+            Mesh mesh = Track(_voxMeshBuilder.Build(model, VOXEL_SIZE, pivot, "cube"));
 
             Assert.AreEqual(0f, mesh.bounds.min.y, TOLERANCE);
             Assert.AreEqual(0f, mesh.bounds.center.x, TOLERANCE);
@@ -90,11 +103,11 @@ namespace _Project.Code.Tests.Vox
         {
             const float ART_VOXEL_SIZE = 0.0625f;
 
-            byte[] bytes = VoxTestFile.Build(Size, new[] { new VoxVoxel(0, 0, 0, 1) });
+            byte[] bytes = _voxTestFile.Build(_size, new[] { new VoxVoxel(0, 0, 0, 1) });
 
-            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+            Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
 
-            Mesh mesh = Track(VoxMeshBuilder.Build(model, ART_VOXEL_SIZE, Vector3.zero, "voxel"));
+            Mesh mesh = Track(_voxMeshBuilder.Build(model, ART_VOXEL_SIZE, Vector3.zero, "voxel"));
 
             Assert.AreEqual(ART_VOXEL_SIZE, mesh.bounds.size.x, TOLERANCE);
             Assert.AreEqual(ART_VOXEL_SIZE, mesh.bounds.size.y, TOLERANCE);
@@ -104,11 +117,11 @@ namespace _Project.Code.Tests.Vox
         [Test]
         public void VoxelSizeOf_DividesArtVoxelByDetail()
         {
-            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE, VoxImporter.VoxelSizeOf(VoxDetail.Base), TOLERANCE);
-            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 2f, VoxImporter.VoxelSizeOf(VoxDetail.Double), TOLERANCE);
-            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 3f, VoxImporter.VoxelSizeOf(VoxDetail.Triple), TOLERANCE);
-            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 4f, VoxImporter.VoxelSizeOf(VoxDetail.Quadruple), TOLERANCE);
-            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 5f, VoxImporter.VoxelSizeOf(VoxDetail.Quintuple), TOLERANCE);
+            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE, _voxSizeCalculator.VoxelSizeOf(VoxDetail.Base), TOLERANCE);
+            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 2f, _voxSizeCalculator.VoxelSizeOf(VoxDetail.Double), TOLERANCE);
+            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 3f, _voxSizeCalculator.VoxelSizeOf(VoxDetail.Triple), TOLERANCE);
+            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 4f, _voxSizeCalculator.VoxelSizeOf(VoxDetail.Quadruple), TOLERANCE);
+            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 5f, _voxSizeCalculator.VoxelSizeOf(VoxDetail.Quintuple), TOLERANCE);
         }
 
         [Test]
@@ -145,11 +158,11 @@ namespace _Project.Code.Tests.Vox
             const byte COLOR_INDEX = 3;
 
             Color32 expected = new Color32(200, 100, 50, 255);
-            byte[] bytes = VoxTestFile.Build(Size, new[] { new VoxVoxel(0, 0, 0, COLOR_INDEX) }, VoxTestFile.PaletteWith(COLOR_INDEX, expected));
+            byte[] bytes = _voxTestFile.Build(_size, new[] { new VoxVoxel(0, 0, 0, COLOR_INDEX) }, _voxTestFile.PaletteWith(COLOR_INDEX, expected));
 
-            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+            Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
 
-            Mesh mesh = Track(VoxMeshBuilder.Build(model, VOXEL_SIZE, Vector3.zero, "colored"));
+            Mesh mesh = Track(_voxMeshBuilder.Build(model, VOXEL_SIZE, Vector3.zero, "colored"));
 
             foreach (Color32 color in mesh.colors32)
                 Assert.AreEqual(expected, color);
@@ -158,7 +171,7 @@ namespace _Project.Code.Tests.Vox
         [Test]
         public void Build_SingleVoxel_EmitsEveryFaceNormalOnce()
         {
-            Mesh mesh = Build(ZeroPivot, new VoxVoxel(0, 0, 0, 1));
+            Mesh mesh = Build(_zeroPivot, new VoxVoxel(0, 0, 0, 1));
 
             HashSet<Vector3> normals = new HashSet<Vector3>(mesh.normals);
 
@@ -167,11 +180,11 @@ namespace _Project.Code.Tests.Vox
 
         private Mesh Build(Vector3 pivot, params VoxVoxel[] voxels)
         {
-            byte[] bytes = VoxTestFile.Build(Size, voxels);
+            byte[] bytes = _voxTestFile.Build(_size, voxels);
 
-            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+            Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
 
-            return Track(VoxMeshBuilder.Build(model, VOXEL_SIZE, pivot, "part"));
+            return Track(_voxMeshBuilder.Build(model, VOXEL_SIZE, pivot, "part"));
         }
 
         private Mesh Track(Mesh mesh)
@@ -183,21 +196,21 @@ namespace _Project.Code.Tests.Vox
 
         private Mesh BuildCube(int3 size, VoxDetail detail)
         {
-            byte[] bytes = VoxTestFile.Build(size, FilledCube(size));
+            byte[] bytes = _voxTestFile.Build(size, FilledCube(size));
 
-            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+            Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
 
-            Vector3 pivot = VoxMeshBuilder.PivotOf(model, VoxPivot.BottomCenter, Vector3.zero);
+            Vector3 pivot = _voxMeshBuilder.PivotOf(model, VoxPivot.BottomCenter, Vector3.zero);
 
-            return Track(VoxMeshBuilder.Build(model, VoxImporter.VoxelSizeOf(detail), pivot, "cube"));
+            return Track(_voxMeshBuilder.Build(model, _voxSizeCalculator.VoxelSizeOf(detail), pivot, "cube"));
         }
 
-        private static VoxVoxel[] FilledCube()
+        private VoxVoxel[] FilledCube()
         {
-            return FilledCube(Size);
+            return FilledCube(_size);
         }
 
-        private static VoxVoxel[] FilledCube(int3 size)
+        private VoxVoxel[] FilledCube(int3 size)
         {
             List<VoxVoxel> voxels = new List<VoxVoxel>();
 

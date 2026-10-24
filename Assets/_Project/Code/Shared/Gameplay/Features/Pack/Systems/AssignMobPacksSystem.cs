@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using Entitas;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 {
@@ -33,9 +34,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
         private readonly IGroup<GameEntity> _mobs;
         private readonly IGroup<GameEntity> _packs;
         private readonly IGroup<GameEntity> _changed;
+        private readonly PackGroupRules _packGroupRules;
 
-        public AssignMobPacksSystem(Contexts contexts, MobSettings settings, PackEntityFactory packs, IPackGroupRelations relations)
+        public AssignMobPacksSystem(Contexts contexts, MobSettings settings, PackEntityFactory packs, IPackGroupRelations relations,
+            PackGroupRules packGroupRulesDependency
+        )
         {
+            _packGroupRules = packGroupRulesDependency;
             _game = contexts.game;
             _settings = settings;
             _packsFactory = packs;
@@ -174,7 +179,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             {
                 foreach (int right in _groupMembers[rightRoot])
                 {
-                    if (PackGroupRules.CanShare(_members[left], _members[right], _relations) == false)
+                    if (_packGroupRules.CanShare(_members[left], _members[right], _relations) == false)
                         return false;
                 }
             }
@@ -249,7 +254,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return pack != null && pack.hasFixedPack;
         }
 
-        private static bool HasMembers(uint packId, List<GameEntity> mobs)
+        private bool HasMembers(uint packId, List<GameEntity> mobs)
         {
             foreach (GameEntity mob in mobs)
             {

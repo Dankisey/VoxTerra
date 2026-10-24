@@ -21,17 +21,21 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
         private CreatureBone[] _poseBoneOrder = Array.Empty<CreatureBone>();
         private CreatureBone[] _leftHandBoneOrder = Array.Empty<CreatureBone>();
         private CreatureBone[] _rightHandBoneOrder = Array.Empty<CreatureBone>();
+        private CreatureRigBinder _creatureRigBinder;
+        private PoseBoneOrderBuilder _poseBoneOrderBuilder;
+        [Zenject.Inject]
+        public void InjectCalculators(CreatureRigBinder creatureRigBinderDependency, PoseBoneOrderBuilder poseBoneOrderBuilderDependency)
+        {
+            _creatureRigBinder = creatureRigBinderDependency;
+            _poseBoneOrderBuilder = poseBoneOrderBuilderDependency;
+            if (_rig != null)
+                BindRig();
+        }
 
         public CreatureRigDefinition Definition => _rig;
         public IReadOnlyList<CreatureBone> PoseBoneOrder => _poseBoneOrder;
 
         public float ArmatureScale { get; private set; } = 1f;
-
-        private void Awake()
-        {
-            if (_rig != null)
-                BindRig();
-        }
 
         public void Bind(CreatureRigDefinition rig)
         {
@@ -41,7 +45,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
         public Transform BoneOf(CreatureBone bone)
         {
-            return CreatureRigBinder.BoneOf(_bones, bone);
+            return _creatureRigBinder.BoneOf(_bones, bone);
         }
 
         public Quaternion RestRotationOf(CreatureBone bone)
@@ -115,7 +119,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
         private void BindRig()
         {
-            _bones = CreatureRigBinder.Bind(transform, _rig);
+            _bones = _creatureRigBinder.Bind(transform, _rig);
             _restRotations = new Quaternion[_bones.Length];
             _restPositions = new Vector3[_bones.Length];
 
@@ -123,9 +127,9 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
                 _restRotations[index] = Quaternion.identity;
 
             CaptureBoneRests();
-            _poseBoneOrder = PoseBoneOrderBuilder.Build(this, CreatureBone.None);
-            _leftHandBoneOrder = PoseBoneOrderBuilder.Build(this, CreatureBone.LeftHand);
-            _rightHandBoneOrder = PoseBoneOrderBuilder.Build(this, CreatureBone.RightHand);
+            _poseBoneOrder = _poseBoneOrderBuilder.Build(this, CreatureBone.None);
+            _leftHandBoneOrder = _poseBoneOrderBuilder.Build(this, CreatureBone.LeftHand);
+            _rightHandBoneOrder = _poseBoneOrderBuilder.Build(this, CreatureBone.RightHand);
         }
 
         private void CaptureBoneRests()

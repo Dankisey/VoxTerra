@@ -4,6 +4,7 @@ using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -28,21 +29,31 @@ namespace _Project.Code.Tests.Combat
         private AbilityDefinition _doubleCharge;
         private AbilityDefinition _singleCharge;
         private AbilityDefinition _instant;
+        private readonly AbilityDefinition.AbilityDefinitionCreator _abilityDefinitionCreator;
+        private readonly AbilityRules _abilityRules;
+        private readonly AbilitySlotSwapper _abilitySlotSwapper;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public AbilitySlotSwapperTests()
+        {
+            _abilityDefinitionCreator = _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>();
+            _abilityRules = _testComposition.Get<AbilityRules>();
+            _abilitySlotSwapper = _testComposition.Get<AbilitySlotSwapper>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _game = new Contexts().game;
 
-            _doubleCharge = AbilityDefinition.Create(DOUBLE_CHARGE_ID, new SelfCombatTargetingData())
+            _doubleCharge = _abilityDefinitionCreator.Create(DOUBLE_CHARGE_ID, new SelfCombatTargetingData())
                 .WithCooldownTicks(DOUBLE_CHARGE_COOLDOWN_TICKS)
                 .WithMaxCharges(TWO_CHARGES);
 
-            _singleCharge = AbilityDefinition.Create(SINGLE_CHARGE_ID, new SelfCombatTargetingData())
+            _singleCharge = _abilityDefinitionCreator.Create(SINGLE_CHARGE_ID, new SelfCombatTargetingData())
                 .WithCooldownTicks(SINGLE_CHARGE_COOLDOWN_TICKS)
                 .WithMaxCharges(ONE_CHARGE);
 
-            _instant = AbilityDefinition.Create(INSTANT_ID, new SelfCombatTargetingData())
+            _instant = _abilityDefinitionCreator.Create(INSTANT_ID, new SelfCombatTargetingData())
                 .WithCooldownTicks(NO_COOLDOWN_TICKS)
                 .WithMaxCharges(ONE_CHARGE);
         }
@@ -59,8 +70,7 @@ namespace _Project.Code.Tests.Combat
         public void Swap_GivesTheNewAbilityNoCharges()
         {
             GameEntity player = PlayerWithDoubleChargeInFirstSlot(TWO_CHARGES, IDLE_RECHARGE);
-
-            AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _singleCharge, SWAP_TICK);
+            _abilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _singleCharge, SWAP_TICK);
             PlayerSimulationState state = RechargedAt(player, SWAP_TICK);
 
             Assert.That(player.abilityLoadout.AbilityOneId, Is.EqualTo(SINGLE_CHARGE_ID));
@@ -71,8 +81,7 @@ namespace _Project.Code.Tests.Combat
         public void Swap_LeavesOtherSlotsAsTheyWere()
         {
             GameEntity player = PlayerWithDoubleChargeInFirstSlot(TWO_CHARGES, IDLE_RECHARGE);
-
-            AbilitySlotSwapper.PutInSlot(player, AbilityRules.SECOND_SLOT, _singleCharge, SWAP_TICK);
+            _abilitySlotSwapper.PutInSlot(player, AbilityRules.SECOND_SLOT, _singleCharge, SWAP_TICK);
 
             Assert.That(player.abilityLoadout.AbilityOneId, Is.EqualTo(DOUBLE_CHARGE_ID));
             Assert.That(player.abilityCharges.AbilityOne, Is.EqualTo(TWO_CHARGES));
@@ -84,8 +93,7 @@ namespace _Project.Code.Tests.Combat
         public void Swap_DuringRunningCooldown_KeepsItAndTheFirstChargeComesWithIt()
         {
             GameEntity player = PlayerWithDoubleChargeInFirstSlot(ONE_CHARGE, RUNNING_COOLDOWN_READY_AT_TICK);
-
-            AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _singleCharge, SWAP_TICK);
+            _abilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _singleCharge, SWAP_TICK);
 
             Assert.That(player.abilityCooldowns.AbilityOneReadyAtTick, Is.EqualTo(RUNNING_COOLDOWN_READY_AT_TICK));
             Assert.That(RechargedAt(player, RUNNING_COOLDOWN_READY_AT_TICK - 1u).Abilities.SlotOneCharges, Is.EqualTo(0));
@@ -97,8 +105,7 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity player = PlayerWithDoubleChargeInFirstSlot(TWO_CHARGES, IDLE_RECHARGE);
             uint readyAtTick = SWAP_TICK + (uint)SINGLE_CHARGE_COOLDOWN_TICKS;
-
-            AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _singleCharge, SWAP_TICK);
+            _abilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _singleCharge, SWAP_TICK);
 
             Assert.That(player.abilityCooldowns.AbilityOneReadyAtTick, Is.EqualTo(readyAtTick));
             Assert.That(RechargedAt(player, readyAtTick - 1u).Abilities.SlotOneCharges, Is.EqualTo(0));
@@ -109,8 +116,7 @@ namespace _Project.Code.Tests.Combat
         public void Swap_ToAnAbilityWithoutCooldown_IsReadyOnTheNextTick()
         {
             GameEntity player = PlayerWithDoubleChargeInFirstSlot(TWO_CHARGES, IDLE_RECHARGE);
-
-            AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _instant, SWAP_TICK);
+            _abilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _instant, SWAP_TICK);
 
             Assert.That(RechargedAt(player, SWAP_TICK + 1u).Abilities.SlotOneCharges, Is.EqualTo(ONE_CHARGE));
         }
@@ -119,8 +125,7 @@ namespace _Project.Code.Tests.Combat
         public void Swap_ToAnEmptySlot_LeavesNoChargesAndKeepsTheCooldown()
         {
             GameEntity player = PlayerWithDoubleChargeInFirstSlot(ONE_CHARGE, RUNNING_COOLDOWN_READY_AT_TICK);
-
-            AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, null, SWAP_TICK);
+            _abilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, null, SWAP_TICK);
 
             Assert.That(player.abilityLoadout.AbilityOneId, Is.EqualTo(EMPTY_ID));
             Assert.That(player.abilityCharges.AbilityOne, Is.EqualTo(0));
@@ -131,9 +136,8 @@ namespace _Project.Code.Tests.Combat
         public void Swap_FromAnEmptySlot_StillWaitsForTheCooldownLeftBeforeIt()
         {
             GameEntity player = PlayerWithDoubleChargeInFirstSlot(ONE_CHARGE, RUNNING_COOLDOWN_READY_AT_TICK);
-
-            AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, null, SWAP_TICK);
-            AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _singleCharge, SWAP_TICK + 1u);
+            _abilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, null, SWAP_TICK);
+            _abilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _singleCharge, SWAP_TICK + 1u);
 
             Assert.That(player.abilityCharges.AbilityOne, Is.EqualTo(0));
             Assert.That(player.abilityCooldowns.AbilityOneReadyAtTick, Is.EqualTo(RUNNING_COOLDOWN_READY_AT_TICK));
@@ -145,7 +149,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity player = PlayerWithDoubleChargeInFirstSlot(TWO_CHARGES, IDLE_RECHARGE);
             player.ReplaceCombatModeUntilTick(COMBAT_MODE_UNTIL_TICK);
 
-            Assert.That(AbilitySlotSwapper.CanSwap(player, SWAP_TICK), Is.False);
+            Assert.That(_abilitySlotSwapper.CanSwap(player, SWAP_TICK), Is.False);
         }
 
         [Test]
@@ -154,7 +158,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity player = PlayerWithDoubleChargeInFirstSlot(TWO_CHARGES, IDLE_RECHARGE);
             player.ReplaceCombatModeUntilTick(COMBAT_MODE_UNTIL_TICK);
 
-            Assert.That(AbilitySlotSwapper.CanSwap(player, COMBAT_MODE_UNTIL_TICK), Is.True);
+            Assert.That(_abilitySlotSwapper.CanSwap(player, COMBAT_MODE_UNTIL_TICK), Is.True);
         }
 
         private GameEntity PlayerWithDoubleChargeInFirstSlot(int charges, uint readyAtTick)
@@ -182,7 +186,7 @@ namespace _Project.Code.Tests.Combat
                 DefinitionWith(player.abilityLoadout.AbilityThreeId)
             );
 
-            return AbilityRules.Recharge(state, slots, tick);
+            return _abilityRules.Recharge(state, slots, tick);
         }
 
         private AbilityDefinition DefinitionWith(ushort id)

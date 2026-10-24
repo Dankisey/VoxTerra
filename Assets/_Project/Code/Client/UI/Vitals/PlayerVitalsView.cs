@@ -13,23 +13,16 @@ namespace _Project.Code.Client.UI.Vitals
         private const float BUBBLE_GAP = 4f;
         private const float ROW_GAP = 6f;
 
-        private static readonly Color _backColor = new(0f, 0f, 0f, 0.55f);
-        private static readonly Color _healthColor = new(0.85f, 0.18f, 0.16f, 0.95f);
-        private static readonly Color _bubbleColor = new(0.55f, 0.82f, 1f, 0.95f);
-        private static readonly Color _spentBubbleColor = new(0.55f, 0.82f, 1f, 0.15f);
+        private readonly Color _backColor = new(0f, 0f, 0f, 0.55f);
+        private readonly Color _healthColor = new(0.85f, 0.18f, 0.16f, 0.95f);
+        private readonly Color _bubbleColor = new(0.55f, 0.82f, 1f, 0.95f);
+        private readonly Color _spentBubbleColor = new(0.55f, 0.82f, 1f, 0.15f);
 
         private Texture2D _pixel;
         private float _healthShare;
         private float _breathShare;
         private bool _isShown;
         private bool _isBreathShown;
-
-        public static PlayerVitalsView Create(string objectName)
-        {
-            GameObject instance = new(objectName);
-
-            return instance.AddComponent<PlayerVitalsView>();
-        }
 
         public void Show(float healthShare, float breathShare, bool isBreathShown)
         {

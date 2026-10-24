@@ -12,9 +12,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
         private const float WAY_CHECK_DISTANCE = 1f;
         private const float WAY_CHECK_STEP = 0.1f;
         private readonly MobFlightGeometry _flight;
+        private readonly MobPathMath _mobPathMath;
 
-        public MobPathProgress(MobFlightGeometry flight)
+        public MobPathProgress(MobFlightGeometry flight, MobPathMath mobPathMathDependency)
         {
+            _mobPathMath = mobPathMathDependency;
             _flight = flight;
         }
 
@@ -55,7 +57,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             if (canTakeOff == false)
                 return;
 
-            float distanceToTakeoff = math.length(MobPathMath.Flat(waypoints[index - 1].Feet - input.Position));
+            float distanceToTakeoff = math.length(_mobPathMath.Flat(waypoints[index - 1].Feet - input.Position));
 
             if (distanceToTakeoff <= TAKEOFF_REACH)
                 result.RequestsJump = true;
@@ -87,7 +89,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 
         private bool IsWayClear(in MobSteeringInput input, float3 position, float3 target, float radius, float height)
         {
-            float3 towardsTarget = MobPathMath.Flat(target - position);
+            float3 towardsTarget = _mobPathMath.Flat(target - position);
             float distance = math.min(math.length(towardsTarget), WAY_CHECK_DISTANCE);
             float3 direction = math.normalizesafe(towardsTarget);
             int checks = (int)math.ceil(distance / WAY_CHECK_STEP);
@@ -97,7 +99,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
                 float travelled = math.min(check * WAY_CHECK_STEP, distance);
                 float3 point = position + direction * travelled;
 
-                if (VoxelBox.IsBlocked(input.World, point, radius, height, out _, out _))
+                if (default(VoxelBox).IsBlocked(input.World, point, radius, height, out _, out _))
                     return false;
             }
 
@@ -119,7 +121,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
                 float3 feet = waypoints[index].Feet;
                 bool isLevel = math.abs(feet.y - position.y) <= levelHeight;
                 float reach = index == waypoints.Length - 1 ? endReach : MobPathMath.WAYPOINT_REACH;
-                float flatDistance = math.length(MobPathMath.Flat(feet - position));
+                float flatDistance = math.length(_mobPathMath.Flat(feet - position));
                 bool isNear = flatDistance <= reach;
                 bool isStraight = waypoints[index].Move == PathMove.Walk || waypoints[index].Move == PathMove.Fly;
                 bool isBehind = isStraight && IsPast(waypoints, index, position);
@@ -137,8 +139,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 
         private bool IsPast(PathWaypoint[] waypoints, int index, float3 position)
         {
-            float3 segment = MobPathMath.Flat(waypoints[index].Feet - waypoints[index - 1].Feet);
-            float3 beyond = MobPathMath.Flat(position - waypoints[index].Feet);
+            float3 segment = _mobPathMath.Flat(waypoints[index].Feet - waypoints[index - 1].Feet);
+            float3 beyond = _mobPathMath.Flat(position - waypoints[index].Feet);
 
             return math.dot(segment, beyond) > 0f;
         }

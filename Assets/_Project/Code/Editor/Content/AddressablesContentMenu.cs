@@ -15,7 +15,7 @@ using Zenject;
 
 namespace _Project.Code.Editor.Content
 {
-    public static class AddressablesContentMenu
+    public sealed class AddressablesContentMenu
     {
         public const string ROOT_PATH = "Assets/_Project/Settings/Content/GameplayAssets.asset";
         public const string BOOT_PATH = "Assets/_Project/Scenes/Bootstrap.unity";
@@ -25,7 +25,7 @@ namespace _Project.Code.Editor.Content
         private const string PLAYER_PREFAB = "Assets/_Project/Prefabs/Player.prefab";
         private const string PROJECT_PREFAB = "Assets/_Project/Resources/ProjectContext.prefab";
 
-        private static readonly string[,] _roots =
+        private readonly string[,] _roots =
         {
             { "_worldSettings", "Settings/World/WorldSettings.asset" },
             { "_terrainSettings", "Settings/World/TerrainSettings.asset" },
@@ -47,9 +47,20 @@ namespace _Project.Code.Editor.Content
             { "_pathSearchSettings", "Settings/Mobs/PathSearchSettings.asset" },
             { "_characterRig", "Settings/Characters/Rigs/CharacterRig.asset" }
         };
-
+        private readonly ContentAuthoringGuard _contentAuthoringGuard = new ContentAuthoringGuard();
         [MenuItem("VoxTerra/Content/Configure Addressables")]
         public static void Configure()
+        {
+            new AddressablesContentMenu().RunConfigure();
+        }
+
+        [MenuItem("VoxTerra/Content/Build Addressables")]
+        public static void BuildContent()
+        {
+            new AddressablesContentMenu().RunBuildContent();
+        }
+
+        public void RunConfigure()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Stop Play Mode before configuring content.");
@@ -95,9 +106,9 @@ namespace _Project.Code.Editor.Content
             Debug.Log($"[ContentSetup] Configs: {configCount}; scene: {GameplayAssets.SCENE_ADDRESS}; bootstrap: {BOOT_PATH}.");
         }
 
-        public static void RequireConfiguredContent()
+        public void RequireConfiguredContent()
         {
-            ContentAuthoringGuard.RequireEditMode();
+            _contentAuthoringGuard.RequireEditMode();
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
             AddressableAssetGroup group = settings != null ? settings.FindGroup(CONTENT_GROUP) : null;
             AddressableAssetEntry root = settings != null ? settings.FindAssetEntry(AssetDatabase.AssetPathToGUID(ROOT_PATH)) : null;
@@ -108,7 +119,7 @@ namespace _Project.Code.Editor.Content
                 throw new InvalidOperationException("Run VoxTerra > Content > Configure Addressables before linking content.");
         }
 
-        public static void RegisterConfigs()
+        public void RegisterConfigs()
         {
             RequireConfiguredContent();
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
@@ -118,8 +129,7 @@ namespace _Project.Code.Editor.Content
             AssetDatabase.SaveAssetIfDirty(settings);
         }
 
-        [MenuItem("VoxTerra/Content/Build Addressables")]
-        public static void BuildContent()
+        public void RunBuildContent()
         {
             AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult result);
 
@@ -129,7 +139,7 @@ namespace _Project.Code.Editor.Content
             Debug.Log($"[ContentBuild] succeeded: {result.OutputPath}.");
         }
 
-        public static void ConfigureRemoteDelivery(string baseUrl)
+        public void ConfigureRemoteDelivery(string baseUrl)
         {
             bool isUrl = Uri.TryCreate(baseUrl, UriKind.Absolute, out Uri uri);
             bool isHttp = isUrl && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
@@ -137,7 +147,7 @@ namespace _Project.Code.Editor.Content
             if (isHttp == false)
                 throw new ArgumentException("An absolute HTTP(S) CDN URL is required.", nameof(baseUrl));
 
-            Configure();
+            RunConfigure();
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
             string remotePath = baseUrl.TrimEnd('/') + "/[BuildTarget]";
             settings.profileSettings.SetValue(settings.activeProfileId, "Remote.LoadPath", remotePath);
@@ -152,7 +162,7 @@ namespace _Project.Code.Editor.Content
             AssetDatabase.SaveAssets();
         }
 
-        private static int RegisterConfigs(AddressableAssetSettings settings, AddressableAssetGroup group)
+        private int RegisterConfigs(AddressableAssetSettings settings, AddressableAssetGroup group)
         {
             settings.AddLabel(GameplayAssets.CONFIG_LABEL);
             string[] configs = AssetDatabase.FindAssets("t:ScriptableObject", new[] { SETTINGS_FOLDER });
@@ -167,7 +177,7 @@ namespace _Project.Code.Editor.Content
             return configs.Length;
         }
 
-        private static void CreateRoot()
+        private void CreateRoot()
         {
             if (AssetDatabase.IsValidFolder(SETTINGS_FOLDER + "/Content") == false)
                 AssetDatabase.CreateFolder(SETTINGS_FOLDER, "Content");
@@ -199,14 +209,14 @@ namespace _Project.Code.Editor.Content
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void AddEntry(AddressableAssetSettings settings, AddressableAssetGroup group, string path, string address, string label)
+        private void AddEntry(AddressableAssetSettings settings, AddressableAssetGroup group, string path, string address, string label)
         {
             AddressableAssetEntry entry = settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), group);
             entry.address = address;
             entry.SetLabel(label, true, true);
         }
 
-        private static void CreateBootstrap()
+        private void CreateBootstrap()
         {
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(BOOT_PATH) != null)
                 return;
@@ -223,7 +233,7 @@ namespace _Project.Code.Editor.Content
                 SceneManager.SetActiveScene(previous);
         }
 
-        private static void PrepareGameplayScene()
+        private void PrepareGameplayScene()
         {
             Scene scene = SceneManager.GetSceneByPath(GAMEPLAY_PATH);
             bool wasLoaded = scene.IsValid() && scene.isLoaded;
@@ -251,7 +261,7 @@ namespace _Project.Code.Editor.Content
                 EditorSceneManager.CloseScene(scene, true);
         }
 
-        private static void DisableEarlyServerStart(GameObject root)
+        private void DisableEarlyServerStart(GameObject root)
         {
             ServerManager server = root.GetComponentInChildren<ServerManager>(true);
 
@@ -263,7 +273,7 @@ namespace _Project.Code.Editor.Content
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void ClearPlayerRigReference()
+        private void ClearPlayerRigReference()
         {
             GameObject prefab = PrefabUtility.LoadPrefabContents(PLAYER_PREFAB);
 
@@ -281,7 +291,7 @@ namespace _Project.Code.Editor.Content
             }
         }
 
-        private static void SetProjectDisposalOrder()
+        private void SetProjectDisposalOrder()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PROJECT_PREFAB);
             ProjectContext context = prefab.GetComponent<ProjectContext>();

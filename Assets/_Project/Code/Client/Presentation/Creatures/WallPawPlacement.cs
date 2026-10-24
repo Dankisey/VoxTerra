@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    public static class WallPawPlacement
+    public sealed class WallPawPlacement
     {
         public const float WALL_PITCH = -math.PI * 0.5f;
 
@@ -16,7 +16,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         private const float RAISED_HEIGHT = 0.25f;
 
-        public static bool TryMoveOutOfWall(IWorld world, float3 foot, float3 bodyRoot, out float3 placed, out bool isLeaning)
+        public bool TryMoveOutOfWall(IWorld world, float3 foot, float3 bodyRoot, out float3 placed, out bool isLeaning)
         {
             placed = foot;
             isLeaning = false;
@@ -47,7 +47,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return false;
         }
 
-        private static bool IsSolidAt(IWorld world, float3 point)
+        private bool IsSolidAt(IWorld world, float3 point)
         {
             return world.IsSolid((int3)math.floor(point));
         }

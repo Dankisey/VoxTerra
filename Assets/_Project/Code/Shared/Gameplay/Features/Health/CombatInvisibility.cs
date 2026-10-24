@@ -4,21 +4,30 @@ using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    public static class CombatInvisibility
+    public sealed class CombatInvisibility
     {
-        public static bool IsHidden(GameEntity entity, CombatCatalogData definitions, uint tick)
+        private readonly LastingEffectFinder _lastingEffectFinder;
+        private readonly StatusRemover _statusRemover;
+
+        public CombatInvisibility(LastingEffectFinder lastingEffectFinderDependency, StatusRemover statusRemoverDependency)
+        {
+            _lastingEffectFinder = lastingEffectFinderDependency;
+            _statusRemover = statusRemoverDependency;
+        }
+
+        public bool IsHidden(GameEntity entity, CombatCatalogData definitions, uint tick)
         {
             return tick < UntilTick(entity, definitions);
         }
 
-        public static uint UntilTick(GameEntity entity, CombatCatalogData definitions)
+        public uint UntilTick(GameEntity entity, CombatCatalogData definitions)
         {
-            return LastingEffectFinder.LatestEndOf<InvisibilityLastingEffectData>(entity, definitions);
+            return _lastingEffectFinder.LatestEndOf<InvisibilityLastingEffectData>(entity, definitions);
         }
 
-        public static void Reveal(GameEntity entity, CombatCatalogData definitions)
+        public void Reveal(GameEntity entity, CombatCatalogData definitions)
         {
-            StatusRemover.RemoveCarrying<InvisibilityLastingEffectData>(entity, definitions);
+            _statusRemover.RemoveCarrying<InvisibilityLastingEffectData>(entity, definitions);
         }
     }
 }

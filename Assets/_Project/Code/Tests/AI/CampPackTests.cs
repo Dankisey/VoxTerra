@@ -13,6 +13,8 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 
 namespace _Project.Code.Tests.AI
 {
@@ -41,6 +43,16 @@ namespace _Project.Code.Tests.AI
         private AssignMobPacksSystem _membership;
         private RegisterPackTargetsSystem _alerts;
         private AssignPackAttackPermissionsSystem _permissions;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CampPackTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -48,7 +60,7 @@ namespace _Project.Code.Tests.AI
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)TICK);
             _contexts.game.SetNextNetworkId(FIRST_PACK_ID);
-            _behaviour = Keep(MobBehaviourDefaults.CreateWolf(null));
+            _behaviour = Keep(_mobBehaviourDefaults.CreateWolf(null));
             _goblin = CreateSpecies(GOBLIN_ID);
             _troll = CreateSpecies(TROLL_ID).WithPackTurnCost(TROLL_COST).WithPackAttackLimit(1);
             _troll.ApplyBodyForAuthoring(1.45f, 3.9375f);
@@ -57,9 +69,18 @@ namespace _Project.Code.Tests.AI
             _settings.AddSpeciesForAuthoring(_troll);
             MobBrain brain = new MobBrain();
             _packs = new PackEntityFactory(_contexts, new NetworkIdAllocator(_contexts));
-            _membership = new AssignMobPacksSystem(_contexts, _settings, _packs, new FactionPackGroupRelations());
-            _alerts = new RegisterPackTargetsSystem(_contexts, _settings, brain, new FactionPackGroupRelations());
-            _permissions = new AssignPackAttackPermissionsSystem(_contexts, _settings, brain, new FactionPackGroupRelations());
+            _membership = new AssignMobPacksSystem(_contexts, _settings, _packs, new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>()),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>());
+            _alerts = new RegisterPackTargetsSystem(_contexts, _settings, brain, new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>()),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>());
+            _permissions = new AssignPackAttackPermissionsSystem(_contexts, _settings, brain, new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>()),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>());
             GameEntity target = _contexts.game.CreateEntity();
             target.AddNetworkId(TARGET_ID);
             target.isPlayer = true;
@@ -173,7 +194,7 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(troll.hasPackAttackPermission, Is.False, "Two started attacks occupy two of three slots");
             Assert.That(third.hasPackAttackPermission, Is.False, "No new slots while the leader waits");
-            first.ReplaceCombatActionState(CombatActionStateMachine.Idle);
+            first.ReplaceCombatActionState(_combatActionStateMachine.Idle);
             NextTick(3);
 
             UpdateMembership();
@@ -199,7 +220,7 @@ namespace _Project.Code.Tests.AI
 
                 NextTick(round * 2 - 1);
                 UpdateMembership();
-                goblin.ReplaceCombatActionState(CombatActionStateMachine.Idle);
+                goblin.ReplaceCombatActionState(_combatActionStateMachine.Idle);
                 NextTick(round * 2);
                 UpdateMembership();
                 trollWasServed = troll.hasPackAttackPermission;
@@ -211,7 +232,7 @@ namespace _Project.Code.Tests.AI
 
         private MobSpeciesDefinition CreateSpecies(ushort id)
         {
-            MobSpeciesDefinition species = Keep(MobSpeciesDefinition.Create(id, null));
+            MobSpeciesDefinition species = Keep(_mobSpeciesDefinitionCreator.Create(id, null));
             species.ApplyBehaviourForAuthoring(_behaviour);
 
             return species;
@@ -232,7 +253,7 @@ namespace _Project.Code.Tests.AI
             mob.AddHealth(HEALTH, HEALTH);
             mob.AddTeamId(CombatTeams.CREATURES);
             mob.AddMobBehaviourState(species.Behaviour.IndexOfKey(MobBehaviourDefaults.CHASE), TICK, TICK);
-            mob.AddCombatActionState(CombatActionStateMachine.Idle);
+            mob.AddCombatActionState(_combatActionStateMachine.Idle);
             mob.isCanPerformCombatActions = true;
             mob.isCanPerformLandOnlyActions = true;
 
@@ -247,7 +268,7 @@ namespace _Project.Code.Tests.AI
             return mob;
         }
 
-        private static void StartAttack(GameEntity mob)
+        private void StartAttack(GameEntity mob)
         {
             mob.ReplaceCombatActionState(new CombatActionState { ActionId = (ushort)CombatActionId.CreatureAttack });
         }
@@ -266,7 +287,7 @@ namespace _Project.Code.Tests.AI
             _membership.Cleanup();
         }
 
-        private static int PermissionCount(List<GameEntity> members)
+        private int PermissionCount(List<GameEntity> members)
         {
             int count = 0;
 

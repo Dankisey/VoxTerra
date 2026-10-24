@@ -7,7 +7,7 @@ using _Project.Code.Shared.Net.Input;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    public static class AbilityRules
+    public sealed class AbilityRules
     {
         public const int NO_SLOT = -1;
         public const int FIRST_SLOT = 0;
@@ -15,8 +15,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public const int THIRD_SLOT = 2;
 
         private const uint IDLE_RECHARGE = 0u;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionTimeline _combatActionTimeline;
 
-        public static int SlotOf(PlayerInputButtons button)
+        public AbilityRules(CharacterCapabilityRules characterCapabilityRulesDependency, CombatActionTimeline combatActionTimelineDependency)
+        {
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _combatActionTimeline = combatActionTimelineDependency;
+        }
+
+        public int SlotOf(PlayerInputButtons button)
         {
             return button switch
             {
@@ -30,7 +38,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             };
         }
 
-        public static uint ReadyAtTick(PlayerSimulationState state, int slot)
+        public uint ReadyAtTick(PlayerSimulationState state, int slot)
         {
             return slot switch
             {
@@ -44,7 +52,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             };
         }
 
-        public static PlayerSimulationState WithReadyAtTick(PlayerSimulationState state, int slot, uint tick)
+        public PlayerSimulationState WithReadyAtTick(PlayerSimulationState state, int slot, uint tick)
         {
             switch (slot)
             {
@@ -64,7 +72,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return state;
         }
 
-        public static byte Charges(PlayerSimulationState state, int slot)
+        public byte Charges(PlayerSimulationState state, int slot)
         {
             return slot switch
             {
@@ -78,7 +86,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             };
         }
 
-        public static PlayerSimulationState WithCharges(PlayerSimulationState state, int slot, int charges)
+        public PlayerSimulationState WithCharges(PlayerSimulationState state, int slot, int charges)
         {
             byte value = charges < 0 ? (byte)0 : (byte)charges;
 
@@ -100,22 +108,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return state;
         }
 
-        public static byte FullChargesOf(AbilitySlots slots, int slot)
+        public byte FullChargesOf(AbilitySlots slots, int slot)
         {
             AbilityDefinition definition = slots.At(slot);
 
             return definition == null ? (byte)0 : (byte)definition.MaxCharges;
         }
 
-        public static bool CanUse(PlayerSimulationState state, AbilitySlots slots, int slot)
+        public bool CanUse(PlayerSimulationState state, AbilitySlots slots, int slot)
         {
             AbilityDefinition ability = slots.At(slot);
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
-            return ability != null && CharacterCapabilityRules.CanStart(capabilities, ability) && Charges(state, slot) > 0;
+            return ability != null && _characterCapabilityRules.CanStart(capabilities, ability) && Charges(state, slot) > 0;
         }
 
-        public static PlayerSimulationState Use(PlayerSimulationState state, AbilityDefinition definition, int slot, uint tick)
+        public PlayerSimulationState Use(PlayerSimulationState state, AbilityDefinition definition, int slot, uint tick)
         {
             uint readyAtTick = ReadyAtTickWhenRecharging(ReadyAtTick(state, slot), definition, tick);
 
@@ -124,14 +132,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return WithReadyAtTick(state, slot, readyAtTick);
         }
 
-        public static uint ReadyAtTickWhenRecharging(uint readyAtTick, AbilityDefinition definition, uint tick)
+        public uint ReadyAtTickWhenRecharging(uint readyAtTick, AbilityDefinition definition, uint tick)
         {
             bool isRechargeIdle = tick >= readyAtTick;
 
             return isRechargeIdle ? tick + (uint)definition.CooldownTicks : readyAtTick;
         }
 
-        public static PlayerSimulationState WithSelfImpulse(PlayerSimulationState state, AbilitySlots slots, InputCommand input)
+        public PlayerSimulationState WithSelfImpulse(PlayerSimulationState state, AbilitySlots slots, InputCommand input)
         {
             if (state.Combat.Action.ActionId != (ushort)CombatActionId.Ability)
                 return state;
@@ -142,7 +150,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             if (hasSelfImpulse == false)
                 return state;
 
-            bool hasActivePhase = CombatActionTimeline.TryGetPhaseStartTick(definition, state.Combat.Action, ActionTriggerPhase.Active, out uint activeStartTick);
+            bool hasActivePhase = _combatActionTimeline.TryGetPhaseStartTick(definition, state.Combat.Action, ActionTriggerPhase.Active, out uint activeStartTick);
             bool isActiveStartTick = hasActivePhase && activeStartTick == input.ClaimedTick;
 
             if (isActiveStartTick)
@@ -151,7 +159,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return state;
         }
 
-        public static PlayerSimulationState Recharge(PlayerSimulationState state, AbilitySlots slots, uint tick)
+        public PlayerSimulationState Recharge(PlayerSimulationState state, AbilitySlots slots, uint tick)
         {
             for (int slot = 0; slot < AbilitySlots.CAPACITY; slot++)
             {
@@ -164,7 +172,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return state;
         }
 
-        private static PlayerSimulationState RechargeSlot(PlayerSimulationState state, AbilityDefinition definition, int slot, uint tick)
+        private PlayerSimulationState RechargeSlot(PlayerSimulationState state, AbilityDefinition definition, int slot, uint tick)
         {
             int charges = Charges(state, slot);
             bool hasNoCooldown = definition.CooldownTicks <= 0;

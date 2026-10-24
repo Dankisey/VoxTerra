@@ -11,6 +11,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
     public sealed class StrikeVolumeTargetingModule : CombatTargetingModule<StrikeVolumeCombatTargetingData>
     {
         private const byte HASH_TAG = 8;
+        private readonly CombatHitShapeValidator _combatHitShapeValidator;
+
+        public StrikeVolumeTargetingModule(CombatHitShapeValidator combatHitShapeValidatorDependency)
+        {
+            _combatHitShapeValidator = combatHitShapeValidatorDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
 
@@ -22,7 +28,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
 
         protected override void ValidateInstruction(StrikeVolumeCombatTargetingData targeting, ActionInstructionData instruction, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
         {
-            CombatHitShapeValidator.ValidateStrike(targeting.Volume, instruction.Effects, owner, errors);
+            _combatHitShapeValidator.ValidateStrike(targeting.Volume, instruction.Effects, owner, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, StrikeVolumeCombatTargetingData targeting)

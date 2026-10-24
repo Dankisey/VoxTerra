@@ -117,7 +117,7 @@ namespace _Project.Code.Shared.Navigation
             Reverse(Moves);
         }
 
-        public static bool IsCloserByEstimate(in PathSearchNode candidate, in PathSearchNode closest)
+        public bool IsCloserByEstimate(in PathSearchNode candidate, in PathSearchNode closest)
         {
             if (candidate.Estimate != closest.Estimate)
                 return candidate.Estimate < closest.Estimate;
@@ -164,7 +164,7 @@ namespace _Project.Code.Shared.Navigation
             _open.Add(index, cost, node.Estimate);
         }
 
-        private static void Reverse<T>(NativeList<T> list) where T : unmanaged
+        private void Reverse<T>(NativeList<T> list) where T : unmanaged
         {
             for (int left = 0, right = list.Length - 1; left < right; left++, right--)
             {

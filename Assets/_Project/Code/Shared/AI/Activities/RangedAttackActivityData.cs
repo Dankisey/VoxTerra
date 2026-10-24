@@ -36,6 +36,17 @@ namespace _Project.Code.Shared.AI.Activities
         [Tooltip("How far to step aside when a friend stands in the line of fire, in meters.")]
         [Min(0f)] [SerializeField] private float _stepAsideDistance = 2f;
 
+        public RangedAttackActivityData()
+        {
+        }
+
+        public RangedAttackActivityData(float minimumDistance, float preferredDistance, float maximumDistance)
+        {
+            _minimumDistance = minimumDistance;
+            _preferredDistance = preferredDistance;
+            _maximumDistance = maximumDistance;
+        }
+
         public float MinimumDistance => _minimumDistance;
         public float CornerDistance => _cornerDistance;
         public float PreferredDistance => _preferredDistance;
@@ -44,16 +55,6 @@ namespace _Project.Code.Shared.AI.Activities
         public float BackOffSpeedShare => _backOffSpeedShare;
         public float StepAsideSpeedShare => _stepAsideSpeedShare;
         public float StepAsideDistance => _stepAsideDistance;
-
-        public static RangedAttackActivityData Create(float minimumDistance, float preferredDistance, float maximumDistance)
-        {
-            return new RangedAttackActivityData
-            {
-                _minimumDistance = minimumDistance,
-                _preferredDistance = preferredDistance,
-                _maximumDistance = maximumDistance
-            };
-        }
 
         public RangedAttackActivityData WithCornerDistance(float distance)
         {
@@ -151,7 +152,7 @@ namespace _Project.Code.Shared.AI.Activities
             bool canShoot = situation.CanStartAttack && situation.HasAttackPermission;
             float distance = math.length(away);
 
-            if (canShoot && MobAttackChooser.TryChoose(situation, distance, out int index))
+            if (canShoot && default(MobAttackChooser).TryChoose(situation, distance, out int index))
                 decision.Attack(math.atan2(-away.x, -away.z), index);
         }
 
@@ -159,7 +160,7 @@ namespace _Project.Code.Shared.AI.Activities
         {
             float3 direction = distanceSquared > NEAR_ZERO_DISTANCE_SQUARED
                 ? away / math.sqrt(distanceSquared)
-                : EnemySideFinder.FixedDirectionOf(situation.NetworkId);
+                : default(EnemySideFinder).FixedDirectionOf(situation.NetworkId);
             float3 point = situation.TargetPosition + direction * _preferredDistance;
             point.y = situation.Position.y;
 

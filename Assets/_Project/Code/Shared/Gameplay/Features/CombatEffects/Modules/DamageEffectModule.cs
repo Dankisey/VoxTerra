@@ -9,6 +9,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
     public sealed class DamageEffectModule : CombatEffectModule<DamageCombatEffectData>
     {
         private const byte HASH_TAG = 1;
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+
+        public DamageEffectModule(CombatReferenceValidator combatReferenceValidatorDependency)
+        {
+            _combatReferenceValidator = combatReferenceValidatorDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
         public override bool UsesDamageFilters => true;
@@ -17,8 +23,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         {
             if (effect.Amount < 0f)
                 errors.Add(owner + ": damage " + index + " cannot be negative");
-
-            CombatEffectsValidator.ValidateReference(effect.DamageType, "damage type", owner, knownIds.DamageTypes, errors);
+            _combatReferenceValidator.ValidateReference(effect.DamageType, "damage type", owner, knownIds.DamageTypes, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, DamageCombatEffectData effect)
@@ -32,7 +37,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         {
             GameEntity request = game.CreateEntity();
             float amount = effect.Amount * context.Potency;
-            ushort damageTypeId = CombatDefinition.IdOf(effect.DamageType);
+            ushort damageTypeId = default(CombatDefinitionIdReader).IdOf(effect.DamageType);
 
             request.AddDamageRequest(
                 targetNetworkId,

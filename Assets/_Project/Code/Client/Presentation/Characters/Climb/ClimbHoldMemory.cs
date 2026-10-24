@@ -13,12 +13,24 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
 
         private const float RELEASE_REACH_SHARE = 1.15f;
 
-        private readonly ClimbHold[] _holds = new ClimbHold[LIMB_COUNT];
-        private readonly bool[] _hasHolds = new bool[LIMB_COUNT];
-        private readonly ClimbHold[] _swingStarts = new ClimbHold[LIMB_COUNT];
-        private readonly bool[] _hasSwingStarts = new bool[LIMB_COUNT];
-        private readonly Vector3[] _regrabStarts = new Vector3[LIMB_COUNT];
-        private readonly float[] _regrabSecondsLeft = new float[LIMB_COUNT];
+        private readonly ClimbHold[] _holds;
+        private readonly bool[] _hasHolds;
+        private readonly ClimbHold[] _swingStarts;
+        private readonly bool[] _hasSwingStarts;
+        private readonly Vector3[] _regrabStarts;
+        private readonly float[] _regrabSecondsLeft;
+        private readonly ClimbHoldBlender _climbHoldBlender;
+
+        public ClimbHoldMemory(ClimbHoldBlender climbHoldBlenderDependency)
+        {
+            _climbHoldBlender = climbHoldBlenderDependency;
+            _holds = new ClimbHold[LIMB_COUNT];
+            _hasHolds = new bool[LIMB_COUNT];
+            _swingStarts = new ClimbHold[LIMB_COUNT];
+            _hasSwingStarts = new bool[LIMB_COUNT];
+            _regrabStarts = new Vector3[LIMB_COUNT];
+            _regrabSecondsLeft = new float[LIMB_COUNT];
+        }
 
         public void Forget()
         {
@@ -66,7 +78,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             if (_hasSwingStarts[limb] == false)
                 return aim;
 
-            return ClimbHold.Between(_swingStarts[limb], aim, Mathf.SmoothStep(0f, 1f, swingShare));
+            return _climbHoldBlender.Between(_swingStarts[limb], aim, Mathf.SmoothStep(0f, 1f, swingShare));
         }
 
         public ClimbHold WithRegrab(int limb, ClimbHold aim)
@@ -77,7 +89,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             float regrab = FULL_WEIGHT - _regrabSecondsLeft[limb] / REGRAB_SECONDS;
             ClimbHold released = new ClimbHold(_regrabStarts[limb], aim.ToSurface);
 
-            return ClimbHold.Between(released, aim, Mathf.SmoothStep(0f, 1f, regrab));
+            return _climbHoldBlender.Between(released, aim, Mathf.SmoothStep(0f, 1f, regrab));
         }
 
         public void ReleaseIfOutOfReach(int limb, Vector3 hold, Vector3 joint, float reach, Vector3 placed)

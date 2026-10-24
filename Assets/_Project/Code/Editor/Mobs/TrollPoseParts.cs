@@ -3,68 +3,68 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class TrollPoseParts
+    public sealed class TrollPoseParts
     {
-        public static readonly Vector3 HipsRest = new Vector3(0f, 0.375f, 0f);
+        public readonly Vector3 HipsRest = new Vector3(0f, 0.375f, 0f);
 
-        public static readonly Vector3 GuardHand = new Vector3(0.55f, 1.3f, 0.55f);
-        public static readonly Vector3 GuardClub = new Vector3(0.14f, 0.42f, -0.9f);
-        public static readonly Vector3 FreeHandRest = new Vector3(-0.85f, 0.56f, 0f);
+        public readonly Vector3 GuardHand = new Vector3(0.55f, 1.3f, 0.55f);
+        public readonly Vector3 GuardClub = new Vector3(0.14f, 0.42f, -0.9f);
+        public readonly Vector3 FreeHandRest = new Vector3(-0.85f, 0.56f, 0f);
 
-        public static PosePartKey Lean(float degrees)
+        public PosePartKey Lean(float degrees)
         {
-            return PosePartKey.At(Vector3.zero).WithLean(degrees);
+            return new PosePartKey(Vector3.zero).WithLean(degrees);
         }
 
-        public static PosePartMotion Paced(PosePartMotion motion, PoseProgress progress)
+        public PosePartMotion Paced(PosePartMotion motion, PoseProgress progress)
         {
             return motion.WithPointProgress(progress).WithAngleProgress(progress);
         }
 
-        public static PosePartMotion Hips(Vector3 from, Vector3 to, float fromLean, float toLean)
+        public PosePartMotion Hips(Vector3 from, Vector3 to, float fromLean, float toLean)
         {
-            return Hips(PosePartKey.At(from).WithLean(fromLean), PosePartKey.At(to).WithLean(toLean));
+            return Hips(new PosePartKey(from).WithLean(fromLean), new PosePartKey(to).WithLean(toLean));
         }
 
-        public static PosePartMotion Hips(PosePartKey from, PosePartKey to)
+        public PosePartMotion Hips(PosePartKey from, PosePartKey to)
         {
-            return PosePartMotion.Between(PosePart.Hips, from, to);
+            return new PosePartMotion(PosePart.Hips, from, to);
         }
 
-        public static PosePartMotion Torso(PosePartKey from, PosePartKey to)
+        public PosePartMotion Torso(PosePartKey from, PosePartKey to)
         {
-            return PosePartMotion.Between(PosePart.Torso, from, to);
+            return new PosePartMotion(PosePart.Torso, from, to);
         }
 
-        public static PosePartMotion Head(float fromLean, float toLean)
+        public PosePartMotion Head(float fromLean, float toLean)
         {
-            return PosePartMotion.Between(PosePart.Head, Lean(fromLean), Lean(toLean)).WithSpace(PoseSpace.Look);
+            return new PosePartMotion(PosePart.Head, Lean(fromLean), Lean(toLean)).WithSpace(PoseSpace.Look);
         }
 
-        public static PosePartMotion FreeHand(Vector3 from, Vector3 to, Vector3 arc)
+        public PosePartMotion FreeHand(Vector3 from, Vector3 to, Vector3 arc)
         {
-            return PosePartMotion.Between(PosePart.FreeHand, PosePartKey.At(from), PosePartKey.At(to)).WithArc(arc);
+            return new PosePartMotion(PosePart.FreeHand, new PosePartKey(from), new PosePartKey(to)).WithArc(arc);
         }
 
-        public static PosePartMotion Club(Vector3 fromHand, Vector3 fromClub, Vector3 toHand, Vector3 toClub, Vector3 handArc, Vector3 tipArc)
+        public PosePartMotion Club(Vector3 fromHand, Vector3 fromClub, Vector3 toHand, Vector3 toClub, Vector3 handArc, Vector3 tipArc)
         {
-            return PosePartMotion.Between(
+            return new PosePartMotion(
                     PosePart.WeaponHand,
-                    PosePartKey.At(fromHand).WithWeapon(fromClub.normalized, 0f),
-                    PosePartKey.At(toHand).WithWeapon(toClub.normalized, 0f)
+                new PosePartKey(fromHand).WithWeapon(fromClub.normalized, 0f),
+                new PosePartKey(toHand).WithWeapon(toClub.normalized, 0f)
                 )
                 .WithArc(handArc)
                 .WithTipArc(tipArc);
         }
 
-        public static PosePartMotion Foot(PosePart foot, Vector3 from, Vector3 to)
+        public PosePartMotion Foot(PosePart foot, Vector3 from, Vector3 to)
         {
-            return Foot(foot, PosePartKey.At(from), PosePartKey.At(to));
+            return Foot(foot, new PosePartKey(from), new PosePartKey(to));
         }
 
-        public static PosePartMotion Foot(PosePart foot, PosePartKey from, PosePartKey to)
+        public PosePartMotion Foot(PosePart foot, PosePartKey from, PosePartKey to)
         {
-            return PosePartMotion.Between(foot, from, to).WithSpace(PoseSpace.StanceFoot);
+            return new PosePartMotion(foot, from, to).WithSpace(PoseSpace.StanceFoot);
         }
     }
 }

@@ -84,7 +84,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         public float3 StepAside;
     }
 
-
     [Game]
     public sealed class MobMoveGoalComponent : IComponent
     {

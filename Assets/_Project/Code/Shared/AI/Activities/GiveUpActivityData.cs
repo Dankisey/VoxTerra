@@ -13,12 +13,13 @@ namespace _Project.Code.Shared.AI.Activities
         [Tooltip("For how long the creature does not notice that enemy, in ticks. 30 ticks are one second.")]
         [Min(0)] [SerializeField] private int _ignoreTicks = DEFAULT_IGNORE_TICKS;
 
-        public static GiveUpActivityData Create(int ignoreTicks)
+        public GiveUpActivityData()
         {
-            return new GiveUpActivityData
-            {
-                _ignoreTicks = ignoreTicks
-            };
+        }
+
+        public GiveUpActivityData(int ignoreTicks)
+        {
+            _ignoreTicks = ignoreTicks;
         }
 
         public override void Enter(in MobSituation situation, ref MobDecision decision)

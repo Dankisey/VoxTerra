@@ -13,12 +13,14 @@ namespace _Project.Code.Client.Net
         private readonly NetworkManager _network;
         private readonly CombatCatalog _catalog;
         private readonly CombatContentState _state;
+        private readonly CombatContentHandshake _handshake;
 
-        public CombatContentReceiver(NetworkManager network, CombatCatalog catalog, CombatContentState state)
+        public CombatContentReceiver(NetworkManager network, CombatCatalog catalog, CombatContentState state, CombatContentHandshake handshake)
         {
             _network = network;
             _catalog = catalog;
             _state = state;
+            _handshake = handshake;
         }
 
         public void Initialize()
@@ -34,7 +36,7 @@ namespace _Project.Code.Client.Net
 
         private void OnCombatContentReceived(CombatContentMessage message, Channel channel)
         {
-            if (CombatContentHandshake.TryValidateClient(_catalog, message, out string error))
+            if (_handshake.TryValidateClient(_catalog, message, out string error))
                 _state.Assign(message.Aim);
             else
                 Disconnect(error);

@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
@@ -12,9 +13,11 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const float MAX_BREATH_TICKS = 600f;
 
         private readonly CombatDefinitionFactory _factory;
-
+        private readonly StatDefinition.StatDefinitionCreator _statDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public CombatStatDefaults(CombatDefinitionFactory factory)
         {
+            _statDefinitionCreator = _testComposition.Get<StatDefinition.StatDefinitionCreator>();
             _factory = factory;
         }
 
@@ -55,7 +58,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         private StatDefinition CreateStat(ushort id, CombatStatKind kind, float baseValue, string name)
         {
-            return _factory.AssignName(StatDefinition.Create(id, kind, baseValue), name);
+            return _factory.AssignName(_statDefinitionCreator.Create(id, kind, baseValue), name);
         }
     }
 }

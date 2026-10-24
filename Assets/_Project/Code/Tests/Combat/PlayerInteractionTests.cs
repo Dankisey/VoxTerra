@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
@@ -7,6 +7,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.Gameplay.Features.Status;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -29,16 +30,26 @@ namespace _Project.Code.Tests.Combat
         private CombatCatalogData _definitions;
         private StatusDefinition _iframes;
         private StatusDefinition _enemyStatus;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly StatusApplier _statusApplier;
+        private readonly StatusDefinition.StatusDefinitionCreator _statusDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PlayerInteractionTests()
+        {
+            _combatEffectEmitter = _testComposition.Get<CombatEffectEmitter>();
+            _statusApplier = _testComposition.Get<StatusApplier>();
+            _statusDefinitionCreator = _testComposition.Get<StatusDefinition.StatusDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick(TICK);
-            _iframes = StatusDefinition.Create(IFRAMES_STATUS_ID, IFRAMES_TICKS, 1)
+            _iframes = _statusDefinitionCreator.Create(IFRAMES_STATUS_ID, IFRAMES_TICKS, 1)
                 .WithStackScope(StatusStackScope.PerSource)
                 .WithLastingEffects(new InvulnerabilityLastingEffectData(false));
-            _enemyStatus = StatusDefinition.Create(ENEMY_STATUS_ID, IFRAMES_TICKS, 1)
+            _enemyStatus = _statusDefinitionCreator.Create(ENEMY_STATUS_ID, IFRAMES_TICKS, 1)
                 .WithStackScope(StatusStackScope.PerSource)
                 .WithLastingEffects(new InvisibilityLastingEffectData());
             _definitions = new CombatCatalogData(
@@ -108,7 +119,7 @@ namespace _Project.Code.Tests.Combat
         {
             CreatePlayer(CASTER, CASTER_TEAM, isPvPEnabled: true);
             GameEntity dodger = CreateCreature(OTHER, OTHER_TEAM);
-            StatusApplier.Apply(dodger, _iframes, OTHER, 1f, (uint)TICK);
+            _statusApplier.Apply(dodger, _iframes, OTHER, 1f, (uint)TICK);
 
             Emit(new KnockbackCombatEffectData(PUSH_FORCE), OTHER);
             Emit(new StaggerCombatEffectData(STAGGER_TICKS), OTHER);
@@ -122,7 +133,7 @@ namespace _Project.Code.Tests.Combat
         {
             CreatePlayer(CASTER, CASTER_TEAM, isPvPEnabled: true);
             GameEntity dodger = CreateCreature(OTHER, OTHER_TEAM);
-            StatusApplier.Apply(dodger, _iframes, OTHER, 1f, (uint)TICK);
+            _statusApplier.Apply(dodger, _iframes, OTHER, 1f, (uint)TICK);
 
             Emit(new ApplyStatusCombatEffectData(_enemyStatus), OTHER);
 
@@ -135,7 +146,7 @@ namespace _Project.Code.Tests.Combat
             CreatePlayer(CASTER, CASTER_TEAM, isPvPEnabled: false);
             GameEntity ally = CreatePlayer(OTHER, CASTER_TEAM, isPvPEnabled: false);
             ally.AddCombatStatuses(default(CombatStatusBuffer));
-            StatusApplier.Apply(ally, _iframes, OTHER, 1f, (uint)TICK);
+            _statusApplier.Apply(ally, _iframes, OTHER, 1f, (uint)TICK);
 
             Emit(new HealCombatEffectData(HEAL_AMOUNT), OTHER);
 
@@ -147,7 +158,7 @@ namespace _Project.Code.Tests.Combat
         {
             CreatePlayer(CASTER, CASTER_TEAM, isPvPEnabled: true);
             GameEntity dodger = CreateCreature(OTHER, OTHER_TEAM);
-            StatusApplier.Apply(dodger, _iframes, OTHER, 1f, (uint)TICK);
+            _statusApplier.Apply(dodger, _iframes, OTHER, 1f, (uint)TICK);
             _contexts.game.ReplaceSimulationTick(TICK + IFRAMES_TICKS);
 
             Emit(new KnockbackCombatEffectData(PUSH_FORCE), OTHER);
@@ -188,8 +199,7 @@ namespace _Project.Code.Tests.Combat
                 float3.zero,
                 new float3(0f, 0f, 1f)
             );
-
-            CombatEffectEmitter.Emit(_contexts.game, _definitions, new List<CombatEffectData> { effect }, context, targetNetworkId);
+            _combatEffectEmitter.Emit(_contexts.game, _definitions, new List<CombatEffectData> { effect }, context, targetNetworkId);
         }
     }
 }

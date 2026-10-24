@@ -3,12 +3,20 @@ using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
     [TestFixture]
     public sealed class CombatHitQueryTests
     {
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatHitQueryTests()
+        {
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+        }
+
         [Test]
         public void TryHit_YawSectorAcceptsFrontAndRejectsSide()
         {
@@ -22,12 +30,12 @@ namespace _Project.Code.Tests.Combat
                 0,
                 1f
             );
-            HitboxPose front = Pose(7u, CombatHitShape.Capsule(new float3(0f, 0f, 1.5f), 0.3f, 1.7f, 0, 1f));
-            HitboxPose side = Pose(8u, CombatHitShape.Capsule(new float3(1.8f, 0f, 0f), 0.3f, 1.7f, 0, 1f));
+            HitboxPose front = Pose(7u, new CombatHitShape(new float3(0f, 0f, 1.5f), 0.3f, 1.7f, 0, 1f));
+            HitboxPose side = Pose(8u, new CombatHitShape(new float3(1.8f, 0f, 0f), 0.3f, 1.7f, 0, 1f));
 
-            Assert.That(CombatHitQuery.TryHit(attack, front, out CombatHitResult frontHit), Is.True);
+            Assert.That(_combatHitQuery.TryHit(attack, front, out CombatHitResult frontHit), Is.True);
             Assert.That(frontHit.TargetNetworkId, Is.EqualTo(7u));
-            Assert.That(CombatHitQuery.TryHit(attack, side, out _), Is.False);
+            Assert.That(_combatHitQuery.TryHit(attack, side, out _), Is.False);
         }
 
         [Test]
@@ -50,7 +58,7 @@ namespace _Project.Code.Tests.Combat
                 new CombatHitShape(CombatHitShapeType.Sphere, new float3(0.7f, 0f, 0f), 0f, 0.2f, 0f, 0f, 0, 1f)
             });
 
-            Assert.That(CombatHitQuery.TryHit(attack, pose, out CombatHitResult hit), Is.True);
+            Assert.That(_combatHitQuery.TryHit(attack, pose, out CombatHitResult hit), Is.True);
             Assert.That(hit.ZoneIndex, Is.EqualTo(1));
             Assert.That(hit.DamageMultiplier, Is.EqualTo(1.5f));
         }
@@ -58,7 +66,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void TryHit_CapsuleVolumeIntersectsSphereAndCapsuleTargets()
         {
-            CombatHitShape attack = CombatHitShape.Capsule(float3.zero, 0.4f, 1.5f, 0, 1f);
+            CombatHitShape attack = new CombatHitShape(float3.zero, 0.4f, 1.5f, 0, 1f);
             HitboxPose sphere = Pose(4u, new CombatHitShape(
                 CombatHitShapeType.Sphere,
                 new float3(0.6f, 0.75f, 0f),
@@ -69,10 +77,10 @@ namespace _Project.Code.Tests.Combat
                 0,
                 1f
             ));
-            HitboxPose capsule = Pose(5u, CombatHitShape.Capsule(new float3(0.65f, 0f, 0f), 0.25f, 1.5f, 0, 1f));
+            HitboxPose capsule = Pose(5u, new CombatHitShape(new float3(0.65f, 0f, 0f), 0.25f, 1.5f, 0, 1f));
 
-            Assert.That(CombatHitQuery.TryHit(attack, sphere, out _), Is.True);
-            Assert.That(CombatHitQuery.TryHit(attack, capsule, out _), Is.True);
+            Assert.That(_combatHitQuery.TryHit(attack, sphere, out _), Is.True);
+            Assert.That(_combatHitQuery.TryHit(attack, capsule, out _), Is.True);
         }
 
         [Test]
@@ -83,11 +91,11 @@ namespace _Project.Code.Tests.Combat
             TestWorld blocked = new TestWorld(new int3(0, 0, 1));
             TestWorld clear = new TestWorld(new int3(0, 0, 4));
 
-            Assert.That(CombatHitQuery.HasVoxelVisibility(blocked, attack, hit), Is.False);
-            Assert.That(CombatHitQuery.HasVoxelVisibility(clear, attack, hit), Is.True);
+            Assert.That(_combatHitQuery.HasVoxelVisibility(blocked, attack, hit), Is.False);
+            Assert.That(_combatHitQuery.HasVoxelVisibility(clear, attack, hit), Is.True);
         }
 
-        private static HitboxPose Pose(uint networkId, CombatHitShape shape)
+        private HitboxPose Pose(uint networkId, CombatHitShape shape)
         {
             return new HitboxPose(networkId, new List<CombatHitShape> { shape });
         }

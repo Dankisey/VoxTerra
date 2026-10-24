@@ -86,7 +86,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
 
         public void ApplyPoseForAuthoring(CombatActionDefinition action, ActionAnimation pose)
         {
-            ActionPresentation entry = ActionPresentation.Create(action, pose);
+            ActionPresentation entry = new ActionPresentation(action, pose);
 
             if (TryGetPresentation(action, out ActionPresentation previous))
             {

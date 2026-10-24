@@ -9,7 +9,7 @@ namespace _Project.Code.Editor.Poses.Editing
         private const float BUTTON_WIDTH = 26f;
         private const float DEFAULT_FREQUENCY = 1f;
 
-        private static readonly string[] _angleFields = { "Lean", "Turn" };
+        private readonly string[] _angleFields = { "Lean", "Turn" };
 
         private Object _track;
         private string _partPath;
@@ -54,7 +54,7 @@ namespace _Project.Code.Editor.Poses.Editing
             EditorGUILayout.HelpBox(clocks + " Phase is measured in turns. Each amplitude multiplies its signed half of the wave.", MessageType.None);
         }
 
-        private static void DrawChannels(SerializedProperty channels, string label, bool isPoint, bool hasTurn, bool hasLegUnits, ref int selected)
+        private void DrawChannels(SerializedProperty channels, string label, bool isPoint, bool hasTurn, bool hasLegUnits, ref int selected)
         {
             EditorGUILayout.LabelField(label, EditorStyles.boldLabel);
             DrawSelection(channels, isPoint, ref selected);
@@ -101,7 +101,7 @@ namespace _Project.Code.Editor.Poses.Editing
             Field(channel, "_negativeAmplitude", "Negative half");
         }
 
-        private static void DrawSelection(SerializedProperty channels, bool isPoint, ref int selected)
+        private void DrawSelection(SerializedProperty channels, bool isPoint, ref int selected)
         {
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -132,7 +132,7 @@ namespace _Project.Code.Editor.Poses.Editing
             }
         }
 
-        private static string[] ChannelNames(SerializedProperty channels, bool isPoint)
+        private string[] ChannelNames(SerializedProperty channels, bool isPoint)
         {
             string[] names = new string[channels.arraySize];
 
@@ -147,7 +147,7 @@ namespace _Project.Code.Editor.Poses.Editing
             return names;
         }
 
-        private static string EnumName(SerializedProperty parent, string name)
+        private string EnumName(SerializedProperty parent, string name)
         {
             SerializedProperty property = parent.FindPropertyRelative(name);
             int index = Mathf.Clamp(property.enumValueIndex, 0, property.enumDisplayNames.Length - 1);
@@ -155,7 +155,7 @@ namespace _Project.Code.Editor.Poses.Editing
             return property.enumDisplayNames[index];
         }
 
-        private static void ResetChannel(SerializedProperty channel, bool isPoint)
+        private void ResetChannel(SerializedProperty channel, bool isPoint)
         {
             channel.FindPropertyRelative("_clock").enumValueIndex = 0;
             channel.FindPropertyRelative("_wave").enumValueIndex = 0;
@@ -180,7 +180,7 @@ namespace _Project.Code.Editor.Poses.Editing
             }
         }
 
-        private static void Field(SerializedProperty parent, string name, string label)
+        private void Field(SerializedProperty parent, string name, string label)
         {
             EditorGUILayout.PropertyField(parent.FindPropertyRelative(name), new GUIContent(label));
         }

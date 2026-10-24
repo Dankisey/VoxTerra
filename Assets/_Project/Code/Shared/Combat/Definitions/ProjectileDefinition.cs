@@ -88,7 +88,9 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         public float WaterSpeedKeptPerTick => _waterSpeedKeptPerTick;
 
-        public static ProjectileDefinition Create(
+        public sealed class ProjectileDefinitionCreator
+        {
+            public ProjectileDefinition Create(
             ushort id,
             float speed,
             float gravity,
@@ -96,7 +98,7 @@ namespace _Project.Code.Shared.Combat.Definitions
             params CombatEffectData[] impactEffects
         )
         {
-            ProjectileDefinition definition = CreateInstance<ProjectileDefinition>();
+            ProjectileDefinition definition = ScriptableObject.CreateInstance<ProjectileDefinition>();
             definition.SetId(id);
             definition._speed = speed;
             definition._gravity = gravity;
@@ -104,6 +106,7 @@ namespace _Project.Code.Shared.Combat.Definitions
             definition._impactEffects = new List<CombatEffectData>(impactEffects);
 
             return definition;
+            }
         }
 
         public ProjectileDefinition WithUpdraft(float acceleration, float riseSpeed)

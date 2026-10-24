@@ -10,6 +10,17 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -38,13 +49,73 @@ namespace _Project.Code.Tests.Combat
         private CombatCatalog _catalog;
         private ProjectileDefinition _arrow;
         private WaterWorld _world;
+        private readonly ClaimedAimPoint _claimedAimPoint;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatAimRayCast _combatAimRayCast;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly LookDirection _lookDirection;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly ProjectileDamage _projectileDamage;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly ProjectileFall _projectileFall;
+        private readonly ProjectileImpactEmitter _projectileImpactEmitter;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly ProjectileMotion _projectileMotion;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly StatusRemover _statusRemover;
+        private readonly CombatActionStateMachine _combatActionStateMachine = new CombatActionStateMachine(
+            actionChargeDependency: new ActionCharge(),
+            actionInputRulesDependency: new ActionInputRules(
+                actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+            ),
+            characterCapabilityRulesDependency: new CharacterCapabilityRules(),
+            combatActionPhaseReaderDependency: new CombatActionPhaseReader(),
+            combatActionTimelineDependency: new CombatActionTimeline(
+                actionChargeDependency: new ActionCharge(),
+                actionInputRulesDependency: new ActionInputRules(
+                    actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+                ),
+                combatActionPhaseReaderDependency: new CombatActionPhaseReader()
+            )
+        );
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ProjectileWaterTests()
+        {
+            _claimedAimPoint = _testComposition.Get<ClaimedAimPoint>();
+            _combatAimOrigin = _testComposition.Get<CombatAimOrigin>();
+            _combatAimRayCast = _testComposition.Get<CombatAimRayCast>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _combatInvulnerability = _testComposition.Get<CombatInvulnerability>();
+            _combatPoseGeometry = _testComposition.Get<CombatPoseGeometry>();
+            _combatPoseReader = _testComposition.Get<CombatPoseReader>();
+            _livingEntityFinder = _testComposition.Get<LivingEntityFinder>();
+            _lookDirection = _testComposition.Get<LookDirection>();
+            _parryWindowRules = _testComposition.Get<ParryWindowRules>();
+            _playerInteraction = _testComposition.Get<PlayerInteraction>();
+            _projectileDamage = _testComposition.Get<ProjectileDamage>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+            _projectileFall = _testComposition.Get<ProjectileFall>();
+            _projectileImpactEmitter = _testComposition.Get<ProjectileImpactEmitter>();
+            _projectileLaunchCreator = _testComposition.Get<ProjectileLaunchCreator>();
+            _projectileMotion = _testComposition.Get<ProjectileMotion>();
+            _projectilePredictionKey = _testComposition.Get<ProjectilePredictionKey>();
+            _statusRemover = _testComposition.Get<StatusRemover>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(_catalog);
+            _combatCatalogTestFactory.ApplyBaseline(_catalog);
             _arrow = _catalog.Definitions.ProjectileById(ARROW_ID).WithRestTicks(0);
             _world = new WaterWorld();
         }
@@ -60,12 +131,11 @@ namespace _Project.Code.Tests.Combat
         {
             float3 position = new float3(0f, -5f, 0f);
             float3 velocity = new float3(ARROW_SPEED, 0f, 0f);
-
-            ProjectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
+            _projectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
             float afterOneTick = velocity.x;
 
             for (int tick = 1; tick < TICKS_TO_ALMOST_STOP; tick++)
-                ProjectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
+                _projectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
 
             Assert.That(afterOneTick, Is.EqualTo(ARROW_SPEED * _arrow.WaterSpeedKeptPerTick).Within(TOLERANCE));
             Assert.That(velocity.x, Is.LessThan(ARROW_SPEED * ALMOST_STOPPED_SHARE), "Like Minecraft: arrow nearly stops in water");
@@ -77,8 +147,7 @@ namespace _Project.Code.Tests.Combat
         {
             float3 position = new float3(0f, -5f, 0f);
             float3 velocity = new float3(5f, 0f, 0f);
-
-            ProjectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
+            _projectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
 
             Assert.That(velocity.y, Is.EqualTo(_arrow.Gravity * SimulationTime.TICK_DELTA).Within(TOLERANCE));
         }
@@ -88,8 +157,7 @@ namespace _Project.Code.Tests.Combat
         {
             float3 position = new float3(0f, 5f, 0f);
             float3 velocity = new float3(ARROW_SPEED, 0f, 0f);
-
-            ProjectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
+            _projectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
 
             Assert.That(velocity.x, Is.EqualTo(ARROW_SPEED).Within(TOLERANCE));
         }
@@ -124,11 +192,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ProjectileWithoutWaterDrag_KeepsSpeedAndDamage()
         {
-            ProjectileDefinition harpoon = ProjectileDefinition.Create(HARPOON_ID, ARROW_SPEED, _arrow.Gravity, _arrow.Radius).WithoutWaterDrag();
+            ProjectileDefinition harpoon = _projectileDefinitionCreator.Create(HARPOON_ID, ARROW_SPEED, _arrow.Gravity, _arrow.Radius).WithoutWaterDrag();
             float3 position = new float3(0f, -5f, 0f);
             float3 velocity = new float3(10f, 0f, 0f);
-
-            ProjectileMotion.MoveThroughVoxels(_world, harpoon, isFalling: true, ref position, ref velocity, out _);
+            _projectileMotion.MoveThroughVoxels(_world, harpoon, isFalling: true, ref position, ref velocity, out _);
 
             Assert.That(velocity.x, Is.EqualTo(10f).Within(TOLERANCE));
             Object.DestroyImmediate(harpoon);
@@ -143,8 +210,28 @@ namespace _Project.Code.Tests.Combat
         {
             _contexts = new Contexts();
             Systems systems = new Systems();
-            systems.Add(new AdvanceProjectilesSystem(_contexts, _world, _catalog));
-            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog));
+            systems.Add(new AdvanceProjectilesSystem(_contexts, _world, _catalog,
+                    claimedAimPointDependency: _claimedAimPoint,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatAimRayCastDependency: _combatAimRayCast,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    lookDirectionDependency: _lookDirection,
+                    parryWindowRulesDependency: _parryWindowRules,
+                    playerInteractionDependency: _playerInteraction,
+                    projectileDamageDependency: _projectileDamage,
+                    projectileFallDependency: _projectileFall,
+                    projectileImpactEmitterDependency: _projectileImpactEmitter,
+                    projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                    projectileMotionDependency: _projectileMotion,
+                    projectilePredictionKeyDependency: _projectilePredictionKey,
+                    statusRemoverDependency: _statusRemover,
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    movementStepDependency: _movementStep
+                ));
+            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog, livingEntityFinderDependency: _livingEntityFinder));
             systems.Initialize();
 
             GameEntity projectile = _contexts.game.CreateEntity();

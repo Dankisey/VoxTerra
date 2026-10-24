@@ -1,17 +1,30 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Actions;
 
 namespace _Project.Code.Shared.Combat.Triggers
 {
     public sealed class ActionTriggerModules
     {
-        private static readonly ActionTriggerModules _default = new(
-            new PhaseDelayTriggerModule(),
-            new WholePhaseTriggerModule(),
-            new EventTriggerModule()
-        );
-
         private readonly Dictionary<Type, ActionTriggerModule> _modules = new();
+        private readonly CombatActionPhaseReader _combatActionPhaseReader;
+        private readonly CombatActionTimeline _combatActionTimeline;
+        [Zenject.Inject]
+        public ActionTriggerModules(CombatActionPhaseReader combatActionPhaseReaderDependency, CombatActionTimeline combatActionTimelineDependency) : this(
+            new PhaseDelayTriggerModule(
+                combatActionPhaseReaderDependency: combatActionPhaseReaderDependency,
+                combatActionTimelineDependency: combatActionTimelineDependency
+            ),
+            new WholePhaseTriggerModule(
+                combatActionPhaseReaderDependency: combatActionPhaseReaderDependency,
+                combatActionTimelineDependency: combatActionTimelineDependency
+            ),
+            new EventTriggerModule()
+        )
+        {
+            _combatActionPhaseReader = combatActionPhaseReaderDependency;
+            _combatActionTimeline = combatActionTimelineDependency;
+        }
 
         public ActionTriggerModules(params ActionTriggerModule[] modules)
         {
@@ -34,8 +47,6 @@ namespace _Project.Code.Shared.Combat.Triggers
                     throw new ArgumentException($"Invalid or duplicate action trigger hash tag: {module.HashTag}", nameof(modules));
             }
         }
-
-        public static ActionTriggerModules Default => _default;
 
         public bool TryGet(Type dataType, out ActionTriggerModule module)
         {

@@ -7,41 +7,25 @@ namespace _Project.Code.Client.Presentation.Mobs
 {
     public sealed class HeldBodyPlacement
     {
-        private const float NONE = 0f;
-        private const float WHOLE = 1f;
-
         private Vector3 _lastShown;
         private bool _isOnHand;
         private Vector3 _releaseOffset;
         private float _releaseShare;
+        private readonly HeldBodyReach _heldBodyReach;
 
-        public static Vector3 ScruffOf(Vector3 feet, Quaternion holderRotation, float bodyScale, CharacterCarriedPoseSettings settings)
+        public HeldBodyPlacement(HeldBodyReach heldBodyReachDependency)
         {
-            return feet - holderRotation * HandToFeetOf(bodyScale, settings);
-        }
-
-        public static float ReachShareOf(in HeldBodyComponent held, uint actionStartTick, uint tick, float alpha)
-        {
-            float ticksSinceGrab = (int)(tick - held.GrabbedAtTick) + alpha;
-
-            if (ticksSinceGrab < 0f)
-            {
-                int reachTicks = math.max(1, (int)(held.GrabbedAtTick - actionStartTick));
-
-                return math.smoothstep(NONE, WHOLE, WHOLE + ticksSinceGrab / reachTicks);
-            }
-
-            return WHOLE - math.smoothstep(NONE, WHOLE, ticksSinceGrab / math.max(1, held.LiftTicks));
+            _heldBodyReach = heldBodyReachDependency;
         }
 
         public void HangOnHand(Transform bodyRoot, Transform hand, Quaternion holderRotation, float bodyScale, CharacterCarriedPoseSettings settings)
         {
-            Vector3 hanging = hand.position + holderRotation * HandToFeetOf(bodyScale, settings);
+            Vector3 hanging = hand.position + holderRotation * _heldBodyReach.HandToFeetOf(bodyScale, settings);
 
             bodyRoot.position = hanging;
             _lastShown = hanging;
             _isOnHand = true;
-            _releaseShare = NONE;
+            _releaseShare = HeldBodyReach.NONE;
         }
 
         public void LeaveHand(Transform bodyRoot, float deltaTime, CharacterCarriedPoseSettings settings)
@@ -49,26 +33,21 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (_isOnHand)
             {
                 _releaseOffset = _lastShown - bodyRoot.position;
-                _releaseShare = WHOLE;
+                _releaseShare = HeldBodyReach.WHOLE;
                 _isOnHand = false;
             }
 
-            if (_releaseShare <= NONE)
+            if (_releaseShare <= HeldBodyReach.NONE)
                 return;
 
-            bodyRoot.position += _releaseOffset * math.smoothstep(NONE, WHOLE, _releaseShare);
-            _releaseShare = Mathf.MoveTowards(_releaseShare, NONE, deltaTime / settings.HandReleaseSeconds);
+            bodyRoot.position += _releaseOffset * math.smoothstep(HeldBodyReach.NONE, HeldBodyReach.WHOLE, _releaseShare);
+            _releaseShare = Mathf.MoveTowards(_releaseShare, HeldBodyReach.NONE, deltaTime / settings.HandReleaseSeconds);
         }
 
         public void Reset()
         {
             _isOnHand = false;
-            _releaseShare = NONE;
-        }
-
-        private static Vector3 HandToFeetOf(float bodyScale, CharacterCarriedPoseSettings settings)
-        {
-            return new Vector3(0f, -settings.HangPivotHeight, settings.HangAhead) * bodyScale;
+            _releaseShare = HeldBodyReach.NONE;
         }
     }
 }

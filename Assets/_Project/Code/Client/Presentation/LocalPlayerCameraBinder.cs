@@ -4,6 +4,10 @@ using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using FishNet.Managing;
 using Zenject;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Net.Prediction;
 
 namespace _Project.Code.Client.Presentation
 {
@@ -16,20 +20,43 @@ namespace _Project.Code.Client.Presentation
         private readonly PlayerPresentationReader _localPlayer;
 
         private CharacterView _boundView;
+        private readonly BowDrawRule _bowDrawRule;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatModeRules _combatModeRules;
+        private readonly PlayerClimbing _playerClimbing;
+        private readonly PlayerEntityStateCopier _playerEntityStateCopier;
 
         public LocalPlayerCameraBinder(
             NetworkManager network,
             FollowCamera camera,
             CombatCameraInputState combatCamera,
             CharacterViewRegistry characters,
-            Contexts contexts
+            Contexts contexts,
+            BowDrawRule bowDrawRuleDependency,
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            CombatModeRules combatModeRulesDependency,
+            PlayerClimbing playerClimbingDependency,
+            PlayerEntityStateCopier playerEntityStateCopierDependency
         )
         {
+            _bowDrawRule = bowDrawRuleDependency;
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _combatModeRules = combatModeRulesDependency;
+            _playerClimbing = playerClimbingDependency;
+            _playerEntityStateCopier = playerEntityStateCopierDependency;
             _network = network;
             _camera = camera;
             _combatCamera = combatCamera;
             _characters = characters;
-            _localPlayer = new PlayerPresentationReader(new LocalPlayerEntity(contexts.game), null);
+            _localPlayer = new PlayerPresentationReader(new LocalPlayerEntity(contexts.game), null,
+                characterCapabilityRulesDependency: _characterCapabilityRules,
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                combatModeRulesDependency: _combatModeRules,
+                playerEntityStateCopierDependency: _playerEntityStateCopier
+            );
         }
 
         public void Tick()
@@ -45,10 +72,10 @@ namespace _Project.Code.Client.Presentation
         {
             uint tick = _network.TimeManager.Tick;
             float tickPercent = (float)_network.TimeManager.GetTickPercentAsDouble();
-            bool isOnWall = PlayerClimbing.IsOnWall(_localPlayer.Climb);
+            bool isOnWall = _playerClimbing.IsOnWall(_localPlayer.Climb);
             bool isGliding = _localPlayer.Glide.IsOpen;
             bool isCombatMode = _localPlayer.CombatModeUntilTick > tick && isOnWall == false && isGliding == false;
-            bool isAiming = isCombatMode && BowDrawRule.IsDrawn(_localPlayer.ActionState);
+            bool isAiming = isCombatMode && _bowDrawRule.IsDrawn(_localPlayer.ActionState);
 
             _combatCamera.SetMode(isCombatMode, isAiming, tick, tickPercent);
         }

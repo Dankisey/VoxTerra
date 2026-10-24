@@ -8,6 +8,8 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net.Input;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
@@ -18,20 +20,58 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         private readonly CombatCatalogData _definitions;
         private readonly CombatAimParams _aim;
         private readonly ParryGuard _guard;
+        private readonly ClaimedAimPoint _claimedAimPoint;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatAimRayCast _combatAimRayCast;
+        private readonly LookDirection _lookDirection;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly StatusRemover _statusRemover;
+        private readonly MovementStep _movementStep;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
 
-        public ProjectileParry(GameContext game, IWorld world, CombatCatalog catalog)
+        public ProjectileParry(GameContext game, IWorld world, CombatCatalog catalog,
+            ClaimedAimPoint claimedAimPointDependency,
+            CombatAimOrigin combatAimOriginDependency,
+            CombatAimRayCast combatAimRayCastDependency,
+            LookDirection lookDirectionDependency,
+            ParryWindowRules parryWindowRulesDependency,
+            PlayerInteraction playerInteractionDependency,
+            ProjectileLaunchCreator projectileLaunchCreatorDependency,
+            ProjectilePredictionKey projectilePredictionKeyDependency,
+            StatusRemover statusRemoverDependency,
+            MovementStep movementStep,
+            CombatActionStateMachine combatActionStateMachine
+        )
         {
+            _combatActionStateMachine = combatActionStateMachine;
+            _movementStep = movementStep;
+            _claimedAimPoint = claimedAimPointDependency;
+            _combatAimOrigin = combatAimOriginDependency;
+            _combatAimRayCast = combatAimRayCastDependency;
+            _lookDirection = lookDirectionDependency;
+            _parryWindowRules = parryWindowRulesDependency;
+            _playerInteraction = playerInteractionDependency;
+            _projectileLaunchCreator = projectileLaunchCreatorDependency;
+            _projectilePredictionKey = projectilePredictionKeyDependency;
+            _statusRemover = statusRemoverDependency;
             _game = game;
             _world = world;
             _definitions = catalog.Definitions;
             _aim = catalog.Aim;
-            _guard = new ParryGuard(_definitions);
+            _guard = new ParryGuard(_definitions,
+                parryWindowRulesDependency: _parryWindowRules,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachine: _combatActionStateMachine
+            );
         }
 
         public bool TryReflect(GameEntity projectile, GameEntity target, ProjectileDefinition definition, float3 position, float3 velocity)
         {
             GameEntity source = _game.GetEntityWithNetworkId(projectile.projectile.SourceNetworkId);
-            bool canReflect = HasDirectDamage(definition) && PlayerInteraction.CanDamage(source, target);
+            bool canReflect = HasDirectDamage(definition) && _playerInteraction.CanDamage(source, target);
 
             if (canReflect == false)
                 return false;
@@ -62,7 +102,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             reflected.AddProjectile(
                 original.DefinitionId,
                 target.networkId.Value,
-                ProjectilePredictionKey.Unpredicted(reflected.creationIndex),
+                _projectilePredictionKey.Unpredicted(reflected.creationIndex),
                 tick,
                 original.LifetimeEndsAtTick,
                 original.DamageMultiplier,
@@ -79,31 +119,31 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 : 0u;
             float remainingDistance = speed * remainingTicks * SimulationTime.TICK_DELTA;
             InputCommand input = InputOf(target);
-            float3 origin = CombatAimOrigin.Of(target.position.Value, _aim, input);
-            float3 direction = LookDirection.Of(input.Yaw, input.Pitch);
+            float3 origin = _combatAimOrigin.Of(target.position.Value, _aim, input);
+            float3 direction = _lookDirection.Of(input.Yaw, input.Pitch);
             CombatAimRay ray = new CombatAimRay(origin, direction);
             float3 contact = projectile.position.Value;
 
             float fromCameraToContact = math.max(0f, math.dot(contact - origin, direction));
-            float3 point = ClaimedAimPoint.Resolve(_world, ray, remainingDistance + fromCameraToContact, input.AimPoint);
+            float3 point = _claimedAimPoint.Resolve(_world, ray, remainingDistance + fromCameraToContact, input.AimPoint);
             float pointDistance = math.dot(point - origin, direction);
-            float blockDistance = CombatAimRayCast.DistanceToFirstBlock(_world, ray, pointDistance);
+            float blockDistance = _combatAimRayCast.DistanceToFirstBlock(_world, ray, pointDistance);
             float3 aimPoint = origin + direction * blockDistance;
 
-            return ProjectileLaunch.Toward(contact, aimPoint, direction, speed).Velocity;
+            return _projectileLaunchCreator.Toward(contact, aimPoint, direction, speed).Velocity;
         }
 
-        private static InputCommand InputOf(GameEntity target)
+        private InputCommand InputOf(GameEntity target)
         {
             if (target.hasInput)
                 return target.input.Value;
 
-            float yaw = target.hasRotation ? MovementStep.YawOf(target.rotation.Value) : 0f;
+            float yaw = target.hasRotation ? _movementStep.YawOf(target.rotation.Value) : 0f;
 
             return new InputCommand { Yaw = yaw };
         }
 
-        private static bool HasDirectDamage(ProjectileDefinition definition)
+        private bool HasDirectDamage(ProjectileDefinition definition)
         {
             foreach (CombatEffectData effect in definition.ImpactEffects)
             {

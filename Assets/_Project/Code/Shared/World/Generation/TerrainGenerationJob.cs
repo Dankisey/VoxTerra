@@ -18,47 +18,47 @@ namespace _Project.Code.Shared.World.Generation
 
         public void Execute()
         {
-            int3 origin = ChunkCoordinates.ToWorldOrigin(ChunkCoordinate);
-            int padHeight = TerrainShape.TestCoursePadHeight(Seed, Terrain);
+            int3 origin = default(ChunkCoordinates).ToWorldOrigin(ChunkCoordinate);
+            int padHeight = default(TerrainShape).TestCoursePadHeight(Seed, Terrain);
 
             for (int z = 0; z < WorldConstants.CHUNK_SIZE; z++)
             {
                 for (int x = 0; x < WorldConstants.CHUNK_SIZE; x++)
                 {
                     float2 column = new float2(origin.x + x, origin.z + z);
-                    int surfaceHeight = TerrainShape.SurfaceHeight(column, Seed, Terrain);
+                    int surfaceHeight = default(TerrainShape).SurfaceHeight(column, Seed, Terrain);
 
                     for (int y = 0; y < WorldConstants.CHUNK_SIZE; y++)
-                        Blocks[PackedVoxels.IndexOf(x, y, z)] = (byte)BlockAt(origin + new int3(x, y, z), surfaceHeight, padHeight);
+                        Blocks[default(PackedVoxels).IndexOf(x, y, z)] = (byte)BlockAt(origin + new int3(x, y, z), surfaceHeight, padHeight);
                 }
             }
         }
 
         private BlockType BlockAt(int3 worldPosition, int surfaceHeight, int padHeight)
         {
-            bool isCourseOn = TestCourse.IsOn(Terrain);
-            bool isOverhang = isCourseOn && TestCourse.IsOverhangBlock(worldPosition, padHeight);
-            bool isPoolFloor = isCourseOn && TestCourse.IsPoolFloor(worldPosition, padHeight);
-            bool isGapFloor = isCourseOn && TestCourse.IsJumpGapFloor(worldPosition, padHeight);
+            bool isCourseOn = default(TestCourse).IsOn(Terrain);
+            bool isOverhang = isCourseOn && default(TestCourse).IsOverhangBlock(worldPosition, padHeight);
+            bool isPoolFloor = isCourseOn && default(TestCourse).IsPoolFloor(worldPosition, padHeight);
+            bool isGapFloor = isCourseOn && default(TestCourse).IsJumpGapFloor(worldPosition, padHeight);
 
             if (isOverhang || isPoolFloor || isGapFloor)
                 return BlockType.Stone;
 
-            if (isCourseOn && TestCourse.IsJumpGap(worldPosition, padHeight))
+            if (isCourseOn && default(TestCourse).IsJumpGap(worldPosition, padHeight))
                 return BlockType.Air;
 
-            if (isCourseOn && TestCourse.IsPoolWater(worldPosition, padHeight))
+            if (isCourseOn && default(TestCourse).IsPoolWater(worldPosition, padHeight))
                 return BlockType.Water;
 
-            BlockType block = TerrainShape.BlockAt(worldPosition.y, surfaceHeight, Terrain);
+            BlockType block = default(TerrainShape).BlockAt(worldPosition.y, surfaceHeight, Terrain);
 
-            if (block == BlockType.Air && isCourseOn && TestCourse.IsUpdraft(worldPosition, padHeight))
+            if (block == BlockType.Air && isCourseOn && default(TestCourse).IsUpdraft(worldPosition, padHeight))
                 return BlockType.Updraft;
 
             if (block == BlockType.Air || block == BlockType.Water)
                 return block;
 
-            if (TerrainShape.IsCaveAt(worldPosition, surfaceHeight, Seed, Terrain))
+            if (default(TerrainShape).IsCaveAt(worldPosition, surfaceHeight, Seed, Terrain))
                 return BlockType.Air;
 
             return block;

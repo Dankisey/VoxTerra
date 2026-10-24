@@ -27,6 +27,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private readonly Vector3 _toSurface;
         private readonly bool _hasFromContact;
         private readonly PosePointFallback _fromFallback;
+        private readonly FootReach _footReach;
+        private readonly WallLimbReach _wallLimbReach;
 
         public PoseAnchorSpace(
             Matrix4x4 pointMatrix,
@@ -42,6 +44,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float scale,
             float leanInput,
             PoseReachMode reachMode,
+            FootReach footReachDependency,
+            WallLimbReach wallLimbReachDependency,
             PoseAnchorPoint? fromAnchor = null,
             PoseAnchorPoint? toAnchor = null,
             PosePointFallback fromFallback = PosePointFallback.Reject,
@@ -49,6 +53,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Vector3? fromKeyPoint = null
         )
         {
+            _footReach = footReachDependency;
+            _wallLimbReach = wallLimbReachDependency;
             _pointMatrix = pointMatrix;
             _fromOrigin = fromAnchor?.Position ?? (Vector3)pointMatrix.GetColumn(3);
             _toOrigin = toAnchor?.Position ?? _fromOrigin;
@@ -103,7 +109,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Vector3 point = Vector3.Lerp(_sourcePoint, target, weight);
 
             if (_reachMode == PoseReachMode.AfterBlend)
-                point = (Vector3)FootReach.WithinJointReach(point, _joint, _reach);
+                point = (Vector3)_footReach.WithinJointReach(point, _joint, _reach);
 
             return point
                 + (Vector3)sample.WorldPointAddition * (_scale * weight)
@@ -130,9 +136,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Vector3 limited = requested;
 
             if (_reachMode == PoseReachMode.Target)
-                limited = (Vector3)FootReach.WithinJointReach(requested, _joint, _reach);
+                limited = (Vector3)_footReach.WithinJointReach(requested, _joint, _reach);
             else if (_reachMode == PoseReachMode.SurfaceTarget)
-                limited = (Vector3)WallLimbReach.OnWallWithinReach(requested, _joint, _reach, surface);
+                limited = (Vector3)_wallLimbReach.OnWallWithinReach(requested, _joint, _reach, surface);
 
             return new PosePointTarget(requested, limited, surface, _joint, _reach);
         }

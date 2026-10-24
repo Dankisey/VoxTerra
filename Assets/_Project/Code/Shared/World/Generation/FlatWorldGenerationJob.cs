@@ -17,7 +17,7 @@ namespace _Project.Code.Shared.World.Generation
 
         public void Execute()
         {
-            int originY = ChunkCoordinates.ToWorldOrigin(ChunkCoordinate).y;
+            int originY = default(ChunkCoordinates).ToWorldOrigin(ChunkCoordinate).y;
 
             for (int y = 0; y < WorldConstants.CHUNK_SIZE; y++)
             {
@@ -26,7 +26,7 @@ namespace _Project.Code.Shared.World.Generation
                 for (int z = 0; z < WorldConstants.CHUNK_SIZE; z++)
                 {
                     for (int x = 0; x < WorldConstants.CHUNK_SIZE; x++)
-                        Blocks[PackedVoxels.IndexOf(x, y, z)] = block;
+                        Blocks[default(PackedVoxels).IndexOf(x, y, z)] = block;
                 }
             }
         }

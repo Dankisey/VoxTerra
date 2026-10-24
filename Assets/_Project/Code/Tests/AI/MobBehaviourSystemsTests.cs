@@ -22,6 +22,14 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 
 namespace _Project.Code.Tests.AI
 {
@@ -46,15 +54,36 @@ namespace _Project.Code.Tests.AI
         private NetworkIdAllocator _networkIds;
         private MobEntityFactory _mobs;
         private Systems _systems;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobFactionRules _mobFactionRules;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly StatusApplier _statusApplier;
+        private readonly TeamRelation _teamRelation;
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobBehaviourSystemsTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _combatInvulnerability = _testComposition.Get<CombatInvulnerability>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobFactionRules = _testComposition.Get<MobFactionRules>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+            _statusApplier = _testComposition.Get<StatusApplier>();
+            _teamRelation = _testComposition.Get<TeamRelation>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
-            _behaviour = MobBehaviourDefaults.CreateWolf(MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, FindBaselineAction(WOLF_BITE_NAME));
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
+            _behaviour = _mobBehaviourDefaults.CreateWolf(_mobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, FindBaselineAction(WOLF_BITE_NAME));
             _species.ApplyBehaviourForAuthoring(_behaviour);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_species);
@@ -63,11 +92,45 @@ namespace _Project.Code.Tests.AI
 
             MobBrain brain = new MobBrain();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog));
-            _systems.Add(new NoticeMobAttackersSystem(_world.Contexts));
-            _systems.Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog));
-            _systems.Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed()));
-            _systems.Add(new StartRequestedMobAttacksSystem(_world.Contexts, _settings));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>()
+                ));
+            _systems.Add(new NoticeMobAttackersSystem(_world.Contexts,
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                    teamRelationDependency: _teamRelation
+                ));
+            _systems.Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog,
+                    combatInvisibilityDependency: _testComposition.Get<CombatInvisibility>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                    mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                    mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                    teamRelationDependency: _teamRelation,
+                    voxelRaycastDependency: _testComposition.Get<VoxelRaycast>()
+                ));
+            _systems.Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed(),
+                    bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                    mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                    mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                    mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                    packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                    teamRelationDependency: _teamRelation,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                    grabActionFinderDependency: new GrabActionFinder(),
+                    strikeVolumeFinderDependency: _testComposition.Get<StrikeVolumeFinder>(),
+                    movementStepDependency: _movementStep
+                ));
+            _systems.Add(new StartRequestedMobAttacksSystem(_world.Contexts, _settings,
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                    packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                    teamRelationDependency: _teamRelation
+                ));
             _systems.Initialize();
         }
 
@@ -189,7 +252,7 @@ namespace _Project.Code.Tests.AI
         {
             GameEntity wolf = CreateWolf(0.5f, 0.5f);
             GameEntity player = CreatePlayer(0.5f, -6.5f);
-            wolf.ReplaceMobFaction(MobFaction.Creatures, MobFactionRules.BitOf(MobFaction.Players), 0UL);
+            wolf.ReplaceMobFaction(MobFaction.Creatures, _mobFactionRules.BitOf(MobFaction.Players), 0UL);
             GameEntity hit = Hit(wolf, player, isIndirect: false);
             RunTicks(1);
             hit.Destroy();
@@ -205,7 +268,7 @@ namespace _Project.Code.Tests.AI
             GameEntity wolf = CreateWolf(0.5f, 0.5f);
             GameEntity player = CreatePlayer(0.5f, -6.5f);
             wolf.ReplaceMobFaction(MobFaction.Creatures, 0UL, 0UL);
-            Assert.That(TeamRelation.AreEnemies(wolf, player), Is.False);
+            Assert.That(_teamRelation.AreEnemies(wolf, player), Is.False);
             GameEntity hit = Hit(wolf, player, isIndirect: false);
             RunTicks(1);
             hit.Destroy();
@@ -214,7 +277,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.mobAttackedBy.IsProvoked, Is.True);
             Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
             Assert.That(wolf.mobTarget.IsProvoked, Is.True);
-            Assert.That(TeamRelation.AreEnemies(wolf, player), Is.True);
+            Assert.That(_teamRelation.AreEnemies(wolf, player), Is.True);
             Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.CHASE));
         }
 
@@ -311,7 +374,7 @@ namespace _Project.Code.Tests.AI
             DecideNow(wolf, forgottenTick);
             Assert.That(wolf.hasMobTarget, Is.False);
             Assert.That(wolf.mobAttackers.Value.Length, Is.EqualTo(1), "The hit record survives forgetting the target");
-            attacker.ReplacePosition(MovementTestWorld.GroundPosition(0.5f, 10.5f));
+            attacker.ReplacePosition(new GroundPositionFinder().At(0.5f, 10.5f));
             CreatePlayer(0.5f, 4.5f);
 
             DecideNow(wolf, forgottenTick + 10u);
@@ -328,7 +391,7 @@ namespace _Project.Code.Tests.AI
             GameEntity hit = Hit(wolf, attacker, false);
             RunTicks(1);
             hit.Destroy();
-            Assert.That(TeamRelation.AreEnemies(wolf, attacker), Is.True);
+            Assert.That(_teamRelation.AreEnemies(wolf, attacker), Is.True);
             wolf.ReplaceHealth(wolf.health.Max, wolf.health.Max);
 
             DecideNow(wolf, START_TICK + 10u);
@@ -337,7 +400,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.mobAttackers.ClearedAtTick, Is.EqualTo(START_TICK + 10u));
             Assert.That(wolf.hasMobAttackedBy, Is.False);
             Assert.That(wolf.hasMobTarget, Is.False);
-            Assert.That(TeamRelation.AreEnemies(wolf, attacker), Is.False);
+            Assert.That(_teamRelation.AreEnemies(wolf, attacker), Is.False);
         }
 
         [Test]
@@ -371,12 +434,12 @@ namespace _Project.Code.Tests.AI
             firstHit.Destroy();
             secondHit.Destroy();
             Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(second.networkId.Value));
-            first.ReplacePosition(MovementTestWorld.GroundPosition(0.5f, 4.5f));
+            first.ReplacePosition(new GroundPositionFinder().At(0.5f, 4.5f));
 
             DecideNow(wolf, START_TICK + 10u);
 
             Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(first.networkId.Value));
-            Assert.That(TeamRelation.AreEnemies(wolf, second), Is.True, "Changing the current target does not erase the second attacker");
+            Assert.That(_teamRelation.AreEnemies(wolf, second), Is.True, "Changing the current target does not erase the second attacker");
         }
 
         [Test]
@@ -449,7 +512,7 @@ namespace _Project.Code.Tests.AI
             float3 lastSeen = player.position.Value;
 
             PlaceWallAcrossZ(4, -3, 1);
-            float3 hidden = MovementTestWorld.GroundPosition(0.5f, 9.5f);
+            float3 hidden = new GroundPositionFinder().At(0.5f, 9.5f);
             player.ReplacePosition(hidden);
             uint lostAt = START_TICK + TICKS_TO_REACT;
             int trackTicks = _behaviour.TrackLostTargetTicks;
@@ -460,7 +523,7 @@ namespace _Project.Code.Tests.AI
 
             uint trackOver = lostAt + (uint)trackTicks;
             RunTicks(1, trackOver);
-            player.ReplacePosition(MovementTestWorld.GroundPosition(0.5f, 12.5f));
+            player.ReplacePosition(new GroundPositionFinder().At(0.5f, 12.5f));
             RunTicks(TICKS_TO_REACT, trackOver + 1u);
 
             Assert.That(wolf.hasMobTarget, Is.True, "Search continues after sensing ends");
@@ -477,19 +540,26 @@ namespace _Project.Code.Tests.AI
         public void SelfRequests_BecomeTheShieldAndAFullHealNextTick()
         {
             GameEntity wolf = CreateWolf(0.5f, 0.5f);
-            StatusDefinition shield = MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions);
+            StatusDefinition shield = _mobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions);
             wolf.ReplaceHealth(10f, wolf.health.Max);
             Systems effects = new Systems()
                 .Add(new RequestMobStatusesAndHealsSystem(_world.Contexts))
-                .Add(new ApplyStatusRequestsSystem(_world.Contexts, _catalog))
-                .Add(new DispelStatusesSystem(_world.Contexts))
-                .Add(new ApplyHealSystem(_world.Contexts));
+                .Add(new ApplyStatusRequestsSystem(_world.Contexts, _catalog,
+                    statusApplierDependency: _statusApplier,
+                    statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+                ))
+                .Add(new DispelStatusesSystem(_world.Contexts,
+                    combatStatusWriterDependency: _testComposition.Get<CombatStatusWriter>(),
+                    statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+                ))
+                .Add(new ApplyHealSystem(_world.Contexts, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()));
 
             wolf.ReplaceMobStatusSelfRequest(shield.Id, 0);
             SetTick(START_TICK);
             effects.Execute();
 
-            Assert.That(CombatInvulnerability.IsInvulnerable(wolf, _catalog.Definitions, START_TICK + 1u), Is.True, "The shield was not applied");
+            Assert.That(
+                _combatInvulnerability.IsInvulnerable(wolf, _catalog.Definitions, START_TICK + 1u), Is.True, "The shield was not applied");
             Assert.That(wolf.hasMobStatusSelfRequest, Is.False);
 
             wolf.ReplaceMobStatusSelfRequest(0, shield.Id);
@@ -497,7 +567,8 @@ namespace _Project.Code.Tests.AI
             SetTick(START_TICK + 2u);
             effects.Execute();
 
-            Assert.That(CombatInvulnerability.IsInvulnerable(wolf, _catalog.Definitions, START_TICK + 3u), Is.False, "The shield was not removed");
+            Assert.That(
+                _combatInvulnerability.IsInvulnerable(wolf, _catalog.Definitions, START_TICK + 3u), Is.False, "The shield was not removed");
             Assert.That(wolf.health.Current, Is.EqualTo(wolf.health.Max), "Health was not fully restored");
             Assert.That(wolf.isMobFullHealSelfRequest, Is.False);
         }
@@ -536,7 +607,7 @@ namespace _Project.Code.Tests.AI
 
         private GameEntity CreateWolf(float x, float z)
         {
-            return _mobs.Create(_species, MobSpawn.At(MovementTestWorld.GroundPosition(x, z), FACING_PLUS_Z).WithHome());
+            return _mobs.Create(_species, new MobSpawn(new GroundPositionFinder().At(x, z), FACING_PLUS_Z).WithHome());
         }
 
         private GameEntity CreatePlayer(float x, float z)
@@ -545,7 +616,7 @@ namespace _Project.Code.Tests.AI
 
             entity.AddNetworkId(_networkIds.Allocate());
             entity.isPlayer = true;
-            entity.AddPosition(MovementTestWorld.GroundPosition(x, z));
+            entity.AddPosition(new GroundPositionFinder().At(x, z));
             entity.AddRotation(quaternion.identity);
             entity.AddCapsuleShape(PLAYER_RADIUS, PLAYER_HEIGHT);
             entity.AddHealth(PLAYER_HEALTH, PLAYER_HEALTH);
@@ -553,7 +624,7 @@ namespace _Project.Code.Tests.AI
             entity.AddDeathTick(0u);
             entity.AddTeamId(PLAYER_TEAM);
             entity.AddPvPEnabled(false);
-            entity.AddCombatActionState(CombatActionStateMachine.Idle);
+            entity.AddCombatActionState(_combatActionStateMachine.Idle);
             entity.AddCombatStatuses(default(CombatStatusBuffer));
 
             return entity;
@@ -578,7 +649,7 @@ namespace _Project.Code.Tests.AI
                 if (hidesCarrier == false)
                     continue;
 
-                StatusApplier.Apply(player, status, player.networkId.Value, 1f, START_TICK);
+                _statusApplier.Apply(player, status, player.networkId.Value, 1f, START_TICK);
 
                 return;
             }

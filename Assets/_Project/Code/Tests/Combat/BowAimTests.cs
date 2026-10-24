@@ -11,6 +11,7 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -28,15 +29,27 @@ namespace _Project.Code.Tests.Combat
         private CombatActionDefinition _shotAction;
         private ChargedShotCombatEffectData _shot;
         private ChargeHoldRuleData _draw;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly BowAim _bowAim;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BowAimTests()
+        {
+            _actionInputRules = _testComposition.Get<ActionInputRules>();
+            _bowAim = _testComposition.Get<BowAim>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _projectileLaunchCreator = _testComposition.Get<ProjectileLaunchCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(_catalog);
+            _combatCatalogTestFactory.ApplyBaseline(_catalog);
             _shotAction = _catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow).Shot;
             _shot = ShotOf(_shotAction);
-            _draw = ActionInputRules.ChargeOf(_shotAction);
+            _draw = _actionInputRules.ChargeOf(_shotAction);
         }
 
         [TearDown]
@@ -82,26 +95,26 @@ namespace _Project.Code.Tests.Combat
         private bool TryGetShotPitch(IWorld world, CombatActionState action, out float pitch)
         {
             pitch = 0f;
-            bool hasPoint = BowAim.TryGetShotPoint(world, _catalog.Aim, _shotAction, action, float3.zero, LevelLook(), out float3 point, out ProjectileDefinition projectile);
+            bool hasPoint = _bowAim.TryGetShotPoint(world, _catalog.Aim, _shotAction, action, float3.zero, LevelLook(), out float3 point, out ProjectileDefinition projectile);
 
             if (hasPoint == false)
                 return false;
 
-            float3 direction = BowAim.LaunchDirectionOf(world, float3.zero, HEIGHT, point, math.forward(), projectile);
-            pitch = BowAim.PitchOf(direction);
+            float3 direction = _bowAim.LaunchDirectionOf(world, float3.zero, HEIGHT, point, math.forward(), projectile);
+            pitch = _bowAim.PitchOf(direction);
 
             return true;
         }
 
         private float LaunchPitch(IWorld world, float charge)
         {
-            ProjectileLaunch launch = ProjectileLaunch.OfChargedShot(world, _catalog.Aim, _shot, charge, float3.zero, HEIGHT, LevelLook());
+            ProjectileLaunch launch = _projectileLaunchCreator.OfChargedShot(world, _catalog.Aim, _shot, charge, float3.zero, HEIGHT, LevelLook());
             float3 velocity = launch.Velocity;
 
             return -math.atan2(velocity.y, math.length(velocity.xz));
         }
 
-        private static CombatActionState Drawing()
+        private CombatActionState Drawing()
         {
             return new CombatActionState
             {
@@ -111,12 +124,12 @@ namespace _Project.Code.Tests.Combat
             };
         }
 
-        private static InputCommand LevelLook()
+        private InputCommand LevelLook()
         {
             return new InputCommand(0u, float2.zero, 0f, 0f, false);
         }
 
-        private static ChargedShotCombatEffectData ShotOf(CombatActionDefinition shotAction)
+        private ChargedShotCombatEffectData ShotOf(CombatActionDefinition shotAction)
         {
             foreach (ActionInstructionData instruction in shotAction.Instructions)
             {

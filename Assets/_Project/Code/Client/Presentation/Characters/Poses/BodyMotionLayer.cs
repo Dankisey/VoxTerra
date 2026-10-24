@@ -13,9 +13,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         private readonly HumanoidPose _pose;
         private readonly CharacterAnimationSettings _settings;
+        private readonly BonePlacement _bonePlacement;
 
-        public BodyMotionLayer(HumanoidPose pose, CharacterAnimationSettings settings)
+        public BodyMotionLayer(HumanoidPose pose, CharacterAnimationSettings settings, BonePlacement bonePlacementDependency)
         {
+            _bonePlacement = bonePlacementDependency;
             _pose = pose;
             _settings = settings;
         }
@@ -85,7 +87,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Vector3 position = restPosition - new Vector3(0f, body.HipDrop, 0f);
             Quaternion rotation = math.mul(orientation, frame.Rig.RestRotationOf(CreatureBone.Hips));
 
-            return BoneTarget.Place(position, rotation, BoneTarget.FULL_WEIGHT);
+            return new BoneTarget(position, true, rotation, true, BoneTarget.FULL_WEIGHT, false);
         }
 
         private BoneTarget HandTarget(CreatureBone bone, float3 bodyPoint, in PoseFrame frame)
@@ -96,9 +98,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (hasGuard && holdingBone == bone)
                 point = frame.PosePoint(guardLocal);
 
-            Quaternion rotation = BonePlacement.TargetRotationOf(frame.Rig, bone, frame.BodyYaw, NO_PITCH);
+            Quaternion rotation = _bonePlacement.TargetRotationOf(frame.Rig, bone, frame.BodyYaw, NO_PITCH);
 
-            return BoneTarget.Place((Vector3)point, rotation, BoneTarget.FULL_WEIGHT);
+            return new BoneTarget((Vector3)point, true, rotation, true, BoneTarget.FULL_WEIGHT, false);
         }
 
         // Match camera yaw-then-pitch order to avoid sideways head tilt when looking up.
@@ -110,7 +112,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             quaternion orientation = math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch));
             Quaternion rotation = math.mul(orientation, frame.Rig.RestRotationOf(CreatureBone.Head));
 
-            return BoneTarget.Turn(rotation, BoneTarget.FULL_WEIGHT);
+            return new BoneTarget(UnityEngine.Vector3.zero, false, rotation, true, BoneTarget.FULL_WEIGHT, false);
         }
     }
 }

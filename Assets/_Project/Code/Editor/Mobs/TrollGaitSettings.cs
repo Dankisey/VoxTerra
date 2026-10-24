@@ -3,7 +3,7 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class TrollGaitSettings
+    public sealed class TrollGaitSettings
     {
         private const float STANCE_HALF_WIDTH = 0.32f;
         private const float MIN_FOOT_SEPARATION = 0.55f;
@@ -22,7 +22,7 @@ namespace _Project.Code.Editor.Mobs
         private const float BOB_HEIGHT = 0.07f;
         private const float ROLL_DEGREES = 7f;
 
-        public static void ApplyHeavyGait(LegAnimationSettings legs, ArmAnimationSettings arms, BodyAnimationSettings body)
+        public void ApplyHeavyGait(LegAnimationSettings legs, ArmAnimationSettings arms, BodyAnimationSettings body)
         {
             SerializedObject legSettings = new SerializedObject(legs);
             legSettings.FindProperty("_stanceHalfWidth").floatValue = STANCE_HALF_WIDTH;
@@ -48,7 +48,7 @@ namespace _Project.Code.Editor.Mobs
             Save(bodySettings);
         }
 
-        private static void Save(SerializedObject settings)
+        private void Save(SerializedObject settings)
         {
             settings.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(settings.targetObject);

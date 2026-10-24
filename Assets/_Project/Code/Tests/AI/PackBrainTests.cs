@@ -15,6 +15,12 @@ using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.AI
 {
@@ -32,11 +38,17 @@ namespace _Project.Code.Tests.AI
 
         private MobBehaviourDefinition _wolf;
         private MobBrain _brain;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PackBrainTests()
+        {
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _wolf = MobBehaviourDefaults.CreateWolf(null);
+            _wolf = _mobBehaviourDefaults.CreateWolf(null);
             _brain = new MobBrain();
         }
 
@@ -241,7 +253,7 @@ namespace _Project.Code.Tests.AI
         public void AttackBrick_VisibleEnemyNeedsPermissionEvenWithoutQueueTransitions()
         {
             MobSituation situation = Hunting();
-            AttackActivityData activity = AttackActivityData.Create(1.2f);
+            AttackActivityData activity = new AttackActivityData(1.2f);
             MobDecision denied = new MobDecision();
             activity.Act(situation, ref denied);
             situation.HasAttackPermission = true;
@@ -262,9 +274,10 @@ namespace _Project.Code.Tests.AI
             return _wolf.StateAt(decision.StateIndex).Name;
         }
 
-        private static MobSituation Hunting()
+        private MobSituation Hunting()
         {
-            return new MobSituation
+            return new MobSituationTestAttacks().WithReadyAttack(
+                new MobSituation
             {
                 Tick = TICK,
                 NetworkId = MOB_ID,
@@ -273,8 +286,8 @@ namespace _Project.Code.Tests.AI
                 TargetPosition = new float3(0f, 0f, 1f),
                 CanStartAttack = true,
                 AttackWaitDistance = WAIT_DISTANCE
-            }
-                .WithReadyAttack(MobAttackOption.DEFAULT_MAX_DISTANCE);
+            },
+                MobAttackOption.DEFAULT_MAX_DISTANCE);
         }
     }
 
@@ -300,6 +313,21 @@ namespace _Project.Code.Tests.AI
         private MobSettings _settings;
         private DecideMobBehaviourSystem _decide;
         private StartRequestedMobAttacksSystem _start;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobFactionRules _mobFactionRules;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PackBehaviourSystemsTests()
+        {
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobFactionRules = _testComposition.Get<MobFactionRules>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -307,15 +335,34 @@ namespace _Project.Code.Tests.AI
             _contexts = new Contexts();
             _game = _contexts.game;
             _game.SetSimulationTick((int)TICK);
-            _wolf = MobBehaviourDefaults.CreateWolf(null);
-            _attack = CombatActionDefinition.Create(ATTACK_ID);
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, _attack);
+            _wolf = _mobBehaviourDefaults.CreateWolf(null);
+            _attack = _combatActionDefinitionCreator.Create(ATTACK_ID);
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, _attack);
             _otherSpecies = null;
             _species.ApplyBehaviourForAuthoring(_wolf);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_species);
-            _decide = new DecideMobBehaviourSystem(_contexts, _settings, new MobBrain(), new WorldSeed());
-            _start = new StartRequestedMobAttacksSystem(_contexts, _settings);
+            _decide = new DecideMobBehaviourSystem(_contexts, _settings, new MobBrain(), new WorldSeed(),
+                bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                grabActionFinderDependency: new GrabActionFinder(),
+                strikeVolumeFinderDependency: _testComposition.Get<StrikeVolumeFinder>(),
+                movementStepDependency: _movementStep
+            );
+            _start = new StartRequestedMobAttacksSystem(_contexts, _settings,
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>()
+            );
         }
 
         [TearDown]
@@ -534,7 +581,7 @@ namespace _Project.Code.Tests.AI
         public void CompatibleMixedSpecies_ShareOneLimitAndOneTurnOrder()
         {
             _species.WithPackAttackLimit(1);
-            _otherSpecies = MobSpeciesDefinition.Create(OTHER_SPECIES_ID, _attack).WithPackAttackLimit(1);
+            _otherSpecies = _mobSpeciesDefinitionCreator.Create(OTHER_SPECIES_ID, _attack).WithPackAttackLimit(1);
             _otherSpecies.ApplyBehaviourForAuthoring(_wolf);
             _settings.AddSpeciesForAuthoring(_otherSpecies);
             float3 enemy = new float3(0f, 0f, 1f);
@@ -548,7 +595,11 @@ namespace _Project.Code.Tests.AI
             next.AddMobTarget(TARGET_ID, enemy, TICK, false);
             otherFirst.AddMobTarget(TARGET_ID, enemy, TICK, false);
             otherNext.AddMobTarget(TARGET_ID, enemy, TICK, false);
-            AssignPackAttackPermissionsSystem assign = new AssignPackAttackPermissionsSystem(_contexts, _settings, new MobBrain(), new FactionPackGroupRelations());
+            AssignPackAttackPermissionsSystem assign = new AssignPackAttackPermissionsSystem(_contexts, _settings, new MobBrain(), new FactionPackGroupRelations(mobFactionRulesDependency: _mobFactionRules),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>());
             GameEntity[] turnOrder = { first, next, otherFirst, otherNext };
 
             for (int turn = 0; turn <= turnOrder.Length; turn++)
@@ -575,11 +626,11 @@ namespace _Project.Code.Tests.AI
             mob.AddNetworkId(networkId);
             mob.AddMobSpeciesId(speciesId);
             mob.AddMobPackId(PACK_ID);
-            mob.AddMobFaction(MobFaction.Creatures, 0UL, MobFactionRules.BitOf(MobFaction.Players));
+            mob.AddMobFaction(MobFaction.Creatures, 0UL, _mobFactionRules.BitOf(MobFaction.Players));
             mob.AddMobBehaviourState(_wolf.IndexOfKey(MobBehaviourDefaults.CHASE), TICK - 1u, 0u);
             mob.AddPosition(float3.zero);
             mob.AddHealth(FULL_HEALTH, FULL_HEALTH);
-            mob.AddCombatActionState(CombatActionStateMachine.Idle);
+            mob.AddCombatActionState(_combatActionStateMachine.Idle);
             mob.isCanPerformCombatActions = true;
             mob.isCanPerformLandOnlyActions = true;
 
@@ -606,7 +657,7 @@ namespace _Project.Code.Tests.AI
             return pack;
         }
 
-        private static void RecordHit(GameEntity mob, uint attackerId, float3 position, uint tick)
+        private void RecordHit(GameEntity mob, uint attackerId, float3 position, uint tick)
         {
             MobAttackerMemory hit = new MobAttackerMemory
             {

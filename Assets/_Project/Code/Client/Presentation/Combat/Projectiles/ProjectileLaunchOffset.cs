@@ -13,8 +13,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             _catchUpSeconds = catchUpSeconds;
         }
 
-        public static ProjectileLaunchOffset None => new ProjectileLaunchOffset(Vector3.zero, 0f);
-
         public Vector3 At(float elapsedSeconds)
         {
             float remainingShare = RemainingShareAt(elapsedSeconds);

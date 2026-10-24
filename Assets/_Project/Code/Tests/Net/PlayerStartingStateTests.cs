@@ -9,6 +9,14 @@ using _Project.Code.Shared.Net.Prediction;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Net
 {
@@ -33,14 +41,36 @@ namespace _Project.Code.Tests.Net
 
         private CombatCatalog _catalog;
         private Contexts _contexts;
+        private readonly AbilityDefinition.AbilityDefinitionCreator _abilityDefinitionCreator;
+        private readonly MovementBodyReader _movementBodyReader;
+        private readonly PlayerEntityStateCopier _playerEntityStateCopier;
+        private readonly StatDefinition.StatDefinitionCreator _statDefinitionCreator;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly CombatEffectModules _combatEffectModules;
+        private readonly PlayerPlayingAction _playerPlayingAction;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly ProjectileFall _projectileFall = new ProjectileFall();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PlayerStartingStateTests()
+        {
+            _actionTriggerClock = _testComposition.Get<ActionTriggerClock>();
+            _combatEffectModules = _testComposition.Get<CombatEffectModules>();
+            _playerPlayingAction = _testComposition.Get<PlayerPlayingAction>();
+            _projectilePredictionKey = _testComposition.Get<ProjectilePredictionKey>();
+            _abilityDefinitionCreator = _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>();
+            _movementBodyReader = _testComposition.Get<MovementBodyReader>();
+            _playerEntityStateCopier = _testComposition.Get<PlayerEntityStateCopier>();
+            _statDefinitionCreator = _testComposition.Get<StatDefinition.StatDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            AbilityDefinition ability = AbilityDefinition.Create(ABILITY_ID, new SelfCombatTargetingData())
+            AbilityDefinition ability = _abilityDefinitionCreator.Create(ABILITY_ID, new SelfCombatTargetingData())
                 .WithMaxCharges(ABILITY_CHARGES);
-            StatDefinition moveSpeed = StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED);
-            StatDefinition swimShare = StatDefinition.Create(SWIM_SHARE_STAT_ID, CombatStatKind.SwimSpeedShare, SWIM_SPEED_SHARE);
+            StatDefinition moveSpeed = _statDefinitionCreator.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED);
+            StatDefinition swimShare = _statDefinitionCreator.Create(SWIM_SHARE_STAT_ID, CombatStatKind.SwimSpeedShare, SWIM_SPEED_SHARE);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(new CombatCatalogData(
                 abilities: new[] { ability },
@@ -72,9 +102,13 @@ namespace _Project.Code.Tests.Net
             GameEntity entity = _contexts.game.CreateEntity();
             AddServerData(entity);
 
-            new PlayerStartingStateWriter(_catalog.Definitions).Write(entity, float3.zero, quaternion.identity);
+            new PlayerStartingStateWriter(_catalog.Definitions,
+                abilityRulesDependency: _testComposition.Get<AbilityRules>(),
+                combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                movementStep: _movementStep
+            ).Write(entity, float3.zero, quaternion.identity);
 
-            Assert.DoesNotThrow(() => PlayerEntityStateCopier.Read(entity));
+            Assert.DoesNotThrow(() => _playerEntityStateCopier.Read(entity));
             Assert.That(entity.isPredictedMovement, Is.True);
             Assert.That(entity.abilityCharges.AbilityOne, Is.EqualTo(ABILITY_CHARGES));
             Assert.That(entity.moveSpeed.Value, Is.EqualTo(RESOLVED_MOVE_SPEED));
@@ -88,7 +122,11 @@ namespace _Project.Code.Tests.Net
             AddServerData(mirror);
             mirror.AddHealth(RECEIVED_HEALTH, _catalog.Definitions.Health.MaxHealth);
 
-            new PlayerStartingStateWriter(_catalog.Definitions).Write(mirror, float3.zero, quaternion.identity);
+            new PlayerStartingStateWriter(_catalog.Definitions,
+                abilityRulesDependency: _testComposition.Get<AbilityRules>(),
+                combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                movementStep: _movementStep
+            ).Write(mirror, float3.zero, quaternion.identity);
 
             Assert.That(mirror.health.Current, Is.EqualTo(RECEIVED_HEALTH));
         }
@@ -101,7 +139,25 @@ namespace _Project.Code.Tests.Net
         public void OwnMirror_StartsPredicting_OnlyAfterTheLastServerComponentArrives(string lastArrived)
         {
             GameEntity mirror = CreateMirror();
-            PlayerPredictionRunner runner = new PlayerPredictionRunner(mirror, _contexts.game, null, null, _catalog);
+            PlayerPredictionRunner runner = new PlayerPredictionRunner(mirror, _contexts.game, null, null, _catalog,
+                abilityRulesDependency: _testComposition.Get<AbilityRules>(),
+                combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobFactionRulesDependency: _testComposition.Get<MobFactionRules>(),
+                movementBodyReaderDependency: _movementBodyReader,
+                playerEntityStateCopierDependency: _playerEntityStateCopier,
+                playerInteractionDependency: _testComposition.Get<PlayerInteraction>(),
+                playerSimulationStepDependency: _testComposition.Get<PlayerSimulationStep>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                predictedProjectile: new PredictedProjectileBuilder(
+                    modules: _combatEffectModules,
+                    actionTriggerClockDependency: _actionTriggerClock,
+                    playerPlayingActionDependency: _playerPlayingAction,
+                    projectilePredictionKeyDependency: _projectilePredictionKey,
+                    projectileFall: _projectileFall
+                ),
+                movementStep: _movementStep
+            );
             AddServerData(mirror, except: lastArrived);
 
             runner.CompleteOwnMirrorIfReady(float3.zero, quaternion.identity);
@@ -125,7 +181,7 @@ namespace _Project.Code.Tests.Net
             GameEntity entity = _contexts.game.CreateEntity();
             AddServerData(entity);
 
-            MovementBody body = MovementBodyReader.Read(entity);
+            MovementBody body = _movementBodyReader.Read(entity);
 
             Assert.That(body.Radius, Is.EqualTo(RADIUS));
             Assert.That(body.Height, Is.EqualTo(HEIGHT));
@@ -165,7 +221,7 @@ namespace _Project.Code.Tests.Net
 
         private CombatStatBuffer SlowedStats()
         {
-            CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(_catalog.Definitions.Stats);
+            CombatStatBuffer stats = new CombatStatBuffer(_catalog.Definitions.Stats);
             stats.SetResolvedIfPresent(CombatStatKind.MoveSpeed, RESOLVED_MOVE_SPEED);
 
             return stats;

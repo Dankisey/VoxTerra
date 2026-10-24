@@ -2,9 +2,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Camera
 {
-    public static class CombatCameraTickInterpolator
+    public sealed class CombatCameraTickInterpolator
     {
-        public static float Interpolate(float currentWeight, float nextTickWeight, float tickPercent)
+        public float Interpolate(float currentWeight, float nextTickWeight, float tickPercent)
         {
             return math.lerp(currentWeight, nextTickWeight, math.saturate(tickPercent));
         }

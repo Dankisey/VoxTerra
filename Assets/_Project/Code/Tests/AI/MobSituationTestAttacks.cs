@@ -3,11 +3,12 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Tests.AI
 {
-    internal static class MobSituationTestAttacks
+    internal sealed class MobSituationTestAttacks
     {
-        public static MobSituation WithReadyAttack(this MobSituation situation, float reach)
+        public MobSituation WithReadyAttack(MobSituation situation, float reach)
         {
-            situation.Attacks = new[] { MobAttackOption.Create(null, reach) };
+            situation.Attacks = new[] {
+                new MobAttackOption(null, reach) };
             situation.ReadyAttacks = 1u;
             situation.AttackReach = reach;
 

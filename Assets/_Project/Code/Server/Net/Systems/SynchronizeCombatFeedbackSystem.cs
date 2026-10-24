@@ -20,17 +20,22 @@ namespace _Project.Code.Server.Net.Systems
         private readonly List<GameEntity> _appliedBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _parriedBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _projectileParryBuffer = new(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _byFeedbackKey = CompareFeedbackKeys;
-        private readonly Comparison<GameEntity> _byProjectileParryKey = CompareProjectileParryKeys;
+        private readonly Comparison<GameEntity> _byFeedbackKey;
+        private readonly Comparison<GameEntity> _byProjectileParryKey;
+
         private readonly HashSet<(uint Source, uint Target, uint Batch)> _announcedParries = new();
         private readonly GameContext _game;
         private readonly NetworkManager _network;
         private readonly IGroup<GameEntity> _appliedDamage;
         private readonly IGroup<GameEntity> _parriedDamage;
         private readonly IGroup<GameEntity> _projectileParries;
+        private readonly ParryWindowRules _parryWindowRules;
 
-        public SynchronizeCombatFeedbackSystem(Contexts contexts, NetworkManager network)
+        public SynchronizeCombatFeedbackSystem(Contexts contexts, NetworkManager network, ParryWindowRules parryWindowRulesDependency)
         {
+            _byFeedbackKey = CompareFeedbackKeys;
+            _byProjectileParryKey = CompareProjectileParryKeys;
+            _parryWindowRules = parryWindowRulesDependency;
             _game = contexts.game;
             _network = network;
             _appliedDamage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageApplied));
@@ -76,7 +81,7 @@ namespace _Project.Code.Server.Net.Systems
             _network.ServerManager.Broadcast(message);
         }
 
-        private static int CompareProjectileParryKeys(GameEntity left, GameEntity right)
+        private int CompareProjectileParryKeys(GameEntity left, GameEntity right)
         {
             int byTarget = left.projectileParriedEvent.TargetNetworkId.CompareTo(right.projectileParriedEvent.TargetNetworkId);
 
@@ -117,7 +122,7 @@ namespace _Project.Code.Server.Net.Systems
             Vector3 impactPosition = ImpactPositionOn(request.TargetNetworkId);
             GameEntity attacker = _game.GetEntityWithNetworkId(request.SourceNetworkId);
             uint tick = (uint)_game.simulationTick.Value;
-            uint judgedTick = ParryWindowRules.JudgedTickOf(request, attacker, tick);
+            uint judgedTick = _parryWindowRules.JudgedTickOf(request, attacker, tick);
             bool reactsOnSource = request.SourceKind == CombatSourceKind.Action || request.SourceKind == CombatSourceKind.Ability;
             CombatParryMessage message = new(request.TargetNetworkId, request.SourceNetworkId, impactPosition, judgedTick, reactsOnSource);
 
@@ -154,12 +159,12 @@ namespace _Project.Code.Server.Net.Systems
             return hasHorizontalDirection ? (Vector3)math.normalize(direction) : Vector3.forward;
         }
 
-        private static bool IsPredictedByOwner(CombatSourceKind sourceKind, ushort definitionId)
+        private bool IsPredictedByOwner(CombatSourceKind sourceKind, ushort definitionId)
         {
             return sourceKind == CombatSourceKind.Action && definitionId == (ushort)CombatActionId.Katana;
         }
 
-        private static int CompareFeedbackKeys(GameEntity left, GameEntity right)
+        private int CompareFeedbackKeys(GameEntity left, GameEntity right)
         {
             DamageRequestComponent leftRequest = left.damageRequest;
             DamageRequestComponent rightRequest = right.damageRequest;

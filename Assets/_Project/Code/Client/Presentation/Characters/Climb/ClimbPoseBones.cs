@@ -2,14 +2,14 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    internal static class ClimbPoseBones
+    public sealed class ClimbPoseBones
     {
         public const int LEFT_HAND = 0;
         public const int RIGHT_HAND = 1;
         public const int LEFT_FOOT = 2;
         public const int RIGHT_FOOT = 3;
 
-        private static readonly CreatureBone[] _bones =
+        private readonly CreatureBone[] _bones =
         {
             CreatureBone.LeftHand,
             CreatureBone.RightHand,
@@ -17,7 +17,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             CreatureBone.RightFoot
         };
 
-        public static CreatureBone BoneAt(int index)
+        public CreatureBone BoneAt(int index)
         {
             return _bones[index];
         }

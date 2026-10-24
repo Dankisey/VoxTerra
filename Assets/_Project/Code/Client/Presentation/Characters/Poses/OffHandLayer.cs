@@ -14,9 +14,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         private OffHandHold _hold;
         private GripReach _reach;
+        private readonly GripReachFactory _gripReachFactory;
 
-        public OffHandLayer(HumanoidPose pose, StrikeLayer strike)
+        public OffHandLayer(HumanoidPose pose, StrikeLayer strike, GripReachFactory gripReachFactoryDependency)
         {
+            _gripReachFactory = gripReachFactoryDependency;
             _pose = pose;
             _strike = strike;
         }
@@ -54,7 +56,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             bool startsReaching = hasReach && previous != OffHandHold.Grip;
 
             if (startsReaching)
-                _reach = GripReach.From(_pose.Rig, _pose.Equipment, strike);
+                _reach = _gripReachFactory.From(_pose.Rig, _pose.Equipment, strike);
 
             _reach = _reach.Advanced(deltaTime);
         }
@@ -85,17 +87,23 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             if (_reach.IsReaching == false || _reach.Bone != bone)
             {
-                target = BoneTarget.Place(grip.Position, gripRotation, BoneTarget.FULL_WEIGHT);
+                target = new BoneTarget(grip.Position, true, gripRotation, true, BoneTarget.FULL_WEIGHT, false);
 
                 return true;
             }
 
-            target = BoneTarget.Place(_reach.PositionOf(frame, grip.Position), _reach.RotationOf(frame, gripRotation), BoneTarget.FULL_WEIGHT);
+            target = new BoneTarget(_reach.PositionOf(frame, grip.Position),
+                true,
+                _reach.RotationOf(frame, gripRotation),
+                true,
+                BoneTarget.FULL_WEIGHT,
+                false
+            );
 
             return true;
         }
 
-        private readonly struct GripReach
+        internal readonly struct GripReach
         {
             private const float ARC_PEAK = 4f;
 
@@ -105,7 +113,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             private readonly float _seconds;
             private readonly float _elapsed;
 
-            private GripReach(CreatureBone bone, Vector3 startLocal, Quaternion startLocalRotation, Vector3 arc, float seconds, float elapsed)
+            internal GripReach(CreatureBone bone, Vector3 startLocal, Quaternion startLocalRotation, Vector3 arc, float seconds, float elapsed)
             {
                 Bone = bone;
                 _startLocal = startLocal;
@@ -127,21 +135,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
                     return linear * linear * (3f - 2f * linear);
                 }
-            }
-
-            public static GripReach From(CreatureRigView rig, CharacterEquipment equipment, StrikeAnimation strike)
-            {
-                bool hasGrip = equipment.TryGetOffHandGrip(out WeaponGrip grip);
-                Transform hand = hasGrip ? rig.BoneOf(grip.OffHandBone) : null;
-
-                if (hand == null)
-                    return default(GripReach);
-
-                Transform root = rig.transform;
-                Vector3 startLocal = root.InverseTransformPoint(hand.position);
-                Quaternion startLocalRotation = Quaternion.Inverse(root.rotation) * hand.rotation;
-
-                return new GripReach(grip.OffHandBone, startLocal, startLocalRotation, strike.GripReachArc, strike.GripReachSeconds, 0f);
             }
 
             public GripReach Advanced(float deltaTime)
@@ -175,7 +168,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (hasRest == false || restBone != bone)
                 return false;
 
-            target = BoneTarget.Move(frame.PosePoint(local), BoneTarget.FULL_WEIGHT);
+            target = new BoneTarget(frame.PosePoint(local), true, UnityEngine.Quaternion.identity, false, BoneTarget.FULL_WEIGHT, false);
 
             return true;
         }

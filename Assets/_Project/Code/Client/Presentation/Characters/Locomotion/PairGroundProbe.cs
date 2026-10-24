@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    public static class PairGroundProbe
+    public sealed class PairGroundProbe
     {
         private const float SEGMENT_PROBE_STEP = 0.25f;
         private const float SUPPORT_SEARCH_STEP = 0.125f;
@@ -15,8 +15,16 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const int LEFT_EDGE = -1;
         private const int RIGHT_EDGE = 1;
         private const float NO_PROBE_UP = 0f;
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly FootReach _footReach;
 
-        public static float SegmentGroundOf(
+        public PairGroundProbe(FootGroundQuery footGroundQueryDependency, FootReach footReachDependency)
+        {
+            _footGroundQuery = footGroundQueryDependency;
+            _footReach = footReachDependency;
+        }
+
+        public float SegmentGroundOf(
             float3 root,
             quaternion rotation,
             in LegPairLayout layout,
@@ -37,7 +45,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 {
                     float3 point = root + math.mul(rotation, new float3(side * layout.GroundHalfWidth, 0f, along));
 
-                    if (FootGroundQuery.TryFindStandableGround(world, point, settings.Legs.GirdleProbeUp, settings.Legs.GroundProbeDown, out float ground))
+                    if (_footGroundQuery.TryFindStandableGround(world, point, settings.Legs.GirdleProbeUp, settings.Legs.GroundProbeDown, out float ground))
                         highest = math.max(highest, ground);
                 }
             }
@@ -45,7 +53,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return highest == float.MinValue ? fallback : highest;
         }
 
-        public static bool TryFindSupportShift(
+        public bool TryFindSupportShift(
             float3 root,
             quaternion rotation,
             in LegPairLayout layout,
@@ -55,7 +63,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             out float shift
         )
         {
-            float reach = FootReach.MaxStepReachOf(layout.Body) * settings.Legs.StepReachUseShare;
+            float reach = _footReach.MaxStepReachOf(layout.Body) * settings.Legs.StepReachUseShare;
 
             for (float distance = SUPPORT_SEARCH_STEP; distance <= reach; distance += SUPPORT_SEARCH_STEP)
             {
@@ -81,19 +89,19 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return false;
         }
 
-        public static float GroundBelow(IWorld world, float3 point, float probeDown, float fallback)
+        public float GroundBelow(IWorld world, float3 point, float probeDown, float fallback)
         {
-            return FootGroundQuery.TryFindGround(world, point, NO_PROBE_UP, probeDown, out float ground) ? ground : fallback;
+            return _footGroundQuery.TryFindGround(world, point, NO_PROBE_UP, probeDown, out float ground) ? ground : fallback;
         }
 
-        private static bool IsSupportAt(float3 root, quaternion rotation, float along, float level, IWorld world, CharacterAnimationSettings settings)
+        private bool IsSupportAt(float3 root, quaternion rotation, float along, float level, IWorld world, CharacterAnimationSettings settings)
         {
             float3 point = root + math.mul(rotation, new float3(0f, 0f, along));
             point.y = level;
 
             float hopHeight = settings.Legs.GirdleHopHeight;
 
-            return FootGroundQuery.TryFindGround(world, point, hopHeight, hopHeight, out float ground)
+            return _footGroundQuery.TryFindGround(world, point, hopHeight, hopHeight, out float ground)
                 && math.abs(ground - level) <= hopHeight;
         }
     }

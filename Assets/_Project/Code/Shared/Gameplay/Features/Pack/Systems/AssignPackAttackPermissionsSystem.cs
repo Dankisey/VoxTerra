@@ -8,6 +8,7 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 using Entitas;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 {
@@ -44,14 +45,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
         private readonly IGroup<GameEntity> _packs;
         private readonly IGroup<GameEntity> _queues;
 
-        private struct SavedCursor
-        {
-            public uint PackId;
-            public uint Value;
-        }
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly MobChaseRange _mobChaseRange;
+        private readonly MobTargetMemory _mobTargetMemory;
+        private readonly PackGroupRules _packGroupRules;
 
-        public AssignPackAttackPermissionsSystem(Contexts contexts, MobSettings settings, MobBrain brain, IPackGroupRelations relations)
+        public AssignPackAttackPermissionsSystem(Contexts contexts, MobSettings settings, MobBrain brain, IPackGroupRelations relations,
+            LivingEntityFinder livingEntityFinderDependency,
+            MobChaseRange mobChaseRangeDependency,
+            MobTargetMemory mobTargetMemoryDependency,
+            PackGroupRules packGroupRulesDependency
+        )
         {
+            _livingEntityFinder = livingEntityFinderDependency;
+            _mobChaseRange = mobChaseRangeDependency;
+            _mobTargetMemory = mobTargetMemoryDependency;
+            _packGroupRules = packGroupRulesDependency;
             _game = contexts.game;
             _settings = settings;
             _brain = brain;
@@ -59,6 +68,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             _mobs = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Mob, GameMatcher.NetworkId, GameMatcher.MobPackId, GameMatcher.MobSpeciesId, GameMatcher.Position));
             _packs = _game.GetGroup(GameMatcher.PackId);
             _queues = _game.GetGroup(GameMatcher.PackAttackCursor);
+        }
+
+        private struct SavedCursor
+        {
+            public uint PackId;
+            public uint Value;
         }
 
         public void Execute()
@@ -143,7 +158,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             bool hasPack = mob.mobPackId.Value != MobSpawn.NO_PACK && _game.GetEntityWithPackId(mob.mobPackId.Value) != null;
             bool isAttacking = IsAttacking(mob);
 
-            if (hasPack && LivingEntityFinder.IsLiving(mob) && isAttacking)
+            if (hasPack && _livingEntityFinder.IsLiving(mob) && isAttacking)
             {
                 PackAttackPermissionComponent permission = mob.packAttackPermission;
 
@@ -241,7 +256,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             {
                 bool holdsWaitingTurn = mob.hasPackAttackPermission && mob.isPackLeader == false && IsAttacking(mob) == false;
 
-                if (holdsWaitingTurn && LivingEntityFinder.IsLiving(mob))
+                if (holdsWaitingTurn && _livingEntityFinder.IsLiving(mob))
                     _heldBuffer.Add(mob);
             }
 
@@ -257,7 +272,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return usedPlaces;
         }
 
-        private static bool Fits(int cost, int usedPlaces, int limit)
+        private bool Fits(int cost, int usedPlaces, int limit)
         {
             return usedPlaces == NO_PLACES || usedPlaces + cost <= limit;
         }
@@ -324,7 +339,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 
             foreach (GameEntity mob in members)
             {
-                if (LivingEntityFinder.IsLiving(mob) == false)
+                if (_livingEntityFinder.IsLiving(mob) == false)
                     continue;
 
                 MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
@@ -345,7 +360,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 
             foreach (GameEntity mob in members)
             {
-                if (LivingEntityFinder.IsLiving(mob) == false)
+                if (_livingEntityFinder.IsLiving(mob) == false)
                     continue;
 
                 if (IsAttacking(mob))
@@ -367,7 +382,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             }
         }
 
-        private static bool HasQueue(uint packId, List<GameEntity> queues)
+        private bool HasQueue(uint packId, List<GameEntity> queues)
         {
             foreach (GameEntity queue in queues)
             {
@@ -380,11 +395,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return false;
         }
 
-        private static bool HasLivingMember(List<GameEntity> members)
+        private bool HasLivingMember(List<GameEntity> members)
         {
             foreach (GameEntity mob in members)
             {
-                if (LivingEntityFinder.IsLiving(mob))
+                if (_livingEntityFinder.IsLiving(mob))
                     return true;
             }
 
@@ -401,7 +416,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
         private bool CanTakeTurn(GameEntity mob, MobSpeciesDefinition species, uint tick, out uint targetId)
         {
             targetId = 0u;
-            bool canAct = LivingEntityFinder.IsLiving(mob) && mob.isCanPerformCombatActions && mob.hasMobBehaviourState;
+            bool canAct = _livingEntityFinder.IsLiving(mob) && mob.isCanPerformCombatActions && mob.hasMobBehaviourState;
 
             if (canAct == false || species.Behaviour == null)
                 return false;
@@ -453,9 +468,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             }
 
             bool isIgnored = mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == targetId && tick < mob.mobIgnoredTarget.UntilTick;
-            GameEntity target = LivingEntityFinder.Find(_game, targetId);
-            bool isHostile = MobTargetMemory.CanRemember(target, observedAtTick) && PackGroupRules.IsHostile(mob, target, _relations);
-            bool isInChaseRange = MobChaseRange.IsWithinDistance(mob, target, behaviour);
+            GameEntity target = _livingEntityFinder.Find(_game, targetId);
+            bool isHostile = _mobTargetMemory.CanRemember(target, observedAtTick) && _packGroupRules.IsHostile(mob, target, _relations);
+            bool isInChaseRange = _mobChaseRange.IsWithinDistance(mob, target, behaviour);
 
             return isIgnored == false && isHostile && isInChaseRange;
         }
@@ -468,14 +483,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             {
                 bool holdsTurn = mob.hasPackAttackPermission || IsAttacking(mob);
 
-                if (holdsTurn && LivingEntityFinder.IsLiving(mob))
+                if (holdsTurn && _livingEntityFinder.IsLiving(mob))
                     usedPlaces += TurnCostOf(mob);
             }
 
             return usedPlaces;
         }
 
-        private static bool IsAttacking(GameEntity mob)
+        private bool IsAttacking(GameEntity mob)
         {
             return mob.hasCombatActionState && mob.combatActionState.Value.ActionId == (ushort)CombatActionId.CreatureAttack;
         }

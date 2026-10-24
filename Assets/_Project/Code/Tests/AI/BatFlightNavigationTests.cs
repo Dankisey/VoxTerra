@@ -4,6 +4,7 @@ using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -20,6 +21,12 @@ namespace _Project.Code.Tests.AI
         private const float MOVING_SPEED = 2f;
         private const float CHANGING_HEIGHT_SPEED = 0.5f;
         private const int MIN_DESCENT_ON_THE_MOVE_TICKS = 30;
+        private readonly FlightNavigationSettingsFactory _flightNavigationSettingsFactory;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BatFlightNavigationTests()
+        {
+            _flightNavigationSettingsFactory = _testComposition.Get<FlightNavigationSettingsFactory>();
+        }
 
         [Test]
         public void GroundEnemy_BatAdjustsHeightAndStopsNearItsBody()
@@ -35,8 +42,8 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(bat.isMobArrived, Is.True);
             Assert.That(math.distance(bat.position.Value.xz, player.position.Value.xz), Is.LessThanOrEqualTo(stopDistance + 0.1f));
-            float wantedHeight = player.position.Value.y + FlightNavigationSettings.Default.GoalHeightOffset;
-            Assert.That(bat.position.Value.y, Is.EqualTo(wantedHeight).Within(FlightNavigationSettings.Default.LevelTolerance));
+            float wantedHeight = player.position.Value.y + _flightNavigationSettingsFactory.Create().GoalHeightOffset;
+            Assert.That(bat.position.Value.y, Is.EqualTo(wantedHeight).Within(_flightNavigationSettingsFactory.Create().LevelTolerance));
             Assert.That(bat.isGrounded, Is.False);
         }
 
@@ -129,7 +136,7 @@ namespace _Project.Code.Tests.AI
 
             RunSafe(scene, bat, TRAVEL_TICKS, out _);
 
-            Assert.That(bat.position.Value.y, Is.EqualTo(player.position.Value.y + FlightNavigationSettings.Default.GoalHeightOffset).Within(0.25f));
+            Assert.That(bat.position.Value.y, Is.EqualTo(player.position.Value.y + _flightNavigationSettingsFactory.Create().GoalHeightOffset).Within(0.25f));
             Assert.That(bat.isMobArrived, Is.True, "Matching XZ must not end pursuit before climbing");
             Assert.That(bat.hasMobIgnoredTarget, Is.False);
         }
@@ -158,7 +165,7 @@ namespace _Project.Code.Tests.AI
                     firstPartialTick = bat.path.FoundAtTick;
 
                 float partialHeight = bat.path.Waypoints[bat.path.Waypoints.Length - 1].Feet.y;
-                bool isAtPartialEnd = math.abs(bat.position.Value.y - partialHeight) <= FlightNavigationSettings.Default.LevelTolerance;
+                bool isAtPartialEnd = math.abs(bat.position.Value.y - partialHeight) <= _flightNavigationSettingsFactory.Create().LevelTolerance;
 
                 if (isAtPartialEnd)
                 {
@@ -171,7 +178,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(bat.path.ReachesGoal, Is.True);
             Assert.That(bat.path.FoundAtTick, Is.GreaterThan(firstPartialTick));
             Assert.That(bat.isMobArrived, Is.True);
-            Assert.That(bat.position.Value.y, Is.EqualTo(home.y).Within(FlightNavigationSettings.Default.LevelTolerance));
+            Assert.That(bat.position.Value.y, Is.EqualTo(home.y).Within(_flightNavigationSettingsFactory.Create().LevelTolerance));
         }
 
         [Test]
@@ -193,7 +200,7 @@ namespace _Project.Code.Tests.AI
             RunSafe(scene, bat, 180, out _);
 
             Assert.That(bat.position.Value.y, Is.GreaterThan(before + 3f));
-            Assert.That(bat.position.Value.y, Is.EqualTo(player.position.Value.y + FlightNavigationSettings.Default.GoalHeightOffset).Within(0.25f));
+            Assert.That(bat.position.Value.y, Is.EqualTo(player.position.Value.y + _flightNavigationSettingsFactory.Create().GoalHeightOffset).Within(0.25f));
         }
 
         [Test]
@@ -212,10 +219,10 @@ namespace _Project.Code.Tests.AI
             Assert.That(bat.isMobArrived, Is.True);
             Assert.That(bat.hasMobIgnoredTarget, Is.False, "The local search limit does not make a visible target unreachable");
             Assert.That(math.distance(bat.position.Value.xz, player.position.Value.xz), Is.LessThanOrEqualTo(stopDistance + 0.1f));
-            Assert.That(bat.position.Value.y, Is.EqualTo(player.position.Value.y + FlightNavigationSettings.Default.GoalHeightOffset).Within(0.25f));
+            Assert.That(bat.position.Value.y, Is.EqualTo(player.position.Value.y + _flightNavigationSettingsFactory.Create().GoalHeightOffset).Within(0.25f));
         }
 
-        private static GameEntity CreateDrivenBat(MobTestScene scene, float3 surfaceFeet)
+        private GameEntity CreateDrivenBat(MobTestScene scene, float3 surfaceFeet)
         {
             GameEntity bat = scene.SpawnBat(surfaceFeet, 0f);
             bat.RemoveMobBehaviourState();
@@ -223,12 +230,12 @@ namespace _Project.Code.Tests.AI
             return bat;
         }
 
-        private static float TargetStopDistance(GameEntity bat, GameEntity target)
+        private float TargetStopDistance(GameEntity bat, GameEntity target)
         {
             return bat.capsuleShape.Radius + target.capsuleShape.Radius + TARGET_BODY_MARGIN;
         }
 
-        private static void RunSafe(MobTestScene scene, GameEntity bat, int ticks, out float highest)
+        private void RunSafe(MobTestScene scene, GameEntity bat, int ticks, out float highest)
         {
             highest = bat.position.Value.y;
 
@@ -250,7 +257,7 @@ namespace _Project.Code.Tests.AI
                     tickDistanceLimit += bat.capsuleShape.Radius + target.capsuleShape.Radius;
 
                 Assert.That(math.distance(before.xz, after.xz), Is.LessThanOrEqualTo(tickDistanceLimit), "Horizontal displacement exceeds the physical step and allowed capsule correction");
-                bool blocked = VoxelBox.IsBlocked(scene.World, after, bat.capsuleShape.Radius, bat.capsuleShape.Height, out _, out _);
+                bool blocked = default(VoxelBox).IsBlocked(scene.World, after, bat.capsuleShape.Radius, bat.capsuleShape.Height, out _, out _);
                 Assert.That(blocked, Is.False, "The full bat box hit a block");
                 Assert.That(bat.isGrounded, Is.False, "Voluntary flight touches the ground");
             }

@@ -10,13 +10,22 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private const float FULL_HEIGHT = 1f;
         private const float HEIGHT_TOLERANCE = 1e-4f;
 
-        private readonly PosePartSample[] _samples = new PosePartSample[PoseTrackSampler.PartCount];
+        private readonly PosePartSample[] _samples;
+        private readonly PartTurn _partTurn;
+        private readonly PoseTrackSampler _poseTrackSampler;
+
+        public SampledTrack(PartTurn partTurnDependency, PoseTrackSampler poseTrackSamplerDependency)
+        {
+            _partTurn = partTurnDependency;
+            _poseTrackSampler = poseTrackSamplerDependency;
+            _samples = new PosePartSample[_poseTrackSampler.PartCount];
+        }
 
         public float Weight { get; private set; }
 
         public bool IsShown => Weight > NO_WEIGHT;
 
-        public PoseTrackHands Hands { get; private set; } = PoseTrackHands.Empty;
+        public PoseTrackHands Hands { get; private set; } = new PoseTrackHands(_Project.Code.Shared.Characters.CreatureBone.RightHand, PoseTrackGrip.EmptyHands, UnityEngine.Quaternion.identity);
 
         public PosePartSample Hips => Of(PosePart.Hips);
 
@@ -32,13 +41,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public bool IsHeadPlaced => Head.IsPosed && Head.Space != PoseSpace.Look;
 
-        public Quaternion HipsTurn => PartTurn.Of(Hips, PartTurn.WHOLE);
+        public Quaternion HipsTurn => _partTurn.Of(Hips, PartTurn.WHOLE);
 
-        public Quaternion ChestTurn => HipsTurn * PartTurn.Of(Torso, TorsoTurn.CHEST_SHARE);
+        public Quaternion ChestTurn => HipsTurn * _partTurn.Of(Torso, TorsoTurn.CHEST_SHARE);
 
         public void Show(PoseTrackPhase phase, float phaseShare, float weight, in PoseTrackHands hands)
         {
-            PoseTrackSampler.Sample(phase, phaseShare, _samples);
+            _poseTrackSampler.Sample(phase, phaseShare, _samples);
             Hands = hands;
             Weight = math.saturate(weight);
         }
@@ -55,7 +64,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public BowSample BowShape()
         {
-            return BowSample.Of(Of(PosePart.WeaponHand), Of(PosePart.FreeHand), Torso, Head);
+            return new BowSample(Of(PosePart.WeaponHand), Of(PosePart.FreeHand), Torso, Head);
         }
     }
 }

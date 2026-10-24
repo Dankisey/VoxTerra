@@ -10,6 +10,8 @@ using _Project.Code.Shared.Gameplay.Features.Projectile;
 using Entitas;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Combat.Targeting;
 
 namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
 {
@@ -30,12 +32,39 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
         private readonly List<GameEntity> _targetBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _enemies = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly TeamRelation _teamRelation;
 
-        public FlyThrownBodiesSystem(Contexts contexts, CombatCatalog catalog)
+        public FlyThrownBodiesSystem(Contexts contexts, CombatCatalog catalog,
+            CombatEffectEmitter combatEffectEmitterDependency,
+            CombatHitQuery combatHitQueryDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            CombatPoseGeometry combatPoseGeometryDependency,
+            CombatPoseReader combatPoseReaderDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            TeamRelation teamRelationDependency
+        )
         {
+            _combatEffectEmitter = combatEffectEmitterDependency;
+            _combatHitQuery = combatHitQueryDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _combatPoseGeometry = combatPoseGeometryDependency;
+            _combatPoseReader = combatPoseReaderDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _teamRelation = teamRelationDependency;
             _game = contexts.game;
             _definitions = catalog.Definitions;
-            _targetFinder = new ProjectileTargetFinder(catalog.Definitions);
+            _targetFinder = new ProjectileTargetFinder(catalog.Definitions,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader
+            );
             _bodies = _game.GetGroup(GameMatcher.AllOf(GameMatcher.ThrownBody, GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.Velocity, GameMatcher.CapsuleShape));
             _targets = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health).NoneOf(GameMatcher.Dead));
         }
@@ -53,7 +82,7 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
         private void Fly(GameEntity body, uint tick)
         {
             ThrownBodyComponent thrown = body.thrownBody;
-            bool isOver = LivingEntityFinder.IsLiving(body) == false || tick > thrown.LaunchedAtTick + MAX_FLIGHT_TICKS;
+            bool isOver = _livingEntityFinder.IsLiving(body) == false || tick > thrown.LaunchedAtTick + MAX_FLIGHT_TICKS;
 
             if (isOver)
             {
@@ -102,14 +131,13 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
                     sourceId,
                     CombatSourceKind.ThrownBody,
                     hitEffects.Id,
-                    CombatEffectEmitter.NextBatchId(_game),
+                    _combatEffectEmitter.NextBatchId(_game),
                     tick,
                     FULL_POTENCY,
                     start,
                     flight
                 );
-
-                CombatEffectEmitter.Emit(_game, _definitions, hitEffects.Effects, context, hit.Target.networkId.Value);
+                _combatEffectEmitter.Emit(_game, _definitions, hitEffects.Effects, context, hit.Target.networkId.Value);
             }
 
             body.ReplaceThrownBody(thrown.ThrowerNetworkId, thrown.HitEffectSetId, thrown.LandingEffectSetId, thrown.LaunchedAtTick, true);
@@ -137,7 +165,7 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
 
             foreach (GameEntity target in targets)
             {
-                if (TeamRelation.AreEnemies(side, target))
+                if (_teamRelation.AreEnemies(side, target))
                     _enemies.Add(target);
             }
 
@@ -156,14 +184,13 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
                 self,
                 CombatSourceKind.EffectSet,
                 effects.Id,
-                CombatEffectEmitter.NextBatchId(_game),
+                _combatEffectEmitter.NextBatchId(_game),
                 tick,
                 FULL_POTENCY,
                 body.position.Value,
                 math.forward(body.hasRotation ? body.rotation.Value : quaternion.identity)
             );
-
-            CombatEffectEmitter.Emit(_game, _definitions, effects.Effects, context, self);
+            _combatEffectEmitter.Emit(_game, _definitions, effects.Effects, context, self);
         }
 
         private EffectSetDefinition FindEffectSet(ushort id)

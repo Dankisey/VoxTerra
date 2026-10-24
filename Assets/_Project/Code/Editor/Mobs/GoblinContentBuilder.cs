@@ -15,7 +15,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class GoblinContentBuilder
+    public sealed class GoblinContentBuilder
     {
         public const float MODEL_SCALE = 0.72f;
         public const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Goblin/Goblin.asset";
@@ -35,27 +35,30 @@ namespace _Project.Code.Editor.Mobs
         private const float RUN_MIN_SPEED = 2.5f;
         private const float RUN_SWING_SHARE = 0.5f;
         private const float GAIT_SWITCH_MARGIN = 0.3f;
-
-        public static CreatureSpecies Create()
+        private readonly ContentAssetStore _contentAssetStore = new ContentAssetStore();
+        private readonly CreatureArtAssets _creatureArtAssets = new CreatureArtAssets();
+        private readonly GoblinCarriedTrack _goblinCarriedTrack = new GoblinCarriedTrack();
+        private readonly GoblinVoxelParts _goblinVoxelParts = new GoblinVoxelParts();
+        public CreatureSpecies Create()
         {
             RequireDependencies();
-            CharacterAnimationSettings animation = ContentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, GOBLIN_DEPENDENCY);
+            CharacterAnimationSettings animation = _contentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, GOBLIN_DEPENDENCY);
 
             return CreateWith(SPECIES_PATH, animation);
         }
 
-        public static CreatureSpecies CreateWith(string speciesPath, CharacterAnimationSettings animation)
+        public CreatureSpecies CreateWith(string speciesPath, CharacterAnimationSettings animation)
         {
             RequireDependencies();
-            ContentAssetStore.EnsureFolder(PARTS_FOLDER);
-            ContentAssetStore.EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
-            CreatureRigDefinition rig = ContentAssetStore.LoadRequired<CreatureRigDefinition>(RIG_PATH, GOBLIN_DEPENDENCY);
+            _contentAssetStore.EnsureFolder(PARTS_FOLDER);
+            _contentAssetStore.EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
+            CreatureRigDefinition rig = _contentAssetStore.LoadRequired<CreatureRigDefinition>(RIG_PATH, GOBLIN_DEPENDENCY);
             GameObject model = CreateRig();
-            Mesh head = SaveMesh(GoblinVoxelParts.Head(), "Head");
+            Mesh head = SaveMesh(_goblinVoxelParts.Head(), "Head");
             // Keep the existing asset path so torso references retain their GUID.
-            Mesh torso = SaveMesh(GoblinVoxelParts.Torso(), "UpperTunic");
-            Mesh hand = SaveMesh(GoblinVoxelParts.Hand(), "Hand");
-            Mesh boot = SaveMesh(GoblinVoxelParts.Boot(), "Boot");
+            Mesh torso = SaveMesh(_goblinVoxelParts.Torso(), "UpperTunic");
+            Mesh hand = SaveMesh(_goblinVoxelParts.Hand(), "Hand");
+            Mesh boot = SaveMesh(_goblinVoxelParts.Boot(), "Boot");
             List<CreaturePart> parts = new List<CreaturePart>
             {
                 new CreaturePart("Head and ears", CreatureBone.Head, head, Color.white),
@@ -85,7 +88,7 @@ namespace _Project.Code.Editor.Mobs
             return species;
         }
 
-        public static void ApplyCarriedTrack(CharacterAnimationSettings animation)
+        public void ApplyCarriedTrack(CharacterAnimationSettings animation)
         {
             BodyAnimationSettings body = animation.Body;
 
@@ -96,7 +99,7 @@ namespace _Project.Code.Editor.Mobs
 
             if (track == null)
             {
-                track = GoblinCarriedTrack.Create();
+                track = _goblinCarriedTrack.Create();
                 AssetDatabase.CreateAsset(track, CARRIED_TRACK_PATH);
             }
 
@@ -105,10 +108,10 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssetIfDirty(body);
         }
 
-        public static MobWeaponVisual CreateBowVisual(WeaponVisualCatalog weapons, BowWeaponDefinition bow)
+        public MobWeaponVisual CreateBowVisual(WeaponVisualCatalog weapons, BowWeaponDefinition bow)
         {
             RequireBowModel(weapons, bow);
-            ContentAssetStore.EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
+            _contentAssetStore.EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
             MobWeaponVisual visual = AssetDatabase.LoadAssetAtPath<MobWeaponVisual>(BOW_VISUAL_PATH);
 
             if (visual == null)
@@ -125,14 +128,14 @@ namespace _Project.Code.Editor.Mobs
             return visual;
         }
 
-        public static void RequireDependencies()
+        public void RequireDependencies()
         {
-            ContentAssetStore.LoadRequired<CreatureRigDefinition>(RIG_PATH, GOBLIN_DEPENDENCY);
-            ContentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, GOBLIN_DEPENDENCY);
-            ContentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, GOBLIN_DEPENDENCY);
+            _contentAssetStore.LoadRequired<CreatureRigDefinition>(RIG_PATH, GOBLIN_DEPENDENCY);
+            _contentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, GOBLIN_DEPENDENCY);
+            _contentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, GOBLIN_DEPENDENCY);
         }
 
-        public static void RequireBowModel(WeaponVisualCatalog weapons, BowWeaponDefinition bow)
+        public void RequireBowModel(WeaponVisualCatalog weapons, BowWeaponDefinition bow)
         {
             bool hasModel = weapons != null && bow != null && weapons.TryGetWeapon(bow.Id, out WeaponVisual _);
 
@@ -140,16 +143,16 @@ namespace _Project.Code.Editor.Mobs
                 throw new InvalidOperationException("Goblin bow needs an existing bow weapon and its model in WeaponVisualCatalog.");
         }
 
-        private static GameObject CreateRig()
+        private GameObject CreateRig()
         {
-            GameObject source = ContentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, GOBLIN_DEPENDENCY);
+            GameObject source = _contentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, GOBLIN_DEPENDENCY);
 
-            return CreatureArtAssets.SaveScaledRig(source, RIG_PREFAB_PATH, "GoblinRig", MODEL_SCALE);
+            return _creatureArtAssets.SaveScaledRig(source, RIG_PREFAB_PATH, "GoblinRig", MODEL_SCALE);
         }
 
-        private static Mesh SaveMesh(Mesh built, string name)
+        private Mesh SaveMesh(Mesh built, string name)
         {
-            return CreatureArtAssets.SaveMesh(built, PARTS_FOLDER + "/" + name + ".asset");
+            return _creatureArtAssets.SaveMesh(built, PARTS_FOLDER + "/" + name + ".asset");
         }
     }
 }

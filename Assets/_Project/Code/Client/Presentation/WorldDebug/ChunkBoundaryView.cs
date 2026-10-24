@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.WorldDebug
 {
     public sealed class ChunkBoundaryView : MonoBehaviour
     {
-        private const string OBJECT_NAME = "ChunkBoundaries";
+        public const string OBJECT_NAME = "ChunkBoundaries";
         private const int AXIS_COUNT = 3;
         private const int SIDE_COUNT = 2;
         private const int GRID_PARTS = 4;
@@ -18,26 +18,22 @@ namespace _Project.Code.Client.Presentation.WorldDebug
         private const float MIDDLE_WIDTH = 0.045f;
         private const float GRID_WIDTH = 0.025f;
 
-        private static readonly Color32 _edgeColor = new(255, 223, 74, 255);
-        private static readonly Color32 _middleColor = new(255, 126, 66, 240);
-        private static readonly Color32 _gridColor = new(76, 210, 255, 210);
+        private readonly Color32 _edgeColor = new(255, 223, 74, 255);
+        private readonly Color32 _middleColor = new(255, 126, 66, 240);
+        private readonly Color32 _gridColor = new(76, 210, 255, 210);
 
         private Mesh _mesh;
         private MeshRenderer _renderer;
         private bool _hasGrid = true;
 
-        public static ChunkBoundaryView Create(Material material)
+        internal void Configure(Material material)
         {
-            GameObject instance = new(OBJECT_NAME);
-            ChunkBoundaryView view = instance.AddComponent<ChunkBoundaryView>();
-            instance.AddComponent<MeshFilter>();
-            view._renderer = instance.AddComponent<MeshRenderer>();
-            view._renderer.sharedMaterial = material;
-            view._renderer.shadowCastingMode = ShadowCastingMode.Off;
-            view._renderer.receiveShadows = false;
-            view._renderer.enabled = false;
-
-            return view;
+            gameObject.AddComponent<MeshFilter>();
+            _renderer = gameObject.AddComponent<MeshRenderer>();
+            _renderer.sharedMaterial = material;
+            _renderer.shadowCastingMode = ShadowCastingMode.Off;
+            _renderer.receiveShadows = false;
+            _renderer.enabled = false;
         }
 
         public ChunkBoundaryView WithGrid(bool hasGrid)
@@ -69,7 +65,7 @@ namespace _Project.Code.Client.Presentation.WorldDebug
                 GetComponent<MeshFilter>().sharedMesh = _mesh;
             }
 
-            transform.position = (Vector3)(float3)ChunkCoordinates.ToWorldOrigin(minChunk);
+            transform.position = (Vector3)(float3)default(ChunkCoordinates).ToWorldOrigin(minChunk);
             transform.localScale = (Vector3)(float3)(maxChunk - minChunk + 1);
             _renderer.enabled = true;
         }

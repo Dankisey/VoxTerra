@@ -6,9 +6,18 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    public static class ActionProjectiles
+    public sealed class ActionProjectiles
     {
-        public static int CountIn(ActionInstructionData instruction)
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly CombatEffectModules _combatEffectModules;
+
+        public ActionProjectiles(ActionTriggerClock actionTriggerClockDependency, CombatEffectModules combatEffectModulesDependency)
+        {
+            _actionTriggerClock = actionTriggerClockDependency;
+            _combatEffectModules = combatEffectModulesDependency;
+        }
+
+        public int CountIn(ActionInstructionData instruction)
         {
             if (instruction == null)
                 return 0;
@@ -24,7 +33,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return count;
         }
 
-        public static int CountFiringAt(CombatActionDefinition definition, CombatActionState action, uint tick)
+        public int CountFiringAt(CombatActionDefinition definition, CombatActionState action, uint tick)
         {
             if (definition == null)
                 return 0;
@@ -34,7 +43,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             foreach (ActionInstructionData instruction in definition.Instructions)
             {
                 bool firesNow = instruction != null
-                    && ActionTriggerClock.FiresAt(instruction.Trigger, definition, action, tick);
+                    && _actionTriggerClock.FiresAt(instruction.Trigger, definition, action, tick);
 
                 if (firesNow)
                     count += CountIn(instruction);
@@ -43,12 +52,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return count;
         }
 
-        public static bool IsProjectileLaunch(CombatEffectData effect)
+        public bool IsProjectileLaunch(CombatEffectData effect)
         {
             if (effect == null)
                 return false;
 
-            bool hasModule = CombatEffectModules.Default.TryGet(effect.GetType(), out CombatEffectModule module);
+            bool hasModule = _combatEffectModules.TryGet(effect.GetType(), out CombatEffectModule module);
 
             return hasModule && module.TryGetProjectile(effect, out _);
         }

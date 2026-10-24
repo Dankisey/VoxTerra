@@ -11,9 +11,54 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    public static class PlayerSimulationStep
+    public sealed class PlayerSimulationStep
     {
-        public static PlayerSimulationState Execute(
+        private readonly AbilityRules _abilityRules;
+        private readonly ActionCharge _actionCharge;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatModeRules _combatModeRules;
+        private readonly MovementStep _movementStep;
+        private readonly PlayerClimbing _playerClimbing;
+        private readonly PlayerCombatActions _playerCombatActions;
+        private readonly PlayerGliding _playerGliding;
+        private readonly PlayerPlayingAction _playerPlayingAction;
+        private readonly StepUpRules _stepUpRules;
+        private readonly SwimStep _swimStep;
+        private readonly WaterDepth _waterDepth;
+
+        public PlayerSimulationStep(
+            AbilityRules abilityRulesDependency,
+            ActionCharge actionChargeDependency,
+            ActionInputRules actionInputRulesDependency,
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            CombatModeRules combatModeRulesDependency,
+            MovementStep movementStepDependency,
+            PlayerClimbing playerClimbingDependency,
+            PlayerCombatActions playerCombatActionsDependency,
+            PlayerGliding playerGlidingDependency,
+            PlayerPlayingAction playerPlayingActionDependency,
+            StepUpRules stepUpRulesDependency,
+            SwimStep swimStepDependency,
+            WaterDepth waterDepthDependency
+        )
+        {
+            _abilityRules = abilityRulesDependency;
+            _actionCharge = actionChargeDependency;
+            _actionInputRules = actionInputRulesDependency;
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _combatModeRules = combatModeRulesDependency;
+            _movementStep = movementStepDependency;
+            _playerClimbing = playerClimbingDependency;
+            _playerCombatActions = playerCombatActionsDependency;
+            _playerGliding = playerGlidingDependency;
+            _playerPlayingAction = playerPlayingActionDependency;
+            _stepUpRules = stepUpRulesDependency;
+            _swimStep = swimStepDependency;
+            _waterDepth = waterDepthDependency;
+        }
+
+        public PlayerSimulationState Execute(
             PlayerSimulationState state,
             InputCommand input,
             MovementBody body,
@@ -22,25 +67,25 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             PlayerCombatContent combatContent
         )
         {
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             if (capabilities.IsAlive == false)
                 return StoppedDead(state);
 
             MovementState movement = state.Movement;
-            movement.Direction = capabilities.CanMove ? MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw) : float3.zero;
+            movement.Direction = capabilities.CanMove ? _movementStep.WorldDirectionOf(input.MoveAxis, input.Yaw) : float3.zero;
             state.Movement = movement;
 
             state = StartCombatAction(state, input, combatContent);
 
-            CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Combat.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
+            CombatActionDefinition playingAction = _playerPlayingAction.Of(state.Combat.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
             state = MoveBody(state, input, body, world, settings, combatContent.Dodge, playingAction);
-            state = PlayerCombatActions.Advance(state, input, input.ClaimedTick, combatContent);
+            state = _playerCombatActions.Advance(state, input, input.ClaimedTick, combatContent);
 
             return state;
         }
 
-        private static PlayerSimulationState StoppedDead(PlayerSimulationState state)
+        private PlayerSimulationState StoppedDead(PlayerSimulationState state)
         {
             MovementState movement = state.Movement;
             movement.Direction = float3.zero;
@@ -55,28 +100,28 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
-        private static PlayerSimulationState StartCombatAction(
+        private PlayerSimulationState StartCombatAction(
             PlayerSimulationState state,
             InputCommand input,
             PlayerCombatContent combatContent
         )
         {
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             if (capabilities.CanBufferCombatInput == false)
-                return AbilityRules.Recharge(state, combatContent.Abilities, input.ClaimedTick);
+                return _abilityRules.Recharge(state, combatContent.Abilities, input.ClaimedTick);
 
-            state = PlayerCombatActions.SwitchWeaponIfPressedAtRest(state, input);
-            state = PlayerCombatActions.AcceptInput(state, input, combatContent);
-            state = AbilityRules.Recharge(state, combatContent.Abilities, input.ClaimedTick);
+            state = _playerCombatActions.SwitchWeaponIfPressedAtRest(state, input);
+            state = _playerCombatActions.AcceptInput(state, input, combatContent);
+            state = _abilityRules.Recharge(state, combatContent.Abilities, input.ClaimedTick);
 
-            bool hasStartedAction = PlayerCombatActions.TryStartBufferedAction(ref state, input, combatContent);
+            bool hasStartedAction = _playerCombatActions.TryStartBufferedAction(ref state, input, combatContent);
             bool isDodge = state.Combat.Action.ActionId == (ushort)CombatActionId.Dodge;
 
             if (hasStartedAction && isDodge == false)
                 state = WithExtendedCombatMode(state, input);
 
-            state = AbilityRules.WithSelfImpulse(state, combatContent.Abilities, input);
+            state = _abilityRules.WithSelfImpulse(state, combatContent.Abilities, input);
 
             if (IsHoldingCombatMode(state))
                 state = WithExtendedCombatMode(state, input);
@@ -84,7 +129,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
-        private static PlayerSimulationState MoveBody(
+        private PlayerSimulationState MoveBody(
             PlayerSimulationState state,
             InputCommand input,
             MovementBody body,
@@ -94,31 +139,31 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             CombatActionDefinition playingAction
         )
         {
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(state.Health.IsDead, state.Combat.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
             bool isClimbingMovementHandled = false;
 
             if (state.Glide.IsOpen == false)
-                state = PlayerClimbing.Advance(state, input, body, world, settings, dodge, capabilities.CanMove, out isClimbingMovementHandled);
+                state = _playerClimbing.Advance(state, input, body, world, settings, dodge, capabilities.CanMove, out isClimbingMovementHandled);
 
             if (isClimbingMovementHandled)
             {
                 state.Movement.IsSwimming = false;
-                state.Glide = PlayerGliding.FoldedOnWall(state.Glide);
+                state.Glide = _playerGliding.FoldedOnWall(state.Glide);
 
                 return state;
             }
 
-            state = PlayerGliding.Advance(state, input, body, world, settings, capabilities.CanMove, out bool isGlidingMovementHandled);
+            state = _playerGliding.Advance(state, input, body, world, settings, capabilities.CanMove, out bool isGlidingMovementHandled);
 
             if (isGlidingMovementHandled)
                 return state;
 
             MovementState movement = state.Movement;
             SwimSettings swim = settings.Swim;
-            float waterDepth = WaterDepth.Of(world, movement.Position);
-            bool isSwimming = SwimStep.IsSwimming(swim, waterDepth, body.Height);
-            bool isAfloat = isSwimming && SwimStep.IsAtSurface(swim, waterDepth, body.Height);
-            movement.Direction = PlayerClimbing.WithoutPushIntoLeftWall(state.Climb, movement.Direction, input.ClaimedTick);
+            float waterDepth = _waterDepth.Of(world, movement.Position);
+            bool isSwimming = _swimStep.IsSwimming(swim, waterDepth, body.Height);
+            bool isAfloat = isSwimming && _swimStep.IsAtSurface(swim, waterDepth, body.Height);
+            movement.Direction = _playerClimbing.WithoutPushIntoLeftWall(state.Climb, movement.Direction, input.ClaimedTick);
 
             if (movement.IsSteppingUp && capabilities.CanMove)
                 movement.Direction = movement.StepUpDirection;
@@ -126,8 +171,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             movement.IsJumpRequested = capabilities.CanJump && (movement.IsJumpRequested || isJumpHeld);
 
             float movementSpeed = MovementSpeedOf(state, body, playingAction, isSwimming);
-            movement.Velocity = MovementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);
-            movement.Velocity = PlayerCombatActions.HorizontalVelocity(state, movement.Velocity, input.ClaimedTick, dodge);
+            movement.Velocity = _movementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);
+            movement.Velocity = _playerCombatActions.HorizontalVelocity(state, movement.Velocity, input.ClaimedTick, dodge);
             movement.Velocity += movement.PendingImpulse;
 
             bool hasFooting = isSwimming ? isAfloat : movement.IsGrounded;
@@ -136,7 +181,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             if (canJump)
             {
-                movement.Velocity = MovementStep.WithJumpSpeed(movement.Velocity, body.JumpSpeed);
+                movement.Velocity = _movementStep.WithJumpSpeed(movement.Velocity, body.JumpSpeed);
                 movement.IsGrounded = false;
             }
 
@@ -151,14 +196,13 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             bool isFalling = movement.IsGrounded == false && movement.IsSteppingUp == false && isHeldByWater == false;
 
             if (isFalling)
-                movement.Velocity = MovementStep.Fall(movement.Velocity, settings);
-
-            MovementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref movement.Position, ref movement.Velocity);
-            movement.IsGrounded = VoxelBox.IsSupported(world, movement.Position, body.Radius);
-            movement.IsSwimming = SwimStep.IsSwimming(swim, WaterDepth.Of(world, movement.Position), body.Height);
+                movement.Velocity = _movementStep.Fall(movement.Velocity, settings);
+            _movementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref movement.Position, ref movement.Velocity);
+            movement.IsGrounded = default(VoxelBox).IsSupported(world, movement.Position, body.Radius);
+            movement.IsSwimming = _swimStep.IsSwimming(swim, _waterDepth.Of(world, movement.Position), body.Height);
 
             bool isHeldAfterTick = movement.IsGrounded || movement.IsSwimming;
-            movement.PendingImpulse = MovementStep.ImpulseKeptAfterTick(movement.PendingImpulse, isHeldAfterTick, settings);
+            movement.PendingImpulse = _movementStep.ImpulseKeptAfterTick(movement.PendingImpulse, isHeldAfterTick, settings);
             movement.Yaw = BodyYawOf(state.CombatModeUntilTick, input, movement, settings);
             movement.Rotation = quaternion.RotateY(movement.Yaw);
             movement.IsJumpRequested = false;
@@ -167,7 +211,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
-        private static float SwimmingVerticalSpeedOf(
+        private float SwimmingVerticalSpeedOf(
             float verticalSpeed,
             float waterDepth,
             MovementBody body,
@@ -179,24 +223,24 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             bool wantsRise = canMove && input.IsJumpHeld;
             bool wantsDive = IsDiving(input, canMove);
 
-            return SwimStep.VerticalSpeedOf(verticalSpeed, waterDepth, body.Height, wantsRise, wantsDive, swim);
+            return _swimStep.VerticalSpeedOf(verticalSpeed, waterDepth, body.Height, wantsRise, wantsDive, swim);
         }
 
-        private static bool IsDiving(InputCommand input, bool canMove)
+        private bool IsDiving(InputCommand input, bool canMove)
         {
             bool isDiveHeld = (input.HeldButtons & PlayerInputButtons.SwimDown) != PlayerInputButtons.None;
 
             return canMove && isDiveHeld;
         }
 
-        private static MovementState WithStepUp(MovementState movement, MovementBody body, IWorld world, bool canMove, bool isAfloat)
+        private MovementState WithStepUp(MovementState movement, MovementBody body, IWorld world, bool canMove, bool isAfloat)
         {
             bool wasSteppingUp = movement.IsSteppingUp;
             float3 velocity = movement.Velocity;
             float horizontalSpeed = math.length(new float3(velocity.x, 0f, velocity.z));
             float3 stepDirection = float3.zero;
             float riseSpeed = 0f;
-            bool isRising = canMove && StepUpRules.TryRise(
+            bool isRising = canMove && _stepUpRules.TryRise(
                 world,
                 body,
                 movement.Position,
@@ -217,19 +261,19 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             bool hasStoppedRising = wasSteppingUp && isRising == false;
 
             if (hasStoppedRising)
-                movement.Velocity = StepUpRules.WithoutLeftoverRise(movement.Velocity);
+                movement.Velocity = _stepUpRules.WithoutLeftoverRise(movement.Velocity);
 
             return movement;
         }
 
-        private static PlayerSimulationState WithExtendedCombatMode(PlayerSimulationState state, InputCommand input)
+        private PlayerSimulationState WithExtendedCombatMode(PlayerSimulationState state, InputCommand input)
         {
-            state.CombatModeUntilTick = CombatModeRules.ExtendedUntil(state.CombatModeUntilTick, input.ClaimedTick, CombatModeRules.ACTION_DURATION_TICKS);
+            state.CombatModeUntilTick = _combatModeRules.ExtendedUntil(state.CombatModeUntilTick, input.ClaimedTick, CombatModeRules.ACTION_DURATION_TICKS);
 
             return state;
         }
 
-        private static bool IsHoldingCombatMode(PlayerSimulationState state)
+        private bool IsHoldingCombatMode(PlayerSimulationState state)
         {
             bool hasAction = state.Combat.Action.ActionId != (ushort)CombatActionId.None;
             bool isDodge = state.Combat.Action.ActionId == (ushort)CombatActionId.Dodge;
@@ -237,32 +281,32 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return hasAction && isDodge == false;
         }
 
-        private static float MovementSpeedOf(PlayerSimulationState state, MovementBody body, CombatActionDefinition playingAction, bool isSwimming)
+        private float MovementSpeedOf(PlayerSimulationState state, MovementBody body, CombatActionDefinition playingAction, bool isSwimming)
         {
             float baseSpeed = BaseSpeedOf(state, body);
             float speed = isSwimming ? baseSpeed * state.Stats.SwimSpeedShare : baseSpeed;
-            ChargeHoldRuleData charge = ActionInputRules.ChargeOf(playingAction);
-            bool isSlowedByCharge = charge != null && ActionCharge.IsCharging(state.Combat.Action);
+            ChargeHoldRuleData charge = _actionInputRules.ChargeOf(playingAction);
+            bool isSlowedByCharge = charge != null && _actionCharge.IsCharging(state.Combat.Action);
 
             return isSlowedByCharge ? speed * charge.MovementMultiplier : speed;
         }
 
-        private static float BaseSpeedOf(PlayerSimulationState state, MovementBody body)
+        private float BaseSpeedOf(PlayerSimulationState state, MovementBody body)
         {
             return state.Stats.MoveSpeed > 0f ? state.Stats.MoveSpeed : body.Speed;
         }
 
-        private static float BodyYawOf(uint combatModeUntilTick, InputCommand input, MovementState movement, MovementSettings settings)
+        private float BodyYawOf(uint combatModeUntilTick, InputCommand input, MovementState movement, MovementSettings settings)
         {
-            if (CombatModeRules.IsActive(combatModeUntilTick, input.ClaimedTick))
+            if (_combatModeRules.IsActive(combatModeUntilTick, input.ClaimedTick))
                 return input.Yaw;
 
-            if (MovementStep.HasMoveDirection(movement.Direction) == false)
+            if (_movementStep.HasMoveDirection(movement.Direction) == false)
                 return movement.Yaw;
 
-            quaternion rotation = MovementStep.TurnedTowards(movement.Rotation, movement.Direction, settings);
+            quaternion rotation = _movementStep.TurnedTowards(movement.Rotation, movement.Direction, settings);
 
-            return MovementStep.YawOf(rotation);
+            return _movementStep.YawOf(rotation);
         }
     }
 }

@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    public static class FootMotion
+    public sealed class FootMotion
     {
         private const float PHASE_START = 0f;
         private const float PHASE_END = 1f;
@@ -12,8 +12,18 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const float NO_ARC = 0f;
 
         private const float ALLOWED_PULL = 0.01f;
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly FootReach _footReach;
 
-        public static void Plant(ref FootState foot, float3 point, float yaw)
+        public FootMotion(FootGroundQuery footGroundQueryDependency, FootMotionMath footMotionMathDependency, FootReach footReachDependency)
+        {
+            _footGroundQuery = footGroundQueryDependency;
+            _footMotionMath = footMotionMathDependency;
+            _footReach = footReachDependency;
+        }
+
+        public void Plant(ref FootState foot, float3 point, float yaw)
         {
             foot.Position = point;
             foot.Rendered = point;
@@ -26,7 +36,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.SettleHeight = 0f;
         }
 
-        public static void StartLanding(ref FootState foot, float3 home, float bodyYaw, float swingSeconds)
+        public void StartLanding(ref FootState foot, float3 home, float bodyYaw, float swingSeconds)
         {
             BeginSwingFromRendered(ref foot);
             foot.SwingTo = home;
@@ -38,7 +48,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.IsLanding = true;
         }
 
-        public static void StartReturnStep(ref FootState foot, float3 home, float bodyYaw, float swingSeconds, CharacterAnimationSettings settings)
+        public void StartReturnStep(ref FootState foot, float3 home, float bodyYaw, float swingSeconds, CharacterAnimationSettings settings)
         {
             BeginSwingFromRendered(ref foot);
             foot.SwingTo = home;
@@ -50,7 +60,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.IsLanding = false;
         }
 
-        public static void StartStep(ref FootState foot, float3 target, float targetYaw, float swingSeconds, CharacterAnimationSettings settings)
+        public void StartStep(ref FootState foot, float3 target, float targetYaw, float swingSeconds, CharacterAnimationSettings settings)
         {
             BeginSwingFromRendered(ref foot);
             foot.IsLanding = false;
@@ -62,7 +72,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.Mode = FootMode.Stepping;
         }
 
-        public static void StartLedgeStep(ref FootState foot, float3 target, float targetYaw, float swingSeconds, CharacterAnimationSettings settings)
+        public void StartLedgeStep(ref FootState foot, float3 target, float targetYaw, float swingSeconds, CharacterAnimationSettings settings)
         {
             BeginSwingFromRendered(ref foot);
             foot.IsLanding = false;
@@ -75,16 +85,16 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.Mode = FootMode.Stepping;
         }
 
-        public static void Chase(ref FootState foot, float3 desired, float bodyYaw, float deltaTime, float timeConstant)
+        public void Chase(ref FootState foot, float3 desired, float bodyYaw, float deltaTime, float timeConstant)
         {
             foot.Mode = FootMode.Chasing;
-            foot.Rendered = FootMotionMath.SmoothedTowards(foot.Rendered, desired, deltaTime, timeConstant);
-            foot.RenderedYaw = FootMotionMath.SmoothedAngleTowards(foot.RenderedYaw, bodyYaw, deltaTime, timeConstant);
+            foot.Rendered = _footMotionMath.SmoothedTowards(foot.Rendered, desired, deltaTime, timeConstant);
+            foot.RenderedYaw = _footMotionMath.SmoothedAngleTowards(foot.RenderedYaw, bodyYaw, deltaTime, timeConstant);
             foot.Position = foot.Rendered;
             foot.Yaw = foot.RenderedYaw;
         }
 
-        public static void Advance(ref FootState foot, float deltaTime)
+        public void Advance(ref FootState foot, float deltaTime)
         {
             if (foot.Mode != FootMode.Stepping)
                 return;
@@ -97,7 +107,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             Plant(ref foot, foot.SwingTo, foot.SwingToYaw);
         }
 
-        public static void Render(ref FootState foot)
+        public void Render(ref FootState foot)
         {
             if (foot.Mode != FootMode.Stepping)
             {
@@ -111,12 +121,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
 
             foot.Rendered = foot.IsOverLedge
-                ? FootMotionMath.LedgeSwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight)
-                : FootMotionMath.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight);
-            foot.RenderedYaw = foot.SwingFromYaw + FootMotionMath.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.SwingProgress);
+                ? _footMotionMath.LedgeSwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight)
+                : _footMotionMath.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight);
+            foot.RenderedYaw = foot.SwingFromYaw + _footMotionMath.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.SwingProgress);
         }
 
-        public static void ApplyPitch(ref FootState foot, float deltaTime, CharacterAnimationSettings settings)
+        public void ApplyPitch(ref FootState foot, float deltaTime, CharacterAnimationSettings settings)
         {
             if (foot.Mode == FootMode.Stepping)
             {
@@ -130,11 +140,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
 
             float desired = foot.Mode == FootMode.Chasing ? math.radians(settings.Legs.AirToePitchDegrees) : FLAT;
-            foot.Pitch = FootMotionMath.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.Legs.PitchTimeConstant);
+            foot.Pitch = _footMotionMath.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.Legs.PitchTimeConstant);
         }
 
         // Settle only the rendered height; moving the planted point would cause sliding.
-        public static void SettleOnGround(
+        public void SettleOnGround(
             ref FootState foot,
             float3 root,
             bool isGrounded,
@@ -147,16 +157,16 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             if (foot.Mode != FootMode.Planted)
                 return;
 
-            float ground = FootGroundQuery.SupportedGroundOf(world, root, foot.Position, isGrounded, settings) + body.AnkleHeight;
+            float ground = _footGroundQuery.SupportedGroundOf(world, root, foot.Position, isGrounded, settings) + body.AnkleHeight;
             float gap = ground - foot.Position.y;
 
-            foot.SettleHeight = FootMotionMath.SmoothedScalar(foot.SettleHeight, gap, deltaTime, settings.Legs.GroundSettleTimeConstant);
+            foot.SettleHeight = _footMotionMath.SmoothedScalar(foot.SettleHeight, gap, deltaTime, settings.Legs.GroundSettleTimeConstant);
             foot.Rendered.y = foot.Position.y + foot.SettleHeight;
         }
 
-        public static bool IsOutOfReach(in FootState foot, float3 hip, quaternion rotation, in CharacterProportions body)
+        public bool IsOutOfReach(in FootState foot, float3 hip, quaternion rotation, in CharacterProportions body)
         {
-            float3 constrained = FootReach.ConstrainedToJoint(
+            float3 constrained = _footReach.ConstrainedToJoint(
                 foot.Position,
                 hip,
                 rotation,
@@ -168,7 +178,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return math.distance(constrained, foot.Position) > ALLOWED_PULL;
         }
 
-        public static float PlantYawOf(float bodyYaw, float turnRate, CharacterAnimationSettings settings)
+        public float PlantYawOf(float bodyYaw, float turnRate, CharacterAnimationSettings settings)
         {
             float lead = turnRate * settings.Legs.FootTurnLeadSeconds;
             float limit = math.radians(settings.Legs.MaxFootYawOffsetDegrees);
@@ -176,7 +186,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return bodyYaw + math.clamp(lead, -limit, limit);
         }
 
-        private static void BeginSwingFromRendered(ref FootState foot)
+        private void BeginSwingFromRendered(ref FootState foot)
         {
             foot.IsOverLedge = false;
             foot.SwingFrom = foot.Rendered;

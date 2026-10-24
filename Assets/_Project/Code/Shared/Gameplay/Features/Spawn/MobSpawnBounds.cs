@@ -18,14 +18,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             MaxChunk = maxChunk;
         }
 
-        public static MobSpawnBounds OfBody(float3 feet, MovementBody body)
+        public MobSpawnBounds(float3 feet, MovementBody body)
         {
             float3 minimum = feet - new float3(body.Radius, 0f, body.Radius);
             float3 maximum = feet + new float3(body.Radius, body.Height, body.Radius);
             int3 minBlock = (int3)math.floor(minimum);
             int3 maxBlock = (int3)math.ceil(maximum) - LAST_BLOCK_OFFSET;
-
-            return new MobSpawnBounds(ChunkCoordinates.ToChunk(minBlock), ChunkCoordinates.ToChunk(maxBlock));
+            MinChunk = default(ChunkCoordinates).ToChunk(minBlock);
+            MaxChunk = default(ChunkCoordinates).ToChunk(maxBlock);
         }
 
         public MobSpawnBounds Encapsulate(MobSpawnBounds other)
@@ -35,7 +35,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
 
         public bool Contains(float3 feet, int marginChunks)
         {
-            int3 playerChunk = ChunkCoordinates.ToChunk((int3)math.floor(feet));
+            int3 playerChunk = default(ChunkCoordinates).ToChunk((int3)math.floor(feet));
             int3 minimum = MinChunk - marginChunks;
             int3 maximum = MaxChunk + marginChunks;
             bool isInside = math.all(playerChunk >= minimum) && math.all(playerChunk <= maximum);

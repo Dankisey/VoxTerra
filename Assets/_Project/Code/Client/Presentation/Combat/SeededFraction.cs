@@ -1,6 +1,6 @@
 namespace _Project.Code.Client.Presentation.Combat
 {
-    public static class SeededFraction
+    public sealed class SeededFraction
     {
         private const uint SEED_MULTIPLIER = 747796405u;
         private const uint INDEX_MULTIPLIER = 2891336453u;
@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private const uint MANTISSA_MASK = 0xFFFFFFu;
         private const float MANTISSA_RANGE = 0x1000000u;
 
-        public static float Of(uint seed, int index, int channel)
+        public float Of(uint seed, int index, int channel)
         {
             uint hash = seed * SEED_MULTIPLIER + (uint)index * INDEX_MULTIPLIER + (uint)channel * CHANNEL_MULTIPLIER;
             hash ^= hash >> 15;

@@ -3,9 +3,9 @@ using _Project.Code.Shared.AI.Activities;
 
 namespace _Project.Code.Shared.AI
 {
-    public static class MobBehaviourValidator
+    public sealed class MobBehaviourValidator
     {
-        public static void Validate(MobBehaviourDefinition behaviour, string owner, List<string> errors)
+        public void Validate(MobBehaviourDefinition behaviour, string owner, List<string> errors)
         {
             if (behaviour == null)
             {
@@ -34,7 +34,7 @@ namespace _Project.Code.Shared.AI
                 ValidateState(behaviour, behaviour.StateAt(i), owner + ", state " + i, keys, errors);
         }
 
-        private static void ValidateState(
+        private void ValidateState(
             MobBehaviourDefinition behaviour,
             MobStateData state,
             string owner,
@@ -69,7 +69,7 @@ namespace _Project.Code.Shared.AI
                 ValidateTransition(behaviour, state.Transitions[i], named + ", transition " + i, errors);
         }
 
-        private static void ValidateTransition(MobBehaviourDefinition behaviour, MobTransitionData transition, string owner, List<string> errors)
+        private void ValidateTransition(MobBehaviourDefinition behaviour, MobTransitionData transition, string owner, List<string> errors)
         {
             if (transition == null)
             {
@@ -87,7 +87,7 @@ namespace _Project.Code.Shared.AI
                 errors.Add(owner + ": references a state missing from this behavior");
         }
 
-        private static void ValidateRanged(RangedAttackActivityData ranged, string owner, List<string> errors)
+        private void ValidateRanged(RangedAttackActivityData ranged, string owner, List<string> errors)
         {
             bool hasValidBand = ranged.MinimumDistance >= 0f
                 && ranged.PreferredDistance > ranged.MinimumDistance

@@ -22,18 +22,19 @@ namespace _Project.Code.Shared.AI.Activities
         [Tooltip("Status the creature wears on the way home and drops at home, normally invulnerability. It must be listed in the combat catalog. Empty: the creature can be hit on the way.")]
         [SerializeField] private StatusDefinition _shield;
 
+        public ReturnHomeActivityData()
+        {
+        }
+
+        public ReturnHomeActivityData(StatusDefinition shield)
+        {
+            _shield = shield;
+        }
+
         public override bool IgnoresEnemies => true;
         public override StatusDefinition UsedStatus => _shield;
 
         private ushort ShieldId => _shield == null ? NO_STATUS : _shield.Id;
-
-        public static ReturnHomeActivityData Create(StatusDefinition shield)
-        {
-            return new ReturnHomeActivityData
-            {
-                _shield = shield
-            };
-        }
 
         public override void Enter(in MobSituation situation, ref MobDecision decision)
         {

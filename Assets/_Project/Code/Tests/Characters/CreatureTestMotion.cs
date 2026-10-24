@@ -1,6 +1,7 @@
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -28,9 +29,13 @@ namespace _Project.Code.Tests.Characters
         private bool _isBlocked;
         private float _speed;
         private bool _hasArrived;
-
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public CreatureTestMotion(float3 feet, float yaw, bool isFlying = false)
         {
+            _footGroundQuery = _testComposition.Get<FootGroundQuery>();
+            _footMotionMath = _testComposition.Get<FootMotionMath>();
             _position = feet;
             _yaw = yaw;
             _renderedHeight = feet.y;
@@ -90,7 +95,7 @@ namespace _Project.Code.Tests.Characters
                 return;
             }
 
-            _renderedHeight = FootMotionMath.SmoothedScalar(_renderedHeight, _position.y, deltaTime, settings.HeightTimeConstant);
+            _renderedHeight = _footMotionMath.SmoothedScalar(_renderedHeight, _position.y, deltaTime, settings.HeightTimeConstant);
         }
 
         public float HeightAboveGround(IWorld world, CreatureTestMotionSettings settings)
@@ -115,14 +120,14 @@ namespace _Project.Code.Tests.Characters
         private void HoldFlightHeight(IWorld world, CreatureTestMotionSettings settings, float deltaTime)
         {
             float wantedHeight = HighestGroundAhead(world, settings) + settings.HoverHeight;
-            float smoothedHeight = FootMotionMath.SmoothedScalar(_renderedHeight, wantedHeight, deltaTime, settings.ClimbTimeConstant);
+            float smoothedHeight = _footMotionMath.SmoothedScalar(_renderedHeight, wantedHeight, deltaTime, settings.ClimbTimeConstant);
             float lowestHeight = GroundUnder(world, RenderedFeetPosition, settings) + settings.MinClearance;
 
             _position.y = wantedHeight;
             _renderedHeight = math.max(smoothedHeight, lowestHeight);
         }
 
-        private static float GroundUnder(IWorld world, float3 point, CreatureTestMotionSettings settings)
+        private float GroundUnder(IWorld world, float3 point, CreatureTestMotionSettings settings)
         {
             int column = (int)math.floor(point.x);
             int depth = (int)math.floor(point.z);
@@ -216,7 +221,7 @@ namespace _Project.Code.Tests.Characters
             return math.max(share, ARRIVAL_MIN_SHARE);
         }
 
-        private static float MovedTowards(float current, float wanted, float maxChange)
+        private float MovedTowards(float current, float wanted, float maxChange)
         {
             return current + math.clamp(wanted - current, -maxChange, maxChange);
         }
@@ -231,10 +236,10 @@ namespace _Project.Code.Tests.Characters
         private void Turn(float3 direction, float degreesPerSecond, float deltaTime)
         {
             float desired = math.atan2(direction.x, direction.z);
-            float difference = FootMotionMath.WrappedAngle(desired - _yaw);
+            float difference = _footMotionMath.WrappedAngle(desired - _yaw);
             float limit = math.radians(degreesPerSecond) * deltaTime;
 
-            _yaw = FootMotionMath.WrappedAngle(_yaw + math.clamp(difference, -limit, limit));
+            _yaw = _footMotionMath.WrappedAngle(_yaw + math.clamp(difference, -limit, limit));
         }
 
         private void Advance(CreatureTestRoute route, float speed, float deltaTime, IWorld world, CreatureTestMotionSettings settings)
@@ -263,7 +268,7 @@ namespace _Project.Code.Tests.Characters
 
         private bool TryGroundAt(IWorld world, float3 point, CreatureTestMotionSettings settings, out float ground)
         {
-            if (FootGroundQuery.TryFindGround(world, point, settings.MaxStepUp, settings.MaxStepDown, out ground) == false)
+            if (_footGroundQuery.TryFindGround(world, point, settings.MaxStepUp, settings.MaxStepDown, out ground) == false)
                 return false;
 
             float rise = ground - _position.y;
@@ -271,17 +276,17 @@ namespace _Project.Code.Tests.Characters
             return rise <= settings.MaxStepUp;
         }
 
-        private static float3 Flat(float3 vector)
+        private float3 Flat(float3 vector)
         {
             return new float3(vector.x, 0f, vector.z);
         }
 
-        private static float3 ForwardOf(float yaw)
+        private float3 ForwardOf(float yaw)
         {
             return new float3(math.sin(yaw), 0f, math.cos(yaw));
         }
 
-        private static float3 RightOf(float yaw)
+        private float3 RightOf(float yaw)
         {
             return new float3(math.cos(yaw), 0f, -math.sin(yaw));
         }

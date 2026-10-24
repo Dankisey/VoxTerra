@@ -3,7 +3,7 @@ using Unity.Profiling;
 
 namespace _Project.Code.Client.UI.DebugOverlay
 {
-    public static class DebugNumberFormatter
+    public sealed class DebugNumberFormatter
     {
         public const string NO_VALUE = "—";
 
@@ -12,36 +12,36 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private const float BYTES_PER_KILOBYTE = 1024f;
         private const float BYTES_PER_MEGABYTE = 1024f * 1024f;
 
-        public static string OneDecimal(float value)
+        public string OneDecimal(float value)
         {
             return value.ToString(ONE_DECIMAL, CultureInfo.InvariantCulture);
         }
 
-        public static string Milliseconds(double milliseconds)
+        public string Milliseconds(double milliseconds)
         {
             bool isMeasured = milliseconds > 0d;
 
             return isMeasured ? milliseconds.ToString(TWO_DECIMALS, CultureInfo.InvariantCulture) + " ms" : NO_VALUE;
         }
 
-        public static string Megabytes(long bytes)
+        public string Megabytes(long bytes)
         {
             float megabytes = bytes / BYTES_PER_MEGABYTE;
 
             return OneDecimal(megabytes) + " MB";
         }
 
-        public static string Count(ProfilerRecorder recorder)
+        public string Count(ProfilerRecorder recorder)
         {
             return recorder.Valid ? recorder.LastValue.ToString() : NO_VALUE;
         }
 
-        public static string Memory(ProfilerRecorder recorder)
+        public string Memory(ProfilerRecorder recorder)
         {
             return recorder.Valid ? Megabytes(recorder.LastValue) : NO_VALUE;
         }
 
-        public static string CompactBytes(ProfilerRecorder recorder)
+        public string CompactBytes(ProfilerRecorder recorder)
         {
             if (recorder.Valid == false)
                 return NO_VALUE;

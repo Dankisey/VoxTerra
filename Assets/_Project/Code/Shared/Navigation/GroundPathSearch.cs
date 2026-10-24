@@ -50,7 +50,7 @@ namespace _Project.Code.Shared.Navigation
 
             int3 goal = TryFindGroundNear(_query.GoalFeet, PathGraphLimits.GOAL_GROUND_DEPTH, out int3 groundUnderGoal)
                 ? groundUnderGoal
-                : PathFootprint.CellOf(_query.GoalFeet, _query.Agent.Width);
+                : default(PathFootprint).CellOf(_query.GoalFeet, _query.Agent.Width);
 
             PathEstimate estimate = new PathEstimate { GuideCell = goal };
 
@@ -67,12 +67,12 @@ namespace _Project.Code.Shared.Navigation
                 summary.Failure = PathFailure.Unreachable;
             }
 
-            PathSmoother.Smooth(_blocks, _query.Agent, core.Cells, core.Moves, _waypoints);
+            default(PathSmoother).Smooth(_blocks, _query.Agent, core.Cells, core.Moves, _waypoints);
         }
 
         private bool CanTrustNoRoute()
         {
-            return _query.Agent.Width <= PathGraphLimits.RegionBody().Width;
+            return _query.Agent.Width <= default(PathGraphLimits).RegionBody().Width;
         }
 
         public bool TrySpendVisit()
@@ -104,16 +104,16 @@ namespace _Project.Code.Shared.Navigation
 
         public void FindSteps(int3 cell, NativeList<PathStep> steps)
         {
-            PathStepRules.FindSteps(ref _cells, cell, steps);
+            default(PathStepRules).FindSteps(ref _cells, cell, steps);
         }
 
         public bool IsCloser(in PathSearchNode candidate, in PathSearchNode closest, in PathSearchSummary summary)
         {
             if (summary.GraphAnswer != PathGraphAnswer.NoRoute)
-                return PathSearchCore.IsCloserByEstimate(candidate, closest);
+                return default(PathSearchCore).IsCloserByEstimate(candidate, closest);
 
-            float3 candidateFeet = PathFootprint.FeetOf(candidate.Cell, _query.Agent.Width);
-            float3 closestFeet = PathFootprint.FeetOf(closest.Cell, _query.Agent.Width);
+            float3 candidateFeet = default(PathFootprint).FeetOf(candidate.Cell, _query.Agent.Width);
+            float3 closestFeet = default(PathFootprint).FeetOf(closest.Cell, _query.Agent.Width);
             float candidateDistance = math.distancesq(candidateFeet, _query.GoalFeet);
             float closestDistance = math.distancesq(closestFeet, _query.GoalFeet);
 
@@ -145,7 +145,7 @@ namespace _Project.Code.Shared.Navigation
             {
                 goal = TryFindGroundNear(end, PathGraphLimits.BODY_GROUND_DEPTH, out int3 groundAtEnd)
                     ? groundAtEnd
-                    : PathFootprint.CellOf(end, _query.Agent.Width);
+                    : default(PathFootprint).CellOf(end, _query.Agent.Width);
                 estimate.GuideCell = goal;
             }
 
@@ -182,8 +182,8 @@ namespace _Project.Code.Shared.Navigation
 
         private bool TryFindGroundNear(float3 feet, int depth, out int3 ground)
         {
-            float3 surface = PathStepRules.SurfacePointFor(_cells.Blocks, _cells.Agent, feet);
-            int3 cell = PathFootprint.CellOf(surface, _cells.Agent.Width);
+            float3 surface = default(PathStepRules).SurfacePointFor(_cells.Blocks, _cells.Agent, feet);
+            int3 cell = default(PathFootprint).CellOf(surface, _cells.Agent.Width);
 
             for (int below = 0; below <= depth; below++)
             {
@@ -207,7 +207,7 @@ namespace _Project.Code.Shared.Navigation
 
             for (int index = 0; index < PathStepRules.DIRECTION_COUNT; index++)
             {
-                standable = cell + PathStepRules.DirectionAt(index);
+                standable = cell + default(PathStepRules).DirectionAt(index);
 
                 if (_cells.IsStandable(standable))
                     return true;

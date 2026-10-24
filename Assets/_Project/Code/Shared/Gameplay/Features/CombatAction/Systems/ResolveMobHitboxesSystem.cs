@@ -4,6 +4,7 @@ using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
@@ -12,10 +13,14 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
         private readonly GameContext _game;
         private readonly MobSettings _settings;
         private readonly CombatCatalogData _definitions;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
 
-        public ResolveMobHitboxesSystem(Contexts contexts, MobSettings settings, CombatCatalog catalog)
+        public ResolveMobHitboxesSystem(Contexts contexts, MobSettings settings, CombatCatalog catalog,
+            CharacterCapabilityRules characterCapabilityRulesDependency
+        )
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Mob, GameMatcher.MobSpeciesId).NoneOf(GameMatcher.ClientMirror))
         {
+            _characterCapabilityRules = characterCapabilityRulesDependency;
             _game = contexts.game;
             _settings = settings;
             _definitions = catalog.Definitions;
@@ -42,7 +47,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             if (hasAction)
                 return ActionHitboxOf(mob.combatActionState.Value, species);
 
-            bool isStaggered = mob.hasCombatActionState && CombatActionStateMachine.IsStaggered(mob.combatActionState.Value);
+            bool isStaggered = mob.hasCombatActionState && _characterCapabilityRules.IsStaggered(mob.combatActionState.Value);
 
             if (isStaggered && species.HasStaggerHitbox)
                 return species.StaggerHitbox;

@@ -11,7 +11,7 @@ namespace _Project.Code.Client.Presentation.WorldDebug
     {
         private const int PROTECTION_MARGIN_CHUNKS = 1;
 
-        private static readonly Color _color = new(0.8f, 0.3f, 1f, 0.8f);
+        private readonly Color _color = new(0.8f, 0.3f, 1f, 0.8f);
 
         private readonly IGroup<GameEntity> _places;
         private readonly List<GameEntity> _buffer = new();
@@ -19,9 +19,11 @@ namespace _Project.Code.Client.Presentation.WorldDebug
         private readonly HashSet<MobSpawnKey> _shown = new();
         private readonly List<MobSpawnKey> _gone = new();
         private readonly Material _material;
+        private readonly ChunkBoundaryViewFactory _chunkBoundaryViewFactory;
 
-        public MobCampBoundaries(GameContext game, Material material)
+        public MobCampBoundaries(GameContext game, Material material, ChunkBoundaryViewFactory chunkBoundaryViewFactoryDependency)
         {
+            _chunkBoundaryViewFactory = chunkBoundaryViewFactoryDependency;
             _places = game.GetGroup(GameMatcher.MobSpawnBounds);
             _material = material;
         }
@@ -72,7 +74,7 @@ namespace _Project.Code.Client.Presentation.WorldDebug
 
             if (_views.TryGetValue(key, out ChunkBoundaryView view) == false)
             {
-                view = ChunkBoundaryView.Create(_material).WithGrid(false).WithColor(_color);
+                view = _chunkBoundaryViewFactory.Create(_material).WithGrid(false).WithColor(_color);
                 _views.Add(key, view);
             }
 

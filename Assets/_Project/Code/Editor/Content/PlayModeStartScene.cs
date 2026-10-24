@@ -4,21 +4,22 @@ using UnityEditor.SceneManagement;
 namespace _Project.Code.Editor.Content
 {
     [InitializeOnLoad]
-    public static class PlayModeStartScene
+    public sealed class PlayModeStartScene
     {
         static PlayModeStartScene()
         {
-            UseBootstrapWhenUnset();
-            EditorApplication.playModeStateChanged += OnPlayModeChanging;
+            PlayModeStartScene startup = new PlayModeStartScene();
+            startup.UseBootstrapWhenUnset();
+            EditorApplication.playModeStateChanged += startup.OnPlayModeChanging;
         }
 
-        private static void OnPlayModeChanging(PlayModeStateChange change)
+        private void OnPlayModeChanging(PlayModeStateChange change)
         {
             if (change == PlayModeStateChange.ExitingEditMode)
                 UseBootstrapWhenUnset();
         }
 
-        private static void UseBootstrapWhenUnset()
+        private void UseBootstrapWhenUnset()
         {
             bool hasStartScene = EditorSceneManager.playModeStartScene != null;
 

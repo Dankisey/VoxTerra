@@ -76,7 +76,7 @@ namespace _Project.Code.Tests.Navigation
         private void FindAndSmooth(float3 start, float3 goal)
         {
             PathAgent wolf = Wolf();
-            _pathfinder.Find(PathQuery.Create(wolf, start, goal, MAX_VISITED_NODES), _result);
+            _pathfinder.Find(new PathQuery(wolf, start, goal, MAX_VISITED_NODES), _result);
 
             Assert.That(_result.ReachesGoal, Is.True);
         }
@@ -89,19 +89,19 @@ namespace _Project.Code.Tests.Navigation
             for (int check = 0; check <= checks; check++)
             {
                 float3 feet = math.lerp(from, to, (float)check / checks);
-                bool isBlocked = VoxelBox.IsBlocked(_world, feet, wolf.Radius, wolf.Height, out _, out _);
+                bool isBlocked = default(VoxelBox).IsBlocked(_world, feet, wolf.Radius, wolf.Height, out _, out _);
 
                 Assert.That(isBlocked, Is.False, "Line from " + from + " to " + to + " hits a block at " + feet);
-                Assert.That(VoxelBox.IsSupported(_world, feet, wolf.Radius), Is.True, "No support at " + feet);
+                Assert.That(default(VoxelBox).IsSupported(_world, feet, wolf.Radius), Is.True, "No support at " + feet);
             }
         }
 
-        private static float3 Feet(int x, int z)
+        private float3 Feet(int x, int z)
         {
             return new float3(x + 0.5f, GROUND, z + 0.5f);
         }
 
-        private static PathAgent Wolf()
+        private PathAgent Wolf()
         {
             return new PathAgent
             {

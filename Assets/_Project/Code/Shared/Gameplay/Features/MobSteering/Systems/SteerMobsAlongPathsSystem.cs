@@ -2,6 +2,8 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
+using _Project.Code.Shared.Gameplay.Features.MobSteering;
+using _Project.Code.Shared.Gameplay.Features.Navigation;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
 {
@@ -11,8 +13,13 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         private readonly IWorld _world;
         private readonly MobSettings _settings;
         private readonly MobSteeringCalculator _steering;
+        private readonly FlightGoalRules _flightGoalRules;
+        private readonly MobPathMath _mobPathMath;
 
-        public SteerMobsAlongPathsSystem(Contexts contexts, IWorld world, MobSettings settings)
+        public SteerMobsAlongPathsSystem(Contexts contexts, IWorld world, MobSettings settings,
+            FlightGoalRules flightGoalRulesDependency,
+            MobPathMath mobPathMathDependency
+        )
             : base(contexts.game, GameMatcher.AllOf(
                     GameMatcher.Mob,
                     GameMatcher.MobSpeciesId,
@@ -25,10 +32,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
                 .NoneOf(GameMatcher.Dead)
             )
         {
+            _flightGoalRules = flightGoalRulesDependency;
+            _mobPathMath = mobPathMathDependency;
             _game = contexts.game;
             _world = world;
             _settings = settings;
-            _steering = new MobSteeringCalculator();
+            _steering = new MobSteeringCalculator(mobPathMathDependency: _mobPathMath);
         }
 
         protected override void Execute(GameEntity mob)
@@ -44,7 +53,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;
-            MobSteeringInput input = new MobSteeringInput(mob, _game, _world, _settings, species, tick);
+            MobSteeringInput input = new MobSteeringInput(mob, _game, _world, _settings, species, tick, flightGoalRulesDependency: _flightGoalRules);
             MobSteeringResult previous = new MobSteeringResult(mob.mobSteering, mob.isMobArrived);
             MobSteeringResult result = _steering.Calculate(input, previous);
             Apply(mob, input, result);

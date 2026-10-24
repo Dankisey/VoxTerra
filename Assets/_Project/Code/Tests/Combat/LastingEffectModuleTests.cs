@@ -10,6 +10,11 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -29,6 +34,10 @@ namespace _Project.Code.Tests.Combat
 
         private readonly HashSet<CombatDefinition> _owned = new HashSet<CombatDefinition>();
         private readonly List<string> _errors = new List<string>();
+        private LastingEffectModules _modules;
+        private CombatContentHash _hash;
+        private LastingEffectsValidator _validator;
+        private CombatCatalogValidator _catalogValidator;
         private CombatCatalogData _catalog;
         private CombatCatalogKnownIds _known;
         private StatusDefinition _status;
@@ -37,11 +46,45 @@ namespace _Project.Code.Tests.Combat
         private EffectSetDefinition _reply;
         private EffectSetDefinition _otherReply;
         private MethodInfo _writeLastingEffect;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly EffectSetDefinition.EffectSetDefinitionCreator _effectSetDefinitionCreator;
+        private readonly StatDefinition.StatDefinitionCreator _statDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public LastingEffectModuleTests()
+        {
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _effectSetDefinitionCreator = _testComposition.Get<EffectSetDefinition.EffectSetDefinitionCreator>();
+            _statDefinitionCreator = _testComposition.Get<StatDefinition.StatDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _catalog = CombatCatalogDefaults.CreateBaseline();
+            _modules = new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>());
+            _hash = new CombatContentHash(
+                _modules,
+                actionInputRuleModulesDependency: _testComposition.Get<ActionInputRuleModules>(),
+                actionTriggerModulesDependency: _testComposition.Get<ActionTriggerModules>(),
+                combatEffectModulesDependency: _testComposition.Get<CombatEffectModules>(),
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>()
+            );
+            _validator = new LastingEffectsValidator(_modules);
+            _catalogValidator = new CombatCatalogValidator(
+                new CombatDefinitionsValidator(
+                    _validator,
+                    combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(),
+                    combatEffectsValidatorDependency: _testComposition.Get<CombatEffectsValidator>(),
+                    combatTargetLimitValidatorDependency: _testComposition.Get<CombatTargetLimitValidator>()
+                ),
+                combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(),
+                combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>(),
+                combatRuntimeCapacityValidatorDependency: _testComposition.Get<CombatRuntimeCapacityValidator>(),
+                combatStatusCycleValidatorDependency: _testComposition.Get<CombatStatusCycleValidator>(),
+                combatWeaponValidatorDependency: _testComposition.Get<CombatWeaponValidator>()
+            );
+            _catalog = _combatCatalogDefaults.CreateBaseline();
             Own(_catalog.Abilities);
             Own(_catalog.Actions);
             Own(_catalog.Statuses);
@@ -65,7 +108,7 @@ namespace _Project.Code.Tests.Combat
                 ById(_catalog.EffectSets),
                 ById(_catalog.Actions)
             );
-            _writeLastingEffect = typeof(CombatContentHash).GetMethod("AddLastingEffect", BindingFlags.NonPublic | BindingFlags.Static);
+            _writeLastingEffect = typeof(CombatContentHash).GetMethod("AddLastingEffect", BindingFlags.NonPublic | BindingFlags.Instance);
             Assert.That(_writeLastingEffect, Is.Not.Null);
             _errors.Clear();
         }
@@ -82,7 +125,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BaselineContent_KeepsTheRecordedHash()
         {
-            Assert.That(CombatContentHash.Compute(_catalog, CombatAimParams.Default), Is.EqualTo(BASELINE_HASH));
+            Assert.That(_hash.Compute(_catalog, _combatAimParamsCreator.Create()), Is.EqualTo(BASELINE_HASH));
         }
 
         [TestCase(typeof(ModifyStatLastingEffectData), 1, 16152355372552438587UL)]
@@ -95,7 +138,7 @@ namespace _Project.Code.Tests.Combat
             LastingEffectData effect = CreateEffect(dataType);
 
             Assert.That(PayloadHash(effect), Is.EqualTo(expectedHash));
-            Assert.That(LastingEffectModules.Default.TryGet(dataType, out LastingEffectModule module), Is.True);
+            Assert.That(_modules.TryGet(dataType, out LastingEffectModule module), Is.True);
             Assert.That(module.DataType, Is.EqualTo(dataType));
             Assert.That(module.HashTag, Is.EqualTo(expectedTag));
             CombatContentHashWriter writer = new CombatContentHashWriter();
@@ -119,7 +162,7 @@ namespace _Project.Code.Tests.Combat
                 if (isLastingEffect == false)
                     continue;
 
-                Assert.That(LastingEffectModules.Default.TryGet(dataType, out LastingEffectModule module), Is.True, dataType.FullName);
+                Assert.That(_modules.TryGet(dataType, out LastingEffectModule module), Is.True, dataType.FullName);
                 Assert.That(module.DataType, Is.EqualTo(dataType));
                 Assert.That(module.HashTag, Is.Not.Zero, dataType.FullName);
                 Assert.That(tags.Add(module.HashTag), Is.True, dataType.FullName);
@@ -131,7 +174,7 @@ namespace _Project.Code.Tests.Combat
         {
             Assert.Throws<ArgumentNullException>(() => new LastingEffectModules((LastingEffectModule[])null));
             Assert.Throws<ArgumentException>(() => new LastingEffectModules(new LastingEffectModule[] { null }));
-            Assert.Throws<ArgumentException>(() => new LastingEffectModules(new ModifyStatLastingEffectModule(), new ModifyStatLastingEffectModule()));
+            Assert.Throws<ArgumentException>(() => new LastingEffectModules(new ModifyStatLastingEffectModule(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>()), new ModifyStatLastingEffectModule(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>())));
             Assert.Throws<ArgumentException>(() => new LastingEffectModules(
                 new TestModule(typeof(UnknownLastingEffect), 1),
                 new TestModule(typeof(OtherUnknownLastingEffect), 1)
@@ -142,8 +185,46 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Registry_DoesNotProvideFallbackForUnknownOrAbstractEffectTypes()
         {
-            Assert.That(LastingEffectModules.Default.TryGet(typeof(UnknownLastingEffect), out _), Is.False);
-            Assert.That(LastingEffectModules.Default.TryGet(typeof(LastingEffectData), out _), Is.False);
+            Assert.That(_modules.TryGet(typeof(UnknownLastingEffect), out _), Is.False);
+            Assert.That(_modules.TryGet(typeof(LastingEffectData), out _), Is.False);
+        }
+
+        [Test]
+        public void InjectedRegistry_ControlsValidationAndHashWithoutChangingOtherInstances()
+        {
+            const byte CUSTOM_TAG = 42;
+            UnknownLastingEffect effect = new UnknownLastingEffect();
+            LastingEffectModules customModules = new LastingEffectModules(new TestModule(typeof(UnknownLastingEffect), CUSTOM_TAG));
+            LastingEffectsValidator customValidator = new LastingEffectsValidator(customModules);
+            CombatContentHash customHash = new CombatContentHash(
+                customModules,
+                actionInputRuleModulesDependency: _testComposition.Get<ActionInputRuleModules>(),
+                actionTriggerModulesDependency: _testComposition.Get<ActionTriggerModules>(),
+                combatEffectModulesDependency: _testComposition.Get<CombatEffectModules>(),
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>()
+            );
+            CombatContentHashWriter writer = new CombatContentHashWriter();
+            CombatContentHashWriter expected = new CombatContentHashWriter();
+            customValidator.Validate(new LastingEffectData[] { effect }, OWNER, _known, _errors);
+            _writeLastingEffect.Invoke(customHash, new object[] { writer, effect });
+            expected.AddByte(CUSTOM_TAG);
+            Assert.That(_errors, Is.Empty);
+            Assert.That(writer.Hash, Is.EqualTo(expected.Hash));
+            Assert.That(PayloadHash(effect), Is.EqualTo(UNKNOWN_PAYLOAD_HASH));
+            Validate(effect);
+            Assert.That(_errors.Count, Is.EqualTo(1));
+            Assert.That(JoinErrors(), Does.Contain("unknown type"));
+        }
+
+        [Test]
+        public void SeparateRegistries_OwnSeparateBuiltInModules()
+        {
+            LastingEffectModules otherModules = new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>());
+            _modules.TryGet(typeof(InvisibilityLastingEffectData), out LastingEffectModule first);
+            otherModules.TryGet(typeof(InvisibilityLastingEffectData), out LastingEffectModule second);
+            Assert.That(first, Is.Not.Null);
+            Assert.That(second, Is.Not.Null);
+            Assert.That(second, Is.Not.SameAs(first));
         }
 
         [Test]
@@ -217,7 +298,7 @@ namespace _Project.Code.Tests.Combat
         [TestCase(true)]
         public void ModifyStat_RejectsMissingOrUnlistedStatReferences(bool isMissing)
         {
-            StatDefinition stat = isMissing ? null : Own(StatDefinition.Create(ORPHAN_ID, CombatStatKind.None, ADD));
+            StatDefinition stat = isMissing ? null : Own(_statDefinitionCreator.Create(ORPHAN_ID, CombatStatKind.None, ADD));
 
             Validate(new ModifyStatLastingEffectData(stat, ADD, MULTIPLIER));
 
@@ -252,7 +333,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ParryWindow_RejectsAnUnlistedReply()
         {
-            EffectSetDefinition orphan = Own(EffectSetDefinition.Create(ORPHAN_ID));
+            EffectSetDefinition orphan = Own(_effectSetDefinitionCreator.Create(ORPHAN_ID));
 
             Validate(new ParryWindowLastingEffectData(orphan));
 
@@ -335,20 +416,20 @@ namespace _Project.Code.Tests.Combat
 
         private void Validate(params LastingEffectData[] effects)
         {
-            LastingEffectsValidator.Validate(effects, OWNER, _known, _errors);
+            _validator.Validate(effects, OWNER, _known, _errors);
         }
 
         private ulong CatalogHash(LastingEffectData effect)
         {
             _status.WithLastingEffects(effect);
 
-            return CombatContentHash.Compute(_catalog, CombatAimParams.Default);
+            return _hash.Compute(_catalog, _combatAimParamsCreator.Create());
         }
 
         private ulong PayloadHash(LastingEffectData effect)
         {
             CombatContentHashWriter writer = new CombatContentHashWriter();
-            _writeLastingEffect.Invoke(null, new object[] { writer, effect });
+            _writeLastingEffect.Invoke(_hash, new object[] { writer, effect });
 
             return writer.Hash;
         }

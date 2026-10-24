@@ -14,9 +14,9 @@ namespace _Project.Code.Editor.Poses.Preview
         private const float KEY_LIGHT_INTENSITY = 1.2f;
         private const float FILL_LIGHT_INTENSITY = 0.6f;
 
-        private static readonly Vector3 _keyLightAngles = new Vector3(40f, 40f, 0f);
-        private static readonly Color _ambient = new Color(0.35f, 0.35f, 0.38f);
-        private static readonly Color _groundColor = new Color(0.36f, 0.37f, 0.35f);
+        private readonly Vector3 _keyLightAngles = new Vector3(40f, 40f, 0f);
+        private readonly Color _ambient = new Color(0.35f, 0.35f, 0.38f);
+        private readonly Color _groundColor = new Color(0.36f, 0.37f, 0.35f);
 
         private readonly PreviewRenderUtility _preview;
         private GameObject _ground;

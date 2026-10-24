@@ -6,8 +6,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
     internal sealed class FootPairPlacement
     {
-        private const int FIRST_PAIR = 0;
-
         private const float NO_SHIFT = 0f;
 
         private const float HOP_SETTLED_HEIGHT = 0.02f;
@@ -16,9 +14,28 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private readonly FootPlacementMemory _memory;
         private readonly FootPlacementConstraints _constraints;
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly FootLegIndices _footLegIndices;
+        private readonly FootMotion _footMotion;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly FootPairTargets _footPairTargets;
+        private readonly PairGroundProbe _pairGroundProbe;
 
-        public FootPairPlacement(FootPlacementMemory memory, FootPlacementConstraints constraints)
+        public FootPairPlacement(FootPlacementMemory memory, FootPlacementConstraints constraints,
+            FootGroundQuery footGroundQueryDependency,
+            FootLegIndices footLegIndicesDependency,
+            FootMotion footMotionDependency,
+            FootMotionMath footMotionMathDependency,
+            FootPairTargets footPairTargetsDependency,
+            PairGroundProbe pairGroundProbeDependency
+        )
         {
+            _footGroundQuery = footGroundQueryDependency;
+            _footLegIndices = footLegIndicesDependency;
+            _footMotion = footMotionDependency;
+            _footMotionMath = footMotionMathDependency;
+            _footPairTargets = footPairTargetsDependency;
+            _pairGroundProbe = pairGroundProbeDependency;
             _memory = memory;
             _constraints = constraints;
         }
@@ -47,17 +64,17 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             for (int leg = 0; leg < _memory.LegCount; leg++)
             {
-                int pair = FootLegIndices.PairOf(leg);
+                int pair = _footLegIndices.PairOf(leg);
                 CharacterProportions body = pairs[pair].Body;
                 float3 supportRoot = SupportRootOf(pair, rotation);
-                float3 home = HomePointOf(supportRoot, rotation, FootLegIndices.SideSignOf(leg) * body.StanceHalfWidth, body, isGrounded, world, settings);
+                float3 home = HomePointOf(supportRoot, rotation, _footLegIndices.SideSignOf(leg) * body.StanceHalfWidth, body, isGrounded, world, settings);
 
                 _memory.HomeOf(leg) = _constraints.ConstrainToHipReach(leg, home, body);
             }
         }
 
         // Avoid rotating zero: signed zero would break the biped root identity.
-        private static float3 PairRootOf(float3 root, quaternion rotation, float forwardOffset)
+        private float3 PairRootOf(float3 root, quaternion rotation, float forwardOffset)
         {
             if (forwardOffset == 0f)
                 return root;
@@ -89,9 +106,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             if (isGrounded)
             {
-                desired = PairGroundProbe.SegmentGroundOf(root, rotation, layout, world, settings, pairRoot.y);
+                desired = _pairGroundProbe.SegmentGroundOf(root, rotation, layout, world, settings, pairRoot.y);
 
-                if (FootGroundQuery.TryFindStandableGround(world, pairRoot, legs.GirdleProbeUp, legs.GroundProbeDown, out float ground))
+                if (_footGroundQuery.TryFindStandableGround(world, pairRoot, legs.GirdleProbeUp, legs.GroundProbeDown, out float ground))
                     local = ground;
             }
 
@@ -99,7 +116,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             _memory.Pairs[pair].SupportShift = NO_SHIFT;
 
-            if (isHanging && PairGroundProbe.TryFindSupportShift(root, rotation, layout, desired, world, settings, out float shift))
+            if (isHanging && _pairGroundProbe.TryFindSupportShift(root, rotation, layout, desired, world, settings, out float shift))
             {
                 _memory.Pairs[pair].SupportShift = shift;
                 isHanging = false;
@@ -113,7 +130,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             _memory.Pairs[pair].Height = isReset
                 ? desired
-                : FootMotionMath.SmoothedScalar(_memory.Pairs[pair].Height, target, deltaTime, legs.GirdleHeightTimeConstant);
+                : _footMotionMath.SmoothedScalar(_memory.Pairs[pair].Height, target, deltaTime, legs.GirdleHeightTimeConstant);
 
             bool hasLanded = _memory.Pairs[pair].IsHopping
                 && isHanging == false
@@ -147,12 +164,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private float3 HopTargetOf(int leg, quaternion rotation, in CharacterProportions body, IWorld world, CharacterAnimationSettings settings)
         {
-            float3 hip = _memory.Pairs[FootLegIndices.PairOf(leg)].Hip;
-            float3 air = AirTargetOf(hip, rotation, FootLegIndices.SideSignOf(leg) * body.StanceHalfWidth, body, settings);
+            float3 hip = _memory.Pairs[_footLegIndices.PairOf(leg)].Hip;
+            float3 air = _footPairTargets.AirTargetOf(hip, rotation, _footLegIndices.SideSignOf(leg) * body.StanceHalfWidth, body, settings);
             float3 current = _memory.StateOf(leg).Rendered;
             float probeDown = body.HipHeight + settings.Legs.GroundProbeDown;
-            float targetGround = PairGroundProbe.GroundBelow(world, new float3(air.x, hip.y, air.z), probeDown, air.y) + body.AnkleHeight;
-            float currentGround = PairGroundProbe.GroundBelow(world, new float3(current.x, hip.y, current.z), probeDown, current.y) + body.AnkleHeight;
+            float targetGround = _pairGroundProbe.GroundBelow(world, new float3(air.x, hip.y, air.z), probeDown, air.y) + body.AnkleHeight;
+            float currentGround = _pairGroundProbe.GroundBelow(world, new float3(current.x, hip.y, current.z), probeDown, current.y) + body.AnkleHeight;
 
             if (current.y < targetGround - HOP_SETTLED_HEIGHT)
                 return new float3(current.x, math.max(air.y, targetGround), current.z);
@@ -175,11 +192,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float probeDown = body.HipHeight + settings.Legs.GroundProbeDown;
             float highest = float.MinValue;
 
-            for (int leg = FootLegIndices.FirstLegOf(pair); leg < FootLegIndices.FirstLegOf(pair + 1); leg++)
+            for (int leg = _footLegIndices.FirstLegOf(pair); leg < _footLegIndices.FirstLegOf(pair + 1); leg++)
             {
                 float3 foot = _memory.StateOf(leg).Rendered;
 
-                if (FootGroundQuery.TryFindGround(world, new float3(foot.x, probeFrom, foot.z), 0f, probeDown, out float ground))
+                if (_footGroundQuery.TryFindGround(world, new float3(foot.x, probeFrom, foot.z), 0f, probeDown, out float ground))
                     highest = math.max(highest, ground);
             }
 
@@ -188,7 +205,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private bool AreFeetAboveTheirHomes(int pair)
         {
-            for (int leg = FootLegIndices.FirstLegOf(pair); leg < FootLegIndices.FirstLegOf(pair + 1); leg++)
+            for (int leg = _footLegIndices.FirstLegOf(pair); leg < _footLegIndices.FirstLegOf(pair + 1); leg++)
             {
                 if (_memory.StateOf(leg).Rendered.y < _memory.HomeOf(leg).y - HOP_SETTLED_HEIGHT)
                     return false;
@@ -197,20 +214,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return true;
         }
 
-        public static int TimingPairOf(LegPairLayout[] pairs)
-        {
-            int shortest = FIRST_PAIR;
-
-            for (int pair = 1; pair < pairs.Length; pair++)
-            {
-                if (pairs[pair].Body.LegReach < pairs[shortest].Body.LegReach)
-                    shortest = pair;
-            }
-
-            return shortest;
-        }
-
-        private static float3 HomePointOf(
+        private float3 HomePointOf(
             float3 root,
             quaternion rotation,
             float sideOffset,
@@ -221,24 +225,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         )
         {
             float3 home = root + math.mul(rotation, new float3(sideOffset, 0f, 0f));
-            home.y = FootGroundQuery.SupportedGroundOf(world, root, home, isGrounded, settings) + body.AnkleHeight;
+            home.y = _footGroundQuery.SupportedGroundOf(world, root, home, isGrounded, settings) + body.AnkleHeight;
 
             return home;
-        }
-
-        public static float3 AirTargetOf(
-            float3 hip,
-            quaternion rotation,
-            float sideOffset,
-            in CharacterProportions body,
-            CharacterAnimationSettings settings
-        )
-        {
-            float3 target = hip + math.mul(rotation, new float3(sideOffset, 0f, 0f));
-
-            target.y = hip.y - body.LegDrop * settings.Legs.AirTuckShare;
-
-            return target;
         }
 
         public float3 PairVelocityOf(int pair, in LegPairLayout layout, float3 bodyVelocity, float deltaTime)
@@ -255,8 +244,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             for (int leg = 0; leg < _memory.LegCount; leg++)
             {
-                if (_memory.Pairs[FootLegIndices.PairOf(leg)].IsLanding)
-                    FootMotion.StartLanding(ref _memory.StateOf(leg), _memory.HomeOf(leg), frame.BodyYaw, frame.SwingSeconds);
+                if (_memory.Pairs[_footLegIndices.PairOf(leg)].IsLanding)
+                    _footMotion.StartLanding(ref _memory.StateOf(leg), _memory.HomeOf(leg), frame.BodyYaw, frame.SwingSeconds);
 
                 if (_memory.StateOf(leg).IsLanding)
                     _memory.StateOf(leg).SwingTo = _memory.HomeOf(leg);
@@ -267,11 +256,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             for (int leg = 0; leg < _memory.LegCount; leg++)
             {
-                if (_memory.Pairs[FootLegIndices.PairOf(leg)].IsHopping == false)
+                if (_memory.Pairs[_footLegIndices.PairOf(leg)].IsHopping == false)
                     continue;
 
-                float3 hopTarget = HopTargetOf(leg, frame.Rotation, frame.Pairs[FootLegIndices.PairOf(leg)].Body, frame.World, frame.Settings);
-                FootMotion.Chase(ref _memory.StateOf(leg), hopTarget, frame.BodyYaw, deltaTime, frame.Settings.Legs.HopChaseTimeConstant);
+                float3 hopTarget = HopTargetOf(leg, frame.Rotation, frame.Pairs[_footLegIndices.PairOf(leg)].Body, frame.World, frame.Settings);
+                _footMotion.Chase(ref _memory.StateOf(leg), hopTarget, frame.BodyYaw, deltaTime, frame.Settings.Legs.HopChaseTimeConstant);
             }
         }
     }

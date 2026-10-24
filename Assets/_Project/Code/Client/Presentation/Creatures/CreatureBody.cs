@@ -9,6 +9,8 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
@@ -17,6 +19,14 @@ namespace _Project.Code.Client.Presentation.Creatures
         private Renderer[] _modelRenderers;
         private GameObjectLease _model;
         private HumanoidTorsoBinding _torso;
+        private readonly BonePlacement _bonePlacement;
+        private readonly CreatureLayerOrderFactory _creatureLayerOrderFactory;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly GenericPoseLayerOrder _genericPoseLayerOrder;
+        private readonly GroundWingSupportPose _groundWingSupportPose;
+        private readonly MovementStep _movementStep;
+        private readonly WallPawPlacement _wallPawPlacement;
+        private readonly BoneBlender _boneBlender;
 
         public CreatureBody(
             CreatureSpecies species,
@@ -27,9 +37,26 @@ namespace _Project.Code.Client.Presentation.Creatures
             CreatureBone[] footBones,
             Vector3 rearJointRest,
             IReadOnlyList<MeshRenderer> renderers,
+            BonePlacement bonePlacementDependency,
+            CreatureLayerOrderFactory creatureLayerOrderFactoryDependency,
+            FootMotionMath footMotionMathDependency,
+            GenericPoseLayerOrder genericPoseLayerOrderDependency,
+            GroundWingSupportPose groundWingSupportPoseDependency,
+            MovementStep movementStepDependency,
+            WallPawPlacement wallPawPlacementDependency,
+            BoneBlender boneBlenderDependency,
             CombatantRenderParts renderParts = null
         )
         {
+            _boneBlender = boneBlenderDependency;
+            _bonePlacement = bonePlacementDependency;
+            _creatureLayerOrderFactory = creatureLayerOrderFactoryDependency;
+            _footMotionMath = footMotionMathDependency;
+            _genericPoseLayerOrder = genericPoseLayerOrderDependency;
+            _groundWingSupportPose = groundWingSupportPoseDependency;
+            _movementStep = movementStepDependency;
+            _wallPawPlacement = wallPawPlacementDependency;
+            FlyingStagger = new FlyingCreatureStaggerPose(groundWingSupportPoseDependency: _groundWingSupportPose);
             RenderParts = renderParts ?? new CombatantRenderParts();
             Species = species;
             Root = root;
@@ -39,7 +66,15 @@ namespace _Project.Code.Client.Presentation.Creatures
             FootBones = footBones;
             RearJointRest = rearJointRest;
             Renderers = renderers;
-            Pose = new CreaturePose(this);
+            Pose = new CreaturePose(this,
+                boneBlenderDependency: _boneBlender,
+                bonePlacementDependency: _bonePlacement,
+                creatureLayerOrderFactoryDependency: _creatureLayerOrderFactory,
+                footMotionMathDependency: _footMotionMath,
+                genericPoseLayerOrderDependency: _genericPoseLayerOrder,
+                movementStepDependency: _movementStep,
+                wallPawPlacementDependency: _wallPawPlacement
+            );
         }
 
         public CreatureSpecies Species { get; }
@@ -63,7 +98,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public float WaveWeight { get; set; } = 1f;
 
-        public CreatureActionPose ActionPose { get; set; } = CreatureActionPose.Stance;
+        public CreatureActionPose ActionPose { get; set; } = default(CreatureActionPose);
 
         public float BreathSeconds { get; set; }
 
@@ -83,8 +118,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public bool HasWings => Wings != null;
 
-        public FlyingCreatureStaggerPose FlyingStagger { get; } = new FlyingCreatureStaggerPose();
-
+        public FlyingCreatureStaggerPose FlyingStagger { get; }
         public bool IsFlightRequested { get; set; }
 
         public GroundWingSupportPose GroundWings { get; } = new GroundWingSupportPose();

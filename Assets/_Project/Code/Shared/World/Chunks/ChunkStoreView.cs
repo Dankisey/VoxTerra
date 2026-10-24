@@ -26,7 +26,7 @@ namespace _Project.Code.Shared.World.Chunks
 
         public BlockType GetBlock(int3 worldPosition)
         {
-            return ChunkVoxelReader.Read(worldPosition, _packed, _palettes, _slotByChunk, _uniformChunks);
+            return default(ChunkVoxelReader).Read(worldPosition, _packed, _palettes, _slotByChunk, _uniformChunks);
         }
 
         public bool TryGetUniformType(int3 chunkCoordinate, out BlockType blockType)

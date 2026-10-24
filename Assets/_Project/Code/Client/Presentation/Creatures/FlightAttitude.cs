@@ -21,9 +21,13 @@ namespace _Project.Code.Client.Presentation.Creatures
         private float _speed;
         private float _bankDegrees;
         private float _noseUpDegrees;
+        private readonly FootMotionMath _footMotionMath;
 
-        public FlightAttitude(WingAnimationSettings settings, Vector3 pivotRest, IReadOnlyList<CreatureLimb> legs)
+        public FlightAttitude(WingAnimationSettings settings, Vector3 pivotRest, IReadOnlyList<CreatureLimb> legs,
+            FootMotionMath footMotionMathDependency
+        )
         {
+            _footMotionMath = footMotionMathDependency;
             _settings = settings;
             _pivotRest = pivotRest;
             _legs = new CreatureLimb[legs.Count];
@@ -54,7 +58,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             Vector3 shift = position - _previousRoot;
             float speed = new Vector2(shift.x, shift.z).magnitude / deltaTime;
-            float turnRate = FootMotionMath.WrappedAngle(yaw - _previousYaw) / deltaTime;
+            float turnRate = _footMotionMath.WrappedAngle(yaw - _previousYaw) / deltaTime;
 
             float sidewaysAcceleration = speed * turnRate;
             float wantedBank = math.clamp(sidewaysAcceleration * _settings.BankPerAcceleration, -_settings.MaxBankDegrees, _settings.MaxBankDegrees);
@@ -62,8 +66,8 @@ namespace _Project.Code.Client.Presentation.Creatures
             float wantedNoseUp = math.lerp(_settings.HoverPitchDegrees, _settings.CruisePitchDegrees, cruiseShare);
 
             _speed = speed;
-            _bankDegrees = FootMotionMath.SmoothedScalar(_bankDegrees, wantedBank, deltaTime, _settings.AttitudeTimeConstant);
-            _noseUpDegrees = FootMotionMath.SmoothedScalar(_noseUpDegrees, wantedNoseUp, deltaTime, _settings.AttitudeTimeConstant);
+            _bankDegrees = _footMotionMath.SmoothedScalar(_bankDegrees, wantedBank, deltaTime, _settings.AttitudeTimeConstant);
+            _noseUpDegrees = _footMotionMath.SmoothedScalar(_noseUpDegrees, wantedNoseUp, deltaTime, _settings.AttitudeTimeConstant);
 
             Remember(position, yaw);
         }
@@ -129,7 +133,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             _isMeasured = true;
         }
 
-        private static float MovementYawOf(Transform root)
+        private float MovementYawOf(Transform root)
         {
             Vector3 forward = root.forward;
 

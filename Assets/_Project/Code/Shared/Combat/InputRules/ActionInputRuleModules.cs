@@ -1,29 +1,36 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Actions;
 
 namespace _Project.Code.Shared.Combat.InputRules
 {
     public sealed class ActionInputRuleModules
     {
-        private static readonly ActionInputRuleModules _default = new(
-            new ActionPressRuleModule[] { new StartActionPressRuleModule() },
-            new ActionHoldRuleModule[] { new ChargeHoldRuleModule(), new ContinueComboHoldRuleModule() },
-            new ActionReleaseRuleModule[] { new GoToPhaseReleaseRuleModule(), new CancelBelowChargeReleaseRuleModule() }
-        );
-
         private readonly Dictionary<Type, ActionPressRuleModule> _press;
         private readonly Dictionary<Type, ActionHoldRuleModule> _hold;
         private readonly Dictionary<Type, ActionReleaseRuleModule> _release;
-
-        public ActionInputRuleModules(ActionPressRuleModule[] press, ActionHoldRuleModule[] hold, ActionReleaseRuleModule[] release)
+        private readonly CombatActionPhaseReader _combatActionPhaseReader;
+        [Zenject.Inject]
+        public ActionInputRuleModules(CombatActionPhaseReader combatActionPhaseReaderDependency) : this(
+            new ActionPressRuleModule[] { new StartActionPressRuleModule() },
+            new ActionHoldRuleModule[] { new ChargeHoldRuleModule(), new ContinueComboHoldRuleModule() },
+            new ActionReleaseRuleModule[] { new GoToPhaseReleaseRuleModule(combatActionPhaseReaderDependency: combatActionPhaseReaderDependency), new CancelBelowChargeReleaseRuleModule() },
+            combatActionPhaseReaderDependency: combatActionPhaseReaderDependency
+        )
         {
+            _combatActionPhaseReader = combatActionPhaseReaderDependency;
+        }
+
+        public ActionInputRuleModules(ActionPressRuleModule[] press, ActionHoldRuleModule[] hold, ActionReleaseRuleModule[] release,
+            CombatActionPhaseReader combatActionPhaseReaderDependency
+        )
+        {
+            _combatActionPhaseReader = combatActionPhaseReaderDependency;
             HashSet<byte> tags = new();
             _press = ReadModules(press, tags);
             _hold = ReadModules(hold, tags);
             _release = ReadModules(release, tags);
         }
-
-        public static ActionInputRuleModules Default => _default;
 
         public bool TryGetPress(Type dataType, out ActionPressRuleModule module)
         {
@@ -40,7 +47,7 @@ namespace _Project.Code.Shared.Combat.InputRules
             return _release.TryGetValue(dataType, out module);
         }
 
-        private static Dictionary<Type, T> ReadModules<T>(T[] modules, HashSet<byte> tags) where T : ActionInputRuleModule
+        private Dictionary<Type, T> ReadModules<T>(T[] modules, HashSet<byte> tags) where T : ActionInputRuleModule
         {
             if (modules == null)
                 throw new ArgumentNullException(nameof(modules));

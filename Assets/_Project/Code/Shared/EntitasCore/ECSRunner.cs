@@ -7,7 +7,7 @@ namespace _Project.Code.Shared.EntitasCore
 {
     public sealed class ECSRunner
     {
-        private static readonly ProfilerMarker _tickMarker = new("Simulation.Tick");
+        private readonly ProfilerMarker _tickMarker = new("Simulation.Tick");
 
         private readonly Feature _root = new("Game");
         private readonly SmoothedDuration _tickDuration = new();

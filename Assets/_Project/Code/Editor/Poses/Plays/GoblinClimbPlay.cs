@@ -1,3 +1,4 @@
+using _Project.Code.Editor.Content;
 using _Project.Code.Editor.Poses.Editing;
 using _Project.Code.Editor.Poses.Preview;
 using _Project.Code.Editor.Poses.Stands;
@@ -12,7 +13,7 @@ namespace _Project.Code.Editor.Poses.Plays
 
         private PoseClimbRecording _recording;
 
-        public GoblinClimbPlay(string label) : base(label, MobStandBody.Goblin)
+        public GoblinClimbPlay(string label) : base(label, new AuthoringComposition().Get<MobStandBodies>().Goblin)
         {
             Prepare();
         }

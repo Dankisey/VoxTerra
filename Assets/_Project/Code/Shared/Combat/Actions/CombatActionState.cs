@@ -27,5 +27,33 @@ namespace _Project.Code.Shared.Combat.Actions
         public uint ClaimedTick;
 
         public ushort RequestId;
-    }
+
+        public CombatActionState WithDefinitionId(ushort definitionId)
+        {
+            CombatActionState action = this;
+            action.DefinitionId = definitionId;
+            return action;
+        }
+
+        public CombatActionState WithComboIndex(byte comboIndex)
+        {
+            CombatActionState action = this;
+            action.ComboIndex = comboIndex;
+            return action;
+        }
+
+        public CombatActionState WithLockedYaw(float lockedYaw)
+        {
+            CombatActionState action = this;
+            action.LockedYaw = lockedYaw;
+            return action;
+        }
+
+        public CombatActionState WithRequestId(ushort requestId)
+        {
+            CombatActionState action = this;
+            action.RequestId = requestId;
+            return action;
+        }
+}
 }

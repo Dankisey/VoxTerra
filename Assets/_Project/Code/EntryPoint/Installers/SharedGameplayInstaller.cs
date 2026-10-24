@@ -1,6 +1,8 @@
 using _Project.Code.EntryPoint.Content;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.LastingEffects;
+using _Project.Code.Shared.Combat.Validation;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features;
 using _Project.Code.Shared.Gameplay.Features.Movement;

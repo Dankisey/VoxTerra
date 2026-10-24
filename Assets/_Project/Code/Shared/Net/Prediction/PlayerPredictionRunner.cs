@@ -9,12 +9,15 @@ using _Project.Code.Shared.Net.Input;
 using _Project.Code.Shared.Net.Messages;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Net.Prediction
 {
     internal sealed class PlayerPredictionRunner
     {
-        private readonly PredictedProjectileBuilder _predictedProjectile = new PredictedProjectileBuilder(CombatEffectModules.Default);
+        private readonly PredictedProjectileBuilder _predictedProjectile;
         private readonly List<ProjectileVisualMessage> _predictedProjectiles = new List<ProjectileVisualMessage>();
         private readonly GameEntity _entity;
         private readonly IWorld _world;
@@ -24,26 +27,67 @@ namespace _Project.Code.Shared.Net.Prediction
         private readonly PlayerStartingStateWriter _startingState;
 
         private LastKnownInput _lastKnownInput;
+        private readonly AbilityRules _abilityRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly MobFactionRules _mobFactionRules;
+        private readonly MovementBodyReader _movementBodyReader;
+        private readonly PlayerEntityStateCopier _playerEntityStateCopier;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly TeamRelation _teamRelation;
+        private readonly MovementStep _movementStep;
 
         public PlayerPredictionRunner(
             GameEntity entity,
             GameContext game,
             IWorld world,
             MovementSettings settings,
-            CombatCatalog catalog
+            CombatCatalog catalog,
+            AbilityRules abilityRulesDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            MobFactionRules mobFactionRulesDependency,
+            MovementBodyReader movementBodyReaderDependency,
+            PlayerEntityStateCopier playerEntityStateCopierDependency,
+            PlayerInteraction playerInteractionDependency,
+            PlayerSimulationStep playerSimulationStepDependency,
+            TeamRelation teamRelationDependency,
+            PredictedProjectileBuilder predictedProjectile,
+            MovementStep movementStep
         )
         {
+            _movementStep = movementStep;
+            _abilityRules = abilityRulesDependency;
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _mobFactionRules = mobFactionRulesDependency;
+            _movementBodyReader = movementBodyReaderDependency;
+            _playerEntityStateCopier = playerEntityStateCopierDependency;
+            _playerInteraction = playerInteractionDependency;
+            _playerSimulationStep = playerSimulationStepDependency;
+            _teamRelation = teamRelationDependency;
+            _predictedProjectile = predictedProjectile;
             _entity = entity;
             _world = world;
             _settings = settings;
             _content = new BridgeCombatContent(catalog);
-            _aimTargets = new EntityAimTargetFilter(game, entity);
-            _startingState = new PlayerStartingStateWriter(catalog.Definitions);
+            _aimTargets = new EntityAimTargetFilter(game, entity,
+                livingEntityFinderDependency: _livingEntityFinder,
+                mobFactionRulesDependency: _mobFactionRules,
+                playerInteractionDependency: _playerInteraction,
+                teamRelationDependency: _teamRelation
+            );
+            _startingState = new PlayerStartingStateWriter(catalog.Definitions,
+                abilityRulesDependency: _abilityRules,
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                movementStep: _movementStep
+            );
         }
 
         public bool CanStep => IsEntityLive && _entity.isPredictedMovement && HasBody;
 
-        public PlayerSimulationState State => PlayerEntityStateCopier.Read(_entity);
+        public PlayerSimulationState State => _playerEntityStateCopier.Read(_entity);
 
         private bool IsEntityLive => _entity != null && _entity.isEnabled;
 
@@ -74,26 +118,24 @@ namespace _Project.Code.Shared.Net.Prediction
         {
             _entity.ReplaceInput(input);
 
-            PlayerSimulationState current = PlayerEntityStateCopier.Read(_entity);
+            PlayerSimulationState current = _playerEntityStateCopier.Read(_entity);
             PlayerCombatContent combatContent = _content.CreatePlayerContent(_entity, _aimTargets);
 
-            PlayerSimulationState result = PlayerSimulationStep.Execute(
+            PlayerSimulationState result = _playerSimulationStep.Execute(
                 current,
-                input,
-                MovementBodyReader.Read(_entity),
+                input, _movementBodyReader.Read(_entity),
                 _world,
                 _settings,
                 combatContent
             );
-
-            PlayerEntityStateCopier.Write(_entity, result);
+            _playerEntityStateCopier.Write(_entity, result);
 
             return result;
         }
 
         public void Restore(PlayerSimulationState state)
         {
-            PlayerEntityStateCopier.Write(_entity, state);
+            _playerEntityStateCopier.Write(_entity, state);
         }
 
         public void WriteLookForViewers(InputCommand input)
@@ -108,7 +150,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 input,
                 _world,
                 _content,
-                MovementBodyReader.Read(_entity),
+                _movementBodyReader.Read(_entity),
                 _content.AbilitiesOf(_entity),
                 _entity.hasNetworkId ? _entity.networkId.Value : 0u,
                 _predictedProjectiles

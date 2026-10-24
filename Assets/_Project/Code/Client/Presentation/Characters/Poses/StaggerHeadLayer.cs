@@ -23,7 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (isHead == false || _motion.TryGetTurn(frame.Rig, out Quaternion turn) == false)
                 return false;
 
-            target = BoneTarget.AddTurnInBoneAxes(turn);
+            target = new BoneTarget(UnityEngine.Vector3.zero, false, turn, true, BoneTarget.FULL_WEIGHT, true, true);
 
             return true;
         }

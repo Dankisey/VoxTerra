@@ -19,9 +19,11 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         private float _phase;
         private float _foldWeight;
+        private readonly FootMotionMath _footMotionMath;
 
-        public WingMotion(WingAnimationSettings settings, IReadOnlyList<CreatureLimb> wings)
+        public WingMotion(WingAnimationSettings settings, IReadOnlyList<CreatureLimb> wings, FootMotionMath footMotionMathDependency)
         {
+            _footMotionMath = footMotionMathDependency;
             _settings = settings;
             _wings = new CreatureLimb[wings.Count];
 
@@ -41,7 +43,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             if (isGrounded == false)
                 _phase = Fraction(_phase + flapsPerSecond * deltaTime);
 
-            _foldWeight = FootMotionMath.SmoothedScalar(_foldWeight, wantedFold, deltaTime, _settings.FoldTimeConstant);
+            _foldWeight = _footMotionMath.SmoothedScalar(_foldWeight, wantedFold, deltaTime, _settings.FoldTimeConstant);
         }
 
         public bool TryGetTurn(CreatureBone bone, out Quaternion turnInCreatureAxes)
@@ -154,7 +156,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return boneIndex == FOREARM ? _settings.FoldBackDegrees : 0f;
         }
 
-        private static float Fraction(float value)
+        private float Fraction(float value)
         {
             return value - math.floor(value);
         }

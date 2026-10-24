@@ -22,16 +22,17 @@ namespace _Project.Code.Shared.AI.Activities
         [Tooltip("How close a flying creature comes to its own point beside the enemy, in meters. The point lies on the creature's side at the stop distance from the enemy.")]
         [Min(0f)] [SerializeField] private float _flyingStopDistance = DEFAULT_FLYING_STOP_DISTANCE;
 
+        public ChaseActivityData()
+        {
+        }
+
+        public ChaseActivityData(float stopDistance)
+        {
+            _stopDistance = stopDistance;
+        }
+
         public float StopDistance => _stopDistance;
         public float FlyingStopDistance => _flyingStopDistance;
-
-        public static ChaseActivityData Create(float stopDistance)
-        {
-            return new ChaseActivityData
-            {
-                _stopDistance = stopDistance
-            };
-        }
 
         public override void Act(in MobSituation situation, ref MobDecision decision)
         {
@@ -56,7 +57,7 @@ namespace _Project.Code.Shared.AI.Activities
 
         private float3 FlyingApproachPointOf(in MobSituation situation)
         {
-            float3 side = EnemySideFinder.DirectionOf(situation);
+            float3 side = default(EnemySideFinder).DirectionOf(situation);
 
             return situation.TargetPosition + side * _stopDistance;
         }

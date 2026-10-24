@@ -8,6 +8,11 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Tests.Infrastructure
 {
@@ -28,6 +33,8 @@ namespace _Project.Code.Tests.Infrastructure
         private const string FIRST_GUID = "11111111111111111111111111111111";
         private const string SECOND_GUID = "22222222222222222222222222222222";
 
+        private readonly CombatContentHash _contentHash;
+        private readonly CombatCatalogValidator _catalogValidator;
         private readonly List<Object> _transientObjects = new List<Object>();
         private readonly List<string> _errors = new List<string>();
         private CombatIdRegistry _registry;
@@ -35,6 +42,44 @@ namespace _Project.Code.Tests.Infrastructure
         private CombatIdAssigner _assigner;
         private bool _ownsFolder;
         private int _undoGroup;
+        private readonly BowWeaponDefinition.BowWeaponDefinitionCreator _bowWeaponDefinitionCreator;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatIdSpaceReader _combatIdSpaceReader;
+        private readonly DamageTypeDefinition.DamageTypeDefinitionCreator _damageTypeDefinitionCreator;
+        private readonly MeleeWeaponDefinition.MeleeWeaponDefinitionCreator _meleeWeaponDefinitionCreator;
+        private readonly StatDefinition.StatDefinitionCreator _statDefinitionCreator;
+        private readonly StatusDefinition.StatusDefinitionCreator _statusDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatAuthoringTests()
+        {
+            _contentHash = new CombatContentHash(
+                new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>()),
+                actionInputRuleModulesDependency: _testComposition.Get<ActionInputRuleModules>(),
+                actionTriggerModulesDependency: _testComposition.Get<ActionTriggerModules>(),
+                combatEffectModulesDependency: _testComposition.Get<CombatEffectModules>(),
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>()
+            );
+            _catalogValidator = new CombatCatalogValidator(
+                new CombatDefinitionsValidator(
+                    new LastingEffectsValidator(new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>())),
+                    combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(),
+                    combatEffectsValidatorDependency: _testComposition.Get<CombatEffectsValidator>(),
+                    combatTargetLimitValidatorDependency: _testComposition.Get<CombatTargetLimitValidator>()
+                ),
+                combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(),
+                combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>(),
+                combatRuntimeCapacityValidatorDependency: _testComposition.Get<CombatRuntimeCapacityValidator>(),
+                combatStatusCycleValidatorDependency: _testComposition.Get<CombatStatusCycleValidator>(),
+                combatWeaponValidatorDependency: _testComposition.Get<CombatWeaponValidator>()
+            );
+            _bowWeaponDefinitionCreator = _testComposition.Get<BowWeaponDefinition.BowWeaponDefinitionCreator>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatIdSpaceReader = _testComposition.Get<CombatIdSpaceReader>();
+            _damageTypeDefinitionCreator = _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>();
+            _meleeWeaponDefinitionCreator = _testComposition.Get<MeleeWeaponDefinition.MeleeWeaponDefinitionCreator>();
+            _statDefinitionCreator = _testComposition.Get<StatDefinition.StatDefinitionCreator>();
+            _statusDefinitionCreator = _testComposition.Get<StatusDefinition.StatusDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -132,7 +177,7 @@ namespace _Project.Code.Tests.Infrastructure
         [Test]
         public void Assigner_AZeroIdReceivesAPersistedReservationAndNumber()
         {
-            DamageTypeDefinition definition = Save(DamageTypeDefinition.Create(0), "NewDamage");
+            DamageTypeDefinition definition = Save(_damageTypeDefinitionCreator.Create(0), "NewDamage");
             string path = AssetDatabase.GetAssetPath(definition);
             string guid = AssetDatabase.AssetPathToGUID(path);
 
@@ -149,7 +194,7 @@ namespace _Project.Code.Tests.Infrastructure
         [Test]
         public void Assigner_AnImportedNumberIsRegisteredAndKeptOnRepeatedAssignment()
         {
-            DamageTypeDefinition definition = Save(DamageTypeDefinition.Create(IMPORTED_ID), "ImportedDamage");
+            DamageTypeDefinition definition = Save(_damageTypeDefinitionCreator.Create(IMPORTED_ID), "ImportedDamage");
 
             AssertAssigned(definition, IMPORTED_ID);
             AssertAssigned(definition, IMPORTED_ID);
@@ -160,7 +205,7 @@ namespace _Project.Code.Tests.Infrastructure
         [Test]
         public void Assigner_ACopyRecoversItsOwnNumberAfterUndoRestoresTheSourceNumber()
         {
-            DamageTypeDefinition original = Save(DamageTypeDefinition.Create(FIRST_ID), "Original");
+            DamageTypeDefinition original = Save(_damageTypeDefinitionCreator.Create(FIRST_ID), "Original");
             AssertAssigned(original, FIRST_ID);
             string copyPath = ROOT + "/Copy.asset";
             Assert.That(AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(original), copyPath), Is.True);
@@ -185,7 +230,7 @@ namespace _Project.Code.Tests.Infrastructure
         public void Assigner_TwoUndoneCopiesCanRecoverTheirOwnReservations()
         {
             const int RESERVATIONS_AFTER_TWO_COPIES = 3;
-            DamageTypeDefinition original = Save(DamageTypeDefinition.Create(FIRST_ID), "Original");
+            DamageTypeDefinition original = Save(_damageTypeDefinitionCreator.Create(FIRST_ID), "Original");
             AssertAssigned(original, FIRST_ID);
             string originalPath = AssetDatabase.GetAssetPath(original);
             string firstCopyPath = ROOT + "/FirstCopy.asset";
@@ -222,9 +267,9 @@ namespace _Project.Code.Tests.Infrastructure
         public void Assigner_DraftsOutsideAnyCatalogReserveTheirNumbers()
         {
             AssetDatabase.CreateFolder(ROOT, "Drafts");
-            DamageTypeDefinition draft = DamageTypeDefinition.Create(FIRST_ID);
+            DamageTypeDefinition draft = _damageTypeDefinitionCreator.Create(FIRST_ID);
             AssetDatabase.CreateAsset(draft, ROOT + "/Drafts/Draft.asset");
-            DamageTypeDefinition definition = Save(DamageTypeDefinition.Create(0), "NewDamage");
+            DamageTypeDefinition definition = Save(_damageTypeDefinitionCreator.Create(0), "NewDamage");
 
             Assert.That(_assets.ReadAll(), Does.Contain(draft));
             AssertAssigned(definition, SECOND_ID);
@@ -236,11 +281,11 @@ namespace _Project.Code.Tests.Infrastructure
         [Test]
         public void Assigner_DeletingAnAssetDoesNotReleaseItsNumber()
         {
-            DamageTypeDefinition original = Save(DamageTypeDefinition.Create(FIRST_ID), "Original");
+            DamageTypeDefinition original = Save(_damageTypeDefinitionCreator.Create(FIRST_ID), "Original");
             AssertAssigned(original, FIRST_ID);
             string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(original));
             Assert.That(AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(original)), Is.True);
-            DamageTypeDefinition replacement = Save(DamageTypeDefinition.Create(0), "Replacement");
+            DamageTypeDefinition replacement = Save(_damageTypeDefinitionCreator.Create(0), "Replacement");
 
             AssertAssigned(replacement, SECOND_ID);
 
@@ -251,7 +296,7 @@ namespace _Project.Code.Tests.Infrastructure
         [Test]
         public void Assigner_EditingARegisteredNumberRestoresItsReservationWithoutIssuingAnotherId()
         {
-            DamageTypeDefinition definition = Save(DamageTypeDefinition.Create(FIRST_ID), "Registered");
+            DamageTypeDefinition definition = Save(_damageTypeDefinitionCreator.Create(FIRST_ID), "Registered");
             AssertAssigned(definition, FIRST_ID);
             SetInt(definition, "_id", SECOND_ID);
 
@@ -264,32 +309,32 @@ namespace _Project.Code.Tests.Infrastructure
         public void Assigner_AbilitiesAndOrdinaryActionsShareTheirNumbers()
         {
             AbilityDefinition ability = Save(ScriptableObject.CreateInstance<AbilityDefinition>(), "Ability");
-            CombatActionDefinition action = Save(CombatActionDefinition.Create(0), "Action");
+            CombatActionDefinition action = Save(_combatActionDefinitionCreator.Create(0), "Action");
 
             AssertAssigned(ability, FIRST_ID);
             AssertAssigned(action, SECOND_ID);
 
-            Assert.That(CombatDefinitionAssets.SpaceOf(ability), Is.EqualTo(CombatIdSpace.Action));
-            Assert.That(CombatDefinitionAssets.SpaceOf(action), Is.EqualTo(CombatIdSpace.Action));
+            Assert.That(_combatIdSpaceReader.SpaceOf(ability), Is.EqualTo(CombatIdSpace.Action));
+            Assert.That(_combatIdSpaceReader.SpaceOf(action), Is.EqualTo(CombatIdSpace.Action));
         }
 
         [Test]
         public void Assigner_MeleeWeaponsAndBowsShareTheirNumbers()
         {
-            MeleeWeaponDefinition melee = Save(MeleeWeaponDefinition.Create(0), "Melee");
-            BowWeaponDefinition bow = Save(BowWeaponDefinition.Create(0, null), "Bow");
+            MeleeWeaponDefinition melee = Save(_meleeWeaponDefinitionCreator.Create(0), "Melee");
+            BowWeaponDefinition bow = Save(_bowWeaponDefinitionCreator.Create(0, null), "Bow");
 
             AssertAssigned(melee, FIRST_ID);
             AssertAssigned(bow, SECOND_ID);
 
-            Assert.That(CombatDefinitionAssets.SpaceOf(melee), Is.EqualTo(CombatIdSpace.Weapon));
-            Assert.That(CombatDefinitionAssets.SpaceOf(bow), Is.EqualTo(CombatIdSpace.Weapon));
+            Assert.That(_combatIdSpaceReader.SpaceOf(melee), Is.EqualTo(CombatIdSpace.Weapon));
+            Assert.That(_combatIdSpaceReader.SpaceOf(bow), Is.EqualTo(CombatIdSpace.Weapon));
         }
 
         [Test]
         public void Assigner_UnsavedDefinitionsDoNotConsumeNumbers()
         {
-            DamageTypeDefinition definition = DamageTypeDefinition.Create(0);
+            DamageTypeDefinition definition = _damageTypeDefinitionCreator.Create(0);
             _transientObjects.Add(definition);
 
             Assert.That(_assigner.TryAssign(definition, out ushort id, out string error), Is.False);
@@ -301,7 +346,7 @@ namespace _Project.Code.Tests.Infrastructure
         [Test]
         public void Assigner_UndoingTheAssignedNumberDoesNotUndoTheReservation()
         {
-            DamageTypeDefinition definition = Save(DamageTypeDefinition.Create(0), "NewDamage");
+            DamageTypeDefinition definition = Save(_damageTypeDefinitionCreator.Create(0), "NewDamage");
             AssertAssigned(definition, FIRST_ID);
             Undo.FlushUndoRecordObjects();
 
@@ -330,7 +375,7 @@ namespace _Project.Code.Tests.Infrastructure
         public void Validator_RejectsTwoDefinitionsWithTheSameId()
         {
             CombatCatalog catalog = CreateCatalog(out StatDefinition stat, out StatusDefinition status);
-            StatDefinition duplicate = Save(StatDefinition.Create(FIRST_ID, CombatStatKind.None, ORIGINAL_VALUE), "Duplicate");
+            StatDefinition duplicate = Save(_statDefinitionCreator.Create(FIRST_ID, CombatStatKind.None, ORIGINAL_VALUE), "Duplicate");
             catalog.ApplyDefinitionsForAuthoring(Data(new[] { stat, duplicate }, new[] { status }));
 
             Assert.That(Validate(catalog), Is.False);
@@ -341,7 +386,7 @@ namespace _Project.Code.Tests.Infrastructure
         public void Validator_RejectsAnUnregisteredDefinition()
         {
             CombatCatalog catalog = CreateCatalog(out StatDefinition stat, out StatusDefinition status);
-            StatDefinition unregistered = Save(StatDefinition.Create(SECOND_ID, CombatStatKind.None, ORIGINAL_VALUE), "Unregistered");
+            StatDefinition unregistered = Save(_statDefinitionCreator.Create(SECOND_ID, CombatStatKind.None, ORIGINAL_VALUE), "Unregistered");
             catalog.ApplyDefinitionsForAuthoring(Data(new[] { stat, unregistered }, new[] { status }));
 
             Assert.That(Validate(catalog), Is.False);
@@ -353,7 +398,7 @@ namespace _Project.Code.Tests.Infrastructure
         public void Validator_RejectsAnUnsavedDefinitionEvenWhenRuntimeDataIsValid()
         {
             CombatCatalog catalog = CreateCatalog(out _, out _);
-            StatDefinition transient = StatDefinition.Create(FIRST_ID, CombatStatKind.Health, ORIGINAL_VALUE);
+            StatDefinition transient = _statDefinitionCreator.Create(FIRST_ID, CombatStatKind.Health, ORIGINAL_VALUE);
             _transientObjects.Add(transient);
             catalog.ApplyDefinitionsForAuthoring(Data(new[] { transient }, null));
 
@@ -367,7 +412,7 @@ namespace _Project.Code.Tests.Infrastructure
         public void Validator_RejectsASavedReferenceWithTheRightIdButADifferentInstance()
         {
             CombatCatalog catalog = CreateCatalog(out _, out StatusDefinition status);
-            StatDefinition alias = Save(StatDefinition.Create(FIRST_ID, CombatStatKind.Health, ORIGINAL_VALUE), "Alias");
+            StatDefinition alias = Save(_statDefinitionCreator.Create(FIRST_ID, CombatStatKind.Health, ORIGINAL_VALUE), "Alias");
             status.WithLastingEffects(new ModifyStatLastingEffectData(alias, 0, NEUTRAL_MULTIPLIER));
 
             AssertRuntimeInvalid(catalog);
@@ -396,7 +441,7 @@ namespace _Project.Code.Tests.Infrastructure
         public void Validator_PreservesManualBalanceEditsAcrossSaveAndReimportAndChangesTheHash()
         {
             CombatCatalog catalog = CreateCatalog(out StatDefinition stat, out _);
-            ulong before = CombatContentHash.Compute(catalog.Definitions, catalog.Aim);
+            ulong before = _contentHash.Compute(catalog.Definitions, catalog.Aim);
             string path = AssetDatabase.GetAssetPath(stat);
             string catalogPath = AssetDatabase.GetAssetPath(catalog);
 
@@ -413,7 +458,7 @@ namespace _Project.Code.Tests.Infrastructure
 
             Assert.That(Validate(reloaded), Is.True, JoinErrors());
             Assert.That(reloaded.Definitions.StatByKind(CombatStatKind.Health).BaseValue, Is.EqualTo(EDITED_VALUE));
-            Assert.That(CombatContentHash.Compute(reloaded.Definitions, reloaded.Aim), Is.Not.EqualTo(before));
+            Assert.That(_contentHash.Compute(reloaded.Definitions, reloaded.Aim), Is.Not.EqualTo(before));
             Assert.That(EditorUtility.IsDirty(reloaded), Is.False);
             Assert.That(EditorUtility.IsDirty(reloaded.Definitions.StatByKind(CombatStatKind.Health)), Is.False);
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
@@ -436,7 +481,7 @@ namespace _Project.Code.Tests.Infrastructure
         public void Validator_ARegistryIsRequiredForSavedDefinitions()
         {
             CombatCatalog catalog = CreateCatalog(out _, out _);
-            CombatCatalogAuthoringValidator validator = new CombatCatalogAuthoringValidator(null);
+            CombatCatalogAuthoringValidator validator = new CombatCatalogAuthoringValidator(null, _catalogValidator);
 
             Assert.That(validator.TryValidate(catalog, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("Combat ID Registry is missing"));
@@ -458,7 +503,7 @@ namespace _Project.Code.Tests.Infrastructure
         private void Register(CombatDefinition definition)
         {
             string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(definition));
-            Reserve(CombatDefinitionAssets.SpaceOf(definition), definition.Id, guid);
+            Reserve(_combatIdSpaceReader.SpaceOf(definition), definition.Id, guid);
             EditorUtility.SetDirty(_registry);
             AssetDatabase.SaveAssetIfDirty(_registry);
         }
@@ -472,7 +517,7 @@ namespace _Project.Code.Tests.Infrastructure
 
         private CombatCatalog CreateCatalog(out StatDefinition stat, out StatusDefinition status)
         {
-            stat = Save(StatDefinition.Create(FIRST_ID, CombatStatKind.Health, ORIGINAL_VALUE), "Health");
+            stat = Save(_statDefinitionCreator.Create(FIRST_ID, CombatStatKind.Health, ORIGINAL_VALUE), "Health");
             status = Save(CreateStatus(FIRST_ID, stat), "HealthStatus");
             Register(stat);
             Register(status);
@@ -484,7 +529,7 @@ namespace _Project.Code.Tests.Infrastructure
 
         private StatusDefinition CreateStatus(ushort id, StatDefinition stat)
         {
-            return StatusDefinition.Create(id, STATUS_TICKS, PERIOD_TICKS)
+            return _statusDefinitionCreator.Create(id, STATUS_TICKS, PERIOD_TICKS)
                 .WithLastingEffects(new ModifyStatLastingEffectData(stat, 0, NEUTRAL_MULTIPLIER));
         }
 
@@ -495,19 +540,19 @@ namespace _Project.Code.Tests.Infrastructure
 
         private bool Validate(CombatCatalog catalog)
         {
-            return new CombatCatalogAuthoringValidator(_registry).TryValidate(catalog, _errors);
+            return new CombatCatalogAuthoringValidator(_registry, _catalogValidator).TryValidate(catalog, _errors);
         }
 
         private void AssertRuntimeValid(CombatCatalog catalog)
         {
             List<string> errors = new List<string>();
-            Assert.That(CombatCatalogValidator.TryValidate(catalog.Definitions, catalog.Aim, errors), Is.True, string.Join("\n", errors));
+            Assert.That(_catalogValidator.TryValidate(catalog.Definitions, catalog.Aim, errors), Is.True, string.Join("\n", errors));
         }
 
         private void AssertRuntimeInvalid(CombatCatalog catalog)
         {
             List<string> errors = new List<string>();
-            Assert.That(CombatCatalogValidator.TryValidate(catalog.Definitions, catalog.Aim, errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(catalog.Definitions, catalog.Aim, errors), Is.False);
             Assert.That(string.Join("\n", errors), Does.Contain("a different instance outside the catalog"));
         }
 

@@ -3,13 +3,13 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    public static class CharacterCatalogValidator
+    public sealed class CharacterCatalogValidator
     {
         private const float WIDTH_TOLERANCE = 0.0001f;
         private const byte NO_PART = 0;
         private const string APPEARANCE_TITLE = "Appearance";
 
-        public static bool IsWidthValid(Mesh mesh)
+        public bool IsWidthValid(Mesh mesh)
         {
             if (mesh == null)
                 return false;
@@ -20,7 +20,7 @@ namespace _Project.Code.Shared.Characters
             return size.x <= allowedWidth && size.z <= allowedWidth;
         }
 
-        public static bool TryValidateParts(IReadOnlyList<CharacterPart> parts, List<string> errors)
+        public bool TryValidateParts(IReadOnlyList<CharacterPart> parts, List<string> errors)
         {
             int countBefore = errors.Count;
             HashSet<byte> seenIds = new HashSet<byte>();
@@ -31,7 +31,7 @@ namespace _Project.Code.Shared.Characters
             return errors.Count == countBefore;
         }
 
-        public static bool TryValidatePreset(CharacterPreset preset, IReadOnlyList<CharacterPart> parts, List<string> errors)
+        public bool TryValidatePreset(CharacterPreset preset, IReadOnlyList<CharacterPart> parts, List<string> errors)
         {
             int countBefore = errors.Count;
             string title = "Preset " + preset.Name;
@@ -56,7 +56,7 @@ namespace _Project.Code.Shared.Characters
             return errors.Count == countBefore;
         }
 
-        public static bool TryValidateAppearance(AppearanceSet set, IReadOnlyList<CharacterPart> parts, List<string> errors)
+        public bool TryValidateAppearance(AppearanceSet set, IReadOnlyList<CharacterPart> parts, List<string> errors)
         {
             int countBefore = errors.Count;
 
@@ -72,7 +72,7 @@ namespace _Project.Code.Shared.Characters
             return errors.Count == countBefore;
         }
 
-        private static void ValidatePart(CharacterPart part, HashSet<byte> seenIds, List<string> errors)
+        private void ValidatePart(CharacterPart part, HashSet<byte> seenIds, List<string> errors)
         {
             string title = "Part " + part.Name;
 
@@ -90,7 +90,7 @@ namespace _Project.Code.Shared.Characters
                 errors.Add(title + ": wider than " + CharacterCatalogLimits.MAX_PART_WIDTH + " m");
         }
 
-        private static void ValidateMainPart(
+        private void ValidateMainPart(
             string title,
             byte id,
             CharacterSlot slot,
@@ -109,7 +109,7 @@ namespace _Project.Code.Shared.Characters
                 errors.Add(title + ": part " + part.Name + " is in the wrong slot");
         }
 
-        private static void ValidateAttachment(string title, byte id, IReadOnlyList<CharacterPart> parts, List<string> errors)
+        private void ValidateAttachment(string title, byte id, IReadOnlyList<CharacterPart> parts, List<string> errors)
         {
             if (TryFindPart(parts, id, out CharacterPart part) == false)
             {
@@ -122,7 +122,7 @@ namespace _Project.Code.Shared.Characters
                 errors.Add(title + ": part " + part.Name + " is not an attachment");
         }
 
-        private static bool TryFindPart(IReadOnlyList<CharacterPart> parts, byte id, out CharacterPart found)
+        private bool TryFindPart(IReadOnlyList<CharacterPart> parts, byte id, out CharacterPart found)
         {
             for (int index = 0; index < parts.Count; index++)
             {

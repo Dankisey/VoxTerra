@@ -1,12 +1,19 @@
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class FlightStep
+    public sealed class FlightStep
     {
-        public static float CalculateVerticalSpeed(float height, float verticalSpeed, FlightComponent flight)
+        private readonly HeightSeeker _heightSeeker;
+
+        public FlightStep(HeightSeeker heightSeekerDependency)
+        {
+            _heightSeeker = heightSeekerDependency;
+        }
+
+        public float CalculateVerticalSpeed(float height, float verticalSpeed, FlightComponent flight)
         {
             float distance = flight.TargetHeight - height;
 
-            return HeightSeeker.SpeedToward(distance, verticalSpeed, flight.VerticalSpeed, flight.VerticalAcceleration);
+            return _heightSeeker.SpeedToward(distance, verticalSpeed, flight.VerticalSpeed, flight.VerticalAcceleration);
         }
     }
 }

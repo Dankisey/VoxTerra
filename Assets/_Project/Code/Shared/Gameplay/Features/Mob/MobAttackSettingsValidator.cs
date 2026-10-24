@@ -8,10 +8,19 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    internal static class MobAttackSettingsValidator
+    public sealed class MobAttackSettingsValidator
     {
+        private readonly MobPopulationValidator _mobPopulationValidator;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+
+        public MobAttackSettingsValidator(MobPopulationValidator mobPopulationValidatorDependency, StrikeVolumeFinder strikeVolumeFinderDependency)
+        {
+            _mobPopulationValidator = mobPopulationValidatorDependency;
+            _strikeVolumeFinder = strikeVolumeFinderDependency;
+        }
+
         // A smaller cancel margin would cancel attacks started at the reach boundary.
-        public static void ValidateAttackMargins(MobSettings settings, List<string> errors)
+        public void ValidateAttackMargins(MobSettings settings, List<string> errors)
         {
             bool areFinite = math.isfinite(settings.AttackStartMargin) && math.isfinite(settings.AttackCancelMargin);
             bool isOrdered = settings.AttackStartMargin >= 0f && settings.AttackCancelMargin >= settings.AttackStartMargin;
@@ -20,7 +29,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 errors.Add("Mob attacks: reach margins must be finite and nonnegative; cancel margin must be at least start margin");
         }
 
-        public static void ValidateAttacks(MobSpeciesDefinition species, CombatCatalogData definitions, string owner, List<string> errors)
+        public void ValidateAttacks(MobSpeciesDefinition species, CombatCatalogData definitions, string owner, List<string> errors)
         {
             bool hasValidCooldownShare = math.isfinite(species.LaterPhaseCooldownShare)
                 && species.LaterPhaseCooldownShare >= 0f && species.LaterPhaseCooldownShare <= 1f;
@@ -61,7 +70,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 if (isFollowUpKnown == false)
                     errors.Add(row + ": hit reply action (" + followUp.Id + ") is missing from the combat catalog");
 
-                bool hasValidBand = MobSettingsValidator.IsPositiveFinite(option.MaxDistance) && option.MinDistance <= option.MaxDistance;
+                bool hasValidBand = _mobPopulationValidator.IsPositiveFinite(option.MaxDistance) && option.MinDistance <= option.MaxDistance;
 
                 if (hasValidBand == false)
                     errors.Add(row + ": distance must be finite with start no greater than end");
@@ -72,7 +81,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 if (option.HasMaxCombatPhase && option.MinCombatPhase > option.MaxCombatPhase)
                     errors.Add(row + ": first combat phase must not exceed last");
 
-                bool hasReachVolume = StrikeVolumeFinder.FindFirstTargetVolume(option.Action) != null;
+                bool hasReachVolume = _strikeVolumeFinder.FindFirstTargetVolume(option.Action) != null;
 
                 if (option.IsReachChecked && hasReachVolume == false)
                     errors.Add(row + ": cannot check reach; action has no target search volume");
@@ -87,7 +96,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             ValidatePhaseActions(species, owner, errors);
         }
 
-        public static void ValidateBehaviourStatuses(MobBehaviourDefinition behaviour, CombatCatalogData definitions, string owner, List<string> errors)
+        public void ValidateBehaviourStatuses(MobBehaviourDefinition behaviour, CombatCatalogData definitions, string owner, List<string> errors)
         {
             if (behaviour == null)
                 return;
@@ -106,20 +115,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             }
         }
 
-        public static void ValidatePack(MobSpeciesDefinition species, string owner, List<string> errors)
+        public void ValidatePack(MobSpeciesDefinition species, string owner, List<string> errors)
         {
             if (species.PackAttackLimit < 1 || species.PackTurnCost < 1 || species.AttackTurnTicks < 1)
                 errors.Add(owner + ": queue size, slot cost and approach time must be positive");
 
-            bool hasValidDistances = MobSettingsValidator.IsPositiveFinite(species.AttackWaitDistance)
-                && MobSettingsValidator.IsPositiveFinite(species.AttackApproachDistance)
+            bool hasValidDistances = _mobPopulationValidator.IsPositiveFinite(species.AttackWaitDistance)
+                && _mobPopulationValidator.IsPositiveFinite(species.AttackApproachDistance)
                 && species.AttackApproachDistance > species.AttackWaitDistance;
 
             if (hasValidDistances == false)
                 errors.Add(owner + ": approach distance must exceed positive waiting distance");
         }
 
-        private static void ValidatePhaseActions(MobSpeciesDefinition species, string owner, List<string> errors)
+        private void ValidatePhaseActions(MobSpeciesDefinition species, string owner, List<string> errors)
         {
             if (species.Behaviour == null)
                 return;

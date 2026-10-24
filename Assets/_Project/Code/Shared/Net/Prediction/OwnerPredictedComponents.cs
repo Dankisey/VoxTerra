@@ -3,10 +3,15 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Net.Prediction
 {
-    public static class OwnerPredictedComponents
+    public sealed class OwnerPredictedComponents
     {
-        private static readonly Lazy<int[]> _indices = new Lazy<int[]>(PlayerEntityStateCopier.WrittenComponentIndices);
+        private readonly Lazy<int[]> _indices;
 
-        public static IReadOnlyList<int> Indices => _indices.Value;
+        public OwnerPredictedComponents(PlayerEntityStateCopier playerEntityStateCopierDependency)
+        {
+            _indices = new Lazy<int[]>(playerEntityStateCopierDependency.WrittenComponentIndices);
+        }
+
+        public IReadOnlyList<int> Indices => _indices.Value;
     }
 }

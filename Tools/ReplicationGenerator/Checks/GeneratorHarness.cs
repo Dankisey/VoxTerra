@@ -60,7 +60,12 @@ namespace Unity.Mathematics { public struct float3 { public float x; public floa
 namespace Other { public struct Foreign { public int Value; } }
 ";
 
-        private static readonly MetadataReference _library = CompileLibrary();
+        private readonly MetadataReference _library;
+
+        public GeneratorHarness()
+        {
+            _library = CompileLibrary();
+        }
 
         public GeneratorResult Run(string source, IEnumerable<string> lookupNames, string assemblyName = ReplicationCodecGenerator.SHARED_ASSEMBLY)
         {
@@ -94,7 +99,7 @@ namespace Other { public struct Foreign { public int Value; } }
             return new GeneratorResult(run.Diagnostics.ToList(), compileErrors, sources);
         }
 
-        private static string LookupOf(IEnumerable<string> names)
+        private string LookupOf(IEnumerable<string> names)
         {
             List<string> list = names.ToList();
             IEnumerable<string> constants = list.Select((name, index) => "public const int " + name + " = " + index + ";");
@@ -104,14 +109,14 @@ namespace Other { public struct Foreign { public int Value; } }
                 + " public const int TotalComponents = " + list.Count + "; }";
         }
 
-        private static IEnumerable<MetadataReference> References()
+        private IEnumerable<MetadataReference> References()
         {
             string trusted = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES");
 
             return trusted.Split(Path.PathSeparator).Select(path => (MetadataReference)MetadataReference.CreateFromFile(path));
         }
 
-        private static MetadataReference CompileLibrary()
+        private MetadataReference CompileLibrary()
         {
             CSharpCompilation library = CSharpCompilation.Create(
                 "Library",

@@ -5,37 +5,48 @@ using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Shared.Combat.Actions;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
-    internal static class ActionTrackPoses
+    public sealed class ActionTrackPoses
     {
         private const int BLADE_SAMPLE_STEPS = 14;
-
-        public static PoseTrackPhase StrikePhaseOf(PoseTrack track, CombatActionPhase phase)
+        private readonly ActionPoseTiming _actionPoseTiming;
+        private readonly CharacterBodyVolume _characterBodyVolume;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ActionTrackPoses()
         {
-            Assert.That(track.TryGetPhase(ActionPoseTiming.StrikeTrackPhaseOf(phase), out PoseTrackPhase trackPhase), Is.True, track.name + ": missing phase " + phase);
+            _actionPoseTiming = _testComposition.Get<ActionPoseTiming>();
+            _characterBodyVolume = _testComposition.Get<CharacterBodyVolume>();
+            _poseTrackSampler = _testComposition.Get<PoseTrackSampler>();
+        }
+
+        public PoseTrackPhase StrikePhaseOf(PoseTrack track, CombatActionPhase phase)
+        {
+            Assert.That(track.TryGetPhase(_actionPoseTiming.StrikeTrackPhaseOf(phase), out PoseTrackPhase trackPhase), Is.True, track.name + ": missing phase " + phase);
 
             return trackPhase;
         }
 
-        public static PosePartSample[] SampleStrike(PoseTrack track, CombatActionPhase phase, float phaseShare)
+        public PosePartSample[] SampleStrike(PoseTrack track, CombatActionPhase phase, float phaseShare)
         {
-            PosePartSample[] samples = new PosePartSample[PoseTrackSampler.PartCount];
-            PoseTrackSampler.Sample(StrikePhaseOf(track, phase), phaseShare, samples);
+            PosePartSample[] samples = new PosePartSample[_poseTrackSampler.PartCount];
+            _poseTrackSampler.Sample(StrikePhaseOf(track, phase), phaseShare, samples);
 
             return samples;
         }
 
-        public static BowSample SampleBow(PoseTrack track, CombatActionPhase phase, float phaseShare)
+        public BowSample SampleBow(PoseTrack track, CombatActionPhase phase, float phaseShare)
         {
-            PosePartSample[] samples = new PosePartSample[PoseTrackSampler.PartCount];
-            int phaseIndex = ActionPoseTiming.BowTrackPhaseOf(phase);
+            PosePartSample[] samples = new PosePartSample[_poseTrackSampler.PartCount];
+            int phaseIndex = _actionPoseTiming.BowTrackPhaseOf(phase);
 
             Assert.That(track.TryGetPhase(phaseIndex, out PoseTrackPhase trackPhase), Is.True, track.name + ": missing phase " + phase);
-            PoseTrackSampler.Sample(trackPhase, phaseShare, samples);
+            _poseTrackSampler.Sample(trackPhase, phaseShare, samples);
 
-            return BowSample.Of(
+            return new BowSample(
                 samples[(int)PosePart.WeaponHand],
                 samples[(int)PosePart.FreeHand],
                 samples[(int)PosePart.Torso],
@@ -43,7 +54,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        public static bool TryGetDrivenFoot(PoseTrack track, out PosePart foot)
+        public bool TryGetDrivenFoot(PoseTrack track, out PosePart foot)
         {
             PosePartSample[] samples = SampleStrike(track, CombatActionPhase.Active, 0f);
             bool isLeft = samples[(int)PosePart.LeftFoot].IsPosed;
@@ -53,34 +64,34 @@ namespace _Project.Code.Tests.Combat
             return isLeft || isRight;
         }
 
-        public static bool HasDrivenFoot(PoseTrack track)
+        public bool HasDrivenFoot(PoseTrack track)
         {
             return TryGetDrivenFoot(track, out _);
         }
 
-        public static bool PosesFreeHand(PoseTrack track)
+        public bool PosesFreeHand(PoseTrack track)
         {
             return SampleStrike(track, CombatActionPhase.Active, 0f)[(int)PosePart.FreeHand].IsPosed;
         }
 
-        public static float3 TipOf(in PosePartSample hand)
+        public float3 TipOf(in PosePartSample hand)
         {
             return hand.Point + hand.WeaponDirection * PoseTrackSampler.WEAPON_TIP_DISTANCE;
         }
 
-        public static float StrikePenetration(PosePartSample[] samples, float scale, bool shouldCheckBlade)
+        public float StrikePenetration(PosePartSample[] samples, float scale, bool shouldCheckBlade)
         {
             PosePartSample hand = samples[(int)PosePart.WeaponHand];
             PosePartSample freeHand = samples[(int)PosePart.FreeHand];
-            float depth = CharacterBodyVolume.Penetration(hand.Point, CharacterBodyVolume.HAND_MARGIN, scale);
+            float depth = _characterBodyVolume.Penetration(hand.Point, CharacterBodyVolume.HAND_MARGIN, scale);
 
             if (freeHand.IsPosed)
-                depth = math.max(depth, CharacterBodyVolume.Penetration(freeHand.Point, CharacterBodyVolume.HAND_MARGIN, scale));
+                depth = math.max(depth, _characterBodyVolume.Penetration(freeHand.Point, CharacterBodyVolume.HAND_MARGIN, scale));
 
             if (shouldCheckBlade == false)
                 return depth;
 
-            float blade = CharacterBodyVolume.SegmentPenetration(hand.Point, TipOf(hand), CharacterBodyVolume.BLADE_MARGIN, scale, BLADE_SAMPLE_STEPS);
+            float blade = _characterBodyVolume.SegmentPenetration(hand.Point, TipOf(hand), CharacterBodyVolume.BLADE_MARGIN, scale, BLADE_SAMPLE_STEPS);
 
             return math.max(depth, blade);
         }

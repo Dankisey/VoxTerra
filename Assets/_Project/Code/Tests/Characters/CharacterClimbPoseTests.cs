@@ -9,6 +9,9 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -36,7 +39,7 @@ namespace _Project.Code.Tests.Characters
 
         private const float HANGING_GAP = 0.15f;
 
-        private static readonly CreatureBone[] _feet = { CreatureBone.LeftFoot, CreatureBone.RightFoot };
+        private readonly CreatureBone[] _feet = { CreatureBone.LeftFoot, CreatureBone.RightFoot };
 
         private const float HEAD_CLEARANCE = 0.2f;
 
@@ -48,15 +51,15 @@ namespace _Project.Code.Tests.Characters
 
         private const float TURN_ON_THE_SPOT_DEGREES = 30f;
 
-        private static readonly MovementBody Shape = new MovementBody
+        private readonly MovementBody _shape = new MovementBody
         {
             Radius = WALL_DISTANCE,
             Height = MovementTestWorld.CHARACTER_HEIGHT
         };
 
-        private static readonly CreatureBone[] _hands = { CreatureBone.LeftHand, CreatureBone.RightHand };
+        private readonly CreatureBone[] _hands = { CreatureBone.LeftHand, CreatureBone.RightHand };
 
-        private static readonly CreatureBone[] _limbs =
+        private readonly CreatureBone[] _limbs =
         {
             CreatureBone.LeftHand, CreatureBone.RightHand, CreatureBone.LeftFoot, CreatureBone.RightFoot
         };
@@ -67,6 +70,22 @@ namespace _Project.Code.Tests.Characters
         private CharacterClimbPoseSettings _settings;
         private CharacterClimbPose _pose;
         private CharacterProportions _body;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly ClimbLimbCycle _climbLimbCycle;
+        private readonly RigRest _rigRest;
+        private readonly FootReach _footReach;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
+        private readonly WallLimbReach _wallLimbReach;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CharacterClimbPoseTests()
+        {
+            _footReach = _testComposition.Get<FootReach>();
+            _posePartGeometryFactory = _testComposition.Get<PosePartGeometryFactory>();
+            _wallLimbReach = _testComposition.Get<WallLimbReach>();
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _climbLimbCycle = _testComposition.Get<ClimbLimbCycle>();
+            _rigRest = _testComposition.Get<RigRest>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -81,13 +100,30 @@ namespace _Project.Code.Tests.Characters
             Assert.IsNotNull(_animation, ANIMATION_PATH);
 
             Object.Instantiate(model, _root.transform, false);
-            _rig = _root.AddComponent<CreatureRigView>();
+            _rig = _testComposition.AddComponent<CreatureRigView>(_root);
             _rig.Bind(definition);
-            _body = CharacterProportions.Of(_rig, 1f, _animation);
+            _body = _characterProportionCalculator.Of(_rig, 1f, _animation);
             _settings = new CharacterClimbPoseSettings();
             _settings.WithTrackForAuthoring(_animation.Body.ClimbPose.Track);
             Assert.IsNotNull(_settings.Track);
-            _pose = new CharacterClimbPose();
+            _pose = new CharacterClimbPose(
+                climbHoldBlenderDependency: _testComposition.Get<ClimbHoldBlender>(),
+                climbHoldFinderDependency: _testComposition.Get<ClimbHoldFinder>(),
+                climbHoldSeparatorDependency: _testComposition.Get<ClimbHoldSeparator>(),
+                climbLimbCycleDependency: _testComposition.Get<ClimbLimbCycle>(),
+                climbPoseBonesDependency: _testComposition.Get<ClimbPoseBones>(),
+                climbPoseProgressDependency: _testComposition.Get<ClimbPoseProgress>(),
+                climbTrackPhaseReaderDependency: _testComposition.Get<ClimbTrackPhaseReader>(),
+                climbTransitionDependency: _testComposition.Get<ClimbTransition>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                overhangClearanceDependency: _testComposition.Get<OverhangClearance>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallFinderDependency: _testComposition.Get<WallFinder>(),
+                wallGripDependency: _testComposition.Get<WallGrip>(),
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                wallLimbReachDependency: _wallLimbReach
+            );
         }
 
         [TearDown]
@@ -101,9 +137,9 @@ namespace _Project.Code.Tests.Characters
         public void PlantedLimb_StaysPutOnTheWallWhileTheBodyClimbs()
         {
             float path = STRIDE * PLANTED_PATH_SHARE;
-            float before = path + ClimbLimbCycle.HeightOffset(path, 0f, STRIDE, PLANT_SHARE);
+            float before = path + _climbLimbCycle.HeightOffset(path, 0f, STRIDE, PLANT_SHARE);
             float laterPath = path + SMALL_PATH_STEP;
-            float after = laterPath + ClimbLimbCycle.HeightOffset(laterPath, 0f, STRIDE, PLANT_SHARE);
+            float after = laterPath + _climbLimbCycle.HeightOffset(laterPath, 0f, STRIDE, PLANT_SHARE);
 
             Assert.That(after, Is.EqualTo(before).Within(POSITION_TOLERANCE), "planted limb stays fixed on wall");
         }
@@ -111,8 +147,8 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void LimbCycle_HasNoJumpWhereItWrapsAround()
         {
-            float endOfCycle = ClimbLimbCycle.HeightOffset(STRIDE - JUST_BEFORE_WRAP, 0f, STRIDE, PLANT_SHARE);
-            float startOfCycle = ClimbLimbCycle.HeightOffset(STRIDE, 0f, STRIDE, PLANT_SHARE);
+            float endOfCycle = _climbLimbCycle.HeightOffset(STRIDE - JUST_BEFORE_WRAP, 0f, STRIDE, PLANT_SHARE);
+            float startOfCycle = _climbLimbCycle.HeightOffset(STRIDE, 0f, STRIDE, PLANT_SHARE);
 
             Assert.That(endOfCycle, Is.EqualTo(startOfCycle).Within(WRAP_TOLERANCE));
         }
@@ -148,7 +184,7 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 0; frame < CYCLE_FRAMES; frame++)
             {
                 _root.transform.position += Vector3.up * climbStep;
-                RigRest.Place(_rig);
+                _rigRest.Place(_rig);
                 _pose.Advance(climb, _root.transform.position, _root.transform.rotation, FRAME, _settings);
                 PlaceIfShown(null);
 
@@ -253,20 +289,20 @@ namespace _Project.Code.Tests.Characters
         private void PlaceIfShown(IWorld world)
         {
             if (_pose.IsShown)
-                _pose.PlaceOver(_rig, _body, Shape, _settings, world);
+                _pose.PlaceOver(_rig, _body, _shape, _settings, world);
         }
 
         private void SettlePose(ClimbState climb, IWorld world = null)
         {
             for (int frame = 0; frame < FADE_FRAMES; frame++)
             {
-                RigRest.Place(_rig);
+                _rigRest.Place(_rig);
                 _pose.Advance(climb, _root.transform.position, _root.transform.rotation, FRAME, _settings);
                 PlaceIfShown(world);
             }
         }
 
-        private static ClimbState Climbing()
+        private ClimbState Climbing()
         {
             return new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ };
         }

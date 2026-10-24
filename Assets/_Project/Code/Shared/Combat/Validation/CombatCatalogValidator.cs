@@ -5,11 +5,34 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    public static class CombatCatalogValidator
+    public sealed class CombatCatalogValidator
     {
         private const ushort RESERVED_ID = 0;
+        private readonly CombatDefinitionsValidator _definitions;
+        private readonly CombatActionValidator _combatActionValidator;
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+        private readonly CombatRuntimeCapacityValidator _combatRuntimeCapacityValidator;
+        private readonly CombatStatusCycleValidator _combatStatusCycleValidator;
+        private readonly CombatWeaponValidator _combatWeaponValidator;
 
-        public static bool TryValidate(CombatCatalogData data, CombatAimParams aim, List<string> errors)
+        public CombatCatalogValidator(
+            CombatDefinitionsValidator definitions,
+            CombatActionValidator combatActionValidatorDependency,
+            CombatReferenceValidator combatReferenceValidatorDependency,
+            CombatRuntimeCapacityValidator combatRuntimeCapacityValidatorDependency,
+            CombatStatusCycleValidator combatStatusCycleValidatorDependency,
+            CombatWeaponValidator combatWeaponValidatorDependency
+        )
+        {
+            _combatActionValidator = combatActionValidatorDependency;
+            _combatReferenceValidator = combatReferenceValidatorDependency;
+            _combatRuntimeCapacityValidator = combatRuntimeCapacityValidatorDependency;
+            _combatStatusCycleValidator = combatStatusCycleValidatorDependency;
+            _combatWeaponValidator = combatWeaponValidatorDependency;
+            _definitions = definitions;
+        }
+
+        public bool TryValidate(CombatCatalogData data, CombatAimParams aim, List<string> errors)
         {
             int errorCountBefore = errors.Count;
 
@@ -28,33 +51,32 @@ namespace _Project.Code.Shared.Combat.Validation
             ValidateStatDefinitions(data.Stats, errors);
 
             foreach (AbilityDefinition ability in data.Abilities)
-                CombatDefinitionsValidator.ValidateAbility(ability, knownIds, errors);
+                _definitions.ValidateAbility(ability, knownIds, errors);
 
             foreach (CombatActionDefinition action in data.Actions)
-                CombatActionValidator.Validate(action, OwnerOf(action), knownIds, errors);
+                _combatActionValidator.Validate(action, OwnerOf(action), knownIds, errors);
 
             foreach (StatusDefinition status in data.Statuses)
-                CombatDefinitionsValidator.ValidateStatus(status, knownIds, errors);
+                _definitions.ValidateStatus(status, knownIds, errors);
 
             foreach (WeaponDefinition weapon in data.Weapons)
-                CombatWeaponValidator.Validate(weapon, knownIds, errors);
+                _combatWeaponValidator.Validate(weapon, knownIds, errors);
 
             foreach (ProjectileDefinition projectile in data.Projectiles)
-                CombatDefinitionsValidator.ValidateProjectile(projectile, knownIds, errors);
+                _definitions.ValidateProjectile(projectile, knownIds, errors);
 
             foreach (ZoneDefinition zone in data.Zones)
-                CombatDefinitionsValidator.ValidateZone(zone, knownIds, errors);
+                _definitions.ValidateZone(zone, knownIds, errors);
 
             foreach (EffectSetDefinition effectSet in data.EffectSets)
-                CombatDefinitionsValidator.ValidateEffectSet(effectSet, knownIds, errors);
-
-            CombatStatusCycleValidator.Validate(data.Statuses, errors);
-            CombatRuntimeCapacityValidator.Validate(data, errors);
+                _definitions.ValidateEffectSet(effectSet, knownIds, errors);
+            _combatStatusCycleValidator.Validate(data.Statuses, errors);
+            _combatRuntimeCapacityValidator.Validate(data, errors);
 
             return errors.Count == errorCountBefore;
         }
 
-        private static CombatCatalogKnownIds CollectKnownIds(CombatCatalogData data, List<string> errors)
+        private CombatCatalogKnownIds CollectKnownIds(CombatCatalogData data, List<string> errors)
         {
             Dictionary<ushort, CombatDefinition> statusIds = ValidateIds(data.Statuses, "Status", errors);
             Dictionary<ushort, CombatDefinition> statIds = ValidateIds(data.Stats, "Stat", errors);
@@ -70,7 +92,7 @@ namespace _Project.Code.Shared.Combat.Validation
             return new CombatCatalogKnownIds(statusIds, statIds, damageTypeIds, projectileIds, zoneIds, effectSetIds, actionIds);
         }
 
-        private static void ValidateSharedActionIds(Dictionary<ushort, CombatDefinition> actionIds, Dictionary<ushort, CombatDefinition> abilityIds, List<string> errors)
+        private void ValidateSharedActionIds(Dictionary<ushort, CombatDefinition> actionIds, Dictionary<ushort, CombatDefinition> abilityIds, List<string> errors)
         {
             foreach (ushort id in actionIds.Keys)
             {
@@ -79,12 +101,12 @@ namespace _Project.Code.Shared.Combat.Validation
             }
         }
 
-        private static string OwnerOf(CombatActionDefinition action)
+        private string OwnerOf(CombatActionDefinition action)
         {
-            return "Combat action " + CombatDefinition.IdOf(action);
+            return "Combat action " + default(CombatDefinitionIdReader).IdOf(action);
         }
 
-        private static void ValidateAim(CombatAimParams aim, List<string> errors)
+        private void ValidateAim(CombatAimParams aim, List<string> errors)
         {
             bool hasInvalidZoomRange = aim.MinZoom < 0f || aim.MaxZoom < aim.MinZoom;
 
@@ -98,7 +120,7 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add("Aim: camera probe radius cannot be negative");
         }
 
-        private static void ValidateDodge(DodgeDefinition dodge, CombatCatalogKnownIds knownIds, List<string> errors)
+        private void ValidateDodge(DodgeDefinition dodge, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (dodge.DurationTicks < 0)
                 errors.Add("Dodge: duration cannot be negative");
@@ -119,7 +141,7 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add("Dodge: invalid stamina regeneration");
         }
 
-        private static void ValidateDodgeIframes(DodgeDefinition dodge, CombatCatalogKnownIds knownIds, List<string> errors)
+        private void ValidateDodgeIframes(DodgeDefinition dodge, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (dodge.IframeStartTick < 0)
                 errors.Add("Dodge: invulnerability frames cannot start before the dodge");
@@ -129,7 +151,7 @@ namespace _Project.Code.Shared.Combat.Validation
             if (iframes == null)
                 return;
 
-            CombatEffectsValidator.ValidateReference(iframes, "invulnerability frame status", "Dodge", knownIds.Statuses, errors);
+            _combatReferenceValidator.ValidateReference(iframes, "invulnerability frame status", "Dodge", knownIds.Statuses, errors);
 
             bool isEndless = iframes.DurationTicks == 0;
             bool outlivesDodge = isEndless || dodge.IframeStartTick + iframes.DurationTicks > dodge.DurationTicks;
@@ -138,7 +160,7 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add("Dodge: invulnerability frames cannot outlast the dodge");
         }
 
-        private static void ValidateHealth(HealthDefinition health, CombatCatalogKnownIds knownIds, List<string> errors)
+        private void ValidateHealth(HealthDefinition health, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             bool hasInvalidPool = health.MaxHealth <= 0f || health.RegenPerTick < 0f;
 
@@ -151,10 +173,10 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add("Health: durations cannot be negative");
 
             if (health.SpawnProtectionStatus != null)
-                CombatEffectsValidator.ValidateReference(health.SpawnProtectionStatus, "spawn protection status", "Health", knownIds.Statuses, errors);
+                _combatReferenceValidator.ValidateReference(health.SpawnProtectionStatus, "spawn protection status", "Health", knownIds.Statuses, errors);
         }
 
-        private static Dictionary<ushort, CombatDefinition> ValidateIds<T>(IReadOnlyList<T> definitions, string kind, List<string> errors)
+        private Dictionary<ushort, CombatDefinition> ValidateIds<T>(IReadOnlyList<T> definitions, string kind, List<string> errors)
             where T : CombatDefinition
         {
             Dictionary<ushort, CombatDefinition> ids = new Dictionary<ushort, CombatDefinition>();
@@ -162,7 +184,7 @@ namespace _Project.Code.Shared.Combat.Validation
             for (int i = 0; i < definitions.Count; i++)
             {
                 T definition = definitions[i];
-                ushort id = CombatDefinition.IdOf(definition);
+                ushort id = default(CombatDefinitionIdReader).IdOf(definition);
 
                 if (definition == null)
                 {
@@ -180,7 +202,7 @@ namespace _Project.Code.Shared.Combat.Validation
             return ids;
         }
 
-        private static void ValidateStatDefinitions(IReadOnlyList<StatDefinition> stats, List<string> errors)
+        private void ValidateStatDefinitions(IReadOnlyList<StatDefinition> stats, List<string> errors)
         {
             if (stats.Count > CombatRuntimeLimits.STAT_CAPACITY)
                 errors.Add("Stats: catalog exceeds runtime capacity " + CombatRuntimeLimits.STAT_CAPACITY);

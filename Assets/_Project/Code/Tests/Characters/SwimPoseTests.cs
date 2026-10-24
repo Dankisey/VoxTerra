@@ -12,6 +12,11 @@ using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -41,7 +46,7 @@ namespace _Project.Code.Tests.Characters
         private const bool AT_SURFACE = false;
         private const bool UNDER_WATER = true;
 
-        private static readonly CreatureBone[] _posedBones =
+        private readonly CreatureBone[] _posedBones =
         {
             CreatureBone.Hips, CreatureBone.Spine, CreatureBone.Chest, CreatureBone.Neck, CreatureBone.Head,
             CreatureBone.LeftHand, CreatureBone.RightHand, CreatureBone.LeftFoot, CreatureBone.RightFoot
@@ -56,6 +61,25 @@ namespace _Project.Code.Tests.Characters
         private CharacterSwimPose _pose;
         private CharacterProportions _body;
         private MovementTestWorld _world;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly CreaturePoser _creaturePoser;
+        private readonly RigRest _rigRest;
+        private readonly FootReach _footReach;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly WallLimbReach _wallLimbReach;
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public SwimPoseTests()
+        {
+            _footReach = _testComposition.Get<FootReach>();
+            _posePartGeometryFactory = _testComposition.Get<PosePartGeometryFactory>();
+            _poseTrackSampler = _testComposition.Get<PoseTrackSampler>();
+            _wallLimbReach = _testComposition.Get<WallLimbReach>();
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _creaturePoser = _testComposition.Get<CreaturePoser>();
+            _rigRest = _testComposition.Get<RigRest>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -72,11 +96,17 @@ namespace _Project.Code.Tests.Characters
 
             _created.Add(root);
             Object.Instantiate(model, root.transform, false);
-            _rig = root.AddComponent<CreatureRigView>();
+            _rig = _testComposition.AddComponent<CreatureRigView>(root);
             _rig.Bind(definition);
-            _body = CharacterProportions.Of(_rig, 1f, _animation);
+            _body = _characterProportionCalculator.Of(_rig, 1f, _animation);
             _settings = _animation.Body.SwimPose;
-            _pose = new CharacterSwimPose();
+            _pose = new CharacterSwimPose(
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                wallLimbReachDependency: _wallLimbReach
+            );
             _world = new MovementTestWorld();
         }
 
@@ -238,7 +268,7 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame < SETTLE_FRAMES; frame++)
             {
-                RigRest.Place(_rig);
+                _rigRest.Place(_rig);
                 hips.rotation = turned;
                 _pose.Advance(IS_SWIMMING, IS_ALIVE, FULL_ACTION, _rig.transform.position, _rig.transform.rotation, AT_SURFACE, FRAME, _settings);
                 PlaceIfShown();
@@ -272,7 +302,32 @@ namespace _Project.Code.Tests.Characters
             Assert.IsNotNull(species, WEREWOLF_PATH);
 
             Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT + 3f, 0f);
-            CreatureBody wolf = new CreatureAssembler(null, _objects).Assemble(species, feet, Quaternion.identity);
+            CreatureBody wolf = new CreatureAssembler(null, _objects,
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
+                creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                footCadenceDependency: _testComposition.Get<FootCadence>(),
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                dodgePoseDependency: _dodgePose,
+                container: new AuthoringComposition().Container
+            ).Assemble(species, feet, Quaternion.identity);
             _created.Add(wolf.Root);
             Transform frontPaw = wolf.Rig.BoneOf(wolf.FootBones[0]);
             float lowest = float.MaxValue;
@@ -283,7 +338,7 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame < SETTLE_FRAMES * 2; frame++)
             {
-                CreaturePoser.Pose(wolf, true, FRAME, _world, isSwimming: true);
+                _creaturePoser.Pose(wolf, true, FRAME, _world, isSwimming: true);
 
                 Transform wolfHips = wolf.Rig.BoneOf(wolf.Rig.Definition.RootBone);
                 Vector3 local = wolf.Root.transform.InverseTransformPoint(frontPaw.position) - wolf.Root.transform.InverseTransformPoint(wolfHips.position);
@@ -326,7 +381,7 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame < frames; frame++)
             {
-                RigRest.Place(_rig);
+                _rigRest.Place(_rig);
                 root.position += velocity * FRAME;
                 _pose.Advance(IS_SWIMMING, IS_ALIVE, actionWeight, root.position, root.rotation, isHeadUnderWater, FRAME, _settings);
                 PlaceIfShown();

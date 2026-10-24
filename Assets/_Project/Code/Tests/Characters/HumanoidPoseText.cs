@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    internal static class HumanoidPoseText
+    internal sealed class HumanoidPoseText
     {
         private const string FRAME_PREFIX = "frame ";
         private const string PATHS_PREFIX = "paths ";
@@ -15,7 +15,7 @@ namespace _Project.Code.Tests.Characters
         private const char LINE_END = '\n';
         private const char RETURN = '\r';
 
-        public static string Write(IReadOnlyList<RecordedPoseFrame> frames)
+        public string Write(IReadOnlyList<RecordedPoseFrame> frames)
         {
             StringBuilder text = new StringBuilder();
             List<string> writtenPaths = null;
@@ -40,7 +40,7 @@ namespace _Project.Code.Tests.Characters
             return text.ToString();
         }
 
-        public static List<RecordedPoseFrame> Parse(string text)
+        public List<RecordedPoseFrame> Parse(string text)
         {
             List<RecordedPoseFrame> frames = new List<RecordedPoseFrame>();
             string[] lines = text.Split(LINE_END, StringSplitOptions.RemoveEmptyEntries);
@@ -74,7 +74,7 @@ namespace _Project.Code.Tests.Characters
             return frames;
         }
 
-        private static void AppendLine(StringBuilder text, Vector3 position, Quaternion rotation)
+        private void AppendLine(StringBuilder text, Vector3 position, Quaternion rotation)
         {
             AppendNumber(text, position.x).Append(' ');
             AppendNumber(text, position.y).Append(' ');
@@ -85,12 +85,12 @@ namespace _Project.Code.Tests.Characters
             AppendNumber(text, rotation.w).Append(LINE_END);
         }
 
-        private static StringBuilder AppendNumber(StringBuilder text, float value)
+        private StringBuilder AppendNumber(StringBuilder text, float value)
         {
             return text.Append(value.ToString(NUMBER_FORMAT, CultureInfo.InvariantCulture));
         }
 
-        private static void AddFromLine(RecordedPoseFrame frame, string line)
+        private void AddFromLine(RecordedPoseFrame frame, string line)
         {
             string[] parts = line.TrimEnd(RETURN).Split(' ');
 
@@ -102,7 +102,7 @@ namespace _Project.Code.Tests.Characters
             frame.Add(position, rotation);
         }
 
-        private static float NumberAt(string[] parts, int index)
+        private float NumberAt(string[] parts, int index)
         {
             return float.Parse(parts[index], NumberStyles.Float, CultureInfo.InvariantCulture);
         }

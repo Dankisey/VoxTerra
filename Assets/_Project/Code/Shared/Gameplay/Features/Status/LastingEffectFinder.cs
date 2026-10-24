@@ -5,12 +5,12 @@ using _Project.Code.Shared.Combat.LastingEffects;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status
 {
-    public static class LastingEffectFinder
+    public sealed class LastingEffectFinder
     {
         public const uint NO_END = 0u;
         public const int NOT_FOUND = -1;
 
-        public static uint LatestEndOf<T>(GameEntity carrier, CombatCatalogData definitions) where T : LastingEffectData
+        public uint LatestEndOf<T>(GameEntity carrier, CombatCatalogData definitions) where T : LastingEffectData
         {
             if (CanCarryStatuses(carrier) == false || definitions == null)
                 return NO_END;
@@ -30,7 +30,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status
             return latestEnd;
         }
 
-        public static int IndexOfOpenAt<T>(CombatStatusBuffer statuses, CombatCatalogData definitions, uint tick) where T : LastingEffectData
+        public int IndexOfOpenAt<T>(CombatStatusBuffer statuses, CombatCatalogData definitions, uint tick) where T : LastingEffectData
         {
             if (definitions == null)
                 return NOT_FOUND;
@@ -47,14 +47,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Status
             return NOT_FOUND;
         }
 
-        public static bool IsCarrying<T>(CombatStatusEntry status, CombatCatalogData definitions) where T : LastingEffectData
+        public bool IsCarrying<T>(CombatStatusEntry status, CombatCatalogData definitions) where T : LastingEffectData
         {
             StatusDefinition definition = definitions.StatusById(status.StatusId);
 
             return definition != null && definition.Carries<T>();
         }
 
-        public static bool CanCarryStatuses(GameEntity entity)
+        public bool CanCarryStatuses(GameEntity entity)
         {
             return entity != null && entity.isEnabled && entity.hasCombatStatuses;
         }

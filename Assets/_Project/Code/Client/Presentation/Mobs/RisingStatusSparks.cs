@@ -19,6 +19,12 @@ namespace _Project.Code.Client.Presentation.Mobs
         private Transform[] _sparks;
         private MobStatusLook _look;
         private float _elapsed;
+        private readonly SeededFraction _seededFraction;
+
+        public RisingStatusSparks(SeededFraction seededFractionDependency)
+        {
+            _seededFraction = seededFractionDependency;
+        }
 
         public void Show(MobStatusLook look, Material material, uint seed, Vector3 feet, float height, float radius, float deltaTime)
         {
@@ -43,8 +49,8 @@ namespace _Project.Code.Client.Presentation.Mobs
                 float age = Mathf.Repeat(time, lifetime);
                 float share = age / lifetime;
                 int roll = index + cycle * _sparks.Length;
-                float angle = SeededFraction.Of(seed, roll, ANGLE_CHANNEL) * FULL_TURN;
-                float startHeight = height * (START_HEIGHT_SHARE + HEIGHT_SPREAD_SHARE * SeededFraction.Of(seed, roll, HEIGHT_CHANNEL));
+                float angle = _seededFraction.Of(seed, roll, ANGLE_CHANNEL) * FULL_TURN;
+                float startHeight = height * (START_HEIGHT_SHARE + HEIGHT_SPREAD_SHARE * _seededFraction.Of(seed, roll, HEIGHT_CHANNEL));
                 float size = look.SparkSize * Mathf.Sin(share * Mathf.PI);
                 _sparks[index].localPosition = new Vector3(Mathf.Cos(angle) * radius, startHeight + age * look.SparkRiseSpeed, Mathf.Sin(angle) * radius);
                 _sparks[index].localScale = Vector3.one * size;

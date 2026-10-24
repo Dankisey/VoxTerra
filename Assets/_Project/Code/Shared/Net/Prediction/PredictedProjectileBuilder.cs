@@ -23,9 +23,22 @@ namespace _Project.Code.Shared.Net.Prediction
         private readonly CombatEffectModules _modules;
         private uint _lastBuiltActionInstance;
         private bool _hasBuiltAny;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly PlayerPlayingAction _playerPlayingAction;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly ProjectileFall _projectileFall;
 
-        public PredictedProjectileBuilder(CombatEffectModules modules)
+        public PredictedProjectileBuilder(CombatEffectModules modules,
+            ActionTriggerClock actionTriggerClockDependency,
+            PlayerPlayingAction playerPlayingActionDependency,
+            ProjectilePredictionKey projectilePredictionKeyDependency,
+            ProjectileFall projectileFall
+        )
         {
+            _projectileFall = projectileFall;
+            _actionTriggerClock = actionTriggerClockDependency;
+            _playerPlayingAction = playerPlayingActionDependency;
+            _projectilePredictionKey = projectilePredictionKeyDependency;
             _modules = modules ?? throw new ArgumentNullException(nameof(modules));
         }
 
@@ -47,7 +60,7 @@ namespace _Project.Code.Shared.Net.Prediction
             if (isAlreadyBuilt)
                 return;
 
-            CombatActionDefinition action = PlayerPlayingAction.Of(result.Combat.Action, content.Katana, content.Bow, abilities);
+            CombatActionDefinition action = _playerPlayingAction.Of(result.Combat.Action, content.Katana, content.Bow, abilities);
 
             if (action != null)
                 AddFiringProjectiles(action, result, input, world, content, body, sourceNetworkId, messages);
@@ -75,7 +88,7 @@ namespace _Project.Code.Shared.Net.Prediction
             foreach (ActionInstructionData instruction in action.Instructions)
             {
                 bool firesNow = instruction != null
-                    && ActionTriggerClock.FiresAt(instruction.Trigger, action, result.Combat.Action, input.ClaimedTick);
+                    && _actionTriggerClock.FiresAt(instruction.Trigger, action, result.Combat.Action, input.ClaimedTick);
 
                 if (firesNow == false)
                     continue;
@@ -105,7 +118,7 @@ namespace _Project.Code.Shared.Net.Prediction
 
                     if (module.TryPredictLaunch(effect, context, out ProjectileLaunch launch))
                     {
-                        uint predictionKey = ProjectilePredictionKey.OfAction(result.Combat.Action.ActionInstanceId, serverProjectileIndex);
+                        uint predictionKey = _projectilePredictionKey.OfAction(result.Combat.Action.ActionInstanceId, serverProjectileIndex);
                         messages.Add(MessageOf(sourceNetworkId, predictionKey, projectile, launch));
                     }
 
@@ -114,7 +127,7 @@ namespace _Project.Code.Shared.Net.Prediction
             }
         }
 
-        private static ProjectileVisualMessage MessageOf(
+        private ProjectileVisualMessage MessageOf(
             uint sourceNetworkId,
             uint predictionKey,
             ProjectileDefinition projectile,
@@ -122,7 +135,7 @@ namespace _Project.Code.Shared.Net.Prediction
         )
         {
             float lifetimeSeconds = projectile.LifetimeTicks * SimulationTime.TICK_DELTA;
-            int straightTicks = ProjectileFall.StraightTicksOf(projectile, math.length(launch.Velocity));
+            int straightTicks = _projectileFall.StraightTicksOf(projectile, math.length(launch.Velocity));
 
             return new ProjectileVisualMessage(
                 sourceNetworkId,

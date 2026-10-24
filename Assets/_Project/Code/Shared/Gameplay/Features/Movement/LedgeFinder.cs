@@ -3,11 +3,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class LedgeFinder
+    public sealed class LedgeFinder
     {
         private const float HEIGHT_TOLERANCE = 0.001f;
 
-        public static bool TryFindAhead(
+        public bool TryFindAhead(
             IWorld world,
             float3 feet,
             float3 direction,
@@ -21,7 +21,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             ledgeTop = feet.y;
 
             float3 ahead = feet + direction * probeDistance;
-            bool isWallAhead = VoxelBox.IsBlocked(world, ahead, halfWidth, height, out _, out _);
+            bool isWallAhead = default(VoxelBox).IsBlocked(world, ahead, halfWidth, height, out _, out _);
 
             if (isWallAhead == false)
                 return false;
@@ -32,13 +32,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             for (int top = firstTop; top - feet.y <= maxHeight + HEIGHT_TOLERANCE; top++)
             {
                 float3 raised = new float3(feet.x, top, feet.z);
-                bool isCeilingAbove = VoxelBox.IsBlocked(world, raised, halfWidth, height, out _, out _);
+                bool isCeilingAbove = default(VoxelBox).IsBlocked(world, raised, halfWidth, height, out _, out _);
 
                 if (isCeilingAbove)
                     return false;
 
                 float3 raisedAhead = new float3(ahead.x, top, ahead.z);
-                bool isFreeOnTop = VoxelBox.IsBlocked(world, raisedAhead, halfWidth, height, out _, out _) == false;
+                bool isFreeOnTop = default(VoxelBox).IsBlocked(world, raisedAhead, halfWidth, height, out _, out _) == false;
 
                 if (isFreeOnTop)
                 {

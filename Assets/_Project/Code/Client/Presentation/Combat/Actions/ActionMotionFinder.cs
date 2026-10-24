@@ -7,12 +7,23 @@ using _Project.Code.Shared.Net.Bridges;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    public static class ActionMotionFinder
+    public sealed class ActionMotionFinder
     {
 
         private const int NO_TICKS = 0;
+        private readonly ActionPoseTiming _actionPoseTiming;
+        private readonly VisibleActionDefinitionFinder _visibleActionDefinitionFinder;
 
-        public static bool TryFindStrike(
+        public ActionMotionFinder(
+            ActionPoseTiming actionPoseTimingDependency,
+            VisibleActionDefinitionFinder visibleActionDefinitionFinderDependency
+        )
+        {
+            _actionPoseTiming = actionPoseTimingDependency;
+            _visibleActionDefinitionFinder = visibleActionDefinitionFinderDependency;
+        }
+
+        public bool TryFindStrike(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
             ushort weaponId,
@@ -24,7 +35,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return TryFindStrikeOf(combat, presentation, weaponId, abilities, action, out CombatActionDefinition _, out strike);
         }
 
-        public static bool TryFindStrikeTrack(
+        public bool TryFindStrikeTrack(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
             ushort weaponId,
@@ -50,7 +61,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (hasStrike == false || strike.HasMotion == false)
                 return false;
 
-            int ticks = ActionPoseTiming.PhaseTicksOf(definition, (CombatActionPhase)action.PhaseIndex);
+            int ticks = _actionPoseTiming.PhaseTicksOf(definition, (CombatActionPhase)action.PhaseIndex);
 
             if (ticks <= NO_TICKS)
                 return false;
@@ -61,7 +72,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return true;
         }
 
-        public static bool TryFindCreatureStrike(
+        public bool TryFindCreatureStrike(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
             ushort definitionId,
@@ -80,7 +91,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return definition != null && presentation.TryGetPose(definition, out strike);
         }
 
-        public static bool TryFindCreatureStrikeTrack(
+        public bool TryFindCreatureStrikeTrack(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
             ushort definitionId,
@@ -97,7 +108,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (hasStrike == false || strike.HasMotion == false)
                 return false;
 
-            int ticks = ActionPoseTiming.PhaseTicksOf(definition, (CombatActionPhase)action.PhaseIndex);
+            int ticks = _actionPoseTiming.PhaseTicksOf(definition, (CombatActionPhase)action.PhaseIndex);
 
             if (ticks <= NO_TICKS)
                 return false;
@@ -108,7 +119,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return true;
         }
 
-        public static bool TryFindCreatureBowTrack(
+        public bool TryFindCreatureBowTrack(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
             ushort definitionId,
@@ -143,7 +154,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return true;
         }
 
-        public static bool TryFindBowTrack(
+        public bool TryFindBowTrack(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
             ushort weaponId,
@@ -168,7 +179,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (presentation.TryGetBow(bow, out BowAnimation animation) == false || animation.HasMotion == false)
                 return false;
 
-            int ticks = ActionPoseTiming.BowPhaseTicksOf(bow, (CombatActionPhase)action.PhaseIndex);
+            int ticks = _actionPoseTiming.BowPhaseTicksOf(bow, (CombatActionPhase)action.PhaseIndex);
 
             if (ticks <= NO_TICKS)
                 return false;
@@ -179,7 +190,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return true;
         }
 
-        private static bool TryFindStrikeOf(
+        private bool TryFindStrikeOf(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
             ushort weaponId,
@@ -198,7 +209,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (presentation == null || isStrikeOrAbility == false)
                 return false;
 
-            bool hasDefinition = VisibleActionDefinitionFinder.TryFind(combat, weaponId, abilities, action, out definition);
+            bool hasDefinition = _visibleActionDefinitionFinder.TryFind(combat, weaponId, abilities, action, out definition);
 
             return hasDefinition && presentation.TryGetPose(definition, out strike);
         }

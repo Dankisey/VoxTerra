@@ -7,9 +7,16 @@ using _Project.Code.Shared.Net.Bridges;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    public static class VisibleActionDefinitionFinder
+    public sealed class VisibleActionDefinitionFinder
     {
-        public static bool TryFind(
+        private readonly PlayerPlayingAction _playerPlayingAction;
+
+        public VisibleActionDefinitionFinder(PlayerPlayingAction playerPlayingActionDependency)
+        {
+            _playerPlayingAction = playerPlayingActionDependency;
+        }
+
+        public bool TryFind(
             CombatCatalog combat,
             ushort weaponId,
             in AbilitySlots abilities,
@@ -23,7 +30,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
                 ActionId = action.ActionId,
                 ComboIndex = action.ComboIndex
             };
-            definition = PlayerPlayingAction.Of(
+            definition = _playerPlayingAction.Of(
                 state,
                 weapon as MeleeWeaponDefinition,
                 weapon as BowWeaponDefinition,

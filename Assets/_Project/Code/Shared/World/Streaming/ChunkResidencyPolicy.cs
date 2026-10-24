@@ -14,9 +14,9 @@ namespace _Project.Code.Shared.World.Streaming
 
         private const int SURFACE_CACHE_CAPACITY = 8192;
 
-        private static readonly int[] SamplePositions = { 0, 8, 16, 24, WorldConstants.CHUNK_SIZE - 1 };
+        private readonly int[] _samplePositions = { 0, 8, 16, 24, WorldConstants.CHUNK_SIZE - 1 };
 
-        private static readonly Comparison<ChunkRequest> ByPriority =
+        private readonly Comparison<ChunkRequest> _byPriority =
             (first, second) => first.Priority.CompareTo(second.Priority);
 
         private readonly Dictionary<int3, ChunkRequest> _requestByChunk = new Dictionary<int3, ChunkRequest>();
@@ -28,9 +28,9 @@ namespace _Project.Code.Shared.World.Streaming
 
         public IReadOnlyList<ChunkRequest> Requests => _requests;
 
-        public static bool IsUnderground(int3 chunkCoordinate, int seed, TerrainParams terrain)
+        public bool IsUnderground(int3 chunkCoordinate, int seed, TerrainParams terrain)
         {
-            int3 origin = ChunkCoordinates.ToWorldOrigin(chunkCoordinate);
+            int3 origin = default(ChunkCoordinates).ToWorldOrigin(chunkCoordinate);
 
             return IsBelowSurface(origin.y, MinimumSurfaceHeightOf(origin.xz, seed, terrain));
         }
@@ -54,30 +54,30 @@ namespace _Project.Code.Shared.World.Streaming
                 AddAround(centers[i], undergroundMeshRadiusChunks, seed, terrain);
 
             _requests.AddRange(_requestByChunk.Values);
-            _requests.Sort(ByPriority);
+            _requests.Sort(_byPriority);
         }
 
-        private static bool IsBelowSurface(int chunkOriginY, int minimumSurfaceHeight)
+        private bool IsBelowSurface(int chunkOriginY, int minimumSurfaceHeight)
         {
             int top = chunkOriginY + WorldConstants.CHUNK_SIZE;
 
             return top < minimumSurfaceHeight - UNDERGROUND_MARGIN;
         }
 
-        private static int MinimumSurfaceHeightOf(int2 chunkOriginXZ, int seed, TerrainParams terrain)
+        private int MinimumSurfaceHeightOf(int2 chunkOriginXZ, int seed, TerrainParams terrain)
         {
             int minimum = int.MaxValue;
 
-            for (int sampleX = 0; sampleX < SamplePositions.Length; sampleX++)
+            for (int sampleX = 0; sampleX < _samplePositions.Length; sampleX++)
             {
-                for (int sampleZ = 0; sampleZ < SamplePositions.Length; sampleZ++)
+                for (int sampleZ = 0; sampleZ < _samplePositions.Length; sampleZ++)
                 {
                     float2 column = new float2(
-                        chunkOriginXZ.x + SamplePositions[sampleX],
-                        chunkOriginXZ.y + SamplePositions[sampleZ]
+                        chunkOriginXZ.x + _samplePositions[sampleX],
+                        chunkOriginXZ.y + _samplePositions[sampleZ]
                     );
 
-                    minimum = math.min(minimum, TerrainShape.SurfaceHeight(column, seed, terrain));
+                    minimum = math.min(minimum, default(TerrainShape).SurfaceHeight(column, seed, terrain));
                 }
             }
 
@@ -125,7 +125,7 @@ namespace _Project.Code.Shared.World.Streaming
 
         private bool IsUndergroundCached(int3 chunkCoordinate, int seed, TerrainParams terrain)
         {
-            int3 origin = ChunkCoordinates.ToWorldOrigin(chunkCoordinate);
+            int3 origin = default(ChunkCoordinates).ToWorldOrigin(chunkCoordinate);
 
             return IsBelowSurface(origin.y, CachedMinimumSurfaceOf(origin.xz, seed, terrain));
         }

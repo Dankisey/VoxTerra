@@ -105,7 +105,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static CombatFeedbackMessage Message(
+        private CombatFeedbackMessage Message(
             uint targetNetworkId = 2u,
             ushort effectId = 0,
             bool canMatchPrediction = true,

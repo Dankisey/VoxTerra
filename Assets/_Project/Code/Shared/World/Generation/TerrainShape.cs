@@ -4,7 +4,7 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.World.Generation
 {
 
-    public static class TerrainShape
+    public readonly struct TerrainShape
     {
 
         public const int GENERATOR_VERSION = 8;
@@ -17,24 +17,24 @@ namespace _Project.Code.Shared.World.Generation
 
         private const int MAX_SURFACE_HEIGHT = WorldConstants.WORLD_HEIGHT_BLOCKS - 2;
 
-        public static float2 SeedOffset(int seed)
+        public float2 SeedOffset(int seed)
         {
-            uint x = IntegerHash.Mix((uint)seed) % SEED_OFFSET_SPAN;
-            uint z = IntegerHash.Mix((uint)seed ^ SEED_AXIS_SALT) % SEED_OFFSET_SPAN;
+            uint x = default(IntegerHash).Mix((uint)seed) % SEED_OFFSET_SPAN;
+            uint z = default(IntegerHash).Mix((uint)seed ^ SEED_AXIS_SALT) % SEED_OFFSET_SPAN;
 
             return new float2(x, z);
         }
 
-        public static float3 CaveSeedOffset(int seed)
+        public float3 CaveSeedOffset(int seed)
         {
-            uint x = IntegerHash.Mix((uint)seed ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
-            uint y = IntegerHash.Mix(IntegerHash.Mix((uint)seed) ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
-            uint z = IntegerHash.Mix((uint)seed ^ SEED_AXIS_SALT ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
+            uint x = default(IntegerHash).Mix((uint)seed ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
+            uint y = default(IntegerHash).Mix(default(IntegerHash).Mix((uint)seed) ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
+            uint z = default(IntegerHash).Mix((uint)seed ^ SEED_AXIS_SALT ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
 
             return new float3(x, y, z);
         }
 
-        public static float Fbm(float2 position, int octaves, float lacunarity, float gain)
+        public float Fbm(float2 position, int octaves, float lacunarity, float gain)
         {
             float sum = 0f;
             float amplitude = 1f;
@@ -52,7 +52,7 @@ namespace _Project.Code.Shared.World.Generation
             return sum / normalization;
         }
 
-        public static float Fbm(float3 position, int octaves, float lacunarity, float gain)
+        public float Fbm(float3 position, int octaves, float lacunarity, float gain)
         {
             float sum = 0f;
             float amplitude = 1f;
@@ -70,27 +70,27 @@ namespace _Project.Code.Shared.World.Generation
             return sum / normalization;
         }
 
-        public static int SurfaceHeight(float2 worldXZ, int seed, TerrainParams terrain)
+        public int SurfaceHeight(float2 worldXZ, int seed, TerrainParams terrain)
         {
             int naturalHeight = NaturalSurfaceHeight(worldXZ, seed, terrain);
 
-            if (TestCourse.IsOn(terrain) == false)
+            if (default(TestCourse).IsOn(terrain) == false)
                 return naturalHeight;
 
             int padHeight = TestCoursePadHeight(seed, terrain);
             int column = (int)math.floor(worldXZ.x);
             int row = (int)math.floor(worldXZ.y);
-            int courseHeight = TestCourse.SurfaceHeight(column, row, naturalHeight, padHeight);
+            int courseHeight = default(TestCourse).SurfaceHeight(column, row, naturalHeight, padHeight);
 
             return math.clamp(courseHeight, terrain.BedrockHeight, MAX_SURFACE_HEIGHT);
         }
 
-        public static int TestCoursePadHeight(int seed, TerrainParams terrain)
+        public int TestCoursePadHeight(int seed, TerrainParams terrain)
         {
             return NaturalSurfaceHeight(float2.zero, seed, terrain);
         }
 
-        private static int NaturalSurfaceHeight(float2 worldXZ, int seed, TerrainParams terrain)
+        private int NaturalSurfaceHeight(float2 worldXZ, int seed, TerrainParams terrain)
         {
             float2 samplePosition = (worldXZ + SeedOffset(seed)) * terrain.TerrainScale;
             float shaped = Fbm(samplePosition, terrain.Octaves, terrain.Lacunarity, terrain.Gain);
@@ -99,7 +99,7 @@ namespace _Project.Code.Shared.World.Generation
             return math.clamp(height, terrain.BedrockHeight, MAX_SURFACE_HEIGHT);
         }
 
-        public static BlockType BlockAt(int worldY, int surfaceHeight, TerrainParams terrain)
+        public BlockType BlockAt(int worldY, int surfaceHeight, TerrainParams terrain)
         {
             if (worldY < terrain.BedrockHeight)
                 return BlockType.Stone;
@@ -116,7 +116,7 @@ namespace _Project.Code.Shared.World.Generation
             return BlockType.Dirt;
         }
 
-        public static bool IsCaveAt(int3 worldPosition, int surfaceHeight, int seed, TerrainParams terrain)
+        public bool IsCaveAt(int3 worldPosition, int surfaceHeight, int seed, TerrainParams terrain)
         {
             if (worldPosition.y < terrain.CaveMinY)
                 return false;

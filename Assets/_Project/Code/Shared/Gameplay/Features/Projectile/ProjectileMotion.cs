@@ -6,12 +6,20 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    public static class ProjectileMotion
+    public sealed class ProjectileMotion
     {
         private const float MIN_SUBSTEP = 0.0001f;
         private const float MAX_SUBSTEP = 0.9f;
+        private readonly ProjectileAirflow _projectileAirflow;
+        private readonly VoxelRaycast _voxelRaycast;
 
-        public static bool MoveThroughVoxels(
+        public ProjectileMotion(ProjectileAirflow projectileAirflowDependency, VoxelRaycast voxelRaycastDependency)
+        {
+            _projectileAirflow = projectileAirflowDependency;
+            _voxelRaycast = voxelRaycastDependency;
+        }
+
+        public bool MoveThroughVoxels(
             IWorld world,
             ProjectileDefinition definition,
             bool isFalling,
@@ -42,7 +50,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return false;
         }
 
-        public static int BeginSubsteps(
+        public int BeginSubsteps(
             ProjectileDefinition definition,
             bool isInWater,
             bool isFalling,
@@ -68,7 +76,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return substeps;
         }
 
-        public static float3 CalculateSubstep(
+        public float3 CalculateSubstep(
             IWorld world,
             float3 position,
             ProjectileDefinition definition,
@@ -76,19 +84,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float substepTickFraction
         )
         {
-            ProjectileAirflow.Apply(world, position, definition, ref velocity, substepTickFraction);
+            _projectileAirflow.Apply(world, position, definition, ref velocity, substepTickFraction);
 
             return velocity * (substepTickFraction * SimulationTime.TICK_DELTA);
         }
 
-        public static bool IsInWater(IWorld world, float3 position)
+        public bool IsInWater(IWorld world, float3 position)
         {
             return world.GetBlock((int3)math.floor(position)) == BlockType.Water;
         }
 
-        public static bool TryMoveFreely(IWorld world, ref float3 position, float3 substep, float substepDistance)
+        public bool TryMoveFreely(IWorld world, ref float3 position, float3 substep, float substepDistance)
         {
-            bool hasHitWall = VoxelRaycast.TryFirstSolid(world, position, substep, substepDistance, out float wallDistance);
+            bool hasHitWall = _voxelRaycast.TryFirstSolid(world, position, substep, substepDistance, out float wallDistance);
 
             if (hasHitWall)
             {

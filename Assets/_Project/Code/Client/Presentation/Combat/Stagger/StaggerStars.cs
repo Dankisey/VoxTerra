@@ -12,7 +12,7 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
         private const float PITCH_SPIN_SHARE = 0.6f;
         private const float YAW_SPIN_SHARE = 0.85f;
 
-        private static readonly int _tintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID("_Tint");
 
         private readonly GameObject _root;
         private readonly Transform[] _stars;

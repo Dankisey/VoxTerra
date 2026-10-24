@@ -18,6 +18,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             Third = third;
         }
 
+        public AbilitySlots(CombatCatalogData definitions, ushort firstId, ushort secondId, ushort thirdId)
+        {
+            First = definitions == null ? null : definitions.AbilityById(firstId);
+            Second = definitions == null ? null : definitions.AbilityById(secondId);
+            Third = definitions == null ? null : definitions.AbilityById(thirdId);
+        }
+
         public AbilityDefinition At(int slot)
         {
             return slot switch
@@ -31,17 +38,5 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
                 _ => null
             };
         }
-
-        public static AbilitySlots FromCatalog(CombatCatalogData definitions, ushort firstId, ushort secondId, ushort thirdId)
-        {
-            if (definitions == null)
-                return default(AbilitySlots);
-
-            AbilityDefinition first = definitions.AbilityById(firstId);
-            AbilityDefinition second = definitions.AbilityById(secondId);
-            AbilityDefinition third = definitions.AbilityById(thirdId);
-
-            return new AbilitySlots(first, second, third);
-        }
     }
-}
+    }

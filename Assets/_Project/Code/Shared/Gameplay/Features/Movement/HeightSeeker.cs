@@ -3,12 +3,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class HeightSeeker
+    public sealed class HeightSeeker
     {
         private const float HEIGHT_TOLERANCE = 0.0001f;
         private const float BRAKING_DISTANCE_FACTOR = 2f;
 
-        public static float SpeedToward(float distance, float verticalSpeed, float maxSpeed, float acceleration)
+        public float SpeedToward(float distance, float verticalSpeed, float maxSpeed, float acceleration)
         {
             if (math.abs(distance) <= HEIGHT_TOLERANCE)
                 return 0f;

@@ -12,6 +12,7 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -47,7 +48,7 @@ namespace _Project.Code.Tests.Movement
 
         private const int BANK_LENGTH = 30;
 
-        private static readonly float2 Forward = new float2(0f, 1f);
+        private readonly float2 _forward = new float2(0f, 1f);
 
         private const ushort KICK_ABILITY_ID = 1;
         private const ushort NO_ABILITY = 0;
@@ -59,13 +60,23 @@ namespace _Project.Code.Tests.Movement
         private SwimSettings _swim;
         private MovementBody _body;
         private uint _tick;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PlayerSwimmingTests()
+        {
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(_catalog);
+            _combatCatalogTestFactory.ApplyBaseline(_catalog);
             _climb = ScriptableObject.CreateInstance<ClimbSettings>();
             _swim = ScriptableObject.CreateInstance<SwimSettings>();
             _world.MovementSettings.ApplyClimbForAuthoring(_climb);
@@ -115,7 +126,7 @@ namespace _Project.Code.Tests.Movement
         public void RestingSwimmer_KeepsTheEyesAboveWater()
         {
             PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
-            float eyes = state.Movement.Position.y + CombatAimParams.Default.PivotOffset.y;
+            float eyes = state.Movement.Position.y + _combatAimParamsCreator.Create().PivotOffset.y;
 
             Assert.That(eyes, Is.GreaterThan(WaterSurface()));
         }
@@ -160,7 +171,7 @@ namespace _Project.Code.Tests.Movement
         public void JumpAtTheSurface_LeapsOutOfTheWaterAsHighAsFromTheGround()
         {
             PlayerSimulationState afloat = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
-            PlayerSimulationState onGround = Standing(MovementTestWorld.GroundPosition(0.5f, DRY_GROUND_Z));
+            PlayerSimulationState onGround = Standing(new GroundPositionFinder().At(0.5f, DRY_GROUND_Z));
 
             float riseFromWater = JumpRiseOf(afloat);
             float riseFromGround = JumpRiseOf(onGround);
@@ -187,9 +198,9 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(-POOL_HALF_WIDTH, floorY - 1, POOL_FAR_Z + 2), new int3(POOL_HALF_WIDTH, floorY - 1, POOL_FAR_Z + 8), BlockType.Stone);
             PlayerSimulationState state = Standing(new float3(0.5f, floorY, POOL_FAR_Z + 3.5f));
 
-            state = Step(state, Forward, false, false);
+            state = Step(state, _forward, false, false);
             float zBefore = state.Movement.Position.z;
-            state = Step(state, Forward, false, false);
+            state = Step(state, _forward, false, false);
 
             Assert.That(state.Movement.IsSwimming, Is.False, "Knee-deep water is wading");
             Assert.That(state.Movement.Position.z - zBefore, Is.EqualTo(SPEED * SimulationTime.TICK_DELTA).Within(TOLERANCE));
@@ -203,7 +214,7 @@ namespace _Project.Code.Tests.Movement
 
             for (int index = 0; index < EXIT_TICKS; index++)
             {
-                state = Step(state, Forward, false, false);
+                state = Step(state, _forward, false, false);
                 hasMantled |= state.Climb.Mode == ClimbMode.Mantling;
             }
 
@@ -223,7 +234,7 @@ namespace _Project.Code.Tests.Movement
 
             for (int index = 0; index < EXIT_TICKS; index++)
             {
-                state = Step(state, Forward, false, false);
+                state = Step(state, _forward, false, false);
                 hasMantled |= state.Climb.Mode == ClimbMode.Mantling;
             }
 
@@ -237,7 +248,7 @@ namespace _Project.Code.Tests.Movement
         {
             PlaceBankWall(2);
             PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
-            state = StepMany(state, Forward, false, false, SWIM_TICKS * 2);
+            state = StepMany(state, _forward, false, false, SWIM_TICKS * 2);
 
             Assert.That(state.Movement.IsSwimming, Is.True, "High bank requires a jump");
 
@@ -245,7 +256,7 @@ namespace _Project.Code.Tests.Movement
 
             for (int index = 0; index < EXIT_TICKS; index++)
             {
-                state = Step(state, Forward, true, false);
+                state = Step(state, _forward, true, false);
                 hasMantled |= state.Climb.Mode == ClimbMode.Mantling;
                 bool hasFinishedMantling = hasMantled && state.Climb.Mode == ClimbMode.None;
 
@@ -267,7 +278,7 @@ namespace _Project.Code.Tests.Movement
 
             for (int index = 0; index < SWIM_TICKS; index++)
             {
-                state = Step(state, Forward, false, true);
+                state = Step(state, _forward, false, true);
                 hasGrabbed |= state.Climb.Mode != ClimbMode.None;
             }
 
@@ -327,7 +338,7 @@ namespace _Project.Code.Tests.Movement
         public void Swimmer_NeitherDodgesNorUsesALandOnlyAbility()
         {
             PlayerSimulationState afloat = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
-            PlayerSimulationState onLand = Standing(MovementTestWorld.GroundPosition(0.5f, DRY_GROUND_Z));
+            PlayerSimulationState onLand = Standing(new GroundPositionFinder().At(0.5f, DRY_GROUND_Z));
             afloat.Abilities.SlotOneCharges = 1;
             onLand.Abilities.SlotOneCharges = 1;
 
@@ -348,10 +359,10 @@ namespace _Project.Code.Tests.Movement
         {
             _tick++;
             CombatCatalogData definitions = _catalog.Definitions;
-            AbilitySlots abilities = AbilitySlots.FromCatalog(definitions, KICK_ABILITY_ID, NO_ABILITY, NO_ABILITY);
+            AbilitySlots abilities = new AbilitySlots(definitions, KICK_ABILITY_ID, NO_ABILITY, NO_ABILITY);
             InputCommand input = new InputCommand(_tick, float2.zero, 0f, 0f, false, button, button, byte.MinValue, REQUEST_ID);
 
-            return PlayerSimulationStep.Execute(
+            return _playerSimulationStep.Execute(
                 state,
                 input,
                 _body,
@@ -368,7 +379,7 @@ namespace _Project.Code.Tests.Movement
         {
             state = StepMany(state, float2.zero, true, false, SWIM_TICKS);
             state = StepMany(state, new float2(1f, 0f), false, true, SWIM_TICKS);
-            state = StepMany(state, Forward, false, false, SWIM_TICKS);
+            state = StepMany(state, _forward, false, false, SWIM_TICKS);
 
             return StepMany(state, float2.zero, true, false, JUMP_TICKS);
         }
@@ -377,9 +388,9 @@ namespace _Project.Code.Tests.Movement
         {
             PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
             state.Stats.SwimSpeedShare = swimSpeedShare;
-            state = Step(state, Forward, false, false);
+            state = Step(state, _forward, false, false);
             float zBefore = state.Movement.Position.z;
-            state = Step(state, Forward, false, false);
+            state = Step(state, _forward, false, false);
 
             return state.Movement.Position.z - zBefore;
         }
@@ -394,7 +405,7 @@ namespace _Project.Code.Tests.Movement
             return Standing(new float3(0.5f, PoolBottomFeet(), z));
         }
 
-        private static PlayerSimulationState Standing(float3 feet)
+        private PlayerSimulationState Standing(float3 feet)
         {
             return new PlayerSimulationState
             {
@@ -422,8 +433,8 @@ namespace _Project.Code.Tests.Movement
             _tick++;
             PlayerInputButtons held = isDiveHeld ? PlayerInputButtons.SwimDown : PlayerInputButtons.None;
             InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, isJumpHeld, held, PlayerInputButtons.None, byte.MinValue, 0);
-            PlayerSimulationState next = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
-            bool isInsideBlocks = VoxelBox.IsBlocked(_world, next.Movement.Position, _body.Radius, _body.Height, out _, out _);
+            PlayerSimulationState next = _playerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(new DodgeDefinition()));
+            bool isInsideBlocks = default(VoxelBox).IsBlocked(_world, next.Movement.Position, _body.Radius, _body.Height, out _, out _);
 
             Assert.That(isInsideBlocks, Is.False, $"tick {_tick}: body inside blocks at {next.Movement.Position}");
 
@@ -444,12 +455,12 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(-POOL_HALF_WIDTH, bottom, POOL_FAR_Z + 1), new int3(POOL_HALF_WIDTH, top, POOL_FAR_Z + BANK_LENGTH), BlockType.Stone);
         }
 
-        private static float PoolBottomFeet()
+        private float PoolBottomFeet()
         {
             return MovementTestWorld.FLAT_SURFACE_HEIGHT - POOL_DEPTH_BLOCKS + 1;
         }
 
-        private static float WaterSurface()
+        private float WaterSurface()
         {
             return MovementTestWorld.GROUND_HEIGHT;
         }

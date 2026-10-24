@@ -12,8 +12,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
         private const ushort NO_STAT_ID = 0;
 
         private readonly CombatCatalog _catalog;
+        private readonly LastingEffectStackScaler _lastingEffectStackScaler;
 
-        public RebuildStatModifiersSystem(Contexts contexts, CombatCatalog catalog)
+        public RebuildStatModifiersSystem(Contexts contexts, CombatCatalog catalog, LastingEffectStackScaler lastingEffectStackScaler)
             : base(
                 contexts.game,
                 GameMatcher.AllOf(
@@ -23,6 +24,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
                 )
             )
         {
+            _lastingEffectStackScaler = lastingEffectStackScaler;
             _catalog = catalog;
         }
 
@@ -43,7 +45,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
             entity.ReplaceCombatStatModifiers(modifiers);
         }
 
-        private static void AddModifiersOf(
+        private void AddModifiersOf(
             GameEntity entity,
             StatusDefinition definition,
             CombatStatusEntry status,
@@ -53,7 +55,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
             for (int effectIndex = 0; effectIndex < definition.LastingEffects.Count; effectIndex++)
             {
                 ModifyStatLastingEffectData modifier = definition.LastingEffects[effectIndex] as ModifyStatLastingEffectData;
-                ushort statId = modifier == null ? NO_STAT_ID : CombatDefinition.IdOf(modifier.Stat);
+                ushort statId = modifier == null ? NO_STAT_ID : default(CombatDefinitionIdReader).IdOf(modifier.Stat);
 
                 if (statId == NO_STAT_ID)
                     continue;
@@ -63,8 +65,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
                     status.SourceNetworkId,
                     status.StatusId,
                     (ushort)effectIndex,
-                    LastingEffectStackScaler.AddOf(modifier, status.Stacks),
-                    LastingEffectStackScaler.MultiplierOf(modifier, status.Stacks)
+                    _lastingEffectStackScaler.AddOf(modifier, status.Stacks),
+                    _lastingEffectStackScaler.MultiplierOf(modifier, status.Stacks)
                 );
 
                 if (isAdded == false)
@@ -72,7 +74,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
             }
         }
 
-        private static void LogOverflow(GameEntity entity, ushort statusId)
+        private void LogOverflow(GameEntity entity, ushort statusId)
         {
             string carrier = entity.hasNetworkId ? entity.networkId.Value.ToString() : "?";
 

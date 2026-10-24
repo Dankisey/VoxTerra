@@ -9,6 +9,13 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Creatures
 {
@@ -19,11 +26,20 @@ namespace _Project.Code.Tests.Creatures
         private const float EYE_BOTTOM = 0.3f;
         private const int HEAD_VOXELS_HIGH = 12;
         private const float HEAD_WIDTH_SHARE = 1.2f;
+        private readonly CreaturePoser _creaturePoser;
+        private readonly GoblinVoxelParts _goblinVoxelParts;
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public GoblinModelTests()
+        {
+            _creaturePoser = _testComposition.Get<CreaturePoser>();
+            _goblinVoxelParts = _testComposition.Get<GoblinVoxelParts>();
+        }
 
         [Test]
         public void Head_IsWiderThanTall_WithNoWhiteFangsBelowItsEyes()
         {
-            Mesh head = GoblinVoxelParts.Head();
+            Mesh head = _goblinVoxelParts.Head();
 
             try
             {
@@ -92,7 +108,32 @@ namespace _Project.Code.Tests.Creatures
 
                 using (GameObjectFactory objects = new GameObjectFactory(new PreloadedAssetsLoader()))
                 {
-                    CreatureBody body = new CreatureAssembler(null, objects).Assemble(species, Vector3.zero, Quaternion.identity);
+                    CreatureBody body = new CreatureAssembler(null, objects,
+                        bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                        creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
+                        creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                        creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                        footCadenceDependency: _testComposition.Get<FootCadence>(),
+                        footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                        footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                        footMotionDependency: _testComposition.Get<FootMotion>(),
+                        footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                        footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                        footReachDependency: _testComposition.Get<FootReach>(),
+                        footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                        footStepperDependency: _testComposition.Get<FootStepper>(),
+                        footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                        genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                        groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                        humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                        movementStepDependency: _testComposition.Get<MovementStep>(),
+                        pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                        stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                        wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                        boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                        dodgePoseDependency: _dodgePose,
+                        container: new AuthoringComposition().Container
+                    ).Assemble(species, Vector3.zero, Quaternion.identity);
 
                     try
                     {
@@ -103,7 +144,7 @@ namespace _Project.Code.Tests.Creatures
                         GroundWorld world = new GroundWorld();
 
                         for (int frame = 0; frame < FRAMES; frame++)
-                            CreaturePoser.Pose(body, true, FRAME_SECONDS, world);
+                            _creaturePoser.Pose(body, true, FRAME_SECONDS, world);
 
                         Assert.That(Vector3.Distance(hips.position, initialHips), Is.GreaterThan(MINIMUM_MOVE), "The ordinary pose must really move the skeleton.");
                         Assert.That(Vector3.Distance(torso.position, hips.position), Is.LessThan(EPSILON), "The whole torso and its belt must follow the final Hips pose.");

@@ -15,6 +15,9 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -41,6 +44,16 @@ namespace _Project.Code.Tests.Combat
         private CombatCatalog _catalog;
         private Systems _systems;
         private IGroup<GameEntity> _appliedDamage;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly PredictedHitDamage _predictedHitDamage;
+        private readonly CombatModeRules _combatModeRules = new CombatModeRules();
+        private readonly LastingEffectStackScaler _lastingEffectStackScaler = new LastingEffectStackScaler();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public DamageNumberTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _predictedHitDamage = _testComposition.Get<PredictedHitDamage>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -49,13 +62,22 @@ namespace _Project.Code.Tests.Combat
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(CreateDefinitions());
             _systems = new Systems();
-            _systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog));
-            _systems.Add(new RebuildStatModifiersSystem(_contexts, _catalog));
+            _systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog,
+                    statusApplierDependency: _testComposition.Get<StatusApplier>(),
+                    statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+                ));
+            _systems.Add(new RebuildStatModifiersSystem(_contexts, _catalog, lastingEffectStackScaler: _lastingEffectStackScaler));
             _systems.Add(new ResolveCombatStatsSystem(_contexts));
-            _systems.Add(new ValidateDamageRequestsSystem(_contexts));
-            _systems.Add(new FilterDamageByPvPSystem(_contexts));
-            _systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
-            _systems.Add(new ApplyDamageSystem(_contexts, _catalog));
+            _systems.Add(new ValidateDamageRequestsSystem(_contexts, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()));
+            _systems.Add(new FilterDamageByPvPSystem(_contexts, playerInteractionDependency: _testComposition.Get<PlayerInteraction>()));
+            _systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog, combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>()));
+            _systems.Add(new ApplyDamageSystem(_contexts, _catalog,
+                    combatDamageDependency: _testComposition.Get<CombatDamage>(),
+                    combatInvisibilityDependency: _testComposition.Get<CombatInvisibility>(),
+                    combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    combatModeRules: _combatModeRules
+                ));
             _systems.Add(new CleanupStatusRequestsSystem(_contexts));
             _systems.Add(new CleanupDamageRequestsSystem(_contexts));
             _systems.Initialize();
@@ -78,7 +100,7 @@ namespace _Project.Code.Tests.Combat
             RequestStatus(TARGET_ID, MARK_STATUS_ID);
             ExecuteAndClean(1u);
 
-            float predicted = PredictedHitDamage.Of(FIRST_KATANA_STRIKE, WHOLE_BODY_ZONE, attacker, target);
+            float predicted = _predictedHitDamage.Of(FIRST_KATANA_STRIKE, WHOLE_BODY_ZONE, attacker, target);
             CreateDamageRequest(FIRST_KATANA_STRIKE * WHOLE_BODY_ZONE, 2u);
             float confirmed = ExecuteAndReadFullDamage(2u);
 
@@ -100,7 +122,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity attacker = MirrorOf(serverAttacker, client);
             GameEntity target = MirrorOf(serverTarget, client);
 
-            float predicted = PredictedHitDamage.Of(FIRST_KATANA_STRIKE, WHOLE_BODY_ZONE, attacker, target);
+            float predicted = _predictedHitDamage.Of(FIRST_KATANA_STRIKE, WHOLE_BODY_ZONE, attacker, target);
 
             float expected = FIRST_KATANA_STRIKE * BATTLE_CRY_MULTIPLIER * MARK_MULTIPLIER;
             Assert.That(predicted, Is.EqualTo(expected).Within(TOLERANCE));
@@ -109,7 +131,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void PredictedKatanaDamage_WithoutEntities_IsTheBaseStrike()
         {
-            float predicted = PredictedHitDamage.Of(FIRST_KATANA_STRIKE, WHOLE_BODY_ZONE, null, null);
+            float predicted = _predictedHitDamage.Of(FIRST_KATANA_STRIKE, WHOLE_BODY_ZONE, null, null);
 
             Assert.That(predicted, Is.EqualTo(FIRST_KATANA_STRIKE));
         }
@@ -136,7 +158,7 @@ namespace _Project.Code.Tests.Combat
 
         private GameEntity CreateCombatant(uint networkId, float health, byte teamId)
         {
-            CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(_catalog.Definitions.Stats);
+            CombatStatBuffer stats = new CombatStatBuffer(_catalog.Definitions.Stats);
 
             GameEntity entity = _contexts.game.CreateEntity();
             float3 position = new float3(networkId, 1f, 0f);
@@ -156,9 +178,9 @@ namespace _Project.Code.Tests.Combat
             entity.AddTeamId(teamId);
             entity.AddPvPEnabled(true);
             entity.AddCombatModeUntilTick(0u);
-            entity.AddCombatActionState(CombatActionStateMachine.Idle);
+            entity.AddCombatActionState(_combatActionStateMachine.Idle);
             entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
-            entity.AddStamina(DodgeDefinition.Default.StaminaMax);
+            entity.AddStamina(new DodgeDefinition().StaminaMax);
             entity.AddStaminaRegenBlockedUntilTick(0u);
             entity.AddCombatStats(stats);
             entity.AddCombatStatuses(default(CombatStatusBuffer));
@@ -167,9 +189,9 @@ namespace _Project.Code.Tests.Combat
             return entity;
         }
 
-        private static GameEntity MirrorOf(GameEntity server, GameContext client)
+        private GameEntity MirrorOf(GameEntity server, GameContext client)
         {
-            ReplicatedComponentCatalog replicated = ReplicatedComponentCatalog.Game;
+            ReplicatedComponentCatalog replicated = _testComposition.Get<ReplicatedComponentCatalog>();
             ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(replicated);
             ReplicationWriter packet = new ReplicationWriter();
             GameEntity mirror = client.CreateEntity();
@@ -178,7 +200,7 @@ namespace _Project.Code.Tests.Combat
             tracker.Track(server);
             tracker.WriteEverything(packet);
             tracker.Stop();
-            ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, replicated, ReplicatedChangeApplier.NothingSkipped);
+            _testComposition.Get<ReplicatedChangeApplier>().Apply(packet.WrittenBytes, mirror, replicated, _testComposition.Get<ReplicatedChangeApplier>().NothingSkipped);
 
             return mirror;
         }
@@ -188,14 +210,14 @@ namespace _Project.Code.Tests.Combat
             _contexts.game.CreateEntity().AddStatusApplyRequest(targetNetworkId, ATTACKER_ID, statusId, 1f, 0u);
         }
 
-        private static CombatCatalogData CreateDefinitions()
+        private CombatCatalogData CreateDefinitions()
         {
-            StatDefinition damageDealt = StatDefinition.Create(DAMAGE_DEALT_STAT_ID, CombatStatKind.DamageDealt, 1f);
-            StatDefinition damageTaken = StatDefinition.Create(DAMAGE_TAKEN_STAT_ID, CombatStatKind.DamageTaken, 1f);
-            StatusDefinition inspiration = StatusDefinition.Create(INSPIRATION_STATUS_ID, 0, LASTING_ONLY_PERIOD_TICKS)
+            StatDefinition damageDealt = _testComposition.Get<StatDefinition.StatDefinitionCreator>().Create(DAMAGE_DEALT_STAT_ID, CombatStatKind.DamageDealt, 1f);
+            StatDefinition damageTaken = _testComposition.Get<StatDefinition.StatDefinitionCreator>().Create(DAMAGE_TAKEN_STAT_ID, CombatStatKind.DamageTaken, 1f);
+            StatusDefinition inspiration = _testComposition.Get<StatusDefinition.StatusDefinitionCreator>().Create(INSPIRATION_STATUS_ID, 0, LASTING_ONLY_PERIOD_TICKS)
                 .WithStackScope(StatusStackScope.PerSource)
                 .WithLastingEffects(new ModifyStatLastingEffectData(damageDealt, 0f, BATTLE_CRY_MULTIPLIER));
-            StatusDefinition mark = StatusDefinition.Create(MARK_STATUS_ID, 0, LASTING_ONLY_PERIOD_TICKS)
+            StatusDefinition mark = _testComposition.Get<StatusDefinition.StatusDefinitionCreator>().Create(MARK_STATUS_ID, 0, LASTING_ONLY_PERIOD_TICKS)
                 .WithStackScope(StatusStackScope.PerSource)
                 .WithLastingEffects(new ModifyStatLastingEffectData(damageTaken, 0f, MARK_MULTIPLIER));
 

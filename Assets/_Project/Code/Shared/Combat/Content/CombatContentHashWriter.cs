@@ -51,7 +51,7 @@ namespace _Project.Code.Shared.Combat.Content
 
         public void AddDefinition(CombatDefinition definition)
         {
-            AddUshort(CombatDefinition.IdOf(definition));
+            AddUshort(default(CombatDefinitionIdReader).IdOf(definition));
         }
 
         public void AddHitShape(CombatHitShapeDefinition shape)

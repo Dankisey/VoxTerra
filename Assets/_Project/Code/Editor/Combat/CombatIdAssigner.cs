@@ -10,6 +10,7 @@ namespace _Project.Code.Editor.Combat
     {
         private readonly CombatIdRegistry _registry;
         private readonly CombatDefinitionAssets _assets;
+        private readonly CombatIdSpaceReader _combatIdSpaceReader = new CombatIdSpaceReader();
 
         public CombatIdAssigner(CombatIdRegistry registry, CombatDefinitionAssets assets)
         {
@@ -47,7 +48,7 @@ namespace _Project.Code.Editor.Combat
             }
 
             string guid = AssetDatabase.AssetPathToGUID(path);
-            CombatIdSpace space = CombatDefinitionAssets.SpaceOf(definition);
+            CombatIdSpace space = _combatIdSpaceReader.SpaceOf(definition);
 
             if (_registry.TryFindAsset(guid, out CombatIdRegistry.Reservation reservation))
             {
@@ -109,7 +110,7 @@ namespace _Project.Code.Editor.Combat
                     continue;
 
                 string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(definition));
-                CombatIdSpace space = CombatDefinitionAssets.SpaceOf(definition);
+                CombatIdSpace space = _combatIdSpaceReader.SpaceOf(definition);
 
                 if (planned.TryFindAsset(guid, out _))
                 {

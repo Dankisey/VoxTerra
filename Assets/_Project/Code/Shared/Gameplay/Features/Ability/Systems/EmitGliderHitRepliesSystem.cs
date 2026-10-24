@@ -18,14 +18,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         private const int INITIAL_BUFFER_CAPACITY = 4;
 
         private readonly List<GameEntity> _buffer = new(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _byPilot = ComparePilots;
+        private readonly Comparison<GameEntity> _byPilot;
         private readonly GameContext _game;
         private readonly CombatCatalog _catalog;
         private readonly MovementSettings _movement;
         private readonly IGroup<GameEntity> _requests;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
 
-        public EmitGliderHitRepliesSystem(Contexts contexts, CombatCatalog catalog, MovementSettings movement)
+        public EmitGliderHitRepliesSystem(Contexts contexts, CombatCatalog catalog, MovementSettings movement,
+            CombatEffectEmitter combatEffectEmitterDependency
+        )
         {
+            _byPilot = ComparePilots;
+            _combatEffectEmitter = combatEffectEmitterDependency;
             _game = contexts.game;
             _catalog = catalog;
             _movement = movement;
@@ -77,17 +82,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 request.AttackerNetworkId,
                 CombatSourceKind.EffectSet,
                 effectSet.Id,
-                CombatEffectEmitter.NextBatchId(_game),
+                _combatEffectEmitter.NextBatchId(_game),
                 (uint)_game.simulationTick.Value,
                 FULL_POTENCY,
                 origin,
                 towardPilot
             );
-
-            CombatEffectEmitter.Emit(_game, _catalog.Definitions, effectSet.Effects, context, request.PilotNetworkId);
+            _combatEffectEmitter.Emit(_game, _catalog.Definitions, effectSet.Effects, context, request.PilotNetworkId);
         }
 
-        private static int ComparePilots(GameEntity left, GameEntity right)
+        private int ComparePilots(GameEntity left, GameEntity right)
         {
             GliderHitReplyRequestComponent leftRequest = left.gliderHitReplyRequest;
             GliderHitReplyRequestComponent rightRequest = right.gliderHitReplyRequest;

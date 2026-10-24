@@ -19,13 +19,16 @@ namespace _Project.Code.Shared.Combat.Definitions
             return hasStrike ? _strikes[comboIndex].Action : null;
         }
 
-        public static MeleeWeaponDefinition Create(ushort id, params ComboStrike[] strikes)
+        public sealed class MeleeWeaponDefinitionCreator
         {
-            MeleeWeaponDefinition definition = CreateInstance<MeleeWeaponDefinition>();
+            public MeleeWeaponDefinition Create(ushort id, params ComboStrike[] strikes)
+        {
+            MeleeWeaponDefinition definition = ScriptableObject.CreateInstance<MeleeWeaponDefinition>();
             definition.SetId(id);
             definition._strikes = new List<ComboStrike>(strikes);
 
             return definition;
         }
     }
+}
 }

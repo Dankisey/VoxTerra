@@ -22,19 +22,26 @@ namespace _Project.Code.Client.Presentation.WorldDebug
 
         private ChunkBoundaryView _view;
         private bool _isVisible;
+        private readonly ChunkBoundaryViewFactory _chunkBoundaryViewFactory;
+        private readonly DesktopKeyBindings _desktopKeyBindings;
 
-        public ChunkBoundaryDisplay(NetworkManager network, Contexts contexts, Material material)
+        public ChunkBoundaryDisplay(NetworkManager network, Contexts contexts, Material material,
+            ChunkBoundaryViewFactory chunkBoundaryViewFactoryDependency,
+            DesktopKeyBindings desktopKeyBindingsDependency
+        )
         {
+            _chunkBoundaryViewFactory = chunkBoundaryViewFactoryDependency;
+            _desktopKeyBindings = desktopKeyBindingsDependency;
             _network = network;
             _game = contexts.game;
             _material = material;
-            _camps = new MobCampBoundaries(_game, material);
+            _camps = new MobCampBoundaries(_game, material, chunkBoundaryViewFactoryDependency: _chunkBoundaryViewFactory);
             _localPlayer = new LocalPlayerEntity(_game);
         }
 
         public void Initialize()
         {
-            _view = ChunkBoundaryView.Create(_material);
+            _view = _chunkBoundaryViewFactory.Create(_material);
         }
 
         public void LateTick()
@@ -54,7 +61,7 @@ namespace _Project.Code.Client.Presentation.WorldDebug
             }
 
             int3 block = (int3)math.floor(feet);
-            int3 chunk = ChunkCoordinates.ToChunk(block);
+            int3 chunk = default(ChunkCoordinates).ToChunk(block);
             _view.Show(chunk);
             _camps.Show();
         }
@@ -83,7 +90,7 @@ namespace _Project.Code.Client.Presentation.WorldDebug
 
         private bool IsTogglePressed()
         {
-            return DesktopKeyBindings.IsF3ChordPressed(Keyboard.current, Key.G);
+            return _desktopKeyBindings.IsF3ChordPressed(Keyboard.current, Key.G);
         }
     }
 }

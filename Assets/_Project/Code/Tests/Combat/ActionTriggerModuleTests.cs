@@ -4,6 +4,7 @@ using System.Reflection;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.LastingEffects;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Combat.InputRules;
@@ -14,6 +15,9 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -38,16 +42,38 @@ namespace _Project.Code.Tests.Combat
         private const string OWNER = "Test action";
         private const string INSTRUCTION_OWNER = OWNER + ", instruction 0: ";
 
+        private readonly CombatContentHash _contentHash;
         private readonly HashSet<CombatDefinition> _owned = new HashSet<CombatDefinition>();
         private readonly List<string> _errors = new List<string>();
         private CombatActionDefinition _action;
         private CombatCatalogKnownIds _known;
         private MethodInfo _writeTrigger;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly ActionTriggerModules _actionTriggerModules;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatActionValidator _combatActionValidator;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly CombatActionTimeline _combatActionTimeline;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ActionTriggerModuleTests()
+        {
+            _combatActionTimeline = _testComposition.Get<CombatActionTimeline>();
+            _contentHash = new CombatContentHash(new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>()), actionInputRuleModulesDependency: _testComposition.Get<ActionInputRuleModules>(), actionTriggerModulesDependency: _testComposition.Get<ActionTriggerModules>(), combatEffectModulesDependency: _testComposition.Get<CombatEffectModules>(), combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>());
+            _actionTriggerClock = _testComposition.Get<ActionTriggerClock>();
+            _actionTriggerModules = _testComposition.Get<ActionTriggerModules>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatActionValidator = _testComposition.Get<CombatActionValidator>();
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _action = Own(CombatActionDefinition.Create(ACTION_ID, Instruction(new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, DELAY_TICKS))))
+            _action = Own(_combatActionDefinitionCreator.Create(ACTION_ID, Instruction(new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, DELAY_TICKS))))
                 .WithWindupTicks(WINDUP_TICKS)
                 .WithActiveTicks(ACTIVE_TICKS)
                 .WithRecoveryTicks(RECOVERY_TICKS)
@@ -61,7 +87,7 @@ namespace _Project.Code.Tests.Combat
                 new Dictionary<ushort, CombatDefinition>(),
                 new Dictionary<ushort, CombatDefinition> { { ACTION_ID, _action } }
             );
-            _writeTrigger = typeof(CombatContentHash).GetMethod("AddTrigger", BindingFlags.NonPublic | BindingFlags.Static);
+            _writeTrigger = typeof(CombatContentHash).GetMethod("AddTrigger", BindingFlags.NonPublic | BindingFlags.Instance);
             Assert.That(_writeTrigger, Is.Not.Null);
             _errors.Clear();
         }
@@ -78,7 +104,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BaselineContent_KeepsTheRecordedHash()
         {
-            CombatCatalogData baseline = CombatCatalogDefaults.CreateBaseline();
+            CombatCatalogData baseline = _combatCatalogDefaults.CreateBaseline();
             Own(baseline.Abilities);
             Own(baseline.Actions);
             Own(baseline.Statuses);
@@ -89,7 +115,7 @@ namespace _Project.Code.Tests.Combat
             Own(baseline.Zones);
             Own(baseline.EffectSets);
 
-            Assert.That(CombatContentHash.Compute(baseline, CombatAimParams.Default), Is.EqualTo(BASELINE_HASH));
+            Assert.That(_contentHash.Compute(baseline, _combatAimParamsCreator.Create()), Is.EqualTo(BASELINE_HASH));
         }
 
         [TestCase(typeof(PhaseDelayActionTriggerData), 1, 7012274319879660367UL)]
@@ -100,7 +126,7 @@ namespace _Project.Code.Tests.Combat
             ActionTriggerData trigger = CreateTrigger(dataType);
 
             Assert.That(PayloadHash(trigger), Is.EqualTo(expected));
-            Assert.That(ActionTriggerModules.Default.TryGet(dataType, out ActionTriggerModule module), Is.True);
+            Assert.That(_actionTriggerModules.TryGet(dataType, out ActionTriggerModule module), Is.True);
             Assert.That(module.DataType, Is.EqualTo(dataType));
             Assert.That(module.HashTag, Is.EqualTo(expectedTag));
             CombatContentHashWriter writer = new CombatContentHashWriter();
@@ -111,9 +137,9 @@ namespace _Project.Code.Tests.Combat
             bool isRepeating = dataType == typeof(WholePhaseActionTriggerData);
             bool isEvent = dataType == typeof(EventActionTriggerData);
             Assert.That(module.IsRepeating, Is.EqualTo(isRepeating));
-            Assert.That(ActionTriggerClock.IsRepeating(trigger), Is.EqualTo(isRepeating));
+            Assert.That(_actionTriggerClock.IsRepeating(trigger), Is.EqualTo(isRepeating));
             Assert.That(module.TryGetEventOf(trigger, out ActionEvent moduleEvent), Is.EqualTo(isEvent));
-            Assert.That(ActionTriggerClock.TryGetEventOf(trigger, out ActionEvent clockEvent), Is.EqualTo(isEvent));
+            Assert.That(_actionTriggerClock.TryGetEventOf(trigger, out ActionEvent clockEvent), Is.EqualTo(isEvent));
             Assert.That(moduleEvent, Is.EqualTo(isEvent ? ActionEvent.HitTarget : ActionEvent.Landed));
             Assert.That(clockEvent, Is.EqualTo(moduleEvent));
         }
@@ -131,7 +157,7 @@ namespace _Project.Code.Tests.Combat
                 if (isTrigger == false)
                     continue;
 
-                Assert.That(ActionTriggerModules.Default.TryGet(dataType, out ActionTriggerModule module), Is.True, dataType.FullName);
+                Assert.That(_actionTriggerModules.TryGet(dataType, out ActionTriggerModule module), Is.True, dataType.FullName);
                 Assert.That(module.DataType, Is.EqualTo(dataType));
                 Assert.That(module.HashTag, Is.Not.Zero, dataType.FullName);
                 Assert.That(tags.Add(module.HashTag), Is.True, dataType.FullName);
@@ -141,21 +167,19 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Registry_RejectsMissingModulesDuplicateTypesAndInvalidTags()
         {
-            Assert.Throws<ArgumentNullException>(() => new ActionTriggerModules((ActionTriggerModule[])null));
-            Assert.Throws<ArgumentException>(() => new ActionTriggerModules(new ActionTriggerModule[] { null }));
-            Assert.Throws<ArgumentException>(() => new ActionTriggerModules(new PhaseDelayTriggerModule(), new PhaseDelayTriggerModule()));
-            Assert.Throws<ArgumentException>(() => new ActionTriggerModules(
-                new TestModule<UnknownTrigger>(1),
-                new TestModule<OtherUnknownTrigger>(1)
-            ));
-            Assert.Throws<ArgumentException>(() => new ActionTriggerModules(new TestModule<UnknownTrigger>(0)));
+            Assert.Throws<ArgumentNullException>(() => new ActionTriggerModules(modules: (ActionTriggerModule[])null));
+            Assert.Throws<ArgumentException>(() => new ActionTriggerModules(modules: new ActionTriggerModule[] { null }));
+            Assert.Throws<ArgumentException>(() => new ActionTriggerModules(modules: new ActionTriggerModule[] { new PhaseDelayTriggerModule(combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>(), combatActionTimelineDependency: _testComposition.Get<CombatActionTimeline>()), new PhaseDelayTriggerModule(combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>(), combatActionTimelineDependency: _testComposition.Get<CombatActionTimeline>()) }));
+            Assert.Throws<ArgumentException>(() => new ActionTriggerModules(modules: new ActionTriggerModule[] { new TestModule<UnknownTrigger>(1),
+                new TestModule<OtherUnknownTrigger>(1) }));
+            Assert.Throws<ArgumentException>(() => new ActionTriggerModules(modules: new ActionTriggerModule[] { new TestModule<UnknownTrigger>(0) }));
         }
 
         [Test]
         public void Registry_DoesNotProvideFallbackForUnknownOrAbstractTriggerTypes()
         {
-            Assert.That(ActionTriggerModules.Default.TryGet(typeof(UnknownTrigger), out _), Is.False);
-            Assert.That(ActionTriggerModules.Default.TryGet(typeof(ActionTriggerData), out _), Is.False);
+            Assert.That(_actionTriggerModules.TryGet(typeof(UnknownTrigger), out _), Is.False);
+            Assert.That(_actionTriggerModules.TryGet(typeof(ActionTriggerData), out _), Is.False);
         }
 
         [Test]
@@ -179,14 +203,14 @@ namespace _Project.Code.Tests.Combat
             ActionTriggerData delay = new PhaseDelayActionTriggerData(phase, DELAY_TICKS);
             ActionTriggerData whole = new WholePhaseActionTriggerData(phase);
 
-            Assert.That(ActionTriggerClock.TryGetPhaseOf(delay, out ActionTriggerPhase delayPhase), Is.True);
-            Assert.That(ActionTriggerClock.TryGetPhaseOf(whole, out ActionTriggerPhase wholePhase), Is.True);
+            Assert.That(_actionTriggerClock.TryGetPhaseOf(delay, out ActionTriggerPhase delayPhase), Is.True);
+            Assert.That(_actionTriggerClock.TryGetPhaseOf(whole, out ActionTriggerPhase wholePhase), Is.True);
             Assert.That(delayPhase, Is.EqualTo(phase));
             Assert.That(wholePhase, Is.EqualTo(phase));
-            Assert.That(ActionTriggerClock.FiringCountOf(delay, _action), Is.EqualTo(1));
-            Assert.That(ActionTriggerClock.FiringCountOf(whole, _action), Is.EqualTo(length));
-            Assert.That(ActionTriggerClock.FirstFiringOffsetOf(delay, _action), Is.EqualTo(firstOffset + DELAY_TICKS));
-            Assert.That(ActionTriggerClock.FirstFiringOffsetOf(whole, _action), Is.EqualTo(firstOffset));
+            Assert.That(_actionTriggerClock.FiringCountOf(delay, _action), Is.EqualTo(1));
+            Assert.That(_actionTriggerClock.FiringCountOf(whole, _action), Is.EqualTo(length));
+            Assert.That(_actionTriggerClock.FirstFiringOffsetOf(delay, _action), Is.EqualTo(firstOffset + DELAY_TICKS));
+            Assert.That(_actionTriggerClock.FirstFiringOffsetOf(whole, _action), Is.EqualTo(firstOffset));
         }
 
         [TestCase(NonClockTrigger.Event)]
@@ -198,15 +222,15 @@ namespace _Project.Code.Tests.Combat
                 ? (ActionTriggerData)new EventActionTriggerData(ActionEvent.HitTarget)
                 : kind == NonClockTrigger.Unknown ? new UnknownTrigger() : null;
 
-            Assert.That(ActionTriggerClock.TryGetPhaseOf(trigger, out ActionTriggerPhase phase), Is.False);
+            Assert.That(_actionTriggerClock.TryGetPhaseOf(trigger, out ActionTriggerPhase phase), Is.False);
             Assert.That(phase, Is.EqualTo(ActionTriggerPhase.Active));
-            Assert.That(ActionTriggerClock.FiringCountOf(trigger, _action), Is.Zero);
-            Assert.That(ActionTriggerClock.FirstFiringOffsetOf(trigger, _action), Is.Zero);
-            Assert.That(ActionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START), Is.False);
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _action, ACTION_START, PHASE_START), Is.False);
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _action, OrdinaryState(), PHASE_START), Is.False);
-            Assert.That(ActionTriggerClock.IsRepeating(trigger), Is.False);
-            Assert.That(ActionTriggerClock.TryGetEventOf(trigger, out ActionEvent actionEvent), Is.EqualTo(kind == NonClockTrigger.Event));
+            Assert.That(_actionTriggerClock.FiringCountOf(trigger, _action), Is.Zero);
+            Assert.That(_actionTriggerClock.FirstFiringOffsetOf(trigger, _action), Is.Zero);
+            Assert.That(_actionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START), Is.False);
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _action, ACTION_START, PHASE_START), Is.False);
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _action, OrdinaryState(), PHASE_START), Is.False);
+            Assert.That(_actionTriggerClock.IsRepeating(trigger), Is.False);
+            Assert.That(_actionTriggerClock.TryGetEventOf(trigger, out ActionEvent actionEvent), Is.EqualTo(kind == NonClockTrigger.Event));
             Assert.That(actionEvent, Is.EqualTo(kind == NonClockTrigger.Event ? ActionEvent.HitTarget : ActionEvent.Landed));
 
             if (kind != NonClockTrigger.Event)
@@ -221,11 +245,11 @@ namespace _Project.Code.Tests.Combat
                 ? (ActionTriggerData)new WholePhaseActionTriggerData(ActionTriggerPhase.Active)
                 : new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, DELAY_TICKS);
 
-            Assert.That(ActionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START - 1u), Is.False);
-            Assert.That(ActionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START), Is.EqualTo(isWhole));
-            Assert.That(ActionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START + DELAY_TICKS), Is.True);
-            Assert.That(ActionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START + ACTIVE_TICKS - 1u), Is.EqualTo(isWhole));
-            Assert.That(ActionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START + ACTIVE_TICKS), Is.False);
+            Assert.That(_actionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START - 1u), Is.False);
+            Assert.That(_actionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START), Is.EqualTo(isWhole));
+            Assert.That(_actionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START + DELAY_TICKS), Is.True);
+            Assert.That(_actionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START + ACTIVE_TICKS - 1u), Is.EqualTo(isWhole));
+            Assert.That(_actionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START + ACTIVE_TICKS), Is.False);
         }
 
         [TestCase(-1)]
@@ -235,9 +259,9 @@ namespace _Project.Code.Tests.Combat
         {
             PhaseDelayActionTriggerData trigger = new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, delay);
 
-            Assert.That(ActionTriggerClock.IsInsideItsPhase(trigger, _action), Is.False);
-            Assert.That(ActionTriggerClock.FiringCountOf(trigger, _action), Is.Zero);
-            Assert.That(ActionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, unchecked(PHASE_START + (uint)delay)), Is.False);
+            Assert.That(_actionTriggerClock.IsInsideItsPhase(trigger, _action), Is.False);
+            Assert.That(_actionTriggerClock.FiringCountOf(trigger, _action), Is.Zero);
+            Assert.That(_actionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, unchecked(PHASE_START + (uint)delay)), Is.False);
         }
 
         [TestCase(0)]
@@ -255,8 +279,8 @@ namespace _Project.Code.Tests.Combat
 
             foreach (ActionTriggerData trigger in triggers)
             {
-                Assert.That(ActionTriggerClock.FiringCountOf(trigger, _action), Is.Zero);
-                Assert.That(ActionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START), Is.False);
+                Assert.That(_actionTriggerClock.FiringCountOf(trigger, _action), Is.Zero);
+                Assert.That(_actionTriggerClock.FiresInPhaseStartedAt(trigger, _action, PHASE_START, PHASE_START), Is.False);
             }
         }
 
@@ -265,8 +289,8 @@ namespace _Project.Code.Tests.Combat
         {
             const int NEGATIVE_DELAY = -1;
 
-            Assert.That(ActionTriggerClock.FirstFiringOffsetOf(new PhaseDelayActionTriggerData(ActionTriggerPhase.Windup, NEGATIVE_DELAY), _action), Is.EqualTo(uint.MaxValue));
-            Assert.That(ActionTriggerClock.FirstFiringOffsetOf(new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, NEGATIVE_DELAY), _action), Is.EqualTo(2u));
+            Assert.That(_actionTriggerClock.FirstFiringOffsetOf(new PhaseDelayActionTriggerData(ActionTriggerPhase.Windup, NEGATIVE_DELAY), _action), Is.EqualTo(uint.MaxValue));
+            Assert.That(_actionTriggerClock.FirstFiringOffsetOf(new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, NEGATIVE_DELAY), _action), Is.EqualTo(2u));
         }
 
         [Test]
@@ -275,9 +299,9 @@ namespace _Project.Code.Tests.Combat
             PhaseDelayActionTriggerData delay = new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, DELAY_TICKS);
             WholePhaseActionTriggerData whole = new WholePhaseActionTriggerData(ActionTriggerPhase.Active);
 
-            Assert.That(ActionTriggerClock.FiresInPhaseStartedAt(delay, _action, uint.MaxValue, 0u), Is.True);
-            Assert.That(ActionTriggerClock.FiresInPhaseStartedAt(whole, _action, uint.MaxValue, uint.MaxValue), Is.False);
-            Assert.That(ActionTriggerClock.FiresInPhaseStartedAt(whole, _action, uint.MaxValue, 0u), Is.False);
+            Assert.That(_actionTriggerClock.FiresInPhaseStartedAt(delay, _action, uint.MaxValue, 0u), Is.True);
+            Assert.That(_actionTriggerClock.FiresInPhaseStartedAt(whole, _action, uint.MaxValue, uint.MaxValue), Is.False);
+            Assert.That(_actionTriggerClock.FiresInPhaseStartedAt(whole, _action, uint.MaxValue, 0u), Is.False);
         }
 
         [Test]
@@ -287,10 +311,10 @@ namespace _Project.Code.Tests.Combat
             uint firingTick = PHASE_START + DELAY_TICKS;
             CombatActionState state = OrdinaryState();
 
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _action, ACTION_START, firingTick), Is.True);
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _action, state, firingTick), Is.True);
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _action, ACTION_START, firingTick - 1u), Is.False);
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _action, state, firingTick + 1u), Is.False);
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _action, ACTION_START, firingTick), Is.True);
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _action, state, firingTick), Is.True);
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _action, ACTION_START, firingTick - 1u), Is.False);
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _action, state, firingTick + 1u), Is.False);
         }
 
         [Test]
@@ -301,19 +325,19 @@ namespace _Project.Code.Tests.Combat
             CombatActionState state = OrdinaryState();
             state.PhaseIndex = (byte)CombatActionPhase.Draw;
 
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _action, state, PHASE_START + DELAY_TICKS), Is.False);
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _action, ACTION_START, PHASE_START + DELAY_TICKS), Is.True);
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _action, state, PHASE_START + DELAY_TICKS), Is.False);
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _action, ACTION_START, PHASE_START + DELAY_TICKS), Is.True);
 
             state.PhaseIndex = (byte)CombatActionPhase.Release;
             state.ReleasedAtTick = RELEASE_TICK;
 
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _action, state, RELEASE_TICK + DELAY_TICKS), Is.True);
-            Assert.That(ActionTriggerClock.FiresAt(trigger, _action, ACTION_START, RELEASE_TICK + DELAY_TICKS), Is.False);
-            Assert.That(ActionTriggerClock.FiresAt(new WholePhaseActionTriggerData(ActionTriggerPhase.Windup), _action, state, ACTION_START), Is.False);
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _action, state, RELEASE_TICK + DELAY_TICKS), Is.True);
+            Assert.That(_actionTriggerClock.FiresAt(trigger, _action, ACTION_START, RELEASE_TICK + DELAY_TICKS), Is.False);
+            Assert.That(_actionTriggerClock.FiresAt(new WholePhaseActionTriggerData(ActionTriggerPhase.Windup), _action, state, ACTION_START), Is.False);
 
             _action.WithActiveTicks(1);
-            Assert.That(ActionTriggerClock.FiresAt(new PhaseDelayActionTriggerData(ActionTriggerPhase.Recovery, 0), _action, state, RELEASE_TICK + 2u), Is.True);
-            Assert.That(ActionTriggerClock.FiresAt(new PhaseDelayActionTriggerData(ActionTriggerPhase.Recovery, 0), _action, state, RELEASE_TICK + 1u), Is.False);
+            Assert.That(_actionTriggerClock.FiresAt(new PhaseDelayActionTriggerData(ActionTriggerPhase.Recovery, 0), _action, state, RELEASE_TICK + 2u), Is.True);
+            Assert.That(_actionTriggerClock.FiresAt(new PhaseDelayActionTriggerData(ActionTriggerPhase.Recovery, 0), _action, state, RELEASE_TICK + 1u), Is.False);
         }
 
         [TestCase(false)]
@@ -329,10 +353,10 @@ namespace _Project.Code.Tests.Combat
             Validate(trigger);
 
             Assert.That(_errors, Is.Empty, JoinErrors());
-            Assert.That(ActionTriggerClock.TryGetPhaseOf(trigger, out ActionTriggerPhase actual), Is.True);
+            Assert.That(_actionTriggerClock.TryGetPhaseOf(trigger, out ActionTriggerPhase actual), Is.True);
             Assert.That(actual, Is.EqualTo(phase));
-            Assert.That(ActionTriggerClock.FirstFiringOffsetOf(trigger, _action), Is.EqualTo(finishOffset));
-            Assert.That(ActionTriggerClock.FiringCountOf(trigger, _action), Is.EqualTo(isWhole ? FINISH_TICKS : 1));
+            Assert.That(_actionTriggerClock.FirstFiringOffsetOf(trigger, _action), Is.EqualTo(finishOffset));
+            Assert.That(_actionTriggerClock.FiringCountOf(trigger, _action), Is.EqualTo(isWhole ? FINISH_TICKS : 1));
         }
 
         [TestCase(InvalidTrigger.Missing, "trigger is missing")]
@@ -391,15 +415,14 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void EventInstruction_RejectsAnOtherwiseValidProjectileBecauseTheOwnerCannotPredictItsTime()
         {
-            ProjectileDefinition projectile = Own(ProjectileDefinition.Create(PROJECTILE_ID, HEAL, 0f, HEAL));
+            ProjectileDefinition projectile = Own(_projectileDefinitionCreator.Create(PROJECTILE_ID, HEAL, 0f, HEAL));
             _known.Projectiles.Add(PROJECTILE_ID, projectile);
             _action.WithInstructions(new ActionInstructionData(
                 new EventActionTriggerData(ActionEvent.Landed),
                 new SelfCombatTargetingData(),
                 new SpawnProjectileCombatEffectData(projectile)
             ));
-
-            CombatActionValidator.Validate(_action, OWNER, _known, _errors);
+            _combatActionValidator.Validate(_action, OWNER, _known, _errors);
 
             Assert.That(_errors, Is.EqualTo(new[] { INSTRUCTION_OWNER + "owner cannot predict an event projectile because its event tick is unknown" }));
         }
@@ -432,10 +455,10 @@ namespace _Project.Code.Tests.Combat
         private int ReadHotClock(ActionTriggerData delay, ActionTriggerData whole, CombatActionState state)
         {
             uint firingTick = PHASE_START + DELAY_TICKS;
-            int total = ActionTriggerClock.FiringCountOf(whole, _action);
-            total += ActionTriggerClock.FiresAt(delay, _action, ACTION_START, firingTick) ? 1 : 0;
-            total += ActionTriggerClock.FiresAt(delay, _action, state, firingTick) ? 1 : 0;
-            total += ActionTriggerClock.FiresInPhaseStartedAt(delay, _action, PHASE_START, firingTick) ? 1 : 0;
+            int total = _actionTriggerClock.FiringCountOf(whole, _action);
+            total += _actionTriggerClock.FiresAt(delay, _action, ACTION_START, firingTick) ? 1 : 0;
+            total += _actionTriggerClock.FiresAt(delay, _action, state, firingTick) ? 1 : 0;
+            total += _actionTriggerClock.FiresInPhaseStartedAt(delay, _action, PHASE_START, firingTick) ? 1 : 0;
 
             return total;
         }
@@ -459,7 +482,7 @@ namespace _Project.Code.Tests.Combat
         private void Validate(ActionTriggerData trigger)
         {
             _action.WithInstructions(Instruction(trigger));
-            CombatActionValidator.Validate(_action, OWNER, _known, _errors);
+            _combatActionValidator.Validate(_action, OWNER, _known, _errors);
         }
 
         private ulong CatalogHash(ActionTriggerData trigger)
@@ -467,13 +490,13 @@ namespace _Project.Code.Tests.Combat
             _action.WithInstructions(Instruction(trigger));
             CombatCatalogData data = new CombatCatalogData().WithActions(_action);
 
-            return CombatContentHash.Compute(data, CombatAimParams.Default);
+            return _contentHash.Compute(data, _combatAimParamsCreator.Create());
         }
 
         private ulong PayloadHash(ActionTriggerData trigger)
         {
             CombatContentHashWriter writer = new CombatContentHashWriter();
-            _writeTrigger.Invoke(null, new object[] { writer, trigger });
+            _writeTrigger.Invoke(_contentHash, new object[] { writer, trigger });
 
             return writer.Hash;
         }

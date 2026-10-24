@@ -10,6 +10,20 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
     public sealed class ChargedShotEffectModule : CombatEffectModule<ChargedShotCombatEffectData>
     {
         private const byte HASH_TAG = 16;
+        private readonly ChargedShots _chargedShots;
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+
+        public ChargedShotEffectModule(
+            ChargedShots chargedShotsDependency,
+            CombatReferenceValidator combatReferenceValidatorDependency,
+            ProjectileLaunchCreator projectileLaunchCreatorDependency
+        )
+        {
+            _chargedShots = chargedShotsDependency;
+            _combatReferenceValidator = combatReferenceValidatorDependency;
+            _projectileLaunchCreator = projectileLaunchCreatorDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
         public override CombatEffectRequestKind RequestKind => CombatEffectRequestKind.ChargedShot;
@@ -30,8 +44,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 
             if (hasInvalidCurves)
                 errors.Add(owner + ": invalid speed or damage curves for charged shot " + index);
-
-            CombatEffectsValidator.ValidateReference(effect.Projectile, "projectile", owner, knownIds.Projectiles, errors);
+            _combatReferenceValidator.ValidateReference(effect.Projectile, "projectile", owner, knownIds.Projectiles, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, ChargedShotCombatEffectData effect)
@@ -62,8 +75,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
             if (effect.Projectile == null)
                 return false;
 
-            float charge = ChargedShots.ChargeAtRelease(context.Definition, context.Action);
-            launch = ProjectileLaunch.OfChargedShot(
+            float charge = _chargedShots.ChargeAtRelease(context.Definition, context.Action);
+            launch = _projectileLaunchCreator.OfChargedShot(
                 context.World,
                 context.Aim,
                 effect,

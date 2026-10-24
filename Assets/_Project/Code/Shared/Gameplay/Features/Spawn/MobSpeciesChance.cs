@@ -17,17 +17,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
         [Tooltip("How often this kind comes up compared to the other lines of the same list. Zero turns the line off.")]
         [Min(0)] [SerializeField] private int _weight = DEFAULT_WEIGHT;
 
+        public MobSpeciesChance()
+        {
+        }
+
+        public MobSpeciesChance(MobSpeciesDefinition species)
+        {
+            _species = species;
+        }
+
         public MobSpeciesDefinition Species => _species;
         public int Weight => _weight;
         public bool CanComeUp => _species != null && _weight > NO_WEIGHT;
-
-        public static MobSpeciesChance Create(MobSpeciesDefinition species)
-        {
-            MobSpeciesChance chance = new MobSpeciesChance();
-            chance._species = species;
-
-            return chance;
-        }
 
         public MobSpeciesChance WithWeight(int weight)
         {
@@ -35,39 +36,5 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
 
             return this;
         }
-
-        public static int TotalWeightOf(IReadOnlyList<MobSpeciesChance> chances)
-        {
-            int total = NO_WEIGHT;
-
-            if (chances == null)
-                return total;
-
-            foreach (MobSpeciesChance chance in chances)
-            {
-                if (chance != null && chance.CanComeUp)
-                    total += chance.Weight;
-            }
-
-            return total;
-        }
-
-        public static MobSpeciesDefinition PickBy(IReadOnlyList<MobSpeciesChance> chances, int roll)
-        {
-            int passed = NO_WEIGHT;
-
-            foreach (MobSpeciesChance chance in chances)
-            {
-                if (chance == null || chance.CanComeUp == false)
-                    continue;
-
-                passed += chance.Weight;
-
-                if (roll < passed)
-                    return chance.Species;
-            }
-
-            return null;
-        }
     }
-}
+    }

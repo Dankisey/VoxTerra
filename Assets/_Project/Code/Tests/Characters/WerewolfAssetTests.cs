@@ -16,6 +16,12 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -43,7 +49,7 @@ namespace _Project.Code.Tests.Characters
 
         private const float MAX_SECTOR_OVER_REACH = 1.4f;
 
-        private static readonly CombatActionPhase[] BitePhases =
+        private readonly CombatActionPhase[] _bitePhases =
         {
             CombatActionPhase.Windup,
             CombatActionPhase.Active,
@@ -58,6 +64,17 @@ namespace _Project.Code.Tests.Characters
         private GameObjectFactory _objects;
         private CombatActionDefinition _bite;
         private MobAttackPoser _poser;
+        private readonly ActionPoseTiming _actionPoseTiming;
+        private readonly CreaturePoser _creaturePoser;
+        private readonly CreatureRigBinder _creatureRigBinder;
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public WerewolfAssetTests()
+        {
+            _actionPoseTiming = _testComposition.Get<ActionPoseTiming>();
+            _creaturePoser = _testComposition.Get<CreaturePoser>();
+            _creatureRigBinder = _testComposition.Get<CreatureRigBinder>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -75,7 +92,11 @@ namespace _Project.Code.Tests.Characters
             Assert.IsNotNull(combat, COMBAT_CATALOG_PATH);
             Assert.IsNotNull(presentation, PRESENTATION_CATALOG_PATH);
 
-            _poser = new MobAttackPoser(combat, presentation, null, new MobAttackPoseSettings());
+            _poser = new MobAttackPoser(combat, presentation, null, new MobAttackPoseSettings(),
+                actionPoseTimingDependency: _actionPoseTiming,
+                creatureActionPoseBlenderDependency: _testComposition.Get<CreatureActionPoseBlender>(),
+                creatureBiteMotionDependency: _testComposition.Get<CreatureBiteMotion>()
+            );
         }
 
         [TearDown]
@@ -97,9 +118,9 @@ namespace _Project.Code.Tests.Characters
 
             _created.Add(model);
 
-            Transform[] bones = CreatureRigBinder.Bind(model.transform, rig);
-            Transform head = CreatureRigBinder.BoneOf(bones, CreatureBone.Head);
-            Transform jaw = CreatureRigBinder.BoneOf(bones, CreatureBone.Jaw);
+            Transform[] bones = _creatureRigBinder.Bind(model.transform, rig);
+            Transform head = _creatureRigBinder.BoneOf(bones, CreatureBone.Head);
+            Transform jaw = _creatureRigBinder.BoneOf(bones, CreatureBone.Jaw);
 
             Assert.IsNotNull(head, "missing head bone");
             Assert.IsNotNull(jaw, "missing jaw bone");
@@ -137,9 +158,9 @@ namespace _Project.Code.Tests.Characters
 
             _created.Add(model);
 
-            Transform[] bones = CreatureRigBinder.Bind(model.transform, rig);
-            Transform hips = CreatureRigBinder.BoneOf(bones, CreatureBone.Hips);
-            Transform tail = CreatureRigBinder.BoneOf(bones, CreatureBone.Tail);
+            Transform[] bones = _creatureRigBinder.Bind(model.transform, rig);
+            Transform hips = _creatureRigBinder.BoneOf(bones, CreatureBone.Hips);
+            Transform tail = _creatureRigBinder.BoneOf(bones, CreatureBone.Tail);
 
             Assert.IsNotNull(tail, "missing tail bone");
             Assert.AreSame(hips, tail.parent, "tail is not a child of pelvis");
@@ -164,14 +185,14 @@ namespace _Project.Code.Tests.Characters
             Transform networkRoot = body.Root.transform.parent;
 
             for (int frame = 0; frame < STAND_FRAMES; frame++)
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
             float standingLift = TailTurnFromRestDegreesOf(body);
 
             for (int frame = 0; frame < RUN_FRAMES; frame++)
             {
                 networkRoot.position += Vector3.forward * (tail.FullLiftSpeed * FRAME);
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
             }
 
             float runningLift = TailTurnFromRestDegreesOf(body);
@@ -218,7 +239,7 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame < FRAMES; frame++)
             {
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
 
                 Assert.LessOrEqual(JawOpenFromRestDegreesOf(body), _species.JawBreathDegrees + ANGLE_TOLERANCE, "frame " + frame);
             }
@@ -260,17 +281,17 @@ namespace _Project.Code.Tests.Characters
 
         private CreatureActionPose PoseAt(CombatActionPhase phase, float progress)
         {
-            int phaseTicks = math.max(ActionPoseTiming.PhaseTicksOf(_bite, phase), 1);
+            int phaseTicks = math.max(_actionPoseTiming.PhaseTicksOf(_bite, phase), 1);
             float elapsed = progress * phaseTicks;
             uint wholeTicks = (uint)math.floor(elapsed);
             float alpha = elapsed - wholeTicks;
 
-            return _poser.WantedPoseOf(CombatDefinition.IdOf(_bite), phase, PHASE_START_TICK, PHASE_START_TICK + wholeTicks, alpha);
+            return _poser.WantedPoseOf(default(CombatDefinitionIdReader).IdOf(_bite), phase, PHASE_START_TICK, PHASE_START_TICK + wholeTicks, alpha);
         }
 
         private void ForEveryBitePose(CreatureBody body, System.Action<CombatActionPhase, float> check)
         {
-            foreach (CombatActionPhase phase in BitePhases)
+            foreach (CombatActionPhase phase in _bitePhases)
             {
                 for (float progress = 0f; progress <= 1f + POSITION_TOLERANCE; progress += PROGRESS_STEP)
                 {
@@ -287,20 +308,45 @@ namespace _Project.Code.Tests.Characters
             body.Root.transform.localPosition = Vector3.forward * pose.BodyForward;
 
             for (int frame = 0; frame < SETTLE_FRAMES; frame++)
-                CreaturePoser.Pose(body, true, FRAME, _world);
+                _creaturePoser.Pose(body, true, FRAME, _world);
         }
 
         private CreatureBody Assemble()
         {
             Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
             GameObject networkRoot = new GameObject("Network root");
-            CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, Quaternion.identity);
+            CreatureBody body = new CreatureAssembler(null, _objects,
+                bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
+                creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                footCadenceDependency: _testComposition.Get<FootCadence>(),
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                dodgePoseDependency: _dodgePose,
+                container: new AuthoringComposition().Container
+            ).Assemble(_species, feet, Quaternion.identity);
 
             _created.Add(networkRoot);
             networkRoot.transform.position = feet;
             body.Root.transform.SetParent(networkRoot.transform, false);
             body.Root.transform.localPosition = Vector3.zero;
-            CreaturePoser.Pose(body, true, FRAME, _world);
+            _creaturePoser.Pose(body, true, FRAME, _world);
 
             return body;
         }
@@ -318,7 +364,7 @@ namespace _Project.Code.Tests.Characters
             return null;
         }
 
-        private static MeshFilter PartObject(CreatureBody body, string partName)
+        private MeshFilter PartObject(CreatureBody body, string partName)
         {
             foreach (MeshFilter part in body.Root.GetComponentsInChildren<MeshFilter>())
             {
@@ -331,7 +377,7 @@ namespace _Project.Code.Tests.Characters
             return null;
         }
 
-        private static float SnoutReachOf(CreatureBody body, Transform networkRoot)
+        private float SnoutReachOf(CreatureBody body, Transform networkRoot)
         {
             float farthest = float.MinValue;
 
@@ -350,7 +396,7 @@ namespace _Project.Code.Tests.Characters
             return farthest;
         }
 
-        private static float TailTurnFromRestDegreesOf(CreatureBody body)
+        private float TailTurnFromRestDegreesOf(CreatureBody body)
         {
             CreatureRigView rig = body.Rig;
             Quaternion tailOnHips = Quaternion.Inverse(rig.BoneOf(CreatureBone.Hips).rotation) * rig.BoneOf(CreatureBone.Tail).rotation;
@@ -359,7 +405,7 @@ namespace _Project.Code.Tests.Characters
             return Quaternion.Angle(tailOnHips, tailOnHipsAtRest);
         }
 
-        private static float JawOpenFromRestDegreesOf(CreatureBody body)
+        private float JawOpenFromRestDegreesOf(CreatureBody body)
         {
             CreatureRigView rig = body.Rig;
             Quaternion jawOnHead = Quaternion.Inverse(rig.BoneOf(CreatureBone.Head).rotation) * rig.BoneOf(CreatureBone.Jaw).rotation;
@@ -368,7 +414,7 @@ namespace _Project.Code.Tests.Characters
             return Quaternion.Angle(jawOnHead, jawOnHeadAtRest);
         }
 
-        private static float SectorReachOf(CombatActionDefinition bite)
+        private float SectorReachOf(CombatActionDefinition bite)
         {
             foreach (ActionInstructionData instruction in bite.Instructions)
             {

@@ -4,9 +4,16 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 
 namespace _Project.Code.Shared.Combat.Targeting
 {
-    public static class StrikeVolumeFinder
+    public sealed class StrikeVolumeFinder
     {
-        public static CombatHitShapeDefinition FindFirst(CombatActionDefinition action)
+        private readonly CombatTargetingModules _combatTargetingModules;
+
+        public StrikeVolumeFinder(CombatTargetingModules combatTargetingModulesDependency)
+        {
+            _combatTargetingModules = combatTargetingModulesDependency;
+        }
+
+        public CombatHitShapeDefinition FindFirst(CombatActionDefinition action)
         {
             if (action == null)
                 return null;
@@ -15,7 +22,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             {
                 CombatTargetingData targeting = instruction?.Targeting;
                 CombatTargetingModule module = null;
-                bool hasModule = targeting != null && CombatTargetingModules.Default.TryGet(targeting.GetType(), out module);
+                bool hasModule = targeting != null && _combatTargetingModules.TryGet(targeting.GetType(), out module);
 
                 if (hasModule && module.TryGetStrikeVolume(targeting, out CombatHitShapeDefinition volume))
                     return volume;
@@ -24,7 +31,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return null;
         }
 
-        public static CombatHitShapeDefinition FindFirstTargetVolume(CombatActionDefinition action)
+        public CombatHitShapeDefinition FindFirstTargetVolume(CombatActionDefinition action)
         {
             if (action == null)
                 return null;
@@ -33,7 +40,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             {
                 CombatTargetingData targeting = instruction?.Targeting;
                 CombatTargetingModule module = null;
-                bool hasModule = targeting != null && CombatTargetingModules.Default.TryGet(targeting.GetType(), out module);
+                bool hasModule = targeting != null && _combatTargetingModules.TryGet(targeting.GetType(), out module);
 
                 if (hasModule && module.TryGetTargetVolume(targeting, out CombatHitShapeDefinition volume))
                     return volume;

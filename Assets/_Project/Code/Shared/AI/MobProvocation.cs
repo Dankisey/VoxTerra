@@ -3,12 +3,21 @@ using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 
 namespace _Project.Code.Shared.AI
 {
-    public static class MobProvocation
+    public sealed class MobProvocation
     {
-        public static bool IsProvokedBy(GameEntity mob, GameEntity offender)
+        private readonly MobAttackerHistory _mobAttackerHistory;
+        private readonly TeamAllianceJudge _teamAllianceJudge;
+
+        public MobProvocation(MobAttackerHistory mobAttackerHistoryDependency, TeamAllianceJudge teamAllianceJudgeDependency)
         {
-            if (MobAttackerHistory.TryFind(mob, offender, out MobAttackerMemory attack))
-                return attack.IsProvoked && TeamRelation.AreAllies(mob, offender) == false;
+            _mobAttackerHistory = mobAttackerHistoryDependency;
+            _teamAllianceJudge = teamAllianceJudgeDependency;
+        }
+
+        public bool IsProvokedBy(GameEntity mob, GameEntity offender)
+        {
+            if (_mobAttackerHistory.TryFind(mob, offender, out MobAttackerMemory attack))
+                return attack.IsProvoked && _teamAllianceJudge.AreAllies(mob, offender) == false;
 
             bool hasProvokedMemory = mob != null && mob.hasMobTarget && mob.mobTarget.IsProvoked;
             bool hasOffender = offender != null && offender.hasNetworkId;

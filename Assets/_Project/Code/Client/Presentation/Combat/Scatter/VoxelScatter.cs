@@ -12,7 +12,7 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
         private const float HALF = 0.5f;
         private const int CUBE_CORNERS = 24;
 
-        private static readonly int TintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID("_Tint");
 
         private readonly List<ScatterCube> _cubes;
         private readonly ScatterCubeMover _mover;
@@ -85,7 +85,7 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
             return true;
         }
 
-        private static List<ScatterCube> FreeCubesOf(IReadOnlyList<ScatterCube> cubes, ScatterCubeMover mover)
+        private List<ScatterCube> FreeCubesOf(IReadOnlyList<ScatterCube> cubes, ScatterCubeMover mover)
         {
             List<ScatterCube> free = new List<ScatterCube>(cubes.Count);
 
@@ -98,7 +98,7 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
             return free;
         }
 
-        private static Mesh BuildMesh(List<ScatterCube> cubes)
+        private Mesh BuildMesh(List<ScatterCube> cubes)
         {
             CubeMeshBuilder builder = new CubeMeshBuilder(cubes.Count);
 
@@ -111,7 +111,7 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
             return mesh;
         }
 
-        private static GameObject CreateRoot(Mesh mesh, Material material)
+        private GameObject CreateRoot(Mesh mesh, Material material)
         {
             GameObject root = new GameObject(ROOT_NAME);
             root.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -122,7 +122,7 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
             renderer.receiveShadows = true;
 
             MaterialPropertyBlock properties = new MaterialPropertyBlock();
-            properties.SetColor(TintId, Color.white);
+            properties.SetColor(_tintId, Color.white);
             renderer.SetPropertyBlock(properties);
 
             return root;

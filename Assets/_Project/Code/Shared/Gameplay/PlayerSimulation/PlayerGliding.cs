@@ -7,16 +7,36 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    public static class PlayerGliding
+    public sealed class PlayerGliding
     {
         private const float HALF = 0.5f;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly GlideStep _glideStep;
+        private readonly MovementStep _movementStep;
+        private readonly SwimStep _swimStep;
+        private readonly WaterDepth _waterDepth;
 
-        public static float3 HeadingOf(float yaw)
+        public PlayerGliding(
+            CombatActionStateMachine combatActionStateMachineDependency,
+            GlideStep glideStepDependency,
+            MovementStep movementStepDependency,
+            SwimStep swimStepDependency,
+            WaterDepth waterDepthDependency
+        )
+        {
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _glideStep = glideStepDependency;
+            _movementStep = movementStepDependency;
+            _swimStep = swimStepDependency;
+            _waterDepth = waterDepthDependency;
+        }
+
+        public float3 HeadingOf(float yaw)
         {
             return new float3(math.sin(yaw), 0f, math.cos(yaw));
         }
 
-        public static GlideState FoldedOnWall(GlideState glide)
+        public GlideState FoldedOnWall(GlideState glide)
         {
             glide.IsOpen = false;
             glide.HasReleasedJump = false;
@@ -25,7 +45,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return glide;
         }
 
-        public static PlayerSimulationState Advance(
+        public PlayerSimulationState Advance(
             PlayerSimulationState state,
             InputCommand input,
             MovementBody body,
@@ -76,7 +96,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                     return state;
                 }
 
-                glide = GlideStep.Opened(glide, state.Movement.Velocity, glideSettings);
+                glide = _glideStep.Opened(glide, state.Movement.Velocity, glideSettings);
                 glide.HasReleasedJump = false;
                 glide.JumpHeldTicks = 0;
             }
@@ -86,7 +106,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return Fly(state, glide, input, body, world, settings, glideSettings);
         }
 
-        private static PlayerSimulationState Fly(
+        private PlayerSimulationState Fly(
             PlayerSimulationState state,
             GlideState glide,
             InputCommand input,
@@ -97,28 +117,28 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         )
         {
             MovementState movement = state.Movement;
-            glide = GlideStep.Fly(glide, input.MoveAxis, glideSettings);
-            glide = GlideStep.WithWind(glide, IsInUpdraft(world, movement.Position, body.Height), glideSettings);
+            glide = _glideStep.Fly(glide, input.MoveAxis, glideSettings);
+            glide = _glideStep.WithWind(glide, IsInUpdraft(world, movement.Position, body.Height), glideSettings);
 
-            float yaw = movement.Yaw + GlideStep.TurnOf(glide, glideSettings);
-            float3 velocity = GlideStep.VelocityOf(glide, yaw, glideSettings);
+            float yaw = movement.Yaw + _glideStep.TurnOf(glide, glideSettings);
+            float3 velocity = _glideStep.VelocityOf(glide, yaw, glideSettings);
             float3 velocityBeforeHit = velocity;
-            MovementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref movement.Position, ref velocity);
+            _movementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref movement.Position, ref velocity);
 
             bool hasHit = math.any(velocity != velocityBeforeHit);
 
             if (hasHit)
-                glide.Speed = GlideStep.SpeedAfterHit(glide, yaw, velocity);
+                glide.Speed = _glideStep.SpeedAfterHit(glide, yaw, velocity);
 
             float speedTakenByWall = math.length(velocityBeforeHit.xz - velocity.xz);
             bool hasTouchedWall = speedTakenByWall > 0f;
             bool hasCrashed = speedTakenByWall >= glideSettings.CrashSpeed;
 
             if (hasCrashed)
-                state.Combat.Action = CombatActionStateMachine.Staggered(state.Combat.Action, input.ClaimedTick, glideSettings.CrashStaggerTicks);
+                state.Combat.Action = _combatActionStateMachine.Staggered(state.Combat.Action, input.ClaimedTick, glideSettings.CrashStaggerTicks);
 
-            movement.IsGrounded = VoxelBox.IsSupported(world, movement.Position, body.Radius);
-            movement.IsSwimming = SwimStep.IsSwimming(settings.Swim, WaterDepth.Of(world, movement.Position), body.Height);
+            movement.IsGrounded = default(VoxelBox).IsSupported(world, movement.Position, body.Radius);
+            movement.IsSwimming = _swimStep.IsSwimming(settings.Swim, _waterDepth.Of(world, movement.Position), body.Height);
 
             if (IsHeldUp(movement) || hasTouchedWall)
                 glide = Folded(glide, input.IsJumpHeld);
@@ -135,7 +155,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
-        private static GlideState Folded(GlideState glide, bool isJumpHeld)
+        private GlideState Folded(GlideState glide, bool isJumpHeld)
         {
             glide.IsOpen = false;
             glide.HasReleasedJump = false;
@@ -145,7 +165,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return glide;
         }
 
-        private static GlideState WithJumpTracked(GlideState glide, MovementState movement, InputCommand input)
+        private GlideState WithJumpTracked(GlideState glide, MovementState movement, InputCommand input)
         {
             if (input.IsJumpHeld == false)
             {
@@ -166,14 +186,14 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return glide;
         }
 
-        private static bool IsInUpdraft(IWorld world, float3 feet, float bodyHeight)
+        private bool IsInUpdraft(IWorld world, float3 feet, float bodyHeight)
         {
             float3 middle = feet + new float3(0f, bodyHeight * HALF, 0f);
 
             return world.GetBlock((int3)math.floor(middle)) == BlockType.Updraft;
         }
 
-        private static bool IsHeldUp(MovementState movement)
+        private bool IsHeldUp(MovementState movement)
         {
             return movement.IsGrounded || movement.IsSwimming;
         }

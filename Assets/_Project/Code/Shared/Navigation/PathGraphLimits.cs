@@ -4,7 +4,7 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Navigation
 {
 
-    public static class PathGraphLimits
+    public readonly struct PathGraphLimits
     {
 
         public const int PIECE_SIZE = 8;
@@ -37,17 +37,17 @@ namespace _Project.Code.Shared.Navigation
 
         private const float FIT_MARGIN = 0.1f;
 
-        public static int3 PieceOf(int3 cell)
+        public int3 PieceOf(int3 cell)
         {
             return cell >> PIECE_SHIFT;
         }
 
-        public static int3 PieceOrigin(int3 piece)
+        public int3 PieceOrigin(int3 piece)
         {
             return piece << PIECE_SHIFT;
         }
 
-        public static int3 CellAt(int3 piece, int index)
+        public int3 CellAt(int3 piece, int index)
         {
             int x = index & (PIECE_SIZE - 1);
             int z = (index >> PIECE_SHIFT) & (PIECE_SIZE - 1);
@@ -56,7 +56,7 @@ namespace _Project.Code.Shared.Navigation
             return PieceOrigin(piece) + new int3(x, y, z);
         }
 
-        public static int3 PieceOffsetInChunk(int index)
+        public int3 PieceOffsetInChunk(int index)
         {
             int x = index % PIECES_PER_CHUNK_SIDE;
             int z = index / PIECES_PER_CHUNK_SIDE % PIECES_PER_CHUNK_SIDE;
@@ -65,14 +65,14 @@ namespace _Project.Code.Shared.Navigation
             return new int3(x, y, z);
         }
 
-        public static int IndexOf(int3 cell)
+        public int IndexOf(int3 cell)
         {
             int3 local = cell & (PIECE_SIZE - 1);
 
             return (local.y << (PIECE_SHIFT * 2)) | (local.z << PIECE_SHIFT) | local.x;
         }
 
-        public static PathAgent RegionBody()
+        public PathAgent RegionBody()
         {
             return new PathAgent
             {
@@ -84,7 +84,7 @@ namespace _Project.Code.Shared.Navigation
             };
         }
 
-        public static PathAgent LinkBody()
+        public PathAgent LinkBody()
         {
             PathAgent body = RegionBody();
             body.FallBlocks = MAX_FALL;
@@ -94,7 +94,7 @@ namespace _Project.Code.Shared.Navigation
             return body;
         }
 
-        public static PathAgent BodyOfSize(int widthBlocks, int heightBlocks)
+        public PathAgent BodyOfSize(int widthBlocks, int heightBlocks)
         {
             PathAgent body = RegionBody();
             body.Radius = widthBlocks * 0.5f - FIT_MARGIN * 0.5f;
@@ -103,7 +103,7 @@ namespace _Project.Code.Shared.Navigation
             return body;
         }
 
-        public static int HeightBlocksOf(PathAgent agent)
+        public int HeightBlocksOf(PathAgent agent)
         {
             return math.max(1, (int)math.ceil(agent.Height - FIT_MARGIN * 0.5f));
         }

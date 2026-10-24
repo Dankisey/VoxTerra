@@ -3,16 +3,23 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Actions
 {
-    public static class DodgePose
+    public sealed class DodgePose
     {
-        public static float2 LocalDirection(float bodyYaw, float dodgeYaw)
+        private readonly FootMotionMath _footMotionMath;
+
+        public DodgePose(FootMotionMath footMotionMathDependency)
         {
-            float relativeYaw = FootMotionMath.WrappedAngle(dodgeYaw - bodyYaw);
+            _footMotionMath = footMotionMathDependency;
+        }
+
+        public float2 LocalDirection(float bodyYaw, float dodgeYaw)
+        {
+            float relativeYaw = _footMotionMath.WrappedAngle(dodgeYaw - bodyYaw);
 
             return new float2(math.sin(relativeYaw), math.cos(relativeYaw));
         }
 
-        public static float3 TrailingFoot(float3 foot, float dodgeYaw, float poseShare, float distance)
+        public float3 TrailingFoot(float3 foot, float dodgeYaw, float poseShare, float distance)
         {
             float3 direction = math.mul(quaternion.RotateY(dodgeYaw), math.forward());
 

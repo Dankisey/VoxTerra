@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Hitboxes;
@@ -9,7 +9,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.UI.CombatDebug
 {
-    public static class CombatDebugText
+    public sealed class CombatDebugText
     {
         public const int COMBAT_LINE_COUNT = 17;
         public const int MOVEMENT_LINE_COUNT = 8;
@@ -25,7 +25,7 @@ namespace _Project.Code.Client.UI.CombatDebug
         private const int SECOND_SLOT = 1;
         private const int THIRD_SLOT = 2;
 
-        public static string Remaining(uint untilTick, uint tick)
+        public string Remaining(uint untilTick, uint tick)
         {
             bool isAhead = untilTick > tick;
             uint ticksLeft = isAhead ? untilTick - tick : 0u;
@@ -33,12 +33,12 @@ namespace _Project.Code.Client.UI.CombatDebug
             return isAhead ? ticksLeft + " t" : NO_VALUE;
         }
 
-        public static string Build(PlayerSimulationState state, CombatDebugContext context)
+        public string Build(PlayerSimulationState state, CombatDebugContext context)
         {
             return BuildCombat(state, context) + "\n" + BuildMovement(state, context);
         }
 
-        public static string BuildCombat(PlayerSimulationState state, CombatDebugContext context)
+        public string BuildCombat(PlayerSimulationState state, CombatDebugContext context)
         {
             return "Combat · F8\n"
                 + HealthLine(state, context) + "\n"
@@ -52,7 +52,7 @@ namespace _Project.Code.Client.UI.CombatDebug
                 + RejectLine(context);
         }
 
-        public static string BuildMovement(PlayerSimulationState state, CombatDebugContext context)
+        public string BuildMovement(PlayerSimulationState state, CombatDebugContext context)
         {
             string position = VectorText(state.Movement.Position);
             string velocity = VectorText(state.Movement.Velocity);
@@ -70,7 +70,7 @@ namespace _Project.Code.Client.UI.CombatDebug
                 + GlideText(state.Glide);
         }
 
-        private static string HealthLine(PlayerSimulationState state, CombatDebugContext context)
+        private string HealthLine(PlayerSimulationState state, CombatDebugContext context)
         {
             string health = Number(state.Health.Current, VALUE_FORMAT) + "/" + Number(state.Health.Max, VALUE_FORMAT);
             string dead = YesNo(state.Health.IsDead);
@@ -79,7 +79,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             return $"health {health} · dead {dead} · respawn {respawn}";
         }
 
-        private static string ActionLine(PlayerSimulationState state, CombatDebugContext context)
+        private string ActionLine(PlayerSimulationState state, CombatDebugContext context)
         {
             CombatActionId action = (CombatActionId)state.Combat.Action.ActionId;
             CombatActionPhase phase = (CombatActionPhase)state.Combat.Action.PhaseIndex;
@@ -89,7 +89,7 @@ namespace _Project.Code.Client.UI.CombatDebug
                 + $"combo {state.Combat.Action.ComboIndex} · instance {state.Combat.Action.ActionInstanceId}";
         }
 
-        private static string BufferLine(PlayerSimulationState state, CombatDebugContext context)
+        private string BufferLine(PlayerSimulationState state, CombatDebugContext context)
         {
             bool hasBufferedInput = state.Combat.BufferedInputUntilTick > context.Tick;
             string buffered = hasBufferedInput ? state.Combat.BufferedButtons.ToString() : NO_VALUE;
@@ -99,7 +99,7 @@ namespace _Project.Code.Client.UI.CombatDebug
                 + $"claimed tick {state.Combat.Action.ClaimedTick} · request {state.Combat.Action.RequestId}";
         }
 
-        private static string StaminaLine(PlayerSimulationState state, CombatDebugContext context)
+        private string StaminaLine(PlayerSimulationState state, CombatDebugContext context)
         {
             string stamina = Number(state.Stamina.Current, VALUE_FORMAT);
             string regenBlocked = Remaining(state.Stamina.RegenBlockedUntilTick, context.Tick);
@@ -111,7 +111,7 @@ namespace _Project.Code.Client.UI.CombatDebug
                 + $"untouchable {untouchable} · parry {parry} · unseen {unseen}";
         }
 
-        private static string GlideText(GlideState glide)
+        private string GlideText(GlideState glide)
         {
             if (glide.IsOpen == false)
                 return $"glide off\nnose {NO_VALUE} · bank {NO_VALUE} · lift {NO_VALUE}";
@@ -125,7 +125,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             return $"glide {speed} m/s · lift {lift}{stall}\nnose {pitch}° · bank {bank}°";
         }
 
-        private static string AbilityLine(PlayerSimulationState state, CombatDebugContext context)
+        private string AbilityLine(PlayerSimulationState state, CombatDebugContext context)
         {
             string first = SlotText(context, FIRST_SLOT, state.Abilities.SlotOneCharges, state.Abilities.SlotOneReadyAtTick);
             string second = SlotText(context, SECOND_SLOT, state.Abilities.SlotTwoCharges, state.Abilities.SlotTwoReadyAtTick);
@@ -134,7 +134,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             return $"Q {first}\nE {second}\nR {third}";
         }
 
-        private static string SlotText(CombatDebugContext context, int slot, int charges, uint readyAtTick)
+        private string SlotText(CombatDebugContext context, int slot, int charges, uint readyAtTick)
         {
             string ability = AbilityName(context, slot);
             string cooldown = Remaining(readyAtTick, context.Tick);
@@ -142,14 +142,14 @@ namespace _Project.Code.Client.UI.CombatDebug
             return $"{ability} {charges}/{cooldown}";
         }
 
-        private static string AbilityName(CombatDebugContext context, int slot)
+        private string AbilityName(CombatDebugContext context, int slot)
         {
             AbilityDefinition definition = context.Abilities.At(slot);
 
             return definition == null ? NO_VALUE : definition.name;
         }
 
-        private static string StatsLine(CombatDebugContext context)
+        private string StatsLine(CombatDebugContext context)
         {
             if (context.HasStats == false)
                 return $"stats {NO_VALUE} (server-side)\nmodifiers {NO_VALUE} (server-side)";
@@ -162,7 +162,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             return $"stats damage dealt x{dealt} · damage taken x{taken}\nmodifiers {modifiers}";
         }
 
-        private static string TeamLine(CombatDebugContext context)
+        private string TeamLine(CombatDebugContext context)
         {
             string pvp = context.IsPvPEnabled ? "on" : "off";
             string team = context.HasTeam ? $"{context.TeamId}, pvp {pvp}" : NO_VALUE;
@@ -170,7 +170,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             return $"team {team} · statuses {context.StatusCount}";
         }
 
-        private static string NetworkLine(PlayerSimulationState state, CombatDebugContext context)
+        private string NetworkLine(PlayerSimulationState state, CombatDebugContext context)
         {
             string combatMode = Remaining(state.CombatModeUntilTick, context.Tick);
             string weapon = WeaponName(state.Combat.EquippedWeaponId);
@@ -179,7 +179,7 @@ namespace _Project.Code.Client.UI.CombatDebug
                 + $"ping {context.PingMilliseconds} ms · own tick {context.Tick} · id {context.NetworkId}";
         }
 
-        private static string RejectLine(CombatDebugContext context)
+        private string RejectLine(CombatDebugContext context)
         {
             bool hasRejection = context.RejectReason != CombatLagCompensationRejectReason.None;
             string reason = hasRejection ? context.RejectReason.ToString() : NO_VALUE;
@@ -187,7 +187,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             return $"lag-comp reject {reason} (server-side)";
         }
 
-        private static string WeaponName(ushort weaponId)
+        private string WeaponName(ushort weaponId)
         {
             return weaponId switch
             {
@@ -199,17 +199,17 @@ namespace _Project.Code.Client.UI.CombatDebug
             };
         }
 
-        private static string YesNo(bool value)
+        private string YesNo(bool value)
         {
             return value ? "yes" : "no";
         }
 
-        private static string Number(float value, string format)
+        private string Number(float value, string format)
         {
             return value.ToString(format, CultureInfo.InvariantCulture);
         }
 
-        private static string VectorText(float3 value)
+        private string VectorText(float3 value)
         {
             string x = Number(value.x, VALUE_FORMAT);
             string y = Number(value.y, VALUE_FORMAT);

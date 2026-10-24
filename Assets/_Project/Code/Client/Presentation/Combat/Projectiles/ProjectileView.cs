@@ -41,9 +41,13 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
         private bool _isWaitingAtBlock;
         private float _waitedSeconds;
         private uint _passedBodyNetworkId;
+        private readonly ProjectileMotion _projectileMotion;
 
-        public ProjectileView(ProjectileVisualMessage message, ProjectileDefinition definition, Mesh mesh, Material material)
+        public ProjectileView(ProjectileVisualMessage message, ProjectileDefinition definition, Mesh mesh, Material material,
+            ProjectileMotion projectileMotionDependency
+        )
         {
+            _projectileMotion = projectileMotionDependency;
             _definition = definition;
             _sourceNetworkId = message.SourceNetworkId;
             _object = new GameObject("ProjectileVisual");
@@ -235,13 +239,13 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             }
 
             float3 velocity = _velocity;
-            bool isInWater = ProjectileMotion.IsInWater(world, _arcPosition);
+            bool isInWater = _projectileMotion.IsInWater(world, _arcPosition);
             bool isFalling = isInWater || isStraight == false;
-            int substeps = ProjectileMotion.BeginSubsteps(_definition, isInWater, isFalling, ref velocity, out float substepTickFraction);
+            int substeps = _projectileMotion.BeginSubsteps(_definition, isInWater, isFalling, ref velocity, out float substepTickFraction);
 
             for (int index = 0; index < substeps; index++)
             {
-                float3 substep = ProjectileMotion.CalculateSubstep(world, _arcPosition, _definition, ref velocity, substepTickFraction);
+                float3 substep = _projectileMotion.CalculateSubstep(world, _arcPosition, _definition, ref velocity, substepTickFraction);
                 _velocity = velocity;
 
                 if (TryAdvanceSubstep(world, substep, tick) == false)
@@ -258,7 +262,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             if (world == null)
                 position += substep;
             else
-                hasMovedFreely = ProjectileMotion.TryMoveFreely(world, ref position, substep, math.length(substep));
+                hasMovedFreely = _projectileMotion.TryMoveFreely(world, ref position, substep, math.length(substep));
 
             _arcPosition = position;
 
@@ -328,12 +332,12 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             _object.transform.SetPositionAndRotation(tip - forward * _tipDistance, rotation);
         }
 
-        private static bool HasSurface(ProjectileRestMessage message, Transform surface)
+        private bool HasSurface(ProjectileRestMessage message, Transform surface)
         {
             return message.SurfaceNetworkId != NO_BODY && surface != null;
         }
 
-        private static Quaternion RotationAlong(Vector3 direction, float rollDegrees)
+        private Quaternion RotationAlong(Vector3 direction, float rollDegrees)
         {
             Vector3 forward = direction.sqrMagnitude > 0f ? direction.normalized : Vector3.up;
 

@@ -9,7 +9,7 @@ namespace _Project.Code.Tests.Infrastructure
 {
     public sealed class SimulationTestHost : IDisposable
     {
-        private readonly DiContainer _container = new DiContainer();
+        private readonly DiContainer _container = new _Project.Code.Editor.Content.AuthoringComposition().Container;
         private readonly Feature _root = new Feature("Simulation Test");
         private readonly List<Feature> _features = new List<Feature>();
 

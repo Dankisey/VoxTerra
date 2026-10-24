@@ -15,9 +15,13 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
         private CharacterAssembly _assembly;
         private AppearanceSet _appliedAppearance;
         private float _appliedHeight;
+        private readonly CharacterRigConstants _characterRigConstants;
 
-        public CharacterAppearanceBinding(CreatureRigView rig, CharacterAssembler assembler, CombatantRenderParts renderParts = null)
+        public CharacterAppearanceBinding(CreatureRigView rig, CharacterAssembler assembler,
+            CharacterRigConstants characterRigConstantsDependency,
+            CombatantRenderParts renderParts = null)
         {
+            _characterRigConstants = characterRigConstantsDependency;
             _rig = rig;
             _renderParts = renderParts ?? new CombatantRenderParts();
             _assembler = assembler;
@@ -58,7 +62,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
                 return;
 
             _appliedHeight = height;
-            _rig.transform.localScale = Vector3.one * CharacterRigConstants.ScaleFor(height);
+            _rig.transform.localScale = Vector3.one * _characterRigConstants.ScaleFor(height);
         }
 
         private void ApplyAppearance(in AppearanceSet appearance)

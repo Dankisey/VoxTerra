@@ -9,6 +9,10 @@ using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
 {
@@ -17,16 +21,39 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         private readonly GameContext _game;
         private readonly MobSettings _settings;
         private readonly WorldSeed _seed;
-        private readonly MobStrikeReachJudge _reach = new MobStrikeReachJudge();
+        private readonly MobStrikeReachJudge _reach;
         private readonly MobStrikeLeadFinder _strikeLead = new MobStrikeLeadFinder();
         private readonly ThrowableBodyFinder _throwableBodies;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly MobAttackStarter _mobAttackStarter;
+        private readonly PackAttackPermissionRules _packAttackPermissionRules;
+        private readonly GrabActionFinder _grabActionFinder;
+        private readonly MovementStep _movementStep;
 
-        public MobSituationReader(GameContext game, MobSettings settings, WorldSeed seed)
+        public MobSituationReader(GameContext game, MobSettings settings, WorldSeed seed,
+            BodyHitboxFinder bodyHitboxFinderDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            MobAttackStarter mobAttackStarterDependency,
+            PackAttackPermissionRules packAttackPermissionRulesDependency,
+            CombatHitQuery combatHitQuery,
+            StrikeVolumeFinder strikeVolumeFinder,
+            CharacterCapabilityRules capabilities,
+            GrabActionFinder grabActionFinderDependency,
+            MovementStep movementStep
+        )
         {
+            _movementStep = movementStep;
+            _grabActionFinder = grabActionFinderDependency;
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _mobAttackStarter = mobAttackStarterDependency;
+            _packAttackPermissionRules = packAttackPermissionRulesDependency;
+            _reach = new MobStrikeReachJudge(_bodyHitboxFinder, combatHitQuery, strikeVolumeFinder, movementStep: _movementStep);
             _game = game;
             _settings = settings;
             _seed = seed;
-            _throwableBodies = new ThrowableBodyFinder(game);
+            _throwableBodies = new ThrowableBodyFinder(game, _bodyHitboxFinder, _livingEntityFinder, capabilities);
         }
 
         public MobSituation Read(GameEntity mob, MobSpeciesDefinition species, uint tick)
@@ -67,7 +94,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 ReadyAttacks = readyAttacks,
                 AttackReach = species.AttackReach,
                 IsDrawingShot = IsDrawingShot(mob, tick),
-                HasAttackPermission = PackAttackPermissionRules.HasPermission(mob),
+                HasAttackPermission = _packAttackPermissionRules.HasPermission(mob),
                 AttackWaitDistance = species.AttackWaitDistance,
                 HasArrived = mob.isMobArrived,
                 IsMoveBlocked = IsMoveBlocked(mob),
@@ -89,7 +116,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 bool isReady = option != null
                     && option.FitsCombatPhase(mob.hasMobCombatPhase ? mob.mobCombatPhase.Value : (byte)0)
                     && cooldowns.IsReadyAt(index, tick)
-                    && MobAttackStarter.CanStart(mob, option.Action)
+                    && _mobAttackStarter.CanStart(mob, option.Action)
                     && IsInReachIfChecked(mob, option)
                     && HasBodyToGrabIfNeeded(mob, option);
 
@@ -105,14 +132,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             if (option.IsReachChecked == false)
                 return true;
 
-            GameEntity target = mob.hasMobTarget ? LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
+            GameEntity target = mob.hasMobTarget ? _livingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
 
             return target != null && _reach.IsInReach(mob, target, option.Action, _settings.AttackStartMargin);
         }
 
         private bool HasBodyToGrabIfNeeded(GameEntity mob, MobAttackOption option)
         {
-            if (ThrowableBodyFinder.TryGetGrab(option.Action, out GrabPackMemberCombatEffectData grab) == false)
+            if (_grabActionFinder.TryGetGrab(option.Action, out GrabPackMemberCombatEffectData grab) == false)
                 return true;
 
             return _throwableBodies.TryFind(mob, grab.HandPoint, grab.Reach, out _);
@@ -120,12 +147,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
 
         private float3 StrikeLeadOf(GameEntity mob, MobSpeciesDefinition species, uint tick)
         {
-            GameEntity target = LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId);
+            GameEntity target = _livingEntityFinder.Find(_game, mob.mobTarget.NetworkId);
 
             return _strikeLead.LeadOf(mob, species, target, tick);
         }
 
-        private static float ChaseSpeedShareOf(GameEntity mob, MobSpeciesDefinition species, uint tick, out float3 course)
+        private float ChaseSpeedShareOf(GameEntity mob, MobSpeciesDefinition species, uint tick, out float3 course)
         {
             course = float3.zero;
             bool hasAction = mob.hasCombatActionState && mob.combatActionState.Value.ActionId != (ushort)CombatActionId.None;
@@ -157,7 +184,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             return definition.ChaseSpeedShare * remainingShare;
         }
 
-        private static bool IsDrawingShot(GameEntity mob, uint tick)
+        private bool IsDrawingShot(GameEntity mob, uint tick)
         {
             bool hasAimingAction = mob.hasMobAimPoint && mob.hasCombatActionState;
 
@@ -197,7 +224,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             return mob.path.ReachesGoal ? MobTargetReach.Reachable : MobTargetReach.Unreachable;
         }
 
-        private static float HealthShareOf(GameEntity mob)
+        private float HealthShareOf(GameEntity mob)
         {
             float max = mob.health.Max;
 

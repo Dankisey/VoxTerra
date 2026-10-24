@@ -12,15 +12,16 @@ namespace _Project.Code.Shared.AI.Conditions
         [Tooltip("Distance between the feet, in meters.")]
         [Min(0f)] [SerializeField] private float _distance;
 
-        public float Distance => _distance;
-
-        public static TargetWithinConditionData Create(float distance)
+        public TargetWithinConditionData()
         {
-            return new TargetWithinConditionData
-            {
-                _distance = distance
-            };
         }
+
+        public TargetWithinConditionData(float distance)
+        {
+            _distance = distance;
+        }
+
+        public float Distance => _distance;
 
         protected override bool CanAnswer(in MobSituation situation)
         {

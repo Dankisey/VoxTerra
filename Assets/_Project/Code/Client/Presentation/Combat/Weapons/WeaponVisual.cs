@@ -40,7 +40,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
         public WeaponDefinition Weapon => _weapon;
 
-        public ushort WeaponId => CombatDefinition.IdOf(_weapon);
+        public ushort WeaponId => default(CombatDefinitionIdReader).IdOf(_weapon);
 
         public string Name => _name;
 

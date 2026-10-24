@@ -11,6 +11,9 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 
 namespace _Project.Code.Tests.AI
 {
@@ -43,22 +46,42 @@ namespace _Project.Code.Tests.AI
         private AssignMobPacksSystem _membership;
         private RegisterPackTargetsSystem _alerts;
         private AssignPackAttackPermissionsSystem _permissions;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PackGroupRelationsTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = CreateContexts();
-            _behaviour = MobBehaviourDefaults.CreateWolf(null);
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, null).WithPackAttackLimit(ATTACK_LIMIT);
+            _behaviour = _mobBehaviourDefaults.CreateWolf(null);
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, null).WithPackAttackLimit(ATTACK_LIMIT);
             _species.ApplyBehaviourForAuthoring(_behaviour);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_species);
             _relations = new DirectedRelations();
             PackEntityFactory packs = new PackEntityFactory(_contexts, new NetworkIdAllocator(_contexts));
             MobBrain brain = new MobBrain();
-            _membership = new AssignMobPacksSystem(_contexts, _settings, packs, _relations);
-            _alerts = new RegisterPackTargetsSystem(_contexts, _settings, brain, _relations);
-            _permissions = new AssignPackAttackPermissionsSystem(_contexts, _settings, brain, _relations);
+            _membership = new AssignMobPacksSystem(_contexts, _settings, packs, _relations, packGroupRulesDependency: _testComposition.Get<PackGroupRules>());
+            _alerts = new RegisterPackTargetsSystem(_contexts, _settings, brain, _relations,
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>()
+            );
+            _permissions = new AssignPackAttackPermissionsSystem(_contexts, _settings, brain, _relations,
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>()
+            );
         }
 
         [TearDown]
@@ -76,7 +99,7 @@ namespace _Project.Code.Tests.AI
         {
             GameEntity first = CreateMob(10u, FIRST_TEAM, float3.zero);
             GameEntity second = CreateMob(20u, SECOND_TEAM, new float3(PAIR_DISTANCE, 0f, 0f));
-            FactionPackGroupRelations relations = new FactionPackGroupRelations();
+            FactionPackGroupRelations relations = new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>());
             Assert.That(relations.GetRelation(first, second), Is.EqualTo(MobFactionRelation.Neutral));
             first.ReplaceMobFaction(MobFaction.Creatures, CREATURES_BIT, PLAYERS_BIT);
             Assert.That(relations.GetRelation(first, second), Is.EqualTo(MobFactionRelation.Friendly));
@@ -95,12 +118,22 @@ namespace _Project.Code.Tests.AI
             GameEntity first = CreateMob(10u, FIRST_TEAM, float3.zero);
             GameEntity second = CreateMob(20u, SECOND_TEAM, new float3(PAIR_DISTANCE, 0f, 0f));
             first.AddMobSight(TARGET_ID, float3.zero);
-            FactionPackGroupRelations relations = new FactionPackGroupRelations();
+            FactionPackGroupRelations relations = new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>());
             PackEntityFactory packs = new PackEntityFactory(_contexts, new NetworkIdAllocator(_contexts));
             MobBrain brain = new MobBrain();
-            AssignMobPacksSystem membership = new AssignMobPacksSystem(_contexts, _settings, packs, relations);
-            RegisterPackTargetsSystem alerts = new RegisterPackTargetsSystem(_contexts, _settings, brain, relations);
-            AssignPackAttackPermissionsSystem permissions = new AssignPackAttackPermissionsSystem(_contexts, _settings, brain, relations);
+            AssignMobPacksSystem membership = new AssignMobPacksSystem(_contexts, _settings, packs, relations, packGroupRulesDependency: _testComposition.Get<PackGroupRules>());
+            RegisterPackTargetsSystem alerts = new RegisterPackTargetsSystem(_contexts, _settings, brain, relations,
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>()
+            );
+            AssignPackAttackPermissionsSystem permissions = new AssignPackAttackPermissionsSystem(_contexts, _settings, brain, relations,
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>()
+            );
 
             membership.Execute();
             alerts.Execute();
@@ -312,7 +345,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(attacker.packAttackPermission.HasStarted, Is.True);
             Assert.That(attacker.packAttackPermission.TargetNetworkId, Is.EqualTo(TARGET_ID));
             Assert.That(attacker.packAttackPermission.GrantedAtTick, Is.EqualTo(TICK));
-            attacker.ReplaceCombatActionState(CombatActionStateMachine.Idle);
+            attacker.ReplaceCombatActionState(_combatActionStateMachine.Idle);
 
             _permissions.Execute();
 
@@ -353,7 +386,7 @@ namespace _Project.Code.Tests.AI
             mob.AddHealth(HEALTH, HEALTH);
             mob.AddTeamId(team);
             mob.AddMobBehaviourState(_behaviour.IndexOfKey(MobBehaviourDefaults.CHASE), TICK, TICK);
-            mob.AddCombatActionState(CombatActionStateMachine.Idle);
+            mob.AddCombatActionState(_combatActionStateMachine.Idle);
             mob.isCanPerformCombatActions = true;
             mob.isCanPerformLandOnlyActions = true;
 
@@ -394,7 +427,7 @@ namespace _Project.Code.Tests.AI
                 DirectedRelations relations = new DirectedRelations();
                 SetNeutralChain(relations);
                 PackEntityFactory packs = new PackEntityFactory(contexts, new NetworkIdAllocator(contexts));
-                AssignMobPacksSystem membership = new AssignMobPacksSystem(contexts, _settings, packs, relations);
+                AssignMobPacksSystem membership = new AssignMobPacksSystem(contexts, _settings, packs, relations, packGroupRulesDependency: _testComposition.Get<PackGroupRules>());
                 membership.Execute();
                 uint[] assignment = new uint[ids.Length];
 
@@ -430,6 +463,12 @@ namespace _Project.Code.Tests.AI
         private sealed class DirectedRelations : IPackGroupRelations
         {
             private readonly Dictionary<ulong, MobFactionRelation> _values = new Dictionary<ulong, MobFactionRelation>();
+            private readonly MobFactionRules _mobFactionRules;
+            private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+            public DirectedRelations()
+            {
+                _mobFactionRules = _testComposition.Get<MobFactionRules>();
+            }
 
             public MobFactionRelation GetRelation(GameEntity source, GameEntity target)
             {
@@ -438,7 +477,7 @@ namespace _Project.Code.Tests.AI
                 if (_values.TryGetValue(key, out MobFactionRelation relation))
                     return relation;
 
-                return MobFactionRules.GetRelation(source, target);
+                return _mobFactionRules.GetRelation(source, target);
             }
 
             public void Set(uint source, uint target, MobFactionRelation relation)

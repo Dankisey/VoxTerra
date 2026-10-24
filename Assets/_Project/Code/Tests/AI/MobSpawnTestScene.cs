@@ -13,6 +13,7 @@ using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -21,16 +22,23 @@ namespace _Project.Code.Tests.AI
         private readonly CombatCatalog _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
         private const int DEFAULT_CAMP_SIZE = 2;
 
-        private readonly MobSpeciesDefinition _species = MobSpeciesDefinition.Create(1, null);
+        private readonly MobSpeciesDefinition _species;
         private readonly List<Object> _camps = new List<Object>();
         private readonly MobEntityFactory _entities;
         private readonly NetworkIdAllocator _ids;
         private readonly UpdateMobSpawnMemorySystem _memory;
         private readonly DespawnMobsSystem _despawn;
         private readonly SpawnWorldMobsSystem _spawn;
-
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MobCampDefinition.MobCampDefinitionCreator _mobCampDefinitionCreator;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public MobSpawnTestScene(int seed = 12345)
         {
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _mobCampDefinitionCreator = _testComposition.Get<MobCampDefinition.MobCampDefinitionCreator>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+            _species = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>().Create(1, null);
             Contexts = new Contexts();
             World = new MobSpawnTestWorld();
             Seed = World.CreateSeed(seed);
@@ -49,14 +57,19 @@ namespace _Project.Code.Tests.AI
             );
             Settings.SetCorpseTicksForAuthoring(2);
             Settings.AddSpeciesForAuthoring(_species);
-            Settings.Spawning.WithWanderers(MobSpeciesChance.Create(_species));
+            Settings.Spawning.WithWanderers(new MobSpeciesChance(_species));
             UseCampSize(DEFAULT_CAMP_SIZE);
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
             _ids = new NetworkIdAllocator(Contexts);
             _entities = new MobEntityFactory(Contexts, _ids, _catalog, Settings);
             _memory = new UpdateMobSpawnMemorySystem(Contexts, Settings);
-            _despawn = new DespawnMobsSystem(Contexts, this, Settings, WorldSettings, World);
-            _spawn = new SpawnWorldMobsSystem(Contexts, this, new PackEntityFactory(Contexts, _ids), Settings, WorldSettings, Seed, World, _catalog);
+            _despawn = new DespawnMobsSystem(Contexts, this, Settings, WorldSettings, World, mobSpawnAreaDependency: _testComposition.Get<MobSpawnArea>());
+            _spawn = new SpawnWorldMobsSystem(Contexts, this, new PackEntityFactory(Contexts, _ids), Settings, WorldSettings, Seed, World, _catalog,
+                mobSpawnAreaDependency: _testComposition.Get<MobSpawnArea>(),
+                mobSpawnLayoutDependency: _testComposition.Get<MobSpawnLayout>(),
+                mobSpawnPlacementDependency: _testComposition.Get<MobSpawnPlacement>(),
+                mobSpawnVisibilityDependency: _testComposition.Get<MobSpawnVisibility>()
+            );
         }
 
         public Contexts Contexts { get; }
@@ -91,7 +104,7 @@ namespace _Project.Code.Tests.AI
 
         public void UseCampSize(int count)
         {
-            UseCamp(MobCampDefinition.Create(MobCampGroup.Create(count, count, MobSpeciesChance.Create(_species))));
+            UseCamp(_mobCampDefinitionCreator.Create(new MobCampGroup(count, count, new MobSpeciesChance(_species))));
         }
 
         public void UseCamp(MobCampDefinition camp)

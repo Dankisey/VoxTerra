@@ -6,11 +6,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    public static class AimedTargetRules
+    public sealed class AimedTargetRules
     {
         public const uint NO_TARGET = 0u;
 
-        public static bool CanStart(CombatActionDefinition definition, float3 casterFeet, InputCommand input, IAimTargetFilter aimTargets)
+        public bool CanStart(CombatActionDefinition definition, float3 casterFeet, InputCommand input, IAimTargetFilter aimTargets)
         {
             AimedTargetCombatTargetingData aimedTarget = AimedTargetingOf(definition);
 
@@ -28,19 +28,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return hasSideFilter == false || aimTargets.Accepts(input.AimTargetNetworkId, aimedTarget.Side);
         }
 
-        public static uint TargetOf(CombatActionDefinition definition, InputCommand input)
+        public uint TargetOf(CombatActionDefinition definition, InputCommand input)
         {
             bool needsTarget = AimedTargetingOf(definition) != null;
 
             return needsTarget ? input.AimTargetNetworkId : NO_TARGET;
         }
 
-        public static bool IsWithinReach(float3 casterFeet, float3 point, float maxDistance)
+        public bool IsWithinReach(float3 casterFeet, float3 point, float maxDistance)
         {
             return math.distancesq(casterFeet, point) <= maxDistance * maxDistance;
         }
 
-        private static AimedTargetCombatTargetingData AimedTargetingOf(CombatActionDefinition definition)
+        private AimedTargetCombatTargetingData AimedTargetingOf(CombatActionDefinition definition)
         {
             if (definition == null)
                 return null;

@@ -75,7 +75,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             {
                 Radius = radius,
                 Height = height,
-                StepBlocks = PathAgent.BlocksOf(stepHeight),
+                StepBlocks = default(PathFootprint).BlocksOf(stepHeight),
                 FallBlocks = _fallBlocks,
                 JumpBlocks = _jumpBlocks,
                 ClimbBlocks = _climbBlocks,

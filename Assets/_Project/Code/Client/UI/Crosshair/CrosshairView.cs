@@ -12,18 +12,12 @@ namespace _Project.Code.Client.UI.Crosshair
 
         private const float SHADOW_WIDTH = 1f;
 
-        private static readonly Color _lineColor = new(1f, 1f, 1f, 0.85f);
-        private static readonly Color _shadowColor = new(0f, 0f, 0f, 0.45f);
+        private readonly Color _lineColor = new(1f, 1f, 1f, 0.85f);
+        private readonly Color _shadowColor = new(0f, 0f, 0f, 0.45f);
 
         private Texture2D _pixel;
 
-        public bool IsVisible { get; set; }
-
-        public static CrosshairView Create(string objectName)
-        {
-            GameObject instance = new(objectName);
-
-            return instance.AddComponent<CrosshairView>();
+        public bool IsVisible { get; set;
         }
 
         private void OnDestroy()

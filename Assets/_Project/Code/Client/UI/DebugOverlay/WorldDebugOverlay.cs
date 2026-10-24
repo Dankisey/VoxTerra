@@ -34,6 +34,9 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private DebugOverlayView _view;
         private float _refreshCountdown;
         private bool _wasF3UsedForChord;
+        private readonly DebugNumberFormatter _debugNumberFormatter;
+        private readonly DebugOverlayFactory _debugOverlayFactory;
+        private readonly DesktopKeyBindings _desktopKeyBindings;
 
         public WorldDebugOverlay(
             Contexts contexts,
@@ -41,9 +44,15 @@ namespace _Project.Code.Client.UI.DebugOverlay
             WorldService world,
             ChunkStore store,
             ChunkViewPool views,
-            WorldSettings settings
+            WorldSettings settings,
+            DebugNumberFormatter debugNumberFormatterDependency,
+            DebugOverlayFactory debugOverlayFactoryDependency,
+            DesktopKeyBindings desktopKeyBindingsDependency
         )
         {
+            _debugNumberFormatter = debugNumberFormatterDependency;
+            _debugOverlayFactory = debugOverlayFactoryDependency;
+            _desktopKeyBindings = desktopKeyBindingsDependency;
             _game = contexts.game;
             _runner = runner;
             _world = world;
@@ -57,7 +66,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
             _drawCallsRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             _systemMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
             _allocationRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
-            _view = DebugOverlayView.Create(OBJECT_NAME, LINE_COUNT, WIDTH, DebugOverlayCorner.TopLeft);
+            _view = _debugOverlayFactory.Create(OBJECT_NAME, LINE_COUNT, WIDTH, DebugOverlayCorner.TopLeft);
         }
 
         public void Tick()
@@ -97,8 +106,8 @@ namespace _Project.Code.Client.UI.DebugOverlay
             if (keyboard.f3Key.wasPressedThisFrame)
                 _wasF3UsedForChord = keyboard.gKey.isPressed || keyboard.bKey.isPressed;
 
-            bool isF3Chord = DesktopKeyBindings.IsF3ChordPressed(keyboard, Key.G)
-                || DesktopKeyBindings.IsF3ChordPressed(keyboard, Key.B);
+            bool isF3Chord = _desktopKeyBindings.IsF3ChordPressed(keyboard, Key.G)
+                || _desktopKeyBindings.IsF3ChordPressed(keyboard, Key.B);
 
             if (isF3Chord)
                 _wasF3UsedForChord = true;
@@ -130,8 +139,8 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private string FrameLine()
         {
             float frameSeconds = Time.unscaledDeltaTime;
-            string frameMilliseconds = DebugNumberFormatter.OneDecimal(frameSeconds * MILLISECONDS_PER_SECOND);
-            string worstMilliseconds = DebugNumberFormatter.OneDecimal(_worstFrame.WorstSeconds * MILLISECONDS_PER_SECOND);
+            string frameMilliseconds = _debugNumberFormatter.OneDecimal(frameSeconds * MILLISECONDS_PER_SECOND);
+            string worstMilliseconds = _debugNumberFormatter.OneDecimal(_worstFrame.WorstSeconds * MILLISECONDS_PER_SECOND);
             int framesPerSecond = frameSeconds > 0f ? Mathf.RoundToInt(1f / frameSeconds) : 0;
 
             return $"{framesPerSecond} fps · frame {frameMilliseconds} ms · worst {worstMilliseconds} ms";
@@ -139,8 +148,8 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
         private string TickLine()
         {
-            string simulation = DebugNumberFormatter.Milliseconds(_runner.TickMilliseconds);
-            string world = DebugNumberFormatter.Milliseconds(_world.TickMilliseconds);
+            string simulation = _debugNumberFormatter.Milliseconds(_runner.TickMilliseconds);
+            string world = _debugNumberFormatter.Milliseconds(_world.TickMilliseconds);
 
             return $"tick: sim {simulation} · world {world}";
         }
@@ -159,16 +168,16 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
         private string MemoryLine()
         {
-            string voxels = DebugNumberFormatter.Megabytes(_store.VoxelMemoryBytes);
-            string meshes = DebugNumberFormatter.Megabytes(_views.MeshMemoryBytes);
-            string process = DebugNumberFormatter.Memory(_systemMemoryRecorder);
+            string voxels = _debugNumberFormatter.Megabytes(_store.VoxelMemoryBytes);
+            string meshes = _debugNumberFormatter.Megabytes(_views.MeshMemoryBytes);
+            string process = _debugNumberFormatter.Memory(_systemMemoryRecorder);
 
             return $"memory: voxels {voxels} · mesh {meshes}\nprocess {process}";
         }
 
         private string RenderLine()
         {
-            string drawCalls = DebugNumberFormatter.Count(_drawCallsRecorder);
+            string drawCalls = _debugNumberFormatter.Count(_drawCallsRecorder);
 
             return $"draw calls {drawCalls}";
         }
@@ -176,7 +185,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private string CombatLine()
         {
             int projectileCount = _game.GetGroup(GameMatcher.Projectile).count;
-            string allocation = DebugNumberFormatter.CompactBytes(_allocationRecorder);
+            string allocation = _debugNumberFormatter.CompactBytes(_allocationRecorder);
 
             return $"projectiles {projectileCount} · alloc/frame {allocation}";
         }

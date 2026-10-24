@@ -8,6 +8,10 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -31,16 +35,26 @@ namespace _Project.Code.Tests.Characters
         private const float POSITION_TOLERANCE = 0.0001f;
         private const float ROTATION_TOLERANCE = 0.01f;
 
-        private static readonly Vector3 _rootPosition = new Vector3(2f, 3f, 4f);
-        private static readonly Quaternion _heading = Quaternion.Euler(0f, 35f, 0f);
-        private static readonly Vector3 _handPoint = new Vector3(0.4f, 0.2f, 0.3f);
-        private static readonly Vector3 _handOffset = new Vector3(0.2f, -0.1f, 0.3f);
+        private readonly Vector3 _rootPosition = new Vector3(2f, 3f, 4f);
+        private readonly Quaternion _heading = Quaternion.Euler(0f, 35f, 0f);
+        private readonly Vector3 _handPoint = new Vector3(0.4f, 0.2f, 0.3f);
+        private readonly Vector3 _handOffset = new Vector3(0.2f, -0.1f, 0.3f);
 
         private readonly List<Object> _created = new List<Object>();
 
         private CreatureRigView _rig;
         private CharacterProportions _body;
         private CharacterAnimationSettings _animation;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly PoseTrackFactory _poseTrackFactory;
+        private readonly PoseTrackValidator _poseTrackValidator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PoseTrackDraftTests()
+        {
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _poseTrackFactory = _testComposition.Get<PoseTrackFactory>();
+            _poseTrackValidator = _testComposition.Get<PoseTrackValidator>();
+        }
 
         [TearDown]
         public void TearDown()
@@ -59,7 +73,7 @@ namespace _Project.Code.Tests.Characters
         {
             CreateRig(scale);
             Vector3 sourceHips = Bone(CreatureBone.Hips).position;
-            PosePartMotion hand = PosePartMotion.Still(PosePart.RightHand, PosePartKey.At(_handPoint))
+            PosePartMotion hand = new PosePartMotion(PosePart.RightHand, new PosePartKey(_handPoint))
                 .FromAnchor(PoseAnchor.Root, PosePointFrame.Body);
             PoseTrack track = CreateTrack(Cycle("Leaning", Hips(BODY_LEAN), hand), Cycle("Hand only", hand));
             PoseTrackDraftContext context = ContextOf(track, blend);
@@ -71,7 +85,12 @@ namespace _Project.Code.Tests.Characters
             Quaternion bodyTurn = Quaternion.AngleAxis(BODY_LEAN * weight, Vector3.right);
             Vector3 expectedHand = _rootPosition + _heading * bodyTurn * (_handPoint * scale);
 
-            new PoseTrackDraft().PlaceOver(context);
+            new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            ).PlaceOver(context);
 
             AssertPoint(Bone(CreatureBone.Hips).position, expectedHips);
             AssertRotation(Bone(CreatureBone.Hips).rotation, _heading * bodyTurn * _rig.RestRotationOf(CreatureBone.Hips));
@@ -85,14 +104,19 @@ namespace _Project.Code.Tests.Characters
         public void MissingTorsoAndAppearingHead_FadeFromThePlacedParentsWithoutAJump(float blend)
         {
             CreateRig(FULL_WEIGHT);
-            PosePartMotion torso = PosePartMotion.Still(PosePart.Torso, PosePartKey.At(Vector3.zero).WithLean(TORSO_LEAN));
-            PosePartMotion head = PosePartMotion.Still(PosePart.Head, PosePartKey.At(Vector3.zero));
+            PosePartMotion torso = new PosePartMotion(PosePart.Torso, new PosePartKey(Vector3.zero).WithLean(TORSO_LEAN));
+            PosePartMotion head = new PosePartMotion(PosePart.Head, new PosePartKey(Vector3.zero));
             PoseTrack track = CreateTrack(Cycle("Torso only", torso), Cycle("Head only", head));
             float torsoLean = TORSO_LEAN * (FULL_WEIGHT - blend);
             float neckLean = torsoLean * (FULL_WEIGHT - blend * HALF_WEIGHT);
             float headLean = torsoLean * (FULL_WEIGHT - blend);
 
-            new PoseTrackDraft().PlaceOver(ContextOf(track, blend));
+            new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            ).PlaceOver(ContextOf(track, blend));
 
             AssertBoneLean(CreatureBone.Spine, torsoLean);
             AssertBoneLean(CreatureBone.Chest, torsoLean);
@@ -107,7 +131,7 @@ namespace _Project.Code.Tests.Characters
             CreateRig(FULL_WEIGHT);
             Vector3 sourceHips = Bone(CreatureBone.Hips).position;
             Vector3 sourceHand = Bone(CreatureBone.RightHand).position;
-            PosePartMotion hand = PosePartMotion.Still(PosePart.RightHand, PosePartKey.At(_handPoint)).FromAnchor(PoseAnchor.Root);
+            PosePartMotion hand = new PosePartMotion(PosePart.RightHand, new PosePartKey(_handPoint)).FromAnchor(PoseAnchor.Root);
             PoseTrack track = CreateTrack(Cycle("Body only", Hips(BODY_LEAN)), Cycle("Body and hand", Hips(BODY_LEAN), hand));
             Quaternion bodyTurn = Quaternion.AngleAxis(BODY_LEAN, Vector3.right);
             Vector3 pivot = _rig.transform.TransformPoint(Vector3.up * PIVOT_HEIGHT);
@@ -117,7 +141,12 @@ namespace _Project.Code.Tests.Characters
             Quaternion placedRotation = _heading * bodyTurn * _rig.RestRotationOf(CreatureBone.RightHand);
             Quaternion targetRotation = _heading * _rig.RestRotationOf(CreatureBone.RightHand);
 
-            new PoseTrackDraft().PlaceOver(ContextOf(track, blend));
+            new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            ).PlaceOver(ContextOf(track, blend));
 
             AssertPoint(Bone(CreatureBone.RightHand).position, Vector3.Lerp(placedHand, targetHand, blend));
             AssertRotation(Bone(CreatureBone.RightHand).rotation, Quaternion.Slerp(placedRotation, targetRotation, blend));
@@ -131,10 +160,10 @@ namespace _Project.Code.Tests.Characters
             PoseTrack track = CreateTrack(Cycle("Body only", Hips(BODY_LEAN)));
             DraftPose pose = new DraftPose(ContextOf(track, 0f));
             OverlayPoseLayer overlay = new OverlayPoseLayer(PoseLayerKind.Swim, pose);
-            IPoseLayer[] layers = { new ShoulderHands(), overlay };
+            IPoseLayer[] layers = { new ShoulderHands(this), overlay };
             PoseFrame frame = FrameOf();
 
-            new PoseComposer().Compose(layers, frame, CreatureBone.RightHand);
+            new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>()).Compose(layers, frame, CreatureBone.RightHand);
 
             Assert.That(overlay.TryGetTarget(CreatureBone.LeftHand, frame, out BoneTarget _), Is.False);
             Assert.That(overlay.TryGetTarget(CreatureBone.RightHand, frame, out BoneTarget _), Is.False);
@@ -152,10 +181,15 @@ namespace _Project.Code.Tests.Characters
             Transform hand = Bone(CreatureBone.RightHand);
             Vector3 sourcePoint = hand.position;
             Quaternion sourceRotation = hand.rotation;
-            PosePartMotion first = PosePartMotion.Still(PosePart.RightHand, PosePartKey.At(_handPoint)).FromAnchor(PoseAnchor.Root);
-            PosePartMotion second = PosePartMotion.Still(PosePart.RightHand, PosePartKey.At(_handPoint)).FromAnchor(PoseAnchor.Shoulder);
+            PosePartMotion first = new PosePartMotion(PosePart.RightHand, new PosePartKey(_handPoint)).FromAnchor(PoseAnchor.Root);
+            PosePartMotion second = new PosePartMotion(PosePart.RightHand, new PosePartKey(_handPoint)).FromAnchor(PoseAnchor.Shoulder);
             PoseTrack track = CreateTrack(Cycle("Root", first), Cycle("Shoulder", second));
-            PoseTrackDraft draft = new PoseTrackDraft();
+            PoseTrackDraft draft = new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            );
             LogAssert.Expect(LogType.Error, "The cyclic pose blends parts with incompatible anchor, frame, units or reach rules.");
 
             draft.PlaceOver(ContextOf(track, HALF_WEIGHT));
@@ -172,9 +206,14 @@ namespace _Project.Code.Tests.Characters
             Transform hand = Bone(CreatureBone.LeftHand);
             Vector3 sourcePoint = hand.position;
             Quaternion sourceRotation = hand.rotation;
-            PosePartMotion motion = PosePartMotion.Still(PosePart.LeftHand, PosePartKey.At(_handPoint)).FromAnchor(PoseAnchor.GliderBar);
+            PosePartMotion motion = new PosePartMotion(PosePart.LeftHand, new PosePartKey(_handPoint)).FromAnchor(PoseAnchor.GliderBar);
             PoseTrack track = CreateTrack(Cycle("Bar grip", motion));
-            PoseTrackDraft draft = new PoseTrackDraft();
+            PoseTrackDraft draft = new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            );
             LogAssert.Expect(LogType.Error, "The pose asks for a glider bar, but its owner provides no grip anchors.");
 
             draft.PlaceOver(ContextOf(track, 0f));
@@ -193,11 +232,11 @@ namespace _Project.Code.Tests.Characters
             Vector3 sourceHips = Bone(CreatureBone.Hips).position;
             Vector3 sourceFoot = Bone(CreatureBone.LeftFoot).position;
             Vector3 axis = gravity == 0f ? Vector3.zero : Vector3.up;
-            PosePartMotion foot = PosePartMotion.Still(PosePart.LeftFoot, PosePartKey.At(new Vector3(-FULL_WEIGHT, LEG_LENGTH_SHARE, FOOT_TRAVEL)))
+            PosePartMotion foot = new PosePartMotion(PosePart.LeftFoot, new PosePartKey(new Vector3(-FULL_WEIGHT, LEG_LENGTH_SHARE, FOOT_TRAVEL)))
                 .FromAnchor(PoseAnchor.Hips).WithLegScale(axis, gravity);
             PoseTrack track = CreateTrack(Cycle("Collapsed leg", Hips(BODY_LEAN), foot));
             List<string> problems = new List<string>();
-            PoseTrackValidator.AddProblemsOf(track, problems);
+            _poseTrackValidator.AddProblemsOf(track, problems);
             Assert.That(problems.Count, Is.EqualTo(gravity == 0f ? 1 : 0), "the obvious zero pair is invalid; cancellation depends on the current frame");
             PoseTrackDraftContext context = ContextOf(track, 0f);
             DraftPose pose = new DraftPose(context);
@@ -210,7 +249,7 @@ namespace _Project.Code.Tests.Characters
             Vector3 inheritedFoot = targetHips + _heading * bodyTurn * Quaternion.Inverse(_heading) * (sourceFoot - sourceHips);
             LogAssert.Expect(LogType.Error, "The pose has a leg point frame with no vertical axis.");
 
-            new PoseComposer().Compose(layers, frame, CreatureBone.RightHand);
+            new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>()).Compose(layers, frame, CreatureBone.RightHand);
 
             Assert.That(overlay.TryGetTarget(CreatureBone.LeftFoot, frame, out BoneTarget _), Is.False);
             Assert.That(pose.TryGetPointSpace(foot, out PoseAnchorSpace _), Is.False);
@@ -225,10 +264,9 @@ namespace _Project.Code.Tests.Characters
             CreateRig(scale);
             Vector3 sourceHips = Bone(CreatureBone.Hips).position;
             Quaternion sourceRotation = Bone(CreatureBone.Hips).rotation;
-            PosePartMotion hips = Hips(BODY_LEAN).WithPointCycles(
-                PosePointCycle.Create(Vector3.up * BOB_HEIGHT).WithClock(PoseCycleClock.Secondary).InWorld(PoseCycleWeight.Legs)
+            PosePartMotion hips = Hips(BODY_LEAN).WithPointCycles(new PosePointCycle(Vector3.up * BOB_HEIGHT).WithClock(PoseCycleClock.Secondary).InWorld(PoseCycleWeight.Legs)
             );
-            PosePartMotion foot = PosePartMotion.Still(PosePart.LeftFoot, PosePartKey.At(new Vector3(-FULL_WEIGHT, LEG_LENGTH_SHARE, FOOT_TRAVEL)).WithLean(TOE_LEAN))
+            PosePartMotion foot = new PosePartMotion(PosePart.LeftFoot, new PosePartKey(new Vector3(-FULL_WEIGHT, LEG_LENGTH_SHARE, FOOT_TRAVEL)).WithLean(TOE_LEAN))
                 .FromAnchor(PoseAnchor.Hips, PosePointFrame.PlacedHips).WithLegScale(Vector3.down)
                 .WithAnklePivot(ANKLE_BACK).WithReach(PoseReachMode.Target);
             PoseTrack track = CreateTrack(Cycle("Legs only during action", hips, foot));
@@ -241,7 +279,12 @@ namespace _Project.Code.Tests.Characters
             Vector3 ankleFromFoot = new Vector3(0f, _body.AnkleHeight, -ANKLE_BACK * scale);
             Vector3 expectedFoot = ankle - _heading * pitch * ankleFromFoot;
 
-            new PoseTrackDraft().PlaceOver(context);
+            new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            ).PlaceOver(context);
 
             AssertPoint(Bone(CreatureBone.Hips).position, expectedHips);
             AssertRotation(Bone(CreatureBone.Hips).rotation, sourceRotation);
@@ -264,15 +307,15 @@ namespace _Project.Code.Tests.Characters
             root.transform.SetPositionAndRotation(_rootPosition, _heading);
             GameObject armature = Object.Instantiate(model, root.transform, false);
             armature.transform.localScale *= scale;
-            _rig = root.AddComponent<CreatureRigView>();
+            _rig = _testComposition.AddComponent<CreatureRigView>(root);
             _rig.Bind(definition);
-            _body = CharacterProportions.Of(_rig, FULL_WEIGHT, _animation);
+            _body = _characterProportionCalculator.Of(_rig, FULL_WEIGHT, _animation);
             Assert.That(_body.Scale, Is.EqualTo(scale).Within(POSITION_TOLERANCE));
         }
 
         private PoseTrack CreateTrack(params PoseTrackPhase[] phases)
         {
-            PoseTrack track = PoseTrack.Create(phases);
+            PoseTrack track = _poseTrackFactory.Create(phases);
             _created.Add(track);
 
             return track;
@@ -296,7 +339,7 @@ namespace _Project.Code.Tests.Characters
 
         private PoseFrame FrameOf()
         {
-            return new PoseFrame(default, _rig, _body, 0f, 0f, 0f, null, _animation);
+            return new PoseFrame(default, _rig, _body, 0f, 0f, 0f, null, _animation, movementStepDependency: _testComposition.Get<MovementStep>());
         }
 
         private Transform Bone(CreatureBone bone)
@@ -316,18 +359,18 @@ namespace _Project.Code.Tests.Characters
             AssertRotation(_rig.transform.rotation, _heading);
         }
 
-        private static PoseTrackPhase Cycle(string name, params PosePartMotion[] parts)
+        private PoseTrackPhase Cycle(string name, params PosePartMotion[] parts)
         {
-            return PoseTrackPhase.Create(name, parts).WithCycle();
+            return new PoseTrackPhase(name, parts).WithCycle();
         }
 
-        private static PosePartMotion Hips(float lean)
+        private PosePartMotion Hips(float lean)
         {
-            return PosePartMotion.Still(PosePart.Hips, PosePartKey.At(Vector3.zero).WithLean(lean))
+            return new PosePartMotion(PosePart.Hips, new PosePartKey(Vector3.zero).WithLean(lean))
                 .FromAnchor(PoseAnchor.BodyPivot, PosePointFrame.Body).WithRotationFrame(PosePointFrame.Root);
         }
 
-        private static Vector3 HandAtShoulder(CreatureBone hand, in PoseFrame frame)
+        private Vector3 HandAtShoulder(CreatureBone hand, in PoseFrame frame)
         {
             CreatureBone shoulder = hand == CreatureBone.LeftHand ? CreatureBone.LeftUpperArm : CreatureBone.RightUpperArm;
             Vector3 offset = _handOffset;
@@ -336,23 +379,30 @@ namespace _Project.Code.Tests.Characters
             return frame.Rig.BoneOf(shoulder).position + frame.RigTransform.rotation * (offset * frame.Body.Scale);
         }
 
-        private static void AssertPoint(Vector3 actual, Vector3 expected)
+        private void AssertPoint(Vector3 actual, Vector3 expected)
         {
             Assert.That(Vector3.Distance(actual, expected), Is.LessThan(POSITION_TOLERANCE), "world point");
         }
 
-        private static void AssertRotation(Quaternion actual, Quaternion expected)
+        private void AssertRotation(Quaternion actual, Quaternion expected)
         {
             Assert.That(Quaternion.Angle(actual, expected), Is.LessThan(ROTATION_TOLERANCE), "world rotation");
         }
 
         private sealed class DraftPose : IPartialOverlayPose
         {
-            private readonly PoseTrackDraft _draft = new PoseTrackDraft();
+            private readonly PoseTrackDraft _draft;
             private PoseTrackDraftContext _context;
+            private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
             public DraftPose(PoseTrackDraftContext context)
             {
+                _draft = new PoseTrackDraft(
+                    footReachDependency: _testComposition.Get<FootReach>(),
+                    posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                    poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                    wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+                );
                 _context = context;
             }
 
@@ -379,6 +429,13 @@ namespace _Project.Code.Tests.Characters
 
         private sealed class ShoulderHands : IPoseLayer
         {
+            private readonly PoseTrackDraftTests _owner;
+
+            public ShoulderHands(PoseTrackDraftTests owner)
+            {
+                _owner = owner;
+            }
+
             public PoseLayerKind Kind => PoseLayerKind.BodyMotion;
 
             public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
@@ -390,7 +447,7 @@ namespace _Project.Code.Tests.Characters
                     return false;
 
                 Quaternion rotation = frame.RigTransform.rotation * frame.Rig.RestRotationOf(bone);
-                target = BoneTarget.Place(HandAtShoulder(bone, frame), rotation, FULL_WEIGHT);
+                target = new BoneTarget(_owner.HandAtShoulder(bone, frame), true, rotation, true, FULL_WEIGHT, false);
 
                 return true;
             }

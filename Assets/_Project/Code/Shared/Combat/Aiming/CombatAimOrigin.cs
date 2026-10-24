@@ -3,13 +3,13 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Aiming
 {
-    public static class CombatAimOrigin
+    public sealed class CombatAimOrigin
     {
         private const float MAX_DISTANCE = 16f;
 
         private const float MIN_DISTANCE = 0.0001f;
 
-        public static float3 Of(float3 feet, CombatAimParams aim, InputCommand input)
+        public float3 Of(float3 feet, CombatAimParams aim, InputCommand input)
         {
             float3 eye = EyeOf(feet, input.Yaw, aim);
             bool hasNoCamera = math.lengthsq(input.CameraPosition) <= MIN_DISTANCE;
@@ -29,7 +29,7 @@ namespace _Project.Code.Shared.Combat.Aiming
             return isWithinTrust ? input.CameraPosition : eye + offset / distance * MAX_DISTANCE;
         }
 
-        public static float3 EyeOf(float3 feet, float yaw, CombatAimParams aim)
+        public float3 EyeOf(float3 feet, float yaw, CombatAimParams aim)
         {
             float3 offset = aim.PivotOffset;
 

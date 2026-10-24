@@ -3,7 +3,7 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.World.Meshing
 {
 
-    public static class ChunkFaces
+    public readonly struct ChunkFaces
     {
         public const int DIRECTION_COUNT = 6;
 
@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.World.Meshing
         private const float OCCLUSION_DIM = 0.75f;
         private const float OCCLUSION_OPEN = 1f;
 
-        public static void BasisOf(int direction, out int3 normal, out int3 right, out int3 up)
+        public void BasisOf(int direction, out int3 normal, out int3 right, out int3 up)
         {
             switch (direction)
             {
@@ -66,17 +66,17 @@ namespace _Project.Code.Shared.World.Meshing
             }
         }
 
-        public static int RightStepOf(int corner)
+        public int RightStepOf(int corner)
         {
             return corner >> 1;
         }
 
-        public static int UpStepOf(int corner)
+        public int UpStepOf(int corner)
         {
             return ((corner + 1) >> 1) & 1;
         }
 
-        public static float OcclusionMultiplierOf(int level)
+        public float OcclusionMultiplierOf(int level)
         {
             switch (level)
             {

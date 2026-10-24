@@ -12,6 +12,7 @@ namespace _Project.Code.Editor.Vox
         private readonly int3 _size;
         private readonly Color32[] _palette;
         private readonly float _voxelSize;
+        private readonly VoxMeshBuilder _voxMeshBuilder = new VoxMeshBuilder();
 
         public VoxelCells(int width, int height, int depth, Color32[] palette, float voxelSize)
         {
@@ -105,12 +106,12 @@ namespace _Project.Code.Editor.Vox
         public Mesh Build(string name, Vector3 pivot)
         {
             List<VoxVoxel> voxels = Voxels();
-            VoxModel model = new VoxModel(VoxMeshBuilder.ToFileAxes(_size), voxels.ToArray(), _palette, true, 1);
+            VoxModel model = new VoxModel(_voxMeshBuilder.ToFileAxes(_size), voxels.ToArray(), _palette, true, 1);
 
-            return VoxMeshBuilder.Build(model, _voxelSize, pivot, name);
+            return _voxMeshBuilder.Build(model, _voxelSize, pivot, name);
         }
 
-        private static int IsOuter(int value, int start, int length)
+        private int IsOuter(int value, int start, int length)
         {
             bool isOuter = value == start || value == start + length - 1;
 

@@ -8,29 +8,42 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
     {
         private readonly GameContext _game;
         private readonly GameEntity _owner;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly MobFactionRules _mobFactionRules;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly TeamRelation _teamRelation;
 
-        public EntityAimTargetFilter(GameContext game, GameEntity owner)
+        public EntityAimTargetFilter(GameContext game, GameEntity owner,
+            LivingEntityFinder livingEntityFinderDependency,
+            MobFactionRules mobFactionRulesDependency,
+            PlayerInteraction playerInteractionDependency,
+            TeamRelation teamRelationDependency
+        )
         {
+            _livingEntityFinder = livingEntityFinderDependency;
+            _mobFactionRules = mobFactionRulesDependency;
+            _playerInteraction = playerInteractionDependency;
+            _teamRelation = teamRelationDependency;
             _game = game;
             _owner = owner;
         }
 
         public bool Accepts(uint targetNetworkId, CombatTargetSide side)
         {
-            GameEntity target = LivingEntityFinder.Find(_game, targetNetworkId);
+            GameEntity target = _livingEntityFinder.Find(_game, targetNetworkId);
             bool haveTarget = target != null && target != _owner && _owner != null;
 
             if (haveTarget == false)
                 return false;
 
             bool haveTeams = target.hasTeamId && _owner.hasTeamId;
-            bool haveFactions = MobFactionRules.TryGetRelation(_owner, target, out _);
+            bool haveFactions = _mobFactionRules.TryGetRelation(_owner, target, out _);
             bool areSidesKnown = haveTeams || haveFactions;
 
             if (areSidesKnown == false)
                 return false;
 
-            return TeamRelation.Matches(_owner, target, side) && PlayerInteraction.CanAffect(_owner, target);
+            return _teamRelation.Matches(_owner, target, side) && _playerInteraction.CanAffect(_owner, target);
         }
     }
 }

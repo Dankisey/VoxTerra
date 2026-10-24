@@ -1,4 +1,4 @@
-﻿using FishNet.Broadcast;
+using FishNet.Broadcast;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Net.Messages

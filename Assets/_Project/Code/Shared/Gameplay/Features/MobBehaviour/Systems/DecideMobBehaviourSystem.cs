@@ -2,6 +2,14 @@ using _Project.Code.Shared.AI;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.World;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
@@ -12,8 +20,35 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         private readonly MobBrain _brain;
         private readonly MobTargetSelector _targets;
         private readonly MobSituationReader _situations;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly MobAttackerHistory _mobAttackerHistory;
+        private readonly MobAttackStarter _mobAttackStarter;
+        private readonly MobChaseRange _mobChaseRange;
+        private readonly MobTargetMemory _mobTargetMemory;
+        private readonly PackAttackPermissionRules _packAttackPermissionRules;
+        private readonly TeamRelation _teamRelation;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly GrabActionFinder _grabActionFinder;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly MovementStep _movementStep;
 
-        public DecideMobBehaviourSystem(Contexts contexts, MobSettings settings, MobBrain brain, WorldSeed seed)
+        public DecideMobBehaviourSystem(Contexts contexts, MobSettings settings, MobBrain brain, WorldSeed seed,
+            BodyHitboxFinder bodyHitboxFinderDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            MobAttackerHistory mobAttackerHistoryDependency,
+            MobAttackStarter mobAttackStarterDependency,
+            MobChaseRange mobChaseRangeDependency,
+            MobTargetMemory mobTargetMemoryDependency,
+            PackAttackPermissionRules packAttackPermissionRulesDependency,
+            TeamRelation teamRelationDependency,
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            CombatHitQuery combatHitQueryDependency,
+            GrabActionFinder grabActionFinderDependency,
+            StrikeVolumeFinder strikeVolumeFinderDependency,
+            MovementStep movementStepDependency
+        )
             : base(contexts.game, GameMatcher.AllOf(
                     GameMatcher.Mob,
                     GameMatcher.NetworkId,
@@ -25,11 +60,40 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 .NoneOf(GameMatcher.Dead)
             )
         {
+            _movementStep = movementStepDependency;
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _combatHitQuery = combatHitQueryDependency;
+            _grabActionFinder = grabActionFinderDependency;
+            _strikeVolumeFinder = strikeVolumeFinderDependency;
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _mobAttackerHistory = mobAttackerHistoryDependency;
+            _mobAttackStarter = mobAttackStarterDependency;
+            _mobChaseRange = mobChaseRangeDependency;
+            _mobTargetMemory = mobTargetMemoryDependency;
+            _packAttackPermissionRules = packAttackPermissionRulesDependency;
+            _teamRelation = teamRelationDependency;
             _game = contexts.game;
             _settings = settings;
             _brain = brain;
-            _targets = new MobTargetSelector(contexts.game);
-            _situations = new MobSituationReader(contexts.game, settings, seed);
+            _targets = new MobTargetSelector(contexts.game,
+                livingEntityFinderDependency: _livingEntityFinder,
+                mobAttackerHistoryDependency: _mobAttackerHistory,
+                mobChaseRangeDependency: _mobChaseRange,
+                mobTargetMemoryDependency: _mobTargetMemory,
+                teamRelationDependency: _teamRelation
+            );
+            _situations = new MobSituationReader(contexts.game, settings, seed,
+                bodyHitboxFinderDependency: _bodyHitboxFinder,
+                livingEntityFinderDependency: _livingEntityFinder,
+                mobAttackStarterDependency: _mobAttackStarter,
+                packAttackPermissionRulesDependency: _packAttackPermissionRules,
+                combatHitQuery: _combatHitQuery,
+                strikeVolumeFinder: _strikeVolumeFinder,
+                capabilities: _characterCapabilityRules,
+                grabActionFinderDependency: _grabActionFinder,
+                movementStep: _movementStep
+            );
         }
 
         protected override void Execute(GameEntity mob)
@@ -69,10 +133,10 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         {
             bool isBlindToEnemies = _brain.IgnoresEnemies(behaviour, mob.mobBehaviourState.StateIndex);
 
-            return isBlindToEnemies ? MobTargetChoice.Forget : _targets.Choose(mob, behaviour, tick);
+            return isBlindToEnemies ? new MobTargetChoice(MobTargetChoiceKind.Forget) : _targets.Choose(mob, behaviour, tick);
         }
 
-        private static void ApplyTargetChoice(GameEntity mob, MobTargetChoice choice)
+        private void ApplyTargetChoice(GameEntity mob, MobTargetChoice choice)
         {
             switch (choice.Kind)
             {
@@ -91,7 +155,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             }
         }
 
-        private static void Apply(GameEntity mob, MobDecision decision, uint tick)
+        private void Apply(GameEntity mob, MobDecision decision, uint tick)
         {
             mob.ReplaceMobBehaviourState(decision.StateIndex, decision.EnteredAtTick, decision.NextDecisionTick);
 
@@ -122,7 +186,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 mob.ReplaceMobIgnoredTarget(decision.IgnoredTargetId, tick + (uint)decision.IgnoreTicks);
         }
 
-        private static void ResetPhaseIfFullyHealed(GameEntity mob)
+        private void ResetPhaseIfFullyHealed(GameEntity mob)
         {
             bool hasFinishedHealing = mob.isMobCombatPhaseResetSelfRequest && mob.health.Current >= mob.health.Max;
 
@@ -135,7 +199,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             mob.isMobCombatPhaseResetSelfRequest = false;
         }
 
-        private static void ApplyMove(GameEntity mob, MobDecision decision)
+        private void ApplyMove(GameEntity mob, MobDecision decision)
         {
             switch (decision.Move)
             {
@@ -157,7 +221,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             }
         }
 
-        private static void ApplyLook(GameEntity mob, MobDecision decision)
+        private void ApplyLook(GameEntity mob, MobDecision decision)
         {
             if (decision.HasLookGoal)
                 mob.ReplaceMobLookGoal(decision.LookGoal, decision.LooksWhileMoving);
@@ -165,7 +229,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 mob.RemoveMobLookGoal();
         }
 
-        private static void ForgetTarget(GameEntity mob)
+        private void ForgetTarget(GameEntity mob)
         {
             if (mob.hasMobTarget)
                 mob.RemoveMobTarget();

@@ -11,20 +11,28 @@ namespace _Project.Code.Shared.Combat.Triggers
         private const uint ACTION_START = 0u;
         private const int NEVER = 0;
         private const int ONCE = 1;
+        private readonly CombatActionPhaseReader _combatActionPhaseReader;
+        private readonly CombatActionTimeline _combatActionTimeline;
+
+        public PhaseDelayTriggerModule(CombatActionPhaseReader combatActionPhaseReaderDependency, CombatActionTimeline combatActionTimelineDependency)
+        {
+            _combatActionPhaseReader = combatActionPhaseReaderDependency;
+            _combatActionTimeline = combatActionTimelineDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
 
-        public static bool IsInsideItsPhase(PhaseDelayActionTriggerData trigger, CombatActionDefinition definition)
+        public bool IsInsideItsPhase(PhaseDelayActionTriggerData trigger, CombatActionDefinition definition)
         {
-            bool hasPhase = CombatActionTimeline.HasPhase(definition, trigger.Phase);
-            bool isWithinPhase = trigger.DelayTicks >= 0 && trigger.DelayTicks < CombatActionTimeline.LengthOf(definition, trigger.Phase);
+            bool hasPhase = _combatActionPhaseReader.HasPhase(definition, trigger.Phase);
+            bool isWithinPhase = trigger.DelayTicks >= 0 && trigger.DelayTicks < _combatActionTimeline.LengthOf(definition, trigger.Phase);
 
             return hasPhase && isWithinPhase;
         }
 
         protected override void Validate(PhaseDelayActionTriggerData trigger, CombatActionDefinition definition, string owner, List<string> errors)
         {
-            if (CombatActionTimeline.HasPhase(definition, trigger.Phase) == false)
+            if (_combatActionPhaseReader.HasPhase(definition, trigger.Phase) == false)
                 errors.Add(owner + ": phase " + trigger.Phase + " is missing from the action; trigger cannot fire");
             else if (IsInsideItsPhase(trigger, definition) == false)
                 errors.Add(owner + ": delay moves the trigger past the end of phase " + trigger.Phase);
@@ -50,7 +58,7 @@ namespace _Project.Code.Shared.Combat.Triggers
 
         protected override uint FirstFiringOffsetOf(PhaseDelayActionTriggerData trigger, CombatActionDefinition definition)
         {
-            return CombatActionTimeline.PhaseStartTickOf(definition, ACTION_START, trigger.Phase) + (uint)trigger.DelayTicks;
+            return _combatActionTimeline.PhaseStartTickOf(definition, ACTION_START, trigger.Phase) + (uint)trigger.DelayTicks;
         }
 
         protected override bool FiresInPhaseStartedAt(PhaseDelayActionTriggerData trigger, CombatActionDefinition definition, uint phaseStartTick, uint tick)

@@ -15,6 +15,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -53,8 +56,8 @@ namespace _Project.Code.Tests.Characters
         private const int RIGHT = 1;
         private const int FIRST_PAIR = 0;
 
-        private static readonly float3 _forward = new float3(0f, 0f, 1f);
-        private static readonly CreatureBone[] _footBones = { CreatureBone.LeftFoot, CreatureBone.RightFoot };
+        private readonly float3 _forward = new float3(0f, 0f, 1f);
+        private readonly CreatureBone[] _footBones = { CreatureBone.LeftFoot, CreatureBone.RightFoot };
         private readonly List<GameObject> _roots = new List<GameObject>();
 
         private MovementTestWorld _world;
@@ -63,17 +66,27 @@ namespace _Project.Code.Tests.Characters
         private FootPlacement _feet;
         private Scene _scene;
         private bool _hasScene;
+        private readonly CharacterAnimationSettingsFactory _characterAnimationSettingsFactory;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly BonePlacement _bonePlacement = new BonePlacement();
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public FootPlacementScenarioTests()
+        {
+            _characterAnimationSettingsFactory = _testComposition.Get<CharacterAnimationSettingsFactory>();
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _settings = CharacterAnimationSettings.CreateDefault();
-            _body = CharacterProportions.From(
+            _settings = _characterAnimationSettingsFactory.CreateDefault();
+            _body = _characterProportionCalculator.From(
                 1f, ANKLE_HEIGHT, HIP_HEIGHT, SHOULDER_HEIGHT,
                 SHOULDER_HALF_WIDTH, ARM_REST_LENGTH, _settings
             );
-            _feet = new FootPlacement();
+            _feet = new FootPlacement(footCadenceDependency: _testComposition.Get<FootCadence>(), footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(), footLegIndicesDependency: _testComposition.Get<FootLegIndices>(), footMotionDependency: _testComposition.Get<FootMotion>(), footMotionMathDependency: _testComposition.Get<FootMotionMath>(), footPairTargetsDependency: _testComposition.Get<FootPairTargets>(), footReachDependency: _testComposition.Get<FootReach>(), footReachLimitDependency: _testComposition.Get<FootReachLimit>(), footStepperDependency: _testComposition.Get<FootStepper>(), footTurnRulesDependency: _testComposition.Get<FootTurnRules>(), movementStepDependency: _testComposition.Get<MovementStep>(), pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(), stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(), bonePlacementDependency: _bonePlacement, dodgePoseDependency: _dodgePose);
         }
 
         [TearDown]
@@ -279,7 +292,7 @@ namespace _Project.Code.Tests.Characters
         public void RepeatedQueriesOrNoQueries_ProduceTheSamePhasesPosesAndLiftoffs()
         {
             CreatureRigView rig = CreateRig(StartRoot());
-            FootPlacement withoutQueries = new FootPlacement();
+            FootPlacement withoutQueries = new FootPlacement(footCadenceDependency: _testComposition.Get<FootCadence>(), footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(), footLegIndicesDependency: _testComposition.Get<FootLegIndices>(), footMotionDependency: _testComposition.Get<FootMotion>(), footMotionMathDependency: _testComposition.Get<FootMotionMath>(), footPairTargetsDependency: _testComposition.Get<FootPairTargets>(), footReachDependency: _testComposition.Get<FootReach>(), footReachLimitDependency: _testComposition.Get<FootReachLimit>(), footStepperDependency: _testComposition.Get<FootStepper>(), footTurnRulesDependency: _testComposition.Get<FootTurnRules>(), movementStepDependency: _testComposition.Get<MovementStep>(), pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(), stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(), bonePlacementDependency: _bonePlacement, dodgePoseDependency: _dodgePose);
             bool[] queriedPlanted = { true, true };
             bool[] unqueriedPlanted = { true, true };
             int queriedLifts = 0;
@@ -447,7 +460,7 @@ namespace _Project.Code.Tests.Characters
             GameObject instance = Object.Instantiate(asset, new InstantiateParameters { scene = _scene });
             _roots.Add(instance);
             instance.transform.position = root;
-            CreatureRigView rig = instance.AddComponent<CreatureRigView>();
+            CreatureRigView rig = _testComposition.AddComponent<CreatureRigView>(instance);
             rig.Bind(definition);
 
             return rig;
@@ -457,7 +470,7 @@ namespace _Project.Code.Tests.Characters
         {
             HumanoidPoseInput input = InputAt(root, true);
 
-            return new PoseFrame(input, rig, _body, 0f, 0f, 0f, _world, _settings, dodgeShare);
+            return new PoseFrame(input, rig, _body, 0f, 0f, 0f, _world, _settings, dodgePoseShare: dodgeShare, movementStepDependency: _testComposition.Get<MovementStep>());
         }
 
         private HumanoidPoseInput InputAt(float3 root, bool isGrounded)
@@ -473,7 +486,7 @@ namespace _Project.Code.Tests.Characters
 
         private float3 StartRoot()
         {
-            return MovementTestWorld.GroundPosition(START_X, START_Z);
+            return new GroundPositionFinder().At(START_X, START_Z);
         }
 
         private void AssertSameState(FootPlacement queried, FootPlacement unqueried, int frame)

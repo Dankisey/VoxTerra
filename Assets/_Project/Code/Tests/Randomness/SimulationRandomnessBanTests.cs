@@ -12,18 +12,18 @@ namespace _Project.Code.Tests.Randomness
         private const string CODE_ROOT = "_Project/Code";
         private const string GENERATED_FOLDER = "Generated";
 
-        private static readonly string[] SimulationFolders = { "Shared", "Server" };
+        private readonly string[] _simulationFolders = { "Shared", "Server" };
 
-        private static readonly string[] EngineRandomPatterns = { "UnityEngine.Random", "Random.Range(", "Random.value", "Random.insideUnit" };
+        private readonly string[] _engineRandomPatterns = { "UnityEngine.Random", "Random.Range(", "Random.value", "Random.insideUnit" };
 
-        private static readonly string[] SystemRandomPatterns = { "new System.Random(", "new Random(" };
+        private readonly string[] _systemRandomPatterns = { "new System.Random(", "new Random(" };
 
-        private static readonly string[] SystemRandomAllowedFiles = { "WorldSeedBroadcaster.cs" };
+        private readonly string[] _systemRandomAllowedFiles = { "WorldSeedBroadcaster.cs" };
 
         [Test]
         public void Simulation_NeverUsesEngineRandom()
         {
-            List<string> offenders = FindFilesContaining(EngineRandomPatterns, new string[0]);
+            List<string> offenders = FindFilesContaining(_engineRandomPatterns, new string[0]);
 
             Assert.That(offenders, Is.Empty, "Simulation uses UnityEngine.Random");
         }
@@ -31,17 +31,17 @@ namespace _Project.Code.Tests.Randomness
         [Test]
         public void Simulation_NeverUsesSystemRandom()
         {
-            List<string> offenders = FindFilesContaining(SystemRandomPatterns, SystemRandomAllowedFiles);
+            List<string> offenders = FindFilesContaining(_systemRandomPatterns, _systemRandomAllowedFiles);
 
             Assert.That(offenders, Is.Empty, "Simulation uses System.Random");
         }
 
-        private static List<string> FindFilesContaining(string[] patterns, string[] allowedFiles)
+        private List<string> FindFilesContaining(string[] patterns, string[] allowedFiles)
         {
             List<string> offenders = new List<string>();
             string codeRoot = Path.Combine(Application.dataPath, CODE_ROOT);
 
-            foreach (string folder in SimulationFolders)
+            foreach (string folder in _simulationFolders)
             {
                 string[] files = Directory.GetFiles(Path.Combine(codeRoot, folder), "*.cs", SearchOption.AllDirectories);
 
@@ -57,14 +57,14 @@ namespace _Project.Code.Tests.Randomness
             return offenders;
         }
 
-        private static bool IsGenerated(string file)
+        private bool IsGenerated(string file)
         {
             string generatedSegment = Path.DirectorySeparatorChar + GENERATED_FOLDER + Path.DirectorySeparatorChar;
 
             return file.Replace('/', Path.DirectorySeparatorChar).Contains(generatedSegment);
         }
 
-        private static bool IsAllowed(string file, string[] allowedFiles)
+        private bool IsAllowed(string file, string[] allowedFiles)
         {
             string name = Path.GetFileName(file);
 
@@ -77,7 +77,7 @@ namespace _Project.Code.Tests.Randomness
             return false;
         }
 
-        private static bool ContainsAny(string text, string[] patterns)
+        private bool ContainsAny(string text, string[] patterns)
         {
             foreach (string pattern in patterns)
             {
@@ -88,7 +88,7 @@ namespace _Project.Code.Tests.Randomness
             return false;
         }
 
-        private static bool ContainsWholeName(string text, string pattern)
+        private bool ContainsWholeName(string text, string pattern)
         {
             int index = text.IndexOf(pattern, StringComparison.Ordinal);
 
@@ -105,7 +105,7 @@ namespace _Project.Code.Tests.Randomness
             return false;
         }
 
-        private static bool IsNameCharacter(char character)
+        private bool IsNameCharacter(char character)
         {
             return char.IsLetterOrDigit(character) || character == '_';
         }

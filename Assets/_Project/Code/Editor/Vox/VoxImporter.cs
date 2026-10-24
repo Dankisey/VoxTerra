@@ -15,8 +15,10 @@ namespace _Project.Code.Editor.Vox
         [SerializeField] private VoxDetail _detail = VoxDetail.Base;
         [SerializeField] private VoxPivot _pivot = VoxPivot.BottomCenter;
         [SerializeField] private Vector3 _customPivotVoxels;
-
-        public float VoxelSize => VoxelSizeOf(_detail);
+        private readonly VoxMeshBuilder _voxMeshBuilder = new VoxMeshBuilder();
+        private readonly VoxParser _voxParser = new VoxParser();
+        private readonly VoxSizeCalculator _voxSizeCalculator = new VoxSizeCalculator();
+        public float VoxelSize => _voxSizeCalculator.VoxelSizeOf(_detail);
 
         public bool ApplyForAuthoring(VoxDetail detail, VoxPivot pivot, Vector3 customPivotVoxels)
         {
@@ -32,16 +34,11 @@ namespace _Project.Code.Editor.Vox
             return true;
         }
 
-        public static float VoxelSizeOf(VoxDetail detail)
-        {
-            return CharacterCatalogLimits.ART_VOXEL_SIZE / (int)detail;
-        }
-
         public override void OnImportAsset(AssetImportContext context)
         {
             byte[] bytes = File.ReadAllBytes(context.assetPath);
 
-            if (VoxParser.TryParse(bytes, out VoxModel model, out string error) == false)
+            if (_voxParser.TryParse(bytes, out VoxModel model, out string error) == false)
             {
                 context.LogImportError(error);
 
@@ -51,14 +48,14 @@ namespace _Project.Code.Editor.Vox
             WarnAboutSimplifications(model, context);
 
             string name = Path.GetFileNameWithoutExtension(context.assetPath);
-            Vector3 pivot = VoxMeshBuilder.PivotOf(model, _pivot, _customPivotVoxels);
-            Mesh mesh = VoxMeshBuilder.Build(model, VoxelSize, pivot, name);
+            Vector3 pivot = _voxMeshBuilder.PivotOf(model, _pivot, _customPivotVoxels);
+            Mesh mesh = _voxMeshBuilder.Build(model, VoxelSize, pivot, name);
 
             context.AddObjectToAsset(MESH_ID, mesh);
             context.SetMainObject(mesh);
         }
 
-        private static void WarnAboutSimplifications(VoxModel model, AssetImportContext context)
+        private void WarnAboutSimplifications(VoxModel model, AssetImportContext context)
         {
             if (model.ModelCount > 1)
                 context.LogImportWarning("The file has multiple models; imported the first");

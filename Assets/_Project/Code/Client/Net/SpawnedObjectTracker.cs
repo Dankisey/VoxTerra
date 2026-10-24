@@ -7,8 +7,6 @@ namespace _Project.Code.Client.Net
 {
     public sealed class SpawnedObjectTracker<T>
     {
-        public delegate bool Creator(NetworkObject networkObject, out T item);
-
         public event Action Cleared;
 
         private readonly NetworkManager _network;
@@ -23,6 +21,7 @@ namespace _Project.Code.Client.Net
             _destroy = destroy;
         }
 
+        public delegate bool Creator(NetworkObject networkObject, out T item);
         public Dictionary<int, T>.ValueCollection Items => _itemsByObjectId.Values;
 
         public void Start()

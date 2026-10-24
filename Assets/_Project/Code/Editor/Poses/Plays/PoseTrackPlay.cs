@@ -5,6 +5,7 @@ using _Project.Code.Editor.Poses.Preview;
 using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.World;
+using _Project.Code.Shared.Combat.InputRules;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
@@ -15,6 +16,11 @@ namespace _Project.Code.Editor.Poses.Plays
         public const int RELEASE_TICKS = 15;
 
         private readonly List<PosePhaseMark> _phases = new List<PosePhaseMark>();
+        private readonly ActionPoseTiming _actionPoseTiming = new ActionPoseTiming(
+            actionInputRulesDependency: new ActionInputRules(
+                actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+            )
+        );
 
         protected PoseTrackPlay(string label)
         {
@@ -79,7 +85,7 @@ namespace _Project.Code.Editor.Poses.Plays
 
         public virtual int TrackPhaseOf(CombatActionPhase phase)
         {
-            return ActionPoseTiming.StrikeTrackPhaseOf(phase);
+            return _actionPoseTiming.StrikeTrackPhaseOf(phase);
         }
 
         public virtual bool IsPlayingTrackPhase(int index, CombatActionPhase phase)

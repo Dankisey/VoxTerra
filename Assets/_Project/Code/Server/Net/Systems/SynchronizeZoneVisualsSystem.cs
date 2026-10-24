@@ -19,9 +19,13 @@ namespace _Project.Code.Server.Net.Systems
         private readonly ICombatVisualSender _sender;
         private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _zones;
+        private readonly ZoneVisualMessageBuilder _zoneVisualMessageBuilder;
 
-        public SynchronizeZoneVisualsSystem(Contexts contexts, ICombatVisualSender sender, CombatCatalog catalog)
+        public SynchronizeZoneVisualsSystem(Contexts contexts, ICombatVisualSender sender, CombatCatalog catalog,
+            ZoneVisualMessageBuilder zoneVisualMessageBuilderDependency
+        )
         {
+            _zoneVisualMessageBuilder = zoneVisualMessageBuilderDependency;
             _game = contexts.game;
             _sender = sender;
             _catalog = catalog;
@@ -43,12 +47,12 @@ namespace _Project.Code.Server.Net.Systems
 
         private void AnnounceIfNew(GameEntity zone, uint tick)
         {
-            uint key = ZoneVisualMessageBuilder.KeyOf(zone);
+            uint key = _zoneVisualMessageBuilder.KeyOf(zone);
             _currentKeys.Add(key);
 
             bool isKnown = _knownKeys.Contains(key);
 
-            if (isKnown || ZoneVisualMessageBuilder.TryBuild(zone, _catalog, tick, out ZoneVisualMessage message) == false)
+            if (isKnown || _zoneVisualMessageBuilder.TryBuild(zone, _catalog, tick, out ZoneVisualMessage message) == false)
                 return;
 
             _knownKeys.Add(key);

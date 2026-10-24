@@ -6,6 +6,8 @@ using _Project.Code.Shared.Net.Messages;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -22,6 +24,7 @@ namespace _Project.Code.Tests.Combat
 
         private readonly List<GameObject> _created = new List<GameObject>();
         private Mesh _mesh;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
         [SetUp]
         public void SetUp()
@@ -89,7 +92,7 @@ namespace _Project.Code.Tests.Combat
         {
             ProjectileVisualMessage spawn = new ProjectileVisualMessage(SOURCE_ID, KEY, 2, new Vector3(0f, 1f, 0f), Vector3.forward * SPEED, 0f, 3f);
 
-            return new ProjectileView(spawn, null, _mesh, null).WithBodyStop(bodies, WAIT_SECONDS);
+            return new ProjectileView(spawn, null, _mesh, null, projectileMotionDependency: _testComposition.Get<ProjectileMotion>()).WithBodyStop(bodies, WAIT_SECONDS);
         }
 
         private Transform VisualTransform()
@@ -111,8 +114,14 @@ namespace _Project.Code.Tests.Combat
         {
             private readonly List<CombatHitShape> _zones = new List<CombatHitShape>
             {
-                CombatHitShape.YawBox(new float3(0f, 1f, BODY_FRONT + 0.2f), 0f, new float3(0.3f, 0.6f, 0.2f), 0, 1f)
+                new CombatHitShape(new float3(0f, 1f, BODY_FRONT + 0.2f), 0f, new float3(0.3f, 0.6f, 0.2f), 0, 1f)
             };
+            private readonly CombatHitQuery _combatHitQuery;
+            private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+            public BoxBody()
+            {
+                _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            }
 
             public bool TryFindContact(
                 float3 start,
@@ -133,7 +142,7 @@ namespace _Project.Code.Tests.Combat
 
                 HitboxPose pose = new HitboxPose(TARGET_ID, _zones);
 
-                if (CombatHitQuery.TrySweepSphere(start, end, radius, pose, out CombatSweepHit hit) == false)
+                if (_combatHitQuery.TrySweepSphere(start, end, radius, pose, out CombatSweepHit hit) == false)
                     return false;
 
                 center = math.lerp(start, end, hit.Fraction);

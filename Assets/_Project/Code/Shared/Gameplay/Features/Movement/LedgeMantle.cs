@@ -3,11 +3,19 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class LedgeMantle
+    public sealed class LedgeMantle
     {
         private const float OVER_THE_EDGE = 0.05f;
+        private readonly LedgeFinder _ledgeFinder;
+        private readonly WallFinder _wallFinder;
 
-        public static bool TryStart(
+        public LedgeMantle(LedgeFinder ledgeFinderDependency, WallFinder wallFinderDependency)
+        {
+            _ledgeFinder = ledgeFinderDependency;
+            _wallFinder = wallFinderDependency;
+        }
+
+        public bool TryStart(
             IWorld world,
             float3 feet,
             ClimbWallSide side,
@@ -17,8 +25,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             ref ClimbState climb
         )
         {
-            float3 toWall = WallFinder.DirectionOf(side);
-            bool hasLedge = LedgeFinder.TryFindAhead(
+            float3 toWall = _wallFinder.DirectionOf(side);
+            bool hasLedge = _ledgeFinder.TryFindAhead(
                 world,
                 feet,
                 toWall,
@@ -32,12 +40,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             if (hasLedge == false)
                 return false;
 
-            float wallFace = WallFinder.FaceCoordinate(feet, side, halfWidth);
-            float3 target = WallFinder.WithCoordinateAlong(feet, side, wallFace + WallFinder.SignOf(side) * (halfWidth + OVER_THE_EDGE));
+            float wallFace = _wallFinder.FaceCoordinate(feet, side, halfWidth);
+            float3 target = _wallFinder.WithCoordinateAlong(feet, side, wallFace + _wallFinder.SignOf(side) * (halfWidth + OVER_THE_EDGE));
             target.y = ledgeTop;
 
-            bool isFreeOnLedge = VoxelBox.IsBlocked(world, target, halfWidth, height, out _, out _) == false;
-            bool canStand = isFreeOnLedge && VoxelBox.IsSupported(world, target, halfWidth);
+            bool isFreeOnLedge = default(VoxelBox).IsBlocked(world, target, halfWidth, height, out _, out _) == false;
+            bool canStand = isFreeOnLedge && default(VoxelBox).IsSupported(world, target, halfWidth);
 
             if (canStand == false)
                 return false;

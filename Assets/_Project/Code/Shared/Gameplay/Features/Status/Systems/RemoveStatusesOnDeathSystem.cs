@@ -2,16 +2,19 @@ using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
     public sealed class RemoveStatusesOnDeathSystem : IteratingSystem
     {
         private readonly CombatCatalog _catalog;
+        private readonly CombatStatusWriter _combatStatusWriter;
 
-        public RemoveStatusesOnDeathSystem(Contexts contexts, CombatCatalog catalog)
+        public RemoveStatusesOnDeathSystem(Contexts contexts, CombatCatalog catalog, CombatStatusWriter combatStatusWriterDependency)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.CombatStatuses, GameMatcher.Dead))
         {
+            _combatStatusWriter = combatStatusWriterDependency;
             _catalog = catalog;
         }
 
@@ -38,7 +41,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
             }
 
             if (hasRemovedAny)
-                CombatStatusWriter.Write(entity, statuses);
+                _combatStatusWriter.Write(entity, statuses);
         }
     }
 }

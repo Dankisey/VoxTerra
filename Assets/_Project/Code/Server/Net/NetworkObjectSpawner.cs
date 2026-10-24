@@ -4,6 +4,7 @@ using FishNet.Connection;
 using FishNet.Managing;
 using FishNet.Object;
 using UnityEngine;
+using Zenject;
 using Object = UnityEngine.Object;
 
 namespace _Project.Code.Server.Net
@@ -12,11 +13,13 @@ namespace _Project.Code.Server.Net
     {
         private readonly NetworkManager _network;
         private readonly NetworkObjectRegistry _objects;
+        private readonly DiContainer _container;
 
-        public NetworkObjectSpawner(NetworkManager network, NetworkObjectRegistry objects)
+        public NetworkObjectSpawner(NetworkManager network, NetworkObjectRegistry objects, DiContainer container)
         {
             _network = network;
             _objects = objects;
+            _container = container;
         }
 
         public void Spawn<TBridge>(
@@ -36,7 +39,12 @@ namespace _Project.Code.Server.Net
             {
                 TBridge bridge = RequireComponent<TBridge>(instance);
                 EntityReplicator replicator = RequireComponent<EntityReplicator>(instance);
-
+#if UNITY_SERVER
+                _container.Inject(bridge);
+                _container.Inject(replicator);
+#else
+                _container.InjectGameObject(instance.gameObject);
+#endif
                 prepareBridge(bridge);
                 replicator.TrackServerEntity(entity);
                 _objects.Register(networkId, instance.transform, bridge);
@@ -63,7 +71,7 @@ namespace _Project.Code.Server.Net
             entity.Destroy();
         }
 
-        private static TComponent RequireComponent<TComponent>(NetworkObject instance) where TComponent : Component
+        private TComponent RequireComponent<TComponent>(NetworkObject instance) where TComponent : Component
         {
             TComponent component = instance.GetComponent<TComponent>();
 

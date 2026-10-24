@@ -9,6 +9,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
     public sealed class ApplyStatusEffectModule : CombatEffectModule<ApplyStatusCombatEffectData>
     {
         private const byte HASH_TAG = 3;
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+
+        public ApplyStatusEffectModule(CombatReferenceValidator combatReferenceValidatorDependency)
+        {
+            _combatReferenceValidator = combatReferenceValidatorDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
 
@@ -16,8 +22,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         {
             if (effect.Potency < 0f)
                 errors.Add(owner + ": status potency " + index + " cannot be negative");
-
-            CombatEffectsValidator.ValidateReference(effect.Status, "status", owner, knownIds.Statuses, errors);
+            _combatReferenceValidator.ValidateReference(effect.Status, "status", owner, knownIds.Statuses, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, ApplyStatusCombatEffectData effect)
@@ -28,7 +33,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 
         protected override void EmitRequest(GameContext game, ApplyStatusCombatEffectData effect, in CombatEffectContext context, ushort effectId, uint targetNetworkId)
         {
-            ushort statusId = CombatDefinition.IdOf(effect.Status);
+            ushort statusId = default(CombatDefinitionIdReader).IdOf(effect.Status);
             game.CreateEntity().AddStatusApplyRequest(targetNetworkId, context.SourceNetworkId, statusId, effect.Potency, context.Tick);
         }
     }

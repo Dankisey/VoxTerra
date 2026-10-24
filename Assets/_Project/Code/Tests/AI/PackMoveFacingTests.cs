@@ -18,6 +18,14 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
+using _Project.Code.Shared.Gameplay.Features.MobSteering;
+using _Project.Code.Shared.Gameplay.Features.Navigation;
 
 namespace _Project.Code.Tests.AI
 {
@@ -64,6 +72,19 @@ namespace _Project.Code.Tests.AI
         private DecideMobBehaviourSystem _decide;
         private SteerMobsAlongPathsSystem _steer;
         private uint _tick;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PackMoveFacingTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -71,9 +92,9 @@ namespace _Project.Code.Tests.AI
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)START_TICK);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
-            _behaviour = MobBehaviourDefaults.CreateWolf(null);
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, null).WithFaction(MobFaction.Creatures);
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
+            _behaviour = _mobBehaviourDefaults.CreateWolf(null);
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, null).WithFaction(MobFaction.Creatures);
             _species.ApplyBehaviourForAuthoring(_behaviour);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_species);
@@ -81,13 +102,38 @@ namespace _Project.Code.Tests.AI
             _networkIds = new NetworkIdAllocator(_contexts);
             _mobs = new MobEntityFactory(_contexts, _networkIds, _catalog, _settings);
             _packs = new PackEntityFactory(_contexts, _networkIds);
-            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog);
-            _move = new ApplyMoveDirectionSystem(_contexts);
-            _collision = new MoveWithVoxelCollisionSystem(_contexts, _world, _movementSettings);
+            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
+            _move = new ApplyMoveDirectionSystem(_contexts, movementStepDependency: _testComposition.Get<MovementStep>());
+            _collision = new MoveWithVoxelCollisionSystem(_contexts, _world, _movementSettings, movementStepDependency: _testComposition.Get<MovementStep>());
             _grounded = new MarkGroundedSystem(_contexts, _world);
-            _rotate = new RotateTowardsMoveDirectionSystem(_contexts, _movementSettings, _catalog);
-            _decide = new DecideMobBehaviourSystem(_contexts, _settings, new MobBrain(), new WorldSeed());
-            _steer = new SteerMobsAlongPathsSystem(_contexts, _world, _settings);
+            _rotate = new RotateTowardsMoveDirectionSystem(_contexts, _movementSettings, _catalog,
+                mobTurnRulesDependency: _testComposition.Get<MobTurnRules>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                wallFinderDependency: _testComposition.Get<WallFinder>(),
+                grabActionFinderDependency: new GrabActionFinder()
+            );
+            _decide = new DecideMobBehaviourSystem(_contexts, _settings, new MobBrain(), new WorldSeed(),
+                bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                grabActionFinderDependency: new GrabActionFinder(),
+                strikeVolumeFinderDependency: _testComposition.Get<StrikeVolumeFinder>(),
+                movementStepDependency: _movementStep
+            );
+            _steer = new SteerMobsAlongPathsSystem(_contexts, _world, _settings,
+                flightGoalRulesDependency: _testComposition.Get<FlightGoalRules>(),
+                mobPathMathDependency: _testComposition.Get<MobPathMath>()
+            );
             _tick = START_TICK;
         }
 
@@ -201,7 +247,7 @@ namespace _Project.Code.Tests.AI
         private GameEntity SpawnWaitingWolf(float enemyDistance, float yaw, out GameEntity player)
         {
             GameEntity pack = _packs.Create();
-            GameEntity wolf = _mobs.Create(_species, MobSpawn.At(new float3(0f, GROUND_HEIGHT, 0f), yaw).WithPack(pack.packId.Value));
+            GameEntity wolf = _mobs.Create(_species, new MobSpawn(new float3(0f, GROUND_HEIGHT, 0f), yaw).WithPack(pack.packId.Value));
             int wait = _behaviour.IndexOfKey(MobBehaviourDefaults.WAIT_ATTACK);
             wolf.ReplaceMobBehaviourState(wait, START_TICK, START_TICK);
             player = SpawnPlayer(wolf.position.Value + new float3(0f, 0f, enemyDistance));
@@ -222,7 +268,7 @@ namespace _Project.Code.Tests.AI
             player.AddCapsuleShape(PLAYER_RADIUS, CharacterRigConstants.SHAPE_HEIGHT);
             player.AddHealth(PLAYER_HEALTH, PLAYER_HEALTH);
             player.AddTeamId(PLAYER_TEAM);
-            player.AddCombatActionState(CombatActionStateMachine.Idle);
+            player.AddCombatActionState(_combatActionStateMachine.Idle);
             player.AddCombatStatuses(default(CombatStatusBuffer));
 
             return player;

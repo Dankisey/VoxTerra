@@ -69,7 +69,7 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
             _propMesh = propMesh;
         }
 
-        public ushort ZoneId => CombatDefinition.IdOf(_zone);
+        public ushort ZoneId => default(CombatDefinitionIdReader).IdOf(_zone);
 
         public string Name => _name;
         public ZoneVisualShape Shape => _shape;

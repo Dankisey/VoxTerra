@@ -17,14 +17,29 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private const float ANY_DAMAGE = 1f;
         private const uint NO_BODY = 0u;
 
-        private readonly List<ICombatantView> _views = new List<ICombatantView>(INITIAL_CAPACITY);
-        private readonly List<CombatHitShape> _zones = new List<CombatHitShape>(ZONES_PER_BODY);
+        private readonly List<ICombatantView> _views;
+        private readonly List<CombatHitShape> _zones;
         private readonly CombatantViews _combatants;
         private readonly GameContext _game;
         private readonly CombatCatalogData _definitions;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly LivingEntityFinder _livingEntityFinder;
 
-        public VisibleBodyFinder(CombatantViews combatants, GameContext game, CombatCatalogData definitions)
+        public VisibleBodyFinder(CombatantViews combatants, GameContext game, CombatCatalogData definitions,
+            BodyHitboxFinder bodyHitboxFinderDependency,
+            CombatHitQuery combatHitQueryDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            LivingEntityFinder livingEntityFinderDependency
+        )
         {
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+            _combatHitQuery = combatHitQueryDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _views = new List<ICombatantView>(INITIAL_CAPACITY);
+            _zones = new List<CombatHitShape>(ZONES_PER_BODY);
             _combatants = combatants;
             _game = game;
             _definitions = definitions;
@@ -61,7 +76,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
                 if (isSkipped)
                     continue;
 
-                GameEntity body = LivingEntityFinder.Find(_game, networkId);
+                GameEntity body = _livingEntityFinder.Find(_game, networkId);
 
                 if (IsHittable(body, tick) == false)
                     continue;
@@ -90,7 +105,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             if (body == null)
                 return false;
 
-            bool isInvulnerable = _definitions != null && CombatInvulnerability.IsInvulnerable(body, _definitions, tick);
+            bool isInvulnerable = _definitions != null && _combatInvulnerability.IsInvulnerable(body, _definitions, tick);
 
             return isInvulnerable == false;
         }
@@ -98,11 +113,11 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private bool TrySweep(float3 start, float3 end, float radius, ICombatantView view, GameEntity body, out CombatSweepHit hit)
         {
             _zones.Clear();
-            BodyHitbox hitbox = body.hasBodyHitbox ? body.bodyHitbox.Value : BodyHitbox.Standing(view.Shape.Radius, view.Shape.Height);
-            hitbox.AddZonesTo(_zones, view.VisibleFeetPosition, BodyHitboxFinder.RotationOf(body), FIRST_ZONE, ANY_DAMAGE);
+            BodyHitbox hitbox = body.hasBodyHitbox ? body.bodyHitbox.Value : new BodyHitbox(view.Shape.Radius, view.Shape.Height);
+            hitbox.AddZonesTo(_zones, view.VisibleFeetPosition, _bodyHitboxFinder.RotationOf(body), FIRST_ZONE, ANY_DAMAGE);
             HitboxPose pose = new HitboxPose(view.NetworkId, _zones);
 
-            return CombatHitQuery.TrySweepSphere(start, end, radius, pose, out hit);
+            return _combatHitQuery.TrySweepSphere(start, end, radius, pose, out hit);
         }
     }
 }

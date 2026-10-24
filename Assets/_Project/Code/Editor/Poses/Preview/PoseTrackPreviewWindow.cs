@@ -10,7 +10,6 @@ namespace _Project.Code.Editor.Poses.Preview
 {
     public sealed class PoseTrackPreviewWindow : EditorWindow
     {
-        private const string TITLE = "Pose Track";
         private const float FRAMES_PER_SECOND = 1f / HumanoidPoseStand.FRAME_SECONDS;
         private const float MIN_SPEED = 0.1f;
         private const float MAX_SPEED = 2f;
@@ -43,8 +42,8 @@ namespace _Project.Code.Editor.Poses.Preview
         private const float CLIMB_START_YAW = 20f;
         private const int ATTACK_PREVIEW_TICK = 36;
 
-        private static readonly Color Background = new Color(0.2f, 0.21f, 0.23f);
-        private static readonly Color[] PhaseColors =
+        private readonly Color _background = new Color(0.2f, 0.21f, 0.23f);
+        private readonly Color[] _phaseColors =
         {
             new Color(0.35f, 0.55f, 0.85f),
             new Color(0.9f, 0.45f, 0.3f),
@@ -77,17 +76,12 @@ namespace _Project.Code.Editor.Poses.Preview
         private PoseTrackPlayFinder _finder;
         private PoseTrackEdit _edit;
         private Vector2 _panelScroll;
-
+        private readonly PosePartCapabilities _posePartCapabilities = new PosePartCapabilities();
+        private readonly PoseTrackValidator _poseTrackValidator = new PoseTrackValidator(posePartGeometryFactoryDependency: new PosePartGeometryFactory());
         [MenuItem("VoxTerra/Poses/Pose Track Preview")]
         public static void OpenEmpty()
         {
-            GetWindow<PoseTrackPreviewWindow>(TITLE);
-        }
-
-        public static void Open(PoseTrack track)
-        {
-            PoseTrackPreviewWindow window = GetWindow<PoseTrackPreviewWindow>(TITLE);
-            window.ShowTrack(track);
+            new PoseTrackPreviewWindowOpener().OpenEmpty();
         }
 
         private float ViewHeight
@@ -108,7 +102,7 @@ namespace _Project.Code.Editor.Poses.Preview
         private void OnEnable()
         {
             minSize = new Vector2(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT);
-            _preview = new PoseTrackPreviewScene(Background);
+            _preview = new PoseTrackPreviewScene(_background);
             EditorApplication.update += OnEditorUpdate;
             Undo.undoRedoPerformed += OnUndoRedo;
             _lastUpdateTime = EditorApplication.timeSinceStartup;
@@ -156,7 +150,7 @@ namespace _Project.Code.Editor.Poses.Preview
             DrawTimeline();
         }
 
-        private void ShowTrack(PoseTrack track)
+        internal void ShowTrack(PoseTrack track)
         {
             _track = track;
             _handles.EndDrag();
@@ -439,10 +433,10 @@ namespace _Project.Code.Editor.Poses.Preview
         private void DrawTrackProblems()
         {
             _trackProblems.Clear();
-            PoseTrackValidator.AddProblemsOf(_track, _trackProblems);
+            _poseTrackValidator.AddProblemsOf(_track, _trackProblems);
 
             if (CurrentPlay.MotionKind == PosePreviewMotionKind.Swim)
-                PoseTrackValidator.AddBlendProblemsOf(_track, 0, 1, _trackProblems);
+                _poseTrackValidator.AddBlendProblemsOf(_track, 0, 1, _trackProblems);
 
             PosePartMotion motion = SelectedMotion();
 
@@ -565,7 +559,7 @@ namespace _Project.Code.Editor.Poses.Preview
         {
             PosePartMotion motion = SelectedMotion();
 
-            if (motion == null || PoseTrackEdit.HasPoint(motion.Part) == false)
+            if (motion == null || _posePartCapabilities.HasPoint(motion.Part) == false)
                 return;
 
             PoseTrackPreviewCycle cycle = _runner.Cycle;
@@ -638,7 +632,7 @@ namespace _Project.Code.Editor.Poses.Preview
             }
         }
 
-        private static string PhaseNameAt(PoseTrackPlay play, float tick)
+        private string PhaseNameAt(PoseTrackPlay play, float tick)
         {
             foreach (PosePhaseMark phase in play.Phases)
             {
@@ -654,7 +648,7 @@ namespace _Project.Code.Editor.Poses.Preview
         private void DrawPhaseBar(PoseTrackPlay play, int shownTicks)
         {
             Rect bar = GUILayoutUtility.GetRect(position.width, PHASE_BAR_HEIGHT);
-            EditorGUI.DrawRect(bar, Background);
+            EditorGUI.DrawRect(bar, _background);
 
             for (int index = 0; index < play.Phases.Count; index++)
             {
@@ -663,7 +657,7 @@ namespace _Project.Code.Editor.Poses.Preview
                 float width = bar.width * phase.Ticks / shownTicks;
                 Rect segment = new Rect(start, bar.y, width, bar.height);
 
-                EditorGUI.DrawRect(segment, PhaseColors[index % PhaseColors.Length]);
+                EditorGUI.DrawRect(segment, _phaseColors[index % _phaseColors.Length]);
                 GUI.Label(segment, phase.Label ?? play.PhaseNameOf(phase.Phase), EditorStyles.miniLabel);
             }
 

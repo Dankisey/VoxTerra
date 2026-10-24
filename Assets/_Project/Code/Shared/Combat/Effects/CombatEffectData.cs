@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using _Project.Code.Shared.Combat.Definitions;
 using Unity.Mathematics;
 using UnityEngine;

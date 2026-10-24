@@ -10,10 +10,10 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private const float MIN_GHOST = 0f;
         private const float MAX_GHOST = 1f;
 
-        private static readonly int _ghostId = Shader.PropertyToID("_Ghost");
-        private static readonly int _outlineWidthId = Shader.PropertyToID("_OutlineWidth");
-        private static readonly int _outlineColorId = Shader.PropertyToID("_OutlineColor");
-        private static readonly int _outlineCenterId = Shader.PropertyToID("_OutlineCenter");
+        private readonly int _ghostId = Shader.PropertyToID("_Ghost");
+        private readonly int _outlineWidthId = Shader.PropertyToID("_OutlineWidth");
+        private readonly int _outlineColorId = Shader.PropertyToID("_OutlineColor");
+        private readonly int _outlineCenterId = Shader.PropertyToID("_OutlineCenter");
 
         private readonly CombatantRenderParts _renderParts;
         private readonly Material _outlineMaterial;

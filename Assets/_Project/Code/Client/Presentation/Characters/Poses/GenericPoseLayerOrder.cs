@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    public static class GenericPoseLayerOrder
+    public sealed class GenericPoseLayerOrder
     {
-        public static bool IsComplete(IReadOnlyList<PoseLayerKind> order, IReadOnlyList<PoseLayerKind> required)
+        public bool IsComplete(IReadOnlyList<PoseLayerKind> order, IReadOnlyList<PoseLayerKind> required)
         {
             bool hasMatchingCounts = order != null && required != null && order.Count == required.Count;
 
@@ -24,7 +24,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        private static bool AppearsOnce(PoseLayerKind kind, IReadOnlyList<PoseLayerKind> kinds)
+        private bool AppearsOnce(PoseLayerKind kind, IReadOnlyList<PoseLayerKind> kinds)
         {
             int count = 0;
 

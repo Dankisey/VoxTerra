@@ -10,14 +10,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [SerializeField] private MobFaction _second = MobFaction.Players;
         [SerializeField] private MobFactionRelation _relation = MobFactionRelation.Neutral;
 
+        public MobFactionPair()
+        {
+        }
+
+        public MobFactionPair(MobFaction first, MobFaction second)
+        {
+            _first = first;
+            _second = second;
+        }
+
         public MobFaction First => _first;
         public MobFaction Second => _second;
         public MobFactionRelation Relation => _relation;
-
-        public static MobFactionPair Create(MobFaction first, MobFaction second)
-        {
-            return new MobFactionPair { _first = first, _second = second };
-        }
 
         public MobFactionPair WithRelation(MobFactionRelation relation)
         {

@@ -1,8 +1,8 @@
 namespace _Project.Code.Client.Presentation.Combat.Death
 {
-    public static class CombatantDeathRules
+    public sealed class CombatantDeathRules
     {
-        public static bool IsDead(GameEntity combatant)
+        public bool IsDead(GameEntity combatant)
         {
             return combatant != null && combatant.isEnabled && combatant.isDead;
         }

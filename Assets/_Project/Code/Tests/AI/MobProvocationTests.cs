@@ -4,6 +4,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -16,6 +17,12 @@ namespace _Project.Code.Tests.AI
         private const int TICKS_TO_FORGET = 60;
         private const float FAR_AWAY = 200f;
         private const float OUTSIDER_DISTANCE = 30f;
+        private readonly TeamRelation _teamRelation;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobProvocationTests()
+        {
+            _teamRelation = _testComposition.Get<TeamRelation>();
+        }
 
         [Test]
         public void HitByAPackMate_IsADuelAndThePackStaysTogether()
@@ -28,7 +35,7 @@ namespace _Project.Code.Tests.AI
                 scene.RunTicks(2);
                 uint packId = victim.mobPackId.Value;
                 Assert.That(packId, Is.Not.Zero, "The wolves did not form a pack");
-                Assert.That(TeamRelation.AreEnemies(victim, offender), Is.False);
+                Assert.That(_teamRelation.AreEnemies(victim, offender), Is.False);
 
                 HitOnce(scene, victim, offender);
                 bool hasVictimAttacked = false;
@@ -78,10 +85,10 @@ namespace _Project.Code.Tests.AI
                 {
                     Assert.That(wolf.hasMobTarget, Is.True, "Wolf #" + wolf.networkId.Value + " is not retaliating");
                     Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(bat.networkId.Value));
-                    Assert.That(TeamRelation.AreEnemies(wolf, bat), Is.True);
+                    Assert.That(_teamRelation.AreEnemies(wolf, bat), Is.True);
                 }
 
-                Assert.That(TeamRelation.AreEnemies(bat, victim), Is.False, "The bat is angry without being hit");
+                Assert.That(_teamRelation.AreEnemies(bat, victim), Is.False, "The bat is angry without being hit");
             }
         }
 
@@ -95,25 +102,25 @@ namespace _Project.Code.Tests.AI
                 scene.RunTicks(2);
                 HitOnce(scene, victim, bat);
                 scene.RunTicks(TICKS_TO_REACT);
-                Assert.That(TeamRelation.AreEnemies(victim, bat), Is.True);
+                Assert.That(_teamRelation.AreEnemies(victim, bat), Is.True);
 
                 bat.ReplacePosition(bat.position.Value + new float3(FAR_AWAY, 0f, 0f));
                 scene.RunTicks(TICKS_TO_FORGET);
 
                 Assert.That(victim.hasMobTarget, Is.False, "The attacker was not forgotten beyond chase range");
-                Assert.That(TeamRelation.AreEnemies(victim, bat), Is.True, "Forgetting the target does not erase a direct hit");
+                Assert.That(_teamRelation.AreEnemies(victim, bat), Is.True, "Forgetting the target does not erase a direct hit");
                 victim.ReplaceHealth(victim.health.Max, victim.health.Max);
                 scene.RunTicks(1);
-                Assert.That(TeamRelation.AreEnemies(victim, bat), Is.False);
+                Assert.That(_teamRelation.AreEnemies(victim, bat), Is.False);
             }
         }
 
-        private static float3 Ground(float x, float z)
+        private float3 Ground(float x, float z)
         {
             return new float3(x + 0.5f, MobTestScene.GROUND, z + 0.5f);
         }
 
-        private static void HitOnce(MobTestScene scene, GameEntity target, GameEntity source)
+        private void HitOnce(MobTestScene scene, GameEntity target, GameEntity source)
         {
             GameEntity hit = scene.World.Game.CreateEntity();
             hit.AddDamageRequest(

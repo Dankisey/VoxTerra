@@ -7,9 +7,9 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Creatures
 {
-    public static class CreatureArtAssets
+    public sealed class CreatureArtAssets
     {
-        public static void ImportRigModel(string path, string generator)
+        public void ImportRigModel(string path, string generator)
         {
             AssetDatabase.ImportAsset(path);
 
@@ -27,7 +27,7 @@ namespace _Project.Code.Editor.Creatures
             importer.SaveAndReimport();
         }
 
-        public static GameObject SaveScaledRig(GameObject source, string prefabPath, string name, float scale)
+        public GameObject SaveScaledRig(GameObject source, string prefabPath, string name, float scale)
         {
             Scene previewScene = EditorSceneManager.NewPreviewScene();
             GameObject instance = null;
@@ -49,7 +49,7 @@ namespace _Project.Code.Editor.Creatures
             }
         }
 
-        public static Mesh SaveMesh(Mesh built, string path)
+        public Mesh SaveMesh(Mesh built, string path)
         {
             Mesh saved = AssetDatabase.LoadAssetAtPath<Mesh>(path);
 

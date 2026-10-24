@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using _Project.Code.Client.Presentation.Combat;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
@@ -15,7 +16,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         private const int RISE_CHANNEL = 2;
         private const int SPEED_CHANNEL = 3;
 
-        private static readonly int TintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID("_Tint");
 
         private readonly GameObject _root;
         private readonly Transform[] _sparks;
@@ -26,9 +27,13 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         private readonly Color _color;
 
         private float _elapsedSeconds;
+        private readonly SeededFraction _seededFraction;
 
-        public SparkBurst(Vector3 position, uint seed, SparkVisual visual, Color color, Mesh mesh, Material material)
+        public SparkBurst(Vector3 position, uint seed, SparkVisual visual, Color color, Mesh mesh, Material material,
+            SeededFraction seededFractionDependency
+        )
         {
+            _seededFraction = seededFractionDependency;
             _visual = visual;
             _color = color;
             _root = new GameObject("ParrySparks");
@@ -59,7 +64,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             float remainingShare = 1f - burnedShare;
             Color color = _color;
             color.a = _color.a * remainingShare;
-            _properties.SetColor(TintId, color);
+            _properties.SetColor(_tintId, color);
 
             for (int index = 0; index < _sparks.Length; index++)
             {
@@ -77,9 +82,9 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
 
         private Vector3 LaunchVelocityOf(uint seed, int index)
         {
-            float angle = SeededFraction.Of(seed, index, ANGLE_CHANNEL) * FULL_TURN;
-            float rise = Mathf.Lerp(MIN_RISE, MAX_RISE, SeededFraction.Of(seed, index, RISE_CHANNEL));
-            float speed = Mathf.Lerp(_visual.MinSpeed, _visual.MaxSpeed, SeededFraction.Of(seed, index, SPEED_CHANNEL));
+            float angle = _seededFraction.Of(seed, index, ANGLE_CHANNEL) * FULL_TURN;
+            float rise = Mathf.Lerp(MIN_RISE, MAX_RISE, _seededFraction.Of(seed, index, RISE_CHANNEL));
+            float speed = Mathf.Lerp(_visual.MinSpeed, _visual.MaxSpeed, _seededFraction.Of(seed, index, SPEED_CHANNEL));
             float flat = Mathf.Sqrt(Mathf.Max(0f, 1f - rise * rise));
             Vector3 direction = new Vector3(Mathf.Cos(angle) * flat, rise, Mathf.Sin(angle) * flat);
 

@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private const float LABEL_HEIGHT = 0.15f;
 
 #if UNITY_EDITOR
-        private readonly CombatantShapeLines _lines = new CombatantShapeLines();
+        private readonly CombatantShapeLines _lines = new CombatantShapeLines(bodyHitboxFinderDependency: new BodyHitboxFinder());
 #endif
 
         [Tooltip("Yellow: the world-aligned box used for collisions with voxel blocks.")]
@@ -30,6 +30,12 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
 
         private ICombatantView _view;
         private GameContext _game;
+        private BodyHitboxFinder _bodyHitboxFinder;
+        [Zenject.Inject]
+        public void InjectCalculators(BodyHitboxFinder bodyHitboxFinderDependency)
+        {
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+        }
 
         public void Bind(ICombatantView view, GameContext game)
         {
@@ -66,7 +72,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
                 _lines.AddSeparation(body, feet);
 
             if (showsHitboxes)
-                _lines.AddHitboxes(body, combatFeet, BodyHitboxFinder.RotationOf(body));
+                _lines.AddHitboxes(body, combatFeet, _bodyHitboxFinder.RotationOf(body));
 
             Matrix4x4 previousMatrix = Gizmos.matrix;
             Color previousColor = Gizmos.color;

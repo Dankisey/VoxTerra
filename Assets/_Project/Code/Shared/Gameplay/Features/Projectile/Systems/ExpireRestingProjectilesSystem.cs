@@ -16,10 +16,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         private readonly IGroup<GameEntity> _resting;
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_CAPACITY);
         private readonly Dictionary<uint, int> _bodyCounts = new Dictionary<uint, int>(INITIAL_CAPACITY);
-        private readonly Comparison<GameEntity> _newestFirst = CompareNewestFirst;
+        private readonly Comparison<GameEntity> _newestFirst;
+        private readonly LivingEntityFinder _livingEntityFinder;
 
-        public ExpireRestingProjectilesSystem(Contexts contexts, CombatCatalog catalog)
+        public ExpireRestingProjectilesSystem(Contexts contexts, CombatCatalog catalog, LivingEntityFinder livingEntityFinderDependency)
         {
+            _newestFirst = CompareNewestFirst;
+            _livingEntityFinder = livingEntityFinderDependency;
             _game = contexts.game;
             _definitions = catalog.Definitions;
             _resting = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Projectile, GameMatcher.ProjectileResting));
@@ -41,7 +44,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             ProjectileDefinition definition = _definitions.ProjectileById(projectile.projectile.DefinitionId);
             ProjectileRestingComponent rest = projectile.projectileResting;
             bool isExpired = definition == null || definition.RestTicks == 0 || tick >= rest.UntilTick;
-            bool hasLostSurface = rest.SurfaceNetworkId != 0u && LivingEntityFinder.Find(_game, rest.SurfaceNetworkId) == null;
+            bool hasLostSurface = rest.SurfaceNetworkId != 0u && _livingEntityFinder.Find(_game, rest.SurfaceNetworkId) == null;
 
             if (isExpired || hasLostSurface || IsOverBodyLimit(rest.SurfaceNetworkId, definition))
             {
@@ -65,7 +68,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             return count >= definition.MaxRestingOnBody;
         }
 
-        private static int CompareNewestFirst(GameEntity left, GameEntity right)
+        private int CompareNewestFirst(GameEntity left, GameEntity right)
         {
             int byTime = right.projectileResting.UntilTick.CompareTo(left.projectileResting.UntilTick);
 

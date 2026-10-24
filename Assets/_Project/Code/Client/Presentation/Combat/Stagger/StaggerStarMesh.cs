@@ -2,11 +2,11 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Stagger
 {
-    public static class StaggerStarMesh
+    public sealed class StaggerStarMesh
     {
         private const int SINGLE_CUBE = 1;
 
-        public static Mesh Build(StaggerStarsVisual visual)
+        public Mesh Build(StaggerStarsVisual visual)
         {
             CubeMeshBuilder builder = new CubeMeshBuilder(SINGLE_CUBE);
             builder.AddCube(Vector3.zero, visual.CubeSize, visual.MainColor);
@@ -22,7 +22,7 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
             return mesh;
         }
 
-        private static Color ColorOf(Vector3 normal, StaggerStarsVisual visual)
+        private Color ColorOf(Vector3 normal, StaggerStarsVisual visual)
         {
             bool isBright = normal == Vector3.up || normal == Vector3.right;
             bool isDark = normal == Vector3.down || normal == Vector3.left;

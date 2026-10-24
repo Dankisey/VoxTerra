@@ -12,6 +12,9 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -50,19 +53,19 @@ namespace _Project.Code.Tests.Characters
 
         private const float MIN_STILL_SHARE = 0.6f;
 
-        private static readonly float2 Forward = new float2(0f, 1f);
-        private static readonly float2 Backward = new float2(0f, -1f);
-        private static readonly float2 Sideways = new float2(1f, 0f);
+        private readonly float2 _forward = new float2(0f, 1f);
+        private readonly float2 _backward = new float2(0f, -1f);
+        private readonly float2 _sideways = new float2(1f, 0f);
 
-        private static readonly CreatureBone[] _bones =
+        private readonly CreatureBone[] _bones =
         {
             CreatureBone.Hips, CreatureBone.Spine, CreatureBone.Chest, CreatureBone.Head,
             CreatureBone.LeftHand, CreatureBone.RightHand, CreatureBone.LeftFoot, CreatureBone.RightFoot
         };
 
-        private static readonly CreatureBone[] _hands = { CreatureBone.LeftHand, CreatureBone.RightHand };
+        private readonly CreatureBone[] _hands = { CreatureBone.LeftHand, CreatureBone.RightHand };
 
-        private static readonly CreatureBone[] _limbs =
+        private readonly CreatureBone[] _limbs =
         {
             CreatureBone.LeftHand, CreatureBone.RightHand, CreatureBone.LeftFoot, CreatureBone.RightFoot
         };
@@ -76,6 +79,22 @@ namespace _Project.Code.Tests.Characters
         private ClimbSettings _climb;
         private MovementBody _shape;
         private uint _tick;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly RigRest _rigRest;
+        private readonly FootReach _footReach;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
+        private readonly WallLimbReach _wallLimbReach;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ClimbScenarioPoseTests()
+        {
+            _footReach = _testComposition.Get<FootReach>();
+            _posePartGeometryFactory = _testComposition.Get<PosePartGeometryFactory>();
+            _wallLimbReach = _testComposition.Get<WallLimbReach>();
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+            _rigRest = _testComposition.Get<RigRest>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -85,13 +104,30 @@ namespace _Project.Code.Tests.Characters
             CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
             CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
             Object.Instantiate(model, _root.transform, false);
-            _rig = _root.AddComponent<CreatureRigView>();
+            _rig = _testComposition.AddComponent<CreatureRigView>(_root);
             _rig.Bind(definition);
-            _body = CharacterProportions.Of(_rig, 1f, animation);
+            _body = _characterProportionCalculator.Of(_rig, 1f, animation);
             _poseSettings = new CharacterClimbPoseSettings();
             _poseSettings.WithTrackForAuthoring(animation.Body.ClimbPose.Track);
             Assert.IsNotNull(_poseSettings.Track);
-            _pose = new CharacterClimbPose();
+            _pose = new CharacterClimbPose(
+                climbHoldBlenderDependency: _testComposition.Get<ClimbHoldBlender>(),
+                climbHoldFinderDependency: _testComposition.Get<ClimbHoldFinder>(),
+                climbHoldSeparatorDependency: _testComposition.Get<ClimbHoldSeparator>(),
+                climbLimbCycleDependency: _testComposition.Get<ClimbLimbCycle>(),
+                climbPoseBonesDependency: _testComposition.Get<ClimbPoseBones>(),
+                climbPoseProgressDependency: _testComposition.Get<ClimbPoseProgress>(),
+                climbTrackPhaseReaderDependency: _testComposition.Get<ClimbTrackPhaseReader>(),
+                climbTransitionDependency: _testComposition.Get<ClimbTransition>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                overhangClearanceDependency: _testComposition.Get<OverhangClearance>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallFinderDependency: _testComposition.Get<WallFinder>(),
+                wallGripDependency: _testComposition.Get<WallGrip>(),
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                wallLimbReachDependency: _wallLimbReach
+            );
 
             _world = new MovementTestWorld();
             _climb = ScriptableObject.CreateInstance<ClimbSettings>();
@@ -120,7 +156,7 @@ namespace _Project.Code.Tests.Characters
             PlaceBlocksInBox();
             PlaceOverhang(2);
 
-            RunAndAssertFinite(Forward, RUN_TICKS);
+            RunAndAssertFinite(_forward, RUN_TICKS);
         }
 
         [Test]
@@ -128,19 +164,19 @@ namespace _Project.Code.Tests.Characters
         {
             PlaceBlocksInBox();
             PlaceOverhang(1);
-            PlayerSimulationState state = RunAndAssertFinite(Forward, RUN_TICKS / 2);
+            PlayerSimulationState state = RunAndAssertFinite(_forward, RUN_TICKS / 2);
 
-            RunAndAssertFinite(state, Backward, RUN_TICKS / 2);
+            RunAndAssertFinite(state, _backward, RUN_TICKS / 2);
         }
 
         [Test]
         public void BothCorners_KeepEveryNumberFinite()
         {
             PlaceBothCorners();
-            PlayerSimulationState state = RunAndAssertFinite(Forward, RUN_TICKS / 4);
+            PlayerSimulationState state = RunAndAssertFinite(_forward, RUN_TICKS / 4);
 
-            state = RunAndAssertFinite(state, Sideways, RUN_TICKS);
-            RunAndAssertFinite(state, -Sideways, RUN_TICKS * 2);
+            state = RunAndAssertFinite(state, _sideways, RUN_TICKS);
+            RunAndAssertFinite(state, -_sideways, RUN_TICKS * 2);
         }
 
         [Test]
@@ -149,17 +185,17 @@ namespace _Project.Code.Tests.Characters
             PlaceBlocksInBox();
             PlaceOverhang(2);
             float headSize = CharacterRigConstants.RIG_HEIGHT - _rig.RestPositionOf(CreatureBone.Head).y;
-            PlayerSimulationState state = RunAndAssertFinite(Forward, 1);
+            PlayerSimulationState state = RunAndAssertFinite(_forward, 1);
 
             for (int index = 0; index < RUN_TICKS && state.Climb.Mode != ClimbMode.Slipping; index++)
-                state = RunAndAssertFinite(state, Forward, 1);
+                state = RunAndAssertFinite(state, _forward, 1);
 
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Slipping));
 
             for (int index = 0; state.Climb.TransitionProgress < DEEP_TILT && index < RUN_TICKS; index++)
             {
                 bool isPressed = index % TAP_PERIOD_TICKS == 0;
-                state = RunAndAssertFinite(state, isPressed ? Forward : float2.zero, 1);
+                state = RunAndAssertFinite(state, isPressed ? _forward : float2.zero, 1);
                 Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Slipping), "slipped before required slope");
                 AssertHeadOutOfBlocks(headSize, index);
             }
@@ -189,12 +225,12 @@ namespace _Project.Code.Tests.Characters
         public void CornersWithTappedInput_HandsAlwaysHoldBlocksAndFeetNeverMeet(float direction)
         {
             PlaceBothCorners();
-            PlayerSimulationState state = RunAndAssertFinite(Forward, CLIMB_UP_TICKS);
+            PlayerSimulationState state = RunAndAssertFinite(_forward, CLIMB_UP_TICKS);
 
             for (int index = 0; index < TAPPED_TICKS; index++)
             {
                 bool isPressed = index % TAP_PERIOD_TICKS == 0;
-                state = RunAndAssertFinite(state, isPressed ? Sideways * direction : float2.zero, 1);
+                state = RunAndAssertFinite(state, isPressed ? _sideways * direction : float2.zero, 1);
 
                 if (state.Climb.Mode == ClimbMode.None)
                     continue;
@@ -215,7 +251,7 @@ namespace _Project.Code.Tests.Characters
         public void ClimbingSideways_FeetNeverSwapSidesAndStandStill(float direction)
         {
             PlaceBlocksInBox();
-            PlayerSimulationState state = RunAndAssertFinite(Forward, CLIMB_UP_TICKS);
+            PlayerSimulationState state = RunAndAssertFinite(_forward, CLIMB_UP_TICKS);
             int frames = 0;
             int swappedFrames = 0;
             int stillFeetFrames = 0;
@@ -223,7 +259,7 @@ namespace _Project.Code.Tests.Characters
 
             for (int index = 0; index < SIDEWAYS_TICKS; index++)
             {
-                state = RunAndAssertFinite(state, Sideways * direction, 1);
+                state = RunAndAssertFinite(state, _sideways * direction, 1);
                 Vector3 right = _root.transform.right;
                 Vector3 leftFoot = _rig.BoneOf(CreatureBone.LeftFoot).position;
                 Vector3 rightFoot = _rig.BoneOf(CreatureBone.RightFoot).position;
@@ -247,7 +283,7 @@ namespace _Project.Code.Tests.Characters
             {
                 Movement = new MovementState
                 {
-                    Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                    Position = new GroundPositionFinder().At(0.5f, 0.5f),
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
@@ -263,7 +299,7 @@ namespace _Project.Code.Tests.Characters
             {
                 _tick++;
                 InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, true);
-                state = PlayerSimulationStep.Execute(state, input, _shape, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
+                state = _playerSimulationStep.Execute(state, input, _shape, _world, _world.MovementSettings, new PlayerCombatContent(new DodgeDefinition()));
 
                 Assert.That(IsFinite(state.Movement.Position), Is.True, $"tick {index}: root {state.Movement.Position}, {state.Climb.Mode}");
 
@@ -271,7 +307,7 @@ namespace _Project.Code.Tests.Characters
 
                 for (int frame = 0; frame < FRAMES_PER_TICK; frame++)
                 {
-                    RigRest.Place(_rig);
+                    _rigRest.Place(_rig);
                     _pose.Advance(state.Climb, _root.transform.position, _root.transform.rotation, SimulationTimeFrame(), _poseSettings);
                     PlaceIfShown();
 
@@ -304,7 +340,7 @@ namespace _Project.Code.Tests.Characters
                 _pose.PlaceOver(_rig, _body, _shape, _poseSettings, _world);
         }
 
-        private static float SimulationTimeFrame()
+        private float SimulationTimeFrame()
         {
             return 1f / 60f;
         }
@@ -361,12 +397,12 @@ namespace _Project.Code.Tests.Characters
             return nearest;
         }
 
-        private static bool IsFinite(Vector3 value)
+        private bool IsFinite(Vector3 value)
         {
             return float.IsFinite(value.x) && float.IsFinite(value.y) && float.IsFinite(value.z);
         }
 
-        private static bool IsFinite(float3 value)
+        private bool IsFinite(float3 value)
         {
             return math.all(math.isfinite(value));
         }

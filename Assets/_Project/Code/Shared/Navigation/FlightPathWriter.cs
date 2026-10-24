@@ -5,11 +5,11 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Navigation
 {
 
-    public static class FlightPathWriter
+    public readonly struct FlightPathWriter
     {
         private const float FLOOR_TOLERANCE = 0.001f;
 
-        public static void Write<TBlocks>(in TBlocks blocks, in FlightPathPlan plan, ref FlightSearchBudget budget, NativeList<PathWaypoint> waypoints)
+        public void Write<TBlocks>(in TBlocks blocks, in FlightPathPlan plan, ref FlightSearchBudget budget, NativeList<PathWaypoint> waypoints)
             where TBlocks : IBlockReader
         {
             waypoints.Clear();
@@ -38,7 +38,7 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        public static void AddLeg(float3 to, NativeList<PathWaypoint> waypoints)
+        public void AddLeg(float3 to, NativeList<PathWaypoint> waypoints)
         {
             float3 from = waypoints[waypoints.Length - 1].Feet;
             float height = math.max(from.y, to.y);
@@ -47,7 +47,7 @@ namespace _Project.Code.Shared.Navigation
             Add(to, waypoints);
         }
 
-        private static int FarthestStraightFrom<TBlocks>(in TBlocks blocks, in FlightPathPlan plan, int anchor, ref FlightSearchBudget budget)
+        private int FarthestStraightFrom<TBlocks>(in TBlocks blocks, in FlightPathPlan plan, int anchor, ref FlightSearchBudget budget)
             where TBlocks : IBlockReader
         {
             int last = plan.Points.Length - 1;
@@ -72,7 +72,7 @@ namespace _Project.Code.Shared.Navigation
             return reached;
         }
 
-        private static bool IsStraight<TBlocks>(in TBlocks blocks, in FlightPathPlan plan, int from, int to, ref FlightSearchBudget budget)
+        private bool IsStraight<TBlocks>(in TBlocks blocks, in FlightPathPlan plan, int from, int to, ref FlightSearchBudget budget)
             where TBlocks : IBlockReader
         {
             if (plan.KeepsAboveFloor && IsBelowSkippedPoints(plan.Points, from, to))
@@ -81,10 +81,10 @@ namespace _Project.Code.Shared.Navigation
             bool isFirstStep = from == 0 && to == 1;
             float clearance = isFirstStep ? plan.StartClearance : plan.Clearance;
 
-            return FlightStepRules.TryTravelStraight(blocks, plan.Agent, plan.Points[from], plan.Points[to], clearance, ref budget, out _);
+            return default(FlightStepRules).TryTravelStraight(blocks, plan.Agent, plan.Points[from], plan.Points[to], clearance, ref budget, out _);
         }
 
-        private static bool IsBelowSkippedPoints(NativeList<float3> points, int from, int to)
+        private bool IsBelowSkippedPoints(NativeList<float3> points, int from, int to)
         {
             float3 start = points[from];
             float3 end = points[to];
@@ -104,7 +104,7 @@ namespace _Project.Code.Shared.Navigation
             return false;
         }
 
-        private static void Add(float3 feet, NativeList<PathWaypoint> waypoints)
+        private void Add(float3 feet, NativeList<PathWaypoint> waypoints)
         {
             bool repeatsPrevious = waypoints.Length > 0 && math.distancesq(waypoints[waypoints.Length - 1].Feet, feet) <= math.EPSILON;
 

@@ -4,19 +4,34 @@ using _Project.Code.Shared.Gameplay.Features.Stats;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    public static class CombatantOutlinePicker
+    public sealed class CombatantOutlinePicker
     {
-        public static CombatantOutline Pick(GameEntity combatant, CombatCatalogData definitions, uint tick)
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatMark _combatMark;
+        private readonly ParryWindowRules _parryWindowRules;
+
+        public CombatantOutlinePicker(
+            CombatInvulnerability combatInvulnerabilityDependency,
+            CombatMark combatMarkDependency,
+            ParryWindowRules parryWindowRulesDependency
+        )
         {
-            if (CombatInvulnerability.IsInvulnerable(combatant, definitions, tick))
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _combatMark = combatMarkDependency;
+            _parryWindowRules = parryWindowRulesDependency;
+        }
+
+        public CombatantOutline Pick(GameEntity combatant, CombatCatalogData definitions, uint tick)
+        {
+            if (_combatInvulnerability.IsInvulnerable(combatant, definitions, tick))
                 return CombatantOutline.Invulnerable;
 
-            bool isParrying = ParryWindowRules.IndexOfOpenWindowAt(combatant, definitions, tick) != ParryWindowRules.NO_WINDOW;
+            bool isParrying = _parryWindowRules.IndexOfOpenWindowAt(combatant, definitions, tick) != ParryWindowRules.NO_WINDOW;
 
             if (isParrying)
                 return CombatantOutline.Parrying;
 
-            if (CombatMark.IsMarked(combatant, definitions, tick))
+            if (_combatMark.IsMarked(combatant, definitions, tick))
                 return CombatantOutline.Marked;
 
             return CombatantOutline.None;

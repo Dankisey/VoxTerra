@@ -8,6 +8,9 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -26,6 +29,14 @@ namespace _Project.Code.Tests.Movement
         private MovementSettings _movement;
         private CombatCatalog _catalog;
         private GameEntity _pilot;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public GliderHitTests()
+        {
+            _characterCapabilityRules = _testComposition.Get<CharacterCapabilityRules>();
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -48,11 +59,12 @@ namespace _Project.Code.Tests.Movement
             Hit(false);
 
             new RequestGliderHitRepliesSystem(_contexts).Execute();
-            Assert.That(CombatActionStateMachine.IsStaggered(_pilot.combatActionState.Value), Is.False, "No stagger before the reply tick.");
+            Assert.That(
+                _characterCapabilityRules.IsStaggered(_pilot.combatActionState.Value), Is.False, "No stagger before the reply tick.");
 
             ReplyOnTheNextTick();
 
-            Assert.That(CombatActionStateMachine.IsStaggered(_pilot.combatActionState.Value), Is.True);
+            Assert.That(_characterCapabilityRules.IsStaggered(_pilot.combatActionState.Value), Is.True);
             Assert.That(_contexts.game.GetGroup(GameMatcher.GliderHitReplyRequest).count, Is.Zero, "The emitter destroys the request.");
         }
 
@@ -78,14 +90,14 @@ namespace _Project.Code.Tests.Movement
             new RequestGliderHitRepliesSystem(_contexts).Execute();
             ReplyOnTheNextTick();
 
-            Assert.That(CombatActionStateMachine.IsStaggered(_pilot.combatActionState.Value), Is.False);
+            Assert.That(_characterCapabilityRules.IsStaggered(_pilot.combatActionState.Value), Is.False);
         }
 
         private void ReplyOnTheNextTick()
         {
             _contexts.game.ReplaceSimulationTick((int)HIT_TICK + 1);
-            new EmitGliderHitRepliesSystem(_contexts, _catalog, _movement).Execute();
-            new ApplyStaggerRequestsSystem(_contexts, _catalog).Execute();
+            new EmitGliderHitRepliesSystem(_contexts, _catalog, _movement, combatEffectEmitterDependency: _testComposition.Get<CombatEffectEmitter>()).Execute();
+            new ApplyStaggerRequestsSystem(_contexts, _catalog, staggerRulesDependency: _testComposition.Get<StaggerRules>()).Execute();
         }
 
         private void Hit(bool isIndirect)
@@ -104,7 +116,7 @@ namespace _Project.Code.Tests.Movement
             combatant.AddPosition(new float3(0f, 20f, networkId));
             combatant.AddHealth(HEALTH, HEALTH);
             combatant.AddCombatStatuses(default);
-            combatant.AddCombatActionState(CombatActionStateMachine.Idle);
+            combatant.AddCombatActionState(_combatActionStateMachine.Idle);
 
             return combatant;
         }

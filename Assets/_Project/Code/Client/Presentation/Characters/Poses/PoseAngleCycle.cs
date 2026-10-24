@@ -15,6 +15,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         [SerializeField] private float _positiveAmplitude;
         [SerializeField] private float _negativeAmplitude;
 
+        public PoseAngleCycle(PoseAngleChannel channel, float amplitude)
+        {
+            _channel = channel;
+            _positiveAmplitude = amplitude;
+            _negativeAmplitude = amplitude;
+        }
+
         public PoseAngleChannel Channel => _channel;
         public PoseCycleClock Clock => _clock;
         public PoseCycleWave Wave => _wave;
@@ -23,11 +30,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public float PulseShare => _pulseShare;
         public float PositiveAmplitude => _positiveAmplitude;
         public float NegativeAmplitude => _negativeAmplitude;
-
-        public static PoseAngleCycle Create(PoseAngleChannel channel, float amplitude)
-        {
-            return new PoseAngleCycle { _channel = channel, _positiveAmplitude = amplitude, _negativeAmplitude = amplitude };
-        }
 
         public PoseAngleCycle WithNegativeAmplitude(float amplitude)
         {

@@ -8,6 +8,7 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.World;
 using Entitas;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
@@ -21,7 +22,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         private const int INITIAL_BUFFER_CAPACITY = 32;
 
         // Multiple heights keep ledges, beams, and low walls from hiding the whole target.
-        private static readonly float[] _lookHeightShares = { 0.9f, 0.6f, 0.15f };
+        private readonly float[] _lookHeightShares = { 0.9f, 0.6f, 0.15f };
 
         private readonly List<GameEntity> _mobBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _candidateBuffer = new(INITIAL_BUFFER_CAPACITY);
@@ -33,9 +34,31 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         private readonly CombatCatalogData _definitions;
         private readonly IGroup<GameEntity> _mobs;
         private readonly IGroup<GameEntity> _candidates;
+        private readonly CombatInvisibility _combatInvisibility;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly MobAttackerHistory _mobAttackerHistory;
+        private readonly MobChaseRange _mobChaseRange;
+        private readonly MobTargetMemory _mobTargetMemory;
+        private readonly TeamRelation _teamRelation;
+        private readonly VoxelRaycast _voxelRaycast;
 
-        public SenseMobTargetsSystem(Contexts contexts, IWorld world, MobSettings settings, MobBrain brain, CombatCatalog catalog)
+        public SenseMobTargetsSystem(Contexts contexts, IWorld world, MobSettings settings, MobBrain brain, CombatCatalog catalog,
+            CombatInvisibility combatInvisibilityDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            MobAttackerHistory mobAttackerHistoryDependency,
+            MobChaseRange mobChaseRangeDependency,
+            MobTargetMemory mobTargetMemoryDependency,
+            TeamRelation teamRelationDependency,
+            VoxelRaycast voxelRaycastDependency
+        )
         {
+            _combatInvisibility = combatInvisibilityDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _mobAttackerHistory = mobAttackerHistoryDependency;
+            _mobChaseRange = mobChaseRangeDependency;
+            _mobTargetMemory = mobTargetMemoryDependency;
+            _teamRelation = teamRelationDependency;
+            _voxelRaycast = voxelRaycastDependency;
             _game = contexts.game;
             _world = world;
             _settings = settings;
@@ -89,9 +112,9 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             if (mob.hasMobSight == false)
                 return;
 
-            GameEntity seen = LivingEntityFinder.Find(_game, mob.mobSight.NetworkId);
+            GameEntity seen = _livingEntityFinder.Find(_game, mob.mobSight.NetworkId);
             bool hasTargetMemory = mob.hasMobTarget && mob.mobTarget.NetworkId == mob.mobSight.NetworkId;
-            bool isPreviousLife = hasTargetMemory && MobTargetMemory.CanRemember(seen, mob.mobTarget.LastSeenTick) == false;
+            bool isPreviousLife = hasTargetMemory && _mobTargetMemory.CanRemember(seen, mob.mobTarget.LastSeenTick) == false;
 
             if (seen == null || isPreviousLife)
                 mob.RemoveMobSight();
@@ -130,7 +153,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                     continue;
 
                 float distanceSquared = math.distancesq(mob.position.Value, candidate.position.Value);
-                bool hasAttacked = MobAttackerHistory.TryFind(mob, candidate, out _);
+                bool hasAttacked = _mobAttackerHistory.TryFind(mob, candidate, out _);
                 bool isLowerPriority = nearest != null && nearestHasAttacked && hasAttacked == false;
                 bool isSamePriority = nearest != null && nearestHasAttacked == hasAttacked;
                 bool isFartherAtSamePriority = isSamePriority && distanceSquared >= nearestDistanceSquared;
@@ -148,17 +171,17 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
         private bool IsSeen(GameEntity mob, GameEntity candidate, MobBehaviourDefinition behaviour, uint tick)
         {
-            bool isEnemy = TeamRelation.AreEnemies(mob, candidate);
+            bool isEnemy = _teamRelation.AreEnemies(mob, candidate);
 
-            if (isEnemy == false || CombatInvisibility.IsHidden(candidate, _definitions, tick))
+            if (isEnemy == false || _combatInvisibility.IsHidden(candidate, _definitions, tick))
                 return false;
 
-            if (MobChaseRange.IsWithinDistance(mob, candidate, behaviour) == false)
+            if (_mobChaseRange.IsWithinDistance(mob, candidate, behaviour) == false)
                 return false;
 
             float3 eye = EyeOf(mob);
             bool isKnownTarget = mob.hasMobTarget && candidate.networkId.Value == mob.mobTarget.NetworkId
-                && MobTargetMemory.CanRemember(candidate, mob.mobTarget.LastSeenTick);
+                && _mobTargetMemory.CanRemember(candidate, mob.mobTarget.LastSeenTick);
 
             if (isKnownTarget == false)
             {
@@ -175,7 +198,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             foreach (float share in _lookHeightShares)
             {
                 float3 towardsPoint = PointOn(candidate, share) - eye;
-                bool isBlocked = VoxelRaycast.TryFirstSolid(_world, eye, towardsPoint, math.length(towardsPoint), out _);
+                bool isBlocked = _voxelRaycast.TryFirstSolid(_world, eye, towardsPoint, math.length(towardsPoint), out _);
 
                 if (isBlocked == false)
                     return true;
@@ -184,7 +207,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             return false;
         }
 
-        private static bool IsInView(GameEntity mob, float3 towardsCandidate, float distance, float angleDegrees)
+        private bool IsInView(GameEntity mob, float3 towardsCandidate, float distance, float angleDegrees)
         {
             bool seesAllAround = angleDegrees >= FULL_CIRCLE_DEGREES;
             float3 flat = new float3(towardsCandidate.x, 0f, towardsCandidate.z);
@@ -201,12 +224,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             return cosine >= halfAngleCosine;
         }
 
-        private static float3 EyeOf(GameEntity entity)
+        private float3 EyeOf(GameEntity entity)
         {
             return PointOn(entity, EYE_HEIGHT_SHARE);
         }
 
-        private static float3 PointOn(GameEntity entity, float heightShare)
+        private float3 PointOn(GameEntity entity, float heightShare)
         {
             return entity.position.Value + new float3(0f, entity.capsuleShape.Height * heightShare, 0f);
         }

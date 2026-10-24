@@ -16,6 +16,8 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -35,6 +37,7 @@ namespace _Project.Code.Tests.Combat
         private const int WALL_STAGGER_TICKS = 30;
         private const float BOUNCE_BACK = 0.2f;
         private const int SETTLE_TICKS = 5;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
         [Test]
         public void Rows_ThrustUpClose_ChargeFromAfar_WithItsCooldown()
@@ -96,7 +99,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ChargeIntoTheEnemy_StopsDeadOnTheHit_AndBouncesBack()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
                 float ground = MobTestScene.GROUND;
                 GameEntity goblin = scene.SpawnSpearman(new float3(0.5f, ground, 0.5f), 0f);
@@ -129,7 +132,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ChargeWhenTheEnemySidesteps_KeepsItsCourse_MissesAndSkids()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
                 float ground = MobTestScene.GROUND;
                 float3 start = new float3(0.5f, ground, 0.5f);
@@ -159,7 +162,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Thrust_HoldsBackTheCharge_ForItsWaitAfterAnyAttack()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
                 float ground = MobTestScene.GROUND;
                 GameEntity goblin = scene.SpawnSpearman(new float3(0.5f, ground, 0.5f), 0f);
@@ -177,7 +180,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Alert_IsOnlyWhileTheCreatureHasAnEnemy()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
                 float ground = MobTestScene.GROUND;
                 GameEntity goblin = scene.SpawnSpearman(new float3(0.5f, ground, 0.5f), 0f);
@@ -233,8 +236,7 @@ namespace _Project.Code.Tests.Combat
                 IsActing = true
             };
             MobDecision decision = default(MobDecision);
-
-            AttackActivityData.Create(1f).Act(situation, ref decision);
+            new AttackActivityData(1f).Act(situation, ref decision);
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.RunStraight));
             Assert.That(decision.SpeedShare, Is.EqualTo(3f).Within(TOLERANCE));
@@ -243,27 +245,31 @@ namespace _Project.Code.Tests.Combat
             Assert.That(decision.HasLookGoal, Is.False, "Body faces its movement direction");
         }
 
-        private static GameEntity ChargingGoblin(MovementTestWorld world, out StaggerMobsRunningIntoWallsSystem walls)
+        private GameEntity ChargingGoblin(MovementTestWorld world, out StaggerMobsRunningIntoWallsSystem walls)
         {
             CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
             MobSpeciesDefinition spearman = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPEARMAN_PATH);
             MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
             settings.AddSpeciesForAuthoring(spearman);
             MobEntityFactory factory = new MobEntityFactory(world.Contexts, new NetworkIdAllocator(world.Contexts), catalog, settings);
-            GameEntity goblin = factory.Create(spearman, MobSpawn.At(MovementTestWorld.GroundPosition(0.5f, 0.5f), 0f));
+            GameEntity goblin = factory.Create(spearman, new MobSpawn(new GroundPositionFinder().At(0.5f, 0.5f), 0f));
             const uint tick = 100u;
             world.Game.SetSimulationTick((int)tick);
             CombatActionDefinition charge = Action("GoblinSpearCharge");
-            CombatActionState started = CombatActionStateMachine.StartedAction(goblin.combatActionState.Value, CombatActionId.CreatureAttack, charge, tick);
-            goblin.ReplaceCombatActionState(CombatActionStateMachine.WithPhase(started, CombatActionPhase.Active, tick, charge.ActiveTicks).WithLockedYaw(0f));
-            new ResolveCharacterCapabilitiesSystem(world.Contexts, catalog).Execute();
+            CombatActionState started = _testComposition.Get<CombatActionStateMachine>().StartedAction(goblin.combatActionState.Value, CombatActionId.CreatureAttack, charge, tick);
+            goblin.ReplaceCombatActionState(
+                _testComposition.Get<CombatActionStateMachine>().WithPhase(started, CombatActionPhase.Active, tick, charge.ActiveTicks).WithLockedYaw(0f));
+            new ResolveCharacterCapabilitiesSystem(world.Contexts, catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            ).Execute();
             walls = new StaggerMobsRunningIntoWallsSystem(world.Contexts, catalog, world);
             Object.DestroyImmediate(settings);
 
             return goblin;
         }
 
-        private static void RunUntilDefinition(MobTestScene scene, GameEntity mob, ushort definitionId)
+        private void RunUntilDefinition(MobTestScene scene, GameEntity mob, ushort definitionId)
         {
             for (int tick = 0; tick < START_WAIT_TICKS; tick++)
             {
@@ -276,7 +282,7 @@ namespace _Project.Code.Tests.Combat
             Assert.Fail("Spearman did not start action " + definitionId + "; state " + scene.StateNameOf(mob));
         }
 
-        private static void RunWhileInWindup(MobTestScene scene, GameEntity mob)
+        private void RunWhileInWindup(MobTestScene scene, GameEntity mob)
         {
             for (int tick = 0; tick < START_WAIT_TICKS; tick++)
             {
@@ -292,7 +298,7 @@ namespace _Project.Code.Tests.Combat
             Assert.Fail("Dash did not start");
         }
 
-        private static void AssertRow(MobAttackOption row, string action, float minDistance, float maxDistance, int weight, int cooldownTicks)
+        private void AssertRow(MobAttackOption row, string action, float minDistance, float maxDistance, int weight, int cooldownTicks)
         {
             Assert.That(row.Action.name, Is.EqualTo(action));
             Assert.That(row.MinDistance, Is.EqualTo(minDistance).Within(TOLERANCE), action);
@@ -301,12 +307,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(row.CooldownTicks, Is.EqualTo(cooldownTicks), action);
         }
 
-        private static MobSpeciesDefinition Spearman()
+        private MobSpeciesDefinition Spearman()
         {
             return AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPEARMAN_PATH);
         }
 
-        private static CombatActionDefinition Action(string name)
+        private CombatActionDefinition Action(string name)
         {
             CombatActionDefinition action = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + name + ".asset");
             Assert.That(action, Is.Not.Null, name);

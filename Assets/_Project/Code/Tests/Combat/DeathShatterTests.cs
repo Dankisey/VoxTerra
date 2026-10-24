@@ -8,6 +8,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -34,9 +35,9 @@ namespace _Project.Code.Tests.Combat
         private const float STANDARD_BODY = 1f;
         private const float BIG_BODY = 2f;
 
-        private static readonly Color HeadColor = new Color(1f, 0f, 0f, 1f);
-        private static readonly Color HeadTint = new Color(0.5f, 1f, 1f, 1f);
-        private static readonly Color TorsoColor = new Color(0f, 0f, 1f, 1f);
+        private readonly Color _headColor = new Color(1f, 0f, 0f, 1f);
+        private readonly Color _headTint = new Color(0.5f, 1f, 1f, 1f);
+        private readonly Color _torsoColor = new Color(0f, 0f, 1f, 1f);
 
         private readonly List<Object> _owned = new List<Object>();
         private readonly List<ScatterCube> _cubes = new List<ScatterCube>();
@@ -46,14 +47,17 @@ namespace _Project.Code.Tests.Combat
         private DeathShatterVisual _visual;
         private BodyShatterer _shatterer;
         private MovementTestWorld _world;
-
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         [SetUp]
         public void SetUp()
         {
             _bodyMaterial = AssetDatabase.LoadAssetAtPath<Material>(BODY_MATERIAL_PATH);
             Assert.That(_bodyMaterial, Is.Not.Null);
             _visual = new DeathShatterVisual();
-            _shatterer = new BodyShatterer();
+            _shatterer = new BodyShatterer(
+                scatterLaunchDependency: _testComposition.Get<ScatterLaunch>(),
+                seededFractionDependency: _testComposition.Get<SeededFraction>()
+            );
             _world = new MovementTestWorld();
 
             foreach (GameObject candidate in Resources.FindObjectsOfTypeAll<GameObject>())
@@ -90,13 +94,13 @@ namespace _Project.Code.Tests.Combat
         {
             Vector3 torsoCenter = Vector3.up * PART_SIZE;
             Vector3 headCenter = torsoCenter + Vector3.up * PART_SIZE * 2f;
-            MeshRenderer head = CreatePart(headCenter, PART_SIZE, HeadColor, _bodyMaterial);
-            SetTint(head, HeadTint);
-            MeshRenderer torso = CreatePart(torsoCenter, PART_SIZE, TorsoColor, _bodyMaterial);
+            MeshRenderer head = CreatePart(headCenter, PART_SIZE, _headColor, _bodyMaterial);
+            SetTint(head, _headTint);
+            MeshRenderer torso = CreatePart(torsoCenter, PART_SIZE, _torsoColor, _bodyMaterial);
 
             _shatterer.Shatter(new[] { head, torso }, _bodyMaterial, _visual, STANDARD_BODY, SEED, _cubes);
 
-            Color tintedHead = HeadColor * HeadTint;
+            Color tintedHead = _headColor * _headTint;
             Assert.That(_cubes.Count, Is.GreaterThan(0));
 
             foreach (ScatterCube cube in _cubes)
@@ -105,7 +109,7 @@ namespace _Project.Code.Tests.Combat
                 bool isInTorso = IsInside(cube.Position, torsoCenter, PART_SIZE);
                 Assert.That(isInHead || isInTorso, Is.True, "Cube outside the body at " + cube.Position);
 
-                Color expected = isInHead ? tintedHead : TorsoColor;
+                Color expected = isInHead ? tintedHead : _torsoColor;
                 AssertSameColor(cube.Color, expected);
             }
         }
@@ -113,7 +117,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Shatterer_CountFollowsBodySurfaceUpToTheLimit()
         {
-            MeshRenderer small = CreatePart(Vector3.zero, PART_SIZE, TorsoColor, _bodyMaterial);
+            MeshRenderer small = CreatePart(Vector3.zero, PART_SIZE, _torsoColor, _bodyMaterial);
             float smallArea = PART_SIZE * PART_SIZE * CUBE_FACES;
             int expectedSmallCount = Mathf.CeilToInt(smallArea * _visual.CubesPerSquareMeter);
 
@@ -121,7 +125,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(expectedSmallCount, Is.LessThan(_visual.MaxCubes));
             Assert.That(_cubes.Count, Is.EqualTo(expectedSmallCount));
 
-            MeshRenderer huge = CreatePart(Vector3.zero, HUGE_PART_SIZE, TorsoColor, _bodyMaterial);
+            MeshRenderer huge = CreatePart(Vector3.zero, HUGE_PART_SIZE, _torsoColor, _bodyMaterial);
             _shatterer.Shatter(new[] { huge }, _bodyMaterial, _visual, STANDARD_BODY, SEED, _cubes);
             Assert.That(_cubes.Count, Is.EqualTo(_visual.MaxCubes));
 
@@ -134,8 +138,8 @@ namespace _Project.Code.Tests.Combat
         {
             Material otherMaterial = new Material(_bodyMaterial);
             _owned.Add(otherMaterial);
-            MeshRenderer outline = CreatePart(Vector3.zero, PART_SIZE, TorsoColor, otherMaterial);
-            MeshRenderer hidden = CreatePart(Vector3.zero, PART_SIZE, TorsoColor, _bodyMaterial);
+            MeshRenderer outline = CreatePart(Vector3.zero, PART_SIZE, _torsoColor, otherMaterial);
+            MeshRenderer hidden = CreatePart(Vector3.zero, PART_SIZE, _torsoColor, _bodyMaterial);
             hidden.forceRenderingOff = true;
 
             _shatterer.Shatter(new[] { outline, hidden }, _bodyMaterial, _visual, STANDARD_BODY, SEED, _cubes);
@@ -146,7 +150,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Shatterer_SameSeed_GivesSameCubes()
         {
-            MeshRenderer part = CreatePart(Vector3.zero, PART_SIZE, TorsoColor, _bodyMaterial);
+            MeshRenderer part = CreatePart(Vector3.zero, PART_SIZE, _torsoColor, _bodyMaterial);
             List<ScatterCube> first = new List<ScatterCube>();
 
             _shatterer.Shatter(new[] { part }, _bodyMaterial, _visual, STANDARD_BODY, SEED, first);
@@ -164,7 +168,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Shatterer_LaunchesCubesUpAndAwayFromTheBody()
         {
-            MeshRenderer part = CreatePart(Vector3.zero, PART_SIZE, TorsoColor, _bodyMaterial);
+            MeshRenderer part = CreatePart(Vector3.zero, PART_SIZE, _torsoColor, _bodyMaterial);
 
             _shatterer.Shatter(new[] { part }, _bodyMaterial, _visual, STANDARD_BODY, SEED, _cubes);
 
@@ -183,7 +187,7 @@ namespace _Project.Code.Tests.Combat
         public void Shatterer_BigBodyCubes_GrowWithTheBodyAndSitHalfTheirSizeInsideIt()
         {
             Vector3 center = Vector3.up * PART_SIZE;
-            MeshRenderer torso = CreatePart(center, PART_SIZE, TorsoColor, _bodyMaterial);
+            MeshRenderer torso = CreatePart(center, PART_SIZE, _torsoColor, _bodyMaterial);
             float bigCube = _visual.CubeSize * BIG_BODY;
 
             _shatterer.Shatter(new[] { torso }, _bodyMaterial, _visual, BIG_BODY, SEED, _cubes);
@@ -309,7 +313,7 @@ namespace _Project.Code.Tests.Combat
                 Position = position,
                 Size = _visual.CubeSize,
                 Velocity = velocity,
-                Color = TorsoColor,
+                Color = _torsoColor,
                 LifetimeSeconds = _visual.Motion.LifetimeSeconds
             };
         }
@@ -332,19 +336,19 @@ namespace _Project.Code.Tests.Combat
             return renderer;
         }
 
-        private static void SetTint(MeshRenderer part, Color tint)
+        private void SetTint(MeshRenderer part, Color tint)
         {
             MaterialPropertyBlock properties = new MaterialPropertyBlock();
             properties.SetColor(Shader.PropertyToID("_Tint"), tint);
             part.SetPropertyBlock(properties);
         }
 
-        private static bool IsAt(float offset, float distanceFromCenter)
+        private bool IsAt(float offset, float distanceFromCenter)
         {
             return Mathf.Abs(Mathf.Abs(offset) - distanceFromCenter) <= POSITION_TOLERANCE;
         }
 
-        private static bool IsInside(Vector3 position, Vector3 center, float size)
+        private bool IsInside(Vector3 position, Vector3 center, float size)
         {
             Vector3 offset = position - center;
             float half = size * HALF + POSITION_TOLERANCE;
@@ -352,7 +356,7 @@ namespace _Project.Code.Tests.Combat
             return Mathf.Abs(offset.x) <= half && Mathf.Abs(offset.y) <= half && Mathf.Abs(offset.z) <= half;
         }
 
-        private static void AssertSameColor(Color actual, Color expected)
+        private void AssertSameColor(Color actual, Color expected)
         {
             Assert.That(actual.r, Is.EqualTo(expected.r).Within(COLOR_TOLERANCE));
             Assert.That(actual.g, Is.EqualTo(expected.g).Within(COLOR_TOLERANCE));

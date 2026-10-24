@@ -23,6 +23,9 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Creatures
 {
@@ -74,6 +77,19 @@ namespace _Project.Code.Tests.Creatures
         private TrollStrikePlay _play;
         private CombatActionDefinition _strike;
         private uint _startTick;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly HeldBodyReach _heldBodyReach;
+        private readonly TrollRoarTrack _trollRoarTrack;
+        private readonly TrollThrowTracks _trollThrowTracks;
+        private readonly GrabActionFinder _grabActionFinder = new GrabActionFinder();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public TrollPresentationTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _heldBodyReach = _testComposition.Get<HeldBodyReach>();
+            _trollRoarTrack = _testComposition.Get<TrollRoarTrack>();
+            _trollThrowTracks = _testComposition.Get<TrollThrowTracks>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -81,7 +97,7 @@ namespace _Project.Code.Tests.Creatures
             CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
             Assert.That(combat, Is.Not.Null);
             Play(STRIKE_NAME);
-            _stand = new MobPoseStand(new PoseStandGround(), MobStandBody.Troll);
+            _stand = new MobPoseStand(new PoseStandGround(), _testComposition.Get<global::_Project.Code.Editor.Poses.Stands.MobStandBodies>().Troll);
             _startTick = 0u;
         }
 
@@ -140,14 +156,14 @@ namespace _Project.Code.Tests.Creatures
             CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
             ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
             CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
-            ActionPoseSampler sampler = new ActionPoseSampler(combat, presentation, animation);
-            CombatActionState windup = CombatActionStateMachine.StartedAction(CombatActionStateMachine.Idle, CombatActionId.CreatureAttack, _strike, _startTick);
+            ActionPoseSampler sampler = new ActionPoseSampler(combat, presentation, animation, actionMotionFinderDependency: _testComposition.Get<ActionMotionFinder>(), actionPoseTimingDependency: _testComposition.Get<ActionPoseTiming>());
+            CombatActionState windup = _combatActionStateMachine.StartedAction(_combatActionStateMachine.Idle, CombatActionId.CreatureAttack, _strike, _startTick);
             uint cancelTick = _startTick + WINDUP_TICKS_BEFORE_CANCEL;
 
             for (uint tick = _startTick; tick < cancelTick; tick++)
                 Assert.That(WeightAt(sampler, windup, tick), Is.EqualTo(1f), "windup, tick " + tick);
 
-            CombatActionState calledOff = CombatActionStateMachine.EndedEarly(windup, cancelTick);
+            CombatActionState calledOff = _combatActionStateMachine.EndedEarly(windup, cancelTick);
             int cancelTicks = animation.Pose.StrikeCancelTicks;
             Assert.That(cancelTicks, Is.GreaterThan(1));
             float previousWeight = WeightAt(sampler, calledOff, cancelTick);
@@ -185,10 +201,10 @@ namespace _Project.Code.Tests.Creatures
         {
             CombatActionDefinition goblinThrow = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + THROW_NAME + ".asset");
             CharacterAnimationSettings goblin = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(GOBLIN_ANIMATION_PATH);
-            Assert.That(ThrowableBodyFinder.TryGetGrab(goblinThrow, out GrabPackMemberCombatEffectData grab), Is.True);
+            Assert.That(_grabActionFinder.TryGetGrab(goblinThrow, out GrabPackMemberCombatEffectData grab), Is.True);
             CharacterCarriedPoseSettings carried = goblin.Body.CarriedPose;
 
-            Vector3 hand = TrollThrowTracks.HoldingHand * TrollContentBuilder.MODEL_SCALE;
+            Vector3 hand = _trollThrowTracks.HoldingHand * TrollContentBuilder.MODEL_SCALE;
             Vector3 handToFeet = new Vector3(0f, -carried.HangPivotHeight, carried.HangAhead) * GoblinContentBuilder.MODEL_SCALE;
             Vector3 shownFeet = hand + handToFeet;
 
@@ -220,11 +236,11 @@ namespace _Project.Code.Tests.Creatures
             const uint ACTION_START = 100u;
             HeldBodyComponent held = new HeldBodyComponent { GrabbedAtTick = 115u, LiftTicks = 30 };
 
-            float atStart = HeldBodyPlacement.ReachShareOf(held, ACTION_START, ACTION_START, 0f);
-            float halfwayToGrab = HeldBodyPlacement.ReachShareOf(held, ACTION_START, 107u, 0.5f);
-            float atGrab = HeldBodyPlacement.ReachShareOf(held, ACTION_START, 115u, 0f);
-            float halfwayUp = HeldBodyPlacement.ReachShareOf(held, ACTION_START, 130u, 0f);
-            float lifted = HeldBodyPlacement.ReachShareOf(held, ACTION_START, 145u, 0f);
+            float atStart = _heldBodyReach.ReachShareOf(held, ACTION_START, ACTION_START, 0f);
+            float halfwayToGrab = _heldBodyReach.ReachShareOf(held, ACTION_START, 107u, 0.5f);
+            float atGrab = _heldBodyReach.ReachShareOf(held, ACTION_START, 115u, 0f);
+            float halfwayUp = _heldBodyReach.ReachShareOf(held, ACTION_START, 130u, 0f);
+            float lifted = _heldBodyReach.ReachShareOf(held, ACTION_START, 145u, 0f);
 
             Assert.That(atStart, Is.EqualTo(0f).Within(1e-5f), "hand follows its track at windup start");
             Assert.That(halfwayToGrab, Is.EqualTo(0.5f).Within(1e-5f));
@@ -456,14 +472,14 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void JawTrack_LeavesARigWithoutAJawUntouched()
         {
-            using (MobPoseStand goblin = new MobPoseStand(new PoseStandGround(), MobStandBody.Goblin))
+            using (MobPoseStand goblin = new MobPoseStand(new PoseStandGround(), _testComposition.Get<global::_Project.Code.Editor.Poses.Stands.MobStandBodies>().Goblin))
             {
-                PoseTrack roar = TrollRoarTrack.Create();
+                PoseTrack roar = _trollRoarTrack.Create();
 
                 try
                 {
-                    PoseTrackLayer layer = new PoseTrackLayer(PoseLayerKind.Strike, null);
-                    layer.ShowAt(roar, 2, 0f, BoneTarget.FULL_WEIGHT, PoseTrackHands.Empty);
+                    PoseTrackLayer layer = new PoseTrackLayer(PoseLayerKind.Strike, null, bonePlacementDependency: _testComposition.Get<BonePlacement>(), bowMotionDependency: _testComposition.Get<BowMotion>(), footReachDependency: _testComposition.Get<FootReach>(), pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(), partTurnDependency: _testComposition.Get<PartTurn>(), poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(), torsoTurnDependency: _testComposition.Get<TorsoTurn>());
+                    layer.ShowAt(roar, 2, 0f, BoneTarget.FULL_WEIGHT, new PoseTrackHands(_Project.Code.Shared.Characters.CreatureBone.RightHand, PoseTrackGrip.EmptyHands, UnityEngine.Quaternion.identity));
                     Assert.That(layer.TryGetTarget(CreatureBone.Jaw, goblin.PreviewFrame, out BoneTarget target), Is.False);
                 }
                 finally
@@ -500,7 +516,7 @@ namespace _Project.Code.Tests.Creatures
         public void Staggered_SitsLeaningBack_WithTheVisibleHeadInTheStaggerHitbox()
         {
             BodyHitbox staggered = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH).StaggerHitbox;
-            MobSeatPlay seat = new MobSeatPlay("test", MobStandBody.Troll);
+            MobSeatPlay seat = new MobSeatPlay("test", _testComposition.Get<global::_Project.Code.Editor.Poses.Stands.MobStandBodies>().Troll);
             uint startTick = _stand.Tick + (uint)SETTLE_TICKS;
 
             _stand.RunTicks(SETTLE_TICKS + SEAT_SETTLE_TICKS, (uint tick, ref MobStandFrame frame) => seat.Write(tick, startTick, _stand.Root, ref frame), null);
@@ -516,7 +532,7 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void Staggered_LaysTheClubOnTheGround_InFrontAndOutward()
         {
-            MobSeatPlay seat = new MobSeatPlay("test", MobStandBody.Troll);
+            MobSeatPlay seat = new MobSeatPlay("test", _testComposition.Get<global::_Project.Code.Editor.Poses.Stands.MobStandBodies>().Troll);
             uint startTick = _stand.Tick + (uint)SETTLE_TICKS;
 
             _stand.RunTicks(SETTLE_TICKS + SEAT_SETTLE_TICKS, (uint tick, ref MobStandFrame frame) => seat.Write(tick, startTick, _stand.Root, ref frame), null);
@@ -530,9 +546,9 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(clubEnd.x, Is.GreaterThan(hand.x), "and slightly outward: " + clubEnd);
         }
 
-        private static float WeightAt(ActionPoseSampler sampler, in CombatActionState state, uint tick)
+        private float WeightAt(ActionPoseSampler sampler, in CombatActionState state, uint tick)
         {
-            HumanoidActionInput input = MobHumanoidPose.ActionInputOf(state, CLUB_WEAPON_ID, isBow: false);
+            HumanoidActionInput input = _testComposition.Get<MobActionInputReader>().ActionInputOf(state, CLUB_WEAPON_ID, isBow: false);
             bool hasPose = sampler.TryGetStrikeMoment(input, tick, 0f, out _, out float weight);
 
             return hasPose ? weight : 0f;
@@ -772,7 +788,7 @@ namespace _Project.Code.Tests.Creatures
         }
 
         // Bounds include empty corners that dip below the visible mesh when tilted.
-        private static float LowestVertexHeightOf(Renderer part)
+        private float LowestVertexHeightOf(Renderer part)
         {
             MeshFilter filter = part.GetComponent<MeshFilter>();
             Assert.That(filter, Is.Not.Null, "body part has mesh: " + part.name);
@@ -812,7 +828,10 @@ namespace _Project.Code.Tests.Creatures
             const float FAR_AIM = 16f;
             _stand.Root.position += _stand.Root.forward * speed / 30f;
             float3 ahead = (float3)_stand.Root.position + (float3)_stand.Root.forward * FAR_AIM;
-            frame = MobStandFrame.Ready;
+            frame = new MobStandFrame
+            {
+                IsAlert = true
+            };
             frame.IsGrounded = true;
             frame.AimPoint = ahead;
             frame.LookPoint = ahead;
@@ -856,12 +875,12 @@ namespace _Project.Code.Tests.Creatures
             return box != null && box.Type == CombatHitShapeType.YawBox;
         }
 
-        private static float HeadDepthIn(Renderer torso, Renderer head)
+        private float HeadDepthIn(Renderer torso, Renderer head)
         {
             return HeadDepthIn(torso, head, Vector3.zero);
         }
 
-        private static float HeadDepthIn(Renderer torso, Renderer head, Vector3 worldOffset)
+        private float HeadDepthIn(Renderer torso, Renderer head, Vector3 worldOffset)
         {
             Bounds local = torso.GetComponent<MeshFilter>().sharedMesh.bounds;
             float scale = torso.transform.lossyScale.y;
@@ -880,7 +899,7 @@ namespace _Project.Code.Tests.Creatures
             return deepest;
         }
 
-        private static float HeadDepthIn(Renderer torso, Renderer[] head)
+        private float HeadDepthIn(Renderer torso, Renderer[] head)
         {
             float deepest = 0f;
 
@@ -890,7 +909,7 @@ namespace _Project.Code.Tests.Creatures
             return deepest;
         }
 
-        private static float PenetrationOf(Renderer hand, Renderer part)
+        private float PenetrationOf(Renderer hand, Renderer part)
         {
             Transform frame = part.transform;
             Bounds local = part.GetComponent<MeshFilter>().sharedMesh.bounds;
@@ -909,7 +928,7 @@ namespace _Project.Code.Tests.Creatures
             return handHalf - gap;
         }
 
-        private static void AssertInside(Vector3 point, BodyBox box, string what)
+        private void AssertInside(Vector3 point, BodyBox box, string what)
         {
             Vector3 local = point - (Vector3)box.Center;
             Vector3 half = (Vector3)box.Size * 0.5f;

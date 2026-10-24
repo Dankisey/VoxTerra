@@ -3,9 +3,9 @@ using _Project.Code.Shared.Net.Bridges;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    public static class StrikeMarkerTiming
+    public sealed class StrikeMarkerTiming
     {
-        public static bool TryGetFillShare(in VisibleCombatAction action, uint tick, out float share)
+        public bool TryGetFillShare(in VisibleCombatAction action, uint tick, out float share)
         {
             share = 0f;
             bool isWindup = (CombatActionPhase)action.PhaseIndex == CombatActionPhase.Windup;

@@ -136,36 +136,36 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         public bool IsRootedIn(CombatActionPhase phase)
         {
-            return CombatActionPhases.Contains(_rootedPhases, phase);
+            return default(CombatActionPhases).Contains(_rootedPhases, phase);
         }
 
         public bool ChasesIn(CombatActionPhase phase)
         {
-            bool isChasePhase = CombatActionPhases.Contains(_chasePhases, phase) || SlowsChaseIn(phase);
+            bool isChasePhase = default(CombatActionPhases).Contains(_chasePhases, phase) || SlowsChaseIn(phase);
 
             return _chaseSpeedShare > 0f && isChasePhase;
         }
 
         public bool SlowsChaseIn(CombatActionPhase phase)
         {
-            return CombatActionPhases.Contains(_chaseSlowdownPhases, phase);
+            return default(CombatActionPhases).Contains(_chaseSlowdownPhases, phase);
         }
 
         public bool SpinsIn(CombatActionPhase phase)
         {
-            bool isSpinPhase = CombatActionPhases.Contains(_spinPhases, phase) || SlowsSpinIn(phase);
+            bool isSpinPhase = default(CombatActionPhases).Contains(_spinPhases, phase) || SlowsSpinIn(phase);
 
             return _spinDegreesPerSecond != 0f && isSpinPhase;
         }
 
         public bool SlowsSpinIn(CombatActionPhase phase)
         {
-            return CombatActionPhases.Contains(_spinSlowdownPhases, phase);
+            return default(CombatActionPhases).Contains(_spinSlowdownPhases, phase);
         }
 
         public bool IsInterruptibleIn(CombatActionPhase phase)
         {
-            return CombatActionPhases.Contains(_interruptiblePhases, phase);
+            return default(CombatActionPhases).Contains(_interruptiblePhases, phase);
         }
 
         public bool TryGetPhaseHitbox(CombatActionPhase phase, out ActionPhaseHitbox hitbox)
@@ -185,13 +185,16 @@ namespace _Project.Code.Shared.Combat.Definitions
             return false;
         }
 
-        public static CombatActionDefinition Create(ushort id, params ActionInstructionData[] instructions)
+        public sealed class CombatActionDefinitionCreator
         {
-            CombatActionDefinition definition = CreateInstance<CombatActionDefinition>();
+            public CombatActionDefinition Create(ushort id, params ActionInstructionData[] instructions)
+        {
+            CombatActionDefinition definition = ScriptableObject.CreateInstance<CombatActionDefinition>();
             definition.SetId(id);
             definition.SetInstructions(instructions);
 
             return definition;
+            }
         }
 
         internal void SetWindupTicks(int windupTicks)
@@ -300,7 +303,7 @@ namespace _Project.Code.Shared.Combat.Definitions
             _instructions = ListOf(instructions);
         }
 
-        private static List<T> ListOf<T>(IEnumerable<T> items)
+        private List<T> ListOf<T>(IEnumerable<T> items)
         {
             return items == null ? new List<T>() : new List<T>(items);
         }

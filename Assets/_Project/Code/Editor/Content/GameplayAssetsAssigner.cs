@@ -18,31 +18,6 @@ namespace _Project.Code.Editor.Content
             _assets = assets;
         }
 
-        public static GameplayAssetsAssigner LoadRequired(params string[] fieldNames)
-        {
-            ContentAuthoringGuard.RequireEditMode();
-            GameplayAssets assets = AssetDatabase.LoadAssetAtPath<GameplayAssets>(AddressablesContentMenu.ROOT_PATH);
-
-            if (assets == null)
-                throw new InvalidOperationException("GameplayAssets is missing. Run VoxTerra > Content > Configure Addressables first.");
-
-            AddressablesContentMenu.RequireConfiguredContent();
-            GameplayAssetsAssigner assigner = new GameplayAssetsAssigner(new SerializedObject(assets));
-
-            try
-            {
-                foreach (string fieldName in fieldNames)
-                    assigner.RequireField(fieldName);
-
-                return assigner;
-            }
-            catch
-            {
-                assigner.Dispose();
-                throw;
-            }
-        }
-
         public void Assign(params (string FieldName, Object Asset)[] references)
         {
             _assets.Update();
@@ -72,7 +47,7 @@ namespace _Project.Code.Editor.Content
             _assets.Dispose();
         }
 
-        private void RequireField(string fieldName)
+        internal void RequireField(string fieldName)
         {
             SerializedProperty field = _assets.FindProperty(fieldName);
             bool isReference = field != null && field.propertyType == SerializedPropertyType.ObjectReference;

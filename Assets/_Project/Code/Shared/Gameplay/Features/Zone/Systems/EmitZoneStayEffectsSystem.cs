@@ -5,6 +5,9 @@ using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.World;
 using Entitas;
+using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Zone;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 {
@@ -17,13 +20,38 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
         private readonly ZoneTargetFinder _targets;
         private readonly IGroup<GameEntity> _zones;
         private readonly List<GameEntity> _zoneBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _byFiringOrder = ZoneFiringOrder.Compare;
+        private readonly Comparison<GameEntity> _byFiringOrder;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly TeamRelation _teamRelation;
+        private readonly ZoneEffectEmitter _zoneEffectEmitter;
+        private readonly ZoneFiringOrder _zoneFiringOrder;
 
-        public EmitZoneStayEffectsSystem(Contexts contexts, IWorld world, CombatCatalog catalog)
+        public EmitZoneStayEffectsSystem(Contexts contexts, IWorld world, CombatCatalog catalog,
+            CombatHitQuery combatHitQueryDependency,
+            CombatPoseGeometry combatPoseGeometryDependency,
+            CombatPoseReader combatPoseReaderDependency,
+            TeamRelation teamRelationDependency,
+            ZoneEffectEmitter zoneEffectEmitterDependency,
+            ZoneFiringOrder zoneFiringOrderDependency
+        )
         {
+            _combatHitQuery = combatHitQueryDependency;
+            _combatPoseGeometry = combatPoseGeometryDependency;
+            _combatPoseReader = combatPoseReaderDependency;
+            _teamRelation = teamRelationDependency;
+            _zoneEffectEmitter = zoneEffectEmitterDependency;
+            _zoneFiringOrder = zoneFiringOrderDependency;
+            _byFiringOrder = _zoneFiringOrder.Compare;
             _game = contexts.game;
             _catalog = catalog;
-            _targets = new ZoneTargetFinder(_game, world);
+            _targets = new ZoneTargetFinder(_game, world,
+                combatHitQueryDependency: _combatHitQuery,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                teamRelationDependency: _teamRelation
+            );
             _zones = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Zone, GameMatcher.Position));
         }
 
@@ -64,10 +92,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
             if (inside.Count == 0)
                 return;
 
-            ZoneEffectEmitter.Emit(_game, _catalog.Definitions, zone, definition.StayEffects, inside, tick);
+            _zoneEffectEmitter.Emit(_game, _catalog.Definitions, zone, definition.StayEffects, inside, tick);
         }
 
-        private static void ScheduleNextFiring(GameEntity zone, ZoneDefinition definition)
+        private void ScheduleNextFiring(GameEntity zone, ZoneDefinition definition)
         {
             ZoneComponent state = zone.zone;
             uint nextTickAt = state.NextTickAt + (uint)definition.PeriodTicks;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.LastingEffects;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Combat.Validation;
@@ -11,6 +12,11 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -31,6 +37,8 @@ namespace _Project.Code.Tests.Combat
         private const float HEALTH_TOLERANCE = 0.0001f;
         private const int ONE_REQUEST = 1;
 
+        private readonly CombatContentHash _contentHash;
+        private readonly CombatCatalogValidator _catalogValidator;
         private readonly List<EffectSetDefinition> _effectSets = new List<EffectSetDefinition>();
         private readonly List<GameEntity> _requests = new List<GameEntity>();
         private readonly List<string> _errors = new List<string>();
@@ -39,13 +47,43 @@ namespace _Project.Code.Tests.Combat
         private ApplyHealSystem _apply;
         private CleanupHealRequestsSystem _cleanup;
         private IGroup<GameEntity> _healRequests;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly EffectSetDefinition.EffectSetDefinitionCreator _effectSetDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PercentHealingTests()
+        {
+            _contentHash = new CombatContentHash(
+                new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>()),
+                actionInputRuleModulesDependency: _testComposition.Get<ActionInputRuleModules>(),
+                actionTriggerModulesDependency: _testComposition.Get<ActionTriggerModules>(),
+                combatEffectModulesDependency: _testComposition.Get<CombatEffectModules>(),
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>()
+            );
+            _catalogValidator = new CombatCatalogValidator(
+                new CombatDefinitionsValidator(
+                    new LastingEffectsValidator(new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>())),
+                    combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(),
+                    combatEffectsValidatorDependency: _testComposition.Get<CombatEffectsValidator>(),
+                    combatTargetLimitValidatorDependency: _testComposition.Get<CombatTargetLimitValidator>()
+                ),
+                combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(),
+                combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>(),
+                combatRuntimeCapacityValidatorDependency: _testComposition.Get<CombatRuntimeCapacityValidator>(),
+                combatStatusCycleValidatorDependency: _testComposition.Get<CombatStatusCycleValidator>(),
+                combatWeaponValidatorDependency: _testComposition.Get<CombatWeaponValidator>()
+            );
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _combatEffectEmitter = _testComposition.Get<CombatEffectEmitter>();
+            _effectSetDefinitionCreator = _testComposition.Get<EffectSetDefinition.EffectSetDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)TICK);
-            _apply = new ApplyHealSystem(_contexts);
+            _apply = new ApplyHealSystem(_contexts, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>());
             _cleanup = new CleanupHealRequestsSystem(_contexts);
             _healRequests = _contexts.game.GetGroup(GameMatcher.HealRequest);
             _errors.Clear();
@@ -221,7 +259,7 @@ namespace _Project.Code.Tests.Combat
         {
             CombatCatalogData catalog = Catalog(new PercentHealCombatEffectData(HEAL_SHARE));
 
-            bool isValid = CombatCatalogValidator.TryValidate(catalog, CombatAimParams.Default, _errors);
+            bool isValid = _catalogValidator.TryValidate(catalog, _combatAimParamsCreator.Create(), _errors);
 
             Assert.That(isValid, Is.True, string.Join("\n", _errors));
         }
@@ -234,7 +272,7 @@ namespace _Project.Code.Tests.Combat
         {
             CombatCatalogData catalog = Catalog(new PercentHealCombatEffectData(share));
 
-            bool isValid = CombatCatalogValidator.TryValidate(catalog, CombatAimParams.Default, _errors);
+            bool isValid = _catalogValidator.TryValidate(catalog, _combatAimParamsCreator.Create(), _errors);
 
             Assert.That(isValid, Is.False);
             Assert.That(_errors, Is.Not.Empty);
@@ -247,8 +285,8 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData percent = Catalog(new PercentHealCombatEffectData(HEAL_SHARE));
 
             Assert.That(
-                CombatContentHash.Compute(percent, CombatAimParams.Default),
-                Is.Not.EqualTo(CombatContentHash.Compute(absolute, CombatAimParams.Default))
+                _contentHash.Compute(percent, _combatAimParamsCreator.Create()),
+                Is.Not.EqualTo(_contentHash.Compute(absolute, _combatAimParamsCreator.Create()))
             );
         }
 
@@ -260,8 +298,8 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData changed = Catalog(new PercentHealCombatEffectData(OTHER_SHARE));
 
             Assert.That(
-                CombatContentHash.Compute(changed, CombatAimParams.Default),
-                Is.Not.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default))
+                _contentHash.Compute(changed, _combatAimParamsCreator.Create()),
+                Is.Not.EqualTo(_contentHash.Compute(first, _combatAimParamsCreator.Create()))
             );
         }
 
@@ -286,8 +324,7 @@ namespace _Project.Code.Tests.Combat
                 float3.zero,
                 float3.zero
             );
-
-            CombatEffectEmitter.Emit(_contexts.game, new CombatCatalogData(), effects, context, TARGET_ID);
+            _combatEffectEmitter.Emit(_contexts.game, new CombatCatalogData(), effects, context, TARGET_ID);
         }
 
         private void ApplyAndCleanup()
@@ -300,13 +337,13 @@ namespace _Project.Code.Tests.Combat
 
         private CombatCatalogData Catalog(params CombatEffectData[] effects)
         {
-            EffectSetDefinition effectSet = EffectSetDefinition.Create(EFFECT_SET_ID, effects);
+            EffectSetDefinition effectSet = _effectSetDefinitionCreator.Create(EFFECT_SET_ID, effects);
             _effectSets.Add(effectSet);
 
             return new CombatCatalogData().WithEffectSets(effectSet);
         }
 
-        private static void AssertHealth(GameEntity target, float current, float maximum)
+        private void AssertHealth(GameEntity target, float current, float maximum)
         {
             Assert.That(target.health.Current, Is.EqualTo(current).Within(HEALTH_TOLERANCE));
             Assert.That(target.health.Max, Is.EqualTo(maximum));

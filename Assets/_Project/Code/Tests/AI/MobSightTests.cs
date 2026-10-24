@@ -18,6 +18,14 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 
 namespace _Project.Code.Tests.AI
 {
@@ -51,6 +59,25 @@ namespace _Project.Code.Tests.AI
         private NetworkIdAllocator _networkIds;
         private MobEntityFactory _mobs;
         private Systems _systems;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobFactionRules _mobFactionRules;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly StatusApplier _statusApplier;
+        private readonly VoxelRaycast _voxelRaycast;
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobSightTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobFactionRules = _testComposition.Get<MobFactionRules>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+            _statusApplier = _testComposition.Get<StatusApplier>();
+            _voxelRaycast = _testComposition.Get<VoxelRaycast>();
+        }
 
         public enum TargetRule
         {
@@ -67,9 +94,9 @@ namespace _Project.Code.Tests.AI
             _world = new MovementTestWorld();
             _world.AddAirLayerAbove();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
-            _behaviour = MobBehaviourDefaults.CreateWolf(MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, FindBite());
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
+            _behaviour = _mobBehaviourDefaults.CreateWolf(_mobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, FindBite());
             _species.ApplyBehaviourForAuthoring(_behaviour);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_species);
@@ -77,9 +104,34 @@ namespace _Project.Code.Tests.AI
             _mobs = new MobEntityFactory(_world.Contexts, _networkIds, _catalog, _settings);
             MobBrain brain = new MobBrain();
             _systems = new Systems()
-                .Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog))
-                .Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog))
-                .Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed()));
+                .Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>()
+                ))
+                .Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog,
+                    combatInvisibilityDependency: _testComposition.Get<CombatInvisibility>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                    mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                    mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                    teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                    voxelRaycastDependency: _voxelRaycast
+                ))
+                .Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed(),
+                    bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                    mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                    mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                    mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                    packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                    teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                    grabActionFinderDependency: new GrabActionFinder(),
+                    strikeVolumeFinderDependency: _testComposition.Get<StrikeVolumeFinder>(),
+                    movementStepDependency: _movementStep
+                ));
             _systems.Initialize();
         }
 
@@ -248,7 +300,7 @@ namespace _Project.Code.Tests.AI
         {
             GameEntity wolf = CreateWolf();
             GameEntity player = AcquireEnemy(wolf);
-            ulong playerBit = MobFactionRules.BitOf(MobFaction.Players);
+            ulong playerBit = _mobFactionRules.BitOf(MobFaction.Players);
             ulong friendly = relation == MobFactionRelation.Friendly ? playerBit : 0UL;
             wolf.ReplaceMobFaction(wolf.mobFaction.Value, friendly, 0UL);
             wolf.ReplaceMobBehaviourState(wolf.mobBehaviourState.StateIndex, START_TICK, 0u);
@@ -259,7 +311,12 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.hasMobTarget, Is.False);
             wolf.ReplaceMobTarget(player.networkId.Value, player.position.Value, START_TICK, false);
             wolf.ReplaceMobAttackSelfRequest(0f, 0);
-            new StartRequestedMobAttacksSystem(_world.Contexts, _settings).Execute();
+            new StartRequestedMobAttacksSystem(_world.Contexts, _settings,
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>()
+            ).Execute();
 
             Assert.That(wolf.hasMobAttackSelfRequest, Is.False);
             Assert.That(wolf.combatActionState.Value.ActionId, Is.Zero);
@@ -271,7 +328,7 @@ namespace _Project.Code.Tests.AI
             GameEntity first = CreateWolf();
             GameEntity second = CreateWolf();
             second.ReplacePosition(first.position.Value + new float3(0f, 0f, NEAR_DISTANCE));
-            ulong creatureBit = MobFactionRules.BitOf(MobFaction.Creatures);
+            ulong creatureBit = _mobFactionRules.BitOf(MobFaction.Creatures);
             first.ReplaceMobFaction(MobFaction.Creatures, 0UL, creatureBit);
             second.ReplaceMobFaction(MobFaction.Creatures, 0UL, creatureBit);
 
@@ -282,9 +339,9 @@ namespace _Project.Code.Tests.AI
 
         private GameEntity CreateWolf()
         {
-            float3 feet = MovementTestWorld.GroundPosition(CELL_CENTER, CELL_CENTER);
+            float3 feet = new GroundPositionFinder().At(CELL_CENTER, CELL_CENTER);
 
-            return _mobs.Create(_species, MobSpawn.At(feet, 0f).WithHome());
+            return _mobs.Create(_species, new MobSpawn(feet, 0f).WithHome());
         }
 
         private GameEntity AcquireEnemy(GameEntity wolf)
@@ -307,7 +364,7 @@ namespace _Project.Code.Tests.AI
             entity.AddCapsuleShape(PLAYER_RADIUS, PLAYER_HEIGHT);
             entity.AddHealth(PLAYER_HEALTH, PLAYER_HEALTH);
             entity.AddTeamId(PLAYER_TEAM);
-            entity.AddCombatActionState(CombatActionStateMachine.Idle);
+            entity.AddCombatActionState(_combatActionStateMachine.Idle);
             entity.AddCombatStatuses(default(CombatStatusBuffer));
 
             return entity;
@@ -327,7 +384,7 @@ namespace _Project.Code.Tests.AI
             float3 point = player.position.Value + new float3(0f, player.capsuleShape.Height * share, 0f);
             float3 offset = point - eye;
 
-            return VoxelRaycast.TryFirstSolid(_world, eye, offset, math.length(offset), out _);
+            return _voxelRaycast.TryFirstSolid(_world, eye, offset, math.length(offset), out _);
         }
 
         private void PlaceFullWall(BlockType block)
@@ -345,7 +402,7 @@ namespace _Project.Code.Tests.AI
                     break;
 
                 case TargetRule.Ally:
-                    ulong playerBit = MobFactionRules.BitOf(MobFaction.Players);
+                    ulong playerBit = _mobFactionRules.BitOf(MobFaction.Players);
                     wolf.ReplaceMobFaction(wolf.mobFaction.Value, wolf.mobFaction.FriendlyFactions | playerBit,
                         wolf.mobFaction.HostileFactions & ~playerBit);
                     break;
@@ -383,7 +440,7 @@ namespace _Project.Code.Tests.AI
                     if (effect is InvisibilityLastingEffectData == false)
                         continue;
 
-                    StatusApplier.Apply(player, status, player.networkId.Value, 1f, START_TICK);
+                    _statusApplier.Apply(player, status, player.networkId.Value, 1f, START_TICK);
 
                     return;
                 }

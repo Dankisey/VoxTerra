@@ -15,9 +15,9 @@ namespace _Project.Code.Tests.Combat
 
         private const float MIN_HIPS_SHARE = 0.3f;
 
-        private static readonly string[] SWING_PHASES = { "Windup", "Active" };
-        private static readonly string[] WALKING_YIELD_TRACKS = { "TrollOverheadStrike", "TrollSweep" };
-        private static readonly string[] PLANTED_FOOT_TRACKS = { "TrollBellyFlop", "Kick" };
+        private readonly string[] _swingPhases = { "Windup", "Active" };
+        private readonly string[] _walkingYieldTracks = { "TrollOverheadStrike", "TrollSweep" };
+        private readonly string[] _plantedFootTracks = { "TrollBellyFlop", "Kick" };
 
         [Test]
         public void SideSwings_TurnTheHips_WithTheShoulders()
@@ -31,7 +31,7 @@ namespace _Project.Code.Tests.Combat
                 {
                     track.TryGetPhase(index, out PoseTrackPhase phase);
 
-                    if (System.Array.IndexOf(SWING_PHASES, phase.Name) < 0)
+                    if (System.Array.IndexOf(_swingPhases, phase.Name) < 0)
                         continue;
 
                     float hipsTurn = TwistChangeOf(phase, PosePart.Hips);
@@ -56,7 +56,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void TrollWeightFeet_YieldToWalking_AndKicksAndTheFlopKeepTheirFeet()
         {
-            foreach (string name in WALKING_YIELD_TRACKS)
+            foreach (string name in _walkingYieldTracks)
             {
                 List<PosePartMotion> feet = FeetOf(LoadTrack(name));
 
@@ -64,7 +64,7 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(feet.TrueForAll(foot => foot.YieldsToWalking), Is.True, $"{name}: every foot it lifts for weight yields to walking.");
             }
 
-            foreach (string name in PLANTED_FOOT_TRACKS)
+            foreach (string name in _plantedFootTracks)
             {
                 List<PosePartMotion> feet = FeetOf(LoadTrack(name));
 
@@ -72,7 +72,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static float TwistChangeOf(PoseTrackPhase phase, PosePart part)
+        private float TwistChangeOf(PoseTrackPhase phase, PosePart part)
         {
             foreach (PosePartMotion motion in phase.Parts)
             {
@@ -83,7 +83,7 @@ namespace _Project.Code.Tests.Combat
             return 0f;
         }
 
-        private static List<PosePartMotion> FeetOf(PoseTrack track)
+        private List<PosePartMotion> FeetOf(PoseTrack track)
         {
             List<PosePartMotion> feet = new List<PosePartMotion>();
 
@@ -103,13 +103,13 @@ namespace _Project.Code.Tests.Combat
             return feet;
         }
 
-        private static IEnumerable<PoseTrack> LoadTracks()
+        private IEnumerable<PoseTrack> LoadTracks()
         {
             foreach (string guid in AssetDatabase.FindAssets("t:PoseTrack", new[] { TRACKS_FOLDER }))
                 yield return AssetDatabase.LoadAssetAtPath<PoseTrack>(AssetDatabase.GUIDToAssetPath(guid));
         }
 
-        private static PoseTrack LoadTrack(string name)
+        private PoseTrack LoadTrack(string name)
         {
             PoseTrack track = AssetDatabase.LoadAssetAtPath<PoseTrack>($"{TRACKS_FOLDER}/{name}.asset");
             Assert.That(track, Is.Not.Null, name);

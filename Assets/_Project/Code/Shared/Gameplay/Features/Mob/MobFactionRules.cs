@@ -1,8 +1,8 @@
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    public static class MobFactionRules
+    public readonly struct MobFactionRules
     {
-        public static MobFaction FactionOf(GameEntity entity)
+        public MobFaction FactionOf(GameEntity entity)
         {
             if (entity == null || entity.isEnabled == false)
                 return MobFaction.None;
@@ -13,7 +13,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return entity.hasMobFaction ? entity.mobFaction.Value : MobFaction.None;
         }
 
-        public static bool AreSameFaction(GameEntity source, GameEntity candidate)
+        public bool AreSameFaction(GameEntity source, GameEntity candidate)
         {
             bool areOtherCreatures = source != null && candidate != null && source != candidate
                 && source.isPlayer == false && candidate.isPlayer == false;
@@ -26,12 +26,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return IsKnown(faction) && FactionOf(candidate) == faction;
         }
 
-        public static MobFactionRelation GetRelation(GameEntity source, GameEntity target)
+        public MobFactionRelation GetRelation(GameEntity source, GameEntity target)
         {
             return TryGetRelation(source, target, out MobFactionRelation relation) ? relation : MobFactionRelation.Hostile;
         }
 
-        public static bool TryGetRelation(GameEntity source, GameEntity target, out MobFactionRelation relation)
+        public bool TryGetRelation(GameEntity source, GameEntity target, out MobFactionRelation relation)
         {
             relation = MobFactionRelation.Neutral;
             MobFaction sourceFaction = FactionOf(source);
@@ -55,7 +55,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return true;
         }
 
-        public static MobFactionRelation RelationFromMasks(MobFaction faction, ulong friendlyFactions, ulong hostileFactions)
+        public MobFactionRelation RelationFromMasks(MobFaction faction, ulong friendlyFactions, ulong hostileFactions)
         {
             if (IsKnown(faction) == false)
                 return MobFactionRelation.Hostile;
@@ -68,17 +68,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return (friendlyFactions & factionBit) != 0 ? MobFactionRelation.Friendly : MobFactionRelation.Neutral;
         }
 
-        public static ulong BitOf(MobFaction faction)
+        public ulong BitOf(MobFaction faction)
         {
             return IsKnown(faction) ? 1UL << (int)faction : 0UL;
         }
 
-        public static bool IsKnown(MobFaction faction)
+        public bool IsKnown(MobFaction faction)
         {
             return faction == MobFaction.Players || faction == MobFaction.Creatures || faction == MobFaction.Wildlife;
         }
 
-        public static bool IsKnownRelation(MobFactionRelation relation)
+        public bool IsKnownRelation(MobFactionRelation relation)
         {
             return relation == MobFactionRelation.Neutral || relation == MobFactionRelation.Friendly || relation == MobFactionRelation.Hostile;
         }

@@ -1,6 +1,6 @@
 namespace _Project.Code.Shared.Randomness
 {
-    public static class DeterministicRandom
+    public readonly struct DeterministicRandom
     {
         private const uint BASIS = 0x811C9DC5u;
 
@@ -10,7 +10,7 @@ namespace _Project.Code.Shared.Randomness
         private const float FRACTION_SCALE = 1f / 16777216f;
         private const int HIGH_WORD_SHIFT = 32;
 
-        public static uint Bits(RandomKey key)
+        public uint Bits(RandomKey key)
         {
             uint hash = BASIS;
             hash = Combine(hash, (uint)key.WorldSeed);
@@ -22,7 +22,7 @@ namespace _Project.Code.Shared.Randomness
             return hash;
         }
 
-        public static float Fraction(RandomKey key)
+        public float Fraction(RandomKey key)
         {
             uint mantissa = Bits(key) >> FRACTION_SHIFT;
 
@@ -30,7 +30,7 @@ namespace _Project.Code.Shared.Randomness
         }
 
         // Multiply-high avoids modulo's low-value bias.
-        public static int Range(RandomKey key, int minInclusive, int maxExclusive)
+        public int Range(RandomKey key, int minInclusive, int maxExclusive)
         {
             bool isEmpty = maxExclusive <= minInclusive;
 
@@ -43,14 +43,14 @@ namespace _Project.Code.Shared.Randomness
             return (int)(minInclusive + (long)offset);
         }
 
-        public static bool Chance(RandomKey key, float probability)
+        public bool Chance(RandomKey key, float probability)
         {
             return Fraction(key) < probability;
         }
 
-        private static uint Combine(uint hash, uint value)
+        private uint Combine(uint hash, uint value)
         {
-            return IntegerHash.Mix(hash ^ IntegerHash.Mix(value + FIELD_OFFSET));
+            return default(IntegerHash).Mix(hash ^ default(IntegerHash).Mix(value + FIELD_OFFSET));
         }
     }
 }

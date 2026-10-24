@@ -6,9 +6,16 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    public static class CombatEffectsValidator
+    public sealed class CombatEffectsValidator
     {
-        public static void ValidateRequired(
+        private readonly CombatEffectModules _combatEffectModules;
+
+        public CombatEffectsValidator(CombatEffectModules combatEffectModulesDependency)
+        {
+            _combatEffectModules = combatEffectModulesDependency;
+        }
+
+        public void ValidateRequired(
             IReadOnlyList<CombatEffectData> effects,
             string owner,
             CombatCatalogKnownIds knownIds,
@@ -21,7 +28,7 @@ namespace _Project.Code.Shared.Combat.Validation
             Validate(effects, owner, knownIds, errors);
         }
 
-        public static void Validate(
+        public void Validate(
             IReadOnlyList<CombatEffectData> effects,
             string owner,
             CombatCatalogKnownIds knownIds,
@@ -43,28 +50,7 @@ namespace _Project.Code.Shared.Combat.Validation
             }
         }
 
-        public static void ValidateReference(
-            CombatDefinition definition,
-            string kind,
-            string owner,
-            Dictionary<ushort, CombatDefinition> knownIds,
-            List<string> errors
-        )
-        {
-            if (definition == null)
-            {
-                errors.Add(owner + ": missing reference to " + kind);
-
-                return;
-            }
-
-            if (knownIds.TryGetValue(definition.Id, out CombatDefinition known) == false)
-                errors.Add(owner + ": reference to " + kind + " " + definition.Id + " is not listed in the catalog");
-            else if (known != definition)
-                errors.Add(owner + ": reference to " + kind + " " + definition.Id + " points to a different instance outside the catalog");
-        }
-
-        private static void ValidateEffect(
+        private void ValidateEffect(
             CombatEffectData effect,
             int index,
             string owner,
@@ -72,7 +58,7 @@ namespace _Project.Code.Shared.Combat.Validation
             List<string> errors
         )
         {
-            if (CombatEffectModules.Default.TryGet(effect.GetType(), out CombatEffectModule module) == false)
+            if (_combatEffectModules.TryGet(effect.GetType(), out CombatEffectModule module) == false)
             {
                 errors.Add(owner + ": effect " + index + " has an unknown type");
 
@@ -82,9 +68,9 @@ namespace _Project.Code.Shared.Combat.Validation
             module.Validate(effect, index, owner, knownIds, errors, isChargedAction: false);
         }
 
-        public static void ValidateChargedShot(ChargedShotCombatEffectData shot, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
+        public void ValidateChargedShot(ChargedShotCombatEffectData shot, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
         {
-            CombatEffectModules.Default.TryGet(typeof(ChargedShotCombatEffectData), out CombatEffectModule module);
+            _combatEffectModules.TryGet(typeof(ChargedShotCombatEffectData), out CombatEffectModule module);
             module.Validate(shot, index, owner, knownIds, errors, isChargedAction: true);
         }
     }

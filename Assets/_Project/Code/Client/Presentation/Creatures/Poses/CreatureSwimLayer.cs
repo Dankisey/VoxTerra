@@ -9,9 +9,11 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
     {
         private readonly CreatureBody _body;
         private readonly Vector3[] _feetBeneath;
+        private readonly BonePlacement _bonePlacement;
 
-        public CreatureSwimLayer(CreatureBody body)
+        public CreatureSwimLayer(CreatureBody body, BonePlacement bonePlacementDependency)
         {
+            _bonePlacement = bonePlacementDependency;
             _body = body;
             _feetBeneath = new Vector3[body.FootBones.Length];
         }
@@ -42,7 +44,7 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
                 if (_body.Swim.TryGetHipTarget(_body, settings, out Vector3 point, out Quaternion rotation) == false)
                     return false;
 
-                target = BoneTarget.Place(point, rotation, _body.Swim.Weight);
+                target = new BoneTarget(point, true, rotation, true, _body.Swim.Weight, false);
 
                 return true;
             }
@@ -55,8 +57,8 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
             Vector3 paddle = _body.Swim.FootTargetOf(leg, _body, settings);
             Vector3 blended = Vector3.Lerp(_feetBeneath[leg], paddle, _body.Swim.Weight);
             float pitch = _body.Swim.FootPitchOf(leg, _body, settings);
-            Quaternion turn = BonePlacement.TargetRotationOf(frame.Rig, bone, _body.Feet.FootYawOf(leg), pitch);
-            target = BoneTarget.Place(blended, turn, BoneTarget.FULL_WEIGHT);
+            Quaternion turn = _bonePlacement.TargetRotationOf(frame.Rig, bone, _body.Feet.FootYawOf(leg), pitch);
+            target = new BoneTarget(blended, true, turn, true, BoneTarget.FULL_WEIGHT, false);
 
             return true;
         }

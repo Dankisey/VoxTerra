@@ -10,6 +10,7 @@ using FishNet.Managing;
 using Unity.Mathematics;
 using UnityEngine;
 using Zenject;
+using _Project.Code.Client.Presentation.Combat.Zones;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
@@ -23,10 +24,14 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private readonly CombatVisualCatalog _visuals;
         private readonly MovementSettings _movement;
         private readonly Material _material;
-        private readonly List<ICombatantView> _visible = new List<ICombatantView>(INITIAL_CAPACITY);
+        private readonly List<ICombatantView> _visible;
         private readonly Dictionary<ICombatantView, StrikeMarker> _markers = new Dictionary<ICombatantView, StrikeMarker>();
         private readonly Dictionary<ICombatantView, LeapLanding> _landings = new Dictionary<ICombatantView, LeapLanding>();
         private readonly HashSet<ushort> _reportedActions = new HashSet<ushort>();
+        private readonly ActionLeap _actionLeap;
+        private readonly AreaMesh _areaMesh;
+        private readonly StrikeMarkerTiming _strikeMarkerTiming;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
 
         public StrikeMarkerPresentationService(
             NetworkManager network,
@@ -34,9 +39,18 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             ActionPresentationCatalog presentation,
             CombatVisualCatalog visuals,
             MovementSettings movement,
-            Material material
+            Material material,
+            ActionLeap actionLeapDependency,
+            AreaMesh areaMeshDependency,
+            StrikeMarkerTiming strikeMarkerTimingDependency,
+            StrikeVolumeFinder strikeVolumeFinderDependency
         )
         {
+            _actionLeap = actionLeapDependency;
+            _areaMesh = areaMeshDependency;
+            _strikeMarkerTiming = strikeMarkerTimingDependency;
+            _strikeVolumeFinder = strikeVolumeFinderDependency;
+            _visible = new List<ICombatantView>(INITIAL_CAPACITY);
             _network = network;
             _views = views;
             _presentation = presentation;
@@ -84,7 +98,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
 
             if (hasMarker == false)
             {
-                marker = new StrikeMarker(_visuals.StrikeMarker, _material);
+                marker = new StrikeMarker(_visuals.StrikeMarker, _material, areaMeshDependency: _areaMesh);
                 _markers.Add(view, marker);
             }
 
@@ -101,10 +115,10 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
 
             bool isMarked = _presentation != null && _presentation.TryGetPresentation(definition, out ActionPresentation presentation) && presentation.ShowsStrikeMarker;
 
-            if (isMarked == false || StrikeMarkerTiming.TryGetFillShare(action, tick, out fillShare) == false)
+            if (isMarked == false || _strikeMarkerTiming.TryGetFillShare(action, tick, out fillShare) == false)
                 return false;
 
-            CombatHitShapeDefinition volume = StrikeVolumeFinder.FindFirstTargetVolume(definition);
+            CombatHitShapeDefinition volume = _strikeVolumeFinder.FindFirstTargetVolume(definition);
 
             if (IsRound(volume) == false)
             {
@@ -135,7 +149,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             }
 
             bool hasLanding = _landings.TryGetValue(view, out LeapLanding landing) && landing.ActionInstanceId == action.InstanceId;
-            float flightShare = ActionLeap.FlightShareAt(action.StartedAtTick, definition, _movement.Gravity, tick);
+            float flightShare = _actionLeap.FlightShareAt(action.StartedAtTick, definition, _movement.Gravity, tick);
             bool isGrounded = flightShare <= 0f;
 
             if (hasLanding && isGrounded == false)
@@ -148,7 +162,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return point;
         }
 
-        private static bool IsRound(CombatHitShapeDefinition volume)
+        private bool IsRound(CombatHitShapeDefinition volume)
         {
             return volume != null && (volume.Type == CombatHitShapeType.Capsule || volume.Type == CombatHitShapeType.Sphere);
         }

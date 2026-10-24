@@ -11,6 +11,7 @@ using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Net
 {
@@ -29,14 +30,22 @@ namespace _Project.Code.Tests.Net
         private CombatCatalog _catalog;
         private AbilityDefinition _firstAbility;
         private AbilityDefinition _newAbility;
+        private readonly AbilityDefinition.AbilityDefinitionCreator _abilityDefinitionCreator;
+        private readonly AbilitySlotSwapper _abilitySlotSwapper;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BridgeCombatContentTests()
+        {
+            _abilityDefinitionCreator = _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>();
+            _abilitySlotSwapper = _testComposition.Get<AbilitySlotSwapper>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _firstAbility = AbilityDefinition.Create(FIRST_ABILITY_ID, new SelfCombatTargetingData())
+            _firstAbility = _abilityDefinitionCreator.Create(FIRST_ABILITY_ID, new SelfCombatTargetingData())
                 .WithMaxCharges(FIRST_ABILITY_CHARGES)
                 .WithCooldownTicks(FIRST_COOLDOWN_TICKS);
-            _newAbility = AbilityDefinition.Create(NEW_ABILITY_ID, new SelfCombatTargetingData())
+            _newAbility = _abilityDefinitionCreator.Create(NEW_ABILITY_ID, new SelfCombatTargetingData())
                 .WithCooldownTicks(NEW_COOLDOWN_TICKS);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(new CombatCatalogData(
@@ -70,8 +79,7 @@ namespace _Project.Code.Tests.Net
             PlayerCombatContent originalContent = bridgeContent.CreatePlayerContent(player, null);
             PlayerSimulationState original = Step(world, player, SWAP_TICK, originalContent);
             Assert.That(original.Combat.Action.DefinitionId, Is.EqualTo(FIRST_ABILITY_ID));
-
-            AbilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _newAbility, SWAP_TICK);
+            _abilitySlotSwapper.PutInSlot(player, AbilityRules.FIRST_SLOT, _newAbility, SWAP_TICK);
             uint readyAtTick = SWAP_TICK + (uint)NEW_COOLDOWN_TICKS;
             PlayerCombatContent currentContent = bridgeContent.CreatePlayerContent(player, null);
 
@@ -86,7 +94,7 @@ namespace _Project.Code.Tests.Net
             Assert.That(started.Abilities.SlotOneReadyAtTick, Is.EqualTo(readyAtTick + (uint)NEW_COOLDOWN_TICKS));
         }
 
-        private static PlayerSimulationState Step(
+        private PlayerSimulationState Step(
             MovementTestWorld world,
             GameEntity player,
             uint tick,
@@ -97,7 +105,7 @@ namespace _Project.Code.Tests.Net
             {
                 Movement = new MovementState
                 {
-                    Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                    Position = new GroundPositionFinder().At(0.5f, 0.5f),
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
@@ -116,7 +124,7 @@ namespace _Project.Code.Tests.Net
                 JumpSpeed = JUMP_SPEED
             };
 
-            return PlayerSimulationStep.Execute(state, input, body, world, world.MovementSettings, combatContent);
+            return _testComposition.Get<PlayerSimulationStep>().Execute(state, input, body, world, world.MovementSettings, combatContent);
         }
     }
 }

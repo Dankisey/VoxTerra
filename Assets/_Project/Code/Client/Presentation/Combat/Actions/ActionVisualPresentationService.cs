@@ -1,4 +1,7 @@
 using System;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Actions;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Shared.Combat.Definitions;
@@ -8,6 +11,10 @@ using _Project.Code.Shared.Net.Bridges;
 using FishNet.Managing;
 using UnityEngine;
 using Zenject;
+using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Feedback;
+using _Project.Code.Client.Presentation.Combat.Scatter;
+using _Project.Code.Client.Presentation.Combat.Zones;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
@@ -22,6 +29,15 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private readonly Dictionary<ICombatantView, ActionVisualTrack> _tracks = new Dictionary<ICombatantView, ActionVisualTrack>();
         private readonly List<ActionVisualData> _due = new List<ActionVisualData>();
         private readonly List<ICombatantView> _views = new List<ICombatantView>();
+        private readonly AreaMesh _areaMesh;
+        private readonly BlockProperties _blockProperties;
+        private readonly SeededFraction _seededFraction;
+        private readonly SparkMesh _sparkMesh;
+        private readonly ScatterLaunch _scatterLaunch;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly ActionVisualPhaseReader _actionVisualPhaseReader;
+        private readonly CombatActionTimeline _combatActionTimeline;
 
         public ActionVisualPresentationService(
             NetworkManager network,
@@ -30,13 +46,37 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             Material burstMaterial,
             Material scatterMaterial,
             GameObjectPool prefabPool,
-            IWorld world
+            IWorld world,
+            AreaMesh areaMeshDependency,
+            BlockProperties blockPropertiesDependency,
+            SeededFraction seededFractionDependency,
+            SparkMesh sparkMeshDependency,
+            ScatterLaunch scatterLaunchDependency,
+            ActionInputRules actionInputRulesDependency,
+            ActionTriggerClock actionTriggerClockDependency,
+            ActionVisualPhaseReader actionVisualPhaseReaderDependency,
+            CombatActionTimeline combatActionTimelineDependency
         )
         {
+            _actionInputRules = actionInputRulesDependency;
+            _actionTriggerClock = actionTriggerClockDependency;
+            _actionVisualPhaseReader = actionVisualPhaseReaderDependency;
+            _combatActionTimeline = combatActionTimelineDependency;
+            _scatterLaunch = scatterLaunchDependency;
+            _areaMesh = areaMeshDependency;
+            _blockProperties = blockPropertiesDependency;
+            _seededFraction = seededFractionDependency;
+            _sparkMesh = sparkMeshDependency;
             _network = network;
             _combatants = combatants;
             _presentationCatalog = presentationCatalog;
-            _player = new ActionVisualPlayer(burstMaterial, scatterMaterial, prefabPool, world);
+            _player = new ActionVisualPlayer(burstMaterial, scatterMaterial, prefabPool, world,
+                areaMeshDependency: _areaMesh,
+                blockPropertiesDependency: _blockProperties,
+                scatterLaunchDependency: _scatterLaunch,
+                seededFractionDependency: _seededFraction,
+                sparkMeshDependency: _sparkMesh
+            );
         }
 
         public void Initialize()
@@ -94,7 +134,12 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (_tracks.TryGetValue(character, out ActionVisualTrack track))
                 return track;
 
-            track = new ActionVisualTrack();
+            track = new ActionVisualTrack(
+                _actionInputRules,
+                _actionTriggerClock,
+                _actionVisualPhaseReader,
+                _combatActionTimeline
+            );
             _tracks.Add(character, track);
 
             return track;
@@ -105,7 +150,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             _tracks.Remove(combatant);
         }
 
-        private static uint SeedOf(ICombatantView character, in VisibleCombatAction action)
+        private uint SeedOf(ICombatantView character, in VisibleCombatAction action)
         {
             return character.NetworkId * CHARACTER_SEED_MULTIPLIER + action.InstanceId;
         }

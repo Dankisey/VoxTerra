@@ -140,7 +140,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             ResetPreparedPose();
         }
 
-        private static float AdvancedCycle(float cycle, float deltaTime, float cycleSeconds)
+        private float AdvancedCycle(float cycle, float deltaTime, float cycleSeconds)
         {
             return math.frac(cycle + deltaTime / math.max(cycleSeconds, MIN_SECONDS));
         }
@@ -156,7 +156,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             _tailTurn = Quaternion.identity;
         }
 
-        private static Vector3 HipOffsetInParent(CreatureRigView rig, Vector3 offset)
+        private Vector3 HipOffsetInParent(CreatureRigView rig, Vector3 offset)
         {
             Transform hips = rig.BoneOf(rig.Definition.RootBone);
 
@@ -168,7 +168,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return hips.parent == null ? worldOffset : hips.parent.InverseTransformVector(worldOffset);
         }
 
-        private static Quaternion TurnInBoneAxes(CreatureRigView rig, CreatureBone bone, Quaternion turn)
+        private Quaternion TurnInBoneAxes(CreatureRigView rig, CreatureBone bone, Quaternion turn)
         {
             Transform target = rig.BoneOf(bone);
 

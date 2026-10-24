@@ -9,6 +9,8 @@ using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -23,12 +25,12 @@ namespace _Project.Code.Tests.Combat
         private const int REPEATED_FRAMES = 120;
         private const int SWAY_FRAMES = 240;
 
-        private static readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private static readonly MethodInfo _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
-        private static readonly MethodInfo _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
-        private static readonly MethodInfo _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
+        private readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private readonly MethodInfo _setTarget;
+        private readonly MethodInfo _getTarget;
+        private readonly MethodInfo _clearTarget;
         private readonly List<Object> _created = new List<Object>();
-        private readonly PoseComposer _composer = new PoseComposer();
+        private readonly PoseComposer _composer;
 
         private Scene _preview;
         private Scene _activeScene;
@@ -42,6 +44,14 @@ namespace _Project.Code.Tests.Combat
         private Quaternion _lookPose;
         private LookLayer _lookLayer;
         private IPoseLayer[] _layers;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public StaggerHeadMotionTests()
+        {
+            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
+            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
+            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
+            _composer = new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>());
+        }
 
         [SetUp]
         public void SetUp()
@@ -73,7 +83,7 @@ namespace _Project.Code.Tests.Combat
                 },
                 new CreatureLimb[0]
             );
-            _rig = root.AddComponent<CreatureRigView>();
+            _rig = _testComposition.AddComponent<CreatureRigView>(root);
             _rig.Bind(definition);
             _settings = new StaggerHeadSettings();
             _motion = new StaggerHeadMotion();
@@ -271,7 +281,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void MissingHead_ProducesNoTargetAndCanResetItsClocks()
         {
-            CreatureRigView headless = CreateObject("HeadlessRig").AddComponent<CreatureRigView>();
+            CreatureRigView headless = _testComposition.AddComponent<CreatureRigView>(CreateObject("HeadlessRig"));
             _motion.Advance(true, FRAME_SECONDS, _settings);
 
             Assert.IsFalse(_motion.TryGetTurn(headless, out Quaternion turn));
@@ -381,7 +391,7 @@ namespace _Project.Code.Tests.Combat
         {
             PoseClock clock = new PoseClock(0u, 0f, 0f, 0f);
 
-            return new PoseFrame(_rig, null, clock);
+            return new PoseFrame(_rig, null, clock, movementStepDependency: _testComposition.Get<MovementStep>());
         }
 
         private sealed class LookLayer : IPoseLayer
@@ -392,6 +402,7 @@ namespace _Project.Code.Tests.Combat
             }
 
             public PoseLayerKind Kind => PoseLayerKind.Strike;
+
             public Quaternion Rotation { get; set; }
 
             public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
@@ -401,7 +412,7 @@ namespace _Project.Code.Tests.Combat
                 if (bone != CreatureBone.Head)
                     return false;
 
-                target = BoneTarget.TurnInParent(Rotation, BoneTarget.FULL_WEIGHT);
+                target = new BoneTarget(UnityEngine.Vector3.zero, false, Rotation, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true);
 
                 return true;
             }

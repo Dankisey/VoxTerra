@@ -21,9 +21,16 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
         private readonly HumanoidPose _pose;
 
         private bool _hasAppliedDamageFlash;
+        private readonly BowAim _bowAim;
+        private readonly VisibleActionDefinitionFinder _visibleActionDefinitionFinder;
 
-        public CharacterActionPresentation(PlayerPresentationReader reader, Transform root, CombatCatalog combatCatalog, HumanoidPose pose)
+        public CharacterActionPresentation(PlayerPresentationReader reader, Transform root, CombatCatalog combatCatalog, HumanoidPose pose,
+            BowAim bowAimDependency,
+            VisibleActionDefinitionFinder visibleActionDefinitionFinderDependency
+        )
         {
+            _bowAim = bowAimDependency;
+            _visibleActionDefinitionFinder = visibleActionDefinitionFinderDependency;
             _reader = reader;
             _root = root;
             _combatCatalog = combatCatalog;
@@ -51,7 +58,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
 
             bool hasAction = _reader != null && _reader.TryGetVisibleAction(out action);
 
-            return hasAction && VisibleActionDefinitionFinder.TryFind(
+            return hasAction && _visibleActionDefinitionFinder.TryFind(
                 _combatCatalog,
                 _reader.EquippedWeaponId,
                 _reader.Abilities,
@@ -77,7 +84,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             if (combatContent.IsValidated == false || bow == null)
                 return false;
 
-            return BowAim.TryGetShotPoint(world, combatContent.Aim, bow.Shot, action.State, (float3)_root.position, AimCommand(), out point, out projectile);
+            return _bowAim.TryGetShotPoint(world, combatContent.Aim, bow.Shot, action.State, (float3)_root.position, AimCommand(), out point, out projectile);
         }
 
         public bool IsShootingBow()

@@ -16,6 +16,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Creatures
 {
@@ -48,18 +54,18 @@ namespace _Project.Code.Tests.Creatures
         private const int FIRST_LAYER = 0;
         private const int NO_LEG = -1;
 
-        private static readonly PoseLayerKind[] _defaultOrder =
+        private readonly PoseLayerKind[] _defaultOrder =
         {
             PoseLayerKind.BodyMotion, PoseLayerKind.Tail, PoseLayerKind.Strike,
             PoseLayerKind.Idle, PoseLayerKind.StaggerHead, PoseLayerKind.Stepper, PoseLayerKind.Swim
         };
 
-        private static readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private static readonly MethodInfo _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
-        private static readonly MethodInfo _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
-        private static readonly MethodInfo _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
-        private static readonly Vector3 _lowerOffset = new Vector3(0.13f, 0.17f, 0.23f);
-        private static readonly Quaternion _lowerTurn = Quaternion.Euler(12f, 14f, 16f);
+        private readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private readonly MethodInfo _setTarget;
+        private readonly MethodInfo _getTarget;
+        private readonly MethodInfo _clearTarget;
+        private readonly Vector3 _lowerOffset = new Vector3(0.13f, 0.17f, 0.23f);
+        private readonly Quaternion _lowerTurn = Quaternion.Euler(12f, 14f, 16f);
         private readonly List<CreatureBody> _bodies = new List<CreatureBody>();
 
         private Scene _preview;
@@ -70,6 +76,16 @@ namespace _Project.Code.Tests.Creatures
         private string _sourceBefore;
         private bool _sourceWasDirty;
         private SceneState[] _scenes;
+        private readonly CreatureLayerOrderFactory _creatureLayerOrderFactory;
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CreaturePoseComposerTests()
+        {
+            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
+            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
+            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
+            _creatureLayerOrderFactory = _testComposition.Get<CreatureLayerOrderFactory>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -209,10 +225,10 @@ namespace _Project.Code.Tests.Creatures
             Assert.IsTrue(body.Idle.TryGetLocalPose(rootBone, body.Rig, out Vector3 offset, out Quaternion turn));
             IPoseLayer[] layers =
             {
-                new LowerPoseLayer(body, lowerPosition, lowerRotation),
+                new LowerPoseLayer(body, lowerPosition, lowerRotation, _lowerOffset),
                 new CreatureIdleLayer(body.Idle)
             };
-            PoseComposer composer = new PoseComposer();
+            PoseComposer composer = new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>());
             PoseFrame frameData = FrameOf(body);
 
             composer.Compose(layers, frameData);
@@ -236,8 +252,8 @@ namespace _Project.Code.Tests.Creatures
             CreatureBone rootBone = body.Rig.Definition.RootBone;
             Vector3 hipPosition = body.Rig.RestLocalPositionOf(rootBone) + _lowerOffset;
             Quaternion hipRotation = _lowerTurn * body.Rig.RestLocalRotationOf(rootBone);
-            LowerPoseLayer lower = new LowerPoseLayer(body, hipPosition, hipRotation);
-            CreatureSwimLayer swim = new CreatureSwimLayer(body);
+            LowerPoseLayer lower = new LowerPoseLayer(body, hipPosition, hipRotation, _lowerOffset);
+            CreatureSwimLayer swim = new CreatureSwimLayer(body, bonePlacementDependency: _testComposition.Get<BonePlacement>());
             IPoseLayer[] layers = { lower, swim };
             Vector3[] expected = new Vector3[body.FootBones.Length];
 
@@ -248,7 +264,7 @@ namespace _Project.Code.Tests.Creatures
             }
 
             PoseFrame frame = FrameOf(body);
-            new PoseComposer().Compose(layers, frame);
+            new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>()).Compose(layers, frame);
 
             for (int leg = 0; leg < expected.Length; leg++)
             {
@@ -269,7 +285,7 @@ namespace _Project.Code.Tests.Creatures
 
             float breathBefore = body.BreathSeconds;
             float idleBefore = body.Idle.Weight;
-            PoseLayerKind[] order = CreatureSpecies.DefaultLayerOrder();
+            PoseLayerKind[] order = _creatureLayerOrderFactory.DefaultLayerOrder();
             Array.Reverse(order);
             SetOrder(order);
 
@@ -285,7 +301,7 @@ namespace _Project.Code.Tests.Creatures
         [TestCase(2)]
         public void InvalidOrder_ReportsTheProblemAndUsesEveryDefaultLayerOnce(int invalidCase)
         {
-            PoseLayerKind[] order = CreatureSpecies.DefaultLayerOrder();
+            PoseLayerKind[] order = _creatureLayerOrderFactory.DefaultLayerOrder();
 
             if (invalidCase == 0)
                 order[FIRST_LAYER] = order[order.Length - 1];
@@ -336,7 +352,7 @@ namespace _Project.Code.Tests.Creatures
             try
             {
                 _setTarget.Invoke(null, new object[] { _preview });
-                CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, StartRoot(), Quaternion.identity);
+                CreatureBody body = new CreatureAssembler(null, _objects, bonePlacementDependency: _testComposition.Get<BonePlacement>(), creatureLayerOrderFactoryDependency: _creatureLayerOrderFactory, creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(), creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(), footCadenceDependency: _testComposition.Get<FootCadence>(), footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(), footLegIndicesDependency: _testComposition.Get<FootLegIndices>(), footMotionDependency: _testComposition.Get<FootMotion>(), footMotionMathDependency: _testComposition.Get<FootMotionMath>(), footPairTargetsDependency: _testComposition.Get<FootPairTargets>(), footReachDependency: _testComposition.Get<FootReach>(), footReachLimitDependency: _testComposition.Get<FootReachLimit>(), footStepperDependency: _testComposition.Get<FootStepper>(), footTurnRulesDependency: _testComposition.Get<FootTurnRules>(), genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(), groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(), movementStepDependency: _testComposition.Get<MovementStep>(), pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(), stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(), wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(), boneBlenderDependency: _testComposition.Get<BoneBlender>(), dodgePoseDependency: _dodgePose, container: new AuthoringComposition().Container).Assemble(_species, StartRoot(), Quaternion.identity);
                 _bodies.Add(body);
                 Assert.AreEqual(_preview, body.Root.scene);
 
@@ -363,7 +379,7 @@ namespace _Project.Code.Tests.Creatures
         {
             PoseClock clock = new PoseClock(0u, 0f, FRAME_SECONDS, 0f);
 
-            return new PoseFrame(body.Rig, _world, clock);
+            return new PoseFrame(body.Rig, _world, clock, movementStepDependency: _testComposition.Get<MovementStep>());
         }
 
         private void SetOrder(PoseLayerKind[] order)
@@ -390,7 +406,7 @@ namespace _Project.Code.Tests.Creatures
 
         private Vector3 StartRoot()
         {
-            return MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            return new GroundPositionFinder().At(0.5f, 0.5f);
         }
 
         private TransformPose[] Capture(CreatureBody body)
@@ -486,12 +502,14 @@ namespace _Project.Code.Tests.Creatures
 
         private sealed class LowerPoseLayer : IPoseLayer
         {
+            private readonly Vector3 _lowerOffset;
             private readonly CreatureBody _body;
             private readonly Vector3 _hips;
             private readonly Quaternion _turn;
 
-            public LowerPoseLayer(CreatureBody body, Vector3 hips, Quaternion turn)
+            public LowerPoseLayer(CreatureBody body, Vector3 hips, Quaternion turn, Vector3 lowerOffset)
             {
+                _lowerOffset = lowerOffset;
                 _body = body;
                 _hips = hips;
                 _turn = turn;
@@ -505,7 +523,7 @@ namespace _Project.Code.Tests.Creatures
 
                 if (bone == frame.Rig.Definition.RootBone)
                 {
-                    target = BoneTarget.PlaceInParent(_hips, _turn, BoneTarget.FULL_WEIGHT);
+                    target = new BoneTarget(_hips, true, _turn, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true);
 
                     return true;
                 }
@@ -515,7 +533,7 @@ namespace _Project.Code.Tests.Creatures
                 if (leg < 0)
                     return false;
 
-                target = BoneTarget.Place(FootPointOf(leg), Quaternion.identity, BoneTarget.FULL_WEIGHT);
+                target = new BoneTarget(FootPointOf(leg), true, Quaternion.identity, true, BoneTarget.FULL_WEIGHT, false);
 
                 return true;
             }

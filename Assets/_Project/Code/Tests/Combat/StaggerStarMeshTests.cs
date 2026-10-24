@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Stagger;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -17,12 +18,18 @@ namespace _Project.Code.Tests.Combat
 
         private StaggerStarsVisual _visual;
         private Mesh _mesh;
+        private readonly StaggerStarMesh _staggerStarMesh;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public StaggerStarMeshTests()
+        {
+            _staggerStarMesh = _testComposition.Get<StaggerStarMesh>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _visual = new StaggerStarsVisual();
-            _mesh = StaggerStarMesh.Build(_visual);
+            _mesh = _staggerStarMesh.Build(_visual);
         }
 
         [TearDown]

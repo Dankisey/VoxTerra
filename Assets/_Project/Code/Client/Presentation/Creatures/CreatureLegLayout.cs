@@ -7,12 +7,18 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    public static class CreatureLegLayout
+    public sealed class CreatureLegLayout
     {
         private const int LEGS_PER_PAIR = 2;
         private const float HALF = 0.5f;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
 
-        public static LegPairLayout[] PairsOf(
+        public CreatureLegLayout(CharacterProportionCalculator characterProportionCalculatorDependency)
+        {
+            _characterProportionCalculator = characterProportionCalculatorDependency;
+        }
+
+        public LegPairLayout[] PairsOf(
             CreatureRigView rig,
             float scale,
             CharacterAnimationSettings settings,
@@ -39,7 +45,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return pairs;
         }
 
-        public static Vector3 JointRestOf(CreatureRigView rig, int pair)
+        public Vector3 JointRestOf(CreatureRigView rig, int pair)
         {
             List<CreatureLimb> legs = LegsOf(rig.Definition);
             Vector3 left = rig.RestPositionOf(legs[LeftLegOf(pair)].Root);
@@ -48,7 +54,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return (left + right) * HALF;
         }
 
-        public static List<CreatureLimb> LegsOf(CreatureRigDefinition rig)
+        public List<CreatureLimb> LegsOf(CreatureRigDefinition rig)
         {
             List<CreatureLimb> legs = new List<CreatureLimb>();
 
@@ -61,7 +67,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return legs;
         }
 
-        private static LegPairLayout MeasurePair(
+        private LegPairLayout MeasurePair(
             CreatureRigView rig,
             List<CreatureLimb> legs,
             int pair,
@@ -72,12 +78,12 @@ namespace _Project.Code.Client.Presentation.Creatures
             CreatureLimb left = legs[LeftLegOf(pair)];
             Vector3 joint = JointRestOf(rig, pair);
             float ankleHeight = rig.RestPositionOf(left.Tip).y * scale;
-            CharacterProportions body = CharacterProportions.ForLegs(scale, ankleHeight, joint.y * scale, settings);
+            CharacterProportions body = _characterProportionCalculator.ForLegs(scale, ankleHeight, joint.y * scale, settings);
 
             return new LegPairLayout(joint.z * scale, body);
         }
 
-        private static LegPairLayout WithGroundSpan(
+        private LegPairLayout WithGroundSpan(
             LegPairLayout[] pairs,
             int pair,
             float scale,
@@ -98,7 +104,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return new LegPairLayout(pairs[pair].ForwardOffset, pairs[pair].Body, groundFrom, groundTo, bodyHalfWidth * scale);
         }
 
-        private static int LeftLegOf(int pair)
+        private int LeftLegOf(int pair)
         {
             return pair * LEGS_PER_PAIR;
         }

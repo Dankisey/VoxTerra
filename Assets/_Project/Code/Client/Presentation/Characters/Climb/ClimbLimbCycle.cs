@@ -2,7 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    public static class ClimbLimbCycle
+    public sealed class ClimbLimbCycle
     {
         private const float HALF = 0.5f;
         private const float HALF_CYCLES_PER_CYCLE = 2f;
@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
         // Normalize by the peak of smoothstep(s) - s to preserve the requested surge height.
         private const float SURGE_PEAK = 0.0962f;
 
-        public static float HeightOffset(float pathMeters, float phaseShift, float stride, float plantShare)
+        public float HeightOffset(float pathMeters, float phaseShift, float stride, float plantShare)
         {
             float share = CycleShare(pathMeters, phaseShift, stride);
             float plantedTravel = stride * plantShare;
@@ -23,19 +23,19 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return plantedTravel * (math.smoothstep(0f, 1f, reach) - HALF);
         }
 
-        public static bool IsPlanted(float pathMeters, float phaseShift, float stride, float plantShare)
+        public bool IsPlanted(float pathMeters, float phaseShift, float stride, float plantShare)
         {
             return CycleShare(pathMeters, phaseShift, stride) < plantShare;
         }
 
-        public static float SwingShare(float pathMeters, float phaseShift, float stride, float plantShare)
+        public float SwingShare(float pathMeters, float phaseShift, float stride, float plantShare)
         {
             float share = CycleShare(pathMeters, phaseShift, stride);
 
             return math.saturate((share - plantShare) / (1f - plantShare));
         }
 
-        public static float SurgeOffset(float pathMeters, float stride, float plantShare, float surgeHeight)
+        public float SurgeOffset(float pathMeters, float stride, float plantShare, float surgeHeight)
         {
             float halfCycle = HALF_CYCLES_PER_CYCLE * (pathMeters / stride - plantShare);
             float share = halfCycle - math.floor(halfCycle);
@@ -44,7 +44,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return surgeHeight * lead / SURGE_PEAK;
         }
 
-        private static float CycleShare(float pathMeters, float phaseShift, float stride)
+        private float CycleShare(float pathMeters, float phaseShift, float stride)
         {
             float phase = pathMeters / stride + phaseShift;
 

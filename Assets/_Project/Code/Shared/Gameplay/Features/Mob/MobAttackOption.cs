@@ -50,6 +50,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Whether the last combat phase is limited. Allows a row to belong only to the initial phase.")]
         [SerializeField] private bool _hasMaxCombatPhase;
 
+        public MobAttackOption()
+        {
+        }
+
+        public MobAttackOption(CombatActionDefinition action, float maxDistance)
+        {
+            _action = action;
+            _maxDistance = maxDistance;
+        }
+
         public CombatActionDefinition Action => _action;
         public float MinDistance => _minDistance;
         public float MaxDistance => _maxDistance;
@@ -63,15 +73,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public byte MaxCombatPhase => _maxCombatPhase;
         public bool HasMaxCombatPhase => _hasMaxCombatPhase;
         public bool IsOnlyFromBehaviour => _onlyFromBehaviour;
-
-        public static MobAttackOption Create(CombatActionDefinition action, float maxDistance)
-        {
-            return new MobAttackOption
-            {
-                _action = action,
-                _maxDistance = maxDistance
-            };
-        }
 
         public MobAttackOption WithMinDistance(float distance)
         {

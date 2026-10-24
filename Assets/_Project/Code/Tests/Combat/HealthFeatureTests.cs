@@ -16,6 +16,10 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -50,6 +54,26 @@ namespace _Project.Code.Tests.Combat
         private CombatActionDefinition _unparryableBlow;
         private StatusDefinition _spawnProtection;
 
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatInvisibility _combatInvisibility;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatModeRules _combatModeRules;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly StatusApplier _statusApplier;
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public HealthFeatureTests()
+        {
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatInvisibility = _testComposition.Get<CombatInvisibility>();
+            _combatInvulnerability = _testComposition.Get<CombatInvulnerability>();
+            _combatModeRules = _testComposition.Get<CombatModeRules>();
+            _parryWindowRules = _testComposition.Get<ParryWindowRules>();
+            _statusApplier = _testComposition.Get<StatusApplier>();
+        }
+
         private CombatCatalogData Definitions => _catalog.Definitions;
 
         [SetUp]
@@ -59,13 +83,22 @@ namespace _Project.Code.Tests.Combat
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(CreateDefinitions());
             _systems = new Systems();
-            _systems.Add(new ValidateDamageRequestsSystem(_contexts));
-            _systems.Add(new FilterDamageByPvPSystem(_contexts));
-            _systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
-            _systems.Add(new ApplyDamageSystem(_contexts, _catalog));
-            _systems.Add(new MarkDeadSystem(_contexts, _catalog));
-            _systems.Add(new RegenerateHealthSystem(_contexts, _catalog));
-            _systems.Add(new RespawnDeadSystem(_contexts, _catalog));
+            _systems.Add(new ValidateDamageRequestsSystem(_contexts, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()));
+            _systems.Add(new FilterDamageByPvPSystem(_contexts, playerInteractionDependency: _testComposition.Get<PlayerInteraction>()));
+            _systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog, combatInvulnerabilityDependency: _combatInvulnerability));
+            _systems.Add(new ApplyDamageSystem(_contexts, _catalog,
+                    combatDamageDependency: _testComposition.Get<CombatDamage>(),
+                    combatInvisibilityDependency: _combatInvisibility,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    combatModeRules: _combatModeRules
+                ));
+            _systems.Add(new MarkDeadSystem(_contexts, _catalog, combatActionStateMachine: _combatActionStateMachine));
+            _systems.Add(new RegenerateHealthSystem(_contexts, _catalog, combatModeRulesDependency: _combatModeRules));
+            _systems.Add(new RespawnDeadSystem(_contexts, _catalog,
+                    spawnProtectionGiverDependency: _testComposition.Get<SpawnProtectionGiver>(),
+                    combatActionStateMachine: _combatActionStateMachine
+                ));
             _systems.Add(new CleanupDamageRequestsSystem(_contexts));
             _systems.Initialize();
         }
@@ -202,8 +235,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.isDead, Is.False);
             Assert.That(target.health.Current, Is.EqualTo(target.health.Max));
             Assert.That(target.position.Value, Is.EqualTo(new float3(2f, 3f, 4f)));
-            Assert.That(target.stamina.Value, Is.EqualTo(DodgeDefinition.Default.StaminaMax));
-            Assert.That(CombatInvulnerability.UntilTick(target, Definitions), Is.EqualTo(10u + (uint)SPAWN_PROTECTION_TICKS));
+            Assert.That(target.stamina.Value, Is.EqualTo(new DodgeDefinition().StaminaMax));
+            Assert.That(_combatInvulnerability.UntilTick(target, Definitions), Is.EqualTo(10u + (uint)SPAWN_PROTECTION_TICKS));
             Assert.That(target.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
         }
 
@@ -219,8 +252,8 @@ namespace _Project.Code.Tests.Combat
             ExecuteAndClean(1u);
 
             Assert.That(target.health.Current, Is.EqualTo(80f));
-            Assert.That(CombatInvisibility.IsHidden(target, Definitions, 1u), Is.False, "Damaged actor must become visible");
-            Assert.That(CombatInvisibility.IsHidden(source, Definitions, 1u), Is.False, "Attacker must become visible");
+            Assert.That(_combatInvisibility.IsHidden(target, Definitions, 1u), Is.False, "Damaged actor must become visible");
+            Assert.That(_combatInvisibility.IsHidden(source, Definitions, 1u), Is.False, "Attacker must become visible");
             Assert.That(target.combatStatuses.Value.Count, Is.EqualTo(0), "Entire status is removed");
         }
 
@@ -237,8 +270,8 @@ namespace _Project.Code.Tests.Combat
             ExecuteAndClean(1u);
 
             Assert.That(target.health.Current, Is.EqualTo(100f));
-            Assert.That(CombatInvisibility.IsHidden(target, Definitions, 1u), Is.True);
-            Assert.That(CombatInvisibility.IsHidden(source, Definitions, 1u), Is.True);
+            Assert.That(_combatInvisibility.IsHidden(target, Definitions, 1u), Is.True);
+            Assert.That(_combatInvisibility.IsHidden(source, Definitions, 1u), Is.True);
         }
 
         [Test]
@@ -288,9 +321,9 @@ namespace _Project.Code.Tests.Combat
             ExecuteAndClean(1u);
 
             Assert.That(drowning.health.Current, Is.EqualTo(90f), "Damage was applied");
-            Assert.That(CombatModeRules.IsActive(drowning.combatModeUntilTick.Value, 1u), Is.False, "Drowning does not enter combat");
-            Assert.That(CombatModeRules.IsActive(burning.combatModeUntilTick.Value, 1u), Is.False, "Neither do burning and traps");
-            Assert.That(CombatModeRules.IsActive(struck.combatModeUntilTick.Value, 1u), Is.True, "Hit enters combat");
+            Assert.That(_combatModeRules.IsActive(drowning.combatModeUntilTick.Value, 1u), Is.False, "Drowning does not enter combat");
+            Assert.That(_combatModeRules.IsActive(burning.combatModeUntilTick.Value, 1u), Is.False, "Neither do burning and traps");
+            Assert.That(_combatModeRules.IsActive(struck.combatModeUntilTick.Value, 1u), Is.True, "Hit enters combat");
         }
 
         [Test]
@@ -317,7 +350,7 @@ namespace _Project.Code.Tests.Combat
             Give(target, _invisibility, 10u);
             Give(target, _shortInvisibility, 10u);
 
-            Assert.That(CombatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u));
+            Assert.That(_combatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u));
         }
 
         [Test]
@@ -325,7 +358,10 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity target = CreateCombatant(2u, 100f, 2, true);
             Systems systems = new Systems();
-            systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog));
+            systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog,
+                    statusApplierDependency: _statusApplier,
+                    statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+                ));
             systems.Add(new CleanupStatusRequestsSystem(_contexts));
             systems.Initialize();
 
@@ -335,15 +371,15 @@ namespace _Project.Code.Tests.Combat
             systems.Execute();
             systems.Cleanup();
 
-            Assert.That(CombatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u));
-            Assert.That(ParryWindowRules.UntilTick(target, Definitions), Is.EqualTo(28u));
+            Assert.That(_combatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u));
+            Assert.That(_parryWindowRules.UntilTick(target, Definitions), Is.EqualTo(28u));
 
             SetTick(11);
             systems.Execute();
             systems.Cleanup();
 
-            Assert.That(CombatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u), "Invisibility must end");
-            Assert.That(ParryWindowRules.UntilTick(target, Definitions), Is.EqualTo(28u), "Parry window must close");
+            Assert.That(_combatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u), "Invisibility must end");
+            Assert.That(_parryWindowRules.UntilTick(target, Definitions), Is.EqualTo(28u), "Parry window must close");
             systems.TearDown();
         }
 
@@ -386,7 +422,7 @@ namespace _Project.Code.Tests.Combat
             StrikeWithKatana(parry, attacker, defender, claimedTick: 15u, arrivalTick: 15u);
 
             Assert.That(defender.health.Current, Is.EqualTo(100f), "First hit was caught");
-            Assert.That(ParryWindowRules.UntilTick(defender, Definitions), Is.EqualTo(0u), "Caught hit removes the window status");
+            Assert.That(_parryWindowRules.UntilTick(defender, Definitions), Is.EqualTo(0u), "Caught hit removes the window status");
 
             StrikeWithKatana(parry, attacker, defender, claimedTick: 12u, arrivalTick: 16u);
 
@@ -403,11 +439,12 @@ namespace _Project.Code.Tests.Combat
 
             OpenParryWindow(parry, defender, PARRY_OPENED_AT_TICK);
 
-            Assert.That(ParryWindowRules.CaughtAtTick(defender), Is.EqualTo(ParryWindowRules.NEVER_CAUGHT), "Window has not caught anything yet");
+            Assert.That(
+                _parryWindowRules.CaughtAtTick(defender), Is.EqualTo(ParryWindowRules.NEVER_CAUGHT), "Window has not caught anything yet");
 
             StrikeWithKatana(parry, attacker, defender, claimedTick: 20u, arrivalTick: 30u);
 
-            Assert.That(ParryWindowRules.CaughtAtTick(defender), Is.EqualTo(20u), "Window must remember the caught hit tick");
+            Assert.That(_parryWindowRules.CaughtAtTick(defender), Is.EqualTo(20u), "Window must remember the caught hit tick");
             parry.TearDown();
         }
 
@@ -418,8 +455,8 @@ namespace _Project.Code.Tests.Combat
             uint caughtAtTick = 20u;
             uint nextTick = caughtAtTick + 1u;
 
-            bool isCaughtStrikeParried = ParryWindowRules.IsStrikeParriedAt(closedWindowUntilTick, caughtAtTick, caughtAtTick);
-            bool isNextStrikeParried = ParryWindowRules.IsStrikeParriedAt(closedWindowUntilTick, caughtAtTick, nextTick);
+            bool isCaughtStrikeParried = _parryWindowRules.IsStrikeParriedAt(closedWindowUntilTick, caughtAtTick, caughtAtTick);
+            bool isNextStrikeParried = _parryWindowRules.IsStrikeParriedAt(closedWindowUntilTick, caughtAtTick, nextTick);
 
             Assert.That(isCaughtStrikeParried, Is.True, "Caught hit stays parried after the window closes");
             Assert.That(isNextStrikeParried, Is.False, "Closed window does not parry the next hit");
@@ -433,8 +470,8 @@ namespace _Project.Code.Tests.Combat
             uint noWindowUntilTick = 0u;
             uint firstTick = 0u;
 
-            bool isStrikeInOpenWindowParried = ParryWindowRules.IsStrikeParriedAt(openWindowUntilTick, ParryWindowRules.NEVER_CAUGHT, strikeTick);
-            bool isFirstTickParriedWithoutWindow = ParryWindowRules.IsStrikeParriedAt(noWindowUntilTick, ParryWindowRules.NEVER_CAUGHT, firstTick);
+            bool isStrikeInOpenWindowParried = _parryWindowRules.IsStrikeParriedAt(openWindowUntilTick, ParryWindowRules.NEVER_CAUGHT, strikeTick);
+            bool isFirstTickParriedWithoutWindow = _parryWindowRules.IsStrikeParriedAt(noWindowUntilTick, ParryWindowRules.NEVER_CAUGHT, firstTick);
 
             Assert.That(isStrikeInOpenWindowParried, Is.True, "Hit inside the open window is parried");
             Assert.That(isFirstTickParriedWithoutWindow, Is.False, "No-catch value must differ from a hit at tick zero");
@@ -446,7 +483,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
             GameEntity defender = CreateCombatant(2u, 100f, 2, true);
             Systems parry = CreateParryPipeline();
-            CombatActionState heavyBlow = CombatActionStateMachine.Idle;
+            CombatActionState heavyBlow = _combatActionStateMachine.Idle;
             heavyBlow.ActionId = (ushort)CombatActionId.CreatureAttack;
             heavyBlow.DefinitionId = UNPARRYABLE_ACTION_ID;
             heavyBlow.PhaseIndex = (byte)CombatActionPhase.Active;
@@ -456,19 +493,40 @@ namespace _Project.Code.Tests.Combat
             StrikeWithKatana(parry, attacker, defender, claimedTick: 20u, arrivalTick: 20u);
 
             Assert.That(defender.health.Current, Is.EqualTo(80f), "Unparryable hit passes through the window");
-            Assert.That(ParryWindowRules.UntilTick(defender, Definitions), Is.GreaterThan(0u), "Window is not spent");
+            Assert.That(_parryWindowRules.UntilTick(defender, Definitions), Is.GreaterThan(0u), "Window is not spent");
             parry.TearDown();
         }
 
         private Systems CreateParryPipeline()
         {
             Systems systems = new Systems();
-            systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog));
-            systems.Add(new ValidateDamageRequestsSystem(_contexts));
-            systems.Add(new FilterDamageByPvPSystem(_contexts));
-            systems.Add(new FilterParriedDamageSystem(_contexts, new EmptyWorld(), _catalog));
-            systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
-            systems.Add(new ApplyDamageSystem(_contexts, _catalog));
+            systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog,
+                    statusApplierDependency: _statusApplier,
+                    statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+                ));
+            systems.Add(new ValidateDamageRequestsSystem(_contexts, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()));
+            systems.Add(new FilterDamageByPvPSystem(_contexts, playerInteractionDependency: _testComposition.Get<PlayerInteraction>()));
+            systems.Add(new FilterParriedDamageSystem(_contexts, new EmptyWorld(), _catalog,
+                    claimedAimPointDependency: _testComposition.Get<ClaimedAimPoint>(),
+                    combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                    combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>(),
+                    lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                    parryWindowRulesDependency: _parryWindowRules,
+                    playerInteractionDependency: _testComposition.Get<PlayerInteraction>(),
+                    projectileLaunchCreatorDependency: _testComposition.Get<ProjectileLaunchCreator>(),
+                    projectilePredictionKeyDependency: _testComposition.Get<ProjectilePredictionKey>(),
+                    statusRemoverDependency: _testComposition.Get<StatusRemover>(),
+                    combatActionStateMachine: _combatActionStateMachine,
+                    movementStep: _movementStep
+                ));
+            systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog, combatInvulnerabilityDependency: _combatInvulnerability));
+            systems.Add(new ApplyDamageSystem(_contexts, _catalog,
+                    combatDamageDependency: _testComposition.Get<CombatDamage>(),
+                    combatInvisibilityDependency: _combatInvisibility,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    combatModeRules: _combatModeRules
+                ));
             systems.Add(new CleanupDamageRequestsSystem(_contexts));
             systems.Add(new CleanupStatusRequestsSystem(_contexts));
             systems.Initialize();
@@ -497,7 +555,7 @@ namespace _Project.Code.Tests.Combat
 
         private void Give(GameEntity carrier, StatusDefinition status, uint tick)
         {
-            StatusApplier.Apply(carrier, status, carrier.networkId.Value, 1f, tick);
+            _statusApplier.Apply(carrier, status, carrier.networkId.Value, 1f, tick);
         }
 
         private void RequestStatus(GameEntity carrier, ushort statusId)
@@ -523,7 +581,7 @@ namespace _Project.Code.Tests.Combat
             _parryWindow = Lasting(PARRY_STATUS_ID, PARRY_DURATION_TICKS, new ParryWindowLastingEffectData(null));
             _dodgeIframes = Lasting(DODGE_IFRAMES_STATUS_ID, DODGE_IFRAME_TICKS, new InvulnerabilityLastingEffectData(false));
             _spawnProtection = Lasting(SPAWN_PROTECTION_STATUS_ID, SPAWN_PROTECTION_TICKS, new InvulnerabilityLastingEffectData(false));
-            _unparryableBlow = CombatActionDefinition.Create(UNPARRYABLE_ACTION_ID);
+            _unparryableBlow = _combatActionDefinitionCreator.Create(UNPARRYABLE_ACTION_ID);
             _unparryableBlow.SetUnparryable(true);
 
             return new CombatCatalogData(
@@ -538,9 +596,9 @@ namespace _Project.Code.Tests.Combat
                 .WithActions(_unparryableBlow);
         }
 
-        private static StatusDefinition Lasting(ushort id, int durationTicks, LastingEffectData effect)
+        private StatusDefinition Lasting(ushort id, int durationTicks, LastingEffectData effect)
         {
-            return StatusDefinition.Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
+            return _testComposition.Get<StatusDefinition.StatusDefinitionCreator>().Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
                 .WithStackScope(StatusStackScope.PerSource)
                 .WithLastingEffects(effect);
         }
@@ -565,9 +623,9 @@ namespace _Project.Code.Tests.Combat
             entity.AddTeamId(teamId);
             entity.AddPvPEnabled(isPvPEnabled);
             entity.AddCombatModeUntilTick(0u);
-            entity.AddCombatActionState(CombatActionStateMachine.Idle);
+            entity.AddCombatActionState(_combatActionStateMachine.Idle);
             entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
-            entity.AddStamina(DodgeDefinition.Default.StaminaMax);
+            entity.AddStamina(new DodgeDefinition().StaminaMax);
             entity.AddStaminaRegenBlockedUntilTick(0u);
             entity.AddCombatStatuses(default(CombatStatusBuffer));
 

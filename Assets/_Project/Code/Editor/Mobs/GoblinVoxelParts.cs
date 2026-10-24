@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class GoblinVoxelParts
+    public sealed class GoblinVoxelParts
     {
         private const byte SKIN = 1;
         private const byte SKIN_SHADOW = 2;
@@ -18,7 +18,7 @@ namespace _Project.Code.Editor.Mobs
         private const int PALETTE_SIZE = 256;
         private const int SNOUT_DROP = 2;
 
-        public static Mesh Head()
+        public Mesh Head()
         {
             const int HEAD_LEFT = 5;
             const int HEAD_WIDTH = 12;
@@ -35,7 +35,7 @@ namespace _Project.Code.Editor.Mobs
             return cells.Build("Goblin Head", new Vector3(11f, SNOUT_DROP, HEAD_DEPTH * 0.5f));
         }
 
-        public static Mesh Torso()
+        public Mesh Torso()
         {
             const int WIDTH = 8;
             const int HEIGHT = 12;
@@ -60,7 +60,7 @@ namespace _Project.Code.Editor.Mobs
             return cells.Build("Goblin Torso and Belt", new Vector3(WIDTH * 0.5f, 0f, BACK_TO_PIVOT));
         }
 
-        public static Mesh Hand()
+        public Mesh Hand()
         {
             VoxelCells cells = Cells(4, 4, 4);
             cells.Box(0, 0, 0, 4, 4, 4, SKIN);
@@ -70,7 +70,7 @@ namespace _Project.Code.Editor.Mobs
             return cells.Build("Goblin Hand", new Vector3(2f, 2f, 2f));
         }
 
-        public static Mesh Boot()
+        public Mesh Boot()
         {
             VoxelCells cells = Cells(3, 3, 6);
             cells.Box(0, 0, 0, 3, 1, 6, DARK_LEATHER);
@@ -80,7 +80,7 @@ namespace _Project.Code.Editor.Mobs
             return cells.Build("Goblin Boot", new Vector3(1.5f, 2f, 2f));
         }
 
-        private static void AddSnout(VoxelCells cells, int face)
+        private void AddSnout(VoxelCells cells, int face)
         {
             const int SNOUT_LEFT = 7;
             const int SNOUT_WIDTH = 8;
@@ -102,7 +102,7 @@ namespace _Project.Code.Editor.Mobs
             cells.Paint(SNOUT_LEFT + 5, 3, noseFront, 1, 2, 1, BLACK);
         }
 
-        private static void AddEars(VoxelCells cells)
+        private void AddEars(VoxelCells cells)
         {
             const int EAR_BACK = 3;
             const int EAR_DEPTH = 2;
@@ -122,7 +122,7 @@ namespace _Project.Code.Editor.Mobs
             }
         }
 
-        private static void AddEyes(VoxelCells cells, int face)
+        private void AddEyes(VoxelCells cells, int face)
         {
             const int EYES = SNOUT_DROP + 5;
 
@@ -137,12 +137,12 @@ namespace _Project.Code.Editor.Mobs
             cells.Box(12, EYES + 2, face + 1, 2, 1, 1, SKIN_SHADOW);
         }
 
-        private static VoxelCells Cells(int width, int height, int depth)
+        private VoxelCells Cells(int width, int height, int depth)
         {
             return new VoxelCells(width, height, depth, Palette(), CharacterCatalogLimits.ART_VOXEL_SIZE);
         }
 
-        private static Color32[] Palette()
+        private Color32[] Palette()
         {
             Color32[] palette = new Color32[PALETTE_SIZE];
             palette[SKIN] = new Color32(108, 157, 78, 255);

@@ -58,12 +58,9 @@ namespace _Project.Code.Shared.Combat.Definitions
             _damageMultiplier = damageMultiplier;
         }
 
-        public static CombatHitShapeDefinition Box(Vector3 center, Vector3 size, float damageMultiplier)
-        {
-            return new CombatHitShapeDefinition(CombatHitShapeType.YawBox, center, 0f, 0f, 0f, 0, damageMultiplier)
+        public CombatHitShapeDefinition(Vector3 center, Vector3 size, float damageMultiplier) : this(CombatHitShapeType.YawBox, center, 0f, 0f, 0f, 0, damageMultiplier)
             {
-                _boxSize = size
-            };
+                _boxSize = size;
         }
 
         public CombatHitShapeType Type => _type;
@@ -83,7 +80,7 @@ namespace _Project.Code.Shared.Combat.Definitions
             float halfAngleRadians = math.radians(_halfAngleDegrees);
 
             if (_type == CombatHitShapeType.YawBox)
-                return CombatHitShape.YawBox(position, yaw, (float3)_boxSize * HALF, _zoneIndex, _damageMultiplier);
+                return new CombatHitShape(position, yaw, (float3)_boxSize * HALF, _zoneIndex, _damageMultiplier);
 
             return new CombatHitShape(
                 _type,

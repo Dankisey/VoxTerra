@@ -5,7 +5,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     public readonly struct PosePartGeometry
     {
-        private PosePartGeometry(
+        internal PosePartGeometry(
             PoseAnchor anchor, PosePointFrame pointFrame, PosePointFrame rotationFrame, PosePointScale pointScale,
             PoseReachMode reachMode, PosePointPivot pivot, float leanInputShare, Vector3 axisY,
             float gravityY, float ankleBack, float reachDistance,
@@ -54,36 +54,5 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 && YieldsToWalking == other.YieldsToWalking
                 && (ReachDistance > 0f) == (other.ReachDistance > 0f);
         }
-
-        public static PosePartGeometry Of(PosePartMotion motion)
-        {
-            if (motion == null)
-                return default;
-
-            return new PosePartGeometry(
-                motion.Anchor, motion.PointFrame, motion.RotationFrame, motion.PointScale, motion.ReachMode,
-                motion.Pivot, motion.LeanInputShare, motion.AxisY, motion.GravityY, motion.AnkleBack, motion.ReachDistance,
-                motion.ToAnchor, motion.FromFallback, motion.HeadMode, motion.YieldsToWalking
-            );
-        }
-
-        public static PosePartGeometry Blend(in PosePartGeometry first, in PosePartGeometry second, float share)
-        {
-            if (share <= 0f)
-                return first;
-
-            if (share >= 1f)
-                return second;
-
-            return new PosePartGeometry(
-                first.Anchor, first.PointFrame, first.RotationFrame, first.PointScale, first.ReachMode, first.Pivot,
-                math.lerp(first.LeanInputShare, second.LeanInputShare, share),
-                Vector3.Lerp(first.AxisY, second.AxisY, share),
-                math.lerp(first.GravityY, second.GravityY, share),
-                math.lerp(first.AnkleBack, second.AnkleBack, share),
-                math.lerp(first.ReachDistance, second.ReachDistance, share),
-                first.ToAnchor, first.FromFallback, first.HeadMode, first.YieldsToWalking
-            );
-        }
     }
-}
+    }

@@ -6,6 +6,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
     public sealed class MobSteeringSpeed
     {
         private const float FULL_SPEED_SHARE = 1f;
+        private readonly MobPathMath _mobPathMath;
+
+        public MobSteeringSpeed(MobPathMath mobPathMathDependency)
+        {
+            _mobPathMath = mobPathMathDependency;
+        }
 
         public void Apply(in MobSteeringInput input, float3 heading, float wantedShare, float maxShare, ref MobSteeringResult result)
         {
@@ -32,7 +38,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             if (looksWhileMoving)
                 return FULL_SPEED_SHARE;
 
-            float3 forward = MobPathMath.Flat(math.mul(input.Rotation, math.forward()));
+            float3 forward = _mobPathMath.Flat(math.mul(input.Rotation, math.forward()));
             float alignment = math.dot(math.normalizesafe(forward), heading);
 
             return math.max(alignment, turningShare);

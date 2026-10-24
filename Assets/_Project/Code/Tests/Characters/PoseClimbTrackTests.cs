@@ -9,6 +9,10 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -33,6 +37,18 @@ namespace _Project.Code.Tests.Characters
         private CharacterProportions _body;
         private CharacterAnimationSettings _animation;
         private Scene _scene;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly PoseTrackFactory _poseTrackFactory;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly PoseTrackValidator _poseTrackValidator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PoseClimbTrackTests()
+        {
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _poseTrackFactory = _testComposition.Get<PoseTrackFactory>();
+            _poseTrackSampler = _testComposition.Get<PoseTrackSampler>();
+            _poseTrackValidator = _testComposition.Get<PoseTrackValidator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -49,9 +65,9 @@ namespace _Project.Code.Tests.Characters
             SceneManager.MoveGameObjectToScene(root, _scene);
             root.transform.position = new Vector3(2f, 3f, 4f);
             Object.Instantiate(model, root.transform, false);
-            _rig = root.AddComponent<CreatureRigView>();
+            _rig = _testComposition.AddComponent<CreatureRigView>(root);
             _rig.Bind(definition);
-            _body = CharacterProportions.Of(_rig, FULL_WEIGHT, _animation);
+            _body = _characterProportionCalculator.Of(_rig, FULL_WEIGHT, _animation);
         }
 
         [TearDown]
@@ -69,20 +85,19 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void PointAndAngleClocks_UseIndependentWindowsAndClampAtTheirEndpoints()
         {
-            PosePartMotion motion = PosePartMotion.Between(
-                PosePart.RightHand, PosePartKey.At(Vector3.zero), PosePartKey.At(Vector3.right).WithLean(TURN_DEGREES)
-            ).WithPointProgress(PoseProgress.From(PoseProgressSource.Main).WithRange(0.25f, 0.75f).WithCurve(PoseProgressCurve.SmoothStep))
-                .WithAngleProgress(PoseProgress.From(PoseProgressSource.Secondary).WithCurve(PoseProgressCurve.Linear));
-            PoseTrackPhase phase = PoseTrackPhase.Create("Separate clocks", motion).WithHoldShare(HALF_WEIGHT).WithEase(2f);
-            PosePartSample[] samples = new PosePartSample[PoseTrackSampler.PartCount];
-
-            PoseTrackSampler.Sample(phase, 0.9f, new PoseCycleTime(0.375f, 0.25f), samples);
+            PosePartMotion motion = new PosePartMotion(
+                PosePart.RightHand, new PosePartKey(Vector3.zero), new PosePartKey(Vector3.right).WithLean(TURN_DEGREES)
+            ).WithPointProgress(new PoseProgress(PoseProgressSource.Main).WithRange(0.25f, 0.75f).WithCurve(PoseProgressCurve.SmoothStep))
+                .WithAngleProgress(new PoseProgress(PoseProgressSource.Secondary).WithCurve(PoseProgressCurve.Linear));
+            PoseTrackPhase phase = new PoseTrackPhase("Separate clocks", motion).WithHoldShare(HALF_WEIGHT).WithEase(2f);
+            PosePartSample[] samples = new PosePartSample[_poseTrackSampler.PartCount];
+            _poseTrackSampler.Sample(phase, 0.9f, new PoseCycleTime(0.375f, 0.25f), samples);
 
             AssertPoint(samples[(int)PosePart.RightHand].Point, Vector3.right * 0.15625f);
             Assert.That(samples[(int)PosePart.RightHand].LeanDegrees, Is.EqualTo(15f));
-            PoseTrackSampler.Sample(phase, 0.9f, new PoseCycleTime(0.1f, 0.25f), samples);
+            _poseTrackSampler.Sample(phase, 0.9f, new PoseCycleTime(0.1f, 0.25f), samples);
             AssertPoint(samples[(int)PosePart.RightHand].Point, Vector3.zero);
-            PoseTrackSampler.Sample(phase, 0.9f, new PoseCycleTime(0.9f, 0.25f), samples);
+            _poseTrackSampler.Sample(phase, 0.9f, new PoseCycleTime(0.9f, 0.25f), samples);
             AssertPoint(samples[(int)PosePart.RightHand].Point, Vector3.right);
             Assert.That(samples[(int)PosePart.RightHand].LeanDegrees, Is.EqualTo(15f));
         }
@@ -90,12 +105,11 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void ReversedClockWindow_IsRejectedInsteadOfPlayingAnAmbiguousTransition()
         {
-            PosePartMotion motion = PosePartMotion.Still(PosePart.LeftFoot, PosePartKey.At(Vector3.zero))
-                .WithPointProgress(PoseProgress.From(PoseProgressSource.Main).WithRange(0.75f, 0.25f));
+            PosePartMotion motion = new PosePartMotion(PosePart.LeftFoot, new PosePartKey(Vector3.zero))
+                .WithPointProgress(new PoseProgress(PoseProgressSource.Main).WithRange(0.75f, 0.25f));
             PoseTrack track = CreateTrack(motion);
             List<string> problems = new List<string>();
-
-            PoseTrackValidator.AddProblemsOf(track, problems);
+            _poseTrackValidator.AddProblemsOf(track, problems);
 
             Assert.That(problems, Has.Count.EqualTo(1));
             Assert.That(problems[0], Does.Contain("invalid progress source or range"));
@@ -111,7 +125,12 @@ namespace _Project.Code.Tests.Characters
             PoseTrackDraftContext context = ContextOf(CreateTrack(motion), HALF_WEIGHT);
             context.AnchorPoints.Set(PosePart.LeftFoot, PoseTrackKey.From, new PoseAnchorPoint(beneath + Vector3.down * 10f, Vector3.forward, false));
             context.AnchorPoints.Set(PosePart.LeftFoot, PoseTrackKey.To, new PoseAnchorPoint(ledge, Vector3.forward));
-            PoseTrackDraft draft = new PoseTrackDraft();
+            PoseTrackDraft draft = new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            );
 
             draft.PlaceOver(context);
 
@@ -127,12 +146,12 @@ namespace _Project.Code.Tests.Characters
             Vector3 beneath = Bone(CreatureBone.LeftFoot).position;
             PosePartMotion first = ExternalMotion(PosePart.LeftFoot)
                 .WithFromFallback(PosePointFallback.PoseBeneath)
-                .WithPointProgress(PoseProgress.From(PoseProgressSource.Main).WithCurve(PoseProgressCurve.Linear));
-            PosePartMotion second = PosePartMotion.Between(PosePart.LeftFoot, PosePartKey.At(Vector3.right), PosePartKey.At(Vector3.right))
+                .WithPointProgress(new PoseProgress(PoseProgressSource.Main).WithCurve(PoseProgressCurve.Linear));
+            PosePartMotion second = new PosePartMotion(PosePart.LeftFoot, new PosePartKey(Vector3.right), new PosePartKey(Vector3.right))
                 .FromAnchor(PoseAnchor.ExternalFrom).WithToAnchor(PoseAnchor.ExternalTo)
                 .WithFromFallback(PosePointFallback.PoseBeneath)
-                .WithPointProgress(PoseProgress.From(PoseProgressSource.Secondary).WithCurve(PoseProgressCurve.Linear));
-            PoseTrack track = PoseTrack.Create(PoseTrackPhase.Create("First", first), PoseTrackPhase.Create("Second", second));
+                .WithPointProgress(new PoseProgress(PoseProgressSource.Secondary).WithCurve(PoseProgressCurve.Linear));
+            PoseTrack track = _poseTrackFactory.Create(new PoseTrackPhase("First", first), new PoseTrackPhase("Second", second));
             _created.Add(track);
             PoseTrackDraftContext context = ContextOf(track, 0f);
             context.SecondPhase = 1;
@@ -140,7 +159,12 @@ namespace _Project.Code.Tests.Characters
             context.Clocks = new PoseCycleTime(0f, FULL_WEIGHT);
             context.AnchorPoints.Set(PosePart.LeftFoot, PoseTrackKey.From, new PoseAnchorPoint(beneath + Vector3.right * 10f, Vector3.forward, false));
             context.AnchorPoints.Set(PosePart.LeftFoot, PoseTrackKey.To, new PoseAnchorPoint(beneath + Vector3.right * 20f, Vector3.forward));
-            PoseTrackDraft draft = new PoseTrackDraft();
+            PoseTrackDraft draft = new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            );
 
             draft.PlaceOver(context);
 
@@ -157,7 +181,12 @@ namespace _Project.Code.Tests.Characters
             PoseTrackDraftContext context = ContextOf(CreateTrack(motion), HALF_WEIGHT);
             context.AnchorPoints.Set(PosePart.LeftFoot, PoseTrackKey.From, new PoseAnchorPoint(beneath, Vector3.forward, false));
             context.AnchorPoints.Set(PosePart.LeftFoot, PoseTrackKey.To, new PoseAnchorPoint(beneath + Vector3.up, Vector3.forward));
-            PoseTrackDraft draft = new PoseTrackDraft();
+            PoseTrackDraft draft = new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            );
             LogAssert.Expect(LogType.Error, MISSING_ENDPOINT_ERROR);
 
             draft.PlaceOver(context);
@@ -177,7 +206,12 @@ namespace _Project.Code.Tests.Characters
             PoseTrackDraftContext context = ContextOf(CreateTrack(motion), HALF_WEIGHT);
             context.AnchorPoints.Set(PosePart.LeftFoot, PoseTrackKey.From, new PoseAnchorPoint(probe, Vector3.forward, false));
             context.AnchorPoints.Set(PosePart.LeftFoot, PoseTrackKey.To, new PoseAnchorPoint(ledge, Vector3.forward));
-            PoseTrackDraft draft = new PoseTrackDraft();
+            PoseTrackDraft draft = new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            );
             draft.Prepare(context);
 
             Assert.That(draft.TryGetPointSpace(motion, PoseTrackKey.From, out PoseAnchorSpace fromSpace), Is.True);
@@ -199,7 +233,12 @@ namespace _Project.Code.Tests.Characters
             PoseAnchorPoint anchor = new PoseAnchorPoint(requested, Vector3.forward * normalLength);
             context.AnchorPoints.Set(PosePart.RightHand, PoseTrackKey.From, anchor);
             context.AnchorPoints.Set(PosePart.RightHand, PoseTrackKey.To, anchor);
-            PoseTrackDraft draft = new PoseTrackDraft();
+            PoseTrackDraft draft = new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            );
 
             draft.PlaceOver(context);
 
@@ -219,8 +258,13 @@ namespace _Project.Code.Tests.Characters
             neck.rotation = Quaternion.Euler(0f, 22f, 0f) * _rig.RestRotationOf(CreatureBone.Neck);
             Vector3 neckPoint = neck.position;
             Quaternion neckRotation = neck.rotation;
-            PosePartMotion motion = PosePartMotion.Still(PosePart.Head, PosePartKey.At(Vector3.zero).WithLean(HEAD_UP_DEGREES)).WithHeadOnly();
-            PoseTrackDraft draft = new PoseTrackDraft();
+            PosePartMotion motion = new PosePartMotion(PosePart.Head, new PosePartKey(Vector3.zero).WithLean(HEAD_UP_DEGREES)).WithHeadOnly();
+            PoseTrackDraft draft = new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            );
 
             draft.PlaceOver(ContextOf(CreateTrack(motion), 0f));
 
@@ -238,12 +282,17 @@ namespace _Project.Code.Tests.Characters
             Vector3 beneath = hips.position;
             Quaternion beneathRotation = hips.rotation;
             Vector3 requested = beneath + new Vector3(0.2f, 0.3f, 0.4f);
-            PosePartMotion motion = PosePartMotion.Still(PosePart.Hips, PosePartKey.At(Vector3.zero).WithLean(TURN_DEGREES))
+            PosePartMotion motion = new PosePartMotion(PosePart.Hips, new PosePartKey(Vector3.zero).WithLean(TURN_DEGREES))
                 .FromAnchor(PoseAnchor.ExternalFrom).WithToAnchor(PoseAnchor.ExternalTo);
             PoseTrackDraftContext context = ContextOf(CreateTrack(motion), 0f);
             context.BodyWeight = HALF_WEIGHT;
             SetEndpoints(context.AnchorPoints, PosePart.Hips, requested, requested);
-            PoseTrackDraft draft = new PoseTrackDraft();
+            PoseTrackDraft draft = new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            );
             PoseBodyCorrection correction = new PoseBodyCorrection { LeanDeltaDegrees = CORRECTION_DEGREES, WorldOffset = Vector3.up * 0.4f };
             draft.Prepare(context);
 
@@ -268,7 +317,12 @@ namespace _Project.Code.Tests.Characters
             PosePartMotion motion = ExternalMotion(PosePart.RightHand);
             PoseTrackDraftContext context = ContextOf(CreateTrack(motion), HALF_WEIGHT);
             SetEndpoints(context.AnchorPoints, PosePart.RightHand, Vector3.zero, Vector3.zero);
-            PoseTrackDraft draft = new PoseTrackDraft();
+            PoseTrackDraft draft = new PoseTrackDraft(
+                footReachDependency: _testComposition.Get<FootReach>(),
+                posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
+                poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
+                wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
+            );
             draft.Prepare(context);
             Vector3 from = new Vector3(4f, 5f, 6f);
             Vector3 to = new Vector3(7f, 8f, 9f);
@@ -289,7 +343,7 @@ namespace _Project.Code.Tests.Characters
 
         private PoseTrack CreateTrack(params PosePartMotion[] motions)
         {
-            PoseTrack track = PoseTrack.Create(PoseTrackPhase.Create("Transition", motions));
+            PoseTrack track = _poseTrackFactory.Create(new PoseTrackPhase("Transition", motions));
             _created.Add(track);
 
             return track;
@@ -304,11 +358,11 @@ namespace _Project.Code.Tests.Characters
                 SecondPhase = 0,
                 PhaseShare = progress,
                 Clocks = new PoseCycleTime(progress, progress),
-                Frame = new PoseFrame(default, _rig, _body, 0f, 0f, 0f, null, _animation),
+                Frame = new PoseFrame(default, _rig, _body, 0f, 0f, 0f, null, _animation, movementStepDependency: _testComposition.Get<MovementStep>()),
                 PoseRotation = Quaternion.identity,
                 BodyWeight = FULL_WEIGHT,
                 LegsWeight = FULL_WEIGHT,
-                AnchorPoints = new PoseTrackAnchorPoints()
+                AnchorPoints = new PoseTrackAnchorPoints(poseTrackSamplerDependency: _poseTrackSampler)
             };
         }
 
@@ -317,25 +371,25 @@ namespace _Project.Code.Tests.Characters
             return _rig.BoneOf(bone);
         }
 
-        private static PosePartMotion ExternalMotion(PosePart part)
+        private PosePartMotion ExternalMotion(PosePart part)
         {
-            return PosePartMotion.Still(part, PosePartKey.At(Vector3.zero))
+            return new PosePartMotion(part, new PosePartKey(Vector3.zero))
                 .FromAnchor(PoseAnchor.ExternalFrom).WithToAnchor(PoseAnchor.ExternalTo)
-                .WithPointProgress(PoseProgress.From(PoseProgressSource.Phase).WithCurve(PoseProgressCurve.Linear));
+                .WithPointProgress(new PoseProgress(PoseProgressSource.Phase).WithCurve(PoseProgressCurve.Linear));
         }
 
-        private static void SetEndpoints(PoseTrackAnchorPoints points, PosePart part, Vector3 from, Vector3 to)
+        private void SetEndpoints(PoseTrackAnchorPoints points, PosePart part, Vector3 from, Vector3 to)
         {
             points.Set(part, PoseTrackKey.From, new PoseAnchorPoint(from, Vector3.forward));
             points.Set(part, PoseTrackKey.To, new PoseAnchorPoint(to, Vector3.forward));
         }
 
-        private static void AssertPoint(Vector3 actual, Vector3 expected)
+        private void AssertPoint(Vector3 actual, Vector3 expected)
         {
             Assert.That(Vector3.Distance(actual, expected), Is.LessThan(POSITION_TOLERANCE));
         }
 
-        private static void AssertRotation(Quaternion actual, Quaternion expected)
+        private void AssertRotation(Quaternion actual, Quaternion expected)
         {
             double dot = (double)actual.x * expected.x + (double)actual.y * expected.y + (double)actual.z * expected.z + (double)actual.w * expected.w;
             double sign = dot >= 0d ? 1d : -1d;

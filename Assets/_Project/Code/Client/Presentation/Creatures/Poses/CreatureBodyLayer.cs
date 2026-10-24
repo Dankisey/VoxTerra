@@ -26,9 +26,11 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
         private Vector3 _hipsPosition;
         private Quaternion _hipsRotation;
         private Quaternion _spineRotation;
+        private readonly FootMotionMath _footMotionMath;
 
-        public CreatureBodyLayer(CreatureBody body)
+        public CreatureBodyLayer(CreatureBody body, FootMotionMath footMotionMathDependency)
         {
+            _footMotionMath = footMotionMathDependency;
             _body = body;
             CreatureRigView rig = body.Rig;
             CreatureBone rootBone = rig.Definition.RootBone;
@@ -82,7 +84,7 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
             Quaternion rotation = pitched * rig.RestRotationOf(rootBone);
 
             float wantedWeight = IsAnyPairHopping() ? WAVE_OFF : WAVE_ON;
-            _body.WaveWeight = FootMotionMath.SmoothedScalar(_body.WaveWeight, wantedWeight, deltaTime, WAVE_FADE_TIME_CONSTANT);
+            _body.WaveWeight = _footMotionMath.SmoothedScalar(_body.WaveWeight, wantedWeight, deltaTime, WAVE_FADE_TIME_CONSTANT);
             float amplitude = _body.Species.Gaits[_body.Feet.GaitIndex].BodyWaveDegrees * _body.WaveWeight;
             _spineRotation = rig.RestLocalRotationOf(CreatureBone.Spine);
 
@@ -169,14 +171,14 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
 
             if (bone == frame.Rig.Definition.RootBone)
             {
-                target = BoneTarget.PlaceInParent(_hipsPosition, _hipsRotation, BoneTarget.FULL_WEIGHT);
+                target = new BoneTarget(_hipsPosition, true, _hipsRotation, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true);
 
                 return true;
             }
 
             if (bone == CreatureBone.Spine)
             {
-                target = BoneTarget.TurnInParent(_spineRotation, BoneTarget.FULL_WEIGHT);
+                target = new BoneTarget(UnityEngine.Vector3.zero, false, _spineRotation, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true);
 
                 return true;
             }
@@ -189,7 +191,7 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
                 if (_heldBones[index] != bone)
                     continue;
 
-                target = BoneTarget.TurnInParent(_heldRotations[index], BoneTarget.FULL_WEIGHT);
+                target = new BoneTarget(UnityEngine.Vector3.zero, false, _heldRotations[index], true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true);
 
                 return true;
             }

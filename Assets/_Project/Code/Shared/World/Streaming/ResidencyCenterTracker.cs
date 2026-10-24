@@ -47,7 +47,7 @@ namespace _Project.Code.Shared.World.Streaming
             _previous.AddRange(_current);
         }
 
-        private static bool IsSameCenter(ResidencyCenter first, ResidencyCenter second)
+        private bool IsSameCenter(ResidencyCenter first, ResidencyCenter second)
         {
             return math.all(first.ChunkCoordinate == second.ChunkCoordinate)
                 && first.RadiusChunks == second.RadiusChunks
@@ -63,7 +63,7 @@ namespace _Project.Code.Shared.World.Streaming
             for (int i = 0; i < _positions.Count; i++)
             {
                 int3 block = (int3)math.floor(_positions[i]);
-                int3 chunkCoordinate = ChunkCoordinates.ToChunk(block);
+                int3 chunkCoordinate = default(ChunkCoordinates).ToChunk(block);
 
                 _current.Add(
                     new ResidencyCenter(chunkCoordinate, source.RadiusChunks, source.RequiresMesh)

@@ -1,6 +1,6 @@
 namespace _Project.Code.Shared.Randomness
 {
-    public static class IntegerHash
+    public readonly struct IntegerHash
     {
         private const uint FIRST_MULTIPLIER = 0x7FEB352Du;
         private const uint SECOND_MULTIPLIER = 0x846CA68Bu;
@@ -8,7 +8,7 @@ namespace _Project.Code.Shared.Randomness
         private const int SECOND_SHIFT = 15;
         private const int THIRD_SHIFT = 16;
 
-        public static uint Mix(uint value)
+        public uint Mix(uint value)
         {
             value ^= value >> FIRST_SHIFT;
             value *= FIRST_MULTIPLIER;

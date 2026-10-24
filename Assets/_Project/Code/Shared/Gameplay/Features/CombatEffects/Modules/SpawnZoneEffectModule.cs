@@ -9,13 +9,19 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
     public sealed class SpawnZoneEffectModule : CombatEffectModule<SpawnZoneCombatEffectData>
     {
         private const byte HASH_TAG = 11;
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+
+        public SpawnZoneEffectModule(CombatReferenceValidator combatReferenceValidatorDependency)
+        {
+            _combatReferenceValidator = combatReferenceValidatorDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
         public override CombatEffectRequestKind RequestKind => CombatEffectRequestKind.Batch;
 
         protected override void Validate(SpawnZoneCombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction)
         {
-            CombatEffectsValidator.ValidateReference(effect.Zone, "zone", owner, knownIds.Zones, errors);
+            _combatReferenceValidator.ValidateReference(effect.Zone, "zone", owner, knownIds.Zones, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, SpawnZoneCombatEffectData effect)
@@ -25,7 +31,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 
         protected override void EmitRequest(GameContext game, SpawnZoneCombatEffectData effect, in CombatEffectContext context, ushort effectId, uint targetNetworkId)
         {
-            ushort zoneId = CombatDefinition.IdOf(effect.Zone);
+            ushort zoneId = default(CombatDefinitionIdReader).IdOf(effect.Zone);
             game.CreateEntity().AddZoneSpawnRequest(zoneId, context.SourceNetworkId, context.Origin, context.Potency, context.Tick);
         }
     }

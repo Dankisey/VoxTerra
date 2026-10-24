@@ -9,7 +9,7 @@ namespace _Project.Code.Editor.Vox
         public readonly int ContentSize;
         public readonly int ChildrenSize;
 
-        private VoxChunk(string id, int contentStart, int contentSize, int childrenSize)
+        internal VoxChunk(string id, int contentStart, int contentSize, int childrenSize)
         {
             Id = id;
             ContentStart = contentStart;
@@ -19,15 +19,6 @@ namespace _Project.Code.Editor.Vox
 
         public int ChildrenStart => ContentStart + ContentSize;
         public int NextOffset => ChildrenStart + ChildrenSize;
-
-        public static VoxChunk ReadAt(byte[] bytes, int offset)
-        {
-            string id = VoxByteReader.ReadId(bytes, offset);
-            int contentSize = VoxByteReader.ReadInt(bytes, offset + VoxByteReader.INT_SIZE);
-            int childrenSize = VoxByteReader.ReadInt(bytes, offset + VoxByteReader.INT_SIZE * 2);
-
-            return new VoxChunk(id, offset + HEADER_SIZE, contentSize, childrenSize);
-        }
 
         public bool IsInside(int end)
         {

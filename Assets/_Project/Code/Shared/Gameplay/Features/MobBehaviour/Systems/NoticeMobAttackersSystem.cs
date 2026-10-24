@@ -15,9 +15,19 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         private readonly IGroup<GameEntity> _damages;
         private readonly IGroup<GameEntity> _memories;
         private readonly IGroup<GameEntity> _histories;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly MobTargetMemory _mobTargetMemory;
+        private readonly TeamRelation _teamRelation;
 
-        public NoticeMobAttackersSystem(Contexts contexts)
+        public NoticeMobAttackersSystem(Contexts contexts,
+            LivingEntityFinder livingEntityFinderDependency,
+            MobTargetMemory mobTargetMemoryDependency,
+            TeamRelation teamRelationDependency
+        )
         {
+            _livingEntityFinder = livingEntityFinderDependency;
+            _mobTargetMemory = mobTargetMemoryDependency;
+            _teamRelation = teamRelationDependency;
             _game = contexts.game;
             _damages = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageApplied));
             _memories = _game.GetGroup(GameMatcher.AllOf(GameMatcher.MobBehaviourState, GameMatcher.MobAttackedBy));
@@ -34,7 +44,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 MobAttackedByComponent memory = mob.mobAttackedBy;
                 GameEntity attacker = _game.GetEntityWithNetworkId(memory.NetworkId);
 
-                if (MobTargetMemory.CanRemember(attacker, memory.Tick) == false)
+                if (_mobTargetMemory.CanRemember(attacker, memory.Tick) == false)
                     mob.RemoveMobAttackedBy();
             }
 
@@ -66,7 +76,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             {
                 GameEntity attacker = _game.GetEntityWithNetworkId(entry.NetworkId);
 
-                if (MobTargetMemory.CanRemember(attacker, entry.LastHitTick) == false)
+                if (_mobTargetMemory.CanRemember(attacker, entry.LastHitTick) == false)
                 {
                     hasChanged = true;
 
@@ -99,16 +109,16 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 return;
 
             GameEntity mob = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-            GameEntity attacker = LivingEntityFinder.Find(_game, request.SourceNetworkId);
-            bool canNotice = LivingEntityFinder.IsLiving(mob) && mob.hasMobBehaviourState
+            GameEntity attacker = _livingEntityFinder.Find(_game, request.SourceNetworkId);
+            bool canNotice = _livingEntityFinder.IsLiving(mob) && mob.hasMobBehaviourState
                 && attacker != null && attacker.hasPosition;
 
-            if (canNotice == false || TeamRelation.AreAllies(mob, attacker))
+            if (canNotice == false || _teamRelation.AreAllies(mob, attacker))
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;
             uint attackerId = attacker.networkId.Value;
-            bool isProvoked = TeamRelation.AreEnemiesBySide(mob, attacker) == false;
+            bool isProvoked = _teamRelation.AreEnemiesBySide(mob, attacker) == false;
             RememberAttack(mob, attacker, tick, isProvoked);
 
             bool hasEarlierAttackerThisTick = mob.hasMobAttackedBy

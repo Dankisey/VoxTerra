@@ -6,6 +6,8 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Hitboxes;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -25,6 +27,16 @@ namespace _Project.Code.Tests.Combat
         private const int ONE_TARGET = 1;
 
         private Contexts _contexts;
+        private readonly MobFactionRules _mobFactionRules;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly TeamRelation _teamRelation;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobFactionCombatTests()
+        {
+            _mobFactionRules = _testComposition.Get<MobFactionRules>();
+            _playerInteraction = _testComposition.Get<PlayerInteraction>();
+            _teamRelation = _testComposition.Get<TeamRelation>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -47,13 +59,13 @@ namespace _Project.Code.Tests.Combat
             GameEntity source = CreateMob(SOURCE_ID, MobFaction.Creatures, MobFaction.Creatures, relation);
             GameEntity target = CreateMob(TARGET_ID, MobFaction.Creatures, MobFaction.Creatures, relation);
 
-            Assert.That(TeamRelation.AreAllies(source, target), Is.EqualTo(isAlly));
-            Assert.That(TeamRelation.AreEnemies(source, target), Is.EqualTo(isEnemy));
-            Assert.That(TeamRelation.Matches(source, target, CombatTargetSide.Allies), Is.EqualTo(isAlly));
-            Assert.That(TeamRelation.Matches(source, target, CombatTargetSide.Enemies), Is.EqualTo(isEnemy));
-            Assert.That(TeamRelation.Matches(source, target, CombatTargetSide.Everyone), Is.True);
-            Assert.That(TeamRelation.AreAllies(source, source), Is.True);
-            Assert.That(TeamRelation.AreEnemies(source, source), Is.False);
+            Assert.That(_teamRelation.AreAllies(source, target), Is.EqualTo(isAlly));
+            Assert.That(_teamRelation.AreEnemies(source, target), Is.EqualTo(isEnemy));
+            Assert.That(_teamRelation.Matches(source, target, CombatTargetSide.Allies), Is.EqualTo(isAlly));
+            Assert.That(_teamRelation.Matches(source, target, CombatTargetSide.Enemies), Is.EqualTo(isEnemy));
+            Assert.That(_teamRelation.Matches(source, target, CombatTargetSide.Everyone), Is.True);
+            Assert.That(_teamRelation.AreAllies(source, source), Is.True);
+            Assert.That(_teamRelation.AreEnemies(source, source), Is.False);
         }
 
         [TestCase(PLAYER_TEAM)]
@@ -63,10 +75,10 @@ namespace _Project.Code.Tests.Combat
             GameEntity mob = CreateMob(SOURCE_ID, MobFaction.Creatures, MobFaction.Players, MobFactionRelation.Hostile);
             GameEntity player = CreatePlayer(TARGET_ID, playerTeam, false);
 
-            Assert.That(TeamRelation.AreEnemies(mob, player), Is.True);
-            Assert.That(TeamRelation.AreEnemies(player, mob), Is.True);
-            Assert.That(TeamRelation.AreAllies(mob, player), Is.False);
-            Assert.That(PlayerInteraction.CanDamage(player, mob), Is.True);
+            Assert.That(_teamRelation.AreEnemies(mob, player), Is.True);
+            Assert.That(_teamRelation.AreEnemies(player, mob), Is.True);
+            Assert.That(_teamRelation.AreAllies(mob, player), Is.False);
+            Assert.That(_playerInteraction.CanDamage(player, mob), Is.True);
         }
 
         [TestCase(PLAYER_TEAM, false, false, true, false)]
@@ -78,9 +90,9 @@ namespace _Project.Code.Tests.Combat
             GameEntity source = CreatePlayer(SOURCE_ID, PLAYER_TEAM, sourcePvP);
             GameEntity target = CreatePlayer(TARGET_ID, targetTeam, targetPvP);
 
-            Assert.That(TeamRelation.AreAllies(source, target), Is.EqualTo(isAlly));
-            Assert.That(TeamRelation.AreEnemies(source, target), Is.EqualTo(isAlly == false));
-            Assert.That(PlayerInteraction.CanDamage(source, target), Is.EqualTo(canDamage));
+            Assert.That(_teamRelation.AreAllies(source, target), Is.EqualTo(isAlly));
+            Assert.That(_teamRelation.AreEnemies(source, target), Is.EqualTo(isAlly == false));
+            Assert.That(_playerInteraction.CanDamage(source, target), Is.EqualTo(canDamage));
         }
 
         [TestCase(MobFactionRelation.Neutral, false, false)]
@@ -90,7 +102,12 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity owner = CreatePlayer(SOURCE_ID, PLAYER_TEAM, false);
             CreateMob(TARGET_ID, MobFaction.Creatures, MobFaction.Players, relation);
-            EntityAimTargetFilter filter = new EntityAimTargetFilter(_contexts.game, owner);
+            EntityAimTargetFilter filter = new EntityAimTargetFilter(_contexts.game, owner,
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobFactionRulesDependency: _mobFactionRules,
+                playerInteractionDependency: _playerInteraction,
+                teamRelationDependency: _teamRelation
+            );
 
             Assert.That(filter.Accepts(TARGET_ID, CombatTargetSide.Enemies), Is.EqualTo(acceptsEnemy));
             Assert.That(filter.Accepts(TARGET_ID, CombatTargetSide.Allies), Is.EqualTo(acceptsAlly));
@@ -102,7 +119,12 @@ namespace _Project.Code.Tests.Combat
             GameEntity owner = CreatePlayer(SOURCE_ID, PLAYER_TEAM, false);
             GameEntity target = CreateMob(TARGET_ID, MobFaction.Creatures, MobFaction.Players, MobFactionRelation.Hostile);
             target.RemoveTeamId();
-            EntityAimTargetFilter filter = new EntityAimTargetFilter(_contexts.game, owner);
+            EntityAimTargetFilter filter = new EntityAimTargetFilter(_contexts.game, owner,
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobFactionRulesDependency: _mobFactionRules,
+                playerInteractionDependency: _playerInteraction,
+                teamRelationDependency: _teamRelation
+            );
 
             Assert.That(filter.Accepts(TARGET_ID, CombatTargetSide.Enemies), Is.True);
         }
@@ -122,7 +144,12 @@ namespace _Project.Code.Tests.Combat
 
             using (MovementTestWorld world = new MovementTestWorld())
             {
-                CombatTargetPicker picker = new CombatTargetPicker(world);
+                CombatTargetPicker picker = new CombatTargetPicker(world,
+                    combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                    combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                    combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                    teamRelationDependency: _teamRelation
+                );
                 picker.Pick(volume, source, SOURCE_ID, side, false, ONE_TARGET, candidates, ref result);
             }
 
@@ -138,9 +165,9 @@ namespace _Project.Code.Tests.Combat
             GameEntity source = CreateMob(SOURCE_ID, MobFaction.Creatures, MobFaction.Creatures, MobFactionRelation.Neutral);
             GameEntity target = CreateMob(TARGET_ID, MobFaction.Creatures, MobFaction.Creatures, MobFactionRelation.Neutral);
 
-            Assert.That(TeamRelation.Matches(source, target, CombatTargetSide.Enemies), Is.False);
-            Assert.That(PlayerInteraction.CanDamage(source, target), Is.True);
-            Assert.That(PlayerInteraction.CanAffect(source, target), Is.True);
+            Assert.That(_teamRelation.Matches(source, target, CombatTargetSide.Enemies), Is.False);
+            Assert.That(_playerInteraction.CanDamage(source, target), Is.True);
+            Assert.That(_playerInteraction.CanAffect(source, target), Is.True);
         }
 
         [Test]
@@ -149,18 +176,18 @@ namespace _Project.Code.Tests.Combat
             GameEntity source = CreatePlayer(SOURCE_ID, PLAYER_TEAM, false);
             GameEntity target = CreateCharacter(TARGET_ID, PLAYER_TEAM);
 
-            Assert.That(TeamRelation.AreAllies(source, target), Is.True);
+            Assert.That(_teamRelation.AreAllies(source, target), Is.True);
             target.ReplaceTeamId(OTHER_PLAYER_TEAM);
-            Assert.That(TeamRelation.AreEnemies(source, target), Is.True);
+            Assert.That(_teamRelation.AreEnemies(source, target), Is.True);
             target.RemoveTeamId();
-            Assert.That(TeamRelation.AreEnemies(source, target), Is.True);
+            Assert.That(_teamRelation.AreEnemies(source, target), Is.True);
         }
 
         private GameEntity CreateMob(uint id, MobFaction faction, MobFaction otherFaction, MobFactionRelation relation)
         {
             GameEntity mob = CreateCharacter(id, CombatTeams.CREATURES);
             mob.isMob = true;
-            ulong otherBit = MobFactionRules.BitOf(otherFaction);
+            ulong otherBit = _mobFactionRules.BitOf(otherFaction);
             ulong friendly = relation == MobFactionRelation.Friendly ? otherBit : 0UL;
             ulong hostile = relation == MobFactionRelation.Hostile ? otherBit : 0UL;
             mob.AddMobFaction(faction, friendly, hostile);

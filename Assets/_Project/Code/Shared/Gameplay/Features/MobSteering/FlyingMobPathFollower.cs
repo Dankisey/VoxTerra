@@ -9,9 +9,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
         private const float FULL_SPEED_SHARE = 1f;
         private readonly MobPathProgress _progress;
         private readonly MobFlightGeometry _flight;
+        private readonly MobPathMath _mobPathMath;
 
-        public FlyingMobPathFollower(MobPathProgress progress, MobFlightGeometry flight)
+        public FlyingMobPathFollower(MobPathProgress progress, MobFlightGeometry flight, MobPathMath mobPathMathDependency)
         {
+            _mobPathMath = mobPathMathDependency;
             _progress = progress;
             _flight = flight;
         }
@@ -49,7 +51,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
                     return false;
                 }
 
-                float3 towardsGoal = MobPathMath.Flat(input.GoalPoint - position);
+                float3 towardsGoal = _mobPathMath.Flat(input.GoalPoint - position);
                 float flatDistance = math.length(towardsGoal);
                 bool isWithinStop = flatDistance <= input.GoalStopDistance;
                 bool isFlightAtGoalHeight = math.abs(_flight.GoalHeightOf(input) - position.y) <= input.Species.FlightNavigation.LevelTolerance;
@@ -86,7 +88,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             }
 
             bool isOverVerticalLeg = _flight.IsOverVerticalLeg(input, input.Waypoints, index);
-            heading = isOverVerticalLeg ? float3.zero : math.normalizesafe(MobPathMath.Flat(aim - position));
+            heading = isOverVerticalLeg ? float3.zero : math.normalizesafe(_mobPathMath.Flat(aim - position));
             needsRunUp = _progress.IsJumpAhead(input.Waypoints, index) && _progress.IsAtTakeoffLevel(input, input.Waypoints, index);
             _progress.RequestJumpAtTakeoff(input, input.Waypoints, index, ref result);
 

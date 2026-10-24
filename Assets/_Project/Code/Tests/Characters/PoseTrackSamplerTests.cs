@@ -2,6 +2,7 @@ using _Project.Code.Client.Presentation.Characters.Poses;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -11,14 +12,19 @@ namespace _Project.Code.Tests.Characters
         private const float TOLERANCE = 1e-5f;
         private const float HALF = 0.5f;
 
-        private static readonly float[] _shares = { 0f, 0.13f, 0.5f, 0.77f, 1f };
+        private readonly float[] _shares = { 0f, 0.13f, 0.5f, 0.77f, 1f };
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PoseTrackSamplerTests()
+        {
+            _poseTrackSampler = _testComposition.Get<PoseTrackSampler>();
+        }
 
         [Test]
         public void HoldShare_KeepsTheStartKeyUntilTheHoldIsOver()
         {
-            PoseTrackPhase phase = PoseTrackPhase.Create(
-                "Hold",
-                PosePartMotion.Between(PosePart.RightHand, PosePartKey.At(Vector3.zero), PosePartKey.At(Vector3.right))
+            PoseTrackPhase phase = new PoseTrackPhase(
+                "Hold", new PosePartMotion(PosePart.RightHand, new PosePartKey(Vector3.zero), new PosePartKey(Vector3.right))
             ).WithHoldShare(HALF);
 
             Assert.AreEqual(0f, SampleOf(phase, 0.4f, PosePart.RightHand).Point.x, TOLERANCE);
@@ -29,9 +35,9 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Arc_BowsTheMiddleByHalfItsOffset()
         {
-            PoseTrackPhase phase = PoseTrackPhase.Create(
+            PoseTrackPhase phase = new PoseTrackPhase(
                 "Arc",
-                PosePartMotion.Between(PosePart.LeftFoot, PosePartKey.At(Vector3.zero), PosePartKey.At(Vector3.forward))
+                new PosePartMotion(PosePart.LeftFoot, new PosePartKey(Vector3.zero), new PosePartKey(Vector3.forward))
                     .WithArc(Vector3.up)
             );
             float3 middle = SampleOf(phase, HALF, PosePart.LeftFoot).Point;
@@ -42,10 +48,9 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void PartsTheTrackDoesNotList_AreLeftToThePosesBelow()
         {
-            PoseTrackPhase phase = PoseTrackPhase.Create("Head only", PosePartMotion.Still(PosePart.Head, PosePartKey.At(Vector3.zero)));
-            PosePartSample[] samples = new PosePartSample[PoseTrackSampler.PartCount];
-
-            PoseTrackSampler.Sample(phase, HALF, samples);
+            PoseTrackPhase phase = new PoseTrackPhase("Head only", new PosePartMotion(PosePart.Head, new PosePartKey(Vector3.zero)));
+            PosePartSample[] samples = new PosePartSample[_poseTrackSampler.PartCount];
+            _poseTrackSampler.Sample(phase, HALF, samples);
 
             for (int part = 0; part < samples.Length; part++)
                 Assert.AreEqual(part == (int)PosePart.Head, samples[part].IsPosed, ((PosePart)part).ToString());
@@ -56,12 +61,12 @@ namespace _Project.Code.Tests.Characters
         {
             Vector3 from = new Vector3(0.2f, 1f, 0.3f);
             Vector3 to = new Vector3(-0.2f, 0.6f, 0.5f);
-            PoseTrackPhase phase = PoseTrackPhase.Create(
+            PoseTrackPhase phase = new PoseTrackPhase(
                 "Cut",
-                PosePartMotion.Between(
+                new PosePartMotion(
                     PosePart.WeaponHand,
-                    PosePartKey.At(from).WithWeapon(Vector3.up, 0f),
-                    PosePartKey.At(to).WithWeapon(Vector3.forward, 0f)
+                    new PosePartKey(from).WithWeapon(Vector3.up, 0f),
+                    new PosePartKey(to).WithWeapon(Vector3.forward, 0f)
                 )
                     .WithArc(new Vector3(0f, 0.3f, 0f))
                     .WithTipArc(new Vector3(0f, 0.4f, 0f))
@@ -82,12 +87,12 @@ namespace _Project.Code.Tests.Characters
             Vector3 arc = new Vector3(0.3f, 0.1f, -0.2f);
             Vector3 fromDirection = new Vector3(0.1f, 1f, 0f).normalized;
             Vector3 toDirection = new Vector3(-0.3f, 0.9f, 0.2f).normalized;
-            PoseTrackPhase phase = PoseTrackPhase.Create(
+            PoseTrackPhase phase = new PoseTrackPhase(
                 "Draw",
-                PosePartMotion.Between(
+                new PosePartMotion(
                     PosePart.WeaponHand,
-                    PosePartKey.At(new Vector3(0.2f, 1.3f, 0.4f)).WithWeapon(fromDirection, 0f),
-                    PosePartKey.At(new Vector3(0.43f, 1.45f, 0.55f)).WithWeapon(toDirection, 0f)
+                    new PosePartKey(new Vector3(0.2f, 1.3f, 0.4f)).WithWeapon(fromDirection, 0f),
+                    new PosePartKey(new Vector3(0.43f, 1.45f, 0.55f)).WithWeapon(toDirection, 0f)
                 )
                     .WithArc(arc)
                     .WithTipArc(arc)
@@ -102,10 +107,10 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        private static PosePartSample SampleOf(PoseTrackPhase phase, float share, PosePart part)
+        private PosePartSample SampleOf(PoseTrackPhase phase, float share, PosePart part)
         {
-            PosePartSample[] samples = new PosePartSample[PoseTrackSampler.PartCount];
-            PoseTrackSampler.Sample(phase, share, samples);
+            PosePartSample[] samples = new PosePartSample[_testComposition.Get<PoseTrackSampler>().PartCount];
+            _testComposition.Get<PoseTrackSampler>().Sample(phase, share, samples);
 
             return samples[(int)part];
         }

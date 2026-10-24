@@ -14,18 +14,22 @@ namespace _Project.Code.Server.Net
         private readonly NetworkManager _network;
         private readonly CombatCatalog _catalog;
 
+        private readonly CombatCatalogValidator _validator;
+        private readonly CombatContentHash _contentHash;
         private ulong _hash;
 
-        public CombatContentBroadcaster(NetworkManager network, CombatCatalog catalog)
+        public CombatContentBroadcaster(NetworkManager network, CombatCatalog catalog, CombatCatalogValidator validator, CombatContentHash contentHash)
         {
             _network = network;
             _catalog = catalog;
+            _validator = validator;
+            _contentHash = contentHash;
         }
 
         public void Initialize()
         {
             RequireValidCatalog();
-            _hash = CombatContentHash.Compute(_catalog.Definitions, _catalog.Aim);
+            _hash = _contentHash.Compute(_catalog.Definitions, _catalog.Aim);
             _network.SceneManager.OnClientLoadedStartScenes += OnClientLoadedStartScenes;
         }
 
@@ -41,7 +45,7 @@ namespace _Project.Code.Server.Net
 
             List<string> errors = new();
 
-            if (CombatCatalogValidator.TryValidate(_catalog.Definitions, _catalog.Aim, errors) == false)
+            if (_validator.TryValidate(_catalog.Definitions, _catalog.Aim, errors) == false)
                 throw new InvalidOperationException("Server CombatCatalog is invalid: " + string.Join("; ", errors));
         }
 

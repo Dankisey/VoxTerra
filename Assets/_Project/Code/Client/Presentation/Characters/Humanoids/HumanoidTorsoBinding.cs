@@ -14,14 +14,16 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private readonly Transform _upperChest;
         private readonly float _restLength;
         private readonly Vector3 _restScale;
+        private readonly HumanRestSizeReader _humanRestSizeReader;
 
-        public HumanoidTorsoBinding(CreatureRigView view, Transform torso)
+        public HumanoidTorsoBinding(CreatureRigView view, Transform torso, HumanRestSizeReader humanRestSizeReaderDependency)
         {
+            _humanRestSizeReader = humanRestSizeReaderDependency;
             _view = view;
             _torso = torso;
             _hips = view.BoneOf(CreatureBone.Hips);
             _upperChest = view.BoneOf(CreatureBone.UpperChest);
-            _restLength = HumanRestSizes.Of(view).TorsoLength;
+            _restLength = _humanRestSizeReader.Of(view).TorsoLength;
             _restScale = ScaleRelativeToView(view, _hips);
         }
 
@@ -54,7 +56,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             _torso.localScale = new Vector3(_restScale.x, _restScale.y * length / _restLength, _restScale.z);
         }
 
-        private static Vector3 ScaleRelativeToView(CreatureRigView view, Transform hips)
+        private Vector3 ScaleRelativeToView(CreatureRigView view, Transform hips)
         {
             if (hips == null)
                 return Vector3.one;

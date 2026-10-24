@@ -26,7 +26,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         [SerializeField] private GaitSet _gaits = new GaitSet();
 
         [Tooltip("Pose layers from lowest to highest priority. Each creature layer must appear once. Changing their order changes the pose.")]
-        [SerializeField] private PoseLayerKind[] _layerOrder = DefaultLayerOrder();
+        [SerializeField] private PoseLayerKind[] _layerOrder = new CreatureLayerOrderFactory().DefaultLayerOrder();
 
         [Tooltip("How the wings flap and how the body holds in flight. Empty for a creature without wings.")]
         [SerializeField] private WingAnimationSettings _wings;
@@ -95,32 +95,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         public CreatureIdleAnimationSettings Idle => _idle;
 
         public CreatureSwimSettings Swim => _swim;
-
-        public static PoseLayerKind[] DefaultLayerOrder()
-        {
-            return new[]
-            {
-                PoseLayerKind.BodyMotion,
-                PoseLayerKind.Tail,
-                PoseLayerKind.Strike,
-                PoseLayerKind.Idle,
-                PoseLayerKind.StaggerHead,
-                PoseLayerKind.Stepper,
-                PoseLayerKind.Swim
-            };
-        }
-
-        public static PoseLayerKind[] DefaultWingLayerOrder()
-        {
-            return new[]
-            {
-                PoseLayerKind.BodyMotion, PoseLayerKind.Flight, PoseLayerKind.Wings,
-                PoseLayerKind.FlyingStagger, PoseLayerKind.Tail, PoseLayerKind.Strike,
-                PoseLayerKind.Idle, PoseLayerKind.StaggerHead, PoseLayerKind.GroundClearance,
-                PoseLayerKind.Stepper, PoseLayerKind.Swim, PoseLayerKind.GroundSupport,
-                PoseLayerKind.TransitionClearance
-            };
-        }
 
         public void ApplyBodyForAuthoring(
             string speciesName,

@@ -17,14 +17,17 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
         private readonly Dictionary<uint, ZoneArea> _areas = new Dictionary<uint, ZoneArea>();
         private readonly List<uint> _expiredKeys = new List<uint>();
         private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Zone");
+        private readonly AreaMesh _areaMesh;
 
         public ZonePresentationService(
             NetworkManager network,
             CombatVisualCatalog catalog,
             Material material,
-            Material propMaterial
+            Material propMaterial,
+            AreaMesh areaMeshDependency
         )
         {
+            _areaMesh = areaMeshDependency;
             _network = network;
             _catalog = catalog;
             _material = material;
@@ -80,7 +83,7 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
                 return;
             }
 
-            _areas.Add(message.Key, new ZoneArea(message, visual, _material, _propMaterial));
+            _areas.Add(message.Key, new ZoneArea(message, visual, _material, _propMaterial, areaMeshDependency: _areaMesh));
         }
 
         private void OnZoneRemoved(ZoneRemovedMessage message, Channel channel)

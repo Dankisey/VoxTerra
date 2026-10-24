@@ -6,6 +6,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -13,24 +14,30 @@ namespace _Project.Code.Tests.Combat
     public sealed class CombatDebugTextTests
     {
         private const uint TICK = 1000u;
+        private readonly CombatDebugText _combatDebugText;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatDebugTextTests()
+        {
+            _combatDebugText = _testComposition.Get<CombatDebugText>();
+        }
 
         [Test]
         public void Remaining_WhenMomentIsAhead_ShowsTicksLeft()
         {
-            Assert.AreEqual("12 t", CombatDebugText.Remaining(TICK + 12u, TICK));
+            Assert.AreEqual("12 t", _combatDebugText.Remaining(TICK + 12u, TICK));
         }
 
         [Test]
         public void Remaining_WhenMomentHasPassed_ShowsNoValue()
         {
-            Assert.AreEqual(CombatDebugText.NO_VALUE, CombatDebugText.Remaining(TICK, TICK));
-            Assert.AreEqual(CombatDebugText.NO_VALUE, CombatDebugText.Remaining(TICK - 1u, TICK));
+            Assert.AreEqual(CombatDebugText.NO_VALUE, _combatDebugText.Remaining(TICK, TICK));
+            Assert.AreEqual(CombatDebugText.NO_VALUE, _combatDebugText.Remaining(TICK - 1u, TICK));
         }
 
         [Test]
         public void Build_HasDeclaredLineCount()
         {
-            string text = CombatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
+            string text = _combatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
 
             Assert.AreEqual(CombatDebugText.LINE_COUNT, text.Split('\n').Length);
         }
@@ -38,7 +45,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Build_ShowsBoundariesAsRemainingTicks_NotAbsoluteNumbers()
         {
-            string text = CombatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
+            string text = _combatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
 
             Assert.IsFalse(text.Contains("1090"), "Combat mode deadline printed as an absolute tick");
             Assert.IsFalse(text.Contains("1012"), "Phase end printed as an absolute tick");
@@ -49,7 +56,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Build_ShowsClaimedTickAsIs()
         {
-            string text = CombatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
+            string text = _combatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
 
             Assert.IsTrue(text.Contains("claimed tick 994"), "Claimed tick must be printed as a number");
         }
@@ -57,7 +64,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Build_WithoutReject_ShowsNoValue()
         {
-            string text = CombatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
+            string text = _combatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
 
             Assert.IsTrue(text.Contains("lag-comp reject " + CombatDebugText.NO_VALUE));
         }
@@ -65,7 +72,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Build_WithReject_ShowsReason()
         {
-            string text = CombatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.TooOld));
+            string text = _combatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.TooOld));
 
             Assert.IsTrue(text.Contains("lag-comp reject TooOld"));
         }
@@ -73,7 +80,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Build_ShowsActionAndPhaseByName()
         {
-            string text = CombatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
+            string text = _combatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
 
             Assert.IsTrue(text.Contains("action Katana / Windup"));
         }
@@ -85,7 +92,7 @@ namespace _Project.Code.Tests.Combat
                 TICK, 7u, 0, false, false, 30L, CombatLagCompensationRejectReason.None
             );
 
-            string text = CombatDebugText.Build(StateOf(), context);
+            string text = _combatDebugText.Build(StateOf(), context);
 
             Assert.IsTrue(text.Contains("team " + CombatDebugText.NO_VALUE));
         }
@@ -98,7 +105,7 @@ namespace _Project.Code.Tests.Combat
                 default(AbilitySlots), true, 1.2f, 1.3f, 2
             );
 
-            string text = CombatDebugText.Build(StateOf(), context);
+            string text = _combatDebugText.Build(StateOf(), context);
 
             Assert.IsTrue(text.Contains("damage dealt x1.20"), "Damage dealt multiplier is missing");
             Assert.IsTrue(text.Contains("damage taken x1.30"), "Damage taken multiplier is missing");
@@ -113,7 +120,7 @@ namespace _Project.Code.Tests.Combat
                 default(AbilitySlots), true, 1.5f, 1f
             );
 
-            string text = CombatDebugText.Build(StateOf(), context);
+            string text = _combatDebugText.Build(StateOf(), context);
 
             Assert.IsTrue(text.Contains("damage dealt x1.50"), "Client damage buff is missing");
             Assert.IsTrue(text.Contains("modifiers " + CombatDebugText.NO_VALUE + " (server-side)"), "Modifiers are not marked as server-side");
@@ -122,17 +129,17 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Build_WithoutStats_ShowsNoValue()
         {
-            string text = CombatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
+            string text = _combatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
 
             Assert.IsTrue(text.Contains("stats " + CombatDebugText.NO_VALUE));
         }
 
-        private static CombatDebugContext ContextOf(CombatLagCompensationRejectReason reason)
+        private CombatDebugContext ContextOf(CombatLagCompensationRejectReason reason)
         {
             return new CombatDebugContext(TICK, 7u, 2, true, true, 30L, reason);
         }
 
-        private static PlayerSimulationState StateOf()
+        private PlayerSimulationState StateOf()
         {
             return new PlayerSimulationState
             {

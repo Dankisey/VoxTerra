@@ -53,6 +53,17 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         [Tooltip("The foot is lifted only to show weight: while the body walks, the walker keeps it. Leave off for a kick, which has to land while walking.")]
         [SerializeField] private bool _yieldsToWalking;
 
+        public PosePartMotion(PosePart part, PosePartKey from, PosePartKey to)
+        {
+            _part = part;
+            _from = from;
+            _to = to;
+        }
+
+        public PosePartMotion(PosePart part, PosePartKey key) : this(part, key, key)
+        {
+        }
+
         public PosePointCycle[] PointCycles => _pointCycles ?? Array.Empty<PosePointCycle>();
         public PoseAngleCycle[] AngleCycles => _angleCycles ?? Array.Empty<PoseAngleCycle>();
         public PoseAnchor Anchor => _anchor;
@@ -89,16 +100,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public bool HasReachLimit => _hasReachLimit;
 
         public bool KeepsWalkerStance => _keepsWalkerStance;
-
-        public static PosePartMotion Between(PosePart part, PosePartKey from, PosePartKey to)
-        {
-            return new PosePartMotion { _part = part, _from = from, _to = to };
-        }
-
-        public static PosePartMotion Still(PosePart part, PosePartKey key)
-        {
-            return Between(part, key, key);
-        }
 
         public PosePartMotion WithSpace(PoseSpace space)
         {

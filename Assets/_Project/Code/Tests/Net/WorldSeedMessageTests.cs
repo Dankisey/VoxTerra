@@ -3,6 +3,7 @@ using _Project.Code.Shared.Net.Messages;
 using _Project.Code.Shared.World.Generation;
 using FishNet.Serializing;
 using NUnit.Framework;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Net
 {
@@ -11,6 +12,12 @@ namespace _Project.Code.Tests.Net
     {
         private const int SEED = -987654321;
         private const int GENERATOR_VERSION = 7;
+        private readonly TerrainParamsFactory _terrainParamsFactory;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public WorldSeedMessageTests()
+        {
+            _terrainParamsFactory = _testComposition.Get<TerrainParamsFactory>();
+        }
 
         [Test]
         public void WorldSeedMessage_SurvivesSerializationWithEveryTerrainField()
@@ -27,12 +34,12 @@ namespace _Project.Code.Tests.Net
         [Test]
         public void TerrainParams_Default_SurvivesSerialization()
         {
-            WorldSeedMessage sent = new WorldSeedMessage(SEED, GENERATOR_VERSION, TerrainParams.Default);
+            WorldSeedMessage sent = new WorldSeedMessage(SEED, GENERATOR_VERSION, _terrainParamsFactory.Create());
 
-            AssertTerrainEqual(RoundTrip(sent).Terrain, TerrainParams.Default);
+            AssertTerrainEqual(RoundTrip(sent).Terrain, _terrainParamsFactory.Create());
         }
 
-        private static TerrainParams DistinctTerrain()
+        private TerrainParams DistinctTerrain()
         {
             return new TerrainParams
             {
@@ -55,7 +62,7 @@ namespace _Project.Code.Tests.Net
             };
         }
 
-        private static WorldSeedMessage RoundTrip(WorldSeedMessage message)
+        private WorldSeedMessage RoundTrip(WorldSeedMessage message)
         {
             Writer writer = new Writer();
             writer.WriteWorldSeedMessage(message);
@@ -66,7 +73,7 @@ namespace _Project.Code.Tests.Net
             return reader.ReadWorldSeedMessage();
         }
 
-        private static void AssertTerrainEqual(TerrainParams actual, TerrainParams expected)
+        private void AssertTerrainEqual(TerrainParams actual, TerrainParams expected)
         {
             Assert.That(actual.SeaLevel, Is.EqualTo(expected.SeaLevel), nameof(expected.SeaLevel));
             Assert.That(actual.BaseHeight, Is.EqualTo(expected.BaseHeight), nameof(expected.BaseHeight));

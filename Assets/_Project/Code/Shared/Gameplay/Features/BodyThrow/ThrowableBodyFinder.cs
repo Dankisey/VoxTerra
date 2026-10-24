@@ -6,6 +6,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using Entitas;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 
 namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
 {
@@ -16,38 +17,22 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
 
         private readonly IGroup<GameEntity> _bodies;
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly CharacterCapabilityRules _capabilities;
 
-        public ThrowableBodyFinder(GameContext game)
+        public ThrowableBodyFinder(GameContext game,
+            BodyHitboxFinder bodyHitboxFinderDependency,
+            LivingEntityFinder livingEntityFinder,
+            CharacterCapabilityRules capabilities
+        )
         {
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+            _livingEntityFinder = livingEntityFinder;
+            _capabilities = capabilities;
             _bodies = game.GetGroup(GameMatcher.AllOf(GameMatcher.Throwable, GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.MobPackId)
                 .NoneOf(GameMatcher.HeldBody, GameMatcher.ThrownBody)
             );
-        }
-
-        public static bool TryGetGrab(CombatActionDefinition action, out GrabPackMemberCombatEffectData grab)
-        {
-            grab = null;
-
-            if (action == null)
-                return false;
-
-            foreach (ActionInstructionData instruction in action.Instructions)
-            {
-                if (instruction == null)
-                    continue;
-
-                foreach (CombatEffectData effect in instruction.Effects)
-                {
-                    if (effect is GrabPackMemberCombatEffectData found)
-                    {
-                        grab = found;
-
-                        return true;
-                    }
-                }
-            }
-
-            return false;
         }
 
         public bool TryFind(GameEntity holder, float3 handPoint, float reach, out GameEntity body)
@@ -58,7 +43,7 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
             if (isInPack == false)
                 return false;
 
-            float3 hand = holder.position.Value + math.mul(BodyHitboxFinder.RotationOf(holder), handPoint);
+            float3 hand = holder.position.Value + math.mul(_bodyHitboxFinder.RotationOf(holder), handPoint);
             float bestDistanceSquared = reach * reach;
 
             foreach (GameEntity candidate in _bodies.GetEntities(_buffer))
@@ -82,15 +67,15 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
             return body != null;
         }
 
-        private static bool IsFreePackMate(GameEntity holder, GameEntity candidate)
+        private bool IsFreePackMate(GameEntity holder, GameEntity candidate)
         {
             bool isPackMate = candidate != holder && candidate.mobPackId.Value == holder.mobPackId.Value;
 
-            if (isPackMate == false || LivingEntityFinder.IsLiving(candidate) == false)
+            if (isPackMate == false || _livingEntityFinder.IsLiving(candidate) == false)
                 return false;
 
             CombatActionState action = candidate.hasCombatActionState ? candidate.combatActionState.Value : default(CombatActionState);
-            bool isFree = action.ActionId == (ushort)CombatActionId.None && CombatActionStateMachine.IsStaggered(action) == false;
+            bool isFree = action.ActionId == (ushort)CombatActionId.None && _capabilities.IsStaggered(action) == false;
 
             return isFree;
         }

@@ -32,9 +32,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             HeadPitch = headPitch;
         }
 
-        public static BowSample Of(in PosePartSample bowHand, in PosePartSample stringHand, in PosePartSample torso, in PosePartSample head)
-        {
-            return new BowSample(
+        public BowSample(in PosePartSample bowHand, in PosePartSample stringHand, in PosePartSample torso, in PosePartSample head) : this(
                 bowHand.Point,
                 stringHand.Point,
                 bowHand.WeaponDirection,
@@ -42,7 +40,8 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
                 torso.LeanDegrees,
                 torso.TwistDegrees,
                 head.LeanDegrees
-            );
+            )
+        {
         }
     }
 }

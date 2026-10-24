@@ -74,7 +74,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
             float3 forward = math.mul(quaternion.RotateY(lockedYaw), new float3(0f, 0f, 1f));
             float3 probe = entity.position.Value + forward * WALL_PROBE_DISTANCE + new float3(0f, raise, 0f);
 
-            return VoxelBox.IsBlocked(_world, probe, entity.capsuleShape.Radius, probeHeight, out _, out _);
+            return default(VoxelBox).IsBlocked(_world, probe, entity.capsuleShape.Radius, probeHeight, out _, out _);
         }
     }
 }

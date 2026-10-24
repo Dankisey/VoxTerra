@@ -16,7 +16,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             _look = look;
         }
 
-        public ushort StatusId => CombatDefinition.IdOf(_status);
+        public ushort StatusId => default(CombatDefinitionIdReader).IdOf(_status);
         public MobStatusLook Look => _look;
     }
 

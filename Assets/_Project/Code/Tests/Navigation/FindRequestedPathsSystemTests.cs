@@ -7,6 +7,8 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.TestTools;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Navigation;
 
 namespace _Project.Code.Tests.Navigation
 {
@@ -26,7 +28,7 @@ namespace _Project.Code.Tests.Navigation
         private MobSettings _mobs;
         private ParallelPathfinder _pathfinder;
         private FindRequestedPathsSystem _system;
-
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         [SetUp]
         public void SetUp()
         {
@@ -35,7 +37,9 @@ namespace _Project.Code.Tests.Navigation
             _mobs = ScriptableObject.CreateInstance<MobSettings>();
             _settings.ApplyForTests(MAX_VISITED_NODES, SEARCHES_PER_TICK);
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
-            _system = new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _settings, _mobs);
+            _system = new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _settings, _mobs,
+                flightGoalRulesDependency: _testComposition.Get<FlightGoalRules>()
+            );
             _world.Game.SetSimulationTick(SEARCH_TICK);
         }
 
@@ -107,7 +111,7 @@ namespace _Project.Code.Tests.Navigation
         {
             _settings.ApplyForTests(MAX_VISITED_NODES, REQUESTERS);
             _world.PlaceBlocksInBox(new int3(6, GROUND, -6), new int3(6, GROUND + 2, 12), BlockType.Stone);
-            float3 sharedGoal = MovementTestWorld.GroundPosition(12.5f, 2.5f);
+            float3 sharedGoal = new GroundPositionFinder().At(12.5f, 2.5f);
             GameEntity[] pack = new GameEntity[REQUESTERS];
 
             for (int lane = 0; lane < REQUESTERS; lane++)
@@ -141,8 +145,8 @@ namespace _Project.Code.Tests.Navigation
 
         private GameEntity CreateRequester(int lane, uint requestedAtTick)
         {
-            float3 start = MovementTestWorld.GroundPosition(0.5f, lane * 2f + 0.5f);
-            float3 goal = MovementTestWorld.GroundPosition(8.5f, lane * 2f + 0.5f);
+            float3 start = new GroundPositionFinder().At(0.5f, lane * 2f + 0.5f);
+            float3 goal = new GroundPositionFinder().At(8.5f, lane * 2f + 0.5f);
             GameEntity entity = _world.CreateCharacter(start, 5f, 0f, isGrounded: true);
             entity.ReplaceNetworkId(FIRST_NETWORK_ID + (uint)lane);
             entity.AddPathAgent(new PathAgent { Radius = 0.45f, Height = 1.25f, StepBlocks = 1, FallBlocks = 3 });

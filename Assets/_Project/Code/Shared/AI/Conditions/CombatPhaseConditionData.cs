@@ -10,9 +10,13 @@ namespace _Project.Code.Shared.AI.Conditions
     {
         [SerializeField] private byte _phase;
 
-        public static CombatPhaseConditionData Create(byte phase)
+        public CombatPhaseConditionData()
         {
-            return new CombatPhaseConditionData { _phase = phase };
+        }
+
+        public CombatPhaseConditionData(byte phase)
+        {
+            _phase = phase;
         }
 
         protected override bool Check(in MobSituation situation)

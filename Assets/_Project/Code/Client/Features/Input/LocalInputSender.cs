@@ -13,9 +13,11 @@ namespace _Project.Code.Client.Features.Input
         private readonly IInputSource _inputSource;
 
         private PlayerNetworkBridge _bridge;
+        private readonly OwnedNetworkObjects _ownedNetworkObjects;
 
-        public LocalInputSender(NetworkManager network, IInputSource inputSource)
+        public LocalInputSender(NetworkManager network, IInputSource inputSource, OwnedNetworkObjects ownedNetworkObjectsDependency)
         {
+            _ownedNetworkObjects = ownedNetworkObjectsDependency;
             _network = network;
             _inputSource = inputSource;
         }
@@ -39,7 +41,7 @@ namespace _Project.Code.Client.Features.Input
         {
             bool isBridgeFound = _bridge != null;
 
-            if (isBridgeFound || OwnedNetworkObjects.TryFind(_network, out _bridge) == false)
+            if (isBridgeFound || _ownedNetworkObjects.TryFind(_network, out _bridge) == false)
                 return;
 
             _bridge.SetInputSource(this);

@@ -5,24 +5,29 @@ using UnityEngine;
 namespace _Project.Code.Editor
 {
     [InitializeOnLoad]
-    public static class EntitasInspectorStyleAliases
+    public sealed class EntitasInspectorStyleAliases
     {
-        private static readonly (string Missing, string Existing)[] Aliases =
+        private readonly (string Missing, string Existing)[] _aliases =
         {
             ("ToolbarSeachTextField", "ToolbarSearchTextField"),
             ("ToolbarSeachCancelButton", "ToolbarSearchCancelButton"),
             ("ToolbarSeachCancelButtonEmpty", "ToolbarSearchCancelButtonEmpty")
         };
 
-        private static readonly EditorSkin[] SkinKinds = { EditorSkin.Inspector, EditorSkin.Scene };
+        private readonly EditorSkin[] _skinKinds = { EditorSkin.Inspector, EditorSkin.Scene };
 
         static EntitasInspectorStyleAliases()
         {
-            foreach (EditorSkin skinKind in SkinKinds)
+            new EntitasInspectorStyleAliases().Apply();
+        }
+
+        private void Apply()
+        {
+            foreach (EditorSkin skinKind in _skinKinds)
                 AddAliasesTo(EditorGUIUtility.GetBuiltinSkin(skinKind));
         }
 
-        private static void AddAliasesTo(GUISkin skin)
+        private void AddAliasesTo(GUISkin skin)
         {
             if (skin == null)
                 return;
@@ -30,7 +35,7 @@ namespace _Project.Code.Editor
             List<GUIStyle> styles = new(skin.customStyles);
             bool hasNewStyles = false;
 
-            foreach ((string missing, string existing) in Aliases)
+            foreach ((string missing, string existing) in _aliases)
             {
                 if (skin.FindStyle(missing) != null)
                     continue;

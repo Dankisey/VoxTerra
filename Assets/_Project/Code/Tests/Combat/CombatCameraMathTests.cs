@@ -3,25 +3,38 @@ using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
     public sealed class CombatCameraMathTests
     {
         private const float TOLERANCE = 0.0001f;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly CombatCameraMath _combatCameraMath;
+        private readonly CombatCameraTickInterpolator _combatCameraTickInterpolator;
+        private readonly VoxelRaycast _voxelRaycast;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatCameraMathTests()
+        {
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _combatCameraMath = _testComposition.Get<CombatCameraMath>();
+            _combatCameraTickInterpolator = _testComposition.Get<CombatCameraTickInterpolator>();
+            _voxelRaycast = _testComposition.Get<VoxelRaycast>();
+        }
 
         [Test]
         public void DesiredPose_SameInputProducesTheSameAimRay()
         {
-            CombatAimParams aim = CombatAimParams.Default;
+            CombatAimParams aim = _combatAimParamsCreator.Create();
             float3 feet = new float3(3f, 10f, -2f);
             float yaw = math.radians(35f);
             float pitch = math.radians(-10f);
 
-            CombatCameraPose clientPose = CombatCameraMath.DesiredPose(feet, yaw, pitch, 91, aim);
-            CombatCameraPose serverPose = CombatCameraMath.DesiredPose(feet, yaw, pitch, 91, aim);
-            CombatAimRay clientRay = CombatCameraMath.AimRayOf(clientPose);
-            CombatAimRay serverRay = CombatCameraMath.AimRayOf(serverPose);
+            CombatCameraPose clientPose = _combatCameraMath.DesiredPose(feet, yaw, pitch, 91, aim);
+            CombatCameraPose serverPose = _combatCameraMath.DesiredPose(feet, yaw, pitch, 91, aim);
+            CombatAimRay clientRay = _combatCameraMath.AimRayOf(clientPose);
+            CombatAimRay serverRay = _combatCameraMath.AimRayOf(serverPose);
 
             AssertVector(clientRay.Origin, serverRay.Origin);
             AssertVector(clientRay.Direction, serverRay.Direction);
@@ -30,12 +43,12 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void DesiredPose_KeepsTheSameFramingAtEveryZoom()
         {
-            CombatAimParams aim = CombatAimParams.Default;
+            CombatAimParams aim = _combatAimParamsCreator.Create();
             float3 feet = float3.zero;
 
-            float near = SideOffsetPerMetreBackOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, byte.MinValue, aim));
-            float middle = SideOffsetPerMetreBackOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, CombatCameraMath.MIDDLE_ZOOM, aim));
-            float far = SideOffsetPerMetreBackOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, byte.MaxValue, aim));
+            float near = SideOffsetPerMetreBackOf(_combatCameraMath.DesiredPose(feet, 0f, 0f, byte.MinValue, aim));
+            float middle = SideOffsetPerMetreBackOf(_combatCameraMath.DesiredPose(feet, 0f, 0f, CombatCameraMath.MIDDLE_ZOOM, aim));
+            float far = SideOffsetPerMetreBackOf(_combatCameraMath.DesiredPose(feet, 0f, 0f, byte.MaxValue, aim));
 
             Assert.AreEqual(aim.ShoulderOffset.x / aim.MinZoom, near, TOLERANCE);
             Assert.AreEqual(near, middle, TOLERANCE);
@@ -45,11 +58,11 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ShoulderScale_IsOneAtTheNearestZoom()
         {
-            Assert.AreEqual(1f, CombatCameraMath.ShoulderScale(2f, 2f), TOLERANCE);
-            Assert.AreEqual(3f, CombatCameraMath.ShoulderScale(6f, 2f), TOLERANCE);
+            Assert.AreEqual(1f, _combatCameraMath.ShoulderScale(2f, 2f), TOLERANCE);
+            Assert.AreEqual(3f, _combatCameraMath.ShoulderScale(6f, 2f), TOLERANCE);
         }
 
-        private static float SideOffsetPerMetreBackOf(CombatCameraPose pose)
+        private float SideOffsetPerMetreBackOf(CombatCameraPose pose)
         {
             return pose.Position.x / (pose.Pivot.z - pose.Position.z);
         }
@@ -57,7 +70,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ZoomDistance_MiddleByteIsTheExactMiddleOfTheRange()
         {
-            float distance = CombatCameraMath.ZoomDistance(CombatCameraMath.MIDDLE_ZOOM, 2f, 6f);
+            float distance = _combatCameraMath.ZoomDistance(CombatCameraMath.MIDDLE_ZOOM, 2f, 6f);
 
             Assert.AreEqual(4f, distance, TOLERANCE);
         }
@@ -65,8 +78,8 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ZoomByteAfterDistanceDelta_MiddleDistanceKeepsTheMiddleByte()
         {
-            CombatAimParams aim = CombatAimParams.Default;
-            byte zoom = CombatCameraMath.ZoomByteAfterDistanceDelta(
+            CombatAimParams aim = _combatAimParamsCreator.Create();
+            byte zoom = _combatCameraMath.ZoomByteAfterDistanceDelta(
                 CombatCameraMath.MIDDLE_ZOOM,
                 0f,
                 aim
@@ -82,7 +95,7 @@ namespace _Project.Code.Tests.Combat
             const float nextTickWeight = 2f / 3f;
             const float tickPercent = 0.5f;
 
-            float weight = CombatCameraTickInterpolator.Interpolate(
+            float weight = _combatCameraTickInterpolator.Interpolate(
                 currentWeight,
                 nextTickWeight,
                 tickPercent
@@ -101,7 +114,7 @@ namespace _Project.Code.Tests.Combat
                 new float3(0f, 0f, 1f)
             );
 
-            CombatCameraPose resolved = CombatCameraMath.ResolveCollision(world, desired, 0.1f);
+            CombatCameraPose resolved = _combatCameraMath.ResolveCollision(world, desired, 0.1f);
 
             Assert.AreEqual(-1.9f, resolved.Position.z, TOLERANCE);
             Assert.IsFalse(world.IsSolid((int3)math.floor(resolved.Position)));
@@ -126,11 +139,12 @@ namespace _Project.Code.Tests.Combat
                 new float3(0f, -0.5f, 1f)
             );
 
-            CombatCameraPose resolved = CombatCameraMath.ResolveCollision(world, desired, 0.1f);
+            CombatCameraPose resolved = _combatCameraMath.ResolveCollision(world, desired, 0.1f);
 
             Assert.AreEqual(desired.Position.z, resolved.Position.z, TOLERANCE, "Camera did not move toward the player");
             Assert.Less(resolved.Position.y, CEILING_Y, "Camera is below the ceiling");
-            Assert.IsFalse(VoxelRaycast.TryFirstSolid(world, desired.Pivot, resolved.Position - desired.Pivot, math.distance(resolved.Position, desired.Pivot), out _));
+            Assert.IsFalse(
+                _voxelRaycast.TryFirstSolid(world, desired.Pivot, resolved.Position - desired.Pivot, math.distance(resolved.Position, desired.Pivot), out _));
         }
 
         [Test]
@@ -138,7 +152,7 @@ namespace _Project.Code.Tests.Combat
         {
             TestWorld world = new TestWorld(new int3(0, 0, 2), new int3(0, 0, 4));
 
-            bool hit = VoxelRaycast.TryFirstSolid(
+            bool hit = _voxelRaycast.TryFirstSolid(
                 world,
                 new float3(0.5f, 0.5f, 0.5f),
                 new float3(0f, 0f, 1f),
@@ -150,7 +164,7 @@ namespace _Project.Code.Tests.Combat
             Assert.AreEqual(1.5f, distance, TOLERANCE);
         }
 
-        private static void AssertVector(float3 expected, float3 actual)
+        private void AssertVector(float3 expected, float3 actual)
         {
             Assert.AreEqual(expected.x, actual.x, TOLERANCE);
             Assert.AreEqual(expected.y, actual.y, TOLERANCE);

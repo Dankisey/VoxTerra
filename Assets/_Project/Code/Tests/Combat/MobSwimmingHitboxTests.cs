@@ -12,6 +12,8 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -28,9 +30,9 @@ namespace _Project.Code.Tests.Combat
         private const float GOBLIN_PIVOT_HEIGHT = 1.1f;
         private const float POINT_RADIUS = 0.01f;
         private const float FULL_DAMAGE = 1f;
-        private static readonly float3 _feet = new float3(10f, 3f, -5f);
-        private static readonly float3 _lyingTorsoCenter = new float3(0f, 1.1f, -0.47f);
-        private static readonly float3 _lyingHeadCenter = new float3(0f, 1.055f, -0.02f);
+        private readonly float3 _feet = new float3(10f, 3f, -5f);
+        private readonly float3 _lyingTorsoCenter = new float3(0f, 1.1f, -0.47f);
+        private readonly float3 _lyingHeadCenter = new float3(0f, 1.055f, -0.02f);
 
         private Contexts _contexts;
         private MobSettings _settings;
@@ -40,6 +42,18 @@ namespace _Project.Code.Tests.Combat
         private ResolveMobHitboxesSystem _resolve;
         private RecordCombatHistorySystem _record;
         private CombatHistory _history;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly ReplicatedChangeApplier _replicatedChangeApplier;
+        private readonly ReplicatedComponentCatalog _replicatedComponentCatalog;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobSwimmingHitboxTests()
+        {
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _replicatedChangeApplier = _testComposition.Get<ReplicatedChangeApplier>();
+            _replicatedComponentCatalog = _testComposition.Get<ReplicatedComponentCatalog>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -47,15 +61,17 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
             _goblin = Load(GOBLIN_PATH);
             _settings.AddSpeciesForAuthoring(_goblin);
             _settings.AddSpeciesForAuthoring(Load(WOLF_PATH));
             _settings.AddSpeciesForAuthoring(Load(BAT_PATH));
             _factory = new MobEntityFactory(_contexts, new NetworkIdAllocator(_contexts), _catalog, _settings);
-            _resolve = new ResolveMobHitboxesSystem(_contexts, _settings, _catalog);
+            _resolve = new ResolveMobHitboxesSystem(_contexts, _settings, _catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>()
+            );
             _history = new CombatHistory();
-            _record = new RecordCombatHistorySystem(_contexts, _history, _catalog);
+            _record = new RecordCombatHistorySystem(_contexts, _history, _catalog, combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>());
         }
 
         [TearDown]
@@ -96,12 +112,12 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity goblin = Create(_goblin, 90f);
             GameEntity mirror = new Contexts().game.CreateEntity();
-            ReplicatedComponentCatalog replicated = ReplicatedComponentCatalog.Game;
+            ReplicatedComponentCatalog replicated = _replicatedComponentCatalog;
             ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(replicated);
             ReplicationWriter packet = new ReplicationWriter();
             tracker.Track(goblin);
             tracker.WriteEverything(packet);
-            ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, replicated, ReplicatedChangeApplier.NothingSkipped);
+            _replicatedChangeApplier.Apply(packet.WrittenBytes, mirror, replicated, _replicatedChangeApplier.NothingSkipped);
             Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(_goblin.Hitbox));
 
             goblin.isSwimming = true;
@@ -124,7 +140,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(past.Hitbox, Is.EqualTo(lying), "Standing upright does not overwrite the past shape");
             List<CombatHitShape> zones = new List<CombatHitShape>();
             past.Hitbox.AddZonesTo(zones, past.Position, past.Rotation, BodyHitbox.TORSO_ZONE, FULL_DAMAGE);
-            Assert.That(CombatHitQuery.TryHit(At(goblin, _lyingTorsoCenter), new HitboxPose(past.NetworkId, zones), out _), Is.True,
+            Assert.That(
+                _combatHitQuery.TryHit(At(goblin, _lyingTorsoCenter), new HitboxPose(past.NetworkId, zones), out _), Is.True,
                 "Rewinding to a swimming tick hits the lying torso");
 
             packet.Clear();
@@ -166,7 +183,7 @@ namespace _Project.Code.Tests.Combat
             _record.Execute();
             packet.Clear();
             Assert.That(tracker.TryWriteChanges(packet), Is.True);
-            ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
+            _replicatedChangeApplier.Apply(packet.WrittenBytes, mirror, _replicatedComponentCatalog, _replicatedChangeApplier.NothingSkipped);
             Assert.That(_history.TryGetPose(tick, goblin.networkId.Value, out CombatHistoryPose pose), Is.True);
             Assert.That(pose.Hitbox, Is.EqualTo(goblin.bodyHitbox.Value));
             Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(pose.Hitbox));
@@ -174,10 +191,10 @@ namespace _Project.Code.Tests.Combat
 
         private GameEntity Create(MobSpeciesDefinition species, float yawDegrees)
         {
-            return _factory.Create(species, MobSpawn.At(_feet, math.radians(yawDegrees)));
+            return _factory.Create(species, new MobSpawn(_feet, math.radians(yawDegrees)));
         }
 
-        private static MobSpeciesDefinition Load(string path)
+        private MobSpeciesDefinition Load(string path)
         {
             MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(path);
             Assert.That(species, Is.Not.Null, path);
@@ -185,26 +202,27 @@ namespace _Project.Code.Tests.Combat
             return species;
         }
 
-        private static CombatHitShape At(GameEntity mob, float3 localPoint)
+        private CombatHitShape At(GameEntity mob, float3 localPoint)
         {
             float3 center = mob.position.Value + math.mul(mob.rotation.Value, localPoint);
 
             return new CombatHitShape(CombatHitShapeType.Sphere, center, 0f, POINT_RADIUS, 0f, 0f, BodyHitbox.TORSO_ZONE, FULL_DAMAGE);
         }
 
-        private static bool IsHit(CombatHitShape attack, BodyHitbox hitbox, GameEntity mob)
+        private bool IsHit(CombatHitShape attack, BodyHitbox hitbox, GameEntity mob)
         {
             List<CombatHitShape> zones = new List<CombatHitShape>();
             hitbox.AddZonesTo(zones, mob.position.Value, mob.rotation.Value, BodyHitbox.TORSO_ZONE, FULL_DAMAGE);
 
-            return CombatHitQuery.TryHit(attack, new HitboxPose(mob.networkId.Value, zones), out _);
+            return _testComposition.Get<CombatHitQuery>().TryHit(attack, new HitboxPose(mob.networkId.Value, zones), out _);
         }
 
-        private static byte ZoneOf(CombatHitShape attack, BodyHitbox hitbox, GameEntity mob)
+        private byte ZoneOf(CombatHitShape attack, BodyHitbox hitbox, GameEntity mob)
         {
             List<CombatHitShape> zones = new List<CombatHitShape>();
             hitbox.AddZonesTo(zones, mob.position.Value, mob.rotation.Value, BodyHitbox.TORSO_ZONE, FULL_DAMAGE);
-            Assert.That(CombatHitQuery.TryHit(attack, new HitboxPose(mob.networkId.Value, zones), out CombatHitResult result), Is.True);
+            Assert.That(
+                _testComposition.Get<CombatHitQuery>().TryHit(attack, new HitboxPose(mob.networkId.Value, zones), out CombatHitResult result), Is.True);
 
             return result.ZoneIndex;
         }

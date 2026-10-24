@@ -1,15 +1,18 @@
 using _Project.Code.Shared.EntitasCore;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
     public sealed class ApplyHealSystem : IteratingSystem
     {
         private readonly GameContext _game;
+        private readonly LivingEntityFinder _livingEntityFinder;
 
-        public ApplyHealSystem(Contexts contexts)
+        public ApplyHealSystem(Contexts contexts, LivingEntityFinder livingEntityFinderDependency)
             : base(contexts.game, GameMatcher.HealRequest)
         {
+            _livingEntityFinder = livingEntityFinderDependency;
             _game = contexts.game;
         }
 
@@ -23,7 +26,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-            bool canBeHealed = LivingEntityFinder.IsLiving(target) && target.hasHealth && target.health.Current > 0f;
+            bool canBeHealed = _livingEntityFinder.IsLiving(target) && target.hasHealth && target.health.Current > 0f;
 
             if (canBeHealed == false)
                 return;

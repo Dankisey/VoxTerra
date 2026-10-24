@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    public static class ClimbHoldFinder
+    public sealed class ClimbHoldFinder
     {
         private const float SEARCH_STEP = 0.1f;
         private const float HAND_MAX_RAISE = 0.5f;
@@ -13,8 +13,14 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
         private const float HAND_MAX_SLIDE = 0.5f;
         private const float HAND_MAX_CEILING = 1f;
         private const float MIN_LENGTH = 0.0001f;
+        private readonly VoxelRaycast _voxelRaycast;
 
-        public static bool TryFindFootHold(
+        public ClimbHoldFinder(VoxelRaycast voxelRaycastDependency)
+        {
+            _voxelRaycast = voxelRaycastDependency;
+        }
+
+        public bool TryFindFootHold(
             IWorld world,
             Vector3 bodyCenter,
             Vector3 start,
@@ -27,7 +33,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return TryCast(world, bodyCenter, start, forward, reach, offWall, out hold);
         }
 
-        public static bool TryFindHandHold(
+        public bool TryFindHandHold(
             IWorld world,
             Vector3 bodyCenter,
             Vector3 start,
@@ -69,7 +75,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return false;
         }
 
-        private static ClimbHold OnTopEdge(ClimbHold lower, float wantedHeight)
+        private ClimbHold OnTopEdge(ClimbHold lower, float wantedHeight)
         {
             float edgeTop = Mathf.Floor(lower.Point.y) + 1f;
             Vector3 point = lower.Point;
@@ -78,7 +84,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return new ClimbHold(point, lower.ToSurface);
         }
 
-        private static bool TryCast(
+        private bool TryCast(
             IWorld world,
             Vector3 bodyCenter,
             Vector3 start,
@@ -93,33 +99,33 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             float toStartLength = toStart.magnitude;
             bool hasSideways = toStartLength > MIN_LENGTH;
 
-            if (hasSideways && VoxelRaycast.TryFirstSolid(world, bodyCenter, toStart, toStartLength, out float sideDistance, out float3 sideNormal))
+            if (hasSideways && _voxelRaycast.TryFirstSolid(world, bodyCenter, toStart, toStartLength, out float sideDistance, out float3 sideNormal))
                 return TryHoldAt(bodyCenter + toStart * (sideDistance / toStartLength), sideNormal, offWall, out hold);
 
-            if (VoxelRaycast.TryFirstSolid(world, start, forward, reach, out float distance, out float3 normal))
+            if (_voxelRaycast.TryFirstSolid(world, start, forward, reach, out float distance, out float3 normal))
                 return TryHoldAt(start + forward * distance, normal, offWall, out hold);
 
             return false;
         }
 
-        private static bool TryCastUp(IWorld world, Vector3 bodyCenter, Vector3 start, float offWall, out ClimbHold hold)
+        private bool TryCastUp(IWorld world, Vector3 bodyCenter, Vector3 start, float offWall, out ClimbHold hold)
         {
             hold = default(ClimbHold);
             Vector3 toStart = start - bodyCenter;
             float toStartLength = toStart.magnitude;
             bool isStartBehindBlock = toStartLength > MIN_LENGTH
-                && VoxelRaycast.TryFirstSolid(world, bodyCenter, toStart, toStartLength, out _);
+                && _voxelRaycast.TryFirstSolid(world, bodyCenter, toStart, toStartLength, out _);
 
             if (isStartBehindBlock)
                 return false;
 
-            if (VoxelRaycast.TryFirstSolid(world, start, Vector3.up, HAND_MAX_CEILING, out float distance, out float3 normal))
+            if (_voxelRaycast.TryFirstSolid(world, start, Vector3.up, HAND_MAX_CEILING, out float distance, out float3 normal))
                 return TryHoldAt(start + Vector3.up * distance, normal, offWall, out hold);
 
             return false;
         }
 
-        private static bool TryHoldAt(Vector3 hit, float3 normal, float offWall, out ClimbHold hold)
+        private bool TryHoldAt(Vector3 hit, float3 normal, float offWall, out ClimbHold hold)
         {
             Vector3 outward = normal;
             hold = new ClimbHold(hit + outward * offWall, -outward);

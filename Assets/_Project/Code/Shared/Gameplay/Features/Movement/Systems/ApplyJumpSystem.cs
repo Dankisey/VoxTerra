@@ -1,14 +1,18 @@
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
     public sealed class ApplyJumpSystem : IteratingSystem
     {
-        public ApplyJumpSystem(Contexts contexts)
+        private readonly MovementStep _movementStep;
+
+        public ApplyJumpSystem(Contexts contexts, MovementStep movementStepDependency)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.JumpSelfRequest)
                 .NoneOf(GameMatcher.PredictedMovement)
             )
         {
+            _movementStep = movementStepDependency;
         }
 
         protected override void Execute(GameEntity entity)
@@ -19,7 +23,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             if (canJump == false)
                 return;
 
-            entity.ReplaceVelocity(MovementStep.WithJumpSpeed(entity.velocity.Value, entity.jumpSpeed.Value));
+            entity.ReplaceVelocity(_movementStep.WithJumpSpeed(entity.velocity.Value, entity.jumpSpeed.Value));
             entity.isGrounded = false;
         }
     }

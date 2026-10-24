@@ -4,6 +4,7 @@ using _Project.Code.Shared.World;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Navigation
 {
@@ -21,6 +22,12 @@ namespace _Project.Code.Tests.Navigation
         private MovementTestWorld _world;
         private ParallelPathfinder _pathfinder;
         private PathSearchResult _result;
+        private readonly FlightNavigationSettingsFactory _flightNavigationSettingsFactory;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public FlightNavigationTests()
+        {
+            _flightNavigationSettingsFactory = _testComposition.Get<FlightNavigationSettingsFactory>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -238,7 +245,7 @@ namespace _Project.Code.Tests.Navigation
             _pathfinder.Find(Query(start, goal, true), _result);
 
             Assert.That(_result.ReachesGoal, Is.True);
-            float3 expected = goal + new float3(0f, FlightNavigationSettings.Default.GoalHeightOffset, 0f);
+            float3 expected = goal + new float3(0f, _flightNavigationSettingsFactory.Create().GoalHeightOffset, 0f);
             Assert.That(_result.Waypoints[_result.Waypoints.Count - 1].Feet, Is.EqualTo(expected));
             AssertSafePath();
         }
@@ -269,7 +276,7 @@ namespace _Project.Code.Tests.Navigation
                 AssertSafePath();
                 float3 end = _result.Waypoints[_result.Waypoints.Count - 1].Feet;
                 Assert.That(end.y, Is.GreaterThan(start.y));
-                Assert.That(end.y - start.y, Is.LessThanOrEqualTo(FlightNavigationSettings.Default.LocalRadius + TOLERANCE));
+                Assert.That(end.y - start.y, Is.LessThanOrEqualTo(_flightNavigationSettingsFactory.Create().LocalRadius + TOLERANCE));
                 start = end;
 
                 if (search < 3)
@@ -280,7 +287,7 @@ namespace _Project.Code.Tests.Navigation
             }
 
             Assert.That(_result.ReachesGoal, Is.True);
-            Assert.That(start.y, Is.EqualTo(goal.y + FlightNavigationSettings.Default.GoalHeightOffset));
+            Assert.That(start.y, Is.EqualTo(goal.y + _flightNavigationSettingsFactory.Create().GoalHeightOffset));
         }
 
         [Test]
@@ -372,11 +379,11 @@ namespace _Project.Code.Tests.Navigation
                 Assert.That(_result.Waypoints[index].Feet, Is.EqualTo(first[index].Feet));
         }
 
-        private static PathQuery Query(float3 start, float3 goal, bool followsTarget, int budget = BUDGET)
+        private PathQuery Query(float3 start, float3 goal, bool followsTarget, int budget = BUDGET)
         {
             PathAgent agent = new PathAgent { Radius = RADIUS, Height = HEIGHT, StepBlocks = 1, FallBlocks = 3 };
 
-            PathQuery query = PathQuery.Create(agent, start, goal, budget).WithFlightNavigation(HOVER, FlightNavigationSettings.Default, followsTarget);
+            PathQuery query = new PathQuery(agent, start, goal, budget).WithFlightNavigation(HOVER, _testComposition.Get<FlightNavigationSettingsFactory>().Create(), followsTarget);
 
             return followsTarget ? query.WithGoalAtEnemy() : query;
         }
@@ -399,9 +406,9 @@ namespace _Project.Code.Tests.Navigation
                 for (int sample = 0; sample <= samples; sample++)
                 {
                     float3 feet = math.lerp(from, to, (float)sample / samples);
-                    bool isBlocked = VoxelBox.IsBlocked(_world, feet, agent.Radius, agent.Height, out _, out _);
+                    bool isBlocked = default(VoxelBox).IsBlocked(_world, feet, agent.Radius, agent.Height, out _, out _);
                     Assert.That(isBlocked, Is.False, "Box intersects terrain at " + feet);
-                    bool hasClearance = FlightStepRules.HasRoom(_world, agent, feet, FlightNavigationSettings.Default.GroundClearance);
+                    bool hasClearance = default(FlightStepRules).HasRoom(_world, agent, feet, _flightNavigationSettingsFactory.Create().GroundClearance);
                     Assert.That(hasClearance, Is.True, "Ground or water clearance violated at " + feet);
                     Assert.That(feet.y, Is.GreaterThan(GROUND - 4f), "Flight must not descend to the bottom");
                 }

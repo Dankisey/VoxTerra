@@ -12,6 +12,12 @@ using _Project.Code.Tests.AI;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -46,14 +52,32 @@ namespace _Project.Code.Tests.Combat
 
         private const int STUNNED_WATCH_TICKS = 45;
 
-        private static readonly float3 _holdPoint = new float3(-1.8f, 2.8f, -0.15f);
+        private readonly float3 _holdPoint = new float3(-1.8f, 2.8f, -0.15f);
+        private readonly BodyThrowArc _bodyThrowArc;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly GrabActionFinder _grabActionFinder = new GrabActionFinder();
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public TrollGoblinThrowTests()
+        {
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _livingEntityFinder = _testComposition.Get<LivingEntityFinder>();
+            _strikeVolumeFinder = _testComposition.Get<StrikeVolumeFinder>();
+            _bodyThrowArc = _testComposition.Get<BodyThrowArc>();
+            _characterCapabilityRules = _testComposition.Get<CharacterCapabilityRules>();
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+        }
 
         [Test]
         public void Throw_LiftsTheNearestPackMateOverhead_AndLandsItOnTheEnemy()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
-                ThrowScene gang = ThrowScene.Create(scene, 12f);
+                ThrowScene gang = new ThrowScene(scene, 12f);
                 StartThrow(scene, gang);
                 scene.RunTicks(GRAB_TICKS + LIFT_TICKS + 1);
                 float3 expectedHold = gang.Troll.position.Value + math.mul(gang.Troll.rotation.Value, _holdPoint);
@@ -67,7 +91,7 @@ namespace _Project.Code.Tests.Combat
 
                 Assert.That(gang.PlayerHealth - gang.Player.health.Current, Is.EqualTo(HIT_DAMAGE).Within(TOLERANCE), "One thrown-body hit");
                 Assert.That(GOBLIN_HEALTH - gang.Goblin.health.Current, Is.EqualTo(LANDING_DAMAGE).Within(TOLERANCE), "Landing dealt damage");
-                Assert.That(CombatActionStateMachine.IsStaggered(gang.Goblin.combatActionState.Value), Is.True, "And briefly staggered");
+                Assert.That(_characterCapabilityRules.IsStaggered(gang.Goblin.combatActionState.Value), Is.True, "And briefly staggered");
                 Assert.That(gang.Goblin.hasThrownBody, Is.False);
                 Assert.That(math.distance(gang.Goblin.position.Value.xz, gang.Player.position.Value.xz), Is.LessThan(2.5f), "Landed near the target");
             }
@@ -76,11 +100,11 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Throw_ReachesAnArcherOnALedge()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
                 int ground = MobTestScene.GROUND;
                 scene.World.PlaceBlocksInBox(new int3(-2, ground, 10), new int3(3, ground + 2, 15), BlockType.Stone);
-                ThrowScene gang = ThrowScene.Create(scene, 12f, 3f);
+                ThrowScene gang = new ThrowScene(scene, 12f, 3f);
                 StartThrow(scene, gang);
                 RunUntilLanded(scene, gang.Goblin);
 
@@ -96,7 +120,7 @@ namespace _Project.Code.Tests.Combat
 
             foreach (float3 to in new[] { new float3(0f, 10.5f, 12f), new float3(0f, 13.5f, 9f), new float3(0f, 10.5f, 17f) })
             {
-                float3 velocity = BodyThrowArc.LaunchVelocityOf(from, to, course, THROW_ANGLE, MAX_THROW_SPEED, GRAVITY);
+                float3 velocity = _bodyThrowArc.LaunchVelocityOf(from, to, course, THROW_ANGLE, MAX_THROW_SPEED, GRAVITY);
                 float3 position = from;
 
                 while (position.z < to.z)
@@ -114,7 +138,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Finder_TakesTheNearestFreePackMate_NotABusyStaggeredOrForeignOne()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
                 int ground = MobTestScene.GROUND;
                 uint camp = scene.CreateCamp(GANG_BUDGET);
@@ -124,10 +148,15 @@ namespace _Project.Code.Tests.Combat
                 GameEntity staggered = scene.SpawnCampGoblin(new float3(-0.5f, ground, 0.5f), 0f, camp);
                 GameEntity foreign = scene.SpawnCampGoblin(new float3(-0.5f, ground, 0f), 0f, otherCamp);
                 GameEntity free = scene.SpawnCampGoblin(new float3(-2f, ground, 2f), 0f, camp);
-                busy.ReplaceCombatActionState(CombatActionStateMachine.StartedAction(busy.combatActionState.Value, CombatActionId.CreatureAttack, ThrowAction(), scene.Tick));
-                staggered.ReplaceCombatActionState(CombatActionStateMachine.Staggered(staggered.combatActionState.Value, scene.Tick, KICK_TICKS));
-                ThrowableBodyFinder finder = new ThrowableBodyFinder(scene.World.Game);
-                ThrowableBodyFinder.TryGetGrab(ThrowAction(), out GrabPackMemberCombatEffectData grab);
+                busy.ReplaceCombatActionState(
+                    _combatActionStateMachine.StartedAction(busy.combatActionState.Value, CombatActionId.CreatureAttack, ThrowAction(), scene.Tick));
+                staggered.ReplaceCombatActionState(_combatActionStateMachine.Staggered(staggered.combatActionState.Value, scene.Tick, KICK_TICKS));
+                ThrowableBodyFinder finder = new ThrowableBodyFinder(scene.World.Game,
+                    bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                    livingEntityFinder: _livingEntityFinder,
+                    capabilities: _characterCapabilityRules
+                );
+                _grabActionFinder.TryGetGrab(ThrowAction(), out GrabPackMemberCombatEffectData grab);
 
                 Assert.That(finder.TryFind(troll, grab.HandPoint, grab.Reach, out GameEntity body), Is.True);
                 Assert.That(body, Is.SameAs(free), "Busy, staggered and non-pack actors are closer");
@@ -141,15 +170,25 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ThrowRow_IsReady_OnlyWithAFreeGoblinUnderTheHand()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
-                ThrowScene gang = ThrowScene.Create(scene, 12f);
+                ThrowScene gang = new ThrowScene(scene, 12f);
                 MobSettings settings = UnityEngine.ScriptableObject.CreateInstance<MobSettings>();
                 MobSpeciesDefinition troll = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(TROLL_PATH);
                 settings.AddSpeciesForAuthoring(troll);
                 WorldSeed seed = new WorldSeed();
                 seed.Assign(SCENE_SEED, default(TerrainParams));
-                MobSituationReader reader = new MobSituationReader(scene.World.Game, settings, seed);
+                MobSituationReader reader = new MobSituationReader(scene.World.Game, settings, seed,
+                    bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                    packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                    combatHitQuery: _combatHitQuery,
+                    strikeVolumeFinder: _strikeVolumeFinder,
+                    capabilities: _characterCapabilityRules,
+                    grabActionFinderDependency: _grabActionFinder,
+                    movementStep: _movementStep
+                );
                 scene.RunTicks(1);
                 uint readyNear = reader.Read(gang.Troll, troll, scene.Tick).ReadyAttacks;
                 gang.Goblin.ReplacePosition(gang.Goblin.position.Value + new float3(-10f, 0f, 0f));
@@ -165,15 +204,16 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void KickInTheWindup_DropsTheGoblin_AndStunsTheTroll()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
-                ThrowScene gang = ThrowScene.Create(scene, 12f);
+                ThrowScene gang = new ThrowScene(scene, 12f);
                 StartThrow(scene, gang);
                 scene.RunTicks(GRAB_TICKS + LIFT_TICKS + 1);
                 scene.World.Game.CreateEntity().AddStaggerRequest(gang.Troll.networkId.Value, gang.Player.networkId.Value, KICK_TICKS);
                 scene.RunTicks(2);
 
-                Assert.That(CombatActionStateMachine.IsStaggered(gang.Troll.combatActionState.Value), Is.True, "Throw windup is the interrupt window");
+                Assert.That(
+                    _characterCapabilityRules.IsStaggered(gang.Troll.combatActionState.Value), Is.True, "Throw windup is the interrupt window");
                 Assert.That(gang.Troll.combatActionState.Value.PhaseEndsAtTick - gang.Troll.combatActionState.Value.PhaseStartedAtTick, Is.EqualTo((uint)WINDOW_STAGGER_TICKS));
                 Assert.That(gang.Goblin.hasHeldBody, Is.False, "Dropped the goblin");
 
@@ -194,9 +234,9 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void GoblinKilledInTheHand_LeavesTheTrollPuzzledOverAnEmptyHand()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
-                ThrowScene gang = ThrowScene.Create(scene, 12f);
+                ThrowScene gang = new ThrowScene(scene, 12f);
                 StartThrow(scene, gang);
                 scene.RunTicks(GRAB_TICKS + LIFT_TICKS + 1);
                 Kill(scene, gang.Goblin, gang.Player);
@@ -215,9 +255,9 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ChosenGoblin_WaitsFrozenForTheHand_InsteadOfRunningOff()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
-                ThrowScene gang = ThrowScene.Create(scene, 12f);
+                ThrowScene gang = new ThrowScene(scene, 12f);
                 StartThrow(scene, gang);
                 scene.RunTicks(SETTLE_TICKS);
                 float3 waitingAt = gang.Goblin.position.Value;
@@ -236,11 +276,11 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ChosenGoblinInFront_TrollTurnsToPutItUnderTheHand_AndBackToTheEnemyBeforeTheCourseLocks()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
-                ThrowScene gang = ThrowScene.Create(scene, 12f);
+                ThrowScene gang = new ThrowScene(scene, 12f);
                 gang.Goblin.ReplacePosition(gang.Troll.position.Value + new float3(0f, 0f, 2.2f));
-                Assert.That(ThrowableBodyFinder.TryGetGrab(ThrowAction(), out GrabPackMemberCombatEffectData grab), Is.True);
+                Assert.That(_grabActionFinder.TryGetGrab(ThrowAction(), out GrabPackMemberCombatEffectData grab), Is.True);
                 StartThrow(scene, gang);
                 scene.RunTicks(GRAB_TICKS - 1);
 
@@ -264,9 +304,9 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void NobodyUnderTheHand_CallsTheThrowOff_WithoutThePuzzledLook()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
-                ThrowScene gang = ThrowScene.Create(scene, 12f);
+                ThrowScene gang = new ThrowScene(scene, 12f);
                 gang.Goblin.ReplacePosition(gang.Goblin.position.Value + new float3(-10f, 0f, 0f));
                 StartThrow(scene, gang);
                 scene.RunTicks(SETTLE_TICKS);
@@ -280,9 +320,9 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void GoblinKilledInFlight_FallsWithoutHittingAnyone()
         {
-            using (MobTestScene scene = MobTestScene.WithProjectCombat(SCENE_SEED))
+            using (MobTestScene scene = new MobTestScene(SCENE_SEED, usesProjectCombat: true))
             {
-                ThrowScene gang = ThrowScene.Create(scene, 12f);
+                ThrowScene gang = new ThrowScene(scene, 12f);
                 StartThrow(scene, gang);
                 scene.RunTicks(WINDUP_TICKS + 4);
 
@@ -308,14 +348,14 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatSourceKind.ThrownBody, Is.Not.EqualTo(CombatSourceKind.Action), "Thrown-body hit has its own source kind and passes the parry filter");
         }
 
-        private static void StartThrow(MobTestScene scene, ThrowScene gang)
+        private void StartThrow(MobTestScene scene, ThrowScene gang)
         {
             gang.Troll.ReplaceCombatActionTarget(gang.Player.networkId.Value);
 
-            Assert.That(MobAttackStarter.TryStart(gang.Troll, ThrowAction(), scene.Tick, 0f), Is.True);
+            Assert.That(_testComposition.Get<MobAttackStarter>().TryStart(gang.Troll, ThrowAction(), scene.Tick, 0f), Is.True);
         }
 
-        private static void RunUntilLanded(MobTestScene scene, GameEntity goblin)
+        private void RunUntilLanded(MobTestScene scene, GameEntity goblin)
         {
             scene.RunTicks(WINDUP_TICKS + 2);
 
@@ -323,7 +363,7 @@ namespace _Project.Code.Tests.Combat
                 scene.RunTicks(1);
         }
 
-        private static void Kill(MobTestScene scene, GameEntity victim, GameEntity killer)
+        private void Kill(MobTestScene scene, GameEntity victim, GameEntity killer)
         {
             scene.World.Game.CreateEntity().AddDamageRequest(
                 victim.networkId.Value,
@@ -339,12 +379,12 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static CombatActionDefinition ThrowAction()
+        private CombatActionDefinition ThrowAction()
         {
             return AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(THROW_PATH);
         }
 
-        private static CombatActionDefinition EmptyHandAction()
+        private CombatActionDefinition EmptyHandAction()
         {
             return AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(EMPTY_HAND_PATH);
         }
@@ -356,21 +396,16 @@ namespace _Project.Code.Tests.Combat
             public GameEntity Player;
             public float PlayerHealth;
 
-            public static ThrowScene Create(MobTestScene scene, float distance, float playerRise = 0f)
+            public ThrowScene(MobTestScene scene, float distance, float playerRise = 0f)
             {
                 int ground = MobTestScene.GROUND;
                 uint camp = scene.CreateCamp(GANG_BUDGET);
-                ThrowScene gang = new ThrowScene
-                {
-                    Troll = scene.SpawnCampTroll(new float3(0.5f, ground, 0.5f), 0f, camp),
-                    Goblin = scene.SpawnCampGoblin(new float3(-1f, ground, 1f), math.PI, camp)
-                };
+                Troll = scene.SpawnCampTroll(new float3(0.5f, ground, 0.5f), 0f, camp);
+                Goblin = scene.SpawnCampGoblin(new float3(-1f, ground, 1f), math.PI, camp);
 
                 scene.RunTicks(SETTLE_TICKS);
-                gang.Player = scene.SpawnDurablePlayer(new float3(0.5f, ground + playerRise, 0.5f + distance));
-                gang.PlayerHealth = gang.Player.health.Current;
-
-                return gang;
+                Player = scene.SpawnDurablePlayer(new float3(0.5f, ground + playerRise, 0.5f + distance));
+                PlayerHealth = Player.health.Current;
             }
         }
     }

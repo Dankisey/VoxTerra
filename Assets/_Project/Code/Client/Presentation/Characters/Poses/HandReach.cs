@@ -10,8 +10,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Weight = weight;
         }
 
-        public static HandReach None => default(HandReach);
-
         public Vector3 Point { get; }
 
         public float Weight { get; }

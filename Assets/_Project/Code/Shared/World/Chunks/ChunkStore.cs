@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -56,7 +56,7 @@ namespace _Project.Code.Shared.World.Chunks
         {
             for (int index = 0; index < ChunkNeighbours.COUNT; index++)
             {
-                int3 neighbour = chunkCoordinate + ChunkNeighbours.OffsetOf(index);
+                int3 neighbour = chunkCoordinate + default(ChunkNeighbours).OffsetOf(index);
                 bool isOutsideWorld = neighbour.y < 0 || neighbour.y >= WorldConstants.WORLD_HEIGHT_CHUNKS;
 
                 if (isOutsideWorld)
@@ -71,7 +71,7 @@ namespace _Project.Code.Shared.World.Chunks
 
         public BlockType GetBlock(int3 worldPosition)
         {
-            return ChunkVoxelReader.Read(worldPosition, _packed, _palettes, _slotByChunk, _uniformChunks);
+            return default(ChunkVoxelReader).Read(worldPosition, _packed, _palettes, _slotByChunk, _uniformChunks);
         }
 
         public bool TryGetUniformType(int3 chunkCoordinate, out BlockType blockType)
@@ -167,7 +167,7 @@ namespace _Project.Code.Shared.World.Chunks
                 _freeSlots.Dispose();
         }
 
-        private static void CopyKeysTo(NativeArray<int3> keys, List<int3> destination)
+        private void CopyKeysTo(NativeArray<int3> keys, List<int3> destination)
         {
             for (int i = 0; i < keys.Length; i++)
                 destination.Add(keys[i]);
@@ -175,7 +175,7 @@ namespace _Project.Code.Shared.World.Chunks
             keys.Dispose();
         }
 
-        private static bool IsUniform(NativeArray<byte> blocks, out byte uniformType)
+        private bool IsUniform(NativeArray<byte> blocks, out byte uniformType)
         {
             uniformType = blocks[0];
 
@@ -193,7 +193,7 @@ namespace _Project.Code.Shared.World.Chunks
             return $"No free chunk slots; storage capacity is {_slotCapacity}. Chunk {chunkCoordinate} was stored as solid stone.";
         }
 
-        private static string PaletteOverflowMessage(int3 chunkCoordinate)
+        private string PaletteOverflowMessage(int3 chunkCoordinate)
         {
             int maximum = WorldConstants.MAX_PALETTE_SIZE;
 
@@ -234,7 +234,7 @@ namespace _Project.Code.Shared.World.Chunks
                     paletteSize++;
                 }
 
-                PackedVoxels.Write(_packed, packedOffset, i, paletteIndex);
+                default(PackedVoxels).Write(_packed, packedOffset, i, paletteIndex);
             }
 
             _paletteSizes[slot] = (byte)paletteSize;

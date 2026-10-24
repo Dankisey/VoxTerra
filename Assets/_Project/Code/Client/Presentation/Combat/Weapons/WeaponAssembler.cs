@@ -12,9 +12,16 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         private readonly WeaponVisualCatalog _catalog;
         private readonly Material _material;
         private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Weapon");
+        private readonly BonePlacement _bonePlacement;
+        private readonly BowStringVisualFactory _bowStringVisualFactory;
 
-        public WeaponAssembler(WeaponVisualCatalog catalog, Material material)
+        public WeaponAssembler(WeaponVisualCatalog catalog, Material material,
+            BonePlacement bonePlacementDependency,
+            BowStringVisualFactory bowStringVisualFactoryDependency
+        )
         {
+            _bonePlacement = bonePlacementDependency;
+            _bowStringVisualFactory = bowStringVisualFactoryDependency;
             _catalog = catalog;
             _material = material;
         }
@@ -45,7 +52,12 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
                 pieces.Add(new WeaponPieceObject(pieceObject, piece));
             }
 
-            return new WeaponAssembly(view, pieces, _material, weapon.IsStowedInGuard, renderParts)
+            return new WeaponAssembly(view: view, pieces: pieces,
+                material: _material,
+                stowsInGuard: weapon.IsStowedInGuard, renderParts: renderParts,
+                bonePlacementDependency: _bonePlacement,
+                bowStringVisualFactoryDependency: _bowStringVisualFactory
+            )
                 .WithGuard(weapon.IsTwoHandedInGuard, weapon.GuardStanceDegrees);
         }
 

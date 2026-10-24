@@ -7,6 +7,7 @@ using _Project.Code.Shared.World.Generation;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -16,13 +17,21 @@ namespace _Project.Code.Tests.AI
         private MobSpawnTestWorld _world;
         private MobSpeciesDefinition _species;
         private WorldSeed _seed;
+        private readonly MobSpawnPlacement _mobSpawnPlacement;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobSpawnPlacementTests()
+        {
+            _mobSpawnPlacement = _testComposition.Get<MobSpawnPlacement>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MobSpawnTestWorld();
             _seed = _world.CreateSeed(12345);
-            _species = MobSpeciesDefinition.Create(1, null);
+            _species = _mobSpeciesDefinitionCreator.Create(1, null);
         }
 
         [TearDown]
@@ -36,7 +45,7 @@ namespace _Project.Code.Tests.AI
         {
             Assert.That(TryAt(new float2(4.5f, 4.5f), out float3 feet), Is.True);
             Assert.That(feet.y, Is.EqualTo(MobSpawnTestWorld.FEET));
-            Assert.That(VoxelBox.IsBlocked(_world, feet, _species.Radius, _species.Height, out _, out _), Is.False);
+            Assert.That(default(VoxelBox).IsBlocked(_world, feet, _species.Radius, _species.Height, out _, out _), Is.False);
         }
 
         [Test]
@@ -117,14 +126,14 @@ namespace _Project.Code.Tests.AI
             List<GameEntity> bodies = new List<GameEntity> { other };
             MovementBody body = new MovementBody { Radius = 0.4f, Height = 1f };
 
-            Assert.That(MobSpawnPlacement.CanFitWithoutOverlap(other.position.Value, body, bodies), Is.False);
-            Assert.That(MobSpawnPlacement.CanFitWithoutOverlap(other.position.Value + new float3(0.8f, 0f, 0f), body, bodies), Is.True);
-            Assert.That(MobSpawnPlacement.CanFitWithoutOverlap(other.position.Value + new float3(0f, 2f, 0f), body, bodies), Is.True);
+            Assert.That(_mobSpawnPlacement.CanFitWithoutOverlap(other.position.Value, body, bodies), Is.False);
+            Assert.That(_mobSpawnPlacement.CanFitWithoutOverlap(other.position.Value + new float3(0.8f, 0f, 0f), body, bodies), Is.True);
+            Assert.That(_mobSpawnPlacement.CanFitWithoutOverlap(other.position.Value + new float3(0f, 2f, 0f), body, bodies), Is.True);
         }
 
         private bool TryAt(float2 column, out float3 feet)
         {
-            return MobSpawnPlacement.TryAt(_world, _seed, column, _species, out feet);
+            return _mobSpawnPlacement.TryAt(_world, _seed, column, _species, out feet);
         }
     }
 }

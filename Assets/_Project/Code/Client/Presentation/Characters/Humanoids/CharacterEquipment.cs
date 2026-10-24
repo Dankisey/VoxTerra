@@ -30,6 +30,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private GliderModel _appliedGliderModel;
         private ushort _appliedWeaponId;
         private bool _hasAppliedWeapon;
+        private readonly ActionMotionFinder _actionMotionFinder;
+        private readonly ActionPoseTiming _actionPoseTiming;
 
         public CharacterEquipment(
             CreatureRigView rig,
@@ -39,9 +41,13 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             ActionPresentationCatalog presentationCatalog,
             CharacterAnimationSettings settings,
             ActionPoseSampler actions,
-            CombatantRenderParts renderParts
+            CombatantRenderParts renderParts,
+            ActionMotionFinder actionMotionFinderDependency,
+            ActionPoseTiming actionPoseTimingDependency
         )
         {
+            _actionMotionFinder = actionMotionFinderDependency;
+            _actionPoseTiming = actionPoseTimingDependency;
             _rig = rig;
             _renderParts = renderParts;
             _weaponAssembler = weaponAssembler;
@@ -229,7 +235,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private bool IsCarryingToSheath(in HumanoidActionInput action, StrikeAnimation strike)
         {
             ActionPosePlayback playback = _actions.Strike;
-            int finishPhase = ActionPoseTiming.StrikeTrackPhaseOf(CombatActionPhase.Finish);
+            int finishPhase = _actionPoseTiming.StrikeTrackPhaseOf(CombatActionPhase.Finish);
             PoseTrackPhase finish = null;
             bool hasFinish = strike.HasMotion && strike.Track.TryGetPhase(finishPhase, out finish);
 
@@ -245,9 +251,9 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
 
             if (isCreatureAttack)
-                return ActionMotionFinder.TryFindCreatureStrike(_combatCatalog, _presentationCatalog, action.State.DefinitionId, out _, out strike);
+                return _actionMotionFinder.TryFindCreatureStrike(_combatCatalog, _presentationCatalog, action.State.DefinitionId, out _, out strike);
 
-            return ActionMotionFinder.TryFindStrike(
+            return _actionMotionFinder.TryFindStrike(
                 _combatCatalog,
                 _presentationCatalog,
                 action.EquippedWeaponId,

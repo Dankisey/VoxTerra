@@ -1,15 +1,19 @@
 using _Project.Code.Shared.EntitasCore;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
     public sealed class ApplyMoveDirectionSystem : IteratingSystem
     {
-        public ApplyMoveDirectionSystem(Contexts contexts)
+        private readonly MovementStep _movementStep;
+
+        public ApplyMoveDirectionSystem(Contexts contexts, MovementStep movementStepDependency)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Direction, GameMatcher.MoveSpeed, GameMatcher.Velocity)
                 .NoneOf(GameMatcher.PredictedMovement, GameMatcher.HeldBody)
             )
         {
+            _movementStep = movementStepDependency;
         }
 
         protected override void Execute(GameEntity entity)
@@ -28,7 +32,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
             float3 wanted = entity.hasSteppingUp ? entity.steppingUp.Direction : entity.direction.Value;
             float3 direction = entity.isCanMove ? wanted : float3.zero;
-            float3 velocity = MovementStep.WithHorizontalSpeed(entity.velocity.Value, direction, SpeedOf(entity));
+            float3 velocity = _movementStep.WithHorizontalSpeed(entity.velocity.Value, direction, SpeedOf(entity));
 
             if (entity.hasPendingImpulse)
                 velocity += entity.pendingImpulse.Value;
@@ -36,7 +40,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             entity.ReplaceVelocity(velocity);
         }
 
-        private static float SpeedOf(GameEntity entity)
+        private float SpeedOf(GameEntity entity)
         {
             bool isSlowedByWater = entity.isSwimming && entity.hasSwimSpeedShare;
 

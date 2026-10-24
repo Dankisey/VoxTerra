@@ -18,7 +18,7 @@ namespace _Project.Code.Editor.Poses.Editing
         private const float MIN_HORIZONTAL = 1e-4f;
         private const float MIN_TURN_CHANGE = 1e-3f;
 
-        private static readonly string[] _keys = { "From", "To" };
+        private readonly string[] _keys = { "From", "To" };
 
         private readonly PoseTrackCyclePanel _cycles = new PoseTrackCyclePanel();
 
@@ -28,6 +28,7 @@ namespace _Project.Code.Editor.Poses.Editing
         private float _weaponTurn;
         private bool _showDirection;
         private bool _showPlacement;
+        private readonly PosePartCapabilities _posePartCapabilities = new PosePartCapabilities();
 
         public bool Draw(PoseTrackEdit edit, int phaseIndex, int partIndex, PosePartMotion motion, bool hasWeapon, bool isBow, bool isAnchoredMotion = false)
         {
@@ -51,7 +52,7 @@ namespace _Project.Code.Editor.Poses.Editing
 
             PosePart part = motion.Part;
             SerializedProperty piece = edit.PartAt(phaseIndex, partIndex);
-            bool hasPoint = PoseTrackEdit.HasPoint(part);
+            bool hasPoint = _posePartCapabilities.HasPoint(part);
             bool isWeaponHand = hasWeapon && part == PosePart.WeaponHand;
             bool isStringHand = isBow && part == PosePart.FreeHand;
             bool hasPlacement = isCycle || isAnchoredMotion;
@@ -82,7 +83,7 @@ namespace _Project.Code.Editor.Poses.Editing
             }
             else if (isStringHand == false)
             {
-                Slider(key, "_leanDegrees", PoseTrackEdit.IsFoot(part) ? "Toe lean" : "Lean", MIN_LEAN, MAX_LEAN);
+                Slider(key, "_leanDegrees", _posePartCapabilities.IsFoot(part) ? "Toe lean" : "Lean", MIN_LEAN, MAX_LEAN);
 
                 if (hasTurn)
                     Slider(key, "_twistDegrees", "Turn", MIN_TURN, MAX_TURN);
@@ -102,12 +103,12 @@ namespace _Project.Code.Editor.Poses.Editing
                 if (isWeaponHand)
                     Field(piece, "_tipArc", isBow ? "Up arc" : "Tip arc");
 
-                bool hasNativeReach = hasPlacement == false && (PoseTrackEdit.IsFoot(part) || (PoseTrackEdit.IsHand(part) && isStringHand == false));
+                bool hasNativeReach = hasPlacement == false && (_posePartCapabilities.IsFoot(part) || (_posePartCapabilities.IsHand(part) && isStringHand == false));
 
                 if (hasNativeReach)
                     Field(piece, "_hasReachLimit", "Limit reach");
 
-                if (PoseTrackEdit.IsFoot(part) && hasPlacement == false)
+                if (_posePartCapabilities.IsFoot(part) && hasPlacement == false)
                     Field(piece, "_keepsWalkerStance", "Walker heading");
 
                 if (hasPlacement == false)
@@ -185,7 +186,7 @@ namespace _Project.Code.Editor.Poses.Editing
                 EditorGUILayout.HelpBox("X uses the stance half width, Y uses the leg length, and Z is in meters. Y axis and world down are combined before normalization.", MessageType.None);
             }
 
-            if (PoseTrackEdit.IsFoot(part))
+            if (_posePartCapabilities.IsFoot(part))
             {
                 Field(piece, "_pivot", "Pivot");
                 SerializedProperty pivot = piece.FindPropertyRelative("_pivot");
@@ -206,7 +207,7 @@ namespace _Project.Code.Editor.Poses.Editing
             }
         }
 
-        private static void DrawProgress(SerializedProperty piece, bool hasPoint, bool hasRotation)
+        private void DrawProgress(SerializedProperty piece, bool hasPoint, bool hasRotation)
         {
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Motion progress", EditorStyles.boldLabel);
@@ -220,7 +221,7 @@ namespace _Project.Code.Editor.Poses.Editing
             EditorGUILayout.HelpBox("Main and Secondary come from the game owner. Mantle uses actual rise / forward travel; overhangs use the shown transition progress.", MessageType.None);
         }
 
-        private static void DrawProgressOf(SerializedProperty progress, string label)
+        private void DrawProgressOf(SerializedProperty progress, string label)
         {
             EditorGUILayout.LabelField(label, EditorStyles.miniBoldLabel);
             Field(progress, "_source", "Source");
@@ -229,7 +230,7 @@ namespace _Project.Code.Editor.Poses.Editing
             Field(progress, "_curve", "Curve");
         }
 
-        private static bool HasPhaseCurve(SerializedProperty phase)
+        private bool HasPhaseCurve(SerializedProperty phase)
         {
             SerializedProperty parts = phase.FindPropertyRelative("_parts");
 
@@ -239,7 +240,7 @@ namespace _Project.Code.Editor.Poses.Editing
                 PosePart kind = (PosePart)part.FindPropertyRelative("_part").intValue;
                 int pointCurve = part.FindPropertyRelative("_pointProgress").FindPropertyRelative("_curve").intValue;
                 int angleCurve = part.FindPropertyRelative("_angleProgress").FindPropertyRelative("_curve").intValue;
-                bool readsPoint = PoseTrackEdit.HasPoint(kind) && pointCurve == (int)PoseProgressCurve.Phase;
+                bool readsPoint = _posePartCapabilities.HasPoint(kind) && pointCurve == (int)PoseProgressCurve.Phase;
                 bool readsAngle = angleCurve == (int)PoseProgressCurve.Phase;
 
                 if (readsPoint || readsAngle)
@@ -301,12 +302,12 @@ namespace _Project.Code.Editor.Poses.Editing
                 Field(key, "_weaponDirection", isBow ? "Bow up" : "Weapon direction");
         }
 
-        private static void Slider(SerializedProperty parent, string name, string label, float min, float max)
+        private void Slider(SerializedProperty parent, string name, string label, float min, float max)
         {
             EditorGUILayout.Slider(parent.FindPropertyRelative(name), min, max, new GUIContent(label));
         }
 
-        private static void Field(SerializedProperty parent, string name, string label)
+        private void Field(SerializedProperty parent, string name, string label)
         {
             EditorGUILayout.PropertyField(parent.FindPropertyRelative(name), new GUIContent(label));
         }

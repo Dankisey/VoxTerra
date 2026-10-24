@@ -5,9 +5,9 @@ using _Project.Code.Shared.Net.Input;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    public static class PlayerPlayingAction
+    public sealed class PlayerPlayingAction
     {
-        public static CombatActionDefinition Of(
+        public CombatActionDefinition Of(
             CombatActionState action,
             MeleeWeaponDefinition katana,
             BowWeaponDefinition bow,
@@ -30,7 +30,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             }
         }
 
-        public static PlayerInputButtons ButtonOf(CombatActionState action)
+        public PlayerInputButtons ButtonOf(CombatActionState action)
         {
             switch ((CombatActionId)action.ActionId)
             {
@@ -46,14 +46,14 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             }
         }
 
-        public static bool IsButtonHeld(InputCommand input, CombatActionState action)
+        public bool IsButtonHeld(InputCommand input, CombatActionState action)
         {
             PlayerInputButtons button = ButtonOf(action);
 
             return button != PlayerInputButtons.None && (input.HeldButtons & button) != PlayerInputButtons.None;
         }
 
-        private static PlayerInputButtons AbilityButtonOf(int slot)
+        private PlayerInputButtons AbilityButtonOf(int slot)
         {
             return slot switch
             {

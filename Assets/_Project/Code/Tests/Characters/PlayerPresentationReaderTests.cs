@@ -6,6 +6,10 @@ using _Project.Code.Shared.Net.Input;
 using _Project.Code.Shared.Net.Replication;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Net.Prediction;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -23,10 +27,16 @@ namespace _Project.Code.Tests.Characters
         private const uint PHASE_ENDS_AT_TICK = 50u;
         private const ushort KATANA = (ushort)CombatActionId.Katana;
 
-        private static readonly float2 _replicatedLook = new float2(0.5f, -0.2f);
-        private static readonly float2 _commandLook = new float2(1.25f, 0.3f);
+        private readonly float2 _replicatedLook = new float2(0.5f, -0.2f);
+        private readonly float2 _commandLook = new float2(1.25f, 0.3f);
 
         private GameContext _game;
+        private readonly ReplicatedComponentCatalog _replicatedComponentCatalog;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PlayerPresentationReaderTests()
+        {
+            _replicatedComponentCatalog = _testComposition.Get<ReplicatedComponentCatalog>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -114,7 +124,7 @@ namespace _Project.Code.Tests.Characters
             server.AddLook(_replicatedLook);
             GameEntity mirror = new Contexts().game.CreateEntity();
             ReplicationWriter packet = new ReplicationWriter();
-            ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(ReplicatedComponentCatalog.Game);
+            ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(_replicatedComponentCatalog);
             tracker.Track(server);
 
             tracker.WriteEverything(packet);
@@ -133,10 +143,15 @@ namespace _Project.Code.Tests.Characters
 
         private PlayerPresentationReader ReaderOf(GameEntity entity)
         {
-            return new PlayerPresentationReader(new FixedPlayerEntity(entity), null);
+            return new PlayerPresentationReader(new FixedPlayerEntity(entity), null,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                combatModeRulesDependency: _testComposition.Get<CombatModeRules>(),
+                playerEntityStateCopierDependency: _testComposition.Get<PlayerEntityStateCopier>()
+            );
         }
 
-        private static GameEntity WithAction(GameEntity entity)
+        private GameEntity WithAction(GameEntity entity)
         {
             entity.AddCombatActionState(new CombatActionState
             {
@@ -149,7 +164,7 @@ namespace _Project.Code.Tests.Characters
             return entity;
         }
 
-        private static AppearanceSet FullAppearance()
+        private AppearanceSet FullAppearance()
         {
             AppearanceSet appearance = default(AppearanceSet);
 
@@ -159,9 +174,11 @@ namespace _Project.Code.Tests.Characters
             return appearance;
         }
 
-        private static void ApplyTo(GameEntity mirror, ReplicationWriter packet)
+        private void ApplyTo(GameEntity mirror, ReplicationWriter packet)
         {
-            ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
+            _testComposition.Get<ReplicatedChangeApplier>().Apply(packet.WrittenBytes, mirror,
+                _testComposition.Get<ReplicatedComponentCatalog>(),
+                _testComposition.Get<ReplicatedChangeApplier>().NothingSkipped);
         }
     }
 }

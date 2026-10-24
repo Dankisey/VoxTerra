@@ -14,6 +14,11 @@ using UnityEditor;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -36,19 +41,25 @@ namespace _Project.Code.Tests.Combat
         private const int FRAMES_TO_REACH_WALL = 2;
         private const int LATER_TICKS = 12;
 
-        private static readonly Vector3 _origin = new Vector3(0.5f, 1.5f, 0.5f);
+        private readonly Vector3 _origin = new Vector3(0.5f, 1.5f, 0.5f);
         private readonly WallWorld _world = new WallWorld();
         private Mesh _mesh;
         private ProjectileDefinition _definition;
         private CombatCatalog _combatCatalog;
         private CombatVisualCatalog _visualCatalog;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ProjectileWallStopTests()
+        {
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _mesh = new Mesh { vertices = new[] { Vector3.zero, Vector3.up } };
             _mesh.RecalculateBounds();
-            _definition = ProjectileDefinition.Create(DEFINITION_ID, SPEED, 0f, 0.05f);
+            _definition = _projectileDefinitionCreator.Create(DEFINITION_ID, SPEED, 0f, 0.05f);
         }
 
         [TearDown]
@@ -153,7 +164,9 @@ namespace _Project.Code.Tests.Combat
         public void AFlightBornInsideABlockDoesNotEscapeThroughItsFarSide()
         {
             Vector3 inside = new Vector3(_origin.x, _origin.y, BODY_BEHIND_WALL);
-            ProjectileView flying = new ProjectileView(SpawnAt(KEY, inside), _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(SpawnAt(KEY, inside), _definition, _mesh, null,
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>()
+            );
 
             AdvanceTicks(flying, LATER_TICKS);
 
@@ -180,7 +193,9 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void AStoppedFlightStillExpiresByItsFlightSafetyLifetimeWithoutAServerAnswer()
         {
-            ProjectileView flying = new ProjectileView(SpawnAt(KEY, _origin, SimulationTime.TICK_DELTA * 3f), _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(SpawnAt(KEY, _origin, SimulationTime.TICK_DELTA * 3f), _definition, _mesh, null,
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>()
+            );
             AdvanceTicks(flying, FRAMES_TO_REACH_WALL);
             Assert.That(flying.IsFinishedAt(0u), Is.False);
             AssertPosition(TipOf(VisualTransform()), WallContact());
@@ -239,7 +254,9 @@ namespace _Project.Code.Tests.Combat
             Assert.That(world.GetBlock(unknownCell), Is.EqualTo(BlockType.Stone));
             Assert.That(world.IsSolid(unknownCell), Is.True);
             Vector3 origin = new Vector3(_origin.x, _origin.y, WorldConstants.CHUNK_SIZE - 1.5f);
-            ProjectileView flying = new ProjectileView(SpawnAt(KEY, origin), _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(SpawnAt(KEY, origin), _definition, _mesh, null,
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>()
+            );
 
             AdvanceTicksInWorld(flying, cosmeticWorld, FLIGHT_TICKS);
 
@@ -256,7 +273,9 @@ namespace _Project.Code.Tests.Combat
             ProjectileVoxelWorld cosmeticWorld = new ProjectileVoxelWorld(world);
             Vector3 origin = new Vector3(_origin.x, _origin.y, WorldConstants.CHUNK_SIZE - 1.5f);
             Vector3 wallContact = new Vector3(_origin.x, _origin.y, WorldConstants.CHUNK_SIZE - 1f);
-            ProjectileView flying = new ProjectileView(SpawnAt(KEY, origin), _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(SpawnAt(KEY, origin), _definition, _mesh, null,
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>()
+            );
 
             AdvanceTicksInWorld(flying, cosmeticWorld, FLIGHT_TICKS);
             Vector3 stoppedPosition = VisualTransform().position;
@@ -276,7 +295,7 @@ namespace _Project.Code.Tests.Combat
             ProjectileVisualMessage spawn = new ProjectileVisualMessage(
                 SOURCE_ID, KEY, DEFINITION_ID, origin, Vector3.down * SPEED, 0f, LIFETIME_SECONDS
             );
-            ProjectileView flying = new ProjectileView(spawn, _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(spawn, _definition, _mesh, null, projectileMotionDependency: _testComposition.Get<ProjectileMotion>());
 
             AdvanceTicksInWorld(flying, cosmeticWorld, LATER_TICKS);
 
@@ -294,7 +313,7 @@ namespace _Project.Code.Tests.Combat
             ProjectileVisualMessage spawn = new ProjectileVisualMessage(
                 SOURCE_ID, KEY, DEFINITION_ID, origin, Vector3.up * SPEED, 0f, LIFETIME_SECONDS
             );
-            ProjectileView flying = new ProjectileView(spawn, _definition, _mesh, null);
+            ProjectileView flying = new ProjectileView(spawn, _definition, _mesh, null, projectileMotionDependency: _testComposition.Get<ProjectileMotion>());
 
             AdvanceTicksInWorld(flying, cosmeticWorld, FLIGHT_TICKS);
 
@@ -305,20 +324,22 @@ namespace _Project.Code.Tests.Combat
 
         private ProjectileView CreateFlying()
         {
-            return new ProjectileView(SpawnAt(KEY, _origin), _definition, _mesh, null);
+            return new ProjectileView(SpawnAt(KEY, _origin), _definition, _mesh, null,
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>()
+            );
         }
 
-        private static ProjectileVisualMessage SpawnAt(uint key, Vector3 position, float lifetimeSeconds = LIFETIME_SECONDS)
+        private ProjectileVisualMessage SpawnAt(uint key, Vector3 position, float lifetimeSeconds = LIFETIME_SECONDS)
         {
             return new ProjectileVisualMessage(SOURCE_ID, key, DEFINITION_ID, position, Vector3.forward * SPEED, 0f, lifetimeSeconds);
         }
 
-        private static ProjectileRestMessage RestAt(uint key, Vector3 contact)
+        private ProjectileRestMessage RestAt(uint key, Vector3 contact)
         {
             return new ProjectileRestMessage(SOURCE_ID, key, DEFINITION_ID, contact, Vector3.forward, REST_UNTIL_TICK, 0u, contact, Vector3.forward);
         }
 
-        private static Vector3 WallContact()
+        private Vector3 WallContact()
         {
             return new Vector3(_origin.x, _origin.y, WALL_FRONT);
         }
@@ -331,7 +352,7 @@ namespace _Project.Code.Tests.Combat
                 flying.Advance(deltaTime, _world, 0u);
         }
 
-        private static void AdvanceTicksInWorld(ProjectileView flying, IWorld world, int ticks)
+        private void AdvanceTicksInWorld(ProjectileView flying, IWorld world, int ticks)
         {
             for (int tick = 0; tick < ticks; tick++)
                 flying.Advance(SimulationTime.TICK_DELTA, world, 0u);
@@ -353,17 +374,24 @@ namespace _Project.Code.Tests.Combat
             visual.FindPropertyRelative("_mesh").objectReferenceValue = _mesh;
             authoring.ApplyModifiedPropertiesWithoutUndo();
 
-            return new ProjectilePresentationService(null, null, null, _visualCatalog, null, _combatCatalog, _world);
+            return new ProjectilePresentationService(null, null, null, _visualCatalog, null, _combatCatalog, _world,
+                bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                bodyRestPlacerDependency: _testComposition.Get<BodyRestPlacer>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>()
+            );
         }
 
-        private static void DeliverTo<TMessage>(ProjectilePresentationService service, string handlerName, TMessage message)
+        private void DeliverTo<TMessage>(ProjectilePresentationService service, string handlerName, TMessage message)
         {
             MethodInfo handler = typeof(ProjectilePresentationService).GetMethod(handlerName, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(handler, Is.Not.Null);
             handler.Invoke(service, new object[] { message, Channel.Reliable });
         }
 
-        private static Dictionary<ulong, ProjectileView> VisualsOf(ProjectilePresentationService service)
+        private Dictionary<ulong, ProjectileView> VisualsOf(ProjectilePresentationService service)
         {
             FieldInfo field = typeof(ProjectilePresentationService).GetField("_visuals", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(field, Is.Not.Null);
@@ -371,7 +399,7 @@ namespace _Project.Code.Tests.Combat
             return (Dictionary<ulong, ProjectileView>)field.GetValue(service);
         }
 
-        private static ulong VisualKey(uint key)
+        private ulong VisualKey(uint key)
         {
             const int SOURCE_SHIFT = 32;
 
@@ -407,7 +435,7 @@ namespace _Project.Code.Tests.Combat
             return null;
         }
 
-        private static void AssertPosition(Vector3 actual, Vector3 expected)
+        private void AssertPosition(Vector3 actual, Vector3 expected)
         {
             Assert.That(Vector3.Distance(actual, expected), Is.LessThan(TOLERANCE));
         }

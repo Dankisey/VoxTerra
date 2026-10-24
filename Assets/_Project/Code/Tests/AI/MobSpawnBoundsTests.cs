@@ -73,7 +73,7 @@ namespace _Project.Code.Tests.AI
         {
             MovementBody body = new MovementBody { Radius = 0.6f, Height = 2f };
             float3 feet = new float3(31.5f, 31f, -31.5f);
-            MobSpawnBounds bounds = MobSpawnBounds.OfBody(feet, body);
+            MobSpawnBounds bounds = new MobSpawnBounds(feet, body);
 
             Assert.That(bounds.MinChunk, Is.EqualTo(new int3(0, 0, -2)));
             Assert.That(bounds.MaxChunk, Is.EqualTo(new int3(1, 1, -1)));
@@ -83,7 +83,7 @@ namespace _Project.Code.Tests.AI
         public void BodyOnlyTouchingFarChunkFace_DoesNotOccupyTheNextChunk()
         {
             MovementBody body = new MovementBody { Radius = 0.5f, Height = 1f };
-            MobSpawnBounds bounds = MobSpawnBounds.OfBody(new float3(31.5f, 31f, 31.5f), body);
+            MobSpawnBounds bounds = new MobSpawnBounds(new float3(31.5f, 31f, 31.5f), body);
 
             Assert.That(bounds.MinChunk, Is.EqualTo(int3.zero));
             Assert.That(bounds.MaxChunk, Is.EqualTo(int3.zero));
@@ -93,7 +93,7 @@ namespace _Project.Code.Tests.AI
         public void NegativeBodyAtExactChunkFace_KeepsSignedCoordinates()
         {
             MovementBody body = new MovementBody { Radius = 0.5f, Height = 1f };
-            MobSpawnBounds bounds = MobSpawnBounds.OfBody(new float3(-31.5f, -32f, -31.5f), body);
+            MobSpawnBounds bounds = new MobSpawnBounds(new float3(-31.5f, -32f, -31.5f), body);
 
             Assert.That(bounds.MinChunk, Is.EqualTo(new int3(-1)));
             Assert.That(bounds.MaxChunk, Is.EqualTo(new int3(-1)));

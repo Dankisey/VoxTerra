@@ -5,9 +5,9 @@ using UnityEngine.InputSystem;
 
 namespace _Project.Code.Client.Features.Input
 {
-    public static class DesktopKeyBindings
+    public sealed class DesktopKeyBindings
     {
-        public static bool IsF3ChordPressed(Keyboard keyboard, Key key)
+        public bool IsF3ChordPressed(Keyboard keyboard, Key key)
         {
             if (keyboard == null)
                 return false;
@@ -18,7 +18,7 @@ namespace _Project.Code.Client.Features.Input
             return isSecondKeyPressed || isF3Pressed;
         }
 
-        public static float2 ReadMoveAxis(Keyboard keyboard)
+        public float2 ReadMoveAxis(Keyboard keyboard)
         {
             if (keyboard == null)
                 return float2.zero;
@@ -45,13 +45,13 @@ namespace _Project.Code.Client.Features.Input
             return axis / math.sqrt(lengthSquared);
         }
 
-        public static bool IsJumpHeld(Keyboard keyboard)
+        public bool IsJumpHeld(Keyboard keyboard)
         {
             return keyboard != null && keyboard.spaceKey.isPressed;
         }
 
         // Alt+R is intercepted by the NVIDIA overlay.
-        public static bool IsSlotSwapHeld(Keyboard keyboard)
+        public bool IsSlotSwapHeld(Keyboard keyboard)
         {
             return keyboard.leftAltKey.isPressed
                 || keyboard.rightAltKey.isPressed
@@ -59,7 +59,7 @@ namespace _Project.Code.Client.Features.Input
                 || keyboard.rightCtrlKey.isPressed;
         }
 
-        public static PlayerInputButtons ReadHeldButtons(Keyboard keyboard, Mouse mouse)
+        public PlayerInputButtons ReadHeldButtons(Keyboard keyboard, Mouse mouse)
         {
             PlayerInputButtons buttons = PlayerInputButtons.None;
 
@@ -92,7 +92,7 @@ namespace _Project.Code.Client.Features.Input
             return buttons;
         }
 
-        public static PlayerInputButtons ReadPressedButtons(Keyboard keyboard)
+        public PlayerInputButtons ReadPressedButtons(Keyboard keyboard)
         {
             PlayerInputButtons buttons = PlayerInputButtons.None;
 

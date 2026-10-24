@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    public static class BonePlacement
+    public sealed class BonePlacement
     {
-        public static void Apply(Transform target, Transform bone, Quaternion boneRest, Vector3 offset, Vector3 rotation)
+        public void Apply(Transform target, Transform bone, Quaternion boneRest, Vector3 offset, Vector3 rotation)
         {
             Quaternion inverseRest = Quaternion.Inverse(boneRest);
 
@@ -15,7 +15,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             target.localPosition = inverseRest * offset;
         }
 
-        public static void PlaceInWorld(CreatureRigView rig, CreatureBone bone, float3 point, float yaw, float pitch)
+        public void PlaceInWorld(CreatureRigView rig, CreatureBone bone, float3 point, float yaw, float pitch)
         {
             Transform boneTransform = rig.BoneOf(bone);
 
@@ -25,7 +25,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             boneTransform.SetPositionAndRotation(point, TargetRotationOf(rig, bone, yaw, pitch));
         }
 
-        public static Quaternion TargetRotationOf(CreatureRigView rig, CreatureBone bone, float yaw, float pitch)
+        public Quaternion TargetRotationOf(CreatureRigView rig, CreatureBone bone, float yaw, float pitch)
         {
             quaternion orientation = math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch));
 

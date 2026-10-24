@@ -4,23 +4,23 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.World.Chunks
 {
 
-    public static class PackedVoxels
+    public readonly struct PackedVoxels
     {
         private const int LOW_NIBBLE_MASK = 0x0F;
         private const int HIGH_NIBBLE_MASK = 0xF0;
         private const int NIBBLE_BITS = 4;
 
-        public static int IndexOf(int x, int y, int z)
+        public int IndexOf(int x, int y, int z)
         {
             return (y * WorldConstants.CHUNK_SIZE + z) * WorldConstants.CHUNK_SIZE + x;
         }
 
-        public static int IndexOf(int3 localPosition)
+        public int IndexOf(int3 localPosition)
         {
             return IndexOf(localPosition.x, localPosition.y, localPosition.z);
         }
 
-        public static byte Read(NativeArray<byte> packed, int chunkByteOffset, int voxelIndex)
+        public byte Read(NativeArray<byte> packed, int chunkByteOffset, int voxelIndex)
         {
             int byteIndex = chunkByteOffset + (voxelIndex >> 1);
             int shift = (voxelIndex & 1) << 2;
@@ -28,7 +28,7 @@ namespace _Project.Code.Shared.World.Chunks
             return (byte)((packed[byteIndex] >> shift) & LOW_NIBBLE_MASK);
         }
 
-        public static void Write(NativeArray<byte> packed, int chunkByteOffset, int voxelIndex, byte value)
+        public void Write(NativeArray<byte> packed, int chunkByteOffset, int voxelIndex, byte value)
         {
             int byteIndex = chunkByteOffset + (voxelIndex >> 1);
             bool isLowNibble = (voxelIndex & 1) == 0;

@@ -16,6 +16,14 @@ using _Project.Code.Tests.Movement;
 using Entitas;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.AI
 {
@@ -45,29 +53,75 @@ namespace _Project.Code.Tests.AI
         private Systems _systems;
         private MarkDeadSystem _markDead;
         private RespawnDeadSystem _respawn;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobTargetLifetimeTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
-            _behaviour = MobBehaviourDefaults.CreateWolf(MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, null);
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
+            _behaviour = _mobBehaviourDefaults.CreateWolf(_mobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, null);
             _species.ApplyBehaviourForAuthoring(_behaviour);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_species);
             _ids = new NetworkIdAllocator(_world.Contexts);
             _mobs = new MobEntityFactory(_world.Contexts, _ids, _catalog, _settings);
-            _markDead = new MarkDeadSystem(_world.Contexts, _catalog);
-            _respawn = new RespawnDeadSystem(_world.Contexts, _catalog);
+            _markDead = new MarkDeadSystem(_world.Contexts, _catalog, combatActionStateMachine: _combatActionStateMachine);
+            _respawn = new RespawnDeadSystem(_world.Contexts, _catalog,
+                spawnProtectionGiverDependency: _testComposition.Get<SpawnProtectionGiver>(),
+                combatActionStateMachine: _combatActionStateMachine
+            );
 
             MobBrain brain = new MobBrain();
             _systems = new Systems()
-                .Add(new NoticeMobAttackersSystem(_world.Contexts))
-                .Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog))
-                .Add(new RegisterPackTargetsSystem(_world.Contexts, _settings, brain, new FactionPackGroupRelations()))
-                .Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed()));
+                .Add(new NoticeMobAttackersSystem(_world.Contexts,
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                    teamRelationDependency: _testComposition.Get<TeamRelation>()
+                ))
+                .Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog,
+                    combatInvisibilityDependency: _testComposition.Get<CombatInvisibility>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                    mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                    mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                    teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                    voxelRaycastDependency: _testComposition.Get<VoxelRaycast>()
+                ))
+                .Add(new RegisterPackTargetsSystem(_world.Contexts, _settings, brain, new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>()),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                    packGroupRulesDependency: _testComposition.Get<PackGroupRules>(),
+                    teamRelationDependency: _testComposition.Get<TeamRelation>()))
+                .Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed(),
+                    bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                    mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                    mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                    mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                    packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                    teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                    grabActionFinderDependency: new GrabActionFinder(),
+                    strikeVolumeFinderDependency: _testComposition.Get<StrikeVolumeFinder>(),
+                    movementStepDependency: _movementStep
+                ));
             _systems.Initialize();
         }
 
@@ -241,7 +295,11 @@ namespace _Project.Code.Tests.AI
                 pack.RemovePackTarget();
 
             AssignPackAttackPermissionsSystem permissions = new AssignPackAttackPermissionsSystem(
-                _world.Contexts, _settings, new MobBrain(), new FactionPackGroupRelations()
+                _world.Contexts, _settings, new MobBrain(), new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>()),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packGroupRulesDependency: _testComposition.Get<PackGroupRules>()
             );
             permissions.Execute();
 
@@ -250,7 +308,7 @@ namespace _Project.Code.Tests.AI
 
         private GameEntity CreateWolf(uint packId = MobSpawn.NO_PACK)
         {
-            MobSpawn spawn = MobSpawn.At(MovementTestWorld.GroundPosition(ORIGIN, ORIGIN), YAW_PLUS_Z).WithPack(packId);
+            MobSpawn spawn = new MobSpawn(new GroundPositionFinder().At(ORIGIN, ORIGIN), YAW_PLUS_Z).WithPack(packId);
 
             return _mobs.Create(_species, spawn);
         }
@@ -260,14 +318,14 @@ namespace _Project.Code.Tests.AI
             GameEntity player = _world.Game.CreateEntity();
             player.isPlayer = true;
             player.AddNetworkId(_ids.Allocate());
-            player.AddPosition(MovementTestWorld.GroundPosition(ORIGIN, ORIGIN + distance));
-            player.AddSpawnPosition(MovementTestWorld.GroundPosition(ORIGIN, ORIGIN + respawnDistance));
+            player.AddPosition(new GroundPositionFinder().At(ORIGIN, ORIGIN + distance));
+            player.AddSpawnPosition(new GroundPositionFinder().At(ORIGIN, ORIGIN + respawnDistance));
             player.AddRotation(Unity.Mathematics.quaternion.identity);
             player.AddCapsuleShape(MovementTestWorld.CHARACTER_RADIUS, MovementTestWorld.CHARACTER_HEIGHT);
             player.AddHealth(PLAYER_HEALTH, PLAYER_HEALTH);
             player.AddDeathTick(0u);
             player.AddTeamId(PLAYER_TEAM);
-            player.AddCombatActionState(CombatActionStateMachine.Idle);
+            player.AddCombatActionState(_combatActionStateMachine.Idle);
             player.AddCombatStatuses(default(CombatStatusBuffer));
 
             return player;

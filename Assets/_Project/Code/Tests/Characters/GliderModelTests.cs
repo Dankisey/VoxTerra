@@ -12,6 +12,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -29,15 +32,15 @@ namespace _Project.Code.Tests.Characters
         private const float MODEL_CHANGE_DISTANCE = 0.05f;
         private const float POSITION_TOLERANCE = 0.0001f;
 
-        private static readonly Vector3 _frameOffset = new Vector3(0.1f, -0.4f, 0.15f);
-        private static readonly Quaternion _frameRotation = Quaternion.Euler(10f, 15f, -20f);
-        private static readonly Vector3 _frameScale = new Vector3(1.2f, 0.8f, 1.1f);
-        private static readonly Vector3 _firstLeftGrip = new Vector3(-0.25f, -0.3f, 0.15f);
-        private static readonly Vector3 _firstRightGrip = new Vector3(0.4f, -0.25f, 0.25f);
-        private static readonly Vector3 _secondLeftGrip = new Vector3(-0.6f, -0.2f, -0.1f);
-        private static readonly Vector3 _secondRightGrip = new Vector3(0.15f, -0.45f, 0.25f);
-        private static readonly Vector3 _rootPosition = new Vector3(2f, 3f, 4f);
-        private static readonly Quaternion _rootRotation = Quaternion.Euler(0f, 35f, 0f);
+        private readonly Vector3 _frameOffset = new Vector3(0.1f, -0.4f, 0.15f);
+        private readonly Quaternion _frameRotation = Quaternion.Euler(10f, 15f, -20f);
+        private readonly Vector3 _frameScale = new Vector3(1.2f, 0.8f, 1.1f);
+        private readonly Vector3 _firstLeftGrip = new Vector3(-0.25f, -0.3f, 0.15f);
+        private readonly Vector3 _firstRightGrip = new Vector3(0.4f, -0.25f, 0.25f);
+        private readonly Vector3 _secondLeftGrip = new Vector3(-0.6f, -0.2f, -0.1f);
+        private readonly Vector3 _secondRightGrip = new Vector3(0.15f, -0.45f, 0.25f);
+        private readonly Vector3 _rootPosition = new Vector3(2f, 3f, 4f);
+        private readonly Quaternion _rootRotation = Quaternion.Euler(0f, 35f, 0f);
 
         private readonly List<Object> _created = new List<Object>();
 
@@ -45,12 +48,32 @@ namespace _Project.Code.Tests.Characters
         private CreatureRigView _rig;
         private CharacterProportions _body;
         private Scene _scene;
+        private readonly CharacterAnimationSettingsFactory _characterAnimationSettingsFactory;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly PoseTrackFactory _poseTrackFactory;
+        private readonly RigRest _rigRest;
+        private readonly FootReach _footReach;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly WallLimbReach _wallLimbReach;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public GliderModelTests()
+        {
+            _footReach = _testComposition.Get<FootReach>();
+            _posePartGeometryFactory = _testComposition.Get<PosePartGeometryFactory>();
+            _poseTrackSampler = _testComposition.Get<PoseTrackSampler>();
+            _wallLimbReach = _testComposition.Get<WallLimbReach>();
+            _characterAnimationSettingsFactory = _testComposition.Get<CharacterAnimationSettingsFactory>();
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _poseTrackFactory = _testComposition.Get<PoseTrackFactory>();
+            _rigRest = _testComposition.Get<RigRest>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _scene = EditorSceneManager.NewPreviewScene();
-            _animation = CharacterAnimationSettings.CreateDefault();
+            _animation = _characterAnimationSettingsFactory.CreateDefault();
             _created.Add(_animation);
             _created.Add(_animation.Legs);
             _created.Add(_animation.Arms);
@@ -95,7 +118,13 @@ namespace _Project.Code.Tests.Characters
             CharacterGlidePoseSettings settings = _animation.Body.GlidePose;
             settings.WithTrackForAuthoring(track);
             string savedTrack = JsonUtility.ToJson(track);
-            CharacterGlidePose pose = new CharacterGlidePose();
+            CharacterGlidePose pose = new CharacterGlidePose(
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                wallLimbReachDependency: _wallLimbReach
+            );
 
             GliderModel firstInstance = PlaceModel(first, pose);
             Vector3 firstLeft = Bone(CreatureBone.LeftHand).position;
@@ -205,9 +234,9 @@ namespace _Project.Code.Tests.Characters
 
         private PoseTrack CreateGripTrack()
         {
-            PosePartMotion left = PosePartMotion.Still(PosePart.LeftHand, PosePartKey.At(Vector3.zero)).FromAnchor(PoseAnchor.GliderBar);
-            PosePartMotion right = PosePartMotion.Still(PosePart.RightHand, PosePartKey.At(Vector3.zero)).FromAnchor(PoseAnchor.GliderBar);
-            PoseTrack track = PoseTrack.Create(PoseTrackPhase.Create("Model grips", left, right).WithCycle());
+            PosePartMotion left = new PosePartMotion(PosePart.LeftHand, new PosePartKey(Vector3.zero)).FromAnchor(PoseAnchor.GliderBar);
+            PosePartMotion right = new PosePartMotion(PosePart.RightHand, new PosePartKey(Vector3.zero)).FromAnchor(PoseAnchor.GliderBar);
+            PoseTrack track = _poseTrackFactory.Create(new PoseTrackPhase("Model grips", left, right).WithCycle());
             _created.Add(track);
 
             return track;
@@ -224,9 +253,9 @@ namespace _Project.Code.Tests.Characters
             root.transform.localScale = Vector3.one * viewScale;
             GameObject armature = Object.Instantiate(model, root.transform, false);
             armature.transform.localScale *= armatureScale;
-            _rig = root.AddComponent<CreatureRigView>();
+            _rig = _testComposition.AddComponent<CreatureRigView>(root);
             _rig.Bind(definition);
-            _body = CharacterProportions.Of(_rig, viewScale, _animation);
+            _body = _characterProportionCalculator.Of(_rig, viewScale, _animation);
         }
 
         private GliderModel PlaceModel(GliderModel model, CharacterGlidePose pose)
@@ -234,7 +263,7 @@ namespace _Project.Code.Tests.Characters
             CharacterGlidePoseSettings settings = _animation.Body.GlidePose;
             settings.WithModelForAuthoring(model);
             GlideState glide = new GlideState { IsOpen = true, Pitch = 0.2f, Bank = -0.25f };
-            RigRest.Place(_rig);
+            _rigRest.Place(_rig);
             pose.Advance(glide, false, SETTLE_SECONDS, settings);
             pose.PlaceOver(_rig, _body, settings);
             GliderWing wing = new GliderWingAssembler(_animation).Assemble(_rig.transform);
@@ -265,7 +294,7 @@ namespace _Project.Code.Tests.Characters
             return root;
         }
 
-        private static Transform CreateChild(Transform parent, string name)
+        private Transform CreateChild(Transform parent, string name)
         {
             GameObject child = new GameObject(name);
             child.transform.SetParent(parent, false);
@@ -273,12 +302,12 @@ namespace _Project.Code.Tests.Characters
             return child.transform;
         }
 
-        private static Vector3 PointInModel(Vector3 grip)
+        private Vector3 PointInModel(Vector3 grip)
         {
             return _frameOffset + _frameRotation * Vector3.Scale(_frameScale, grip);
         }
 
-        private static void AssertPoint(Vector3 actual, Vector3 expected)
+        private void AssertPoint(Vector3 actual, Vector3 expected)
         {
             Assert.That(Vector3.Distance(actual, expected), Is.LessThan(POSITION_TOLERANCE));
         }

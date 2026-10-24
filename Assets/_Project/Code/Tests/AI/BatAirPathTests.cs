@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using _Project.Code.Shared.Navigation;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -14,6 +15,12 @@ namespace _Project.Code.Tests.AI
         private const float MIN_PROGRESS = 2f;
         private const int CHASE_TICKS = 300;
         private const int CONTINUE_TICKS = 300;
+        private readonly FlightNavigationSettingsFactory _flightNavigationSettingsFactory;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BatAirPathTests()
+        {
+            _flightNavigationSettingsFactory = _testComposition.Get<FlightNavigationSettingsFactory>();
+        }
 
         [Test]
         public void HighBat_OpenAirResumesFlightTowardsVisibleEnemy()
@@ -29,8 +36,8 @@ namespace _Project.Code.Tests.AI
             Assert.That(bat.hasMobSight, Is.True, "The enemy is visible in open air");
             Assert.That(bat.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
             Assert.That(math.distance(start.xz, bat.position.Value.xz), Is.GreaterThan(MIN_PROGRESS), "Ground path failure left the bat hovering with a visible target");
-            float expectedHeight = player.position.Value.y + FlightNavigationSettings.Default.GoalHeightOffset;
-            Assert.That(bat.position.Value.y, Is.EqualTo(expectedHeight).Within(FlightNavigationSettings.Default.LevelTolerance), "Final approach reaches the live target height");
+            float expectedHeight = player.position.Value.y + _flightNavigationSettingsFactory.Create().GoalHeightOffset;
+            Assert.That(bat.position.Value.y, Is.EqualTo(expectedHeight).Within(_flightNavigationSettingsFactory.Create().LevelTolerance), "Final approach reaches the live target height");
         }
 
         [Test]
@@ -51,8 +58,8 @@ namespace _Project.Code.Tests.AI
             Assert.That(bat.path.ReachesGoal, Is.True);
             Assert.That(math.distance(beforeTurn.xz, bat.position.Value.xz), Is.GreaterThan(MIN_PROGRESS));
             Assert.That(bat.position.Value.x, Is.LessThan(beforeTurn.x));
-            float expectedHeight = player.position.Value.y + FlightNavigationSettings.Default.GoalHeightOffset;
-            Assert.That(bat.position.Value.y, Is.EqualTo(expectedHeight).Within(FlightNavigationSettings.Default.LevelTolerance));
+            float expectedHeight = player.position.Value.y + _flightNavigationSettingsFactory.Create().GoalHeightOffset;
+            Assert.That(bat.position.Value.y, Is.EqualTo(expectedHeight).Within(_flightNavigationSettingsFactory.Create().LevelTolerance));
         }
 
         [TestCase(100, 0.1f)]

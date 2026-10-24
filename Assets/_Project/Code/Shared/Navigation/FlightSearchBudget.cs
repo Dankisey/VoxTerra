@@ -16,9 +16,8 @@ namespace _Project.Code.Shared.Navigation
         private bool _isRiseClear;
         private float3 _riseEnd;
 
-        public static FlightSearchBudget For(PathQuery query)
-        {
-            return new FlightSearchBudget { Limit = math.max(1, query.MaxVisitedNodes) };
+        public FlightSearchBudget(PathQuery query) : this()
+        { Limit = math.max(1, query.MaxVisitedNodes);
         }
 
         public bool TrySpend()

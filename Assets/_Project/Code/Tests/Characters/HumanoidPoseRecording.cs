@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters.Glide;
 using _Project.Code.Editor.Poses.Preview;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -13,6 +14,19 @@ namespace _Project.Code.Tests.Characters
 
         private const char PATH_SEPARATOR = '/';
         private readonly List<RecordedPoseFrame> _frames = new List<RecordedPoseFrame>();
+        private readonly HumanoidPoseComparison _humanoidPoseComparison;
+        private readonly HumanoidPoseText _humanoidPoseText;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public HumanoidPoseRecording()
+        {
+            _humanoidPoseComparison = _testComposition.Get<HumanoidPoseComparison>();
+            _humanoidPoseText = _testComposition.Get<HumanoidPoseText>();
+        }
+
+        public HumanoidPoseRecording(string text) : this()
+        {
+            _frames.AddRange(_humanoidPoseText.Parse(text));
+        }
 
         public int FrameCount => _frames.Count;
 
@@ -34,23 +48,15 @@ namespace _Project.Code.Tests.Characters
 
         public string ToText()
         {
-            return HumanoidPoseText.Write(_frames);
-        }
-
-        public static HumanoidPoseRecording Parse(string text)
-        {
-            HumanoidPoseRecording recording = new HumanoidPoseRecording();
-            recording._frames.AddRange(HumanoidPoseText.Parse(text));
-
-            return recording;
+            return _humanoidPoseText.Write(_frames);
         }
 
         public string FirstDifferenceFrom(HumanoidPoseRecording expected)
         {
-            return HumanoidPoseComparison.FirstDifferenceFrom(_frames, expected._frames);
+            return _humanoidPoseComparison.FirstDifferenceFrom(_frames, expected._frames);
         }
 
-        private static void AddDescendants(Transform transform, string path, RecordedPoseFrame frame)
+        private void AddDescendants(Transform transform, string path, RecordedPoseFrame frame)
         {
             frame.Add(path, transform.position, transform.rotation);
 

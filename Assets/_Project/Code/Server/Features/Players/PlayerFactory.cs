@@ -36,6 +36,13 @@ namespace _Project.Code.Server.Features.Players
         private readonly PlayerPrefabProvider _prefabs;
         private readonly PlayerTeamPicker _teams;
         private readonly PlayerStartingStateWriter _startingState;
+        private readonly AbilityRules _abilityRules;
+        private readonly BreathRules _breathRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly SpawnablePrefabFinder _spawnablePrefabFinder;
+        private readonly SpawnProtectionGiver _spawnProtectionGiver;
+        private readonly StartingAbilitiesValidator _startingAbilitiesValidator;
+        private readonly MovementStep _movementStep;
 
         public PlayerFactory(
             Contexts contexts,
@@ -48,9 +55,23 @@ namespace _Project.Code.Server.Features.Players
             IWorld world,
             MovementSettings movement,
             CombatCatalog combatCatalog,
-            AppearanceAuthority appearance
+            AppearanceAuthority appearance,
+            AbilityRules abilityRulesDependency,
+            BreathRules breathRulesDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            SpawnablePrefabFinder spawnablePrefabFinderDependency,
+            SpawnProtectionGiver spawnProtectionGiverDependency,
+            StartingAbilitiesValidator startingAbilitiesValidatorDependency,
+            MovementStep movementStepDependency
         )
         {
+            _movementStep = movementStepDependency;
+            _abilityRules = abilityRulesDependency;
+            _breathRules = breathRulesDependency;
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _spawnablePrefabFinder = spawnablePrefabFinderDependency;
+            _spawnProtectionGiver = spawnProtectionGiverDependency;
+            _startingAbilitiesValidator = startingAbilitiesValidatorDependency;
             _game = contexts.game;
             _networkIds = networkIds;
             _spawner = spawner;
@@ -60,11 +81,14 @@ namespace _Project.Code.Server.Features.Players
             _combatCatalog = combatCatalog;
             _appearance = appearance;
             _spawnPoints = new SpawnPointFinder(seed, spawn);
-            _prefabs = new PlayerPrefabProvider(network);
+            _prefabs = new PlayerPrefabProvider(network, spawnablePrefabFinderDependency: _spawnablePrefabFinder);
             _teams = new PlayerTeamPicker(contexts);
-            _startingState = new PlayerStartingStateWriter(combatCatalog.Definitions);
-
-            StartingAbilitiesValidator.Require(settings.StartingAbilities, combatCatalog.Definitions);
+            _startingState = new PlayerStartingStateWriter(combatCatalog.Definitions,
+                abilityRulesDependency: _abilityRules,
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                movementStep: _movementStep
+            );
+            _startingAbilitiesValidator.Require(settings.StartingAbilities, combatCatalog.Definitions);
         }
 
         public void Create(NetworkConnection connection)
@@ -129,13 +153,13 @@ namespace _Project.Code.Server.Features.Players
         private void AddStatsAndAbilities(GameEntity entity)
         {
             AbilityLoadout loadout = _settings.StartingAbilities;
-            CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(_combatCatalog.Definitions.Stats);
+            CombatStatBuffer stats = new CombatStatBuffer(_combatCatalog.Definitions.Stats);
             stats.SetBaseIfPresent(CombatStatKind.MoveSpeed, _settings.Speed);
             stats.Resolve(default(CombatStatModifierBuffer));
 
             entity.AddCombatStats(stats);
             entity.AddCombatStatModifiers(default(CombatStatModifierBuffer));
-            entity.AddBreath(BreathRules.MaxTicksOf(stats), 0u);
+            entity.AddBreath(_breathRules.MaxTicksOf(stats), 0u);
             entity.AddAbilityLoadout(loadout.FirstId, loadout.SecondId, loadout.ThirdId);
         }
 
@@ -143,8 +167,7 @@ namespace _Project.Code.Server.Features.Players
         private void GiveSpawnProtection(GameEntity entity)
         {
             uint currentTick = (uint)_game.simulationTick.Value;
-
-            SpawnProtectionGiver.Give(entity, _combatCatalog.Definitions.Health, currentTick);
+            _spawnProtectionGiver.Give(entity, _combatCatalog.Definitions.Health, currentTick);
         }
     }
 }

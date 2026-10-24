@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
@@ -12,6 +12,10 @@ using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -25,7 +29,55 @@ namespace _Project.Code.Tests.Combat
         private const int NO_CONTINUE_WINDOW = 0;
         private const float ALIAS_HEAL = 1f;
 
+        private readonly CombatContentHash _contentHash;
+        private readonly CombatCatalogValidator _catalogValidator;
         private readonly List<string> _errors = new List<string>();
+        private readonly AbilityDefinition.AbilityDefinitionCreator _abilityDefinitionCreator;
+        private readonly BowWeaponDefinition.BowWeaponDefinitionCreator _bowWeaponDefinitionCreator;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly EffectSetDefinition.EffectSetDefinitionCreator _effectSetDefinitionCreator;
+        private readonly MeleeWeaponDefinition.MeleeWeaponDefinitionCreator _meleeWeaponDefinitionCreator;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly StatDefinition.StatDefinitionCreator _statDefinitionCreator;
+        private readonly StatusDefinition.StatusDefinitionCreator _statusDefinitionCreator;
+        private readonly ZoneDefinition.ZoneDefinitionCreator _zoneDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatCatalogValidationTests()
+        {
+            _contentHash = new CombatContentHash(
+                new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>()),
+                actionInputRuleModulesDependency: _testComposition.Get<ActionInputRuleModules>(),
+                actionTriggerModulesDependency: _testComposition.Get<ActionTriggerModules>(),
+                combatEffectModulesDependency: _testComposition.Get<CombatEffectModules>(),
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>()
+            );
+            _catalogValidator = new CombatCatalogValidator(
+                new CombatDefinitionsValidator(
+                    new LastingEffectsValidator(new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>())),
+                    combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(),
+                    combatEffectsValidatorDependency: _testComposition.Get<CombatEffectsValidator>(),
+                    combatTargetLimitValidatorDependency: _testComposition.Get<CombatTargetLimitValidator>()
+                ),
+                combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(),
+                combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>(),
+                combatRuntimeCapacityValidatorDependency: _testComposition.Get<CombatRuntimeCapacityValidator>(),
+                combatStatusCycleValidatorDependency: _testComposition.Get<CombatStatusCycleValidator>(),
+                combatWeaponValidatorDependency: _testComposition.Get<CombatWeaponValidator>()
+            );
+            _abilityDefinitionCreator = _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>();
+            _bowWeaponDefinitionCreator = _testComposition.Get<BowWeaponDefinition.BowWeaponDefinitionCreator>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _effectSetDefinitionCreator = _testComposition.Get<EffectSetDefinition.EffectSetDefinitionCreator>();
+            _meleeWeaponDefinitionCreator = _testComposition.Get<MeleeWeaponDefinition.MeleeWeaponDefinitionCreator>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+            _statDefinitionCreator = _testComposition.Get<StatDefinition.StatDefinitionCreator>();
+            _statusDefinitionCreator = _testComposition.Get<StatusDefinition.StatusDefinitionCreator>();
+            _zoneDefinitionCreator = _testComposition.Get<ZoneDefinition.ZoneDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -36,13 +88,14 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Validate_CompleteCatalog_Passes()
         {
-            Assert.That(CombatCatalogValidator.TryValidate(ValidCatalog(), CombatAimParams.Default, _errors), Is.True, JoinErrors());
+            Assert.That(_catalogValidator.TryValidate(ValidCatalog(), _combatAimParamsCreator.Create(), _errors), Is.True, JoinErrors());
         }
 
         [Test]
         public void Validate_Baseline_Passes()
         {
-            Assert.That(CombatCatalogValidator.TryValidate(CombatCatalogDefaults.CreateBaseline(), CombatAimParams.Default, _errors), Is.True, JoinErrors());
+            Assert.That(
+                _catalogValidator.TryValidate(_combatCatalogDefaults.CreateBaseline(), _combatAimParamsCreator.Create(), _errors), Is.True, JoinErrors());
         }
 
         [TestCase(false)]
@@ -54,27 +107,27 @@ namespace _Project.Code.Tests.Combat
                 new SelfCombatTargetingData(),
                 new HealCombatEffectData(ALIAS_HEAL)
             );
-            CombatActionDefinition listed = CombatActionDefinition.Create(ALIAS_ACTION_ID, heal);
+            CombatActionDefinition listed = _combatActionDefinitionCreator.Create(ALIAS_ACTION_ID, heal);
             CombatActionDefinition alias = Object.Instantiate(listed).WithActiveTicks(ALIAS_ACTIVE_TICKS);
             WeaponDefinition correctWeapon = isBow
-                ? (WeaponDefinition)BowWeaponDefinition.Create(ALIAS_WEAPON_ID, listed)
-                : MeleeWeaponDefinition.Create(ALIAS_WEAPON_ID, new ComboStrike(listed, NO_CONTINUE_WINDOW));
+                ? (WeaponDefinition)_bowWeaponDefinitionCreator.Create(ALIAS_WEAPON_ID, listed)
+                : _meleeWeaponDefinitionCreator.Create(ALIAS_WEAPON_ID, new ComboStrike(listed, NO_CONTINUE_WINDOW));
             WeaponDefinition aliasedWeapon = isBow
-                ? (WeaponDefinition)BowWeaponDefinition.Create(ALIAS_WEAPON_ID, alias)
-                : MeleeWeaponDefinition.Create(ALIAS_WEAPON_ID, new ComboStrike(alias, NO_CONTINUE_WINDOW));
+                ? (WeaponDefinition)_bowWeaponDefinitionCreator.Create(ALIAS_WEAPON_ID, alias)
+                : _meleeWeaponDefinitionCreator.Create(ALIAS_WEAPON_ID, new ComboStrike(alias, NO_CONTINUE_WINDOW));
 
             try
             {
                 CombatCatalogData correct = new CombatCatalogData(null, null, null, null, new[] { correctWeapon }, null)
                     .WithActions(listed);
-                Assert.That(CombatCatalogValidator.TryValidate(correct, CombatAimParams.Default, _errors), Is.True, JoinErrors());
+                Assert.That(_catalogValidator.TryValidate(correct, _combatAimParamsCreator.Create(), _errors), Is.True, JoinErrors());
 
                 CombatCatalogData broken = new CombatCatalogData(null, null, null, null, new[] { aliasedWeapon }, null)
                     .WithActions(listed);
 
                 Assert.That(alias.Id, Is.EqualTo(listed.Id));
                 Assert.That(alias.ActiveTicks, Is.Not.EqualTo(listed.ActiveTicks));
-                Assert.That(CombatCatalogValidator.TryValidate(broken, CombatAimParams.Default, _errors), Is.False);
+                Assert.That(_catalogValidator.TryValidate(broken, _combatAimParamsCreator.Create(), _errors), Is.False);
                 Assert.That(JoinErrors(), Does.Contain("a different instance outside the catalog"));
             }
             finally
@@ -99,7 +152,7 @@ namespace _Project.Code.Tests.Combat
                 new StatusDefinition[0]
             );
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("ID is already used"));
         }
 
@@ -107,10 +160,10 @@ namespace _Project.Code.Tests.Combat
         public void Validate_LostManagedReference_Fails()
         {
             Fixture fixture = new Fixture();
-            AbilityDefinition broken = AbilityDefinition.Create(1, (CombatTargetingData)null, new CombatEffectData[] { null });
+            AbilityDefinition broken = _abilityDefinitionCreator.Create(1, (CombatTargetingData)null, new CombatEffectData[] { null });
             CombatCatalogData data = fixture.Build(new[] { broken }, new StatusDefinition[0]);
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("targeting is missing"));
             Assert.That(JoinErrors(), Does.Contain("effect 0 is missing"));
         }
@@ -119,10 +172,10 @@ namespace _Project.Code.Tests.Combat
         public void Validate_ReferenceOutsideCatalog_Fails()
         {
             Fixture fixture = new Fixture();
-            StatDefinition orphan = StatDefinition.Create(999, CombatStatKind.None, 1f);
-            StatusDefinition buff = StatusDefinition.Create(1, 30, 1)
+            StatDefinition orphan = _statDefinitionCreator.Create(999, CombatStatKind.None, 1f);
+            StatusDefinition buff = _statusDefinitionCreator.Create(1, 30, 1)
                 .WithLastingEffects(new ModifyStatLastingEffectData(orphan, 1f, 1f));
-            AbilityDefinition ability = AbilityDefinition.Create(
+            AbilityDefinition ability = _abilityDefinitionCreator.Create(
                 1,
                 new SelfCombatTargetingData(),
                 new ApplyStatusCombatEffectData(buff)
@@ -130,7 +183,7 @@ namespace _Project.Code.Tests.Combat
 
             CombatCatalogData data = fixture.Build(new[] { ability }, new[] { buff });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("reference to stat 999 is not listed in the catalog"));
         }
 
@@ -138,8 +191,8 @@ namespace _Project.Code.Tests.Combat
         public void Validate_SpawnedZoneOutsideCatalog_Fails()
         {
             Fixture fixture = new Fixture();
-            ZoneDefinition orphan = ZoneDefinition.Create(7, 2f, 1f, 30, 10);
-            AbilityDefinition ability = AbilityDefinition.Create(
+            ZoneDefinition orphan = _zoneDefinitionCreator.Create(7, 2f, 1f, 30, 10);
+            AbilityDefinition ability = _abilityDefinitionCreator.Create(
                 1,
                 new SelfCombatTargetingData(),
                 new SpawnZoneCombatEffectData(orphan)
@@ -147,7 +200,7 @@ namespace _Project.Code.Tests.Combat
 
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("reference to zone 7 is not listed in the catalog"));
         }
 
@@ -159,7 +212,7 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition volley = AbilityWithProjectiles(knife, ProjectilePredictionKey.MAX_PROJECTILES_PER_ACTION + 1);
             CombatCatalogData data = fixture.Build(new[] { volley }, new StatusDefinition[0], extraProjectiles: new[] { knife });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("projectile count exceeds prediction key capacity"));
         }
 
@@ -171,15 +224,15 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition volley = AbilityWithProjectiles(knife, ProjectilePredictionKey.MAX_PROJECTILES_PER_ACTION);
             CombatCatalogData data = fixture.Build(new[] { volley }, new StatusDefinition[0], extraProjectiles: new[] { knife });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.True, JoinErrors());
         }
 
         [Test]
         public void Validate_SpawnedZoneListedInCatalog_Passes()
         {
             Fixture fixture = new Fixture();
-            ZoneDefinition zone = ZoneDefinition.Create(7, 2f, 1f, 30, 10);
-            AbilityDefinition ability = AbilityDefinition.Create(
+            ZoneDefinition zone = _zoneDefinitionCreator.Create(7, 2f, 1f, 30, 10);
+            AbilityDefinition ability = _abilityDefinitionCreator.Create(
                 1,
                 new SelfCombatTargetingData(),
                 new SpawnZoneCombatEffectData(zone)
@@ -190,7 +243,7 @@ namespace _Project.Code.Tests.Combat
                 new StatusDefinition[0],
                 zones: new[] { zone });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.True, JoinErrors());
         }
 
         [Test]
@@ -207,7 +260,7 @@ namespace _Project.Code.Tests.Combat
                 1f
             );
 
-            AbilityDefinition ability = AbilityDefinition.Create(
+            AbilityDefinition ability = _abilityDefinitionCreator.Create(
                 1,
                 new TargetsInVolumeCombatTargetingData(flatVolume),
                 new KnockbackCombatEffectData(5f)
@@ -215,7 +268,7 @@ namespace _Project.Code.Tests.Combat
 
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("invalid hit shape dimensions or multiplier"));
         }
 
@@ -223,7 +276,7 @@ namespace _Project.Code.Tests.Combat
         public void Validate_ProjectileWithoutLifetime_NamesLifetimeInError()
         {
             Fixture fixture = new Fixture();
-            ProjectileDefinition endless = ProjectileDefinition.Create(
+            ProjectileDefinition endless = _projectileDefinitionCreator.Create(
                 2,
                 10f,
                 -1f,
@@ -238,7 +291,7 @@ namespace _Project.Code.Tests.Combat
                 new StatusDefinition[0],
                 extraProjectiles: new[] { endless });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("lifetime"));
         }
 
@@ -246,7 +299,7 @@ namespace _Project.Code.Tests.Combat
         public void Validate_MissingReference_Fails()
         {
             Fixture fixture = new Fixture();
-            AbilityDefinition ability = AbilityDefinition.Create(
+            AbilityDefinition ability = _abilityDefinitionCreator.Create(
                 1,
                 new SelfCombatTargetingData(),
                 new DamageCombatEffectData(10f, null)
@@ -254,7 +307,7 @@ namespace _Project.Code.Tests.Combat
 
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("missing reference to damage type"));
         }
 
@@ -263,19 +316,19 @@ namespace _Project.Code.Tests.Combat
         {
             Fixture fixture = new Fixture();
 
-            CombatActionDefinition strike = CombatActionDefinition.Create(101)
+            CombatActionDefinition strike = _combatActionDefinitionCreator.Create(101)
                 .WithWindupTicks(4)
                 .WithActiveTicks(0)
                 .WithRecoveryTicks(6)
                 .WithFinishTicks(7);
-            MeleeWeaponDefinition weapon = MeleeWeaponDefinition.Create(1, new ComboStrike(strike, 7));
+            MeleeWeaponDefinition weapon = _meleeWeaponDefinitionCreator.Create(1, new ComboStrike(strike, 7));
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
                 new StatusDefinition[0],
                 new WeaponDefinition[] { weapon });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("invalid strike phases"));
         }
 
@@ -284,19 +337,19 @@ namespace _Project.Code.Tests.Combat
         {
             Fixture fixture = new Fixture();
 
-            CombatActionDefinition strike = CombatActionDefinition.Create(101)
+            CombatActionDefinition strike = _combatActionDefinitionCreator.Create(101)
                 .WithWindupTicks(4)
                 .WithActiveTicks(1)
                 .WithRecoveryTicks(6)
                 .WithFinishTicks(7);
-            MeleeWeaponDefinition weapon = MeleeWeaponDefinition.Create(1, new ComboStrike(strike, 9));
+            MeleeWeaponDefinition weapon = _meleeWeaponDefinitionCreator.Create(1, new ComboStrike(strike, 9));
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
                 new StatusDefinition[0],
                 new WeaponDefinition[] { weapon });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("continuation window is outside strike commitment"));
         }
 
@@ -304,15 +357,15 @@ namespace _Project.Code.Tests.Combat
         public void Validate_StatusCycle_Fails()
         {
             Fixture fixture = new Fixture();
-            StatusDefinition first = StatusDefinition.Create(1, 30, 1);
-            StatusDefinition second = StatusDefinition.Create(2, 30, 1, new ApplyStatusCombatEffectData(first));
-            StatusDefinition looping = StatusDefinition.Create(1, 30, 1, new ApplyStatusCombatEffectData(second));
+            StatusDefinition first = _statusDefinitionCreator.Create(1, 30, 1);
+            StatusDefinition second = _statusDefinitionCreator.Create(2, 30, 1, new ApplyStatusCombatEffectData(first));
+            StatusDefinition looping = _statusDefinitionCreator.Create(1, 30, 1, new ApplyStatusCombatEffectData(second));
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
                 new[] { looping, second });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("cyclic reference"));
         }
 
@@ -320,7 +373,7 @@ namespace _Project.Code.Tests.Combat
         public void Validate_ParryWindowInAStatus_Passes()
         {
             Fixture fixture = new Fixture();
-            EffectSetDefinition reply = EffectSetDefinition.Create(1, new StaggerCombatEffectData(30));
+            EffectSetDefinition reply = _effectSetDefinitionCreator.Create(1, new StaggerCombatEffectData(30));
             StatusDefinition guarding = ParryStatus(1, reply);
 
             CombatCatalogData data = fixture.Build(
@@ -328,19 +381,19 @@ namespace _Project.Code.Tests.Combat
                 new[] { guarding })
                 .WithEffectSets(reply);
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.True, JoinErrors());
         }
 
         [Test]
         public void Validate_ParryReplyOutsideCatalog_Fails()
         {
             Fixture fixture = new Fixture();
-            EffectSetDefinition forgotten = EffectSetDefinition.Create(1, new StaggerCombatEffectData(30));
+            EffectSetDefinition forgotten = _effectSetDefinitionCreator.Create(1, new StaggerCombatEffectData(30));
             StatusDefinition guarding = ParryStatus(1, forgotten);
-            AbilityDefinition parry = AbilityDefinition.Create(1, new SelfCombatTargetingData(), new ApplyStatusCombatEffectData(guarding));
+            AbilityDefinition parry = _abilityDefinitionCreator.Create(1, new SelfCombatTargetingData(), new ApplyStatusCombatEffectData(guarding));
             CombatCatalogData data = fixture.Build(new[] { parry }, new[] { guarding });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("parry reply 1 is not listed in the catalog"));
         }
 
@@ -348,11 +401,11 @@ namespace _Project.Code.Tests.Combat
         public void Validate_EffectSetIsCheckedLikeAnyEffectList()
         {
             Fixture fixture = new Fixture();
-            EffectSetDefinition broken = EffectSetDefinition.Create(1, new StaggerCombatEffectData(0));
+            EffectSetDefinition broken = _effectSetDefinitionCreator.Create(1, new StaggerCombatEffectData(0));
             CombatCatalogData data = fixture.Build(new[] { fixture.Ability(1, 10f) }, new StatusDefinition[0])
                 .WithEffectSets(broken);
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("Effect set 1: stagger duration 0 must be positive"));
         }
 
@@ -361,21 +414,21 @@ namespace _Project.Code.Tests.Combat
         {
             Fixture fixture = new Fixture();
             StatusDefinition guarding = ParryStatus(1, null);
-            AbilityDefinition parry = AbilityDefinition.Create(1, new SelfCombatTargetingData(), new ApplyStatusCombatEffectData(guarding));
+            AbilityDefinition parry = _abilityDefinitionCreator.Create(1, new SelfCombatTargetingData(), new ApplyStatusCombatEffectData(guarding));
             CombatCatalogData data = fixture.Build(new[] { parry }, new[] { guarding });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.True, JoinErrors());
         }
 
         [Test]
         public void Validate_TwoParryWindowsInOneStatus_Fails()
         {
             Fixture fixture = new Fixture();
-            StatusDefinition guarding = StatusDefinition.Create(1, 30, 1)
+            StatusDefinition guarding = _statusDefinitionCreator.Create(1, 30, 1)
                 .WithLastingEffects(new ParryWindowLastingEffectData(null), new ParryWindowLastingEffectData(null));
             CombatCatalogData data = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { guarding });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("more than one parry window"));
         }
 
@@ -383,10 +436,10 @@ namespace _Project.Code.Tests.Combat
         public void Validate_StatusWithoutAnyEffects_Fails()
         {
             Fixture fixture = new Fixture();
-            StatusDefinition empty = StatusDefinition.Create(1, 30, 1);
+            StatusDefinition empty = _statusDefinitionCreator.Create(1, 30, 1);
             CombatCatalogData data = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { empty });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("no periodic or lasting effects"));
         }
 
@@ -394,11 +447,11 @@ namespace _Project.Code.Tests.Combat
         public void Validate_StatusWithOnlyLastingEffects_Passes()
         {
             Fixture fixture = new Fixture();
-            StatusDefinition hiding = StatusDefinition.Create(1, 30, 1)
+            StatusDefinition hiding = _statusDefinitionCreator.Create(1, 30, 1)
                 .WithLastingEffects(new InvisibilityLastingEffectData());
             CombatCatalogData data = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { hiding });
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.True, JoinErrors());
         }
 
         [Test]
@@ -412,7 +465,7 @@ namespace _Project.Code.Tests.Combat
                 dodge: new DodgeDefinition().WithIframeStatus(frames)
             );
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("invulnerability frame status 1 is not listed in the catalog"));
         }
 
@@ -428,7 +481,7 @@ namespace _Project.Code.Tests.Combat
                 dodge: new DodgeDefinition().WithIframeStatus(frames)
             );
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(_catalogValidator.TryValidate(data, _combatAimParamsCreator.Create(), _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("invulnerability frames cannot outlast the dodge"));
         }
 
@@ -436,16 +489,16 @@ namespace _Project.Code.Tests.Combat
         public void Hash_LastingEffectContentChangesHash()
         {
             Fixture fixture = new Fixture();
-            StatusDefinition shielding = StatusDefinition.Create(1, 30, 1)
+            StatusDefinition shielding = _statusDefinitionCreator.Create(1, 30, 1)
                 .WithLastingEffects(new InvulnerabilityLastingEffectData(true));
-            StatusDefinition hiding = StatusDefinition.Create(1, 30, 1)
+            StatusDefinition hiding = _statusDefinitionCreator.Create(1, 30, 1)
                 .WithLastingEffects(new InvisibilityLastingEffectData());
             CombatCatalogData withShield = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { shielding });
             CombatCatalogData withHiding = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { hiding });
 
             Assert.That(
-                CombatContentHash.Compute(withShield, CombatAimParams.Default),
-                Is.Not.EqualTo(CombatContentHash.Compute(withHiding, CombatAimParams.Default))
+                _contentHash.Compute(withShield, _combatAimParamsCreator.Create()),
+                Is.Not.EqualTo(_contentHash.Compute(withHiding, _combatAimParamsCreator.Create()))
             );
         }
 
@@ -453,16 +506,16 @@ namespace _Project.Code.Tests.Combat
         public void Hash_EffectSetContentChangesHash()
         {
             Fixture fixture = new Fixture();
-            EffectSetDefinition stagger = EffectSetDefinition.Create(1, new StaggerCombatEffectData(30));
-            EffectSetDefinition push = EffectSetDefinition.Create(1, new KnockbackCombatEffectData(8f));
+            EffectSetDefinition stagger = _effectSetDefinitionCreator.Create(1, new StaggerCombatEffectData(30));
+            EffectSetDefinition push = _effectSetDefinitionCreator.Create(1, new KnockbackCombatEffectData(8f));
             CombatCatalogData withStagger = fixture.Build(new[] { fixture.Ability(1, 10f) }, new StatusDefinition[0])
                 .WithEffectSets(stagger);
             CombatCatalogData withPush = fixture.Build(new[] { fixture.Ability(1, 10f) }, new StatusDefinition[0])
                 .WithEffectSets(push);
 
             Assert.That(
-                CombatContentHash.Compute(withStagger, CombatAimParams.Default),
-                Is.Not.EqualTo(CombatContentHash.Compute(withPush, CombatAimParams.Default))
+                _contentHash.Compute(withStagger, _combatAimParamsCreator.Create()),
+                Is.Not.EqualTo(_contentHash.Compute(withPush, _combatAimParamsCreator.Create()))
             );
         }
 
@@ -470,16 +523,16 @@ namespace _Project.Code.Tests.Combat
         public void Hash_ZoneEffectMovedFromStayToEnterChangesHash()
         {
             Fixture fixture = new Fixture();
-            ZoneDefinition onStay = ZoneDefinition.Create(7, 2f, 1f, 30, 10)
+            ZoneDefinition onStay = _zoneDefinitionCreator.Create(7, 2f, 1f, 30, 10)
                 .WithStayEffects(new DamageCombatEffectData(5f, fixture.Physical));
-            ZoneDefinition onEnter = ZoneDefinition.Create(7, 2f, 1f, 30, 10)
+            ZoneDefinition onEnter = _zoneDefinitionCreator.Create(7, 2f, 1f, 30, 10)
                 .WithEnterEffects(new DamageCombatEffectData(5f, fixture.Physical));
             CombatCatalogData withStay = fixture.Build(new[] { fixture.Ability(1, 10f) }, new StatusDefinition[0], zones: new[] { onStay });
             CombatCatalogData withEnter = fixture.Build(new[] { fixture.Ability(1, 10f) }, new StatusDefinition[0], zones: new[] { onEnter });
 
             Assert.That(
-                CombatContentHash.Compute(withStay, CombatAimParams.Default),
-                Is.Not.EqualTo(CombatContentHash.Compute(withEnter, CombatAimParams.Default))
+                _contentHash.Compute(withStay, _combatAimParamsCreator.Create()),
+                Is.Not.EqualTo(_contentHash.Compute(withEnter, _combatAimParamsCreator.Create()))
             );
         }
 
@@ -498,8 +551,8 @@ namespace _Project.Code.Tests.Combat
             );
 
             Assert.That(
-                CombatContentHash.Compute(second, CombatAimParams.Default),
-                Is.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default))
+                _contentHash.Compute(second, _combatAimParamsCreator.Create()),
+                Is.EqualTo(_contentHash.Compute(first, _combatAimParamsCreator.Create()))
             );
         }
 
@@ -518,8 +571,8 @@ namespace _Project.Code.Tests.Combat
             );
 
             Assert.That(
-                CombatContentHash.Compute(changed, CombatAimParams.Default),
-                Is.Not.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default))
+                _contentHash.Compute(changed, _combatAimParamsCreator.Create()),
+                Is.Not.EqualTo(_contentHash.Compute(first, _combatAimParamsCreator.Create()))
             );
         }
 
@@ -527,13 +580,13 @@ namespace _Project.Code.Tests.Combat
         public void Hash_CleanseDiffersFromLostEffect()
         {
             Fixture fixture = new Fixture();
-            AbilityDefinition cleanse = AbilityDefinition.Create(
+            AbilityDefinition cleanse = _abilityDefinitionCreator.Create(
                 1,
                 new SelfCombatTargetingData(),
                 new CleanseCombatEffectData()
             );
 
-            AbilityDefinition lost = AbilityDefinition.Create(
+            AbilityDefinition lost = _abilityDefinitionCreator.Create(
                 1,
                 new SelfCombatTargetingData(),
                 new CombatEffectData[] { null });
@@ -542,12 +595,12 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData withLostEffect = fixture.Build(new[] { lost }, new StatusDefinition[0]);
 
             Assert.That(
-                CombatContentHash.Compute(withCleanse, CombatAimParams.Default),
-                Is.Not.EqualTo(CombatContentHash.Compute(withLostEffect, CombatAimParams.Default))
+                _contentHash.Compute(withCleanse, _combatAimParamsCreator.Create()),
+                Is.Not.EqualTo(_contentHash.Compute(withLostEffect, _combatAimParamsCreator.Create()))
             );
         }
 
-        private static CombatCatalogData ValidCatalog()
+        private CombatCatalogData ValidCatalog()
         {
             Fixture fixture = new Fixture();
 
@@ -562,44 +615,63 @@ namespace _Project.Code.Tests.Combat
             return string.Join("\n", _errors);
         }
 
-        private static StatusDefinition ParryStatus(ushort id, EffectSetDefinition reply)
+        private StatusDefinition ParryStatus(ushort id, EffectSetDefinition reply)
         {
-            return StatusDefinition.Create(id, 30, 1)
+            return _testComposition.Get<StatusDefinition.StatusDefinitionCreator>().Create(id, 30, 1)
                 .WithLastingEffects(new ParryWindowLastingEffectData(reply));
         }
 
-        private static StatusDefinition InvulnerabilityStatus(ushort id, int durationTicks)
+        private StatusDefinition InvulnerabilityStatus(ushort id, int durationTicks)
         {
-            return StatusDefinition.Create(id, durationTicks, 1)
+            return _testComposition.Get<StatusDefinition.StatusDefinitionCreator>().Create(id, durationTicks, 1)
                 .WithLastingEffects(new InvulnerabilityLastingEffectData(false));
         }
 
-        private static AbilityDefinition AbilityWithProjectiles(ProjectileDefinition projectile, int count)
+        private AbilityDefinition AbilityWithProjectiles(ProjectileDefinition projectile, int count)
         {
             CombatEffectData[] effects = new CombatEffectData[count];
 
             for (int effect = 0; effect < count; effect++)
                 effects[effect] = new SpawnProjectileCombatEffectData(projectile);
 
-            return AbilityDefinition.Create(1, new SelfCombatTargetingData(), effects);
+            return _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>().Create(1, new SelfCombatTargetingData(), effects);
         }
 
         private sealed class Fixture
         {
             private const int STRIKE_CONTINUE_WINDOW_TICKS = 4;
 
-            public readonly DamageTypeDefinition Physical = DamageTypeDefinition.Create(1);
-            public readonly StatDefinition FirstStat = StatDefinition.Create(1, CombatStatKind.None, 100f);
-            public readonly StatDefinition SecondStat = StatDefinition.Create(2, CombatStatKind.None, 10f);
+            public readonly DamageTypeDefinition Physical;
+            public readonly StatDefinition FirstStat;
+            public readonly StatDefinition SecondStat;
+            private readonly AbilityDefinition.AbilityDefinitionCreator _abilityDefinitionCreator;
+            private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+            private readonly DamageTypeDefinition.DamageTypeDefinitionCreator _damageTypeDefinitionCreator;
+            private readonly MeleeWeaponDefinition.MeleeWeaponDefinitionCreator _meleeWeaponDefinitionCreator;
+            private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+            private readonly StatDefinition.StatDefinitionCreator _statDefinitionCreator;
+            private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+            public Fixture()
+            {
+                Physical = _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>().Create(1);
+                FirstStat = _testComposition.Get<StatDefinition.StatDefinitionCreator>().Create(1, CombatStatKind.None, 100f);
+                SecondStat = _testComposition.Get<StatDefinition.StatDefinitionCreator>().Create(2, CombatStatKind.None, 10f);
+                _abilityDefinitionCreator = _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>();
+                _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+                _damageTypeDefinitionCreator = _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>();
+                _meleeWeaponDefinitionCreator = _testComposition.Get<MeleeWeaponDefinition.MeleeWeaponDefinitionCreator>();
+                _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+                _statDefinitionCreator = _testComposition.Get<StatDefinition.StatDefinitionCreator>();
+            }
 
             public ProjectileDefinition Knife()
             {
-                return ProjectileDefinition.Create(2, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, Physical));
+                return _projectileDefinitionCreator.Create(2, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, Physical));
             }
 
             public AbilityDefinition Ability(ushort id, float damage)
             {
-                return AbilityDefinition.Create(
+                return _abilityDefinitionCreator.Create(
                     id,
                     new SelfCombatTargetingData(),
                     new DamageCombatEffectData(damage, Physical)
@@ -615,7 +687,7 @@ namespace _Project.Code.Tests.Combat
                 DodgeDefinition dodge = null
             )
             {
-                ProjectileDefinition arrow = ProjectileDefinition.Create(
+                ProjectileDefinition arrow = _projectileDefinitionCreator.Create(
                     1,
                     10f,
                     -1f,
@@ -643,7 +715,7 @@ namespace _Project.Code.Tests.Combat
                     .WithActions(StrikesOf(catalogWeapons));
             }
 
-            private static CombatActionDefinition[] StrikesOf(IReadOnlyList<WeaponDefinition> weapons)
+            private CombatActionDefinition[] StrikesOf(IReadOnlyList<WeaponDefinition> weapons)
             {
                 List<CombatActionDefinition> strikes = new List<CombatActionDefinition>();
 
@@ -665,8 +737,8 @@ namespace _Project.Code.Tests.Combat
             {
                 return new WeaponDefinition[]
                 {
-                    MeleeWeaponDefinition.Create(1, new ComboStrike(Strike(101, 4, 10f), STRIKE_CONTINUE_WINDOW_TICKS)),
-                    MeleeWeaponDefinition.Create(2, new ComboStrike(Strike(102, 6, 5f), STRIKE_CONTINUE_WINDOW_TICKS))
+                    _meleeWeaponDefinitionCreator.Create(1, new ComboStrike(Strike(101, 4, 10f), STRIKE_CONTINUE_WINDOW_TICKS)),
+                    _meleeWeaponDefinitionCreator.Create(2, new ComboStrike(Strike(102, 6, 5f), STRIKE_CONTINUE_WINDOW_TICKS))
                 };
             }
 
@@ -688,7 +760,7 @@ namespace _Project.Code.Tests.Combat
                     new DamageCombatEffectData(damage, Physical)
                 );
 
-                return CombatActionDefinition.Create(id, cut)
+                return _combatActionDefinitionCreator.Create(id, cut)
                     .WithWindupTicks(windupTicks)
                     .WithActiveTicks(2)
                     .WithRecoveryTicks(6)

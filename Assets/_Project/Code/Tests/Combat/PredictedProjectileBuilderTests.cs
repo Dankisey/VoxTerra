@@ -25,6 +25,8 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Validation;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -62,11 +64,33 @@ namespace _Project.Code.Tests.Combat
         private TestWorld _world;
         private MovementBody _body;
         private PredictedProjectileBuilder _builder;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly CombatEffectModules _combatEffectModules;
+        private readonly LookDirection _lookDirection;
+        private readonly ProjectileFall _projectileFall;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+        private readonly KnockbackDirectionFinder _knockbackDirectionFinder;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PredictedProjectileBuilderTests()
+        {
+            _combatReferenceValidator = _testComposition.Get<CombatReferenceValidator>();
+            _knockbackDirectionFinder = _testComposition.Get<KnockbackDirectionFinder>();
+            _actionInputRules = _testComposition.Get<ActionInputRules>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _combatEffectModules = _testComposition.Get<CombatEffectModules>();
+            _lookDirection = _testComposition.Get<LookDirection>();
+            _projectileFall = _testComposition.Get<ProjectileFall>();
+            _projectileLaunchCreator = _testComposition.Get<ProjectileLaunchCreator>();
+            _projectilePredictionKey = _testComposition.Get<ProjectilePredictionKey>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            CombatCatalogData baseline = CombatCatalogDefaults.CreateBaseline();
+            CombatCatalogData baseline = _combatCatalogDefaults.CreateBaseline();
             Own(baseline.Abilities);
             Own(baseline.Actions);
             Own(baseline.Statuses);
@@ -86,7 +110,7 @@ namespace _Project.Code.Tests.Combat
             _abilities = new AbilitySlots(_ability, null, null);
             _world = new TestWorld();
             _body = new MovementBody { Radius = BODY_RADIUS, Height = BODY_HEIGHT };
-            _builder = new PredictedProjectileBuilder(CombatEffectModules.Default);
+            _builder = new PredictedProjectileBuilder(_combatEffectModules, actionTriggerClockDependency: _testComposition.Get<ActionTriggerClock>(), playerPlayingActionDependency: _testComposition.Get<PlayerPlayingAction>(), projectilePredictionKeyDependency: _projectilePredictionKey, projectileFall: _projectileFall);
             _messages.Clear();
         }
 
@@ -108,7 +132,7 @@ namespace _Project.Code.Tests.Combat
             PlayerSimulationState state = AbilityState();
             InputCommand input = Command(FIRING_TICK);
             CombatTargetingData targeting = _ability.Instructions[0].Targeting;
-            bool isExpected = ProjectileLaunch.TryOfAction(
+            bool isExpected = _projectileLaunchCreator.TryOfAction(
                 _world, _content.Aim, targeting, _knife, _feet, BODY_HEIGHT, LOCKED_YAW, input, out ProjectileLaunch expected
             );
 
@@ -126,14 +150,14 @@ namespace _Project.Code.Tests.Combat
         [TestCase(2)]
         public void ChargedLaunch_UsesReleaseChargeForVelocityAndStraightTicks(int chargeStep)
         {
-            ChargeHoldRuleData charge = ActionInputRules.ChargeOf(_bowShot);
+            ChargeHoldRuleData charge = _actionInputRules.ChargeOf(_bowShot);
             int heldTicks = charge.MinChargeTicks + (charge.MaxChargeTicks - charge.MinChargeTicks) * chargeStep / 2;
             uint releasedAt = BOW_STARTED_AT + (uint)heldTicks;
             PlayerSimulationState state = BowState(releasedAt);
             InputCommand input = Command(releasedAt);
             ChargedShotCombatEffectData shot = ArrowShot();
             float fraction = chargeStep * 0.5f;
-            ProjectileLaunch expected = ProjectileLaunch.OfChargedShot(_world, _content.Aim, shot, fraction, _feet, BODY_HEIGHT, input);
+            ProjectileLaunch expected = _projectileLaunchCreator.OfChargedShot(_world, _content.Aim, shot, fraction, _feet, BODY_HEIGHT, input);
 
             Build(state, input);
 
@@ -170,9 +194,9 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(_messages.Count, Is.EqualTo(2));
             Assert.That(_messages[0].DefinitionId, Is.EqualTo(_knife.Id));
-            Assert.That(_messages[0].PredictionKey, Is.EqualTo(ProjectilePredictionKey.OfAction(ACTION_INSTANCE, 0)));
+            Assert.That(_messages[0].PredictionKey, Is.EqualTo(_projectilePredictionKey.OfAction(ACTION_INSTANCE, 0)));
             Assert.That(_messages[1].DefinitionId, Is.EqualTo(_arrow.Id));
-            Assert.That(_messages[1].PredictionKey, Is.EqualTo(ProjectilePredictionKey.OfAction(ACTION_INSTANCE, 1)));
+            Assert.That(_messages[1].PredictionKey, Is.EqualTo(_projectilePredictionKey.OfAction(ACTION_INSTANCE, 1)));
         }
 
         [Test]
@@ -187,7 +211,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(_messages.Count, Is.EqualTo(1));
             Assert.That(_messages[0].DefinitionId, Is.EqualTo(_arrow.Id));
-            Assert.That(_messages[0].PredictionKey, Is.EqualTo(ProjectilePredictionKey.OfAction(ACTION_INSTANCE, 1)));
+            Assert.That(_messages[0].PredictionKey, Is.EqualTo(_projectilePredictionKey.OfAction(ACTION_INSTANCE, 1)));
         }
 
         [TestCase(0u)]
@@ -200,7 +224,7 @@ namespace _Project.Code.Tests.Combat
 
             Build(state, input);
             Assert.That(_messages.Count, Is.EqualTo(1));
-            Assert.That(_messages[0].PredictionKey, Is.EqualTo(ProjectilePredictionKey.OfAction(instance, 0)));
+            Assert.That(_messages[0].PredictionKey, Is.EqualTo(_projectilePredictionKey.OfAction(instance, 0)));
 
             Build(state, input);
             Assert.That(_messages, Is.Empty);
@@ -208,7 +232,7 @@ namespace _Project.Code.Tests.Combat
             state.Combat.Action.ActionInstanceId = instance + 1u;
             Build(state, input);
             Assert.That(_messages.Count, Is.EqualTo(1));
-            Assert.That(_messages[0].PredictionKey, Is.EqualTo(ProjectilePredictionKey.OfAction(instance + 1u, 0)));
+            Assert.That(_messages[0].PredictionKey, Is.EqualTo(_projectilePredictionKey.OfAction(instance + 1u, 0)));
         }
 
         [Test]
@@ -226,7 +250,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void DrawingDoesNotBuildButReleasingTheSameBowInstanceDoes()
         {
-            ChargeHoldRuleData charge = ActionInputRules.ChargeOf(_bowShot);
+            ChargeHoldRuleData charge = _actionInputRules.ChargeOf(_bowShot);
             uint releasedAt = BOW_STARTED_AT + (uint)charge.MaxChargeTicks;
             PlayerSimulationState state = BowState(releasedAt);
             state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Draw;
@@ -255,15 +279,14 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void AnInjectedModulePredictsANewEffectTypeWithoutBuilderKnowledgeOfThatType()
         {
-            _builder = new PredictedProjectileBuilder(new CombatEffectModules(new TestProjectileModule()));
+            _builder = new PredictedProjectileBuilder(new CombatEffectModules(modules: new CombatEffectModule[] { new TestProjectileModule() }), actionTriggerClockDependency: _testComposition.Get<ActionTriggerClock>(), playerPlayingActionDependency: _testComposition.Get<PlayerPlayingAction>(), projectilePredictionKeyDependency: _projectilePredictionKey, projectileFall: _projectileFall);
             _ability.WithInstructions(AtActive(new DirectionCombatTargetingData(AIM_DISTANCE), new TestProjectileEffect(_arrow)));
             PlayerSimulationState state = AbilityState();
             InputCommand input = Command(FIRING_TICK);
             float3 origin = _feet + new float3(0f, BODY_HEIGHT, 0f);
-            ProjectileLaunch expected = ProjectileLaunch.Toward(
+            ProjectileLaunch expected = _projectileLaunchCreator.Toward(
                 origin,
-                input.AimPoint,
-                LookDirection.Of(input.Yaw, input.Pitch),
+                input.AimPoint, _lookDirection.Of(input.Yaw, input.Pitch),
                 _arrow.Speed * TestProjectileModule.SPEED_MULTIPLIER
             );
 
@@ -278,7 +301,7 @@ namespace _Project.Code.Tests.Combat
         public void NonProjectileModulesKeepBothOptionalCapabilitiesDisabled()
         {
             HealCombatEffectData effect = new HealCombatEffectData(HEAL);
-            Assert.That(CombatEffectModules.Default.TryGet(effect.GetType(), out CombatEffectModule module), Is.True);
+            Assert.That(_combatEffectModules.TryGet(effect.GetType(), out CombatEffectModule module), Is.True);
             ProjectilePredictionContext context = PredictionContext();
 
             Assert.That(module.TryGetProjectile(effect, out ProjectileDefinition projectile), Is.False);
@@ -295,7 +318,7 @@ namespace _Project.Code.Tests.Combat
             CombatEffectData effect = isCharged
                 ? (CombatEffectData)new ChargedShotCombatEffectData(null, MIN_CHARGED_SPEED, MAX_CHARGED_SPEED, MIN_DAMAGE_MULTIPLIER, MAX_DAMAGE_MULTIPLIER)
                 : new SpawnProjectileCombatEffectData(null);
-            Assert.That(CombatEffectModules.Default.TryGet(effect.GetType(), out CombatEffectModule module), Is.True);
+            Assert.That(_combatEffectModules.TryGet(effect.GetType(), out CombatEffectModule module), Is.True);
 
             Assert.That(module.TryGetProjectile(effect, out ProjectileDefinition projectile), Is.False);
             Assert.That(projectile, Is.Null);
@@ -317,7 +340,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(_messages.Count, Is.EqualTo(1));
             Assert.That(_messages[0].DefinitionId, Is.EqualTo(_knife.Id));
-            Assert.That(_messages[0].PredictionKey, Is.EqualTo(ProjectilePredictionKey.OfAction(ACTION_INSTANCE, 0)));
+            Assert.That(_messages[0].PredictionKey, Is.EqualTo(_projectilePredictionKey.OfAction(ACTION_INSTANCE, 0)));
         }
 
         [Test]
@@ -334,7 +357,7 @@ namespace _Project.Code.Tests.Combat
             Build(state, input);
 
             Assert.That(_messages.Count, Is.EqualTo(1));
-            Assert.That(_messages[0].PredictionKey, Is.EqualTo(ProjectilePredictionKey.OfAction(ACTION_INSTANCE, 0)));
+            Assert.That(_messages[0].PredictionKey, Is.EqualTo(_projectilePredictionKey.OfAction(ACTION_INSTANCE, 0)));
         }
 
         private void Build(PlayerSimulationState state, InputCommand input)
@@ -404,7 +427,7 @@ namespace _Project.Code.Tests.Combat
         private InputCommand Command(uint claimedTick)
         {
             float3 camera = _feet + new float3(0.75f, 1.48f, -2f);
-            float3 point = camera + LookDirection.Of(AIM_YAW, AIM_PITCH) * AIM_DISTANCE;
+            float3 point = camera + _lookDirection.Of(AIM_YAW, AIM_PITCH) * AIM_DISTANCE;
 
             return new InputCommand
             {
@@ -441,14 +464,14 @@ namespace _Project.Code.Tests.Combat
         private void AssertMessage(ProjectileVisualMessage message, ProjectileDefinition projectile, ProjectileLaunch expected, uint instance, int ordinal)
         {
             Assert.That(message.SourceNetworkId, Is.EqualTo(SOURCE_ID));
-            Assert.That(message.PredictionKey, Is.EqualTo(ProjectilePredictionKey.OfAction(instance, ordinal)));
+            Assert.That(message.PredictionKey, Is.EqualTo(_projectilePredictionKey.OfAction(instance, ordinal)));
             Assert.That(message.DefinitionId, Is.EqualTo(projectile.Id));
             Assert.That(math.distance((float3)message.Position, expected.Position), Is.LessThan(EPSILON));
             Assert.That(math.distance((float3)message.Velocity, expected.Velocity), Is.LessThan(EPSILON));
             Assert.That(message.Gravity, Is.EqualTo(projectile.Gravity));
             Assert.That(message.LifetimeSeconds, Is.EqualTo(projectile.LifetimeTicks * SimulationTime.TICK_DELTA));
             Assert.That(message.StartsAtContact, Is.False);
-            int straightTicks = ProjectileFall.StraightTicksOf(projectile, math.length(expected.Velocity));
+            int straightTicks = _projectileFall.StraightTicksOf(projectile, math.length(expected.Velocity));
             Assert.That(message.StraightTicks, Is.EqualTo(straightTicks));
         }
 
@@ -479,6 +502,14 @@ namespace _Project.Code.Tests.Combat
             public const float SPEED_MULTIPLIER = 2f;
 
             private const byte HASH_TAG = 200;
+            private readonly LookDirection _lookDirection;
+            private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+            private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+            public TestProjectileModule()
+            {
+                _lookDirection = _testComposition.Get<LookDirection>();
+                _projectileLaunchCreator = _testComposition.Get<ProjectileLaunchCreator>();
+            }
 
             public override byte HashTag => HASH_TAG;
             public override CombatEffectRequestKind RequestKind => CombatEffectRequestKind.Batch;
@@ -507,10 +538,9 @@ namespace _Project.Code.Tests.Combat
             protected override bool TryPredictLaunch(TestProjectileEffect effect, in ProjectilePredictionContext context, out ProjectileLaunch launch)
             {
                 float3 origin = context.Feet + new float3(0f, context.BodyHeight, 0f);
-                launch = ProjectileLaunch.Toward(
+                launch = _projectileLaunchCreator.Toward(
                     origin,
-                    context.Input.AimPoint,
-                    LookDirection.Of(context.Input.Yaw, context.Input.Pitch),
+                    context.Input.AimPoint, _lookDirection.Of(context.Input.Yaw, context.Input.Pitch),
                     effect.Projectile.Speed * SPEED_MULTIPLIER
                 );
 

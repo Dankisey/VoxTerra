@@ -13,6 +13,10 @@ using FishNet.Object;
 using FishNet.Transporting;
 using UnityEngine;
 using Zenject;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
@@ -35,6 +39,12 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
         private readonly BodyRestFitter _restFitter = new BodyRestFitter();
         private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Projectile");
         private readonly List<MeshFilter> _zoneMeshes = new List<MeshFilter>();
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly BodyRestPlacer _bodyRestPlacer;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly ProjectileMotion _projectileMotion;
 
         public ProjectilePresentationService(
             Contexts contexts,
@@ -43,9 +53,21 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             CombatVisualCatalog catalog,
             Material material,
             CombatCatalog combatCatalog,
-            IWorld world
+            IWorld world,
+            BodyHitboxFinder bodyHitboxFinderDependency,
+            BodyRestPlacer bodyRestPlacerDependency,
+            CombatHitQuery combatHitQueryDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            ProjectileMotion projectileMotionDependency
         )
         {
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+            _bodyRestPlacer = bodyRestPlacerDependency;
+            _combatHitQuery = combatHitQueryDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _projectileMotion = projectileMotionDependency;
             _game = contexts?.game;
             _network = network;
             _combatCatalog = combatCatalog;
@@ -53,7 +75,12 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             _combatants = combatants;
             _catalog = catalog;
             _material = material;
-            _bodies = new VisibleBodyFinder(combatants, _game, combatCatalog?.Definitions);
+            _bodies = new VisibleBodyFinder(combatants, _game, combatCatalog?.Definitions,
+                bodyHitboxFinderDependency: _bodyHitboxFinder,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                livingEntityFinderDependency: _livingEntityFinder
+            );
             _bridges = new SpawnedObjectTracker<PlayerNetworkBridge>(network, TrySubscribe, Unsubscribe);
         }
 
@@ -157,7 +184,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             }
 
             ProjectileDefinition definition = _combatCatalog.Definitions.ProjectileById(message.DefinitionId);
-            ProjectileView flying = new ProjectileView(message, definition, visual.Mesh, _material)
+            ProjectileView flying = new ProjectileView(message, definition, visual.Mesh, _material, projectileMotionDependency: _projectileMotion)
                 .WithRestEmbedDepth(visual.RestEmbedDepth);
             _visuals.Add(key, flying);
 
@@ -193,7 +220,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
                     message.Position, Vector3.zero, 0f, 0f
                 );
                 ProjectileDefinition definition = _combatCatalog.Definitions.ProjectileById(message.DefinitionId);
-                flying = new ProjectileView(spawn, definition, visual.Mesh, _material)
+                flying = new ProjectileView(spawn, definition, visual.Mesh, _material, projectileMotionDependency: _projectileMotion)
                     .WithRestEmbedDepth(visual.RestEmbedDepth);
                 _visuals.Add(key, flying);
             }
@@ -202,7 +229,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
 
             if (TryGetBodyZone(message, out BodyBox zone, out byte zoneIndex, out ICombatantView view))
             {
-                BodyRestPlacement boxPlacement = BodyRestPlacer.Place(
+                BodyRestPlacement boxPlacement = _bodyRestPlacer.Place(
                     zone,
                     message.LocalDirection,
                     message.SourceNetworkId,
@@ -280,7 +307,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             _expiredKeys.Clear();
         }
 
-        private static ulong KeyOf(uint sourceNetworkId, uint predictionKey)
+        private ulong KeyOf(uint sourceNetworkId, uint predictionKey)
         {
             return ((ulong)sourceNetworkId << SOURCE_SHIFT) | predictionKey;
         }

@@ -10,6 +10,11 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -26,25 +31,41 @@ namespace _Project.Code.Tests.Movement
         private MobEntityFactory _mobs;
         private Systems _systems;
         private uint _tick = 100u;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobKnockbackTests()
+        {
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
 
             Contexts contexts = _world.Contexts;
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(contexts, _catalog));
-            _systems.Add(new ApplyMoveDirectionSystem(contexts));
-            _systems.Add(new ApplyGravitySystem(contexts, _world, _world.MovementSettings));
-            _systems.Add(new MoveWithVoxelCollisionSystem(contexts, _world, _world.MovementSettings));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(contexts, _catalog,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>()
+                ));
+            _systems.Add(new ApplyMoveDirectionSystem(contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new ApplyGravitySystem(contexts, _world, _world.MovementSettings,
+                    flightStepDependency: _testComposition.Get<FlightStep>(),
+                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                    swimStepDependency: _testComposition.Get<SwimStep>(),
+                    waterDepthDependency: new WaterDepth()
+                ));
+            _systems.Add(new MoveWithVoxelCollisionSystem(contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new MarkGroundedSystem(contexts, _world));
-            _systems.Add(new DecayPendingImpulsesSystem(contexts, _world.MovementSettings));
-            _systems.Add(new ApplyKnockbackRequestsSystem(contexts));
+            _systems.Add(new DecayPendingImpulsesSystem(contexts, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new ApplyKnockbackRequestsSystem(contexts, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()));
             _systems.Add(new CleanupCombatEffectRequestsSystem(contexts));
             _systems.Initialize();
         }
@@ -85,7 +106,7 @@ namespace _Project.Code.Tests.Movement
         private GameEntity CreateRunningWolf()
         {
             MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
-            GameEntity wolf = _mobs.Create(species, MobSpawn.At(MovementTestWorld.GroundPosition(0.5f, -20.5f), 0f));
+            GameEntity wolf = _mobs.Create(species, new MobSpawn(new GroundPositionFinder().At(0.5f, -20.5f), 0f));
             RunTicks(2);
             wolf.ReplaceDirection(new float3(0f, 0f, 1f));
             RunTicks(2);

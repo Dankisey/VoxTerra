@@ -9,6 +9,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine.Profiling;
 using Debug = UnityEngine.Debug;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Navigation
 {
@@ -28,6 +29,7 @@ namespace _Project.Code.Tests.Navigation
         private const float BAT_HOVER = 1.5f;
 
         private readonly StringBuilder _report = new StringBuilder();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
         [Test]
         public void ReportTheCostOfGroundAndFlightSearches()
@@ -158,12 +160,12 @@ namespace _Project.Code.Tests.Navigation
             );
         }
 
-        private static List<PathQuery> One(PathQuery query)
+        private List<PathQuery> One(PathQuery query)
         {
             return new List<PathQuery> { query };
         }
 
-        private static PathQuery GroundQuery(float startX, float startZ, float goalX, float goalZ)
+        private PathQuery GroundQuery(float startX, float startZ, float goalX, float goalZ)
         {
             PathAgent wolf = new PathAgent
             {
@@ -174,15 +176,15 @@ namespace _Project.Code.Tests.Navigation
                 Costs = new PathCosts { StepUp = 0.5f, FallPerBlock = 0.5f, Jump = 2f, ClimbPerBlock = 2f, Water = 6f, WaterEdge = 1f }
             };
 
-            return PathQuery.Create(wolf, new float3(startX, GROUND, startZ), new float3(goalX, GROUND, goalZ), SEARCH_LIMIT);
+            return new PathQuery(wolf, new float3(startX, GROUND, startZ), new float3(goalX, GROUND, goalZ), SEARCH_LIMIT);
         }
 
-        private static PathQuery FlightQuery(float startX, float startY, float goalX, bool followsTarget)
+        private PathQuery FlightQuery(float startX, float startY, float goalX, bool followsTarget)
         {
             PathAgent bat = new PathAgent { Radius = BAT_RADIUS, Height = BAT_HEIGHT, StepBlocks = 1, FallBlocks = 3 };
             float3 start = new float3(startX, startY, 0.5f);
             float3 goal = new float3(goalX, GROUND, 0.5f);
-            PathQuery query = PathQuery.Create(bat, start, goal, SEARCH_LIMIT).WithFlightNavigation(BAT_HOVER, FlightNavigationSettings.Default, followsTarget);
+            PathQuery query = new PathQuery(bat, start, goal, SEARCH_LIMIT).WithFlightNavigation(BAT_HOVER, _testComposition.Get<FlightNavigationSettingsFactory>().Create(), followsTarget);
 
             return followsTarget ? query.WithGoalAtEnemy() : query;
         }

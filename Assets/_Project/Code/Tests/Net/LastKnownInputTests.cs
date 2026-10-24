@@ -6,6 +6,7 @@ using _Project.Code.Shared.Net.Input;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Net
 {
@@ -20,6 +21,14 @@ namespace _Project.Code.Tests.Net
         private const float JUMP_SPEED = 9f;
 
         private MovementTestWorld _world;
+        private readonly CombatModeRules _combatModeRules;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public LastKnownInputTests()
+        {
+            _combatModeRules = _testComposition.Get<CombatModeRules>();
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -78,16 +87,16 @@ namespace _Project.Code.Tests.Net
             PlayerSimulationState state = StandingStateLongAfterCombat();
             float bodyYawBefore = state.Movement.Yaw;
 
-            PlayerSimulationState result = PlayerSimulationStep.Execute(
+            PlayerSimulationState result = _playerSimulationStep.Execute(
                 state,
                 known.Filled(MissingCommand(LOCAL_TICK + 1u)),
                 Body(),
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
-            Assert.That(CombatModeRules.IsActive(state.CombatModeUntilTick, NETWORK_TICK + 1u), Is.False);
+            Assert.That(_combatModeRules.IsActive(state.CombatModeUntilTick, NETWORK_TICK + 1u), Is.False);
             Assert.That(result.Movement.Yaw, Is.EqualTo(bodyYawBefore));
         }
 
@@ -99,19 +108,19 @@ namespace _Project.Code.Tests.Net
             PlayerSimulationState state = StandingStateLongAfterCombat();
             state.CombatModeUntilTick = NETWORK_TICK + CombatModeRules.ACTION_DURATION_TICKS;
 
-            PlayerSimulationState result = PlayerSimulationStep.Execute(
+            PlayerSimulationState result = _playerSimulationStep.Execute(
                 state,
                 known.Filled(MissingCommand(LOCAL_TICK + 1u)),
                 Body(),
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             Assert.That(result.Movement.Yaw, Is.EqualTo(LOOK_YAW).Within(1e-5f));
         }
 
-        private static InputCommand RealCommand()
+        private InputCommand RealCommand()
         {
             return new InputCommand(
                 LOCAL_TICK,
@@ -127,7 +136,7 @@ namespace _Project.Code.Tests.Net
             );
         }
 
-        private static InputCommand MissingCommand(uint tick)
+        private InputCommand MissingCommand(uint tick)
         {
             InputCommand missing = default(InputCommand);
             missing.SetTick(tick);
@@ -135,7 +144,7 @@ namespace _Project.Code.Tests.Net
             return missing;
         }
 
-        private static PlayerSimulationState StandingStateLongAfterCombat()
+        private PlayerSimulationState StandingStateLongAfterCombat()
         {
             const float BODY_YAW = -0.7f;
 
@@ -143,7 +152,7 @@ namespace _Project.Code.Tests.Net
             {
                 Movement = new MovementState
                 {
-                    Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                    Position = new GroundPositionFinder().At(0.5f, 0.5f),
                     Rotation = quaternion.RotateY(BODY_YAW),
                     Yaw = BODY_YAW,
                     IsGrounded = true
@@ -152,7 +161,7 @@ namespace _Project.Code.Tests.Net
             };
         }
 
-        private static MovementBody Body()
+        private MovementBody Body()
         {
             return new MovementBody
             {

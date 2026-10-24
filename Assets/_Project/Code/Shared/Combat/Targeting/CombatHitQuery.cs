@@ -15,6 +15,8 @@ namespace _Project.Code.Shared.Combat.Targeting
 
     public readonly struct CombatHitShape
     {
+        private const float NO_YAW = 0f;
+        private const float NO_HALF_ANGLE = 0f;
         public readonly CombatHitShapeType Type;
         public readonly float3 Position;
         public readonly float Yaw;
@@ -48,7 +50,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             HalfSize = float3.zero;
         }
 
-        private CombatHitShape(float3 center, float yaw, float3 halfSize, byte zoneIndex, float damageMultiplier)
+        public CombatHitShape(float3 center, float yaw, float3 halfSize, byte zoneIndex, float damageMultiplier)
         {
             Type = CombatHitShapeType.YawBox;
             Position = center;
@@ -61,17 +63,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             HalfSize = halfSize;
         }
 
-        public static CombatHitShape YawBox(float3 center, float yaw, float3 halfSize, byte zoneIndex, float damageMultiplier)
-        {
-            return new CombatHitShape(center, yaw, halfSize, zoneIndex, damageMultiplier);
-        }
-
-        public static CombatHitShape Capsule(float3 feet, float radius, float height, byte zoneIndex, float damageMultiplier)
-        {
-            const float NO_YAW = 0f;
-            const float NO_HALF_ANGLE = 0f;
-
-            return new CombatHitShape(
+        public CombatHitShape(float3 feet, float radius, float height, byte zoneIndex, float damageMultiplier) : this(
                 CombatHitShapeType.Capsule,
                 feet,
                 NO_YAW,
@@ -80,13 +72,14 @@ namespace _Project.Code.Shared.Combat.Targeting
                 NO_HALF_ANGLE,
                 zoneIndex,
                 damageMultiplier
-            );
+            )
+        {
         }
 
         public CombatHitShape GrownSideways(float margin)
         {
             if (Type == CombatHitShapeType.YawBox)
-                return YawBox(Position, Yaw, HalfSize + new float3(margin, 0f, margin), ZoneIndex, DamageMultiplier);
+                return new CombatHitShape(Position, Yaw, HalfSize + new float3(margin, 0f, margin), ZoneIndex, DamageMultiplier);
 
             return new CombatHitShape(Type, Position, Yaw, Radius + margin, Height, HalfAngleRadians, ZoneIndex, DamageMultiplier);
         }
@@ -140,7 +133,7 @@ namespace _Project.Code.Shared.Combat.Targeting
         }
     }
 
-    public static class CombatHitQuery
+    public sealed class CombatHitQuery
     {
         private const float MIN_RADIUS = 0.0001f;
         private const float VISIBILITY_EPSILON = 0.001f;
@@ -153,8 +146,14 @@ namespace _Project.Code.Shared.Combat.Targeting
 
         private const float THIRD = 1f / 3f;
         private const float NO_ZONE_GAP = float.MaxValue;
+        private readonly VoxelRaycast _voxelRaycast;
 
-        public static bool TryHit(CombatHitShape attack, HitboxPose target, out CombatHitResult result)
+        public CombatHitQuery(VoxelRaycast voxelRaycastDependency)
+        {
+            _voxelRaycast = voxelRaycastDependency;
+        }
+
+        public bool TryHit(CombatHitShape attack, HitboxPose target, out CombatHitResult result)
         {
             result = default;
 
@@ -190,7 +189,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return true;
         }
 
-        public static bool TrySweepSphere(float3 start, float3 end, float radius, HitboxPose target, out CombatSweepHit hit)
+        public bool TrySweepSphere(float3 start, float3 end, float radius, HitboxPose target, out CombatSweepHit hit)
         {
             hit = default;
 
@@ -232,12 +231,12 @@ namespace _Project.Code.Shared.Combat.Targeting
             return true;
         }
 
-        public static bool HasVoxelVisibility(IWorld world, CombatHitShape attack, CombatHitResult hit)
+        public bool HasVoxelVisibility(IWorld world, CombatHitShape attack, CombatHitResult hit)
         {
             return HasVoxelVisibility(world, attack.Position, hit.TargetPoint);
         }
 
-        public static bool HasVoxelVisibility(IWorld world, float3 sightOrigin, float3 targetPoint)
+        public bool HasVoxelVisibility(IWorld world, float3 sightOrigin, float3 targetPoint)
         {
             float3 offset = targetPoint - sightOrigin;
             float distance = math.length(offset);
@@ -246,7 +245,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             if (isTouching)
                 return true;
 
-            if (VoxelRaycast.TryFirstSolid(world, sightOrigin, offset, distance, out float wallDistance) == false)
+            if (_voxelRaycast.TryFirstSolid(world, sightOrigin, offset, distance, out float wallDistance) == false)
                 return true;
 
             bool isWallBehindTarget = wallDistance >= distance - VISIBILITY_EPSILON;
@@ -254,7 +253,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return isWallBehindTarget;
         }
 
-        private static bool Intersects(CombatHitShape attack, CombatHitShape target)
+        private bool Intersects(CombatHitShape attack, CombatHitShape target)
         {
             switch (attack.Type)
             {
@@ -275,7 +274,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             }
         }
 
-        private static bool SphereIntersects(CombatHitShape sphere, CombatHitShape target)
+        private bool SphereIntersects(CombatHitShape sphere, CombatHitShape target)
         {
             if (target.Type == CombatHitShapeType.YawBox)
                 return SphereTouchesBox(sphere, target);
@@ -286,7 +285,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return math.lengthsq(sphere.Position - closest) <= radius * radius;
         }
 
-        private static bool CapsuleIntersects(CombatHitShape capsule, CombatHitShape target)
+        private bool CapsuleIntersects(CombatHitShape capsule, CombatHitShape target)
         {
             if (target.Type == CombatHitShapeType.YawBox)
                 return CapsuleTouchesBox(capsule, target);
@@ -307,7 +306,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return capsuleBottom <= targetTop && targetBottom <= capsuleTop;
         }
 
-        private static bool SectorIntersects(CombatHitShape sector, CombatHitShape target)
+        private bool SectorIntersects(CombatHitShape sector, CombatHitShape target)
         {
             if (target.Type == CombatHitShapeType.YawBox)
                 return SectorTouchesBox(sector, target);
@@ -340,7 +339,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return delta <= math.max(0f, sector.HalfAngleRadians) + angularPadding;
         }
 
-        private static bool BoxIntersects(CombatHitShape box, CombatHitShape target)
+        private bool BoxIntersects(CombatHitShape box, CombatHitShape target)
         {
             bool overlapsHeight = BottomOf(target) <= TopOf(box) && BottomOf(box) <= TopOf(target);
 
@@ -357,7 +356,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return math.lengthsq(local - closest) <= radius * radius;
         }
 
-        private static bool RectanglesOverlap(CombatHitShape first, CombatHitShape second)
+        private bool RectanglesOverlap(CombatHitShape first, CombatHitShape second)
         {
             float2 offset = second.Position.xz - first.Position.xz;
             float2 firstRight = new float2(math.cos(first.Yaw), -math.sin(first.Yaw));
@@ -371,7 +370,7 @@ namespace _Project.Code.Shared.Combat.Targeting
                 && IsOverlapAlong(secondForward, offset, first, firstRight, firstForward, second, secondRight, secondForward);
         }
 
-        private static bool IsOverlapAlong(
+        private bool IsOverlapAlong(
             float2 axis,
             float2 offset,
             CombatHitShape first,
@@ -388,7 +387,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return math.abs(math.dot(offset, axis)) <= firstReach + secondReach;
         }
 
-        private static bool SphereTouchesBox(CombatHitShape sphere, CombatHitShape box)
+        private bool SphereTouchesBox(CombatHitShape sphere, CombatHitShape box)
         {
             float3 local = ToBoxAxes(sphere.Position, box);
             float3 closest = math.clamp(local, -box.HalfSize, box.HalfSize);
@@ -397,7 +396,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return math.lengthsq(local - closest) <= radius * radius;
         }
 
-        private static bool CapsuleTouchesBox(CombatHitShape capsule, CombatHitShape box)
+        private bool CapsuleTouchesBox(CombatHitShape capsule, CombatHitShape box)
         {
             if (OverlapsBoxHeight(capsule, box) == false)
                 return false;
@@ -409,7 +408,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return math.lengthsq(local - closest) <= radius * radius;
         }
 
-        private static bool SectorTouchesBox(CombatHitShape sector, CombatHitShape box)
+        private bool SectorTouchesBox(CombatHitShape sector, CombatHitShape box)
         {
             if (OverlapsBoxHeight(sector, box) == false)
                 return false;
@@ -443,7 +442,7 @@ namespace _Project.Code.Shared.Combat.Targeting
                 || RayTouchesRectangle(origin, yaw + halfAngle, reach, half);
         }
 
-        private static bool OverlapsBoxHeight(CombatHitShape attack, CombatHitShape box)
+        private bool OverlapsBoxHeight(CombatHitShape attack, CombatHitShape box)
         {
             float attackBottom = attack.Position.y;
             float attackTop = attackBottom + math.max(0f, attack.Height);
@@ -453,7 +452,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return attackBottom <= boxTop && boxBottom <= attackTop;
         }
 
-        private static bool IsInSector(float2 point, float2 origin, float yaw, float halfAngle, float reach)
+        private bool IsInSector(float2 point, float2 origin, float yaw, float halfAngle, float reach)
         {
             float2 offset = point - origin;
             float distanceSquared = math.lengthsq(offset);
@@ -469,7 +468,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return math.abs(WrapRadians(angle - yaw)) <= halfAngle;
         }
 
-        private static bool RayTouchesRectangle(float2 origin, float yaw, float reach, float2 half)
+        private bool RayTouchesRectangle(float2 origin, float yaw, float reach, float2 half)
         {
             float2 direction = new float2(math.sin(yaw), math.cos(yaw));
             float enter = 0f;
@@ -499,7 +498,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return true;
         }
 
-        private static bool TryEnterZone(float3 start, float3 end, float radius, CombatHitShape zone, out float fraction)
+        private bool TryEnterZone(float3 start, float3 end, float radius, CombatHitShape zone, out float fraction)
         {
             fraction = 0f;
 
@@ -548,14 +547,14 @@ namespace _Project.Code.Shared.Combat.Targeting
             return true;
         }
 
-        private static float GapAt(float3 start, float3 end, float fraction, float radius, CombatHitShape zone)
+        private float GapAt(float3 start, float3 end, float fraction, float radius, CombatHitShape zone)
         {
             float3 center = math.lerp(start, end, fraction);
 
             return DistanceToZone(center, zone) - radius;
         }
 
-        private static float DistanceToZone(float3 point, CombatHitShape zone)
+        private float DistanceToZone(float3 point, CombatHitShape zone)
         {
             switch (zone.Type)
             {
@@ -576,7 +575,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             }
         }
 
-        private static float3 SurfacePointOf(float3 center, CombatHitShape zone)
+        private float3 SurfacePointOf(float3 center, CombatHitShape zone)
         {
             if (zone.Type == CombatHitShapeType.YawBox)
             {
@@ -595,7 +594,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return isInside ? center : axisPoint + offset / distance * zoneRadius;
         }
 
-        private static bool IsSegmentFarFrom(float3 start, float3 end, float radius, CombatHitShape zone)
+        private bool IsSegmentFarFrom(float3 start, float3 end, float radius, CombatHitShape zone)
         {
             BoundingSphereOf(zone, out float3 center, out float boundRadius);
             float3 segment = end - start;
@@ -607,7 +606,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return math.distancesq(center, start + segment * share) > reach * reach;
         }
 
-        private static void BoundingSphereOf(CombatHitShape zone, out float3 center, out float radius)
+        private void BoundingSphereOf(CombatHitShape zone, out float3 center, out float radius)
         {
             if (zone.Type == CombatHitShapeType.YawBox)
             {
@@ -624,12 +623,12 @@ namespace _Project.Code.Shared.Combat.Targeting
             radius = (top - bottom) * HALF + HorizontalRadiusOf(zone);
         }
 
-        private static float3 ToBoxAxes(float3 point, CombatHitShape box)
+        private float3 ToBoxAxes(float3 point, CombatHitShape box)
         {
             return math.mul(quaternion.RotateY(-box.Yaw), point - box.Position);
         }
 
-        private static bool IsBetterZone(CombatHitShape candidate, CombatHitShape current)
+        private bool IsBetterZone(CombatHitShape candidate, CombatHitShape current)
         {
             if (candidate.DamageMultiplier != current.DamageMultiplier)
                 return candidate.DamageMultiplier > current.DamageMultiplier;
@@ -637,7 +636,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return candidate.ZoneIndex < current.ZoneIndex;
         }
 
-        private static float3 ClosestPointOnVerticalVolume(float3 point, CombatHitShape volume)
+        private float3 ClosestPointOnVerticalVolume(float3 point, CombatHitShape volume)
         {
             float3 center = CenterOf(volume);
             float bottom = BottomOf(volume);
@@ -646,7 +645,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             return new float3(center.x, math.clamp(point.y, bottom, top), center.z);
         }
 
-        private static float3 CenterOf(CombatHitShape shape)
+        private float3 CenterOf(CombatHitShape shape)
         {
             bool isCentered = shape.Type == CombatHitShapeType.Sphere || shape.Type == CombatHitShapeType.YawBox;
 
@@ -655,7 +654,7 @@ namespace _Project.Code.Shared.Combat.Targeting
                 : shape.Position + new float3(0f, math.max(0f, shape.Height) * HALF, 0f);
         }
 
-        private static float BottomOf(CombatHitShape shape)
+        private float BottomOf(CombatHitShape shape)
         {
             if (shape.Type == CombatHitShapeType.YawBox)
                 return shape.Position.y - shape.HalfSize.y;
@@ -665,7 +664,7 @@ namespace _Project.Code.Shared.Combat.Targeting
                 : shape.Position.y;
         }
 
-        private static float TopOf(CombatHitShape shape)
+        private float TopOf(CombatHitShape shape)
         {
             if (shape.Type == CombatHitShapeType.YawBox)
                 return shape.Position.y + shape.HalfSize.y;
@@ -675,12 +674,12 @@ namespace _Project.Code.Shared.Combat.Targeting
                 : shape.Position.y + math.max(0f, shape.Height);
         }
 
-        private static float HorizontalRadiusOf(CombatHitShape shape)
+        private float HorizontalRadiusOf(CombatHitShape shape)
         {
             return math.max(MIN_RADIUS, shape.Radius);
         }
 
-        private static float WrapRadians(float radians)
+        private float WrapRadians(float radians)
         {
             return math.atan2(math.sin(radians), math.cos(radians));
         }

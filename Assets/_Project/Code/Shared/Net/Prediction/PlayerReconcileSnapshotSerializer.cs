@@ -18,16 +18,33 @@ namespace _Project.Code.Shared.Net.Prediction
         [CustomComparer]
         public static bool ComparePlayerReconcileSnapshot(PlayerReconcileSnapshot left, PlayerReconcileSnapshot right)
         {
-            return left.Tick == right.Tick && AreEqual(left.State, right.State);
+            return default(SnapshotCodec).Compare(left, right);
         }
 
         public static void WritePlayerReconcileSnapshot(this Writer writer, PlayerReconcileSnapshot value)
+        {
+            default(SnapshotCodec).Write(writer, value);
+        }
+
+        public static PlayerReconcileSnapshot ReadPlayerReconcileSnapshot(this Reader reader)
+        {
+            return default(SnapshotCodec).Read(reader);
+        }
+
+        private readonly struct SnapshotCodec
+        {
+            public bool Compare(PlayerReconcileSnapshot left, PlayerReconcileSnapshot right)
+            {
+                return left.Tick == right.Tick && AreEqual(left.State, right.State);
+        }
+
+        public void Write(Writer writer, PlayerReconcileSnapshot value)
         {
             writer.WriteUInt32(value.Tick);
             WriteState(writer, value.State);
         }
 
-        public static PlayerReconcileSnapshot ReadPlayerReconcileSnapshot(this Reader reader)
+        public PlayerReconcileSnapshot Read(Reader reader)
         {
             uint tick = reader.ReadUInt32();
             PlayerSimulationState state = ReadState(reader);
@@ -35,7 +52,7 @@ namespace _Project.Code.Shared.Net.Prediction
             return new PlayerReconcileSnapshot(tick, state);
         }
 
-        private static bool AreEqual(PlayerSimulationState left, PlayerSimulationState right)
+        private bool AreEqual(PlayerSimulationState left, PlayerSimulationState right)
         {
             return AreEqual(left.Movement, right.Movement)
                 && AreEqual(left.Stats, right.Stats)
@@ -48,7 +65,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 && AreEqual(left.Abilities, right.Abilities);
         }
 
-        private static void WriteState(Writer writer, PlayerSimulationState state)
+        private void WriteState(Writer writer, PlayerSimulationState state)
         {
             WriteMovement(writer, state.Movement);
             WriteStats(writer, state.Stats);
@@ -61,7 +78,7 @@ namespace _Project.Code.Shared.Net.Prediction
             WriteAbilities(writer, state.Abilities);
         }
 
-        private static PlayerSimulationState ReadState(Reader reader)
+        private PlayerSimulationState ReadState(Reader reader)
         {
             return new PlayerSimulationState
             {
@@ -77,7 +94,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static bool AreEqual(MovementState left, MovementState right)
+        private bool AreEqual(MovementState left, MovementState right)
         {
             return AreEqual(left.Position, right.Position)
                 && AreEqual(left.Velocity, right.Velocity)
@@ -88,7 +105,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 && AreEqual(left.PendingImpulse, right.PendingImpulse);
         }
 
-        private static void WriteMovement(Writer writer, MovementState movement)
+        private void WriteMovement(Writer writer, MovementState movement)
         {
             WriteFloat3(writer, movement.Position);
             WriteFloat3(writer, movement.Velocity);
@@ -99,7 +116,7 @@ namespace _Project.Code.Shared.Net.Prediction
             WriteFloat3(writer, movement.PendingImpulse);
         }
 
-        private static MovementState ReadMovement(Reader reader)
+        private MovementState ReadMovement(Reader reader)
         {
             return new MovementState
             {
@@ -113,19 +130,19 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static bool AreEqual(MovementStats left, MovementStats right)
+        private bool AreEqual(MovementStats left, MovementStats right)
         {
             return left.MoveSpeed == right.MoveSpeed
                 && left.SwimSpeedShare == right.SwimSpeedShare;
         }
 
-        private static void WriteStats(Writer writer, MovementStats stats)
+        private void WriteStats(Writer writer, MovementStats stats)
         {
             writer.WriteSingle(stats.MoveSpeed);
             writer.WriteSingle(stats.SwimSpeedShare);
         }
 
-        private static MovementStats ReadStats(Reader reader)
+        private MovementStats ReadStats(Reader reader)
         {
             return new MovementStats
             {
@@ -134,7 +151,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static bool AreEqual(ClimbState left, ClimbState right)
+        private bool AreEqual(ClimbState left, ClimbState right)
         {
             return left.Mode == right.Mode
                 && left.Wall == right.Wall
@@ -147,7 +164,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 && AreEqual(left.TransitionTo, right.TransitionTo);
         }
 
-        private static void WriteClimb(Writer writer, ClimbState climb)
+        private void WriteClimb(Writer writer, ClimbState climb)
         {
             writer.WriteUInt8Unpacked((byte)climb.Mode);
             writer.WriteUInt8Unpacked((byte)climb.Wall);
@@ -160,7 +177,7 @@ namespace _Project.Code.Shared.Net.Prediction
             WriteFloat3(writer, climb.TransitionTo);
         }
 
-        private static ClimbState ReadClimb(Reader reader)
+        private ClimbState ReadClimb(Reader reader)
         {
             return new ClimbState
             {
@@ -176,7 +193,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static bool AreEqual(GlideState left, GlideState right)
+        private bool AreEqual(GlideState left, GlideState right)
         {
             return left.IsOpen == right.IsOpen
                 && left.HasReleasedJump == right.HasReleasedJump
@@ -189,7 +206,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 && left.Lift == right.Lift;
         }
 
-        private static void WriteGlide(Writer writer, GlideState glide)
+        private void WriteGlide(Writer writer, GlideState glide)
         {
             writer.WriteBoolean(glide.IsOpen);
             writer.WriteBoolean(glide.HasReleasedJump);
@@ -202,7 +219,7 @@ namespace _Project.Code.Shared.Net.Prediction
             writer.WriteSingle(glide.Lift);
         }
 
-        private static GlideState ReadGlide(Reader reader)
+        private GlideState ReadGlide(Reader reader)
         {
             return new GlideState
             {
@@ -218,7 +235,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static bool AreEqual(PlayerCombatState left, PlayerCombatState right)
+        private bool AreEqual(PlayerCombatState left, PlayerCombatState right)
         {
             return left.EquippedWeaponId == right.EquippedWeaponId
                 && AreEqual(left.Action, right.Action)
@@ -228,7 +245,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 && left.BufferedActionYaw == right.BufferedActionYaw;
         }
 
-        private static void WriteCombat(Writer writer, PlayerCombatState combat)
+        private void WriteCombat(Writer writer, PlayerCombatState combat)
         {
             writer.WriteUInt16(combat.EquippedWeaponId);
             WriteAction(writer, combat.Action);
@@ -238,7 +255,7 @@ namespace _Project.Code.Shared.Net.Prediction
             writer.WriteSingle(combat.BufferedActionYaw);
         }
 
-        private static PlayerCombatState ReadCombat(Reader reader)
+        private PlayerCombatState ReadCombat(Reader reader)
         {
             return new PlayerCombatState
             {
@@ -251,7 +268,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static bool AreEqual(CombatActionState left, CombatActionState right)
+        private bool AreEqual(CombatActionState left, CombatActionState right)
         {
             return left.ActionId == right.ActionId
                 && left.DefinitionId == right.DefinitionId
@@ -267,7 +284,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 && left.RequestId == right.RequestId;
         }
 
-        private static void WriteAction(Writer writer, CombatActionState action)
+        private void WriteAction(Writer writer, CombatActionState action)
         {
             writer.WriteUInt16(action.ActionId);
             writer.WriteUInt16(action.DefinitionId);
@@ -283,7 +300,7 @@ namespace _Project.Code.Shared.Net.Prediction
             writer.WriteUInt16(action.RequestId);
         }
 
-        private static CombatActionState ReadAction(Reader reader)
+        private CombatActionState ReadAction(Reader reader)
         {
             return new CombatActionState
             {
@@ -302,19 +319,19 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static bool AreEqual(StaminaState left, StaminaState right)
+        private bool AreEqual(StaminaState left, StaminaState right)
         {
             return left.Current == right.Current
                 && left.RegenBlockedUntilTick == right.RegenBlockedUntilTick;
         }
 
-        private static void WriteStamina(Writer writer, StaminaState stamina)
+        private void WriteStamina(Writer writer, StaminaState stamina)
         {
             writer.WriteSingle(stamina.Current);
             writer.WriteUInt32(stamina.RegenBlockedUntilTick);
         }
 
-        private static StaminaState ReadStamina(Reader reader)
+        private StaminaState ReadStamina(Reader reader)
         {
             return new StaminaState
             {
@@ -323,7 +340,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static bool AreEqual(HealthState left, HealthState right)
+        private bool AreEqual(HealthState left, HealthState right)
         {
             return left.Current == right.Current
                 && left.Max == right.Max
@@ -333,7 +350,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 && left.IsDead == right.IsDead;
         }
 
-        private static void WriteHealth(Writer writer, HealthState health)
+        private void WriteHealth(Writer writer, HealthState health)
         {
             writer.WriteSingle(health.Current);
             writer.WriteSingle(health.Max);
@@ -343,7 +360,7 @@ namespace _Project.Code.Shared.Net.Prediction
             writer.WriteBoolean(health.IsDead);
         }
 
-        private static HealthState ReadHealth(Reader reader)
+        private HealthState ReadHealth(Reader reader)
         {
             return new HealthState
             {
@@ -356,7 +373,7 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static bool AreEqual(AbilityCooldownState left, AbilityCooldownState right)
+        private bool AreEqual(AbilityCooldownState left, AbilityCooldownState right)
         {
             return left.SlotOneCharges == right.SlotOneCharges
                 && left.SlotTwoCharges == right.SlotTwoCharges
@@ -366,7 +383,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 && left.SlotThreeReadyAtTick == right.SlotThreeReadyAtTick;
         }
 
-        private static void WriteAbilities(Writer writer, AbilityCooldownState abilities)
+        private void WriteAbilities(Writer writer, AbilityCooldownState abilities)
         {
             writer.WriteUInt8Unpacked(abilities.SlotOneCharges);
             writer.WriteUInt8Unpacked(abilities.SlotTwoCharges);
@@ -376,7 +393,7 @@ namespace _Project.Code.Shared.Net.Prediction
             writer.WriteUInt32(abilities.SlotThreeReadyAtTick);
         }
 
-        private static AbilityCooldownState ReadAbilities(Reader reader)
+        private AbilityCooldownState ReadAbilities(Reader reader)
         {
             return new AbilityCooldownState
             {
@@ -389,23 +406,24 @@ namespace _Project.Code.Shared.Net.Prediction
             };
         }
 
-        private static bool AreEqual(float3 left, float3 right)
+        private bool AreEqual(float3 left, float3 right)
         {
             return left.x == right.x
                 && left.y == right.y
                 && left.z == right.z;
         }
 
-        private static void WriteFloat3(Writer writer, float3 value)
+        private void WriteFloat3(Writer writer, float3 value)
         {
             writer.WriteSingle(value.x);
             writer.WriteSingle(value.y);
             writer.WriteSingle(value.z);
         }
 
-        private static float3 ReadFloat3(Reader reader)
+        private float3 ReadFloat3(Reader reader)
         {
             return new float3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
         }
     }
+}
 }

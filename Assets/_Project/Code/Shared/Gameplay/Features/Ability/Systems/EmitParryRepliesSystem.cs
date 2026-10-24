@@ -17,13 +17,21 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         private const int INITIAL_BUFFER_CAPACITY = 8;
 
         private readonly List<GameEntity> _buffer = new(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _byParrierThenAttacker = CompareReplies;
+        private readonly Comparison<GameEntity> _byParrierThenAttacker;
         private readonly GameContext _game;
         private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _replies;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly LivingEntityFinder _livingEntityFinder;
 
-        public EmitParryRepliesSystem(Contexts contexts, CombatCatalog catalog)
+        public EmitParryRepliesSystem(Contexts contexts, CombatCatalog catalog,
+            CombatEffectEmitter combatEffectEmitterDependency,
+            LivingEntityFinder livingEntityFinderDependency
+        )
         {
+            _byParrierThenAttacker = CompareReplies;
+            _combatEffectEmitter = combatEffectEmitterDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
             _game = contexts.game;
             _catalog = catalog;
             _replies = contexts.game.GetGroup(GameMatcher.ParryReplyRequest);
@@ -53,7 +61,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             }
 
             GameEntity parrier = _game.GetEntityWithNetworkId(reply.ParrierNetworkId);
-            GameEntity attacker = LivingEntityFinder.Find(_game, reply.AttackerNetworkId);
+            GameEntity attacker = _livingEntityFinder.Find(_game, reply.AttackerNetworkId);
             bool areBothPresent = parrier != null && parrier.hasPosition && attacker != null && attacker.hasPosition;
 
             if (areBothPresent == false)
@@ -65,17 +73,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 reply.ParrierNetworkId,
                 CombatSourceKind.EffectSet,
                 effectSet.Id,
-                CombatEffectEmitter.NextBatchId(_game),
+                _combatEffectEmitter.NextBatchId(_game),
                 (uint)_game.simulationTick.Value,
                 FULL_POTENCY,
                 origin,
                 towardAttacker
             );
-
-            CombatEffectEmitter.Emit(_game, _catalog.Definitions, effectSet.Effects, context, reply.AttackerNetworkId);
+            _combatEffectEmitter.Emit(_game, _catalog.Definitions, effectSet.Effects, context, reply.AttackerNetworkId);
         }
 
-        private static int CompareReplies(GameEntity left, GameEntity right)
+        private int CompareReplies(GameEntity left, GameEntity right)
         {
             ParryReplyRequestComponent leftReply = left.parryReplyRequest;
             ParryReplyRequestComponent rightReply = right.parryReplyRequest;

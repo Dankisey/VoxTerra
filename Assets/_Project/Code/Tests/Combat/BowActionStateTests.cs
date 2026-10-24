@@ -12,6 +12,7 @@ using _Project.Code.Tests.Combat.Defaults;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -26,15 +27,31 @@ namespace _Project.Code.Tests.Combat
         private BowWeaponDefinition _bowWeapon;
         private ChargeHoldRuleData _draw;
         private ChargedShotCombatEffectData _arrowShot;
+        private readonly ActionCharge _actionCharge;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly ChargedShots _chargedShots;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly CombatModeRules _combatModeRules;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public BowActionStateTests()
+        {
+            _actionCharge = _testComposition.Get<ActionCharge>();
+            _actionInputRules = _testComposition.Get<ActionInputRules>();
+            _chargedShots = _testComposition.Get<ChargedShots>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _combatModeRules = _testComposition.Get<CombatModeRules>();
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            CombatCatalogData catalog = CombatCatalogDefaults.CreateBaseline();
+            CombatCatalogData catalog = _combatCatalogDefaults.CreateBaseline();
             _katana = catalog.MeleeWeaponById((ushort)CombatActionId.Katana);
             _bowWeapon = catalog.BowWeaponById((ushort)CombatActionId.Bow);
-            _draw = ActionInputRules.ChargeOf(_bowWeapon.Shot);
+            _draw = _actionInputRules.ChargeOf(_bowWeapon.Shot);
             _arrowShot = ArrowShotOf(_bowWeapon.Shot);
         }
 
@@ -83,8 +100,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(atMinimum, Is.EqualTo(0f));
             Assert.That(atMaximum, Is.EqualTo(1f));
             Assert.That(afterMaximum, Is.EqualTo(1f));
-            Assert.That(ChargedShots.SpeedOf(_arrowShot, atMaximum), Is.EqualTo(_arrowShot.MaxSpeed));
-            Assert.That(ChargedShots.DamageMultiplierOf(_arrowShot, atMaximum), Is.EqualTo(_arrowShot.MaxDamageMultiplier));
+            Assert.That(_chargedShots.SpeedOf(_arrowShot, atMaximum), Is.EqualTo(_arrowShot.MaxSpeed));
+            Assert.That(_chargedShots.DamageMultiplierOf(_arrowShot, atMaximum), Is.EqualTo(_arrowShot.MaxDamageMultiplier));
         }
 
         [Test]
@@ -98,7 +115,7 @@ namespace _Project.Code.Tests.Combat
                 state = Execute(state, Command(tick, true, pressed));
             }
 
-            Assert.That(CombatModeRules.IsActive(state.CombatModeUntilTick, CombatModeRules.ACTION_DURATION_TICKS), Is.True);
+            Assert.That(_combatModeRules.IsActive(state.CombatModeUntilTick, CombatModeRules.ACTION_DURATION_TICKS), Is.True);
             Assert.That(
                 state.CombatModeUntilTick,
                 Is.EqualTo(CombatModeRules.ACTION_DURATION_TICKS * 2u)
@@ -107,12 +124,12 @@ namespace _Project.Code.Tests.Combat
 
         private float ChargeFractionAt(uint startedAtTick, uint tick)
         {
-            uint chargeTicks = ActionCharge.TicksAt(_draw, startedAtTick, tick);
+            uint chargeTicks = _actionCharge.TicksAt(_draw, startedAtTick, tick);
 
-            return ActionCharge.Fraction(_draw, chargeTicks);
+            return _actionCharge.Fraction(_draw, chargeTicks);
         }
 
-        private static ChargedShotCombatEffectData ArrowShotOf(CombatActionDefinition shot)
+        private ChargedShotCombatEffectData ArrowShotOf(CombatActionDefinition shot)
         {
             foreach (ActionInstructionData instruction in shot.Instructions)
             {
@@ -128,7 +145,7 @@ namespace _Project.Code.Tests.Combat
 
         private PlayerSimulationState Execute(PlayerSimulationState state, InputCommand input)
         {
-            return PlayerSimulationStep.Execute(
+            return _playerSimulationStep.Execute(
                 state,
                 input,
                 new MovementBody
@@ -140,13 +157,13 @@ namespace _Project.Code.Tests.Combat
                 },
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
                     .WithKatana(_katana)
                     .WithBow(_bowWeapon)
             );
         }
 
-        private static InputCommand Command(uint tick, bool isHeld, PlayerInputButtons pressed = PlayerInputButtons.None, float2 moveAxis = default)
+        private InputCommand Command(uint tick, bool isHeld, PlayerInputButtons pressed = PlayerInputButtons.None, float2 moveAxis = default)
         {
             return new InputCommand(
                 tick,
@@ -161,18 +178,18 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static PlayerSimulationState BowState()
+        private PlayerSimulationState BowState()
         {
             return new PlayerSimulationState
             {
                 Movement = new MovementState
                 {
-                    Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                    Position = new GroundPositionFinder().At(0.5f, 0.5f),
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
                 Combat = { EquippedWeaponId = (ushort)CombatActionId.Bow },
-                Stamina = { Current = DodgeDefinition.Default.StaminaMax },
+                Stamina = { Current = new DodgeDefinition().StaminaMax },
             };
         }
     }

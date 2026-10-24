@@ -3,9 +3,16 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack
 {
-    public static class PackGroupRules
+    public sealed class PackGroupRules
     {
-        public static bool CanShare(GameEntity left, GameEntity right, IPackGroupRelations relations)
+        private readonly MobProvocation _mobProvocation;
+
+        public PackGroupRules(MobProvocation mobProvocationDependency)
+        {
+            _mobProvocation = mobProvocationDependency;
+        }
+
+        public bool CanShare(GameEntity left, GameEntity right, IPackGroupRelations relations)
         {
             bool isLeftPeaceful = IsPeaceful(relations.GetRelation(left, right));
             bool isRightPeaceful = IsPeaceful(relations.GetRelation(right, left));
@@ -13,15 +20,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack
             return isLeftPeaceful && isRightPeaceful;
         }
 
-        public static bool IsHostile(GameEntity source, GameEntity target, IPackGroupRelations relations)
+        public bool IsHostile(GameEntity source, GameEntity target, IPackGroupRelations relations)
         {
-            if (MobProvocation.IsProvokedBy(source, target))
+            if (_mobProvocation.IsProvokedBy(source, target))
                 return true;
 
             return relations.GetRelation(source, target) == MobFactionRelation.Hostile;
         }
 
-        private static bool IsPeaceful(MobFactionRelation relation)
+        private bool IsPeaceful(MobFactionRelation relation)
         {
             return relation == MobFactionRelation.Friendly || relation == MobFactionRelation.Neutral;
         }

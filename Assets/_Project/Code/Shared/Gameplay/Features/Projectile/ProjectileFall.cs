@@ -4,12 +4,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    public static class ProjectileFall
+    public sealed class ProjectileFall
     {
         private const float MIN_TICK_DISTANCE = 0.0001f;
         private const float HALF = 0.5f;
 
-        public static int StraightTicksOf(ProjectileDefinition definition, float speed)
+        public int StraightTicksOf(ProjectileDefinition definition, float speed)
         {
             float tickDistance = speed * SimulationTime.TICK_DELTA;
             bool hasStraightPart = definition.StraightDistance > 0f && tickDistance > MIN_TICK_DISTANCE;
@@ -20,7 +20,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return (int)math.floor(definition.StraightDistance / tickDistance);
         }
 
-        public static uint StartTickOf(ProjectileDefinition definition, GameEntity projectile)
+        public uint StartTickOf(ProjectileDefinition definition, GameEntity projectile)
         {
             ProjectileComponent state = projectile.projectile;
 
@@ -30,12 +30,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return state.SpawnTick + (uint)StraightTicksOf(definition, state.LaunchSpeed);
         }
 
-        public static bool IsFallingAt(ProjectileDefinition definition, GameEntity projectile, uint tick, bool isInWater)
+        public bool IsFallingAt(ProjectileDefinition definition, GameEntity projectile, uint tick, bool isInWater)
         {
             return isInWater || tick >= StartTickOf(definition, projectile);
         }
 
-        public static float VerticalShiftAfter(ProjectileDefinition definition, float speed, float seconds)
+        public float VerticalShiftAfter(ProjectileDefinition definition, float speed, float seconds)
         {
             float flightTicks = seconds / SimulationTime.TICK_DELTA;
             float fallingTicks = math.max(0f, flightTicks - StraightTicksOf(definition, speed));

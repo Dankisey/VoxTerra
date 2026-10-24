@@ -7,14 +7,14 @@ using Unity.Mathematics;
 namespace _Project.Code.Tests.World
 {
 
-    public static class ChunkTestFactory
+    public sealed class ChunkTestFactory
     {
-        public static void StoreUniform(ChunkStore store, int3 chunkCoordinate, BlockType fill)
+        public void StoreUniform(ChunkStore store, int3 chunkCoordinate, BlockType fill)
         {
             StoreWithBlocks(store, chunkCoordinate, fill, new Dictionary<int3, BlockType>());
         }
 
-        public static void StoreWithBlocks(
+        public void StoreWithBlocks(
             ChunkStore store,
             int3 chunkCoordinate,
             BlockType fill,
@@ -28,10 +28,10 @@ namespace _Project.Code.Tests.World
                 for (int block = 0; block < blocks.Length; block++)
                     blocks[block] = (byte)fill;
 
-                int3 origin = ChunkCoordinates.ToWorldOrigin(chunkCoordinate);
+                int3 origin = default(ChunkCoordinates).ToWorldOrigin(chunkCoordinate);
 
                 foreach (KeyValuePair<int3, BlockType> block in blocksByWorldPosition)
-                    blocks[PackedVoxels.IndexOf(block.Key - origin)] = (byte)block.Value;
+                    blocks[default(PackedVoxels).IndexOf(block.Key - origin)] = (byte)block.Value;
 
                 store.StoreGenerated(chunkCoordinate, blocks);
             }
@@ -41,7 +41,7 @@ namespace _Project.Code.Tests.World
             }
         }
 
-        public static uint HashOf(NativeArray<byte> blocks)
+        public uint HashOf(NativeArray<byte> blocks)
         {
             const uint OFFSET_BASIS = 2166136261u;
             const uint PRIME = 16777619u;

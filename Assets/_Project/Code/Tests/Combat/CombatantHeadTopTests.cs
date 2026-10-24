@@ -3,6 +3,7 @@ using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Combat.Combatants;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -16,6 +17,12 @@ namespace _Project.Code.Tests.Combat
         private Mesh _cube;
         private Transform _body;
         private Transform _head;
+        private readonly CombatantHeadTop _combatantHeadTop;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatantHeadTopTests()
+        {
+            _combatantHeadTop = _testComposition.Get<CombatantHeadTop>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -48,7 +55,7 @@ namespace _Project.Code.Tests.Combat
             CreatePart("Outline", _head, new Vector3(0f, 11f, 0f), Vector3.one);
             MeshRenderer[] bodyParts = { headPart, torso };
 
-            Vector3 top = CombatantHeadTop.Of(_head, bodyParts, Vector3.zero);
+            Vector3 top = _combatantHeadTop.Of(_head, bodyParts, Vector3.zero);
 
             Assert.That(top.x, Is.EqualTo(3f).Within(TOLERANCE));
             Assert.That(top.y, Is.EqualTo(6f).Within(TOLERANCE));
@@ -63,7 +70,7 @@ namespace _Project.Code.Tests.Combat
             _head.rotation = Quaternion.Euler(0f, 0f, 90f);
             _head.localScale = new Vector3(2f, 3f, 1f);
 
-            Vector3 top = CombatantHeadTop.Of(_head, new[] { headPart }, Vector3.zero);
+            Vector3 top = _combatantHeadTop.Of(_head, new[] { headPart }, Vector3.zero);
 
             Assert.That(top.x, Is.EqualTo(-3f).Within(TOLERANCE));
             Assert.That(top.y, Is.EqualTo(4f).Within(TOLERANCE));
@@ -75,10 +82,10 @@ namespace _Project.Code.Tests.Combat
         {
             MeshRenderer headPart = CreatePart("HeadPart", _head, new Vector3(0f, 1f, 0f), new Vector3(1f, 2f, 1f));
             MeshRenderer[] bodyParts = { headPart };
-            Vector3 before = CombatantHeadTop.Of(_head, bodyParts, Vector3.zero);
+            Vector3 before = _combatantHeadTop.Of(_head, bodyParts, Vector3.zero);
             headPart.transform.localPosition += Vector3.up;
 
-            Vector3 after = CombatantHeadTop.Of(_head, bodyParts, Vector3.zero);
+            Vector3 after = _combatantHeadTop.Of(_head, bodyParts, Vector3.zero);
 
             Assert.That(after.y, Is.EqualTo(before.y + 1f).Within(TOLERANCE));
             Assert.That(after.x, Is.EqualTo(_head.position.x).Within(TOLERANCE));
@@ -90,7 +97,7 @@ namespace _Project.Code.Tests.Combat
         {
             MeshRenderer lowerPart = CreatePart("LowerHeadPart", _head, new Vector3(0f, -2f, 0f), Vector3.one);
 
-            Vector3 top = CombatantHeadTop.Of(_head, new[] { lowerPart }, Vector3.zero);
+            Vector3 top = _combatantHeadTop.Of(_head, new[] { lowerPart }, Vector3.zero);
 
             Assert.That(top, Is.EqualTo(_head.position));
         }
@@ -100,7 +107,7 @@ namespace _Project.Code.Tests.Combat
         {
             Vector3 fallback = new Vector3(1f, 2f, 3f);
 
-            Vector3 top = CombatantHeadTop.Of(null, new MeshRenderer[0], fallback);
+            Vector3 top = _combatantHeadTop.Of(null, new MeshRenderer[0], fallback);
 
             Assert.That(top, Is.EqualTo(fallback));
         }

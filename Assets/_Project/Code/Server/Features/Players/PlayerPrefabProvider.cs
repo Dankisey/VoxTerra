@@ -10,12 +10,14 @@ namespace _Project.Code.Server.Features.Players
         private readonly NetworkManager _network;
 
         private NetworkObject _prefab;
+        private readonly SpawnablePrefabFinder _spawnablePrefabFinder;
 
-        public PlayerPrefabProvider(NetworkManager network)
+        public PlayerPrefabProvider(NetworkManager network, SpawnablePrefabFinder spawnablePrefabFinderDependency)
         {
+            _spawnablePrefabFinder = spawnablePrefabFinderDependency;
             _network = network;
         }
 
-        public NetworkObject Prefab => _prefab ??= SpawnablePrefabFinder.Find<PlayerNetworkBridge>(_network);
+        public NetworkObject Prefab => _prefab ??= _spawnablePrefabFinder.Find<PlayerNetworkBridge>(_network);
     }
 }

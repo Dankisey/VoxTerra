@@ -3,18 +3,18 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    public static class FootReach
+    public sealed class FootReach
     {
-        private static readonly float3 _ahead = new float3(0f, 0f, 1f);
+        private readonly float3 _ahead = new float3(0f, 0f, 1f);
 
-        public static float MaxStepReachOf(in CharacterProportions body)
+        public float MaxStepReachOf(in CharacterProportions body)
         {
             float3 home = new float3(body.StanceHalfWidth, 0f, 0f);
 
             return MaxStepReachOf(body, home, _ahead);
         }
 
-        public static float MaxStepReachOf(in CharacterProportions body, float3 homeOffset, float3 direction)
+        public float MaxStepReachOf(in CharacterProportions body, float3 homeOffset, float3 direction)
         {
             float drop = body.LegDrop;
             float horizontal = math.sqrt(math.max(body.LegReach * body.LegReach - drop * drop, 0f));
@@ -34,12 +34,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return math.max(-along + math.sqrt(math.max(along * along + slack, 0f)), 0f);
         }
 
-        public static float UsableStepReachOf(float maxReach, CharacterAnimationSettings settings)
+        public float UsableStepReachOf(float maxReach, CharacterAnimationSettings settings)
         {
             return maxReach * settings.Legs.StepReachUseShare;
         }
 
-        public static float StepReachOf(
+        public float StepReachOf(
             float3 home,
             float3 velocity,
             float3 root,
@@ -57,7 +57,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return MaxStepReachOf(body, math.mul(inverse, home - root), math.mul(inverse, horizontal));
         }
 
-        public static float3 ClampedBesideOther(
+        public float3 ClampedBesideOther(
             float3 target,
             float3 otherFoot,
             float3 root,
@@ -77,7 +77,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return root + math.mul(rotation, local);
         }
 
-        public static float3 ClampedToReach(float3 target, float3 home, float maxReach)
+        public float3 ClampedToReach(float3 target, float3 home, float maxReach)
         {
             float3 offset = new float3(target.x - home.x, 0f, target.z - home.z);
             float distance = math.length(offset);
@@ -90,7 +90,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return new float3(home.x + offset.x, target.y, home.z + offset.z);
         }
 
-        public static float3 ClampedToJoint(float3 point, float3 joint, float maxDistance)
+        public float3 ClampedToJoint(float3 point, float3 joint, float maxDistance)
         {
             float3 offset = point - joint;
             float distance = math.length(offset);
@@ -101,14 +101,14 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return joint + offset / distance * maxDistance;
         }
 
-        public static float3 BelowJoint(float3 point, float jointHeight, float clearance)
+        public float3 BelowJoint(float3 point, float jointHeight, float clearance)
         {
             point.y = math.min(point.y, jointHeight - clearance);
 
             return point;
         }
 
-        public static float3 WithinJointReach(float3 point, float3 joint, float reach)
+        public float3 WithinJointReach(float3 point, float3 joint, float reach)
         {
             float3 offset = point - joint;
             float distance = math.length(offset);
@@ -120,7 +120,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         }
 
         // Constrain horizontal reach proportionally; separate axis clamps move planted feet.
-        public static float3 ConstrainedToJoint(
+        public float3 ConstrainedToJoint(
             float3 point,
             float3 joint,
             quaternion rotation,

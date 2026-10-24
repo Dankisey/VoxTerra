@@ -12,12 +12,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private const int NO_LEG = -1;
 
-        private static readonly float[] _bipedPhases = { 0f, 0.5f };
+        private readonly float[] _bipedPhases = { 0f, 0.5f };
 
         public readonly GaitSet Gaits;
         public readonly LegPairState[] Pairs;
         public readonly CreatureBone[] FootBones;
-        public readonly SteadyTurnTracker SteadyTurn = new SteadyTurnTracker();
+        public readonly SteadyTurnTracker SteadyTurn;
         public float3 PreviousRoot;
         public float PreviousBodyYaw;
         public float GaitPhase;
@@ -41,9 +41,17 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public int LeadingLedgeLeg = NO_LEG;
         public float3 StepUpDirection;
         public bool HasTrailingLegStartedOnLedge;
+        private readonly FootLegIndices _footLegIndices;
+        private readonly FootMotionMath _footMotionMath;
 
-        public FootPlacementMemory(GaitSet gaits, int pairCount, CreatureBone[] footBones)
+        public FootPlacementMemory(GaitSet gaits, int pairCount, CreatureBone[] footBones,
+            FootLegIndices footLegIndicesDependency,
+            FootMotionMath footMotionMathDependency
+        )
         {
+            _footLegIndices = footLegIndicesDependency;
+            _footMotionMath = footMotionMathDependency;
+            SteadyTurn = new SteadyTurnTracker(footMotionMathDependency: _footMotionMath);
             Gaits = gaits;
             Pairs = new LegPairState[pairCount];
             FootBones = new CreatureBone[LegCount];
@@ -82,7 +90,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public ref FootState StateOf(int leg)
         {
             CheckLeg(leg);
-            ref LegPairState pair = ref Pairs[FootLegIndices.PairOf(leg)];
+            ref LegPairState pair = ref Pairs[_footLegIndices.PairOf(leg)];
 
             if (leg % LEGS_PER_PAIR == LEFT)
                 return ref pair.LeftFoot;
@@ -93,7 +101,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public ref float3 HomeOf(int leg)
         {
             CheckLeg(leg);
-            ref LegPairState pair = ref Pairs[FootLegIndices.PairOf(leg)];
+            ref LegPairState pair = ref Pairs[_footLegIndices.PairOf(leg)];
 
             if (leg % LEGS_PER_PAIR == LEFT)
                 return ref pair.LeftHome;
@@ -104,7 +112,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public ref bool OutOfTurnOf(int leg)
         {
             CheckLeg(leg);
-            ref LegPairState pair = ref Pairs[FootLegIndices.PairOf(leg)];
+            ref LegPairState pair = ref Pairs[_footLegIndices.PairOf(leg)];
 
             if (leg % LEGS_PER_PAIR == LEFT)
                 return ref pair.IsLeftSteppedOutOfTurn;

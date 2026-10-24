@@ -4,17 +4,26 @@ using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
-    public static class StaggerRules
+    public sealed class StaggerRules
     {
-        public static void StaggerIfAlive(GameEntity target, int durationTicks, uint tick)
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly LivingEntityFinder _livingEntityFinder;
+
+        public StaggerRules(CombatActionStateMachine combatActionStateMachineDependency, LivingEntityFinder livingEntityFinderDependency)
         {
-            bool canBeStaggered = LivingEntityFinder.IsLiving(target) && target.hasCombatActionState;
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+        }
+
+        public void StaggerIfAlive(GameEntity target, int durationTicks, uint tick)
+        {
+            bool canBeStaggered = _livingEntityFinder.IsLiving(target) && target.hasCombatActionState;
 
             if (canBeStaggered == false)
                 return;
 
             CombatActionState action = target.combatActionState.Value;
-            target.ReplaceCombatActionState(CombatActionStateMachine.Staggered(action, tick, durationTicks));
+            target.ReplaceCombatActionState(_combatActionStateMachine.Staggered(action, tick, durationTicks));
         }
     }
 }

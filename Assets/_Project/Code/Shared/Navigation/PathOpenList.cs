@@ -95,7 +95,7 @@ namespace _Project.Code.Shared.Navigation
             _entries[second] = kept;
         }
 
-        private static bool IsBefore(PathOpenEntry first, PathOpenEntry second)
+        private bool IsBefore(PathOpenEntry first, PathOpenEntry second)
         {
             float firstTotal = first.Cost + first.Estimate;
             float secondTotal = second.Cost + second.Estimate;

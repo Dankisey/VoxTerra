@@ -66,20 +66,23 @@ namespace _Project.Code.Shared.Combat.Definitions
         public IReadOnlyList<CombatEffectData> PeriodicEffects => _periodicEffects;
         public IReadOnlyList<LastingEffectData> LastingEffects => _lastingEffects;
 
-        public static StatusDefinition Create(
+        public sealed class StatusDefinitionCreator
+        {
+            public StatusDefinition Create(
             ushort id,
             int durationTicks,
             int periodTicks,
             params CombatEffectData[] periodicEffects
         )
         {
-            StatusDefinition definition = CreateInstance<StatusDefinition>();
+            StatusDefinition definition = ScriptableObject.CreateInstance<StatusDefinition>();
             definition.SetId(id);
             definition._durationTicks = durationTicks;
             definition._periodTicks = periodTicks;
             definition._periodicEffects = new List<CombatEffectData>(periodicEffects);
 
             return definition;
+            }
         }
 
         public bool Carries<T>() where T : LastingEffectData

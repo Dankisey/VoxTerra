@@ -21,6 +21,22 @@ namespace _Project.Code.Shared.Net.Replication
         private ReplicatedComponentCatalog _catalog;
         private ReplicatedEntityTracker _tracker;
         private GameEntity _entity;
+        private OwnerPredictedComponents _ownerPredictedComponents;
+        private ReplicatedChangeApplier _replicatedChangeApplier;
+        private SyncedFieldWriter _syncedFieldWriter;
+        [Zenject.Inject]
+        public void InjectCalculators(
+            OwnerPredictedComponents ownerPredictedComponentsDependency,
+            ReplicatedChangeApplier replicatedChangeApplierDependency,
+            SyncedFieldWriter syncedFieldWriterDependency,
+            ReplicatedComponentCatalog catalog
+        )
+        {
+            _catalog = catalog;
+            _ownerPredictedComponents = ownerPredictedComponentsDependency;
+            _replicatedChangeApplier = replicatedChangeApplierDependency;
+            _syncedFieldWriter = syncedFieldWriterDependency;
+        }
 
         public uint NetworkId => _networkId.Value;
 
@@ -35,7 +51,7 @@ namespace _Project.Code.Shared.Net.Replication
         public void LinkMirror(GameEntity mirror)
         {
             _entity = mirror;
-            SyncedFieldWriter.WriteNetworkIdIfLinked(_entity, _networkId.Value);
+            _syncedFieldWriter.WriteNetworkIdIfLinked(_entity, _networkId.Value);
 
             foreach (byte[] packet in _packetsBeforeMirror)
                 Apply(new ArraySegment<byte>(packet));
@@ -74,7 +90,6 @@ namespace _Project.Code.Shared.Net.Replication
 
         private void Awake()
         {
-            _catalog = ReplicatedComponentCatalog.Game;
             _networkId.OnChange += OnNetworkIdChanged;
         }
 
@@ -122,15 +137,17 @@ namespace _Project.Code.Shared.Net.Replication
         private void Apply(ArraySegment<byte> packet)
         {
             IReadOnlyList<int> skipped = IsOwner
-                ? OwnerPredictedComponents.Indices
-                : ReplicatedChangeApplier.NothingSkipped;
-
-            ReplicatedChangeApplier.Apply(packet, _entity, _catalog, skipped);
+                ? _ownerPredictedComponents.Indices
+                : _replicatedChangeApplier.NothingSkipped;
+            _replicatedChangeApplier.Apply(packet, _entity, _catalog, skipped);
         }
 
         private void OnNetworkIdChanged(uint previous, uint next, bool asServer)
         {
-            SyncedFieldWriter.WriteNetworkIdIfLinked(_entity, next);
+            if (_entity == null)
+                return;
+
+            _syncedFieldWriter.WriteNetworkIdIfLinked(_entity, next);
         }
     }
 }

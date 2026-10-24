@@ -5,6 +5,7 @@ using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Combat.InputRules;
 using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
@@ -64,18 +65,26 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int ARROW_MAX_RESTING_ON_BODY = 3;
         private const float ARROW_MAX_SUBSTEP = 0.5f;
 
-        private static readonly Unity.Mathematics.float3 _arrowLaunchOffset = new Unity.Mathematics.float3(0.421f, -0.209f, 0.305f);
+        private readonly Unity.Mathematics.float3 _arrowLaunchOffset = new Unity.Mathematics.float3(0.421f, -0.209f, 0.305f);
 
         private readonly CombatDefinitionFactory _factory;
-
+        private readonly BowWeaponDefinition.BowWeaponDefinitionCreator _bowWeaponDefinitionCreator;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly MeleeWeaponDefinition.MeleeWeaponDefinitionCreator _meleeWeaponDefinitionCreator;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public CombatWeaponDefaults(CombatDefinitionFactory factory)
         {
+            _bowWeaponDefinitionCreator = _testComposition.Get<BowWeaponDefinition.BowWeaponDefinitionCreator>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _meleeWeaponDefinitionCreator = _testComposition.Get<MeleeWeaponDefinition.MeleeWeaponDefinitionCreator>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
             _factory = factory;
         }
 
         public ProjectileDefinition CreateArrow(ushort id, DamageTypeDefinition physical)
         {
-            ProjectileDefinition arrow = ProjectileDefinition.Create(
+            ProjectileDefinition arrow = _projectileDefinitionCreator.Create(
                 id,
                 ARROW_SPEED,
                 ARROW_GRAVITY,
@@ -94,7 +103,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public CombatActionDefinition CreateFirstKatanaStrike(ushort id, DamageTypeDefinition physical)
         {
-            CombatActionDefinition strike = CombatActionDefinition.Create(
+            CombatActionDefinition strike = _combatActionDefinitionCreator.Create(
                 id,
                 CreateKatanaCut(FIRST_KATANA_REACH, FIRST_KATANA_ANGLE_DEGREES, FIRST_KATANA_DAMAGE, physical)
             )
@@ -110,7 +119,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public CombatActionDefinition CreateSecondKatanaStrike(ushort id, DamageTypeDefinition physical)
         {
-            CombatActionDefinition strike = CombatActionDefinition.Create(
+            CombatActionDefinition strike = _combatActionDefinitionCreator.Create(
                 id,
                 CreateKatanaCut(SECOND_KATANA_REACH, SECOND_KATANA_ANGLE_DEGREES, SECOND_KATANA_DAMAGE, physical)
             )
@@ -126,7 +135,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public CombatActionDefinition CreateThirdKatanaStrike(ushort id, DamageTypeDefinition physical)
         {
-            CombatActionDefinition strike = CombatActionDefinition.Create(
+            CombatActionDefinition strike = _combatActionDefinitionCreator.Create(
                 id,
                 CreateKatanaCut(THIRD_KATANA_REACH, THIRD_KATANA_ANGLE_DEGREES, THIRD_KATANA_DAMAGE, physical)
             )
@@ -156,7 +165,7 @@ namespace _Project.Code.Tests.Combat.Defaults
             CombatActionDefinition thirdStrike
         )
         {
-            MeleeWeaponDefinition katana = MeleeWeaponDefinition.Create(
+            MeleeWeaponDefinition katana = _meleeWeaponDefinitionCreator.Create(
                 id,
                 new ComboStrike(firstStrike, FIRST_CONTINUE_WINDOW_TICKS),
                 new ComboStrike(secondStrike, SECOND_CONTINUE_WINDOW_TICKS),
@@ -168,7 +177,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public CombatActionDefinition CreateBowShot(ushort id, ProjectileDefinition arrow)
         {
-            CombatActionDefinition shot = CombatActionDefinition.Create(
+            CombatActionDefinition shot = _combatActionDefinitionCreator.Create(
                 id,
                 new ActionInstructionData(
                     new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, BOW_ARROW_DELAY_TICKS),
@@ -197,7 +206,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public BowWeaponDefinition CreateBow(ushort id, CombatActionDefinition shot)
         {
-            BowWeaponDefinition bow = BowWeaponDefinition.Create(id, shot);
+            BowWeaponDefinition bow = _bowWeaponDefinitionCreator.Create(id, shot);
 
             return _factory.AssignName(bow, "Bow");
         }

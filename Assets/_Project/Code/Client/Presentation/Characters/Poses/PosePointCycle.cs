@@ -16,6 +16,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         [SerializeField] private bool _inWorldAxes;
         [SerializeField] private PoseCycleWeight _weight;
 
+        public PosePointCycle(Vector3 amplitude)
+        {
+            _positiveAmplitude = amplitude;
+            _negativeAmplitude = amplitude;
+        }
+
         public PoseCycleClock Clock => _clock;
         public PoseCycleWave Wave => _wave;
         public float Frequency => _frequency;
@@ -25,11 +31,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public Vector3 NegativeAmplitude => _negativeAmplitude;
         public bool InWorldAxes => _inWorldAxes;
         public PoseCycleWeight Weight => _weight;
-
-        public static PosePointCycle Create(Vector3 amplitude)
-        {
-            return new PosePointCycle { _positiveAmplitude = amplitude, _negativeAmplitude = amplitude };
-        }
 
         public PosePointCycle WithNegativeAmplitude(Vector3 amplitude)
         {

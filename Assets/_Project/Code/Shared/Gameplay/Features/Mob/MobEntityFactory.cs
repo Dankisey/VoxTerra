@@ -52,7 +52,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return entity;
         }
 
-        private static void AddBody(GameEntity entity, MobSpeciesDefinition species, float3 feet, float yaw)
+        private void AddBody(GameEntity entity, MobSpeciesDefinition species, float3 feet, float yaw)
         {
             entity.AddPosition(feet);
             entity.AddRotation(quaternion.RotateY(yaw));
@@ -90,16 +90,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 entity.AddFlight(feet.y, species.VerticalSpeed, species.VerticalAcceleration);
         }
 
-        private static void AddCombat(GameEntity entity, MobSpeciesDefinition species)
+        private void AddCombat(GameEntity entity, MobSpeciesDefinition species)
         {
             entity.AddHealth(species.MaxHealth, species.MaxHealth);
             entity.AddLastDamagedTick(0u);
             entity.AddDeathTick(0u);
             entity.AddTeamId(CombatTeams.CREATURES);
-            entity.AddCombatActionState(CombatActionStateMachine.Idle);
+            entity.AddCombatActionState(default(_Project.Code.Shared.Combat.Actions.CombatActionState));
         }
 
-        private static void AddBehaviourIfAny(GameEntity entity, MobSpeciesDefinition species)
+        private void AddBehaviourIfAny(GameEntity entity, MobSpeciesDefinition species)
         {
             if (species.Behaviour == null)
                 return;
@@ -111,7 +111,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         private void AddStats(GameEntity entity, MobSpeciesDefinition species)
         {
-            CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(_catalog.Definitions.Stats);
+            CombatStatBuffer stats = new CombatStatBuffer(_catalog.Definitions.Stats);
             stats.SetBaseIfPresent(CombatStatKind.MoveSpeed, species.MoveSpeed);
             stats.Resolve(default(CombatStatModifierBuffer));
 

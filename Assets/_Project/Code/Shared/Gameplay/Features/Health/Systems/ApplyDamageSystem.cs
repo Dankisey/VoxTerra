@@ -4,6 +4,7 @@ using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using Entitas;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
@@ -16,10 +17,27 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _damage;
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _inReleaseOrder = CompareRequests;
+        private readonly Comparison<GameEntity> _inReleaseOrder;
+        private readonly CombatDamage _combatDamage;
+        private readonly CombatInvisibility _combatInvisibility;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly CombatModeRules _combatModeRules;
 
-        public ApplyDamageSystem(Contexts contexts, CombatCatalog catalog)
+        public ApplyDamageSystem(Contexts contexts, CombatCatalog catalog,
+            CombatDamage combatDamageDependency,
+            CombatInvisibility combatInvisibilityDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            CombatModeRules combatModeRules
+        )
         {
+            _combatModeRules = combatModeRules;
+            _inReleaseOrder = CompareRequests;
+            _combatDamage = combatDamageDependency;
+            _combatInvisibility = combatInvisibilityDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
             _game = contexts.game;
             _catalog = catalog;
             _damage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageAllowed).NoneOf(GameMatcher.DamageApplied));
@@ -38,7 +56,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         {
             DamageRequestComponent request = entity.damageRequest;
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-            bool canBeDamaged = LivingEntityFinder.IsLiving(target) && target.hasHealth;
+            bool canBeDamaged = _livingEntityFinder.IsLiving(target) && target.hasHealth;
 
             if (canBeDamaged == false)
                 return;
@@ -49,7 +67,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             GameEntity source = SourceOf(request);
-            float fullAmount = CombatDamage.FullAmount(request.Amount, source, target);
+            float fullAmount = _combatDamage.FullAmount(request.Amount, source, target);
             float applied = math.min(current, fullAmount);
             uint tick = (uint)_game.simulationTick.Value;
 
@@ -61,7 +79,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             entity.AddDamageApplied(applied, fullAmount);
         }
 
-        private static int CompareRequests(GameEntity left, GameEntity right)
+        private int CompareRequests(GameEntity left, GameEntity right)
         {
             DamageRequestComponent leftRequest = left.damageRequest;
             DamageRequestComponent rightRequest = right.damageRequest;
@@ -90,10 +108,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             if (request.IsIndirect)
                 return;
 
-            CombatInvisibility.Reveal(target, _catalog.Definitions);
+            _combatInvisibility.Reveal(target, _catalog.Definitions);
 
             if (request.SourceNetworkId != NO_SOURCE)
-                CombatInvisibility.Reveal(source, _catalog.Definitions);
+                _combatInvisibility.Reveal(source, _catalog.Definitions);
         }
 
         private void EndAttackerInvulnerability(GameEntity source, DamageRequestComponent request)
@@ -101,22 +119,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             bool isDealtByHand = request.IsIndirect == false;
 
             if (isDealtByHand && source != null)
-                CombatInvulnerability.BreakByAttacking(source, _catalog.Definitions);
+                _combatInvulnerability.BreakByAttacking(source, _catalog.Definitions);
         }
 
-        private static void ExtendCombatMode(GameEntity target, GameEntity source, DamageRequestComponent request, uint tick)
+        private void ExtendCombatMode(GameEntity target, GameEntity source, DamageRequestComponent request, uint tick)
         {
             if (target.hasCombatModeUntilTick == false || request.IsIndirect)
                 return;
 
             bool canJudgeDirection = source != null && source.isEnabled && source.hasPosition && target.hasPosition && target.hasVelocity;
             bool shouldExtend = canJudgeDirection == false
-                || CombatModeRules.ShouldExtendFromDamage(target.position.Value, source.position.Value, target.velocity.Value);
+                || _combatModeRules.ShouldExtendFromDamage(target.position.Value, source.position.Value, target.velocity.Value);
 
             if (shouldExtend == false)
                 return;
 
-            uint extendedUntilTick = CombatModeRules.ExtendedUntil(target.combatModeUntilTick.Value, tick, CombatModeRules.ACTION_DURATION_TICKS);
+            uint extendedUntilTick = _combatModeRules.ExtendedUntil(target.combatModeUntilTick.Value, tick, CombatModeRules.ACTION_DURATION_TICKS);
             target.ReplaceCombatModeUntilTick(extendedUntilTick);
         }
     }

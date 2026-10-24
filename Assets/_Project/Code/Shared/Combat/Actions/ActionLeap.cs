@@ -4,16 +4,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Actions
 {
-    public static class ActionLeap
+    public sealed class ActionLeap
     {
         private const int MAX_AIR_TICKS = 300;
 
-        public static float LaunchUpSpeedOf(float height, float gravity)
+        public float LaunchUpSpeedOf(float height, float gravity)
         {
             return math.sqrt(2f * math.abs(gravity) * math.max(0f, height));
         }
 
-        public static int AirTicksOf(float height, float gravity)
+        public int AirTicksOf(float height, float gravity)
         {
             float speed = LaunchUpSpeedOf(height, gravity);
             float lift = speed * SimulationTime.TICK_DELTA;
@@ -29,12 +29,12 @@ namespace _Project.Code.Shared.Combat.Actions
             return ticks;
         }
 
-        public static float ForwardSpeedOf(float distance, float height, float gravity)
+        public float ForwardSpeedOf(float distance, float height, float gravity)
         {
             return distance / (AirTicksOf(height, gravity) * SimulationTime.TICK_DELTA);
         }
 
-        public static uint LaunchTickOf(uint actionStartedAtTick, CombatActionDefinition definition, float gravity)
+        public uint LaunchTickOf(uint actionStartedAtTick, CombatActionDefinition definition, float gravity)
         {
             uint strikeTick = actionStartedAtTick + (uint)definition.WindupTicks;
             uint airTicks = (uint)AirTicksOf(definition.LeapHeight, gravity);
@@ -42,7 +42,7 @@ namespace _Project.Code.Shared.Combat.Actions
             return airTicks >= definition.WindupTicks ? actionStartedAtTick : strikeTick - airTicks;
         }
 
-        public static float FlightShareAt(uint actionStartedAtTick, CombatActionDefinition definition, float gravity, uint tick)
+        public float FlightShareAt(uint actionStartedAtTick, CombatActionDefinition definition, float gravity, uint tick)
         {
             uint launchTick = LaunchTickOf(actionStartedAtTick, definition, gravity);
             uint strikeTick = actionStartedAtTick + (uint)definition.WindupTicks;

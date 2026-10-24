@@ -3,11 +3,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class GlideStep
+    public sealed class GlideStep
     {
         private const float SLOWEST_TURNING_SPEED = 0.1f;
 
-        public static GlideState Opened(GlideState glide, float3 velocity, GlideSettings settings)
+        public GlideState Opened(GlideState glide, float3 velocity, GlideSettings settings)
         {
             float horizontalSpeed = math.length(velocity.xz);
             float pathPitch = math.atan2(velocity.y, horizontalSpeed);
@@ -23,7 +23,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return glide;
         }
 
-        public static GlideState Fly(GlideState glide, float2 moveAxis, GlideSettings settings)
+        public GlideState Fly(GlideState glide, float2 moveAxis, GlideSettings settings)
         {
             glide.IsStalled = IsStalled(glide, settings);
 
@@ -42,7 +42,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return glide;
         }
 
-        public static GlideState WithWind(GlideState glide, bool isInUpdraft, GlideSettings settings)
+        public GlideState WithWind(GlideState glide, bool isInUpdraft, GlideSettings settings)
         {
             float wantedLift = isInUpdraft ? settings.UpdraftRiseSpeed : 0f;
             glide.Lift = MovedToward(glide.Lift, wantedLift, settings.UpdraftAcceleration * SimulationTime.TICK_DELTA);
@@ -50,7 +50,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return glide;
         }
 
-        public static float TurnOf(GlideState glide, GlideSettings settings)
+        public float TurnOf(GlideState glide, GlideSettings settings)
         {
             float speed = math.max(glide.Speed, SLOWEST_TURNING_SPEED);
             float turnRate = settings.PathGravity * math.tan(glide.Bank) / speed;
@@ -59,14 +59,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return limitedRate * SimulationTime.TICK_DELTA;
         }
 
-        public static float3 VelocityOf(GlideState glide, float yaw, GlideSettings settings)
+        public float3 VelocityOf(GlideState glide, float yaw, GlideSettings settings)
         {
             float3 path = PathDirectionOf(glide.Pitch, yaw);
 
             return path * glide.Speed + new float3(0f, glide.Lift - settings.SinkSpeed, 0f);
         }
 
-        public static float SpeedAfterHit(GlideState glide, float yaw, float3 velocityAfterHit)
+        public float SpeedAfterHit(GlideState glide, float yaw, float3 velocityAfterHit)
         {
             float3 path = PathDirectionOf(glide.Pitch, yaw);
             float keptSpeed = math.dot(velocityAfterHit, path);
@@ -74,7 +74,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return math.clamp(keptSpeed, 0f, glide.Speed);
         }
 
-        private static bool IsStalled(GlideState glide, GlideSettings settings)
+        private bool IsStalled(GlideState glide, GlideSettings settings)
         {
             if (glide.IsStalled)
                 return glide.Speed < settings.StallSpeed + settings.StallRecoveryMargin;
@@ -82,7 +82,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return glide.Speed < settings.StallSpeed;
         }
 
-        private static float WantedPitchOf(float forwardAxis, GlideSettings settings)
+        private float WantedPitchOf(float forwardAxis, GlideSettings settings)
         {
             float axis = math.clamp(forwardAxis, -1f, 1f);
 
@@ -92,14 +92,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return math.lerp(settings.NeutralPitch, settings.ClimbPitch, -axis);
         }
 
-        private static float3 PathDirectionOf(float pitch, float yaw)
+        private float3 PathDirectionOf(float pitch, float yaw)
         {
             float horizontal = math.cos(pitch);
 
             return new float3(math.sin(yaw) * horizontal, math.sin(pitch), math.cos(yaw) * horizontal);
         }
 
-        private static float MovedToward(float value, float target, float maxStep)
+        private float MovedToward(float value, float target, float maxStep)
         {
             return value + math.clamp(target - value, -maxStep, maxStep);
         }

@@ -12,6 +12,7 @@ namespace _Project.Code.Client.Net
 {
     public sealed class ClientEntityMirror : IInitializable, IDisposable
     {
+        private readonly DiContainer _container;
         private readonly NetworkManager _network;
         private readonly GameContext _game;
         private readonly SpawnedObjectTracker<GameEntity> _mirrors;
@@ -21,12 +22,14 @@ namespace _Project.Code.Client.Net
 
         public ClientEntityMirror(
             NetworkManager network,
+            DiContainer container,
             Contexts contexts,
             IWorld world,
             MovementSettings movement,
             CombatCatalog combatCatalog
         )
         {
+            _container = container;
             _network = network;
             _game = contexts.game;
             _world = world;
@@ -53,6 +56,7 @@ namespace _Project.Code.Client.Net
             if (isHost || networkObject.TryGetComponent(out EntityReplicator replicator) == false)
                 return false;
 
+            _container.InjectGameObject(replicator.gameObject);
             entity = CreateMirror();
             replicator.LinkMirror(entity);
             LinkPlayerBridge(networkObject, entity);
@@ -74,7 +78,7 @@ namespace _Project.Code.Client.Net
             return entity;
         }
 
-        private static void Destroy(GameEntity entity)
+        private void Destroy(GameEntity entity)
         {
             if (entity == null || entity.isEnabled == false)
                 return;

@@ -7,6 +7,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
     {
         private const float HEIGHT_LOOK_AHEAD = 1f;
         private const float FULL_SPEED_SHARE = 1f;
+        private readonly MobPathMath _mobPathMath;
+
+        public MobFlightGeometry(MobPathMath mobPathMathDependency)
+        {
+            _mobPathMath = mobPathMathDependency;
+        }
 
         public bool IsBesideVerticalLeg(in MobSteeringInput input, PathWaypoint[] waypoints, int index, float flatDistance)
         {
@@ -33,7 +39,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             if (isFlightPoint == false || IsVerticalLeg(waypoints[index - 1], waypoints[index]) == false)
                 return false;
 
-            float flatDistance = math.length(MobPathMath.Flat(waypoints[index].Feet - input.Position));
+            float flatDistance = math.length(_mobPathMath.Flat(waypoints[index].Feet - input.Position));
 
             return flatDistance <= MobPathMath.WAYPOINT_REACH && HasVerticalRoom(input, waypoints[index].Feet.y);
         }
@@ -61,13 +67,13 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
         {
             float3 from = waypoints[index - 1].Feet;
             float3 to = waypoints[index].Feet;
-            float3 leg = MobPathMath.Flat(to - from);
+            float3 leg = _mobPathMath.Flat(to - from);
             float length = math.length(leg);
 
             if (length <= HEIGHT_LOOK_AHEAD)
                 return to.y;
 
-            float travelled = math.dot(MobPathMath.Flat(input.Position - from), leg / length) + HEIGHT_LOOK_AHEAD;
+            float travelled = math.dot(_mobPathMath.Flat(input.Position - from), leg / length) + HEIGHT_LOOK_AHEAD;
 
             return math.lerp(from.y, to.y, math.saturate(travelled / length));
         }
@@ -76,7 +82,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
         {
             float3 from = waypoints[index - 1].Feet;
             float3 to = waypoints[index].Feet;
-            float length = math.length(MobPathMath.Flat(to - from));
+            float length = math.length(_mobPathMath.Flat(to - from));
             float rise = math.abs(to.y - from.y);
             float neededVerticalSpeed = rise / math.max(length, math.EPSILON) * input.MoveSpeed;
 
@@ -92,14 +98,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             float height = input.Height;
             float clearance = input.Species.FlightNavigation.GroundClearance;
 
-            return FlightStepRules.HasVerticalRoom(input.World, input.Position, toHeight, radius, height, clearance);
+            return default(FlightStepRules).HasVerticalRoom(input.World, input.Position, toHeight, radius, height, clearance);
         }
 
         // Treat tiny horizontal shifts as vertical to avoid turning on normalized leftovers.
         private bool IsVerticalLeg(PathWaypoint from, PathWaypoint to)
         {
             bool isFlight = from.Move == PathMove.Fly && to.Move == PathMove.Fly;
-            bool isOverOnePoint = math.length(MobPathMath.Flat(to.Feet - from.Feet)) <= MobPathMath.WAYPOINT_REACH;
+            bool isOverOnePoint = math.length(_mobPathMath.Flat(to.Feet - from.Feet)) <= MobPathMath.WAYPOINT_REACH;
             bool changesHeight = math.abs(to.Feet.y - from.Feet.y) > math.EPSILON;
 
             return isFlight && isOverOnePoint && changesHeight;

@@ -2,6 +2,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -14,6 +15,12 @@ namespace _Project.Code.Tests.Movement
         private const float TOLERANCE_DEGREES = 0.01f;
 
         private MovementSettings _settings;
+        private readonly MovementStep _movementStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public LookTurnTests()
+        {
+            _movementStep = _testComposition.Get<MovementStep>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -138,7 +145,7 @@ namespace _Project.Code.Tests.Movement
 
             quaternion rotation = quaternion.RotateY(math.radians(COURSE_DEGREES));
 
-            Assert.AreEqual(COURSE_DEGREES, math.degrees(MovementStep.YawOf(rotation)), TOLERANCE_DEGREES);
+            Assert.AreEqual(COURSE_DEGREES, math.degrees(_movementStep.YawOf(rotation)), TOLERANCE_DEGREES);
         }
 
         [Test]
@@ -161,7 +168,7 @@ namespace _Project.Code.Tests.Movement
 
         private float TurnedBy(float bodyDegrees, float lookDegrees, bool isMoving)
         {
-            float turned = MovementStep.TurnedTowardsLook(
+            float turned = _movementStep.TurnedTowardsLook(
                 math.radians(bodyDegrees),
                 math.radians(lookDegrees),
                 isMoving,

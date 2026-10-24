@@ -24,9 +24,11 @@ namespace _Project.Code.Client.World
         private readonly Dictionary<int3, long> _meshBytes = new();
         private readonly Material[] _materials;
         private readonly Transform _root;
+        private readonly ChunkMeshBuilder _chunkMeshBuilder;
 
-        public ChunkViewPool(WorldSettings settings)
+        public ChunkViewPool(WorldSettings settings, ChunkMeshBuilder chunkMeshBuilderDependency)
         {
+            _chunkMeshBuilder = chunkMeshBuilderDependency;
             _materials = new[] { settings.ChunkMaterial, settings.WaterMaterial };
             _root = new GameObject(ROOT_NAME).transform;
         }
@@ -55,8 +57,7 @@ namespace _Project.Code.Client.World
 
             MeshFilter view = GetOrRentView(chunkCoordinate);
             int indexCount = indices.Length + waterIndices.Length;
-
-            ChunkMeshBuilder.Apply(view.sharedMesh, vertices, indices, waterIndices);
+            _chunkMeshBuilder.Apply(view.sharedMesh, vertices, indices, waterIndices);
             TrackMeshBytes(chunkCoordinate, vertices.Length, indexCount);
         }
 
@@ -102,7 +103,7 @@ namespace _Project.Code.Client.World
         private MeshFilter Rent(int3 chunkCoordinate)
         {
             MeshFilter view = _freeViews.Count > 0 ? _freeViews.Pop() : Create();
-            float3 worldOrigin = ChunkCoordinates.ToWorldOrigin(chunkCoordinate);
+            float3 worldOrigin = default(ChunkCoordinates).ToWorldOrigin(chunkCoordinate);
 
             view.gameObject.name = $"{VIEW_NAME_PREFIX} {chunkCoordinate}";
             view.transform.position = worldOrigin;
@@ -144,7 +145,7 @@ namespace _Project.Code.Client.World
                 MeshMemoryBytes -= bytes;
         }
 
-        private static void DestroyMeshOf(MeshFilter view)
+        private void DestroyMeshOf(MeshFilter view)
         {
             if (view != null && view.sharedMesh != null)
                 Object.Destroy(view.sharedMesh);

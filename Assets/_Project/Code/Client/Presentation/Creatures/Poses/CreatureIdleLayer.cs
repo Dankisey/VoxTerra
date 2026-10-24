@@ -22,7 +22,7 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
             if (_motion.TryGetLocalPose(bone, frame.Rig, out Vector3 offset, out Quaternion turn) == false)
                 return false;
 
-            target = BoneTarget.AddInLocalPose(offset, turn);
+            target = new BoneTarget(offset, true, turn, true, BoneTarget.FULL_WEIGHT, true, true, true);
 
             return true;
         }

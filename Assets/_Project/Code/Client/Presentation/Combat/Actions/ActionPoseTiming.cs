@@ -4,7 +4,7 @@ using _Project.Code.Shared.Combat.InputRules;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    public static class ActionPoseTiming
+    public sealed class ActionPoseTiming
     {
         private const int BOW_HOLD_CYCLE_TICKS = 30;
         private const int NO_TICKS = 0;
@@ -16,15 +16,21 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private const int HOLD_TRACK_PHASE = 1;
         private const int RELEASE_TRACK_PHASE = 2;
         private const int BOW_RECOVERY_TRACK_PHASE = 3;
+        private readonly ActionInputRules _actionInputRules;
 
-        public static CombatActionPhase FinalPhaseOf(ushort actionId)
+        public ActionPoseTiming(ActionInputRules actionInputRulesDependency)
+        {
+            _actionInputRules = actionInputRulesDependency;
+        }
+
+        public CombatActionPhase FinalPhaseOf(ushort actionId)
         {
             bool isAbility = actionId == (ushort)CombatActionId.Ability;
 
             return isAbility ? CombatActionPhase.Recovery : CombatActionPhase.Finish;
         }
 
-        public static int StrikeTrackPhaseOf(CombatActionPhase phase)
+        public int StrikeTrackPhaseOf(CombatActionPhase phase)
         {
             switch (phase)
             {
@@ -42,7 +48,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             }
         }
 
-        public static int BowTrackPhaseOf(CombatActionPhase phase)
+        public int BowTrackPhaseOf(CombatActionPhase phase)
         {
             switch (phase)
             {
@@ -60,14 +66,14 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             }
         }
 
-        public static CombatActionPhase CreatureFinalPhaseOf(CombatActionDefinition definition)
+        public CombatActionPhase CreatureFinalPhaseOf(CombatActionDefinition definition)
         {
             bool hasFinish = definition != null && definition.FinishTicks > NO_TICKS;
 
             return hasFinish ? CombatActionPhase.Finish : CombatActionPhase.Recovery;
         }
 
-        public static int PhaseTicksOf(CombatActionDefinition combatAction, CombatActionPhase phase)
+        public int PhaseTicksOf(CombatActionDefinition combatAction, CombatActionPhase phase)
         {
             if (combatAction == null)
                 return NO_TICKS;
@@ -88,7 +94,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             }
         }
 
-        public static int BowPhaseTicksOf(BowWeaponDefinition bow, CombatActionPhase phase)
+        public int BowPhaseTicksOf(BowWeaponDefinition bow, CombatActionPhase phase)
         {
             CombatActionDefinition shot = bow.Shot;
 
@@ -98,7 +104,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             switch (phase)
             {
                 case CombatActionPhase.Draw:
-                    ChargeHoldRuleData charge = ActionInputRules.ChargeOf(shot);
+                    ChargeHoldRuleData charge = _actionInputRules.ChargeOf(shot);
 
                     return charge == null ? NO_TICKS : charge.MaxChargeTicks;
 

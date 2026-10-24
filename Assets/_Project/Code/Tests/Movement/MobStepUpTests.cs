@@ -11,6 +11,12 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -27,7 +33,7 @@ namespace _Project.Code.Tests.Movement
         private const float SHORT_OF_THE_STEP_X = 2f;
         private const int PLATEAU_LENGTH = 12;
 
-        private static readonly float3 TowardTheStep = new float3(1f, 0f, 0f);
+        private readonly float3 _towardTheStep = new float3(1f, 0f, 0f);
 
         private MovementTestWorld _world;
         private CombatCatalog _catalog;
@@ -36,25 +42,62 @@ namespace _Project.Code.Tests.Movement
         private MobEntityFactory _mobs;
         private Systems _systems;
         private uint _tick;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
+        private readonly ActionEventRules _actionEventRules = new ActionEventRules();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobStepUpTests()
+        {
+            _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _strikeVolumeFinder = _testComposition.Get<StrikeVolumeFinder>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
-            _species = MobSpeciesDefinition.Create(WOLF_SPECIES_ID, FindBite(_catalog.Definitions));
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
+            _species = _mobSpeciesDefinitionCreator.Create(WOLF_SPECIES_ID, FindBite(_catalog.Definitions));
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
 
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
             _systems = new Systems();
             _systems.Add(capabilities);
-            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _mobSettings));
+            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _mobSettings,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>(),
+                    bodyHitboxFinder: _bodyHitboxFinder,
+                    combatHitQuery: _combatHitQuery,
+                    strikeVolumeFinder: _strikeVolumeFinder,
+                    actionEventRules: _actionEventRules,
+                    actionEventRecorder: _actionEventRecorder
+                ));
             _systems.Add(capabilities);
-            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
-            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings));
-            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings));
+            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings,
+                    flightStepDependency: _testComposition.Get<FlightStep>(),
+                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                    swimStepDependency: _testComposition.Get<SwimStep>(),
+                    waterDepthDependency: new WaterDepth()
+                ));
+            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
             _systems.Initialize();
             _tick = 100u;
@@ -147,8 +190,8 @@ namespace _Project.Code.Tests.Movement
 
         private GameEntity CreateWalkingWolf()
         {
-            GameEntity wolf = _mobs.Create(_species, MobSpawn.At(MovementTestWorld.GroundPosition(0.5f, 0.5f), 0f));
-            wolf.ReplaceDirection(TowardTheStep);
+            GameEntity wolf = _mobs.Create(_species, new MobSpawn(new GroundPositionFinder().At(0.5f, 0.5f), 0f));
+            wolf.ReplaceDirection(_towardTheStep);
 
             return wolf;
         }
@@ -171,7 +214,7 @@ namespace _Project.Code.Tests.Movement
             }
         }
 
-        private static CombatActionDefinition FindBite(CombatCatalogData definitions)
+        private CombatActionDefinition FindBite(CombatCatalogData definitions)
         {
             foreach (CombatActionDefinition action in definitions.Actions)
             {

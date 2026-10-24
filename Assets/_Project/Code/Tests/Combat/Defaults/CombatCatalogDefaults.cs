@@ -1,13 +1,20 @@
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
-    public static class CombatCatalogDefaults
+    public sealed class CombatCatalogDefaults
     {
         public const string RETURN_HOME_SHIELD_NAME = "ReturnHomeShield";
+        private readonly DamageTypeDefinition.DamageTypeDefinitionCreator _damageTypeDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatCatalogDefaults()
+        {
+            _damageTypeDefinitionCreator = _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>();
+        }
 
-        public static CombatCatalogData CreateBaseline()
+        public CombatCatalogData CreateBaseline()
         {
             CombatDefinitionFactory factory = new CombatDefinitionFactory();
             CombatStatDefaults stats = new CombatStatDefaults(factory);
@@ -16,8 +23,7 @@ namespace _Project.Code.Tests.Combat.Defaults
             CombatAbilityDefaults abilities = new CombatAbilityDefaults(factory);
             CreatureCombatDefaults creatures = new CreatureCombatDefaults(factory);
 
-            DamageTypeDefinition physical = factory.AssignName(
-                DamageTypeDefinition.Create(CombatContentIds.DamageTypes.PHYSICAL),
+            DamageTypeDefinition physical = factory.AssignName(_damageTypeDefinitionCreator.Create(CombatContentIds.DamageTypes.PHYSICAL),
                 "Physical"
             );
 

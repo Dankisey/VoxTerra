@@ -36,14 +36,14 @@ namespace _Project.Code.Shared.Combat.Actions
                      | Hold | Release | Dodge | Stagger | Dead | Finish
     }
 
-    public static class CombatActionPhases
+    public readonly struct CombatActionPhases
     {
-        public static bool Contains(CombatActionPhaseMask mask, CombatActionPhase phase)
+        public bool Contains(CombatActionPhaseMask mask, CombatActionPhase phase)
         {
             return (mask & MaskOf(phase)) != CombatActionPhaseMask.None;
         }
 
-        public static CombatActionPhaseMask MaskOf(CombatActionPhase phase)
+        public CombatActionPhaseMask MaskOf(CombatActionPhase phase)
         {
             return (CombatActionPhaseMask)(1 << (int)phase);
         }

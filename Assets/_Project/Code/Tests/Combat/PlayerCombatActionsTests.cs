@@ -8,6 +8,7 @@ using _Project.Code.Tests.Combat.Defaults;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -22,6 +23,16 @@ namespace _Project.Code.Tests.Combat
         private const ushort THIRD_STRIKE_ID = 103;
 
         private MovementTestWorld _world;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly PlayerCombatActions _playerCombatActions;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PlayerCombatActionsTests()
+        {
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _playerCombatActions = _testComposition.Get<PlayerCombatActions>();
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -38,13 +49,13 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void TryStartBufferedAction_DodgeCancelsKatanaFinishToo()
         {
-            PlayerSimulationState finish = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState finish = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             finish.Combat.Action.ActionId = (ushort)CombatActionId.Katana;
             finish.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Finish;
-            finish.Stamina.Current = DodgeDefinition.Default.StaminaMax;
+            finish.Stamina.Current = new DodgeDefinition().StaminaMax;
 
-            finish = PlayerCombatActions.AcceptInput(finish, Command(0u, PlayerInputButtons.Dodge), DodgeContent());
-            PlayerCombatActions.TryStartBufferedAction(ref finish, Command(0u), DodgeContent());
+            finish = _playerCombatActions.AcceptInput(finish, Command(0u, PlayerInputButtons.Dodge), DodgeContent());
+            _playerCombatActions.TryStartBufferedAction(ref finish, Command(0u), DodgeContent());
 
             Assert.That(finish.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
         }
@@ -52,21 +63,21 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void TryStartBufferedAction_DodgeCancelsKatanaRecoveryButNotActive()
         {
-            PlayerSimulationState active = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState active = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             active.Combat.Action.ActionId = (ushort)CombatActionId.Katana;
             active.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Active;
             active.Combat.BufferedButtons = PlayerInputButtons.Dodge;
             active.Combat.BufferedInputUntilTick = 10u;
 
             PlayerSimulationState blocked = active;
-            PlayerCombatActions.TryStartBufferedAction(ref blocked, Command(5u), DodgeContent());
+            _playerCombatActions.TryStartBufferedAction(ref blocked, Command(5u), DodgeContent());
 
             Assert.That(blocked.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
 
             active.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Recovery;
 
             PlayerSimulationState allowed = active;
-            PlayerCombatActions.TryStartBufferedAction(ref allowed, Command(5u), DodgeContent());
+            _playerCombatActions.TryStartBufferedAction(ref allowed, Command(5u), DodgeContent());
 
             Assert.That(allowed.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
         }
@@ -74,18 +85,18 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void AcceptInput_HigherPriorityRemainsWhenTwoButtonsAreBuffered()
         {
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             state.Combat.Action.ActionId = (ushort)CombatActionId.Katana;
             state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Active;
 
-            state = PlayerCombatActions.AcceptInput(state, Command(5u, PlayerInputButtons.PrimaryAttack), DodgeContent());
-            state = PlayerCombatActions.AcceptInput(state, Command(6u, PlayerInputButtons.Dodge), DodgeContent());
+            state = _playerCombatActions.AcceptInput(state, Command(5u, PlayerInputButtons.PrimaryAttack), DodgeContent());
+            state = _playerCombatActions.AcceptInput(state, Command(6u, PlayerInputButtons.Dodge), DodgeContent());
 
             Assert.That(state.Combat.BufferedButtons, Is.EqualTo(PlayerInputButtons.Dodge));
 
             state.Combat.Action.ActionId = (ushort)CombatActionId.None;
             state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Neutral;
-            PlayerCombatActions.TryStartBufferedAction(ref state, Command(6u), DodgeContent());
+            _playerCombatActions.TryStartBufferedAction(ref state, Command(6u), DodgeContent());
 
             Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
         }
@@ -93,12 +104,12 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Advance_ExpiredOrZeroDurationActionReturnsToNeutral()
         {
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             state.Combat.Action.ActionId = (ushort)CombatActionId.Dodge;
             state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Dodge;
             state.Combat.Action.PhaseEndsAtTick = 5u;
 
-            PlayerSimulationState result = PlayerCombatActions.Advance(state, default(InputCommand), 5u, DodgeContent());
+            PlayerSimulationState result = _playerCombatActions.Advance(state, default(InputCommand), 5u, DodgeContent());
 
             Assert.That(result.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
             Assert.That(result.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
@@ -107,7 +118,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Execute_ThreeDodgesSpendStaminaAndFourthIsRejected()
         {
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             MovementBody body = Body();
 
             for (uint tick = 0u; tick < 36u; tick++)
@@ -128,7 +139,7 @@ namespace _Project.Code.Tests.Combat
         public void Execute_DodgeStopsAtVoxelWallAndReplaysIdentically()
         {
             _world.PlaceBlocksInBox(new int3(0, 11, 2), new int3(0, 12, 2), BlockType.Stone);
-            PlayerSimulationState source = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState source = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             MovementBody body = Body();
             InputCommand input = Command(0u, PlayerInputButtons.Dodge, new float2(0f, 1f));
 
@@ -152,7 +163,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Execute_DodgeCapturesWorldDirectionWithoutStartingCombatMode()
         {
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             MovementBody body = Body();
             InputCommand press = Command(0u, PlayerInputButtons.Dodge, new float2(1f, 0f));
 
@@ -168,17 +179,17 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void StrikeFromFreeMode_AimsWhereTheCameraLooksNotWhereTheBodyRuns()
         {
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             InputCommand input = Command(0u, PlayerInputButtons.PrimaryAttack, new float2(1f, 0f));
 
-            state = PlayerCombatActions.AcceptInput(
+            state = _playerCombatActions.AcceptInput(
                 state,
                 input,
                 DodgeContent()
                     .WithInputBufferTicks(BUFFER_TICKS)
             );
             PlayerSimulationState started = state;
-            PlayerCombatActions.TryStartBufferedAction(
+            _playerCombatActions.TryStartBufferedAction(
                 ref started,
                 Command(0u),
                 DodgeContent()
@@ -192,12 +203,11 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void TryStartBufferedAction_RegenDelayUsesAbsoluteTicks()
         {
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             state.Combat.BufferedButtons = PlayerInputButtons.Dodge;
             state.Combat.BufferedInputUntilTick = 16u;
             state.Stamina.RegenBlockedUntilTick = 30u;
-
-            PlayerCombatActions.TryStartBufferedAction(ref state, Command(10u), DodgeContent());
+            _playerCombatActions.TryStartBufferedAction(ref state, Command(10u), DodgeContent());
 
             Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
             Assert.That(state.Combat.Action.ActionStartedAtTick, Is.EqualTo(10u));
@@ -207,11 +217,11 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Katana_UsesCatalogPhasesAndWaitsForTheWindowInsteadOfCuttingTheStrike()
         {
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            MeleeWeaponDefinition katana = _combatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
 
-            state = PlayerCombatActions.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack), DodgeContent());
-            PlayerCombatActions.TryStartBufferedAction(
+            state = _playerCombatActions.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack), DodgeContent());
+            _playerCombatActions.TryStartBufferedAction(
                 ref state,
                 Command(0u),
                 DodgeContent()
@@ -222,7 +232,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(0));
             Assert.That(state.Combat.Action.PhaseEndsAtTick, Is.EqualTo(6u));
 
-            state = PlayerCombatActions.Advance(
+            state = _playerCombatActions.Advance(
                 state,
                 default(InputCommand),
                 5u,
@@ -231,7 +241,7 @@ namespace _Project.Code.Tests.Combat
             );
             Assert.That(state.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Active));
 
-            state = PlayerCombatActions.Advance(
+            state = _playerCombatActions.Advance(
                 state,
                 default(InputCommand),
                 7u,
@@ -240,7 +250,7 @@ namespace _Project.Code.Tests.Combat
             );
             Assert.That(state.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Recovery));
 
-            state = PlayerCombatActions.Advance(
+            state = _playerCombatActions.Advance(
                 state,
                 default(InputCommand),
                 11u,
@@ -250,21 +260,20 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Combat.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
             Assert.That(state.Combat.Action.PhaseEndsAtTick, Is.EqualTo(30u), "First hit hold ends at the wrong time");
 
-            state = PlayerCombatActions.AcceptInput(
+            state = _playerCombatActions.AcceptInput(
                 state,
                 Command(14u, PlayerInputButtons.PrimaryAttack),
                 DodgeContent()
                     .WithInputBufferTicks(BUFFER_TICKS)
             );
-            PlayerCombatActions.TryStartBufferedAction(
+            _playerCombatActions.TryStartBufferedAction(
                 ref state,
                 Command(14u),
                 DodgeContent()
                     .WithKatana(katana)
             );
             Assert.That(state.Combat.Action.ComboIndex, Is.EqualTo(0), "Second hit started over the first hit hold");
-
-            PlayerCombatActions.TryStartBufferedAction(
+            _playerCombatActions.TryStartBufferedAction(
 
                 ref state,
                 Command(17u),
@@ -278,10 +287,10 @@ namespace _Project.Code.Tests.Combat
 
         private PlayerSimulationState Execute(PlayerSimulationState state, InputCommand input, MovementBody body)
         {
-            return PlayerSimulationStep.Execute(state, input, body, _world, _world.MovementSettings, DodgeContent());
+            return _playerSimulationStep.Execute(state, input, body, _world, _world.MovementSettings, DodgeContent());
         }
 
-        private static MovementBody Body()
+        private MovementBody Body()
         {
             return new MovementBody
             {
@@ -297,13 +306,13 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState state = InFirstStrikeFinish(22u);
 
-            state = PlayerCombatActions.AcceptInput(
+            state = _playerCombatActions.AcceptInput(
                 state,
                 Command(16u, PlayerInputButtons.PrimaryAttack),
                 DodgeContent()
                     .WithInputBufferTicks(BUFFER_TICKS)
             );
-            PlayerCombatActions.TryStartBufferedAction(
+            _playerCombatActions.TryStartBufferedAction(
                 ref state,
                 Command(16u),
                 DodgeContent()
@@ -319,13 +328,13 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState state = InFirstStrikeFinish(22u);
 
-            state = PlayerCombatActions.AcceptInput(
+            state = _playerCombatActions.AcceptInput(
                 state,
                 Command(13u, PlayerInputButtons.PrimaryAttack),
                 DodgeContent()
                     .WithInputBufferTicks(BUFFER_TICKS)
             );
-            PlayerCombatActions.TryStartBufferedAction(
+            _playerCombatActions.TryStartBufferedAction(
                 ref state,
                 Command(13u),
                 DodgeContent()
@@ -342,13 +351,13 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState state = AfterFirstStrike(22u);
 
-            state = PlayerCombatActions.AcceptInput(
+            state = _playerCombatActions.AcceptInput(
                 state,
                 Command(24u, PlayerInputButtons.PrimaryAttack),
                 DodgeContent()
                     .WithInputBufferTicks(BUFFER_TICKS)
             );
-            PlayerCombatActions.TryStartBufferedAction(
+            _playerCombatActions.TryStartBufferedAction(
                 ref state,
                 Command(24u),
                 DodgeContent()
@@ -365,13 +374,13 @@ namespace _Project.Code.Tests.Combat
             PlayerSimulationState state = InFirstStrikeFinish(22u);
             state.Combat.Action.ComboIndex = 2;
 
-            state = PlayerCombatActions.AcceptInput(
+            state = _playerCombatActions.AcceptInput(
                 state,
                 Command(16u, PlayerInputButtons.PrimaryAttack),
                 DodgeContent()
                     .WithInputBufferTicks(BUFFER_TICKS)
             );
-            PlayerCombatActions.TryStartBufferedAction(
+            _playerCombatActions.TryStartBufferedAction(
                 ref state,
                 Command(16u),
                 DodgeContent()
@@ -387,8 +396,8 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState state = InFirstStrikeFinish(22u);
 
-            state = PlayerCombatActions.AcceptInput(state, Command(13u, PlayerInputButtons.Dodge), DodgeContent());
-            PlayerCombatActions.TryStartBufferedAction(
+            state = _playerCombatActions.AcceptInput(state, Command(13u, PlayerInputButtons.Dodge), DodgeContent());
+            _playerCombatActions.TryStartBufferedAction(
                 ref state,
                 Command(13u),
                 DodgeContent()
@@ -417,19 +426,19 @@ namespace _Project.Code.Tests.Combat
             Assert.That(TryGetSecondStrikeTick(22u, out _), Is.False, "Action did not end on time");
         }
 
-        private static bool TryGetSecondStrikeTick(uint pressTick, out uint secondStrikeTick)
+        private bool TryGetSecondStrikeTick(uint pressTick, out uint secondStrikeTick)
         {
             MeleeWeaponDefinition katana = Katana();
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             state.Combat.EquippedWeaponId = (ushort)CombatActionId.Katana;
 
-            state = PlayerCombatActions.AcceptInput(
+            state = _testComposition.Get<PlayerCombatActions>().AcceptInput(
                 state,
                 Command(0u, PlayerInputButtons.PrimaryAttack),
                 DodgeContent()
                     .WithInputBufferTicks(BUFFER_TICKS)
             );
-            PlayerCombatActions.TryStartBufferedAction(
+            _testComposition.Get<PlayerCombatActions>().TryStartBufferedAction(
                 ref state,
                 Command(0u),
                 DodgeContent()
@@ -444,13 +453,13 @@ namespace _Project.Code.Tests.Combat
                     ? PlayerInputButtons.PrimaryAttack
                     : PlayerInputButtons.None;
 
-                state = PlayerCombatActions.AcceptInput(
+                state = _testComposition.Get<PlayerCombatActions>().AcceptInput(
                     state,
                     Command(tick, pressed),
                     DodgeContent()
                         .WithInputBufferTicks(BUFFER_TICKS)
                 );
-                PlayerCombatActions.TryStartBufferedAction(
+                _testComposition.Get<PlayerCombatActions>().TryStartBufferedAction(
                     ref state,
                     Command(tick),
                     DodgeContent()
@@ -464,7 +473,7 @@ namespace _Project.Code.Tests.Combat
                     return true;
                 }
 
-                state = PlayerCombatActions.Advance(
+                state = _testComposition.Get<PlayerCombatActions>().Advance(
                     state,
                     default(InputCommand),
                     tick,
@@ -478,9 +487,9 @@ namespace _Project.Code.Tests.Combat
             return false;
         }
 
-        private static PlayerSimulationState InFirstStrikeFinish(uint endsAtTick)
+        private PlayerSimulationState InFirstStrikeFinish(uint endsAtTick)
         {
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             state.Combat.Action.ActionId = (ushort)CombatActionId.Katana;
             state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Finish;
             state.Combat.Action.PhaseEndsAtTick = endsAtTick;
@@ -490,11 +499,11 @@ namespace _Project.Code.Tests.Combat
             return state;
         }
 
-        private static PlayerSimulationState AfterFirstStrike(uint endedAtTick)
+        private PlayerSimulationState AfterFirstStrike(uint endedAtTick)
         {
             PlayerSimulationState state = InFirstStrikeFinish(endedAtTick);
 
-            return PlayerCombatActions.Advance(
+            return _testComposition.Get<PlayerCombatActions>().Advance(
                 state,
                 default(InputCommand),
                 endedAtTick - 1u,
@@ -503,9 +512,9 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static MeleeWeaponDefinition Katana()
+        private MeleeWeaponDefinition Katana()
         {
-            return MeleeWeaponDefinition.Create(
+            return _testComposition.Get<MeleeWeaponDefinition.MeleeWeaponDefinitionCreator>().Create(
                 (ushort)CombatActionId.Katana,
                 Strike(FIRST_STRIKE_ID, 4, 2, 6),
                 Strike(SECOND_STRIKE_ID, 5, 2, 6),
@@ -513,9 +522,9 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static ComboStrike Strike(ushort id, int windup, int active, int recovery)
+        private ComboStrike Strike(ushort id, int windup, int active, int recovery)
         {
-            CombatActionDefinition action = CombatActionDefinition.Create(id)
+            CombatActionDefinition action = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>().Create(id)
                 .WithWindupTicks(windup)
                 .WithActiveTicks(active)
                 .WithRecoveryTicks(recovery)
@@ -527,11 +536,11 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void HeldAttack_ContinuesTheComboWithoutANewPress()
         {
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            MeleeWeaponDefinition katana = _combatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
 
-            state = PlayerCombatActions.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack), DodgeContent());
-            PlayerCombatActions.TryStartBufferedAction(
+            state = _playerCombatActions.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack), DodgeContent());
+            _playerCombatActions.TryStartBufferedAction(
                 ref state,
                 Command(0u),
                 DodgeContent()
@@ -544,21 +553,21 @@ namespace _Project.Code.Tests.Combat
             {
                 InputCommand held = Held(tick, PlayerInputButtons.PrimaryAttack);
 
-                state = PlayerCombatActions.Advance(
+                state = _playerCombatActions.Advance(
                     state,
                     default(InputCommand),
                     tick,
                     DodgeContent()
                         .WithKatana(katana)
                 );
-                state = PlayerCombatActions.AcceptInput(
+                state = _playerCombatActions.AcceptInput(
                     state,
                     held,
                     DodgeContent()
                         .WithInputBufferTicks(PlayerCombatActions.INPUT_BUFFER_TICKS)
                         .WithKatana(katana)
                 );
-                PlayerCombatActions.TryStartBufferedAction(
+                _playerCombatActions.TryStartBufferedAction(
                     ref state,
                     held,
                     DodgeContent()
@@ -572,21 +581,21 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void HeldAttack_StartsNothingOnItsOwn()
         {
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            MeleeWeaponDefinition katana = _combatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
 
             for (uint tick = 0u; tick <= 10u; tick++)
             {
                 InputCommand held = Held(tick, PlayerInputButtons.PrimaryAttack);
 
-                state = PlayerCombatActions.AcceptInput(
+                state = _playerCombatActions.AcceptInput(
                     state,
                     held,
                     DodgeContent()
                         .WithInputBufferTicks(PlayerCombatActions.INPUT_BUFFER_TICKS)
                         .WithKatana(katana)
                 );
-                PlayerCombatActions.TryStartBufferedAction(
+                _playerCombatActions.TryStartBufferedAction(
                     ref state,
                     held,
                     DodgeContent()
@@ -602,11 +611,11 @@ namespace _Project.Code.Tests.Combat
         {
             const uint CLICK_TICKS = 3u;
 
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            MeleeWeaponDefinition katana = _combatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
 
-            state = PlayerCombatActions.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack), DodgeContent());
-            PlayerCombatActions.TryStartBufferedAction(
+            state = _playerCombatActions.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack), DodgeContent());
+            _playerCombatActions.TryStartBufferedAction(
                 ref state,
                 Command(0u),
                 DodgeContent()
@@ -619,21 +628,21 @@ namespace _Project.Code.Tests.Combat
                     ? Held(tick, PlayerInputButtons.PrimaryAttack)
                     : Command(tick);
 
-                state = PlayerCombatActions.Advance(
+                state = _playerCombatActions.Advance(
                     state,
                     default(InputCommand),
                     tick,
                     DodgeContent()
                         .WithKatana(katana)
                 );
-                state = PlayerCombatActions.AcceptInput(
+                state = _playerCombatActions.AcceptInput(
                     state,
                     input,
                     DodgeContent()
                         .WithInputBufferTicks(PlayerCombatActions.INPUT_BUFFER_TICKS)
                         .WithKatana(katana)
                 );
-                PlayerCombatActions.TryStartBufferedAction(
+                _playerCombatActions.TryStartBufferedAction(
                     ref state,
                     input,
                     DodgeContent()
@@ -649,7 +658,7 @@ namespace _Project.Code.Tests.Combat
         {
             const uint STAGGER_ENDS_AT_TICK = 20u;
 
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = _combatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = Staggered(STAGGER_ENDS_AT_TICK);
             uint firstStrikeTick = FirstActionTickWhenPressedEveryTick(state, katana, PlayerInputButtons.PrimaryAttack);
 
@@ -661,7 +670,7 @@ namespace _Project.Code.Tests.Combat
         {
             const uint STAGGER_ENDS_AT_TICK = 20u;
 
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = _combatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = Staggered(STAGGER_ENDS_AT_TICK);
             state.Combat.EquippedWeaponId = (ushort)CombatActionId.Bow;
             uint firstDrawTick = FirstActionTickWhenPressedEveryTick(state, katana, PlayerInputButtons.PrimaryAttack);
@@ -678,7 +687,7 @@ namespace _Project.Code.Tests.Combat
             PlayerSimulationState source = Staggered(STAGGER_ENDS_AT_TICK);
             source.Combat.EquippedWeaponId = (ushort)CombatActionId.Katana;
 
-            PlayerSimulationState result = PlayerCombatActions.SwitchWeaponIfPressedAtRest(
+            PlayerSimulationState result = _playerCombatActions.SwitchWeaponIfPressedAtRest(
                 source,
                 Command(SWITCH_TICK, PlayerInputButtons.SwitchWeapon)
             );
@@ -692,11 +701,11 @@ namespace _Project.Code.Tests.Combat
         {
             const uint SWITCH_TICK = 10u;
 
-            PlayerSimulationState source = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState source = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             source.Health.IsDead = true;
             source.Combat.EquippedWeaponId = (ushort)CombatActionId.Katana;
 
-            PlayerSimulationState result = PlayerCombatActions.SwitchWeaponIfPressedAtRest(
+            PlayerSimulationState result = _playerCombatActions.SwitchWeaponIfPressedAtRest(
                 source,
                 Command(SWITCH_TICK, PlayerInputButtons.SwitchWeapon)
             );
@@ -709,10 +718,10 @@ namespace _Project.Code.Tests.Combat
         {
             const uint SWITCH_TICK = 10u;
 
-            PlayerSimulationState source = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState source = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             source.Combat.EquippedWeaponId = (ushort)CombatActionId.Katana;
 
-            PlayerSimulationState result = PlayerCombatActions.SwitchWeaponIfPressedAtRest(
+            PlayerSimulationState result = _playerCombatActions.SwitchWeaponIfPressedAtRest(
                 source,
                 Command(SWITCH_TICK, PlayerInputButtons.SwitchWeapon)
             );
@@ -720,24 +729,24 @@ namespace _Project.Code.Tests.Combat
             Assert.That(result.Combat.EquippedWeaponId, Is.EqualTo((ushort)CombatActionId.Bow));
         }
 
-        private static uint FirstActionTickWhenPressedEveryTick(PlayerSimulationState state, MeleeWeaponDefinition katana, PlayerInputButtons button)
+        private uint FirstActionTickWhenPressedEveryTick(PlayerSimulationState state, MeleeWeaponDefinition katana, PlayerInputButtons button)
         {
             const uint FIRST_PRESS_TICK = 10u;
             const uint LAST_TICK = 40u;
 
-            BowWeaponDefinition bow = CombatCatalogDefaults.CreateBaseline().BowWeaponById((ushort)CombatActionId.Bow);
+            BowWeaponDefinition bow = _testComposition.Get<CombatCatalogDefaults>().CreateBaseline().BowWeaponById((ushort)CombatActionId.Bow);
 
             for (uint tick = FIRST_PRESS_TICK; tick <= LAST_TICK; tick++)
             {
                 InputCommand press = Command(tick, button);
 
-                state = PlayerCombatActions.AcceptInput(
+                state = _testComposition.Get<PlayerCombatActions>().AcceptInput(
                     state,
                     press,
                     DodgeContent()
                         .WithInputBufferTicks(BUFFER_TICKS)
                 );
-                PlayerCombatActions.TryStartBufferedAction(
+                _testComposition.Get<PlayerCombatActions>().TryStartBufferedAction(
                     ref state,
                     press,
                     DodgeContent()
@@ -750,7 +759,7 @@ namespace _Project.Code.Tests.Combat
                 if (hasStarted)
                     return tick;
 
-                state = PlayerCombatActions.Advance(
+                state = _testComposition.Get<PlayerCombatActions>().Advance(
                     state,
                     press,
                     tick,
@@ -763,31 +772,31 @@ namespace _Project.Code.Tests.Combat
             return uint.MaxValue;
         }
 
-        private static PlayerCombatContent DodgeContent()
+        private PlayerCombatContent DodgeContent()
         {
-            return new PlayerCombatContent(DodgeDefinition.Default);
+            return new PlayerCombatContent(new DodgeDefinition());
         }
 
-        private static PlayerSimulationState Staggered(uint endsAtTick)
+        private PlayerSimulationState Staggered(uint endsAtTick)
         {
-            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            PlayerSimulationState state = StateAt(new GroundPositionFinder().At(0.5f, 0.5f));
             state.Combat.Action.PhaseIndex = (byte)CombatActionPhase.Stagger;
             state.Combat.Action.PhaseEndsAtTick = endsAtTick;
 
             return state;
         }
 
-        private static InputCommand Held(uint tick, PlayerInputButtons held)
+        private InputCommand Held(uint tick, PlayerInputButtons held)
         {
             return new InputCommand(tick, default(float2), 0f, 0f, false, held, PlayerInputButtons.None, 0, 0);
         }
 
-        private static InputCommand Command(uint tick, PlayerInputButtons pressed = PlayerInputButtons.None, float2 moveAxis = default)
+        private InputCommand Command(uint tick, PlayerInputButtons pressed = PlayerInputButtons.None, float2 moveAxis = default)
         {
             return new InputCommand(tick, moveAxis, 0f, 0f, false, PlayerInputButtons.None, pressed, 0, 0);
         }
 
-        private static PlayerSimulationState StateAt(float3 position)
+        private PlayerSimulationState StateAt(float3 position)
         {
             return new PlayerSimulationState
             {
@@ -797,7 +806,7 @@ namespace _Project.Code.Tests.Combat
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
-                Stamina = { Current = DodgeDefinition.Default.StaminaMax },
+                Stamina = { Current = new DodgeDefinition().StaminaMax },
             };
         }
     }

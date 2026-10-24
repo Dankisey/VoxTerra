@@ -38,12 +38,12 @@ namespace _Project.Code.Server.Features.Players
 
         public float3 FeetOnSurfaceAt(float2 column)
         {
-            int surfaceHeight = TerrainShape.SurfaceHeight(column, _seed.Value, _seed.Terrain);
+            int surfaceHeight = default(TerrainShape).SurfaceHeight(column, _seed.Value, _seed.Terrain);
 
             return new float3(column.x, surfaceHeight + FEET_ABOVE_SURFACE, column.y);
         }
 
-        private static float2 SpiralOffsetOf(int step)
+        private float2 SpiralOffsetOf(int step)
         {
             int x = 0;
             int z = 0;

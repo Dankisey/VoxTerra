@@ -5,16 +5,16 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Content
 {
-    public static class GeneratedAssetLabel
+    public sealed class GeneratedAssetLabel
     {
         public const string LABEL = "VoxTerraGenerated";
 
-        public static bool IsAppliedTo(Object asset)
+        public bool IsAppliedTo(Object asset)
         {
             return AssetDatabase.GetLabels(asset).Contains(LABEL);
         }
 
-        public static void ApplyTo(Object asset)
+        public void ApplyTo(Object asset)
         {
             string[] labels = AssetDatabase.GetLabels(asset);
 
@@ -25,7 +25,7 @@ namespace _Project.Code.Editor.Content
             AssetDatabase.SetLabels(asset, withGenerated);
         }
 
-        public static bool IsAppliedTo(string path)
+        public bool IsAppliedTo(string path)
         {
             Object asset = AssetDatabase.LoadMainAssetAtPath(path);
 

@@ -10,6 +10,7 @@ using _Project.Code.Shared.World;
 using Entitas;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Shared.Gameplay.Features.Spawn;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 {
@@ -35,6 +36,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
         private readonly CombatAimParams _aim;
         private readonly IGroup<GameEntity> _players;
         private readonly IGroup<GameEntity> _bodies;
+        private readonly MobSpawnArea _mobSpawnArea;
+        private readonly MobSpawnLayout _mobSpawnLayout;
+        private readonly MobSpawnPlacement _mobSpawnPlacement;
+        private readonly MobSpawnVisibility _mobSpawnVisibility;
 
         public SpawnWorldMobsSystem(
             Contexts contexts,
@@ -44,9 +49,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             WorldSettings worldSettings,
             WorldSeed seed,
             IWorld world,
-            CombatCatalog catalog
+            CombatCatalog catalog,
+            MobSpawnArea mobSpawnAreaDependency,
+            MobSpawnLayout mobSpawnLayoutDependency,
+            MobSpawnPlacement mobSpawnPlacementDependency,
+            MobSpawnVisibility mobSpawnVisibilityDependency
         )
         {
+            _mobSpawnArea = mobSpawnAreaDependency;
+            _mobSpawnLayout = mobSpawnLayoutDependency;
+            _mobSpawnPlacement = mobSpawnPlacementDependency;
+            _mobSpawnVisibility = mobSpawnVisibilityDependency;
             _game = contexts.game;
             _factory = factory;
             _packs = packs;
@@ -98,7 +111,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 
             foreach (GameEntity player in _playerBuffer)
             {
-                int2 center = MobSpawnArea.ColumnAt(player.position.Value);
+                int2 center = _mobSpawnArea.ColumnAt(player.position.Value);
 
                 for (int x = center.x - radius; x <= center.x + radius; x++)
                 {
@@ -113,10 +126,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 
             foreach (int2 column in _columns)
             {
-                if (MobSpawnLayout.HasCamp(_seed.Value, column, spawning))
+                if (_mobSpawnLayout.HasCamp(_seed.Value, column, spawning))
                     _candidates.Add(new MobSpawnKey(_seed.Value, column, MobSpawnKind.Camp, FIRST_SLOT));
 
-                if (MobSpawnLayout.HasWanderer(_seed.Value, column, spawning))
+                if (_mobSpawnLayout.HasWanderer(_seed.Value, column, spawning))
                     _candidates.Add(new MobSpawnKey(_seed.Value, column, MobSpawnKind.Wanderer, FIRST_SLOT));
             }
         }
@@ -171,12 +184,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 
             if (groupKey.Kind == MobSpawnKind.Camp)
             {
-                camp = MobSpawnLayout.CampOf(groupKey.Seed, groupKey.Column, _settings.Spawning);
+                camp = _mobSpawnLayout.CampOf(groupKey.Seed, groupKey.Column, _settings.Spawning);
 
                 if (camp == null)
                     return false;
 
-                count = MobSpawnLayout.CampSize(groupKey.Seed, groupKey.Column, camp);
+                count = _mobSpawnLayout.CampSize(groupKey.Seed, groupKey.Column, camp);
             }
 
             if (TryReadExistingBounds(groupKey, count, out bounds, out bool hasFixedBounds) == false)
@@ -192,8 +205,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
                     continue;
 
                 MobCampSlot place = camp == null
-                    ? MobCampSlot.MemberOf(MobSpawnLayout.WandererOf(key, _settings.Spawning))
-                    : MobSpawnLayout.SlotOf(key, camp);
+                    ? new MobCampSlot(_mobSpawnLayout.WandererOf(key, _settings.Spawning), false)
+                    : _mobSpawnLayout.SlotOf(key, camp);
 
                 if (place.Species == null)
                 {
@@ -205,7 +218,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
                 if (TryPrepare(key, place, out PreparedSpawn spawn) == false)
                     return false;
 
-                MobSpawnBounds bodyBounds = MobSpawnBounds.OfBody(spawn.ActualFeet, spawn.Body);
+                MobSpawnBounds bodyBounds = new MobSpawnBounds(spawn.ActualFeet, spawn.Body);
 
                 if (hasFixedBounds)
                 {
@@ -267,15 +280,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             if (_game.GetEntityWithDefeatedMobSpawnKey(key) != null)
                 return false;
 
-            float2 column = MobSpawnLayout.ColumnOf(key, _settings.Spawning);
+            float2 column = _mobSpawnLayout.ColumnOf(key, _settings.Spawning);
 
-            if (MobSpawnPlacement.TryAt(_world, _seed, column, species, out float3 groundFeet) == false)
+            if (_mobSpawnPlacement.TryAt(_world, _seed, column, species, out float3 groundFeet) == false)
                 return false;
 
             float3 actualFeet = groundFeet + new float3(0f, species.IsFlying ? species.HoverHeight : 0f, 0f);
             MovementBody body = new MovementBody { Radius = species.Radius, Height = species.Height };
-            bool isInside = MobSpawnArea.IsWithinRadius(actualFeet, _playerBuffer, _worldSettings.SimulationRadiusChunks);
-            bool hasRoom = MobSpawnPlacement.CanFitWithoutOverlap(actualFeet, body, _bodyBuffer) && HasRoomInPreparedGroup(actualFeet, body);
+            bool isInside = _mobSpawnArea.IsWithinRadius(actualFeet, _playerBuffer, _worldSettings.SimulationRadiusChunks);
+            bool hasRoom = _mobSpawnPlacement.CanFitWithoutOverlap(actualFeet, body, _bodyBuffer) && HasRoomInPreparedGroup(actualFeet, body);
 
             if (isInside == false || hasRoom == false || CanAppear(key, actualFeet, body) == false)
                 return false;
@@ -289,7 +302,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
         {
             foreach (PreparedSpawn other in _prepared)
             {
-                if (MobSpawnPlacement.AreOverlapping(feet, body, other.ActualFeet, other.Body))
+                if (_mobSpawnPlacement.AreOverlapping(feet, body, other.ActualFeet, other.Body))
                     return false;
             }
 
@@ -303,15 +316,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 
             MobSpawnSettings spawning = _settings.Spawning;
 
-            return MobSpawnVisibility.IsAllowed(feet, body, _playerBuffer, _world, _aim, spawning.MinWandererDistance, spawning.ViewAngleDegrees);
+            return _mobSpawnVisibility.IsAllowed(feet, body, _playerBuffer, _world, _aim, spawning.MinWandererDistance, spawning.ViewAngleDegrees);
         }
 
         private void CreateMob(PreparedSpawn prepared, MobSpawnBounds bounds, uint packId)
         {
             MobSpawnKey key = prepared.Key;
-            RandomKey facingKey = RandomKey.Of(RandomStream.Spawn, key.Seed).WithSubject((uint)key.GetHashCode()).WithRoll(FACING_ROLL);
-            float yaw = DeterministicRandom.Fraction(facingKey) * math.TAU;
-            Mob.MobSpawn spawn = Mob.MobSpawn.At(prepared.GroundFeet, yaw);
+            RandomKey facingKey = new RandomKey(RandomStream.Spawn, key.Seed).WithSubject((uint)key.GetHashCode()).WithRoll(FACING_ROLL);
+            float yaw = default(DeterministicRandom).Fraction(facingKey) * math.TAU;
+            Mob.MobSpawn spawn = new Mob.MobSpawn(prepared.GroundFeet, yaw);
 
             if (key.Kind == MobSpawnKind.Camp)
                 spawn = spawn.WithHome().WithPack(packId);

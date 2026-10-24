@@ -45,19 +45,19 @@ namespace _Project.Code.Shared.Navigation
 
             int piecesToLabel = PiecesThatMayHoldGround();
             int3 firstPiece = Chunk * PathGraphLimits.PIECES_PER_CHUNK_SIDE;
-            PathCellFacts<ChunkBlockReader> regionCells = new PathCellFacts<ChunkBlockReader>(Blocks, PathGraphLimits.RegionBody(), Facts);
+            PathCellFacts<ChunkBlockReader> regionCells = new PathCellFacts<ChunkBlockReader>(Blocks, default(PathGraphLimits).RegionBody(), Facts);
 
             for (int index = 0; index < piecesToLabel; index++)
             {
                 Facts.Clear();
-                PathRegionLabeler.LabelPieceIfNew(ref regionCells, firstPiece + PathGraphLimits.PieceOffsetInChunk(index), Parents, RegionSteps, PiecesSeen, KeyByCell, Sums);
+                default(PathRegionLabeler).LabelPieceIfNew(ref regionCells, firstPiece + default(PathGraphLimits).PieceOffsetInChunk(index), Parents, RegionSteps, PiecesSeen, KeyByCell, Sums);
             }
 
             WriteRegions();
             WriteLabelsOfGroundedPieces(firstPiece, piecesToLabel);
 
             for (int index = 0; index < piecesToLabel; index++)
-                FindLinksFrom(firstPiece + PathGraphLimits.PieceOffsetInChunk(index));
+                FindLinksFrom(firstPiece + default(PathGraphLimits).PieceOffsetInChunk(index));
 
             WriteCosts();
         }
@@ -78,7 +78,7 @@ namespace _Project.Code.Shared.Navigation
 
         private bool HasSurfaceOnTop()
         {
-            int3 origin = ChunkCoordinates.ToWorldOrigin(Chunk);
+            int3 origin = default(ChunkCoordinates).ToWorldOrigin(Chunk);
             int3 aboveTop = origin + new int3(0, WorldConstants.CHUNK_SIZE, 0);
             bool isWater = Blocks.GetBlock(origin) == BlockType.Water;
 
@@ -102,7 +102,7 @@ namespace _Project.Code.Shared.Navigation
         {
             for (int pieceIndex = 0; pieceIndex < piecesToLabel; pieceIndex++)
             {
-                int3 piece = firstPiece + PathGraphLimits.PieceOffsetInChunk(pieceIndex);
+                int3 piece = firstPiece + default(PathGraphLimits).PieceOffsetInChunk(pieceIndex);
 
                 if (HasGround(piece) == false)
                     continue;
@@ -111,8 +111,8 @@ namespace _Project.Code.Shared.Navigation
 
                 for (int index = 0; index < PathGraphLimits.PIECE_VOLUME; index++)
                 {
-                    bool isStandable = KeyByCell.TryGetValue(PathGraphLimits.CellAt(piece, index), out int3 key);
-                    PieceLabels.Add(isStandable ? (ushort)PathGraphLimits.IndexOf(key) : PathGraph.NOT_STANDABLE);
+                    bool isStandable = KeyByCell.TryGetValue(default(PathGraphLimits).CellAt(piece, index), out int3 key);
+                    PieceLabels.Add(isStandable ? (ushort)default(PathGraphLimits).IndexOf(key) : PathGraph.NOT_STANDABLE);
                 }
             }
         }
@@ -121,7 +121,7 @@ namespace _Project.Code.Shared.Navigation
         {
             for (int index = 0; index < PathGraphLimits.PIECE_VOLUME; index++)
             {
-                if (KeyByCell.ContainsKey(PathGraphLimits.CellAt(piece, index)))
+                if (KeyByCell.ContainsKey(default(PathGraphLimits).CellAt(piece, index)))
                     return true;
             }
 
@@ -131,22 +131,21 @@ namespace _Project.Code.Shared.Navigation
         private void FindLinksFrom(int3 piece)
         {
             Facts.Clear();
-            PathCellFacts<ChunkBlockReader> regionCells = new PathCellFacts<ChunkBlockReader>(Blocks, PathGraphLimits.RegionBody(), Facts);
-            PathCellFacts<ChunkBlockReader> linkCells = new PathCellFacts<ChunkBlockReader>(Blocks, PathGraphLimits.LinkBody(), Facts);
+            PathCellFacts<ChunkBlockReader> regionCells = new PathCellFacts<ChunkBlockReader>(Blocks, default(PathGraphLimits).RegionBody(), Facts);
+            PathCellFacts<ChunkBlockReader> linkCells = new PathCellFacts<ChunkBlockReader>(Blocks, default(PathGraphLimits).LinkBody(), Facts);
 
             for (int index = 0; index < PathGraphLimits.PIECE_VOLUME; index++)
             {
-                int3 cell = PathGraphLimits.CellAt(piece, index);
+                int3 cell = default(PathGraphLimits).CellAt(piece, index);
 
                 if (KeyByCell.TryGetValue(cell, out int3 fromKey) == false)
                     continue;
-
-                PathStepRules.FindSteps(ref linkCells, cell, LinkSteps);
+                default(PathStepRules).FindSteps(ref linkCells, cell, LinkSteps);
 
                 for (int stepIndex = 0; stepIndex < LinkSteps.Length; stepIndex++)
                 {
                     PathStep step = LinkSteps[stepIndex];
-                    bool hasTarget = PathRegionLabeler.TryGetKey(
+                    bool hasTarget = default(PathRegionLabeler).TryGetKey(
                         ref regionCells,
                         step.To,
                         Parents,
@@ -183,7 +182,7 @@ namespace _Project.Code.Shared.Navigation
             Links[index] = link;
         }
 
-        private static void ClassifyMove(int3 fromCell, PathStep step, out PathGraphMove move, out byte blocks)
+        private void ClassifyMove(int3 fromCell, PathStep step, out PathGraphMove move, out byte blocks)
         {
             int3 delta = step.To - fromCell;
             int rise = delta.y;
@@ -216,8 +215,8 @@ namespace _Project.Code.Shared.Navigation
         {
             for (int width = link.MaxWidth + 1; width <= PathGraphLimits.MAX_WIDTH; width++)
             {
-                PathAgent body = PathGraphLimits.BodyOfSize(width, 1);
-                bool fits = PathStepRules.IsStandable(Blocks, body, from) && PathStepRules.IsStandable(Blocks, body, to);
+                PathAgent body = default(PathGraphLimits).BodyOfSize(width, 1);
+                bool fits = default(PathStepRules).IsStandable(Blocks, body, from) && default(PathStepRules).IsStandable(Blocks, body, to);
 
                 if (fits == false)
                     break;
@@ -227,8 +226,8 @@ namespace _Project.Code.Shared.Navigation
 
             for (int height = link.MaxHeight + 1; height <= PathGraphLimits.MAX_HEIGHT; height++)
             {
-                PathAgent body = PathGraphLimits.BodyOfSize(1, height);
-                bool fits = PathStepRules.HasRoom(Blocks, body, from) && PathStepRules.HasRoom(Blocks, body, to);
+                PathAgent body = default(PathGraphLimits).BodyOfSize(1, height);
+                bool fits = default(PathStepRules).HasRoom(Blocks, body, from) && default(PathStepRules).HasRoom(Blocks, body, to);
 
                 if (fits == false)
                     break;

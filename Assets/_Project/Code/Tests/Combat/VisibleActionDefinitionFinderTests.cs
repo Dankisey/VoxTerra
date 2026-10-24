@@ -8,6 +8,7 @@ using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Net.Bridges;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -33,24 +34,37 @@ namespace _Project.Code.Tests.Combat
         private CombatActionDefinition _shot;
         private AbilityDefinition _firstAbility;
         private AbilityDefinition _secondAbility;
+        private readonly AbilityDefinition.AbilityDefinitionCreator _abilityDefinitionCreator;
+        private readonly BowWeaponDefinition.BowWeaponDefinitionCreator _bowWeaponDefinitionCreator;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly MeleeWeaponDefinition.MeleeWeaponDefinitionCreator _meleeWeaponDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public VisibleActionDefinitionFinderTests()
+        {
+            _abilityDefinitionCreator = _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>();
+            _bowWeaponDefinitionCreator = _testComposition.Get<BowWeaponDefinition.BowWeaponDefinitionCreator>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _meleeWeaponDefinitionCreator = _testComposition.Get<MeleeWeaponDefinition.MeleeWeaponDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _firstStrike = Own(CombatActionDefinition.Create(FIRST_ACTION_ID));
-            _nextStrike = Own(CombatActionDefinition.Create(NEXT_ACTION_ID));
-            _shot = Own(CombatActionDefinition.Create(SHOT_ACTION_ID));
-            CombatActionDefinition decoy = Own(CombatActionDefinition.Create(DECOY_ACTION_ID));
-            _firstAbility = Own(AbilityDefinition.Create(FIRST_ABILITY_ID, new SelfCombatTargetingData()));
-            _secondAbility = Own(AbilityDefinition.Create(SECOND_ABILITY_ID, new SelfCombatTargetingData()));
+            _firstStrike = Own(_combatActionDefinitionCreator.Create(FIRST_ACTION_ID));
+            _nextStrike = Own(_combatActionDefinitionCreator.Create(NEXT_ACTION_ID));
+            _shot = Own(_combatActionDefinitionCreator.Create(SHOT_ACTION_ID));
+            CombatActionDefinition decoy = Own(_combatActionDefinitionCreator.Create(DECOY_ACTION_ID));
+            _firstAbility = Own(_abilityDefinitionCreator.Create(FIRST_ABILITY_ID, new SelfCombatTargetingData()));
+            _secondAbility = Own(_abilityDefinitionCreator.Create(SECOND_ABILITY_ID, new SelfCombatTargetingData()));
             WeaponDefinition[] weapons =
             {
-                Own(MeleeWeaponDefinition.Create(1, new ComboStrike(decoy, 0))),
-                Own(BowWeaponDefinition.Create(2, decoy)),
-                Own(MeleeWeaponDefinition.Create(MELEE_ID, new ComboStrike(_firstStrike, 0), null, new ComboStrike(_nextStrike, 0))),
-                Own(BowWeaponDefinition.Create(BOW_ID, _shot)),
-                Own(MeleeWeaponDefinition.Create(EMPTY_MELEE_ID, new ComboStrike(null, 0))),
-                Own(BowWeaponDefinition.Create(EMPTY_BOW_ID, null))
+                Own(_meleeWeaponDefinitionCreator.Create(1, new ComboStrike(decoy, 0))),
+                Own(_bowWeaponDefinitionCreator.Create(2, decoy)),
+                Own(
+                    _meleeWeaponDefinitionCreator.Create(MELEE_ID, new ComboStrike(_firstStrike, 0), null, new ComboStrike(_nextStrike, 0))),
+                Own(_bowWeaponDefinitionCreator.Create(BOW_ID, _shot)),
+                Own(_meleeWeaponDefinitionCreator.Create(EMPTY_MELEE_ID, new ComboStrike(null, 0))),
+                Own(_bowWeaponDefinitionCreator.Create(EMPTY_BOW_ID, null))
             };
             _catalog = Own(ScriptableObject.CreateInstance<CombatCatalog>());
             _catalog.ApplyDefinitionsForAuthoring(new CombatCatalogData(
@@ -149,7 +163,7 @@ namespace _Project.Code.Tests.Combat
             return item;
         }
 
-        private static void AssertLookup(
+        private void AssertLookup(
             CombatCatalog catalog,
             ushort weaponId,
             AbilitySlots abilities,
@@ -159,7 +173,7 @@ namespace _Project.Code.Tests.Combat
         )
         {
             VisibleCombatAction action = new VisibleCombatAction((ushort)kind, comboIndex, 0u, 0u, false);
-            bool hasDefinition = VisibleActionDefinitionFinder.TryFind(catalog, weaponId, abilities, action, out CombatActionDefinition actual);
+            bool hasDefinition = _testComposition.Get<VisibleActionDefinitionFinder>().TryFind(catalog, weaponId, abilities, action, out CombatActionDefinition actual);
 
             Assert.That(hasDefinition, Is.EqualTo(expected != null));
 

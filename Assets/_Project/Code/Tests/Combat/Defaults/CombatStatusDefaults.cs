@@ -1,6 +1,7 @@
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Combat.LastingEffects;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
@@ -41,9 +42,13 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int SPAWN_PROTECTION_TICKS = 60;
 
         private readonly CombatDefinitionFactory _factory;
-
+        private readonly EffectSetDefinition.EffectSetDefinitionCreator _effectSetDefinitionCreator;
+        private readonly StatusDefinition.StatusDefinitionCreator _statusDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public CombatStatusDefaults(CombatDefinitionFactory factory)
         {
+            _effectSetDefinitionCreator = _testComposition.Get<EffectSetDefinition.EffectSetDefinitionCreator>();
+            _statusDefinitionCreator = _testComposition.Get<StatusDefinition.StatusDefinitionCreator>();
             _factory = factory;
         }
 
@@ -74,17 +79,17 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public EffectSetDefinition CreateParryReply(ushort id)
         {
-            return _factory.AssignName(EffectSetDefinition.Create(id, new StaggerCombatEffectData(PARRY_STAGGER_TICKS)), "ParryStagger");
+            return _factory.AssignName(_effectSetDefinitionCreator.Create(id, new StaggerCombatEffectData(PARRY_STAGGER_TICKS)), "ParryStagger");
         }
 
         public EffectSetDefinition CreateGliderHitReply(ushort id)
         {
-            return _factory.AssignName(EffectSetDefinition.Create(id, new StaggerCombatEffectData(GLIDER_HIT_STAGGER_TICKS)), "GliderHitStagger");
+            return _factory.AssignName(_effectSetDefinitionCreator.Create(id, new StaggerCombatEffectData(GLIDER_HIT_STAGGER_TICKS)), "GliderHitStagger");
         }
 
         public StatusDefinition CreateBurn(ushort id, DamageTypeDefinition physical)
         {
-            StatusDefinition burn = StatusDefinition.Create(
+            StatusDefinition burn = _statusDefinitionCreator.Create(
                 id,
                 BURN_DURATION_TICKS,
                 BURN_PERIOD_TICKS,
@@ -152,7 +157,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         private StatusDefinition CreateLastingStatus(ushort id, int durationTicks)
         {
-            return StatusDefinition.Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
+            return _statusDefinitionCreator.Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
                 .WithStackPolicy(StatusStackPolicy.RefreshDuration)
                 .WithStackScope(StatusStackScope.PerSource)
                 .WithMaximumSourceInstances(SINGLE_SOURCE_INSTANCE);

@@ -117,14 +117,14 @@ namespace _Project.Code.Tests.Combat
             cleaner.Dispose();
         }
 
-        private static CombatHistoryPose Pose(uint networkId, float3 position, bool isInvulnerable)
+        private CombatHistoryPose Pose(uint networkId, float3 position, bool isInvulnerable)
         {
             return new CombatHistoryPose
             {
                 NetworkId = networkId,
                 Position = position,
                 Rotation = quaternion.identity,
-                Hitbox = BodyHitbox.Standing(0.4f, 1.6875f),
+                Hitbox = new BodyHitbox(0.4f, 1.6875f),
                 IsAlive = true,
                 IsInvulnerable = isInvulnerable
             };

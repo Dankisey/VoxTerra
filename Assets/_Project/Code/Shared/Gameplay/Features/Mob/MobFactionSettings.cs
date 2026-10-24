@@ -10,13 +10,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("How different members of this faction treat one another. Neutral by default.")]
         [SerializeField] private MobFactionRelation _withinFactionRelation = MobFactionRelation.Neutral;
 
+        public MobFactionSettings()
+        {
+        }
+
+        public MobFactionSettings(MobFaction faction)
+        {
+            _faction = faction;
+        }
+
         public MobFaction Faction => _faction;
         public MobFactionRelation WithinFactionRelation => _withinFactionRelation;
-
-        public static MobFactionSettings Create(MobFaction faction)
-        {
-            return new MobFactionSettings { _faction = faction };
-        }
 
         public MobFactionSettings WithWithinFactionRelation(MobFactionRelation relation)
         {

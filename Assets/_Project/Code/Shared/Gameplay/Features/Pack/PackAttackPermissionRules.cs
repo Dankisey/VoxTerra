@@ -2,9 +2,9 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack
 {
-    public static class PackAttackPermissionRules
+    public sealed class PackAttackPermissionRules
     {
-        public static bool HasPermission(GameEntity mob)
+        public bool HasPermission(GameEntity mob)
         {
             bool hasPack = mob.hasMobPackId && mob.mobPackId.Value != MobSpawn.NO_PACK;
 

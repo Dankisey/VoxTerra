@@ -26,6 +26,20 @@ using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Client.Presentation.Combat.Actions;
+using _Project.Code.Client.Presentation.Combat.Projectiles;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Validation;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
+using _Project.Code.Shared.Net.Prediction;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -49,14 +63,36 @@ namespace _Project.Code.Tests.Combat
         private CombatCatalog _catalog;
         private GameContext _game;
         private KatanaHitPredictor _predictor;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatTargetingModules _combatTargetingModules;
+        private readonly ReplicatedChangeApplier _replicatedChangeApplier;
+        private readonly ReplicatedComponentCatalog _replicatedComponentCatalog;
+        private readonly CombatTargetLimitValidator _combatTargetLimitValidator;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public KatanaHitPredictionTests()
+        {
+            _combatTargetLimitValidator = _testComposition.Get<CombatTargetLimitValidator>();
+            _livingEntityFinder = _testComposition.Get<LivingEntityFinder>();
+            _projectileLaunchPoint = _testComposition.Get<ProjectileLaunchPoint>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _combatTargetingModules = _testComposition.Get<CombatTargetingModules>();
+            _replicatedChangeApplier = _testComposition.Get<ReplicatedChangeApplier>();
+            _replicatedComponentCatalog = _testComposition.Get<ReplicatedComponentCatalog>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
             _game = new Contexts().game;
-            _predictor = CreatePredictor(CombatTargetingModules.Default);
+            _predictor = CreatePredictor(_combatTargetingModules);
         }
 
         [TearDown]
@@ -72,7 +108,7 @@ namespace _Project.Code.Tests.Combat
         {
             CombatHitShapeDefinition volume = hasVolume ? CutVolume() : null;
             TestStrikeTargeting targeting = new TestStrikeTargeting(volume);
-            CombatTargetingModules modules = new CombatTargetingModules(new TestStrikeTargetingModule(hasStrikeVolume));
+            CombatTargetingModules modules = new CombatTargetingModules(modules: new CombatTargetingModule[] { new TestStrikeTargetingModule(hasStrikeVolume) });
             KatanaHitPredictor predictor = CreatePredictor(modules);
             ActionInstructionData instruction = CutInstruction(targeting);
             uint cutTick = ACTION_START + WINDUP_TICKS + CUT_DELAY;
@@ -159,7 +195,7 @@ namespace _Project.Code.Tests.Combat
             CombatHitShape attack = Sphere(new float3(x, y, z));
             List<CombatHitShape> serverBody = new List<CombatHitShape>();
             species.Hitbox.AddZonesTo(serverBody, float3.zero, rotation, WHOLE_BODY, FULL_DAMAGE);
-            bool serverHit = CombatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, serverBody), out _);
+            bool serverHit = _combatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, serverBody), out _);
 
             Assert.That(serverHit, Is.EqualTo(expectedHit), "Check server shape from asset");
             Assert.That(PredictGeometry(attack, new TargetView(species.Radius, species.Height)), Is.EqualTo(serverHit),
@@ -186,7 +222,7 @@ namespace _Project.Code.Tests.Combat
             target.AddNetworkId(TARGET_ID);
             target.AddPosition(mirrorFeet);
             target.AddRotation(quaternion.identity);
-            target.AddBodyHitbox(BodyHitbox.Standing(0.4f, 1.9f));
+            target.AddBodyHitbox(new BodyHitbox(0.4f, 1.9f));
             TargetView view = new TargetView(0.4f, 1.9f, viewFeet);
 
             Assert.That(PredictGeometry(Sphere(viewFeet + new float3(0f, 1.5f, 0f)), view), Is.True);
@@ -220,10 +256,10 @@ namespace _Project.Code.Tests.Combat
             server.AddGlide(new GlideState { IsOpen = isGliding });
             new ResolvePlayerHitboxesSystem(serverContexts, movement).Execute();
             CombatHistory history = new CombatHistory();
-            new RecordCombatHistorySystem(serverContexts, history, _catalog).Execute();
+            new RecordCombatHistorySystem(serverContexts, history, _catalog, combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>()).Execute();
             Assert.That(history.TryGetPose(TICK, TARGET_ID, out CombatHistoryPose past), Is.True);
 
-            ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(ReplicatedComponentCatalog.Game);
+            ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(_replicatedComponentCatalog);
 
             try
             {
@@ -233,7 +269,7 @@ namespace _Project.Code.Tests.Combat
                 GameEntity mirror = _game.CreateEntity();
                 mirror.AddNetworkId(TARGET_ID);
                 mirror.AddRotation(rotation);
-                ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
+                _replicatedChangeApplier.Apply(packet.WrittenBytes, mirror, _replicatedComponentCatalog, _replicatedChangeApplier.NothingSkipped);
                 Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(past.Hitbox));
                 List<CombatHitShape> recordedZones = new List<CombatHitShape>();
                 past.Hitbox.AddZonesTo(recordedZones, past.Position, past.Rotation, WHOLE_BODY, FULL_DAMAGE);
@@ -243,7 +279,7 @@ namespace _Project.Code.Tests.Combat
                 for (int index = 0; index < localPoints.Length; index++)
                 {
                     CombatHitShape attack = Sphere(feet + math.mul(rotation, localPoints[index]));
-                    bool serverHit = CombatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, recordedZones), out _);
+                    bool serverHit = _combatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, recordedZones), out _);
                     bool expectedHit = index < 2;
 
                     Assert.That(serverHit, Is.EqualTo(expectedHit), "Lying torso/head are hit; standing head is not");
@@ -274,7 +310,7 @@ namespace _Project.Code.Tests.Combat
             Contexts serverContexts = new Contexts();
             MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
             settings.AddSpeciesForAuthoring(goblin);
-            ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(ReplicatedComponentCatalog.Game);
+            ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(_replicatedComponentCatalog);
 
             try
             {
@@ -291,7 +327,7 @@ namespace _Project.Code.Tests.Combat
                 {
                     ActionId = hasAction ? (ushort)CombatActionId.CreatureAttack : (ushort)CombatActionId.None
                 });
-                new ResolveMobHitboxesSystem(serverContexts, settings, _catalog).Execute();
+                new ResolveMobHitboxesSystem(serverContexts, settings, _catalog, characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>()).Execute();
 
                 tracker.Track(server);
                 ReplicationWriter packet = new ReplicationWriter();
@@ -301,14 +337,14 @@ namespace _Project.Code.Tests.Combat
                 mirror.AddNetworkId(TARGET_ID);
                 mirror.AddCapsuleShape(goblin.Radius, goblin.Height);
                 mirror.AddRotation(rotation);
-                ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
+                _replicatedChangeApplier.Apply(packet.WrittenBytes, mirror, _replicatedComponentCatalog, _replicatedChangeApplier.NothingSkipped);
                 Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(server.bodyHitbox.Value));
 
                 float3 localPoint = atLyingTorso ? new float3(0f, 1.1f, -0.47f) : new float3(0f, 0.63f, 0f);
                 CombatHitShape attack = Sphere(math.mul(rotation, localPoint));
                 List<CombatHitShape> serverBody = new List<CombatHitShape>();
                 server.bodyHitbox.Value.AddZonesTo(serverBody, float3.zero, rotation, WHOLE_BODY, FULL_DAMAGE);
-                bool serverHit = CombatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, serverBody), out _);
+                bool serverHit = _combatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, serverBody), out _);
 
                 Assert.That(serverHit, Is.EqualTo(expectedHit), "Hit changes between lying and standing torso");
                 Assert.That(PredictGeometry(attack, new TargetView(goblin.Radius, goblin.Height)), Is.EqualTo(serverHit),
@@ -345,7 +381,7 @@ namespace _Project.Code.Tests.Combat
             List<CombatHitShape> serverBody = new List<CombatHitShape>();
             bat.Hitbox.AddZonesTo(serverBody, feet, quaternion.identity, WHOLE_BODY, FULL_DAMAGE);
 
-            Assert.That(CombatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, serverBody), out _), Is.False,
+            Assert.That(_combatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, serverBody), out _), Is.False,
                 "Actual first katana strike passes above the bat body shape");
             Assert.That(PredictGeometry(attack, new TargetView(bat.Radius, bat.Height, feet)), Is.False,
                 "Extra movement capsule height must not trigger a number or flash");
@@ -353,7 +389,7 @@ namespace _Project.Code.Tests.Combat
 
         private KatanaHitPredictor CreatePredictor(CombatTargetingModules modules)
         {
-            return new KatanaHitPredictor(null, _game, null, null, _catalog, new EmptyWorld(), modules);
+            return new KatanaHitPredictor(null, _game, null, null, _catalog, new EmptyWorld(), modules, actionStepTimingDependency: _testComposition.Get<ActionStepTiming>(), actionTriggerClockDependency: _testComposition.Get<ActionTriggerClock>(), combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(), combatHitQueryDependency: _combatHitQuery, combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(), combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(), combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(), livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(), parryWindowRulesDependency: _testComposition.Get<ParryWindowRules>(), playerEntityStateCopierDependency: _testComposition.Get<PlayerEntityStateCopier>(), playerInteractionDependency: _testComposition.Get<PlayerInteraction>(), predictedHitDamageDependency: _testComposition.Get<PredictedHitDamage>());
         }
 
         private bool TryPredictCutAt(
@@ -363,7 +399,7 @@ namespace _Project.Code.Tests.Combat
             out CombatHitShapeDefinition volume
         )
         {
-            CombatActionDefinition action = CombatActionDefinition.Create(TEST_ACTION_ID, instruction)
+            CombatActionDefinition action = _combatActionDefinitionCreator.Create(TEST_ACTION_ID, instruction)
                 .WithWindupTicks(WINDUP_TICKS)
                 .WithActiveTicks(ACTIVE_TICKS);
 
@@ -382,12 +418,12 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static ActionInstructionData CutInstruction(CombatTargetingData targeting)
+        private ActionInstructionData CutInstruction(CombatTargetingData targeting)
         {
             return new ActionInstructionData(new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, CUT_DELAY), targeting);
         }
 
-        private static CombatHitShapeDefinition CutVolume()
+        private CombatHitShapeDefinition CutVolume()
         {
             return new CombatHitShapeDefinition(CombatHitShapeType.Sphere, Vector3.zero, 1f, 0f, 0f, WHOLE_BODY, FULL_DAMAGE);
         }
@@ -395,7 +431,7 @@ namespace _Project.Code.Tests.Combat
         private bool PredictGeometry(CombatHitShape attack, ICombatantView target)
         {
             Type contextType = typeof(KatanaHitPredictor).GetNestedType("StrikeContext", BindingFlags.NonPublic);
-            CharacterView owner = new CharacterView(null, new PlayerPresentationReader(null, _catalog), null, null, null, null, _catalog, null, null);
+            CharacterView owner = new CharacterView(null, new PlayerPresentationReader(null, _catalog, characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(), combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(), combatModeRulesDependency: _testComposition.Get<CombatModeRules>(), playerEntityStateCopierDependency: _testComposition.Get<PlayerEntityStateCopier>()), null, null, null, null, _catalog, null, null, actionMotionFinderDependency: _testComposition.Get<ActionMotionFinder>(), actionPoseTimingDependency: _testComposition.Get<ActionPoseTiming>(), bodyZoneMeshesDependency: _testComposition.Get<BodyZoneMeshes>(), bonePlacementDependency: _testComposition.Get<BonePlacement>(), bowAimDependency: _testComposition.Get<BowAim>(), bowMotionDependency: _testComposition.Get<BowMotion>(), characterRigConstantsDependency: _testComposition.Get<CharacterRigConstants>(), climbHoldFinderDependency: _testComposition.Get<ClimbHoldFinder>(), climbHoldSeparatorDependency: _testComposition.Get<ClimbHoldSeparator>(), climbLimbCycleDependency: _testComposition.Get<ClimbLimbCycle>(), climbPoseBonesDependency: _testComposition.Get<ClimbPoseBones>(), climbPoseProgressDependency: _testComposition.Get<ClimbPoseProgress>(), climbTrackPhaseReaderDependency: _testComposition.Get<ClimbTrackPhaseReader>(), climbTransitionDependency: _testComposition.Get<ClimbTransition>(), combatantHeadTopDependency: _testComposition.Get<CombatantHeadTop>(), combatantTorsoBoneDependency: _testComposition.Get<CombatantTorsoBone>(), footMotionMathDependency: _testComposition.Get<FootMotionMath>(), footReachDependency: _testComposition.Get<FootReach>(), gripReachFactoryDependency: _testComposition.Get<GripReachFactory>(), handBonePickerDependency: _testComposition.Get<HandBonePicker>(), humanoidLayerOrderFactoryDependency: _testComposition.Get<HumanoidLayerOrderFactory>(), humanoidLayerOrderValidatorDependency: _testComposition.Get<HumanoidLayerOrderValidator>(), lookDirectionDependency: _testComposition.Get<LookDirection>(), movementStepDependency: _testComposition.Get<MovementStep>(), overhangClearanceDependency: _testComposition.Get<OverhangClearance>(), partTurnDependency: _testComposition.Get<PartTurn>(), projectileLaunchPointDependency: _testComposition.Get<ProjectileLaunchPoint>(), torsoTurnDependency: _testComposition.Get<TorsoTurn>(), visibleActionDefinitionFinderDependency: _testComposition.Get<VisibleActionDefinitionFinder>(), wallFinderDependency: _testComposition.Get<WallFinder>(), wallGripDependency: _testComposition.Get<WallGrip>(), armReachLimiterDependency: _testComposition.Get<ArmReachLimiter>(), climbHoldBlenderDependency: _testComposition.Get<ClimbHoldBlender>(), dodgePoseDependency: _testComposition.Get<DodgePose>(), footCadenceDependency: _testComposition.Get<FootCadence>(), footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(), footLegIndicesDependency: _testComposition.Get<FootLegIndices>(), footMotionDependency: _testComposition.Get<FootMotion>(), footPairTargetsDependency: _testComposition.Get<FootPairTargets>(), footReachLimitDependency: _testComposition.Get<FootReachLimit>(), footStepperDependency: _testComposition.Get<FootStepper>(), footTurnRulesDependency: _testComposition.Get<FootTurnRules>(), pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(), poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(), stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(), posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(), wallLimbReachDependency: _testComposition.Get<WallLimbReach>());
             object context = Activator.CreateInstance(contextType, new object[]
             {
                 owner, null, default(PlayerSimulationState), null, 0, attack, 100u
@@ -406,7 +442,7 @@ namespace _Project.Code.Tests.Combat
             return (bool)tryHit.Invoke(_predictor, arguments);
         }
 
-        private static CombatHitShape Sphere(float3 center)
+        private CombatHitShape Sphere(float3 center)
         {
             const float RADIUS = 0.01f;
 
@@ -452,24 +488,26 @@ namespace _Project.Code.Tests.Combat
 
         private sealed class TargetView : ICombatantView
         {
-            public Transform HeadBone => null;
-            public Transform TorsoBone => null;
             public TargetView(float radius, float height, float3 feet = default)
             {
                 Shape = new MovementBody { Radius = radius, Height = height };
                 FeetPosition = feet;
             }
 
+            public Transform HeadBone => null;
+            public Transform TorsoBone => null;
             public CombatantRenderParts RenderParts { get; } = new CombatantRenderParts();
 
             public bool ExistsInScene => true;
             public uint NetworkId => TARGET_ID;
             public bool IsOwner => false;
+
             public float3 FeetPosition { get; }
             public float3 VisibleFeetPosition => FeetPosition;
             public Transform VisibleBody => null;
             public Vector3 VisibleHeadTop => Vector3.zero;
             public Vector3 VisibleLaunchPoint => Vector3.zero;
+
             public MovementBody Shape { get; }
 
             public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes) { }

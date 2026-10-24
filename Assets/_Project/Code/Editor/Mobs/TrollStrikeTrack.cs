@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class TrollStrikeTrack
+    public sealed class TrollStrikeTrack
     {
         private const float RAISE_END_SHARE = 0.8f;
 
@@ -25,121 +25,123 @@ namespace _Project.Code.Editor.Mobs
         private const float LAST_TUG_LEAN = 10f;
         private const float HALF = 0.5f;
         private const float LAST_TUG_START = 1f - LAST_TUG_SHARE * HALF;
-        private static readonly Vector3 _firstTugPull = new Vector3(0f, 0.03f, -0.06f);
-        private static readonly Vector3 _firstTugHips = new Vector3(0f, 0f, -0.03f);
-        private static readonly Vector3 _lastTugPull = new Vector3(0f, 0.07f, -0.14f);
-        private static readonly Vector3 _lastTugHips = new Vector3(0f, 0f, -0.06f);
+        private readonly Vector3 _firstTugPull = new Vector3(0f, 0.03f, -0.06f);
+        private readonly Vector3 _firstTugHips = new Vector3(0f, 0f, -0.03f);
+        private readonly Vector3 _lastTugPull = new Vector3(0f, 0.07f, -0.14f);
+        private readonly Vector3 _lastTugHips = new Vector3(0f, 0f, -0.06f);
 
-        private static readonly Vector3 _hipsBack = new Vector3(0f, 0.375f, -0.03f);
-        private static readonly Vector3 _liftedFoot = new Vector3(0f, 0.14f, 0.05f);
-        private static readonly Vector3 _stompFoot = new Vector3(0f, 0f, 0.18f);
-        private static readonly Vector3 _hipsBent = new Vector3(0f, 0.25f, -0.05f);
+        private readonly Vector3 _hipsBack = new Vector3(0f, 0.375f, -0.03f);
+        private readonly Vector3 _liftedFoot = new Vector3(0f, 0.14f, 0.05f);
+        private readonly Vector3 _stompFoot = new Vector3(0f, 0f, 0.18f);
+        private readonly Vector3 _hipsBent = new Vector3(0f, 0.25f, -0.05f);
 
-        private static readonly Vector3 _raisedHand = new Vector3(0.3f, 1.95f, 0f);
-        private static readonly Vector3 _raisedClub = new Vector3(0f, 0.45f, -0.89f);
-        private static readonly Vector3 _slammedHand = new Vector3(0.2f, 0.4f, 1.55f);
-        private static readonly Vector3 _slammedClub = new Vector3(0f, -0.314f, 0.949f);
+        private readonly Vector3 _raisedHand = new Vector3(0.3f, 1.95f, 0f);
+        private readonly Vector3 _raisedClub = new Vector3(0f, 0.45f, -0.89f);
+        private readonly Vector3 _slammedHand = new Vector3(0.2f, 0.4f, 1.55f);
+        private readonly Vector3 _slammedClub = new Vector3(0f, -0.314f, 0.949f);
 
-        private static readonly Vector3 _freeHandOnSlammedClub = new Vector3(0.2f, 0.544f, 1.287f);
-        private static readonly Vector3 _freeHandLetGoArc = new Vector3(-0.65f, 0.2f, 0.6f);
+        private readonly Vector3 _freeHandOnSlammedClub = new Vector3(0.2f, 0.544f, 1.287f);
+        private readonly Vector3 _freeHandLetGoArc = new Vector3(-0.65f, 0.2f, 0.6f);
 
-        private static readonly Vector3 _raiseHandArc = new Vector3(0f, 0.2f, 0.1f);
-        private static readonly Vector3 _raiseTipArc = new Vector3(0f, 0.6f, 0f);
-        private static readonly Vector3 _slamHandArc = new Vector3(0f, 0.55f, 0.6f);
-        private static readonly Vector3 _slamTipArc = new Vector3(0f, 1.9f, 0.35f);
-        private static readonly Vector3 _yankHandArc = new Vector3(0.1f, 0.3f, 0.1f);
-        private static readonly Vector3 _yankTipArc = new Vector3(0.1f, 1.5f, 0f);
-
-        public static PoseTrack Create()
+        private readonly Vector3 _raiseHandArc = new Vector3(0f, 0.2f, 0.1f);
+        private readonly Vector3 _raiseTipArc = new Vector3(0f, 0.6f, 0f);
+        private readonly Vector3 _slamHandArc = new Vector3(0f, 0.55f, 0.6f);
+        private readonly Vector3 _slamTipArc = new Vector3(0f, 1.9f, 0.35f);
+        private readonly Vector3 _yankHandArc = new Vector3(0.1f, 0.3f, 0.1f);
+        private readonly Vector3 _yankTipArc = new Vector3(0.1f, 1.5f, 0f);
+        private readonly PoseTrackFactory _poseTrackFactory = new PoseTrackFactory();
+        private readonly TrollPoseParts _trollPoseParts = new TrollPoseParts();
+        public PoseTrack Create()
         {
-            return PoseTrack.Create(Windup(), Active(), Recovery(), Finish());
+            return _poseTrackFactory.Create(Windup(), Active(), Recovery(), Finish());
         }
 
-        private static PoseTrackPhase Windup()
+        private PoseTrackPhase Windup()
         {
-            PoseProgress raise = PoseProgress.From(PoseProgressSource.Phase).WithRange(0f, RAISE_END_SHARE).WithCurve(PoseProgressCurve.SmoothStep);
-            PoseProgress footLift = PoseProgress.From(PoseProgressSource.Phase).WithRange(FOOT_LIFT_START_SHARE, RAISE_END_SHARE).WithCurve(PoseProgressCurve.SmoothStep);
+            PoseProgress raise = new PoseProgress(PoseProgressSource.Phase).WithRange(0f, RAISE_END_SHARE).WithCurve(PoseProgressCurve.SmoothStep);
+            PoseProgress footLift = new PoseProgress(PoseProgressSource.Phase).WithRange(FOOT_LIFT_START_SHARE, RAISE_END_SHARE).WithCurve(PoseProgressCurve.SmoothStep);
 
-            return PoseTrackPhase.Create(
+            return new PoseTrackPhase(
                 "Windup",
-                TrollPoseParts.Paced(TrollPoseParts.Hips(TrollPoseParts.HipsRest, _hipsBack, 0f, LEAN_BACK), raise),
-                TrollPoseParts.Paced(TrollPoseParts.Torso(TrollPoseParts.Lean(0f), TrollPoseParts.Lean(0f)), raise),
-                TrollPoseParts.Paced(TrollPoseParts.Head(0f, HEAD_UP), raise),
-                TrollPoseParts.Paced(TrollPoseParts.Club(TrollPoseParts.GuardHand, TrollPoseParts.GuardClub, _raisedHand, _raisedClub, _raiseHandArc, _raiseTipArc), raise),
-                TrollPoseParts.Paced(TrollPoseParts.Foot(PosePart.LeftFoot, Vector3.zero, _liftedFoot), footLift).YieldingToWalking()
+                _trollPoseParts.Paced(_trollPoseParts.Hips(_trollPoseParts.HipsRest, _hipsBack, 0f, LEAN_BACK), raise),
+                _trollPoseParts.Paced(_trollPoseParts.Torso(_trollPoseParts.Lean(0f), _trollPoseParts.Lean(0f)), raise),
+                _trollPoseParts.Paced(_trollPoseParts.Head(0f, HEAD_UP), raise),
+                _trollPoseParts.Paced(
+                    _trollPoseParts.Club(_trollPoseParts.GuardHand, _trollPoseParts.GuardClub, _raisedHand, _raisedClub, _raiseHandArc, _raiseTipArc), raise),
+                _trollPoseParts.Paced(_trollPoseParts.Foot(PosePart.LeftFoot, Vector3.zero, _liftedFoot), footLift).YieldingToWalking()
             );
         }
 
-        private static PoseTrackPhase Active()
+        private PoseTrackPhase Active()
         {
-            return PoseTrackPhase.Create(
+            return new PoseTrackPhase(
                     "Active",
-                    TrollPoseParts.Hips(_hipsBack, _hipsBent, LEAN_BACK, BENT_LEAN),
-                    TrollPoseParts.Torso(TrollPoseParts.Lean(0f), TrollPoseParts.Lean(TORSO_CURL)),
-                    TrollPoseParts.Head(HEAD_UP, HEAD_FORWARD),
-                    TrollPoseParts.Club(_raisedHand, _raisedClub, _slammedHand, _slammedClub, _slamHandArc, _slamTipArc),
-                    TrollPoseParts.Foot(PosePart.LeftFoot, _liftedFoot, _stompFoot).YieldingToWalking()
+                _trollPoseParts.Hips(_hipsBack, _hipsBent, LEAN_BACK, BENT_LEAN),
+                _trollPoseParts.Torso(_trollPoseParts.Lean(0f), _trollPoseParts.Lean(TORSO_CURL)),
+                _trollPoseParts.Head(HEAD_UP, HEAD_FORWARD),
+                _trollPoseParts.Club(_raisedHand, _raisedClub, _slammedHand, _slammedClub, _slamHandArc, _slamTipArc),
+                _trollPoseParts.Foot(PosePart.LeftFoot, _liftedFoot, _stompFoot).YieldingToWalking()
                 )
                 .WithEase(ACTIVE_EASE);
         }
 
-        private static PoseTrackPhase Recovery()
+        private PoseTrackPhase Recovery()
         {
-            return PoseTrackPhase.Create(
+            return new PoseTrackPhase(
                 "Recovery",
-                TrollPoseParts.Hips(_hipsBent, _hipsBent, BENT_LEAN, BENT_LEAN)
+                _trollPoseParts.Hips(_hipsBent, _hipsBent, BENT_LEAN, BENT_LEAN)
                     .WithPointCycles(FirstTug(_firstTugHips), LastTug(_lastTugHips))
                     .WithAngleCycles(FirstTugLean(), LastTugLean()),
-                TrollPoseParts.Torso(TrollPoseParts.Lean(TORSO_CURL), TrollPoseParts.Lean(TORSO_CURL)),
-                TrollPoseParts.Head(HEAD_FORWARD, HEAD_FORWARD),
-                TrollPoseParts.Club(_slammedHand, _slammedClub, _slammedHand, _slammedClub, Vector3.zero, Vector3.zero)
+                _trollPoseParts.Torso(_trollPoseParts.Lean(TORSO_CURL), _trollPoseParts.Lean(TORSO_CURL)),
+                _trollPoseParts.Head(HEAD_FORWARD, HEAD_FORWARD),
+                _trollPoseParts.Club(_slammedHand, _slammedClub, _slammedHand, _slammedClub, Vector3.zero, Vector3.zero)
                     .WithPointCycles(FirstTug(_firstTugPull), LastTug(_lastTugPull)),
-                TrollPoseParts.Foot(PosePart.LeftFoot, _stompFoot, _stompFoot).YieldingToWalking()
+                _trollPoseParts.Foot(PosePart.LeftFoot, _stompFoot, _stompFoot).YieldingToWalking()
             );
         }
 
-        private static PoseTrackPhase Finish()
+        private PoseTrackPhase Finish()
         {
-            return PoseTrackPhase.Create(
+            return new PoseTrackPhase(
                     "Finish",
-                    TrollPoseParts.Hips(_hipsBent, TrollPoseParts.HipsRest, BENT_LEAN, 0f),
-                    TrollPoseParts.Torso(TrollPoseParts.Lean(TORSO_CURL), TrollPoseParts.Lean(0f)),
-                    TrollPoseParts.Head(HEAD_FORWARD, 0f),
-                    TrollPoseParts.Club(_slammedHand, _slammedClub, TrollPoseParts.GuardHand, TrollPoseParts.GuardClub, _yankHandArc, _yankTipArc),
-                    TrollPoseParts.FreeHand(_freeHandOnSlammedClub, TrollPoseParts.FreeHandRest, _freeHandLetGoArc),
-                    TrollPoseParts.Foot(PosePart.LeftFoot, _stompFoot, Vector3.zero).YieldingToWalking()
+                _trollPoseParts.Hips(_hipsBent, _trollPoseParts.HipsRest, BENT_LEAN, 0f),
+                _trollPoseParts.Torso(_trollPoseParts.Lean(TORSO_CURL), _trollPoseParts.Lean(0f)),
+                _trollPoseParts.Head(HEAD_FORWARD, 0f),
+                _trollPoseParts.Club(_slammedHand, _slammedClub, _trollPoseParts.GuardHand, _trollPoseParts.GuardClub, _yankHandArc, _yankTipArc),
+                _trollPoseParts.FreeHand(_freeHandOnSlammedClub, _trollPoseParts.FreeHandRest, _freeHandLetGoArc),
+                _trollPoseParts.Foot(PosePart.LeftFoot, _stompFoot, Vector3.zero).YieldingToWalking()
                 )
                 .WithEase(FINISH_EASE);
         }
 
-        private static PosePointCycle FirstTug(Vector3 pull)
+        private PosePointCycle FirstTug(Vector3 pull)
         {
-            return PosePointCycle.Create(pull)
+            return new PosePointCycle(pull)
                 .WithNegativeAmplitude(pull * TUG_RETURN_SHARE)
                 .WithPulse(FIRST_TUG_SHARE)
                 .WithOffset(-FIRST_TUG_START);
         }
 
-        private static PoseAngleCycle FirstTugLean()
+        private PoseAngleCycle FirstTugLean()
         {
-            return PoseAngleCycle.Create(PoseAngleChannel.Lean, -FIRST_TUG_LEAN)
+            return new PoseAngleCycle(PoseAngleChannel.Lean, -FIRST_TUG_LEAN)
                 .WithNegativeAmplitude(-FIRST_TUG_LEAN * TUG_RETURN_SHARE)
                 .WithPulse(FIRST_TUG_SHARE)
                 .WithOffset(-FIRST_TUG_START);
         }
 
         // Suppress recoil so pulse wrapping cannot move the body at recovery start.
-        private static PosePointCycle LastTug(Vector3 pull)
+        private PosePointCycle LastTug(Vector3 pull)
         {
-            return PosePointCycle.Create(pull)
+            return new PosePointCycle(pull)
                 .WithNegativeAmplitude(Vector3.zero)
                 .WithPulse(LAST_TUG_SHARE)
                 .WithOffset(-LAST_TUG_START);
         }
 
-        private static PoseAngleCycle LastTugLean()
+        private PoseAngleCycle LastTugLean()
         {
-            return PoseAngleCycle.Create(PoseAngleChannel.Lean, -LAST_TUG_LEAN)
+            return new PoseAngleCycle(PoseAngleChannel.Lean, -LAST_TUG_LEAN)
                 .WithNegativeAmplitude(0f)
                 .WithPulse(LAST_TUG_SHARE)
                 .WithOffset(-LAST_TUG_START);

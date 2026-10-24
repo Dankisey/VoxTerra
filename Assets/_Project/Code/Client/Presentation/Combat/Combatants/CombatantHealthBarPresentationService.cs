@@ -22,10 +22,11 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private readonly MobVisualCatalog _mobVisuals;
         private readonly FollowCamera _camera;
         private readonly Material _barMaterial;
-        private readonly List<ICombatantView> _visible = new List<ICombatantView>(INITIAL_CAPACITY);
+        private readonly List<ICombatantView> _visible;
         private readonly Dictionary<ICombatantView, CombatantHealthBar> _bars = new Dictionary<ICombatantView, CombatantHealthBar>();
 
         private Mesh _barCube;
+        private readonly HealthBarRules _healthBarRules;
 
         public CombatantHealthBarPresentationService(
             NetworkManager network,
@@ -34,9 +35,12 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             ActionPresentationCatalog presentationCatalog,
             MobVisualCatalog mobVisuals,
             FollowCamera camera,
-            Material barMaterial
+            Material barMaterial,
+            HealthBarRules healthBarRulesDependency
         )
         {
+            _healthBarRules = healthBarRulesDependency;
+            _visible = new List<ICombatantView>(INITIAL_CAPACITY);
             _mobVisuals = mobVisuals;
             _network = network;
             _game = contexts.game;
@@ -83,8 +87,8 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             GameEntity combatant = view.ExistsInScene ? _game.GetEntityWithNetworkId(view.NetworkId) : null;
 
             MobHealthBarLook look = LookOf(combatant);
-            bool isRecentlyHit = HealthBarRules.IsShownAt(combatant, tick, settings.ShownTicks);
-            bool staysWounded = look.StaysWhileWounded && HealthBarRules.IsWounded(combatant);
+            bool isRecentlyHit = _healthBarRules.IsShownAt(combatant, tick, settings.ShownTicks);
+            bool staysWounded = look.StaysWhileWounded && _healthBarRules.IsWounded(combatant);
 
             bool isShown = view.IsOwner == false && (isRecentlyHit || staysWounded);
             bool hasBar = _bars.TryGetValue(view, out CombatantHealthBar bar);
@@ -104,14 +108,14 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             }
 
             Vector3 topOfBody = (Vector3)view.VisibleFeetPosition + Vector3.up * view.Shape.Height;
-            bar.Show(topOfBody, HealthBarRules.ShareOf(combatant), _camera.transform);
+            bar.Show(topOfBody, _healthBarRules.ShareOf(combatant), _camera.transform);
         }
 
         private MobHealthBarLook LookOf(GameEntity combatant)
         {
             bool isMob = combatant != null && combatant.hasMobSpeciesId;
 
-            return isMob ? _mobVisuals.HealthBarOf(combatant.mobSpeciesId.Value) : MobHealthBarLook.Ordinary;
+            return isMob ? _mobVisuals.HealthBarOf(combatant.mobSpeciesId.Value) : new MobHealthBarLook();
         }
 
         private void OnViewRemoved(ICombatantView view)

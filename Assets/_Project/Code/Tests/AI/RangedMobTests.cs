@@ -4,6 +4,7 @@ using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.LastingEffects;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Combat.Hitboxes;
@@ -20,6 +21,18 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Validation;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Tests.AI
 {
@@ -60,7 +73,8 @@ namespace _Project.Code.Tests.AI
         private const float AIM_OFFSET_SHARE = 0.7f;
         private const float EPSILON = 0.0001f;
 
-        private static readonly BodyHitbox _targetWithHead = new BodyHitbox(
+        private readonly CombatContentHash _contentHash;
+        private readonly BodyHitbox _targetWithHead = new BodyHitbox(
             new BodyBox(new float3(0f, 0.9f, 0f), new float3(0.6f, 0.8f, 0.4f)),
             new BodyBox(new float3(0f, 1.6f, 0.1f), new float3(0.5f, 0.5f, 0.5f))
         );
@@ -71,19 +85,62 @@ namespace _Project.Code.Tests.AI
         private ProjectileDefinition _arrow;
         private TrackedProjectileCombatTargetingData _targeting;
         private AimMobRangedAttacksSystem _aim;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly MobBehaviourDefinition.MobBehaviourDefinitionCreator _mobBehaviourDefinitionCreator;
+        private readonly MobBehaviourValidator _mobBehaviourValidator;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint;
+        private readonly ProjectileLeadAim _projectileLeadAim;
+        private readonly CombatActionStateMachine _combatActionStateMachine = new CombatActionStateMachine(
+            actionChargeDependency: new ActionCharge(),
+            actionInputRulesDependency: new ActionInputRules(
+                actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+            ),
+            characterCapabilityRulesDependency: new CharacterCapabilityRules(),
+            combatActionPhaseReaderDependency: new CombatActionPhaseReader(),
+            combatActionTimelineDependency: new CombatActionTimeline(
+                actionChargeDependency: new ActionCharge(),
+                actionInputRulesDependency: new ActionInputRules(
+                    actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+                ),
+                combatActionPhaseReaderDependency: new CombatActionPhaseReader()
+            )
+        );
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public RangedMobTests()
+        {
+            _contentHash = new CombatContentHash(
+                new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>()),
+                actionInputRuleModulesDependency: _testComposition.Get<ActionInputRuleModules>(),
+                actionTriggerModulesDependency: _testComposition.Get<ActionTriggerModules>(),
+                combatEffectModulesDependency: _testComposition.Get<CombatEffectModules>(),
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>()
+            );
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _mobBehaviourDefinitionCreator = _testComposition.Get<MobBehaviourDefinition.MobBehaviourDefinitionCreator>();
+            _mobBehaviourValidator = _testComposition.Get<MobBehaviourValidator>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+            _projectileLaunchCreator = _testComposition.Get<ProjectileLaunchCreator>();
+            _projectileLaunchPoint = _testComposition.Get<ProjectileLaunchPoint>();
+            _projectileLeadAim = _testComposition.Get<ProjectileLeadAim>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
-            _arrow = ProjectileDefinition.Create(PROJECTILE_ID, PROJECTILE_SPEED, PROJECTILE_GRAVITY, 0.03f);
+            _arrow = _projectileDefinitionCreator.Create(PROJECTILE_ID, PROJECTILE_SPEED, PROJECTILE_GRAVITY, 0.03f);
             _targeting = new TrackedProjectileCombatTargetingData(_arrow).WithLead(0.5f, 12);
             ActionInstructionData shot = new ActionInstructionData(
                 new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, 0),
                 _targeting,
                 new SpawnProjectileCombatEffectData(_arrow)
             );
-            _action = CombatActionDefinition.Create(ACTION_ID, shot)
+            _action = _combatActionDefinitionCreator.Create(ACTION_ID, shot)
                 .WithWindupTicks(WINDUP_TICKS)
                 .WithActiveTicks(ACTIVE_TICKS)
                 .WithRecoveryTicks(RECOVERY_TICKS);
@@ -169,12 +226,11 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void CornerDistanceBeyondTheMinimumDistance_IsRejectedByTheValidator()
         {
-            RangedAttackActivityData activity = RangedAttackActivityData.Create(MINIMUM_DISTANCE, PREFERRED_DISTANCE, MAXIMUM_DISTANCE)
+            RangedAttackActivityData activity = new RangedAttackActivityData(MINIMUM_DISTANCE, PREFERRED_DISTANCE, MAXIMUM_DISTANCE)
                 .WithCornerDistance(MINIMUM_DISTANCE + 1f);
-            MobBehaviourDefinition behaviour = MobBehaviourDefinition.Create(MobStateData.Create("Attack", activity));
+            MobBehaviourDefinition behaviour = _mobBehaviourDefinitionCreator.Create(new MobStateData("Attack", activity));
             List<string> errors = new List<string>();
-
-            MobBehaviourValidator.Validate(behaviour, "test", errors);
+            _mobBehaviourValidator.Validate(behaviour, "test", errors);
             Object.DestroyImmediate(behaviour);
 
             Assert.That(errors, Has.Some.Contains("cornered distance"));
@@ -338,7 +394,7 @@ namespace _Project.Code.Tests.AI
             target.ReplaceBodyHitbox(hitbox);
             target.AddRotation(quaternion.RotateY(math.PI * 0.5f));
 
-            float3 point = ProjectileLeadAim.PointOf(new EmptyWorld(), shooter, target, _targeting);
+            float3 point = _projectileLeadAim.PointOf(new EmptyWorld(), shooter, target, _targeting);
 
             AssertPoint(point, new float3(0.4f, 0.75f, TARGET_DISTANCE));
         }
@@ -350,7 +406,7 @@ namespace _Project.Code.Tests.AI
             GameEntity target = CreateTarget();
             target.AddVelocity(new float3(6f, 0f, 0f));
 
-            float3 point = ProjectileLeadAim.PointOf(new EmptyWorld(), shooter, target, _targeting);
+            float3 point = _projectileLeadAim.PointOf(new EmptyWorld(), shooter, target, _targeting);
 
             // Expected lead includes the longer flight caused by lateral target motion.
             AssertPoint(point, new float3(1.206045f, 1.3f, TARGET_DISTANCE));
@@ -364,7 +420,7 @@ namespace _Project.Code.Tests.AI
             target.ReplacePosition(new float3(0f, 0f, 90f));
             target.AddVelocity(new float3(6f, 0f, 0f));
 
-            float3 point = ProjectileLeadAim.PointOf(new EmptyWorld(), shooter, target, _targeting);
+            float3 point = _projectileLeadAim.PointOf(new EmptyWorld(), shooter, target, _targeting);
 
             AssertPoint(point, new float3(2.4f, 1.3f, 90f));
             Assert.That(12 * SimulationTime.TICK_DELTA, Is.EqualTo(0.4f).Within(EPSILON));
@@ -377,7 +433,7 @@ namespace _Project.Code.Tests.AI
             GameEntity target = CreateTarget();
             target.AddVelocity(new float3(0f, 6f, 0f));
 
-            float3 point = ProjectileLeadAim.PointOf(new EmptyWorld(), shooter, target, _targeting);
+            float3 point = _projectileLeadAim.PointOf(new EmptyWorld(), shooter, target, _targeting);
 
             AssertPoint(point, new float3(0f, 2.506045f, TARGET_DISTANCE));
         }
@@ -506,13 +562,13 @@ namespace _Project.Code.Tests.AI
             target.AddVelocity(new float3(6f, 0f, 0f));
             SetTick(START_TICK + 1u);
             _aim.Execute();
-            AssertPoint(shooter.mobAimPoint.Value, ProjectileLeadAim.PointFrom(new EmptyWorld(), shooter, target, _targeting, bodyPoint));
+            AssertPoint(shooter.mobAimPoint.Value, _projectileLeadAim.PointFrom(new EmptyWorld(), shooter, target, _targeting, bodyPoint));
             target.ReplaceVelocity(new float3(0f, 6f, 0f));
             EnterPhase(shooter, CombatActionPhase.Active, RELEASE_TICK);
             SetTick(RELEASE_TICK);
             _aim.Execute();
 
-            AssertPoint(shooter.mobAimPoint.Value, ProjectileLeadAim.PointFrom(new EmptyWorld(), shooter, target, _targeting, bodyPoint));
+            AssertPoint(shooter.mobAimPoint.Value, _projectileLeadAim.PointFrom(new EmptyWorld(), shooter, target, _targeting, bodyPoint));
         }
 
         [Test]
@@ -577,8 +633,53 @@ namespace _Project.Code.Tests.AI
             SetTick(RELEASE_TICK);
             _aim.Execute();
             EmptyWorld world = new EmptyWorld();
-            FireActionInstructionsSystem fire = new FireActionInstructionsSystem(_contexts, world, _catalog);
-            SpawnRequestedProjectilesSystem spawn = new SpawnRequestedProjectilesSystem(_contexts, world, _catalog, null);
+            FireActionInstructionsSystem fire = new FireActionInstructionsSystem(_contexts, world, _catalog,
+                actionEventRecorderDependency: _testComposition.Get<ActionEventRecorder>(),
+                actionEventRulesDependency: _testComposition.Get<ActionEventRules>(),
+                actionStepTimingDependency: _testComposition.Get<ActionStepTiming>(),
+                actionTriggerClockDependency: _testComposition.Get<ActionTriggerClock>(),
+                aimedTargetRulesDependency: _testComposition.Get<AimedTargetRules>(),
+                chargedShotsDependency: _testComposition.Get<ChargedShots>(),
+                combatActionSourceDependency: _testComposition.Get<CombatActionSource>(),
+                combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                combatEffectEmitterDependency: _testComposition.Get<CombatEffectEmitter>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                voxelRaycastDependency: _testComposition.Get<VoxelRaycast>(),
+                abilityAimCalculatorDependency: new AbilityAimCalculator(
+                    claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                    modules: _testComposition.Get<CombatTargetingModules>(),
+                    lookDirection: _testComposition.Get<LookDirection>(),
+                    aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                )
+            );
+            SpawnRequestedProjectilesSystem spawn = new SpawnRequestedProjectilesSystem(_contexts, world, _catalog, null,
+                claimedAimPointDependency: _testComposition.Get<ClaimedAimPoint>(),
+                combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                parryWindowRulesDependency: _testComposition.Get<ParryWindowRules>(),
+                playerInteractionDependency: _testComposition.Get<PlayerInteraction>(),
+                projectileDamageDependency: _testComposition.Get<ProjectileDamage>(),
+                projectileFallDependency: _testComposition.Get<ProjectileFall>(),
+                projectileImpactEmitterDependency: _testComposition.Get<ProjectileImpactEmitter>(),
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>(),
+                projectilePredictionKeyDependency: _testComposition.Get<ProjectilePredictionKey>(),
+                statusRemoverDependency: _testComposition.Get<StatusRemover>(),
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                movementStepDependency: _movementStep
+            );
 
             fire.Execute();
             Assert.That(_contexts.game.GetGroup(GameMatcher.ProjectileSpawnRequest).count, Is.EqualTo(1));
@@ -587,9 +688,9 @@ namespace _Project.Code.Tests.AI
             IGroup<GameEntity> projectiles = _contexts.game.GetGroup(GameMatcher.Projectile);
             Assert.That(projectiles.count, Is.EqualTo(1));
             GameEntity projectile = projectiles.GetSingleEntity();
-            float3 chest = ProjectileLaunchPoint.AtChestOf(shooter.position.Value, SHOOTER_HEIGHT);
+            float3 chest = _projectileLaunchPoint.AtChestOf(shooter.position.Value, SHOOTER_HEIGHT);
             float3 point = shooter.mobAimPoint.Value;
-            ProjectileLaunch expected = ProjectileLaunch.FromBody(world, _arrow, shooter.position.Value, SHOOTER_HEIGHT, point, point - chest, PROJECTILE_SPEED);
+            ProjectileLaunch expected = _projectileLaunchCreator.FromBody(world, _arrow, shooter.position.Value, SHOOTER_HEIGHT, point, point - chest, PROJECTILE_SPEED);
             Assert.That(shooter.hasInput, Is.False);
             Assert.That(projectile.projectile.DefinitionId, Is.EqualTo(PROJECTILE_ID));
             Assert.That(projectile.projectile.SourceNetworkId, Is.EqualTo(SHOOTER_ID));
@@ -617,8 +718,53 @@ namespace _Project.Code.Tests.AI
             EmptyWorld world = new EmptyWorld();
 
             _aim.Execute();
-            new FireActionInstructionsSystem(_contexts, world, _catalog).Execute();
-            new SpawnRequestedProjectilesSystem(_contexts, world, _catalog, null).Execute();
+            new FireActionInstructionsSystem(_contexts, world, _catalog,
+                actionEventRecorderDependency: _testComposition.Get<ActionEventRecorder>(),
+                actionEventRulesDependency: _testComposition.Get<ActionEventRules>(),
+                actionStepTimingDependency: _testComposition.Get<ActionStepTiming>(),
+                actionTriggerClockDependency: _testComposition.Get<ActionTriggerClock>(),
+                aimedTargetRulesDependency: _testComposition.Get<AimedTargetRules>(),
+                chargedShotsDependency: _testComposition.Get<ChargedShots>(),
+                combatActionSourceDependency: _testComposition.Get<CombatActionSource>(),
+                combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                combatEffectEmitterDependency: _testComposition.Get<CombatEffectEmitter>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                voxelRaycastDependency: _testComposition.Get<VoxelRaycast>(),
+                abilityAimCalculatorDependency: new AbilityAimCalculator(
+                    claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                    modules: _testComposition.Get<CombatTargetingModules>(),
+                    lookDirection: _testComposition.Get<LookDirection>(),
+                    aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                )
+            ).Execute();
+            new SpawnRequestedProjectilesSystem(_contexts, world, _catalog, null,
+                claimedAimPointDependency: _testComposition.Get<ClaimedAimPoint>(),
+                combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                parryWindowRulesDependency: _testComposition.Get<ParryWindowRules>(),
+                playerInteractionDependency: _testComposition.Get<PlayerInteraction>(),
+                projectileDamageDependency: _testComposition.Get<ProjectileDamage>(),
+                projectileFallDependency: _testComposition.Get<ProjectileFall>(),
+                projectileImpactEmitterDependency: _testComposition.Get<ProjectileImpactEmitter>(),
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>(),
+                projectilePredictionKeyDependency: _testComposition.Get<ProjectilePredictionKey>(),
+                statusRemoverDependency: _testComposition.Get<StatusRemover>(),
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                movementStepDependency: _movementStep
+            ).Execute();
 
             Assert.That(shooter.hasMobAimPoint, Is.False);
             Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.Zero);
@@ -693,8 +839,53 @@ namespace _Project.Code.Tests.AI
             EmptyWorld world = new EmptyWorld();
 
             _aim.Execute();
-            new FireActionInstructionsSystem(_contexts, world, _catalog).Execute();
-            new SpawnRequestedProjectilesSystem(_contexts, world, _catalog, null).Execute();
+            new FireActionInstructionsSystem(_contexts, world, _catalog,
+                actionEventRecorderDependency: _testComposition.Get<ActionEventRecorder>(),
+                actionEventRulesDependency: _testComposition.Get<ActionEventRules>(),
+                actionStepTimingDependency: _testComposition.Get<ActionStepTiming>(),
+                actionTriggerClockDependency: _testComposition.Get<ActionTriggerClock>(),
+                aimedTargetRulesDependency: _testComposition.Get<AimedTargetRules>(),
+                chargedShotsDependency: _testComposition.Get<ChargedShots>(),
+                combatActionSourceDependency: _testComposition.Get<CombatActionSource>(),
+                combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                combatEffectEmitterDependency: _testComposition.Get<CombatEffectEmitter>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                voxelRaycastDependency: _testComposition.Get<VoxelRaycast>(),
+                abilityAimCalculatorDependency: new AbilityAimCalculator(
+                    claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                    modules: _testComposition.Get<CombatTargetingModules>(),
+                    lookDirection: _testComposition.Get<LookDirection>(),
+                    aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                )
+            ).Execute();
+            new SpawnRequestedProjectilesSystem(_contexts, world, _catalog, null,
+                claimedAimPointDependency: _testComposition.Get<ClaimedAimPoint>(),
+                combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                parryWindowRulesDependency: _testComposition.Get<ParryWindowRules>(),
+                playerInteractionDependency: _testComposition.Get<PlayerInteraction>(),
+                projectileDamageDependency: _testComposition.Get<ProjectileDamage>(),
+                projectileFallDependency: _testComposition.Get<ProjectileFall>(),
+                projectileImpactEmitterDependency: _testComposition.Get<ProjectileImpactEmitter>(),
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>(),
+                projectilePredictionKeyDependency: _testComposition.Get<ProjectilePredictionKey>(),
+                statusRemoverDependency: _testComposition.Get<StatusRemover>(),
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                movementStepDependency: _movementStep
+            ).Execute();
 
             Assert.That(shooter.hasMobAimPoint, Is.False);
             Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.Zero);
@@ -708,7 +899,7 @@ namespace _Project.Code.Tests.AI
         [TestCase(ContentField.UpdraftRiseSpeed)]
         public void CombatHash_ChangesWhenRangedSimulationSettingsChange(ContentField field)
         {
-            ulong before = CombatContentHash.Compute(_catalog.Definitions, CombatAimParams.Default);
+            ulong before = _contentHash.Compute(_catalog.Definitions, _combatAimParamsCreator.Create());
 
             switch (field)
             {
@@ -737,14 +928,15 @@ namespace _Project.Code.Tests.AI
                     break;
             }
 
-            ulong after = CombatContentHash.Compute(_catalog.Definitions, CombatAimParams.Default);
+            ulong after = _contentHash.Compute(_catalog.Definitions, _combatAimParamsCreator.Create());
 
             Assert.That(after, Is.Not.EqualTo(before));
         }
 
-        private static MobSituation SituationAt(float distance)
+        private MobSituation SituationAt(float distance)
         {
-            return new MobSituation
+            return new MobSituationTestAttacks().WithReadyAttack(
+                new MobSituation
             {
                 NetworkId = SHOOTER_ID,
                 Position = float3.zero,
@@ -753,13 +945,13 @@ namespace _Project.Code.Tests.AI
                 SeesTarget = true,
                 CanStartAttack = true,
                 HasAttackPermission = true
-            }
-                .WithReadyAttack(MAXIMUM_DISTANCE);
+            },
+                MAXIMUM_DISTANCE);
         }
 
-        private static MobDecision Decide(in MobSituation situation)
+        private MobDecision Decide(in MobSituation situation)
         {
-            RangedAttackActivityData activity = RangedAttackActivityData.Create(MINIMUM_DISTANCE, PREFERRED_DISTANCE, MAXIMUM_DISTANCE);
+            RangedAttackActivityData activity = new RangedAttackActivityData(MINIMUM_DISTANCE, PREFERRED_DISTANCE, MAXIMUM_DISTANCE);
             MobDecision decision = default;
             activity.Act(situation, ref decision);
 
@@ -771,7 +963,7 @@ namespace _Project.Code.Tests.AI
             return CreateShooter(_contexts.game, SHOOTER_ID, START_TICK);
         }
 
-        private static GameEntity CreateShooter(GameContext game, uint networkId, uint startedAtTick)
+        private GameEntity CreateShooter(GameContext game, uint networkId, uint startedAtTick)
         {
             GameEntity shooter = game.CreateEntity();
             shooter.isMob = true;
@@ -801,13 +993,13 @@ namespace _Project.Code.Tests.AI
             return CreateTarget(_contexts.game);
         }
 
-        private static GameEntity CreateTarget(GameContext game)
+        private GameEntity CreateTarget(GameContext game)
         {
             GameEntity target = game.CreateEntity();
             target.AddNetworkId(TARGET_ID);
             target.AddPosition(new float3(0f, 0f, TARGET_DISTANCE));
             target.AddCapsuleShape(BODY_RADIUS, TARGET_MOVEMENT_HEIGHT);
-            target.AddBodyHitbox(BodyHitbox.Standing(BODY_RADIUS, TARGET_HITBOX_HEIGHT));
+            target.AddBodyHitbox(new BodyHitbox(BODY_RADIUS, TARGET_HITBOX_HEIGHT));
             target.AddHealth(FULL_HEALTH, FULL_HEALTH);
 
             return target;
@@ -828,7 +1020,16 @@ namespace _Project.Code.Tests.AI
             WorldSeed seed = new();
             seed.Assign(WORLD_SEED, default);
 
-            return new ClearShotFinder(_contexts, new EmptyWorld(), _catalog, seed);
+            return new ClearShotFinder(_contexts, new EmptyWorld(), _catalog, seed,
+                bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                projectileArcAimDependency: _testComposition.Get<ProjectileArcAim>(),
+                projectileLaunchPointDependency: _projectileLaunchPoint,
+                projectileLeadAimDependency: _projectileLeadAim,
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                voxelRaycastDependency: _testComposition.Get<VoxelRaycast>()
+            );
         }
 
         private AimMobRangedAttacksSystem CreateAim(Contexts contexts, int seedValue)
@@ -836,7 +1037,18 @@ namespace _Project.Code.Tests.AI
             WorldSeed seed = new();
             seed.Assign(seedValue, default);
 
-            return new AimMobRangedAttacksSystem(contexts, new EmptyWorld(), _catalog, seed);
+            return new AimMobRangedAttacksSystem(contexts, new EmptyWorld(), _catalog, seed,
+                bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                projectileArcAimDependency: _testComposition.Get<ProjectileArcAim>(),
+                projectileLaunchPointDependency: _projectileLaunchPoint,
+                projectileLeadAimDependency: _projectileLeadAim,
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                voxelRaycastDependency: _testComposition.Get<VoxelRaycast>(),
+                trackedProjectileTargetingFinderDependency: new TrackedProjectileTargetingFinder()
+            );
         }
 
         private float3 SpreadPointFor(int seed, uint shooterId, uint shotTick, bool targetCreatedFirst)
@@ -857,7 +1069,7 @@ namespace _Project.Code.Tests.AI
             return shooter.mobAimPoint.Value;
         }
 
-        private static void EnterPhase(GameEntity shooter, CombatActionPhase phase, uint startedAt)
+        private void EnterPhase(GameEntity shooter, CombatActionPhase phase, uint startedAt)
         {
             CombatActionState action = shooter.combatActionState.Value;
             action.PhaseIndex = (byte)phase;
@@ -870,7 +1082,7 @@ namespace _Project.Code.Tests.AI
             _contexts.game.ReplaceSimulationTick((int)tick);
         }
 
-        private static bool IsInsideOffsetBox(float3 local, BodyBox box)
+        private bool IsInsideOffsetBox(float3 local, BodyBox box)
         {
             float3 offset = local - box.Center;
             float3 limit = box.Size * 0.5f * AIM_OFFSET_SHARE + EPSILON;
@@ -881,7 +1093,7 @@ namespace _Project.Code.Tests.AI
             return isInsideAcross && isInsideHeight && isOnTheMiddleDepth;
         }
 
-        private static void AssertPoint(float3 actual, float3 expected)
+        private void AssertPoint(float3 actual, float3 expected)
         {
             Assert.That(math.distance(actual, expected), Is.LessThan(EPSILON));
         }

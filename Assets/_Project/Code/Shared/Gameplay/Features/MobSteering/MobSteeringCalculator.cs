@@ -13,15 +13,17 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
         private readonly MobSteeringSpeed _speed;
         private readonly GroundMobPathFollower _ground;
         private readonly FlyingMobPathFollower _flying;
+        private readonly MobPathMath _mobPathMath;
 
-        public MobSteeringCalculator()
+        public MobSteeringCalculator(MobPathMath mobPathMathDependency)
         {
-            _flightGeometry = new MobFlightGeometry();
-            _progress = new MobPathProgress(_flightGeometry);
+            _mobPathMath = mobPathMathDependency;
+            _flightGeometry = new MobFlightGeometry(mobPathMathDependency: _mobPathMath);
+            _progress = new MobPathProgress(_flightGeometry, mobPathMathDependency: _mobPathMath);
             _requests = new MobPathRequests(_flightGeometry);
-            _speed = new MobSteeringSpeed();
-            _ground = new GroundMobPathFollower(_progress);
-            _flying = new FlyingMobPathFollower(_progress, _flightGeometry);
+            _speed = new MobSteeringSpeed(mobPathMathDependency: _mobPathMath);
+            _ground = new GroundMobPathFollower(_progress, mobPathMathDependency: _mobPathMath);
+            _flying = new FlyingMobPathFollower(_progress, _flightGeometry, mobPathMathDependency: _mobPathMath);
         }
 
         public MobSteeringResult Calculate(in MobSteeringInput input, MobSteeringResult result)
@@ -43,7 +45,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
         {
             result.IsArrived = false;
             _progress.ResetProgress(input, ref result);
-            float3 heading = math.normalizesafe(MobPathMath.Flat(input.GoalPoint - input.Position));
+            float3 heading = math.normalizesafe(_mobPathMath.Flat(input.GoalPoint - input.Position));
             result.SpeedShare = input.GoalSpeedShare;
             result.Direction = heading * input.GoalSpeedShare;
         }
@@ -69,7 +71,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             }
 
             float3 position = input.Position;
-            float distanceToGoal = math.length(MobPathMath.Flat(input.GoalPoint - position));
+            float distanceToGoal = math.length(_mobPathMath.Flat(input.GoalPoint - position));
             float stopDistance = result.IsArrived ? input.GoalStopDistance + input.Species.RestartMargin : input.GoalStopDistance;
             float levelHeight = _flightGeometry.LevelHeightOf(input);
             float goalHeight = _flightGeometry.GoalHeightOf(input);

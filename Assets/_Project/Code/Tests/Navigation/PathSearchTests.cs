@@ -309,9 +309,9 @@ namespace _Project.Code.Tests.Navigation
             _pathfinder.Find(Query(agent, start, goal, maxVisitedNodes), _result);
         }
 
-        private static PathQuery Query(PathAgent agent, float3 start, float3 goal, int maxVisitedNodes = WHOLE_WORLD_NODES)
+        private PathQuery Query(PathAgent agent, float3 start, float3 goal, int maxVisitedNodes = WHOLE_WORLD_NODES)
         {
-            return PathQuery.Create(agent, start, goal, maxVisitedNodes);
+            return new PathQuery(agent, start, goal, maxVisitedNodes);
         }
 
         private void PlaceCliff()
@@ -319,7 +319,7 @@ namespace _Project.Code.Tests.Navigation
             _world.PlaceBlocksInBox(new int3(5, GROUND, -5), new int3(15, GROUND + 3, 5), BlockType.Stone);
         }
 
-        private static float3 CliffTop()
+        private float3 CliffTop()
         {
             return new float3(10.5f, GROUND + 4, 0.5f);
         }
@@ -344,7 +344,7 @@ namespace _Project.Code.Tests.Navigation
         private void AssertEveryCellStandable(PathAgent agent)
         {
             foreach (int3 cell in _result.Cells)
-                Assert.That(PathStepRules.IsStandable(_world, agent, cell), Is.True, "cell " + cell);
+                Assert.That(default(PathStepRules).IsStandable(_world, agent, cell), Is.True, "cell " + cell);
         }
 
         private void AssertNeighbouringCells()
@@ -356,17 +356,17 @@ namespace _Project.Code.Tests.Navigation
             }
         }
 
-        private static int3 Last(List<int3> cells)
+        private int3 Last(List<int3> cells)
         {
             return cells[cells.Count - 1];
         }
 
-        private static float3 Feet(int x, int z)
+        private float3 Feet(int x, int z)
         {
             return new float3(x + 0.5f, GROUND, z + 0.5f);
         }
 
-        private static PathAgent Wolf()
+        private PathAgent Wolf()
         {
             return new PathAgent
             {
@@ -378,7 +378,7 @@ namespace _Project.Code.Tests.Navigation
             };
         }
 
-        private static PathAgent Wide()
+        private PathAgent Wide()
         {
             PathAgent wide = Wolf();
             wide.Radius = WIDE_RADIUS;
@@ -387,7 +387,7 @@ namespace _Project.Code.Tests.Navigation
             return wide;
         }
 
-        private static PathCosts DefaultCosts()
+        private PathCosts DefaultCosts()
         {
             return new PathCosts
             {

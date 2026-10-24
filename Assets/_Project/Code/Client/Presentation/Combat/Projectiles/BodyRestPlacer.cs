@@ -1,10 +1,11 @@
 using _Project.Code.Shared.Combat.Hitboxes;
 using Unity.Mathematics;
+using _Project.Code.Client.Presentation.Combat;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
 
-    public static class BodyRestPlacer
+    public sealed class BodyRestPlacer
     {
         private const float HALF = 0.5f;
         private const float MIN_LENGTH = 0.0001f;
@@ -15,9 +16,15 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
         private const int DEPTH = 3;
         private const int ROLL = 4;
 
-        private static readonly float3 Ahead = new float3(0f, 0f, 1f);
+        private readonly float3 _ahead = new float3(0f, 0f, 1f);
+        private readonly SeededFraction _seededFraction;
 
-        public static BodyRestPlacement Place(
+        public BodyRestPlacer(SeededFraction seededFractionDependency)
+        {
+            _seededFraction = seededFractionDependency;
+        }
+
+        public BodyRestPlacement Place(
             BodyBox box,
             float3 incomingDirection,
             uint sourceNetworkId,
@@ -27,28 +34,28 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
         {
             float3 middle = box.Center;
             float3 half = math.max(box.Size * HALF, MIN_LENGTH);
-            float3 flight = math.normalizesafe(incomingDirection, Ahead);
+            float3 flight = math.normalizesafe(incomingDirection, _ahead);
 
             float3 spot = middle + SpotShares(flight, sourceNetworkId, predictionKey, look) * half;
             float3 outward = math.normalizesafe(spot - middle, -flight);
             float3 direction = math.normalizesafe(math.lerp(flight, -outward, look.OutwardShare), flight);
 
             float3 entry = spot - direction * DistanceToFace(spot - middle, -direction, half);
-            float depthShare = SeededFraction.Of(sourceNetworkId, (int)predictionKey, DEPTH);
+            float depthShare = _seededFraction.Of(sourceNetworkId, (int)predictionKey, DEPTH);
             float depth = math.lerp(look.MinDepth, look.MaxDepth, depthShare);
             float3 inset = math.max(half - look.TipInset, 0f);
             float3 tip = math.clamp(entry + direction * depth, middle - inset, middle + inset);
-            float roll = SeededFraction.Of(sourceNetworkId, (int)predictionKey, ROLL) * look.MaxRollDegrees;
+            float roll = _seededFraction.Of(sourceNetworkId, (int)predictionKey, ROLL) * look.MaxRollDegrees;
 
             return new BodyRestPlacement(tip, direction, roll, entry, depth);
         }
 
-        private static float3 SpotShares(float3 flight, uint sourceNetworkId, uint predictionKey, BodyRestLook look)
+        private float3 SpotShares(float3 flight, uint sourceNetworkId, uint predictionKey, BodyRestLook look)
         {
             float3 shares = new float3(
-                Signed(SeededFraction.Of(sourceNetworkId, (int)predictionKey, SPOT_X)),
-                Signed(SeededFraction.Of(sourceNetworkId, (int)predictionKey, SPOT_Y)),
-                Signed(SeededFraction.Of(sourceNetworkId, (int)predictionKey, SPOT_Z))
+                Signed(_seededFraction.Of(sourceNetworkId, (int)predictionKey, SPOT_X)),
+                Signed(_seededFraction.Of(sourceNetworkId, (int)predictionKey, SPOT_Y)),
+                Signed(_seededFraction.Of(sourceNetworkId, (int)predictionKey, SPOT_Z))
             ) * look.SpotShare;
 
             int mainAxis = MainAxisOf(flight);
@@ -58,12 +65,12 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return shares;
         }
 
-        private static float Signed(float fraction)
+        private float Signed(float fraction)
         {
             return fraction * 2f - 1f;
         }
 
-        private static int MainAxisOf(float3 direction)
+        private int MainAxisOf(float3 direction)
         {
             float3 size = math.abs(direction);
 
@@ -73,7 +80,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return size.y >= size.z ? 1 : 2;
         }
 
-        private static float DistanceToFace(float3 fromMiddle, float3 direction, float3 half)
+        private float DistanceToFace(float3 fromMiddle, float3 direction, float3 half)
         {
             float distance = float.MaxValue;
 

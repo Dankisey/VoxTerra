@@ -4,9 +4,18 @@ using _Project.Code.Shared.Net.Messages;
 
 namespace _Project.Code.Shared.Combat.Content
 {
-    public static class CombatContentHandshake
+    public sealed class CombatContentHandshake
     {
-        public static bool TryValidateClient(CombatCatalog localCatalog, CombatContentMessage serverMessage, out string error)
+        private readonly CombatCatalogValidator _validator;
+        private readonly CombatContentHash _hash;
+
+        public CombatContentHandshake(CombatCatalogValidator validator, CombatContentHash hash)
+        {
+            _validator = validator;
+            _hash = hash;
+        }
+
+        public bool TryValidateClient(CombatCatalog localCatalog, CombatContentMessage serverMessage, out string error)
         {
             if (localCatalog == null)
             {
@@ -16,7 +25,7 @@ namespace _Project.Code.Shared.Combat.Content
             }
 
             List<string> errors = new List<string>();
-            bool isLocalCatalogValid = CombatCatalogValidator.TryValidate(localCatalog.Definitions, localCatalog.Aim, errors);
+            bool isLocalCatalogValid = _validator.TryValidate(localCatalog.Definitions, localCatalog.Aim, errors);
 
             if (isLocalCatalogValid == false)
             {
@@ -26,7 +35,7 @@ namespace _Project.Code.Shared.Combat.Content
                 return false;
             }
 
-            ulong localHash = CombatContentHash.Compute(localCatalog.Definitions, localCatalog.Aim);
+            ulong localHash = _hash.Compute(localCatalog.Definitions, localCatalog.Aim);
             bool isHashMatching = localHash == serverMessage.Hash;
 
             if (isHashMatching == false)

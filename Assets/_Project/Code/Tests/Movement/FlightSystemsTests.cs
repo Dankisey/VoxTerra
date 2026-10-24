@@ -14,6 +14,10 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -40,28 +44,71 @@ namespace _Project.Code.Tests.Movement
         private MobEntityFactory _mobs;
         private Systems _systems;
         private uint _tick;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly FlyingSpawnPlacement _flyingSpawnPlacement;
+        private readonly MobSettingsValidator _mobSettingsValidator;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
+        private readonly ActionEventRules _actionEventRules = new ActionEventRules();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public FlightSystemsTests()
+        {
+            _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _strikeVolumeFinder = _testComposition.Get<StrikeVolumeFinder>();
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _flyingSpawnPlacement = _testComposition.Get<FlyingSpawnPlacement>();
+            _mobSettingsValidator = _testComposition.Get<MobSettingsValidator>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
             CombatActionDefinition bite = FindBite(_catalog.Definitions);
-            _species = MobSpeciesDefinition.Create(BAT_SPECIES_ID, bite);
+            _species = _mobSpeciesDefinitionCreator.Create(BAT_SPECIES_ID, bite);
             _species.ApplyBodyForAuthoring(BODY_RADIUS, BODY_HEIGHT);
             _species.ApplyFlightForAuthoring(HOVER_HEIGHT, VERTICAL_SPEED, VERTICAL_ACCELERATION);
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
 
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
             _systems = new Systems();
             _systems.Add(capabilities);
-            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _mobSettings));
+            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _mobSettings,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>(),
+                    bodyHitboxFinder: _bodyHitboxFinder,
+                    combatHitQuery: _combatHitQuery,
+                    strikeVolumeFinder: _strikeVolumeFinder,
+                    actionEventRules: _actionEventRules,
+                    actionEventRecorder: _actionEventRecorder
+                ));
             _systems.Add(capabilities);
-            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
-            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings));
-            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings));
+            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings,
+                    flightStepDependency: _testComposition.Get<FlightStep>(),
+                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                    swimStepDependency: _testComposition.Get<SwimStep>(),
+                    waterDepthDependency: new WaterDepth()
+                ));
+            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
             _systems.Initialize();
             _tick = 100u;
@@ -80,8 +127,8 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void FlyingFactory_RaisesFeetAndKeepsTheOriginalFlightHeight()
         {
-            float3 surfaceFeet = MovementTestWorld.GroundPosition(0f, 0f);
-            GameEntity bat = _mobs.Create(_species, MobSpawn.At(surfaceFeet, 0f).WithHome());
+            float3 surfaceFeet = new GroundPositionFinder().At(0f, 0f);
+            GameEntity bat = _mobs.Create(_species, new MobSpawn(surfaceFeet, 0f).WithHome());
             float wantedHeight = surfaceFeet.y + HOVER_HEIGHT;
 
             Assert.That(bat.position.Value.y, Is.EqualTo(wantedHeight));
@@ -206,7 +253,7 @@ namespace _Project.Code.Tests.Movement
             Assert.That(topOfBody, Is.EqualTo(CEILING_HEIGHT).Within(TOLERANCE));
             Assert.That(bat.position.Value.y, Is.LessThan(bat.flight.TargetHeight));
             Assert.That(bat.velocity.Value.y, Is.Zero);
-            Assert.That(VoxelBox.IsBlocked(_world, bat.position.Value, BODY_RADIUS, BODY_HEIGHT, out _, out _), Is.False);
+            Assert.That(default(VoxelBox).IsBlocked(_world, bat.position.Value, BODY_RADIUS, BODY_HEIGHT, out _, out _), Is.False);
         }
 
         [Test]
@@ -214,23 +261,24 @@ namespace _Project.Code.Tests.Movement
         {
             PlaceCeiling();
             MovementBody body = new MovementBody { Radius = BODY_RADIUS, Height = BODY_HEIGHT };
-            float3 surfaceFeet = MovementTestWorld.GroundPosition(0f, 0f);
-            float3 safeFeet = FlyingSpawnPlacement.FindAtHeight(surfaceFeet, HEIGHT_ABOVE_CEILING, body, _world, _world.MovementSettings);
+            float3 surfaceFeet = new GroundPositionFinder().At(0f, 0f);
+            float3 safeFeet = _flyingSpawnPlacement.FindAtHeight(surfaceFeet, HEIGHT_ABOVE_CEILING, body, _world, _world.MovementSettings);
 
             Assert.That(safeFeet.y + BODY_HEIGHT, Is.EqualTo(CEILING_HEIGHT).Within(TOLERANCE));
-            Assert.That(VoxelBox.IsBlocked(_world, safeFeet, BODY_RADIUS, BODY_HEIGHT, out _, out _), Is.False);
-            Assert.That(VoxelBox.IsBlocked(_world, new float3(0f, HEIGHT_ABOVE_CEILING, 0f), BODY_RADIUS, BODY_HEIGHT, out _, out _), Is.False);
+            Assert.That(default(VoxelBox).IsBlocked(_world, safeFeet, BODY_RADIUS, BODY_HEIGHT, out _, out _), Is.False);
+            Assert.That(
+                default(VoxelBox).IsBlocked(_world, new float3(0f, HEIGHT_ABOVE_CEILING, 0f), BODY_RADIUS, BODY_HEIGHT, out _, out _), Is.False);
         }
 
         [Test]
         public void GroundMobFactory_KeepsItsSurfaceFeetAndDoesNotAcquireFlight()
         {
-            MobSpeciesDefinition groundSpecies = MobSpeciesDefinition.Create(1, _species.Attacks[0].Action);
+            MobSpeciesDefinition groundSpecies = _mobSpeciesDefinitionCreator.Create(1, _species.Attacks[0].Action);
 
             try
             {
-                float3 feet = MovementTestWorld.GroundPosition(0f, 0f);
-                GameEntity groundMob = _mobs.Create(groundSpecies, MobSpawn.At(feet, 0f).WithHome());
+                float3 feet = new GroundPositionFinder().At(0f, 0f);
+                GameEntity groundMob = _mobs.Create(groundSpecies, new MobSpawn(feet, 0f).WithHome());
                 RunTicks(SETTLE_TICKS);
 
                 Assert.That(groundMob.position.Value, Is.EqualTo(feet));
@@ -273,7 +321,7 @@ namespace _Project.Code.Tests.Movement
                 settings.AddSpeciesForAuthoring(_species);
                 List<string> errors = new List<string>();
 
-                Assert.That(MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors), Is.False);
+                Assert.That(_mobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors), Is.False);
                 Assert.That(errors, Has.Some.Contains("flight spawn height"));
                 Assert.That(errors, Has.Some.Contains("vertical flight speed"));
                 Assert.That(errors, Has.Some.Contains("vertical flight acceleration"));
@@ -286,12 +334,12 @@ namespace _Project.Code.Tests.Movement
 
         private GameEntity CreateBat()
         {
-            return _mobs.Create(_species, MobSpawn.At(MovementTestWorld.GroundPosition(0f, 0f), 0f).WithHome());
+            return _mobs.Create(_species, new MobSpawn(new GroundPositionFinder().At(0f, 0f), 0f).WithHome());
         }
 
         private void Stagger(GameEntity bat, int ticks)
         {
-            bat.ReplaceCombatActionState(CombatActionStateMachine.Staggered(bat.combatActionState.Value, _tick + 1u, ticks));
+            bat.ReplaceCombatActionState(_combatActionStateMachine.Staggered(bat.combatActionState.Value, _tick + 1u, ticks));
         }
 
         private void RunTicks(int count)
@@ -310,7 +358,7 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(-2, CEILING_HEIGHT, -2), new int3(2, CEILING_HEIGHT, 2), BlockType.Stone);
         }
 
-        private static CombatActionDefinition FindBite(CombatCatalogData definitions)
+        private CombatActionDefinition FindBite(CombatCatalogData definitions)
         {
             foreach (CombatActionDefinition action in definitions.Actions)
             {

@@ -24,6 +24,14 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -63,9 +71,11 @@ namespace _Project.Code.Tests.Combat
         private const float MAX_BODY_DIRECTION_PARALLAX_DEGREES = 2f;
         private const float MAX_STRAIGHT_REFLECTION_DEGREES = 0.01f;
 
-        private static readonly float3 _shooterFeet = new(0f, 0f, -3f);
-        private static readonly float3 _incomingPosition = new(0f, 1f, -0.5f);
-        private static readonly float3 _incomingVelocity = new(0f, 0f, FLIGHT_SPEED);
+        private readonly CombatContentHash _contentHash;
+        private readonly CombatCatalogValidator _catalogValidator;
+        private readonly float3 _shooterFeet = new(0f, 0f, -3f);
+        private readonly float3 _incomingPosition = new(0f, 1f, -0.5f);
+        private readonly float3 _incomingVelocity = new(0f, 0f, FLIGHT_SPEED);
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
@@ -76,6 +86,50 @@ namespace _Project.Code.Tests.Combat
         private TestWorld _world;
         private GameEntity _shooter;
         private GameEntity _defender;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly DamageTypeDefinition.DamageTypeDefinitionCreator _damageTypeDefinitionCreator;
+        private readonly EffectSetDefinition.EffectSetDefinitionCreator _effectSetDefinitionCreator;
+        private readonly LookDirection _lookDirection;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly ProjectileDamage _projectileDamage;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly StatusApplier _statusApplier;
+        private readonly StatusDefinition.StatusDefinitionCreator _statusDefinitionCreator;
+        private readonly CombatModeRules _combatModeRules = new CombatModeRules();
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ProjectileParryAndRestTests()
+        {
+            _contentHash = new CombatContentHash(
+                new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>()),
+                actionInputRuleModulesDependency: _testComposition.Get<ActionInputRuleModules>(),
+                actionTriggerModulesDependency: _testComposition.Get<ActionTriggerModules>(),
+                combatEffectModulesDependency: _testComposition.Get<CombatEffectModules>(),
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>()
+            );
+            _catalogValidator = new CombatCatalogValidator(
+                new CombatDefinitionsValidator(
+                    new LastingEffectsValidator(new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>())),
+                    combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(),
+                    combatEffectsValidatorDependency: _testComposition.Get<CombatEffectsValidator>(),
+                    combatTargetLimitValidatorDependency: _testComposition.Get<CombatTargetLimitValidator>()
+                ),
+                combatActionValidatorDependency: _testComposition.Get<CombatActionValidator>(),
+                combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>(),
+                combatRuntimeCapacityValidatorDependency: _testComposition.Get<CombatRuntimeCapacityValidator>(),
+                combatStatusCycleValidatorDependency: _testComposition.Get<CombatStatusCycleValidator>(),
+                combatWeaponValidatorDependency: _testComposition.Get<CombatWeaponValidator>()
+            );
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _damageTypeDefinitionCreator = _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>();
+            _effectSetDefinitionCreator = _testComposition.Get<EffectSetDefinition.EffectSetDefinitionCreator>();
+            _lookDirection = _testComposition.Get<LookDirection>();
+            _parryWindowRules = _testComposition.Get<ParryWindowRules>();
+            _projectileDamage = _testComposition.Get<ProjectileDamage>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+            _statusApplier = _testComposition.Get<StatusApplier>();
+            _statusDefinitionCreator = _testComposition.Get<StatusDefinition.StatusDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -83,9 +137,9 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)START_TICK);
             _world = new TestWorld();
-            _physical = DamageTypeDefinition.Create(PHYSICAL_ID);
-            _reply = EffectSetDefinition.Create(REPLY_ID, new StaggerCombatEffectData(STAGGER_TICKS));
-            _guard = StatusDefinition.Create(GUARD_ID, GUARD_TICKS, 1)
+            _physical = _damageTypeDefinitionCreator.Create(PHYSICAL_ID);
+            _reply = _effectSetDefinitionCreator.Create(REPLY_ID, new StaggerCombatEffectData(STAGGER_TICKS));
+            _guard = _statusDefinitionCreator.Create(GUARD_ID, GUARD_TICKS, 1)
                 .WithLastingEffects(new ParryWindowLastingEffectData(_reply));
             _arrow = CreateArrow(new DamageCombatEffectData(ARROW_DAMAGE, _physical));
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
@@ -119,8 +173,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(reflected, Is.Not.SameAs(original));
             AssertReflectedShot(reflected);
             Assert.That(_defender.health.Current, Is.EqualTo(HEALTH));
-            Assert.That(ParryWindowRules.UntilTick(_defender, _catalog.Definitions), Is.Zero);
-            Assert.That(ParryWindowRules.CaughtAtTick(_defender), Is.EqualTo(START_TICK));
+            Assert.That(_parryWindowRules.UntilTick(_defender, _catalog.Definitions), Is.Zero);
+            Assert.That(_parryWindowRules.CaughtAtTick(_defender), Is.EqualTo(START_TICK));
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.Zero);
             Assert.That(_contexts.game.GetGroup(GameMatcher.ParryReplyRequest).count, Is.Zero);
             Assert.That(_shooter.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
@@ -133,7 +187,7 @@ namespace _Project.Code.Tests.Combat
         {
             float3 camera = new(0.75f, 1.5f, -2f);
             float yaw = math.PI * 0.5f;
-            float3 aimPoint = camera + LookDirection.Of(yaw, 0f) * 5.5f;
+            float3 aimPoint = camera + _lookDirection.Of(yaw, 0f) * 5.5f;
             SetDefenderAim(camera, yaw, 0f, aimPoint);
             _shooter.ReplacePosition(new float3(-20f, 3f, -30f));
 
@@ -153,7 +207,7 @@ namespace _Project.Code.Tests.Combat
             float3 camera = new(0f, 1f, 0f);
             float yaw = math.PI * 0.5f;
             float pitch = -0.4f;
-            float3 aimPoint = camera + LookDirection.Of(yaw, pitch) * 5f;
+            float3 aimPoint = camera + _lookDirection.Of(yaw, pitch) * 5f;
             SetDefenderAim(camera, yaw, pitch, aimPoint);
 
             GameEntity reflected = ReflectWithGuard(isLateGuard);
@@ -191,7 +245,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(reflected.projectile.LifetimeEndsAtTick, Is.EqualTo(FLIGHT_END_TICK));
             Assert.That(reflected.projectile.DamageMultiplier, Is.EqualTo(POTENCY));
             float expectedDamageShare = FLIGHT_SPEED * share / LAUNCH_SPEED;
-            Assert.That(ProjectileDamage.SpeedShareOf(reflected.projectile.LaunchSpeed, reflected.velocity.Value),
+            Assert.That(
+                _projectileDamage.SpeedShareOf(reflected.projectile.LaunchSpeed, reflected.velocity.Value),
                 Is.EqualTo(expectedDamageShare).Within(POSITION_TOLERANCE));
         }
 
@@ -214,7 +269,7 @@ namespace _Project.Code.Tests.Combat
         public void Reflection_LeavesStraightAtTheDefendersAimPoint_WithoutArcCompensation(bool isLateGuard)
         {
             Object.DestroyImmediate(_arrow);
-            _arrow = ProjectileDefinition.Create(ARROW_ID, FLIGHT_SPEED, REFLECTED_GRAVITY, PROJECTILE_RADIUS,
+            _arrow = _projectileDefinitionCreator.Create(ARROW_ID, FLIGHT_SPEED, REFLECTED_GRAVITY, PROJECTILE_RADIUS,
                 new DamageCombatEffectData(ARROW_DAMAGE, _physical)).WithRestTicks(REST_TICKS);
             ApplyDefinitions();
             float3 camera = new(0.6f, 1.1f, 0f);
@@ -251,7 +306,7 @@ namespace _Project.Code.Tests.Combat
         public void ShortRemainingRange_WithARearCamera_DoesNotAimBehindTheContact(bool isLateGuard)
         {
             Object.DestroyImmediate(_arrow);
-            _arrow = ProjectileDefinition.Create(ARROW_ID, FLIGHT_SPEED, REFLECTED_GRAVITY, PROJECTILE_RADIUS,
+            _arrow = _projectileDefinitionCreator.Create(ARROW_ID, FLIGHT_SPEED, REFLECTED_GRAVITY, PROJECTILE_RADIUS,
                 new DamageCombatEffectData(ARROW_DAMAGE, _physical)).WithRestTicks(REST_TICKS).WithParrySpeedShare(0.05f);
             ApplyDefinitions();
             float3 camera = new(0f, 1.5f, -6f);
@@ -296,9 +351,9 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ParrySpeedShare_ParticipatesInTheCombatContentHash()
         {
-            ulong before = CombatContentHash.Compute(_catalog.Definitions, _catalog.Aim);
+            ulong before = _contentHash.Compute(_catalog.Definitions, _catalog.Aim);
             _arrow.WithParrySpeedShare(0.4f);
-            ulong after = CombatContentHash.Compute(_catalog.Definitions, _catalog.Aim);
+            ulong after = _contentHash.Compute(_catalog.Definitions, _catalog.Aim);
 
             Assert.That(after, Is.Not.EqualTo(before));
         }
@@ -408,7 +463,10 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(2));
             _contexts.game.CreateEntity().AddStatusApplyRequest(DEFENDER_ID, DEFENDER_ID, GUARD_ID, 1f, 0u);
 
-            new ApplyStatusRequestsSystem(_contexts, _catalog).Execute();
+            new ApplyStatusRequestsSystem(_contexts, _catalog,
+                statusApplierDependency: _statusApplier,
+                statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+            ).Execute();
             ApplyDamage();
             FinishRest();
 
@@ -429,7 +487,10 @@ namespace _Project.Code.Tests.Combat
             Assert.That(original.projectileImpact.Value, Is.EqualTo(damage.damageRequest.EffectBatchId));
             _contexts.game.CreateEntity().AddStatusApplyRequest(DEFENDER_ID, DEFENDER_ID, GUARD_ID, 1f, 0u);
 
-            new ApplyStatusRequestsSystem(_contexts, _catalog).Execute();
+            new ApplyStatusRequestsSystem(_contexts, _catalog,
+                statusApplierDependency: _statusApplier,
+                statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+            ).Execute();
             ApplyDamage();
             FinishRest();
 
@@ -458,7 +519,10 @@ namespace _Project.Code.Tests.Combat
             Assert.That(damage[0].damageRequest.EffectBatchId, Is.EqualTo(damage[1].damageRequest.EffectBatchId));
             _contexts.game.CreateEntity().AddStatusApplyRequest(DEFENDER_ID, DEFENDER_ID, GUARD_ID, 1f, 0u);
 
-            new ApplyStatusRequestsSystem(_contexts, _catalog).Execute();
+            new ApplyStatusRequestsSystem(_contexts, _catalog,
+                statusApplierDependency: _statusApplier,
+                statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+            ).Execute();
             ApplyDamage();
             FinishRest();
 
@@ -483,8 +547,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_contexts.game.GetGroup(GameMatcher.ParryReplyRequest).count, Is.EqualTo(1));
             SetTick(START_TICK + 1u);
 
-            new EmitParryRepliesSystem(_contexts, _catalog).Execute();
-            new ApplyStaggerRequestsSystem(_contexts, _catalog).Execute();
+            new EmitParryRepliesSystem(_contexts, _catalog,
+                combatEffectEmitterDependency: _testComposition.Get<CombatEffectEmitter>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()
+            ).Execute();
+            new ApplyStaggerRequestsSystem(_contexts, _catalog, staggerRulesDependency: _testComposition.Get<StaggerRules>()).Execute();
 
             Assert.That(_shooter.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger));
             Assert.That(_shooter.combatActionState.Value.PhaseEndsAtTick, Is.EqualTo(START_TICK + 1u + STAGGER_TICKS));
@@ -564,7 +631,7 @@ namespace _Project.Code.Tests.Combat
             else
             {
                 _defender.ReplaceHealth(0f, HEALTH);
-                new MarkDeadSystem(_contexts, _catalog).Execute();
+                new MarkDeadSystem(_contexts, _catalog, combatActionStateMachine: _combatActionStateMachine).Execute();
             }
 
             FinishRest();
@@ -685,7 +752,7 @@ namespace _Project.Code.Tests.Combat
 
         private ProjectileDefinition CreateArrow(params CombatEffectData[] effects)
         {
-            return ProjectileDefinition.Create(ARROW_ID, FLIGHT_SPEED, 0f, PROJECTILE_RADIUS, effects)
+            return _projectileDefinitionCreator.Create(ARROW_ID, FLIGHT_SPEED, 0f, PROJECTILE_RADIUS, effects)
                 .WithRestTicks(REST_TICKS)
                 .WithMaxRestingOnBody(BODY_LIMIT);
         }
@@ -702,7 +769,7 @@ namespace _Project.Code.Tests.Combat
         private List<string> ProjectileValidationErrors()
         {
             List<string> errors = new List<string>();
-            CombatCatalogValidator.TryValidate(_catalog.Definitions, _catalog.Aim, errors);
+            _catalogValidator.TryValidate(_catalog.Definitions, _catalog.Aim, errors);
 
             return errors;
         }
@@ -717,10 +784,10 @@ namespace _Project.Code.Tests.Combat
             combatant.AddRotation(quaternion.identity);
             combatant.AddVelocity(float3.zero);
             combatant.AddCapsuleShape(MOVEMENT_RADIUS, BODY_HEIGHT);
-            combatant.AddBodyHitbox(BodyHitbox.Standing(BODY_RADIUS, BODY_HEIGHT));
+            combatant.AddBodyHitbox(new BodyHitbox(BODY_RADIUS, BODY_HEIGHT));
             combatant.AddHealth(HEALTH, HEALTH);
             combatant.AddCombatStatuses(default);
-            combatant.AddCombatActionState(CombatActionStateMachine.Idle);
+            combatant.AddCombatActionState(_combatActionStateMachine.Idle);
 
             return combatant;
         }
@@ -748,7 +815,7 @@ namespace _Project.Code.Tests.Combat
 
         private void OpenGuard()
         {
-            StatusApplier.Apply(_defender, _guard, DEFENDER_ID, 1f, (uint)_contexts.game.simulationTick.Value);
+            _statusApplier.Apply(_defender, _guard, DEFENDER_ID, 1f, (uint)_contexts.game.simulationTick.Value);
         }
 
         private void SetDefenderAim(float3 camera, float yaw, float pitch, float3 aimPoint)
@@ -783,12 +850,15 @@ namespace _Project.Code.Tests.Combat
         private void ApplyLateGuard()
         {
             _contexts.game.CreateEntity().AddStatusApplyRequest(DEFENDER_ID, DEFENDER_ID, GUARD_ID, 1f, 0u);
-            new ApplyStatusRequestsSystem(_contexts, _catalog).Execute();
+            new ApplyStatusRequestsSystem(_contexts, _catalog,
+                statusApplierDependency: _statusApplier,
+                statusCarrierFinderDependency: _testComposition.Get<StatusCarrierFinder>()
+            ).Execute();
             ApplyDamage();
             FinishRest();
         }
 
-        private static void AssertVelocityToward(GameEntity reflected, float3 aimPoint, float speed)
+        private void AssertVelocityToward(GameEntity reflected, float3 aimPoint, float speed)
         {
             float3 offset = aimPoint - reflected.position.Value;
             float3 expected = offset / math.length(offset) * speed;
@@ -797,22 +867,60 @@ namespace _Project.Code.Tests.Combat
 
         private void Advance()
         {
-            new AdvanceProjectilesSystem(_contexts, _world, _catalog).Execute();
+            new AdvanceProjectilesSystem(_contexts, _world, _catalog,
+                claimedAimPointDependency: _testComposition.Get<ClaimedAimPoint>(),
+                combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _testComposition.Get<PlayerInteraction>(),
+                projectileDamageDependency: _projectileDamage,
+                projectileFallDependency: _testComposition.Get<ProjectileFall>(),
+                projectileImpactEmitterDependency: _testComposition.Get<ProjectileImpactEmitter>(),
+                projectileLaunchCreatorDependency: _testComposition.Get<ProjectileLaunchCreator>(),
+                projectileMotionDependency: _testComposition.Get<ProjectileMotion>(),
+                projectilePredictionKeyDependency: _testComposition.Get<ProjectilePredictionKey>(),
+                statusRemoverDependency: _testComposition.Get<StatusRemover>(),
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                movementStepDependency: _movementStep
+            ).Execute();
         }
 
         private void ApplyDamage()
         {
-            new ValidateDamageRequestsSystem(_contexts).Execute();
-            new FilterDamageByPvPSystem(_contexts).Execute();
-            new FilterParriedDamageSystem(_contexts, _world, _catalog).Execute();
-            new FilterInvulnerableDamageSystem(_contexts, _catalog).Execute();
-            new ApplyDamageSystem(_contexts, _catalog).Execute();
-            new MarkDeadSystem(_contexts, _catalog).Execute();
+            new ValidateDamageRequestsSystem(_contexts, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()).Execute();
+            new FilterDamageByPvPSystem(_contexts, playerInteractionDependency: _testComposition.Get<PlayerInteraction>()).Execute();
+            new FilterParriedDamageSystem(_contexts, _world, _catalog,
+                claimedAimPointDependency: _testComposition.Get<ClaimedAimPoint>(),
+                combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                combatAimRayCastDependency: _testComposition.Get<CombatAimRayCast>(),
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _testComposition.Get<PlayerInteraction>(),
+                projectileLaunchCreatorDependency: _testComposition.Get<ProjectileLaunchCreator>(),
+                projectilePredictionKeyDependency: _testComposition.Get<ProjectilePredictionKey>(),
+                statusRemoverDependency: _testComposition.Get<StatusRemover>(),
+                combatActionStateMachine: _combatActionStateMachine,
+                movementStep: _movementStep
+            ).Execute();
+            new FilterInvulnerableDamageSystem(_contexts, _catalog, combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>()).Execute();
+            new ApplyDamageSystem(_contexts, _catalog,
+                combatDamageDependency: _testComposition.Get<CombatDamage>(),
+                combatInvisibilityDependency: _testComposition.Get<CombatInvisibility>(),
+                combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                combatModeRules: _combatModeRules
+            ).Execute();
+            new MarkDeadSystem(_contexts, _catalog, combatActionStateMachine: _combatActionStateMachine).Execute();
         }
 
         private void FinishRest()
         {
-            new ExpireRestingProjectilesSystem(_contexts, _catalog).Execute();
+            new ExpireRestingProjectilesSystem(_contexts, _catalog, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()).Execute();
         }
 
         private void CleanDamage()

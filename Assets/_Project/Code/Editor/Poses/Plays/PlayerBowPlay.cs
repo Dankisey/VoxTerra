@@ -13,12 +13,19 @@ namespace _Project.Code.Editor.Poses.Plays
     {
         private const int HOLD_TICKS = 30;
         private const byte NO_COMBO = 0;
-
+        private readonly ActionInputRules _actionInputRules = new ActionInputRules(
+            actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+        );
+        private readonly ActionPoseTiming _actionPoseTiming = new ActionPoseTiming(
+            actionInputRulesDependency: new ActionInputRules(
+                actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+            )
+        );
         public PlayerBowPlay(string label, CombatCatalog combat, ushort bowWeaponId) : base(label, bowWeaponId, default(AbilitySlots))
         {
             HasWeaponPose = true;
             CombatActionDefinition shot = combat.Definitions.BowWeaponById(bowWeaponId)?.Shot;
-            ChargeHoldRuleData charge = shot == null ? null : ActionInputRules.ChargeOf(shot);
+            ChargeHoldRuleData charge = shot == null ? null : _actionInputRules.ChargeOf(shot);
 
             if (charge == null)
                 return;
@@ -33,7 +40,7 @@ namespace _Project.Code.Editor.Poses.Plays
 
         public override int TrackPhaseOf(CombatActionPhase phase)
         {
-            return ActionPoseTiming.BowTrackPhaseOf(phase);
+            return _actionPoseTiming.BowTrackPhaseOf(phase);
         }
 
         protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref HumanoidPoseInput input)

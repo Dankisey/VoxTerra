@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private const float HALF = 0.5f;
         private const float LIFT = 0.12f;
         private const float MIN_SCALE = 0.001f;
-        private static readonly int _tintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID("_Tint");
 
         private readonly GameObject _root;
         private readonly Mesh _mesh;
@@ -18,14 +18,16 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
         private readonly ShockwaveActionVisualData _visual;
         private float _age;
+        private readonly AreaMesh _areaMesh;
 
-        public ActionShockwave(Vector3 feet, ShockwaveActionVisualData visual, Material material)
+        public ActionShockwave(Vector3 feet, ShockwaveActionVisualData visual, Material material, AreaMesh areaMeshDependency)
         {
+            _areaMesh = areaMeshDependency;
             _visual = visual;
             _root = new GameObject("ActionShockwave");
             _root.transform.position = feet + Vector3.up * LIFT;
             float radius = Mathf.Max(0f, visual.Radius - visual.CubeSize * HALF);
-            _mesh = AreaMesh.Ring(radius, visual.CubeSize, CUBES);
+            _mesh = _areaMesh.Ring(radius, visual.CubeSize, CUBES);
             _root.AddComponent<MeshFilter>().sharedMesh = _mesh;
             _renderer = _root.AddComponent<MeshRenderer>();
             _renderer.sharedMaterial = material;

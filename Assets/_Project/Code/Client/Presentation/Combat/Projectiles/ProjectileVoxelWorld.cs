@@ -20,7 +20,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
 
         public bool IsSolid(int3 worldPosition)
         {
-            int3 chunk = ChunkCoordinates.ToChunk(worldPosition);
+            int3 chunk = default(ChunkCoordinates).ToChunk(worldPosition);
             bool isOutsideWorld = worldPosition.y < 0 || worldPosition.y >= WorldConstants.WORLD_HEIGHT_BLOCKS;
             bool hasKnownBlock = isOutsideWorld || _world.IsResident(chunk);
 

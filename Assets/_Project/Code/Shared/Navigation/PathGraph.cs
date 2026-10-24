@@ -116,7 +116,7 @@ namespace _Project.Code.Shared.Navigation
 
             for (int index = 0; index < PathGraphLimits.PIECES_PER_CHUNK; index++)
             {
-                int3 piece = firstPiece + PathGraphLimits.PieceOffsetInChunk(index);
+                int3 piece = firstPiece + default(PathGraphLimits).PieceOffsetInChunk(index);
 
                 if (_labelSlotByPiece.TryGetValue(piece, out int slot) == false)
                     continue;
@@ -192,19 +192,19 @@ namespace _Project.Code.Shared.Navigation
             key = default(int3);
             isStandable = false;
 
-            if (_builtChunks.Contains(ChunkCoordinates.ToChunk(cell)) == false)
+            if (_builtChunks.Contains(default(ChunkCoordinates).ToChunk(cell)) == false)
                 return false;
 
-            int3 piece = PathGraphLimits.PieceOf(cell);
+            int3 piece = default(PathGraphLimits).PieceOf(cell);
 
             if (_labelSlotByPiece.TryGetValue(piece, out int slot) == false)
                 return true;
 
-            ushort regionIndex = _pieceLabels[slot * PathGraphLimits.PIECE_VOLUME + PathGraphLimits.IndexOf(cell)];
+            ushort regionIndex = _pieceLabels[slot * PathGraphLimits.PIECE_VOLUME + default(PathGraphLimits).IndexOf(cell)];
             isStandable = regionIndex != PathGraph.NOT_STANDABLE;
 
             if (isStandable)
-                key = PathGraphLimits.CellAt(piece, regionIndex);
+                key = default(PathGraphLimits).CellAt(piece, regionIndex);
 
             return true;
         }

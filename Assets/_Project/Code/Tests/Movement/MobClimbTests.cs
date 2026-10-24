@@ -20,6 +20,16 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
+using _Project.Code.Shared.Gameplay.Features.MobSteering;
+using _Project.Code.Shared.Gameplay.Features.Navigation;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -60,6 +70,19 @@ namespace _Project.Code.Tests.Movement
         private MobSpeciesDefinition _goblin;
         private Systems _systems;
         private uint _tick;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly ReplicatedChangeApplier _replicatedChangeApplier;
+        private readonly ReplicatedComponentCatalog _replicatedComponentCatalog;
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobClimbTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _replicatedChangeApplier = _testComposition.Get<ReplicatedChangeApplier>();
+            _replicatedComponentCatalog = _testComposition.Get<ReplicatedComponentCatalog>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -68,7 +91,7 @@ namespace _Project.Code.Tests.Movement
             _climb = ScriptableObject.CreateInstance<ClimbSettings>();
             _world.MovementSettings.ApplyClimbForAuthoring(_climb);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
             _goblin = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_PATH);
             Assert.That(_goblin, Is.Not.Null, GOBLIN_PATH);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
@@ -104,7 +127,7 @@ namespace _Project.Code.Tests.Movement
             _systems = CreateSystems(true);
             _systems.Initialize();
             Assert.That(_goblin.Behaviour, Is.Not.Null, "Saved GoblinArcher graph is active");
-            GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(new float3(startX, GROUND, TARGET_Z), -math.PI * 0.5f));
+            GameEntity goblin = _mobs.Create(_goblin, new MobSpawn(new float3(startX, GROUND, TARGET_Z), -math.PI * 0.5f));
             GameEntity player = CreatePlayer(new float3(startX - VISIBLE_TARGET_DISTANCE, GROUND, TARGET_Z));
             Assert.That(goblin.hasMobMoveGoal, Is.False, "The real graph must choose the intent");
             RunTicks(1);
@@ -262,7 +285,7 @@ namespace _Project.Code.Tests.Movement
             RunUntilMode(goblin, ClimbMode.Climbing);
             RunTicks(8);
             float heightOnWall = goblin.position.Value.y;
-            goblin.ReplaceCombatActionState(CombatActionStateMachine.Staggered(goblin.combatActionState.Value, _tick, STAGGER_TICKS));
+            goblin.ReplaceCombatActionState(_combatActionStateMachine.Staggered(goblin.combatActionState.Value, _tick, STAGGER_TICKS));
 
             RunTicks(1);
 
@@ -295,13 +318,13 @@ namespace _Project.Code.Tests.Movement
             PlaceBlocksInBox(3);
             GameEntity goblin = CreateGoblin(3);
             RunUntilMode(goblin, ClimbMode.Climbing);
-            ReplicatedComponentCatalog catalog = ReplicatedComponentCatalog.Game;
+            ReplicatedComponentCatalog catalog = _replicatedComponentCatalog;
             ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(catalog);
             ReplicationWriter packet = new ReplicationWriter();
             GameEntity mirror = new Contexts().game.CreateEntity();
             tracker.Track(goblin);
             tracker.WriteEverything(packet);
-            ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, catalog, ReplicatedChangeApplier.NothingSkipped);
+            _replicatedChangeApplier.Apply(packet.WrittenBytes, mirror, catalog, _replicatedChangeApplier.NothingSkipped);
             Assert.That(mirror.climb.Value, Is.EqualTo(goblin.climb.Value));
             bool hasMantled = false;
 
@@ -311,7 +334,7 @@ namespace _Project.Code.Tests.Movement
                 packet.Clear();
 
                 if (tracker.TryWriteChanges(packet))
-                    ReplicatedChangeApplier.Apply(packet.WrittenBytes, mirror, catalog, ReplicatedChangeApplier.NothingSkipped);
+                    _replicatedChangeApplier.Apply(packet.WrittenBytes, mirror, catalog, _replicatedChangeApplier.NothingSkipped);
 
                 Assert.That(mirror.hasClimb, Is.EqualTo(goblin.hasClimb));
 
@@ -383,33 +406,98 @@ namespace _Project.Code.Tests.Movement
 
         private Systems CreateSystems(bool withBehaviour)
         {
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
             Systems systems = new Systems();
             systems.Add(capabilities);
-            systems.Add(new ApplyMobClimbSystem(_world.Contexts, _world, _world.MovementSettings));
-            systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
-            systems.Add(new ApplyJumpSystem(_world.Contexts));
-            systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings));
-            systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings));
-            systems.Add(new ResolveCapsuleOverlapsSystem(_world.Contexts, _world, _world.MovementSettings));
-            systems.Add(new SeparatePersonalSpacesSystem(_world.Contexts, _world, _world.MovementSettings));
+            systems.Add(new ApplyMobClimbSystem(_world.Contexts, _world, _world.MovementSettings,
+                    climbTransitionDependency: _testComposition.Get<ClimbTransition>(),
+                    ledgeMantleDependency: _testComposition.Get<LedgeMantle>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    wallFinderDependency: _testComposition.Get<WallFinder>()
+                ));
+            systems.Add(new ApplyMoveDirectionSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            systems.Add(new ApplyJumpSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings,
+                    flightStepDependency: _testComposition.Get<FlightStep>(),
+                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                    swimStepDependency: _testComposition.Get<SwimStep>(),
+                    waterDepthDependency: new WaterDepth()
+                ));
+            systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
+            systems.Add(new ResolveCapsuleOverlapsSystem(_world.Contexts, _world, _world.MovementSettings,
+                    bodySeparationDependency: _testComposition.Get<BodySeparation>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>()
+                ));
+            systems.Add(new SeparatePersonalSpacesSystem(_world.Contexts, _world, _world.MovementSettings,
+                    bodySeparationDependency: _testComposition.Get<BodySeparation>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>()
+                ));
             systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
-            systems.Add(new MarkSwimmingSystem(_world.Contexts, _world, _world.MovementSettings));
-            systems.Add(new DecayPendingImpulsesSystem(_world.Contexts, _world.MovementSettings));
-            systems.Add(new RotateTowardsMoveDirectionSystem(_world.Contexts, _world.MovementSettings, _catalog));
+            systems.Add(new MarkSwimmingSystem(_world.Contexts, _world, _world.MovementSettings,
+                    swimStepDependency: _testComposition.Get<SwimStep>(),
+                    waterDepthDependency: new WaterDepth()
+                ));
+            systems.Add(new DecayPendingImpulsesSystem(_world.Contexts, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
+            systems.Add(new RotateTowardsMoveDirectionSystem(_world.Contexts, _world.MovementSettings, _catalog,
+                    mobTurnRulesDependency: _testComposition.Get<MobTurnRules>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    wallFinderDependency: _testComposition.Get<WallFinder>(),
+                    grabActionFinderDependency: new GrabActionFinder()
+                ));
             systems.Add(capabilities);
 
             if (withBehaviour)
             {
                 MobBrain brain = new MobBrain();
-                systems.Add(new NoticeMobAttackersSystem(_world.Contexts));
-                systems.Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog));
-                systems.Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed()));
-                systems.Add(new StartRequestedMobAttacksSystem(_world.Contexts, _settings));
+                systems.Add(new NoticeMobAttackersSystem(_world.Contexts,
+                        livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                        mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                        teamRelationDependency: _testComposition.Get<TeamRelation>()
+                    ));
+                systems.Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog,
+                        combatInvisibilityDependency: _testComposition.Get<CombatInvisibility>(),
+                        livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                        mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                        mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                        mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                        teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                        voxelRaycastDependency: _testComposition.Get<VoxelRaycast>()
+                    ));
+                systems.Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed(),
+                        bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                        livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                        mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                        mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                        mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                        mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                        packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                        teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                        characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                        combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                        grabActionFinderDependency: new GrabActionFinder(),
+                        strikeVolumeFinderDependency: _testComposition.Get<StrikeVolumeFinder>(),
+                        movementStepDependency: _movementStep
+                    ));
+                systems.Add(new StartRequestedMobAttacksSystem(_world.Contexts, _settings,
+                        livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                        mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                        packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                        teamRelationDependency: _testComposition.Get<TeamRelation>()
+                    ));
             }
 
-            systems.Add(new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _searchSettings, _settings));
-            systems.Add(new SteerMobsAlongPathsSystem(_world.Contexts, _world, _settings));
+            systems.Add(new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _searchSettings, _settings,
+                    flightGoalRulesDependency: _testComposition.Get<FlightGoalRules>()
+                ));
+            systems.Add(new SteerMobsAlongPathsSystem(_world.Contexts, _world, _settings,
+                    flightGoalRulesDependency: _testComposition.Get<FlightGoalRules>(),
+                    mobPathMathDependency: _testComposition.Get<MobPathMath>()
+                ));
 
             return systems;
         }
@@ -422,7 +510,7 @@ namespace _Project.Code.Tests.Movement
             player.AddPosition(feet);
             player.AddRotation(quaternion.identity);
             player.AddCapsuleShape(PLAYER_RADIUS, PLAYER_HEIGHT);
-            player.AddBodyHitbox(BodyHitbox.Standing(PLAYER_RADIUS, PLAYER_HEIGHT));
+            player.AddBodyHitbox(new BodyHitbox(PLAYER_RADIUS, PLAYER_HEIGHT));
             player.AddHealth(PLAYER_HEALTH, PLAYER_HEALTH);
             player.AddTeamId(PLAYER_TEAM);
 
@@ -431,7 +519,7 @@ namespace _Project.Code.Tests.Movement
 
         private GameEntity CreateGoblin(int wallHeight)
         {
-            GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(new float3(0.5f, GROUND, 0.5f), math.PI * 0.5f));
+            GameEntity goblin = _mobs.Create(_goblin, new MobSpawn(new float3(0.5f, GROUND, 0.5f), math.PI * 0.5f));
             Assert.That(goblin.hasPathAgent, Is.True);
             Assert.That(goblin.pathAgent.Value.CanClimb, Is.True, "Goblin must have separate climb settings");
             goblin.AddMobMoveGoal(new float3(7.5f, GROUND + wallHeight, 0.5f), FULL_SPEED, STOP_DISTANCE, false);
@@ -470,7 +558,7 @@ namespace _Project.Code.Tests.Movement
 
         private void AssertFree(GameEntity goblin)
         {
-            bool isBlocked = VoxelBox.IsBlocked(_world, goblin.position.Value, goblin.capsuleShape.Radius, goblin.capsuleShape.Height, out _, out _);
+            bool isBlocked = default(VoxelBox).IsBlocked(_world, goblin.position.Value, goblin.capsuleShape.Radius, goblin.capsuleShape.Height, out _, out _);
             Assert.That(isBlocked, Is.False, "Body intersects a block at tick " + _tick + ": " + goblin.position.Value);
         }
     }

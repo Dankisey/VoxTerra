@@ -8,6 +8,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     public readonly struct PoseFrame
     {
+        private readonly MovementStep _movementStep;
+
         public PoseFrame(
             in HumanoidPoseInput input,
             CreatureRigView rig,
@@ -17,17 +19,20 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float headBaseYaw,
             IWorld world,
             CharacterAnimationSettings settings,
+            MovementStep movementStepDependency,
             float dodgePoseShare = 0f
         )
         {
+            _movementStep = movementStepDependency;
             Rig = rig;
             World = world;
             Clock = input.Clock;
             HumanData = new HumanoidPoseFrameData(input, body, stanceYaw, headPitchOffset, headBaseYaw, settings, dodgePoseShare);
         }
 
-        public PoseFrame(CreatureRigView rig, IWorld world, in PoseClock clock)
+        public PoseFrame(CreatureRigView rig, IWorld world, in PoseClock clock, MovementStep movementStepDependency)
         {
+            _movementStep = movementStepDependency;
             Rig = rig;
             World = world;
             Clock = clock;
@@ -50,7 +55,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public Transform RigTransform => Rig.transform;
 
-        public float BodyYaw => MovementStep.YawOf(RigTransform.rotation);
+        public float BodyYaw => _movementStep.YawOf(RigTransform.rotation);
         public float Scale => HasHumanoidPose ? Body.Scale : RigTransform.lossyScale.y;
 
         public float ArmatureScale => HasHumanoidPose ? Body.Scale / RigTransform.lossyScale.y : Rig.ArmatureScale;

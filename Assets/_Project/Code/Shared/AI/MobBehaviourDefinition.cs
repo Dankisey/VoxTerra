@@ -66,12 +66,15 @@ namespace _Project.Code.Shared.AI
             return _indexByKey.TryGetValue(key, out int index) ? index : NO_STATE;
         }
 
-        public static MobBehaviourDefinition Create(params MobStateData[] states)
+        public sealed class MobBehaviourDefinitionCreator
         {
-            MobBehaviourDefinition behaviour = CreateInstance<MobBehaviourDefinition>();
+            public MobBehaviourDefinition Create(params MobStateData[] states)
+        {
+            MobBehaviourDefinition behaviour = ScriptableObject.CreateInstance<MobBehaviourDefinition>();
             behaviour._states = new List<MobStateData>(states);
 
             return behaviour;
+            }
         }
 
         public MobBehaviourDefinition WithSight(float distance, float angleDegrees)

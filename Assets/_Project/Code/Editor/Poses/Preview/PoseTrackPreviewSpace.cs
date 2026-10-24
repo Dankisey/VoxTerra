@@ -1,5 +1,6 @@
 using _Project.Code.Client.Presentation.Characters.Poses;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
 
 namespace _Project.Code.Editor.Poses.Preview
 {
@@ -32,13 +33,15 @@ namespace _Project.Code.Editor.Poses.Preview
             _toAuthored = Matrix4x4.identity;
         }
 
-        public PoseTrackPreviewSpace(PoseSpace space, PosePart part, in PoseFrame frame, in PoseTrackAim aim)
+        public PoseTrackPreviewSpace(PoseSpace space, PosePart part, in PoseFrame frame, in PoseTrackAim aim) : this()
         {
             _anchor = default(PoseAnchorSpace);
             _toAnchor = default;
             _arcAnchor = default;
             _hasAnchor = false;
-            TrackPointFinder points = new TrackPointFinder();
+            TrackPointFinder points = new TrackPointFinder(
+                pairGroundProbeDependency: new PairGroundProbe(footGroundQueryDependency: new FootGroundQuery(), footReachDependency: new FootReach())
+            );
             points.AimAt(aim);
             float side = part == PosePart.LeftFoot ? -1f : 1f;
             Vector3 origin = PointOf(points, space, Vector3.zero, side, frame);
@@ -91,9 +94,11 @@ namespace _Project.Code.Editor.Poses.Preview
             };
         }
 
-        private static Vector3 PointOf(TrackPointFinder points, PoseSpace space, Vector3 point, float side, in PoseFrame frame)
+        private Vector3 PointOf(TrackPointFinder points, PoseSpace space, Vector3 point, float side, in PoseFrame frame)
         {
-            PosePartSample sample = new PosePartSample(space, point, 0f, 0f, Vector3.up, 0f, 1f, false, false);
+            PosePartSample sample = new PosePartSample(space, point, 0f, 0f, Vector3.up, 0f, 1f, false, false,
+                posePartGeometryFactoryDependency: new PosePartGeometryFactory()
+            );
 
             return points.PointOf(sample, side, frame);
         }

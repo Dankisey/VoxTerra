@@ -8,9 +8,11 @@ namespace _Project.Code.Client.Features.Input
     public sealed class CombatDebugKeys : ITickable
     {
         private readonly NetworkManager _network;
+        private readonly DesktopKeyBindings _desktopKeyBindings;
 
-        public CombatDebugKeys(NetworkManager network)
+        public CombatDebugKeys(NetworkManager network, DesktopKeyBindings desktopKeyBindingsDependency)
         {
+            _desktopKeyBindings = desktopKeyBindingsDependency;
             _network = network;
         }
 
@@ -27,7 +29,7 @@ namespace _Project.Code.Client.Features.Input
             if (keyboard.f10Key.wasPressedThisFrame)
                 Send(CombatDebugRequest.TogglePvP);
 
-            if (DesktopKeyBindings.IsSlotSwapHeld(keyboard))
+            if (_desktopKeyBindings.IsSlotSwapHeld(keyboard))
                 SwapPressedSlot(keyboard);
         }
 

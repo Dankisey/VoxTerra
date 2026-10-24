@@ -12,6 +12,12 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -31,7 +37,7 @@ namespace _Project.Code.Tests.Movement
         private const int TERRACE_LENGTH = 6;
         private const int WALK_TICKS = 90;
         private const float TOLERANCE = 0.0001f;
-        private static readonly float3 TowardTheStep = new float3(1f, 0f, 0f);
+        private readonly float3 _towardTheStep = new float3(1f, 0f, 0f);
 
         private MovementTestWorld _world;
         private CombatCatalog _catalog;
@@ -42,25 +48,60 @@ namespace _Project.Code.Tests.Movement
         private ParallelPathfinder _pathfinder;
         private PathSearchResult _result;
         private uint _tick;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
+        private readonly ActionEventRules _actionEventRules = new ActionEventRules();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public TrollBodyTests()
+        {
+            _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _strikeVolumeFinder = _testComposition.Get<StrikeVolumeFinder>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
             _troll = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(TROLL_PATH);
             Assert.That(_troll, Is.Not.Null);
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
             _systems = new Systems();
             _systems.Add(capabilities);
-            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _mobSettings));
+            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _mobSettings,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>(),
+                    bodyHitboxFinder: _bodyHitboxFinder,
+                    combatHitQuery: _combatHitQuery,
+                    strikeVolumeFinder: _strikeVolumeFinder,
+                    actionEventRules: _actionEventRules,
+                    actionEventRecorder: _actionEventRecorder
+                ));
             _systems.Add(capabilities);
-            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
-            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings));
-            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings));
+            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings,
+                    flightStepDependency: _testComposition.Get<FlightStep>(),
+                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                    swimStepDependency: _testComposition.Get<SwimStep>(),
+                    waterDepthDependency: new WaterDepth()
+                ));
+            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
             _systems.Initialize();
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
@@ -96,8 +137,8 @@ namespace _Project.Code.Tests.Movement
         {
             PlaceStep(2);
             float3 onTheStep = new float3(STEP_X + PLATEAU_LENGTH * 0.5f, SURFACE + 3f, 0.5f);
-            GameEntity troll = _mobs.Create(_troll, MobSpawn.At(onTheStep, 0f));
-            troll.ReplaceDirection(-TowardTheStep);
+            GameEntity troll = _mobs.Create(_troll, new MobSpawn(onTheStep, 0f));
+            troll.ReplaceDirection(-_towardTheStep);
 
             RunTicks(WALK_TICKS * 2);
 
@@ -229,7 +270,7 @@ namespace _Project.Code.Tests.Movement
             Assert.That(_result.ReachesGoal, Is.True);
 
             foreach (int3 cell in _result.Cells)
-                Assert.That(PathStepRules.IsStandable(_world, agent, cell), Is.True, "cell " + cell);
+                Assert.That(default(PathStepRules).IsStandable(_world, agent, cell), Is.True, "cell " + cell);
         }
 
         [Test]
@@ -252,7 +293,7 @@ namespace _Project.Code.Tests.Movement
             float3 start = Feet(5, 0, GROUND);
             float3 goal = Feet(5, WALL_Z * 2, GROUND);
 
-            Find(PathGraphLimits.BodyOfSize(1, 2), start, goal);
+            Find(default(PathGraphLimits).BodyOfSize(1, 2), start, goal);
 
             Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.NoRoute), "Graph is stale and sees no route");
             Assert.That(_result.ReachesGoal, Is.False, "Graph still answers immediately for a narrow body");
@@ -277,8 +318,8 @@ namespace _Project.Code.Tests.Movement
 
         private GameEntity CreateWalkingTroll()
         {
-            GameEntity troll = _mobs.Create(_troll, MobSpawn.At(MovementTestWorld.GroundPosition(0.5f, 0.5f), 0f));
-            troll.ReplaceDirection(TowardTheStep);
+            GameEntity troll = _mobs.Create(_troll, new MobSpawn(new GroundPositionFinder().At(0.5f, 0.5f), 0f));
+            troll.ReplaceDirection(_towardTheStep);
 
             return troll;
         }
@@ -318,10 +359,10 @@ namespace _Project.Code.Tests.Movement
 
         private void Find(PathAgent agent, float3 start, float3 goal)
         {
-            _pathfinder.Find(PathQuery.Create(agent, start, goal, WHOLE_WORLD_NODES), _result);
+            _pathfinder.Find(new PathQuery(agent, start, goal, WHOLE_WORLD_NODES), _result);
         }
 
-        private static float3 Feet(int x, int z, int y)
+        private float3 Feet(int x, int z, int y)
         {
             return new float3(x + 0.5f, y, z + 0.5f);
         }

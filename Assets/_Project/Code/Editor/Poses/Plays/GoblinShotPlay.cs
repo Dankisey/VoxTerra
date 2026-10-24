@@ -1,3 +1,4 @@
+using _Project.Code.Editor.Content;
 using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Editor.Poses.Editing;
@@ -5,6 +6,7 @@ using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.InputRules;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
@@ -13,8 +15,13 @@ namespace _Project.Code.Editor.Poses.Plays
         public const ushort SHOT_ID = 302;
 
         private readonly ushort _definitionId;
-
-        public GoblinShotPlay(string label, CombatCatalog combat, ushort definitionId) : base(label, MobStandBody.Goblin)
+        private readonly ActionPoseTiming _actionPoseTiming = new ActionPoseTiming(
+            actionInputRulesDependency: new ActionInputRules(
+                actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+            )
+        );
+        private readonly MobActionInputReader _mobActionInputReader = new MobActionInputReader();
+        public GoblinShotPlay(string label, CombatCatalog combat, ushort definitionId) : base(label, new AuthoringComposition().Get<MobStandBodies>().Goblin)
         {
             HasWeaponPose = true;
             _definitionId = definitionId;
@@ -33,9 +40,9 @@ namespace _Project.Code.Editor.Poses.Plays
         public override int TrackPhaseOf(CombatActionPhase phase)
         {
             CombatActionState action = new CombatActionState { PhaseIndex = (byte)phase };
-            CombatActionPhase shown = MobHumanoidPose.ActionInputOf(action, 0, isBow: true).VisiblePhase;
+            CombatActionPhase shown = _mobActionInputReader.ActionInputOf(action, 0, isBow: true).VisiblePhase;
 
-            return ActionPoseTiming.BowTrackPhaseOf(shown);
+            return _actionPoseTiming.BowTrackPhaseOf(shown);
         }
 
         protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref MobStandFrame frame)

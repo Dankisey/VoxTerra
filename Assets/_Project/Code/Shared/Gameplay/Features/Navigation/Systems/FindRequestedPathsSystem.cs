@@ -4,6 +4,7 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Navigation;
 using Entitas;
 using UnityEngine;
+using _Project.Code.Shared.Gameplay.Features.Navigation;
 
 namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
 {
@@ -15,15 +16,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _searched = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<PathQuery> _queries = new List<PathQuery>(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _oldestFirst = CompareRequests;
+        private readonly Comparison<GameEntity> _oldestFirst;
         private readonly GameContext _game;
         private readonly ParallelPathfinder _pathfinder;
         private readonly PathSearchSettings _settings;
         private readonly MobSettings _mobs;
         private readonly IGroup<GameEntity> _requests;
+        private readonly FlightGoalRules _flightGoalRules;
 
-        public FindRequestedPathsSystem(Contexts contexts, ParallelPathfinder pathfinder, PathSearchSettings settings, MobSettings mobs)
+        public FindRequestedPathsSystem(Contexts contexts, ParallelPathfinder pathfinder, PathSearchSettings settings, MobSettings mobs,
+            FlightGoalRules flightGoalRulesDependency
+        )
         {
+            _oldestFirst = CompareRequests;
+            _flightGoalRules = flightGoalRulesDependency;
             _game = contexts.game;
             _pathfinder = pathfinder;
             _settings = settings;
@@ -75,7 +81,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
 
         private bool TryCreateQuery(GameEntity entity, out PathQuery query)
         {
-            query = PathQuery.Create(entity.pathAgent.Value, entity.position.Value, entity.findPathSelfRequest.Goal, _settings.MaxVisitedNodes);
+            query = new PathQuery(entity.pathAgent.Value, entity.position.Value, entity.findPathSelfRequest.Goal, _settings.MaxVisitedNodes);
 
             if (entity.hasFlight == false)
                 return true;
@@ -94,7 +100,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
             bool followsLivingTarget = target != null && target.isDead == false && target.hasPosition;
 
             query = query.WithFlightNavigation(species.HoverHeight, species.FlightNavigation, followsLivingTarget);
-            bool isGoalAtEnemy = followsLivingTarget && FlightGoalRules.IsGoalAtEnemy(entity, entity.findPathSelfRequest.Goal, _mobs.RepathDistance);
+            bool isGoalAtEnemy = followsLivingTarget && _flightGoalRules.IsGoalAtEnemy(entity, entity.findPathSelfRequest.Goal, _mobs.RepathDistance);
 
             if (isGoalAtEnemy)
                 query = query.WithGoalAtEnemy();
@@ -117,7 +123,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
             entity.RemoveFindPathSelfRequest();
         }
 
-        private static int CompareRequests(GameEntity left, GameEntity right)
+        private int CompareRequests(GameEntity left, GameEntity right)
         {
             int byTick = left.findPathSelfRequest.RequestedAtTick.CompareTo(right.findPathSelfRequest.RequestedAtTick);
 

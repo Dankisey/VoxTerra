@@ -3,6 +3,7 @@ using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
@@ -108,15 +109,21 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int PARRY_CHARGES = 1;
 
         private readonly CombatDefinitionFactory _factory;
-
+        private readonly AbilityDefinition.AbilityDefinitionCreator _abilityDefinitionCreator;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly ZoneDefinition.ZoneDefinitionCreator _zoneDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public CombatAbilityDefaults(CombatDefinitionFactory factory)
         {
+            _abilityDefinitionCreator = _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+            _zoneDefinitionCreator = _testComposition.Get<ZoneDefinition.ZoneDefinitionCreator>();
             _factory = factory;
         }
 
         public ProjectileDefinition CreateKnife(ushort id, DamageTypeDefinition physical)
         {
-            ProjectileDefinition knife = ProjectileDefinition.Create(
+            ProjectileDefinition knife = _projectileDefinitionCreator.Create(
                 id,
                 KNIFE_SPEED,
                 KNIFE_GRAVITY,
@@ -131,7 +138,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public ZoneDefinition CreateTrapZone(ushort id, DamageTypeDefinition physical, StatusDefinition slow)
         {
-            ZoneDefinition trapZone = ZoneDefinition.Create(
+            ZoneDefinition trapZone = _zoneDefinitionCreator.Create(
                 id,
                 TRAP_RADIUS,
                 TRAP_HEIGHT,
@@ -148,7 +155,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public ZoneDefinition CreateSmokeZone(ushort id, int durationTicks)
         {
-            ZoneDefinition smokeZone = ZoneDefinition.Create(
+            ZoneDefinition smokeZone = _zoneDefinitionCreator.Create(
                 id,
                 SMOKE_RADIUS,
                 SMOKE_HEIGHT,
@@ -165,7 +172,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public ProjectileDefinition CreateTrapDart(ushort id, ZoneDefinition trapZone)
         {
-            ProjectileDefinition trapDart = ProjectileDefinition.Create(
+            ProjectileDefinition trapDart = _projectileDefinitionCreator.Create(
                 id,
                 TRAP_DART_SPEED,
                 TRAP_DART_GRAVITY,
@@ -183,7 +190,7 @@ namespace _Project.Code.Tests.Combat.Defaults
         {
             CombatHitShapeDefinition kickSector = _factory.CreateForwardSector(KICK_REACH, KICK_ANGLE_DEGREES, KICK_HIT_HEIGHT);
 
-            AbilityDefinition kick = AbilityDefinition.Create(
+            AbilityDefinition kick = _abilityDefinitionCreator.Create(
                 id,
                 new TargetsInVolumeCombatTargetingData(kickSector, KICK_MAX_TARGETS),
                 new DamageCombatEffectData(KICK_DAMAGE, physical),
@@ -201,7 +208,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public AbilityDefinition CreateKnifeThrow(ushort id, ProjectileDefinition knife)
         {
-            AbilityDefinition knifeThrow = AbilityDefinition.Create(
+            AbilityDefinition knifeThrow = _abilityDefinitionCreator.Create(
                 id,
                 new DirectionCombatTargetingData(KNIFE_THROW_DISTANCE),
                 new SpawnProjectileCombatEffectData(knife)
@@ -224,7 +231,7 @@ namespace _Project.Code.Tests.Combat.Defaults
                 BATTLE_CRY_INCLUDES_SELF
             );
 
-            AbilityDefinition battleCry = AbilityDefinition.Create(
+            AbilityDefinition battleCry = _abilityDefinitionCreator.Create(
                 id,
                 alliesAround,
                 new ApplyStatusCombatEffectData(inspiration)
@@ -240,7 +247,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public AbilityDefinition CreateSecondWind(ushort id)
         {
-            AbilityDefinition secondWind = AbilityDefinition.Create(
+            AbilityDefinition secondWind = _abilityDefinitionCreator.Create(
                 id,
                 new SelfCombatTargetingData(),
                 new HealCombatEffectData(SECOND_WIND_HEAL),
@@ -257,7 +264,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public AbilityDefinition CreateMark(ushort id, StatusDefinition markStatus)
         {
-            AbilityDefinition mark = AbilityDefinition.Create(
+            AbilityDefinition mark = _abilityDefinitionCreator.Create(
                 id,
                 new AimedTargetCombatTargetingData(MARK_REACH),
                 new ApplyStatusCombatEffectData(markStatus)
@@ -273,7 +280,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public AbilityDefinition CreateLeap(ushort id, StatusDefinition leapInvulnerability)
         {
-            AbilityDefinition leap = AbilityDefinition.Create(
+            AbilityDefinition leap = _abilityDefinitionCreator.Create(
                 id,
                 new SelfCombatTargetingData(),
                 new ApplyStatusCombatEffectData(leapInvulnerability)
@@ -295,7 +302,7 @@ namespace _Project.Code.Tests.Combat.Defaults
             ZoneDefinition smokeZone
         )
         {
-            AbilityDefinition smokeScreen = AbilityDefinition.Create(
+            AbilityDefinition smokeScreen = _abilityDefinitionCreator.Create(
                 id,
                 new SelfCombatTargetingData(),
                 new ApplyStatusCombatEffectData(smokeInvulnerability),
@@ -313,7 +320,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public AbilityDefinition CreateTrap(ushort id, ProjectileDefinition trapDart)
         {
-            AbilityDefinition trap = AbilityDefinition.Create(
+            AbilityDefinition trap = _abilityDefinitionCreator.Create(
                 id,
                 new DirectionCombatTargetingData(TRAP_THROW_DISTANCE),
                 new SpawnProjectileCombatEffectData(trapDart)
@@ -329,7 +336,7 @@ namespace _Project.Code.Tests.Combat.Defaults
 
         public AbilityDefinition CreateParry(ushort id, StatusDefinition parryWindow)
         {
-            AbilityDefinition parry = AbilityDefinition.Create(
+            AbilityDefinition parry = _abilityDefinitionCreator.Create(
                 id,
                 new SelfCombatTargetingData(),
                 new ApplyStatusCombatEffectData(parryWindow)

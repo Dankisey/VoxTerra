@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class WallFinder
+    public sealed class WallFinder
     {
         public const float PROBE_DISTANCE = 0.05f;
 
@@ -14,7 +14,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         private const float HALF = 0.5f;
         private const float FULL_TURN = 2f * math.PI;
 
-        public static bool TryFindPushedWall(
+        public bool TryFindPushedWall(
             IWorld world,
             float3 feet,
             float3 direction,
@@ -50,21 +50,21 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return false;
         }
 
-        public static bool IsHolding(IWorld world, float3 feet, ClimbWallSide side, float halfWidth, float height)
+        public bool IsHolding(IWorld world, float3 feet, ClimbWallSide side, float halfWidth, float height)
         {
             float halfHeight = height * HALF;
 
             return IsTouching(world, feet + math.up() * halfHeight, side, halfWidth, halfHeight);
         }
 
-        public static bool IsTouching(IWorld world, float3 feet, ClimbWallSide side, float halfWidth, float height)
+        public bool IsTouching(IWorld world, float3 feet, ClimbWallSide side, float halfWidth, float height)
         {
             float3 probe = feet + DirectionOf(side) * PROBE_DISTANCE;
 
-            return VoxelBox.IsBlocked(world, probe, halfWidth, height, out _, out _);
+            return default(VoxelBox).IsBlocked(world, probe, halfWidth, height, out _, out _);
         }
 
-        public static float3 DirectionOf(ClimbWallSide side)
+        public float3 DirectionOf(ClimbWallSide side)
         {
             switch (side)
             {
@@ -85,7 +85,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             }
         }
 
-        public static ClimbWallSide SideOf(float3 direction)
+        public ClimbWallSide SideOf(float3 direction)
         {
             bool isAlongX = math.abs(direction.x) >= math.abs(direction.z);
 
@@ -95,17 +95,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return direction.z > 0f ? ClimbWallSide.PositiveZ : ClimbWallSide.NegativeZ;
         }
 
-        public static float SignOf(ClimbWallSide side)
+        public float SignOf(ClimbWallSide side)
         {
             return side == ClimbWallSide.PositiveX || side == ClimbWallSide.PositiveZ ? 1f : -1f;
         }
 
-        public static float CoordinateAlong(float3 point, ClimbWallSide side)
+        public float CoordinateAlong(float3 point, ClimbWallSide side)
         {
             return IsAlongX(side) ? point.x : point.z;
         }
 
-        public static float3 WithCoordinateAlong(float3 point, ClimbWallSide side, float coordinate)
+        public float3 WithCoordinateAlong(float3 point, ClimbWallSide side, float coordinate)
         {
             if (IsAlongX(side))
                 point.x = coordinate;
@@ -115,7 +115,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return point;
         }
 
-        public static float FaceCoordinate(float3 feet, ClimbWallSide side, float halfWidth)
+        public float FaceCoordinate(float3 feet, ClimbWallSide side, float halfWidth)
         {
             float sign = SignOf(side);
             float bodyFront = CoordinateAlong(feet, side) + sign * halfWidth;
@@ -125,21 +125,21 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 : math.floor(bodyFront + FACE_TOLERANCE);
         }
 
-        public static float YawFacing(ClimbWallSide side)
+        public float YawFacing(ClimbWallSide side)
         {
             float3 toWall = DirectionOf(side);
 
             return math.atan2(toWall.x, toWall.z);
         }
 
-        public static float TurnBetween(ClimbWallSide from, ClimbWallSide to)
+        public float TurnBetween(ClimbWallSide from, ClimbWallSide to)
         {
             float difference = YawFacing(to) - YawFacing(from);
 
             return difference - FULL_TURN * math.round(difference / FULL_TURN);
         }
 
-        private static bool IsAlongX(ClimbWallSide side)
+        private bool IsAlongX(ClimbWallSide side)
         {
             return side == ClimbWallSide.PositiveX || side == ClimbWallSide.NegativeX;
         }

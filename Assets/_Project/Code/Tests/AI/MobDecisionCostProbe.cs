@@ -65,7 +65,7 @@ namespace _Project.Code.Tests.AI
             TestContext.WriteLine(report);
         }
 
-        private static List<GameEntity> SpawnWolves(MobTestScene scene)
+        private List<GameEntity> SpawnWolves(MobTestScene scene)
         {
             List<GameEntity> wolves = new List<GameEntity>();
 
@@ -94,7 +94,7 @@ namespace _Project.Code.Tests.AI
             return wolves;
         }
 
-        private static void ResetDurations(DebugSystems systems)
+        private void ResetDurations(DebugSystems systems)
         {
             systems.ResetDurations();
 
@@ -105,7 +105,7 @@ namespace _Project.Code.Tests.AI
             }
         }
 
-        private static string ReportOf(
+        private string ReportOf(
             MobTestScene scene,
             List<GameEntity> wolves,
             double totalMilliseconds,
@@ -130,7 +130,7 @@ namespace _Project.Code.Tests.AI
             return report.ToString();
         }
 
-        private static uint OutcomeHashOf(List<GameEntity> wolves)
+        private uint OutcomeHashOf(List<GameEntity> wolves)
         {
             uint hash = HASH_SEED;
 
@@ -155,12 +155,12 @@ namespace _Project.Code.Tests.AI
             return hash;
         }
 
-        private static uint Mix(uint hash, uint value)
+        private uint Mix(uint hash, uint value)
         {
             return (hash ^ value) * HASH_PRIME;
         }
 
-        private static void AppendAiSystems(DebugSystems systems, StringBuilder report)
+        private void AppendAiSystems(DebugSystems systems, StringBuilder report)
         {
             foreach (SystemInfo info in systems.executeSystemInfos)
             {

@@ -27,6 +27,15 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         [Tooltip("Torso height as a share of its natural height. Below one shortens the spine and lowers the shoulders, so short arms reach the ground.")]
         [SerializeField, Range(0.5f, 1f)] private float _heightShare = FULL_HEIGHT;
 
+        public PosePartKey()
+        {
+        }
+
+        public PosePartKey(Vector3 point)
+        {
+            _point = point;
+        }
+
         public Vector3 Point => _point;
 
         public float LeanDegrees => _leanDegrees;
@@ -39,11 +48,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public float WeaponRollDegrees => _weaponRollDegrees;
 
         public float HeightShare => _heightShare;
-
-        public static PosePartKey At(Vector3 point)
-        {
-            return new PosePartKey { _point = point };
-        }
 
         public PosePartKey WithLean(float degrees)
         {

@@ -1,3 +1,6 @@
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Rig;
+
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
     internal class GroundFootPlacement : FootPlacementScenario
@@ -9,16 +12,24 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private readonly GaitStepScheduler _scheduler;
         private readonly FootStepPlanner _planner;
         private readonly FootPlacementConstraints _constraints;
+        private readonly FootLegIndices _footLegIndices;
+        private readonly FootMotion _footMotion;
 
         public GroundFootPlacement(
             FootPlacementMemory memory,
             FootPairPlacement placement,
             GaitStepScheduler scheduler,
             FootStepPlanner planner,
-            FootPlacementConstraints constraints
+            FootPlacementConstraints constraints,
+            FootLegIndices footLegIndicesDependency,
+            FootMotion footMotionDependency,
+            BonePlacement bonePlacementDependency,
+            DodgePose dodgePoseDependency
         )
-            : base(memory)
+            : base(memory, bonePlacementDependency, dodgePoseDependency)
         {
+            _footLegIndices = footLegIndicesDependency;
+            _footMotion = footMotionDependency;
             _memory = memory;
             _placement = placement;
             _scheduler = scheduler;
@@ -50,7 +61,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 _planner.RefreshStepTargets(frame, frame.DeltaTime);
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
-                FootMotion.Advance(ref _memory.StateOf(leg), frame.DeltaTime);
+                _footMotion.Advance(ref _memory.StateOf(leg), frame.DeltaTime);
 
             _scheduler.AdvanceGaitPhase(frame.GaitPeriod, frame.DeltaTime);
 
@@ -58,13 +69,13 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 _scheduler.StartDueSteps(frame, frame.Velocity, frame.GaitPeriod, frame.DeltaTime);
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
-                FootMotion.Render(ref _memory.StateOf(leg));
+                _footMotion.Render(ref _memory.StateOf(leg));
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
-                FootMotion.ApplyPitch(ref _memory.StateOf(leg), frame.DeltaTime, settings);
+                _footMotion.ApplyPitch(ref _memory.StateOf(leg), frame.DeltaTime, settings);
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
-                FootMotion.SettleOnGround(ref _memory.StateOf(leg), _memory.Pairs[FootLegIndices.PairOf(leg)].Root, IS_GROUNDED_TARGET, frame.DeltaTime, frame.Pairs[FootLegIndices.PairOf(leg)].Body, frame.World, settings);
+                _footMotion.SettleOnGround(ref _memory.StateOf(leg), _memory.Pairs[_footLegIndices.PairOf(leg)].Root, IS_GROUNDED_TARGET, frame.DeltaTime, frame.Pairs[_footLegIndices.PairOf(leg)].Body, frame.World, settings);
 
             _constraints.ApplyConstraints(frame.Pairs, frame.Settings);
         }

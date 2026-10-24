@@ -6,55 +6,63 @@ using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    public static class ParryWindowRules
+    public sealed class ParryWindowRules
     {
         public const int NO_WINDOW = LastingEffectFinder.NOT_FOUND;
         public const uint NEVER_CAUGHT = 0u;
+        private readonly ActionStepTiming _actionStepTiming;
+        private readonly LastingEffectFinder _lastingEffectFinder;
 
-        public static int IndexOfOpenWindowAt(GameEntity target, CombatCatalogData definitions, uint tick)
+        public ParryWindowRules(ActionStepTiming actionStepTimingDependency, LastingEffectFinder lastingEffectFinderDependency)
         {
-            if (LastingEffectFinder.CanCarryStatuses(target) == false)
+            _actionStepTiming = actionStepTimingDependency;
+            _lastingEffectFinder = lastingEffectFinderDependency;
+        }
+
+        public int IndexOfOpenWindowAt(GameEntity target, CombatCatalogData definitions, uint tick)
+        {
+            if (_lastingEffectFinder.CanCarryStatuses(target) == false)
                 return NO_WINDOW;
 
-            return LastingEffectFinder.IndexOfOpenAt<ParryWindowLastingEffectData>(
+            return _lastingEffectFinder.IndexOfOpenAt<ParryWindowLastingEffectData>(
                 target.combatStatuses.Value,
                 definitions,
                 tick
             );
         }
 
-        public static uint UntilTick(GameEntity target, CombatCatalogData definitions)
+        public uint UntilTick(GameEntity target, CombatCatalogData definitions)
         {
-            return LastingEffectFinder.LatestEndOf<ParryWindowLastingEffectData>(target, definitions);
+            return _lastingEffectFinder.LatestEndOf<ParryWindowLastingEffectData>(target, definitions);
         }
 
-        public static uint CaughtAtTick(GameEntity target)
+        public uint CaughtAtTick(GameEntity target)
         {
             return target.hasParryCaughtAtTick ? target.parryCaughtAtTick.Value : NEVER_CAUGHT;
         }
 
-        public static bool IsOpenAt(uint untilTick, uint tick)
+        public bool IsOpenAt(uint untilTick, uint tick)
         {
             return tick < untilTick;
         }
 
-        public static bool IsStrikeParriedAt(uint untilTick, uint caughtAtTick, uint strikeTick)
+        public bool IsStrikeParriedAt(uint untilTick, uint caughtAtTick, uint strikeTick)
         {
             bool wasCaughtOnStrikeTick = caughtAtTick != NEVER_CAUGHT && caughtAtTick == strikeTick;
 
             return IsOpenAt(untilTick, strikeTick) || wasCaughtOnStrikeTick;
         }
 
-        public static bool IsStrikeParried(GameEntity target, CombatCatalogData definitions, uint strikeTick)
+        public bool IsStrikeParried(GameEntity target, CombatCatalogData definitions, uint strikeTick)
         {
             return IsStrikeParriedAt(UntilTick(target, definitions), CaughtAtTick(target), strikeTick);
         }
 
-        public static uint JudgedTickOf(DamageRequestComponent request, GameEntity attacker, uint currentTick)
+        public uint JudgedTickOf(DamageRequestComponent request, GameEntity attacker, uint currentTick)
         {
             bool isStrike = request.SourceKind == CombatSourceKind.Action && attacker != null;
 
-            return isStrike ? ActionStepTiming.JudgedTickOf(attacker, currentTick) : currentTick;
+            return isStrike ? _actionStepTiming.JudgedTickOf(attacker, currentTick) : currentTick;
         }
     }
 }

@@ -28,7 +28,9 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         public AbilitySelfImpulse SelfImpulse => _selfImpulse ?? (_selfImpulse = new AbilitySelfImpulse());
 
-        public static AbilityDefinition Create(
+        public sealed class AbilityDefinitionCreator
+        {
+            public AbilityDefinition Create(
             ushort id,
             CombatTargetingData targeting,
             params CombatEffectData[] effects
@@ -40,11 +42,12 @@ namespace _Project.Code.Shared.Combat.Definitions
                 effects
             );
 
-            AbilityDefinition definition = CreateInstance<AbilityDefinition>();
+            AbilityDefinition definition = ScriptableObject.CreateInstance<AbilityDefinition>();
             definition.SetId(id);
             definition.SetInstructions(new[] { atActiveStart });
 
             return definition;
+            }
         }
 
         public AbilityDefinition WithCooldownTicks(int cooldownTicks)

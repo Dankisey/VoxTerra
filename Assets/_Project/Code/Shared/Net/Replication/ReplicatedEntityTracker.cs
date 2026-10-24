@@ -156,7 +156,7 @@ namespace _Project.Code.Shared.Net.Replication
             _sentLengths[index] = value.Count;
         }
 
-        private static void WriteSet(int index, ArraySegment<byte> value, ReplicationWriter packet)
+        private void WriteSet(int index, ArraySegment<byte> value, ReplicationWriter packet)
         {
             packet.WriteUInt16((ushort)index);
             packet.WriteByte((byte)ReplicationOperation.Set);

@@ -71,14 +71,11 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        public static CreatureBiteAnimation Create(CreatureBitePhase windup, CreatureBitePhase active, CreatureBitePhase recovery)
+        internal void Configure(CreatureBitePhase windup, CreatureBitePhase active, CreatureBitePhase recovery)
         {
-            CreatureBiteAnimation animation = CreateInstance<CreatureBiteAnimation>();
-            animation._windup = windup;
-            animation._active = active;
-            animation._recovery = recovery;
-
-            return animation;
+            _windup = windup;
+            _active = active;
+            _recovery = recovery;
         }
     }
 }

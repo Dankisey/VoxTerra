@@ -7,7 +7,7 @@ namespace _Project.Code.Shared.World.Generation
     public sealed class TerrainSettings : ScriptableObject
     {
         [Tooltip("Numbers the terrain is generated from. Only the server reads them; the client receives them over the network, because two copies would drift and tear holes in the ground.")]
-        [SerializeField] private TerrainParams _terrain = TerrainParams.Default;
+        [SerializeField] private TerrainParams _terrain = new TerrainParamsFactory().Create();
 
         public TerrainParams Terrain => _terrain;
     }

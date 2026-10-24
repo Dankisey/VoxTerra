@@ -11,16 +11,26 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     public sealed class ParryGuard
     {
         private readonly CombatCatalogData _definitions;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly StatusRemover _statusRemover;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
 
-        public ParryGuard(CombatCatalogData definitions)
+        public ParryGuard(CombatCatalogData definitions,
+            ParryWindowRules parryWindowRulesDependency,
+            StatusRemover statusRemoverDependency,
+            CombatActionStateMachine combatActionStateMachine
+        )
         {
+            _combatActionStateMachine = combatActionStateMachine;
+            _parryWindowRules = parryWindowRulesDependency;
+            _statusRemover = statusRemoverDependency;
             _definitions = definitions;
         }
 
         public bool TryCatch(GameEntity target, uint judgedTick, uint currentTick, out ushort replyId)
         {
             replyId = 0;
-            int windowIndex = ParryWindowRules.IndexOfOpenWindowAt(target, _definitions, judgedTick);
+            int windowIndex = _parryWindowRules.IndexOfOpenWindowAt(target, _definitions, judgedTick);
 
             if (windowIndex == ParryWindowRules.NO_WINDOW)
                 return false;
@@ -29,16 +39,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             StatusDefinition definition = _definitions.StatusById(window.StatusId);
 
             if (definition != null && definition.TryGetLastingEffect(out ParryWindowLastingEffectData parry))
-                replyId = CombatDefinition.IdOf(parry.Reply);
-
-            StatusRemover.RemoveAt(target, windowIndex);
+                replyId = default(CombatDefinitionIdReader).IdOf(parry.Reply);
+            _statusRemover.RemoveAt(target, windowIndex);
             target.ReplaceParryCaughtAtTick(judgedTick);
             EndAbilityIfRunning(target, currentTick);
 
             return true;
         }
 
-        private static void EndAbilityIfRunning(GameEntity target, uint tick)
+        private void EndAbilityIfRunning(GameEntity target, uint tick)
         {
             if (target.hasCombatActionState == false)
                 return;
@@ -46,7 +55,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             CombatActionState action = target.combatActionState.Value;
 
             if (action.ActionId == (ushort)CombatActionId.Ability)
-                target.ReplaceCombatActionState(CombatActionStateMachine.EndedEarly(action, tick));
+                target.ReplaceCombatActionState(_combatActionStateMachine.EndedEarly(action, tick));
         }
     }
 }

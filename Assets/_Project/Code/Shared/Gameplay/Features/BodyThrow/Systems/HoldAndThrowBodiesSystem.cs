@@ -8,6 +8,8 @@ using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using Entitas;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 
 namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
 {
@@ -27,12 +29,25 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly Comparison<GameEntity> _grabsByHolder = (left, right) => left.grabBodyRequest.HolderNetworkId.CompareTo(right.grabBodyRequest.HolderNetworkId);
         private readonly Comparison<GameEntity> _throwsByHolder = (left, right) => left.throwHeldBodyRequest.HolderNetworkId.CompareTo(right.throwHeldBodyRequest.HolderNetworkId);
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly BodyThrowArc _bodyThrowArc;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly LivingEntityFinder _livingEntityFinder;
 
-        public HoldAndThrowBodiesSystem(Contexts contexts, MovementSettings movement)
+        public HoldAndThrowBodiesSystem(Contexts contexts, MovementSettings movement,
+            BodyHitboxFinder bodyHitboxFinderDependency,
+            BodyThrowArc bodyThrowArcDependency,
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            LivingEntityFinder livingEntityFinderDependency
+        )
         {
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+            _bodyThrowArc = bodyThrowArcDependency;
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
             _game = contexts.game;
             _movement = movement;
-            _bodies = new ThrowableBodyFinder(_game);
+            _bodies = new ThrowableBodyFinder(_game, _bodyHitboxFinder, _livingEntityFinder, _characterCapabilityRules);
             _holders = _game.GetGroup(GameMatcher.HoldingBody);
             _heldBodies = _game.GetGroup(GameMatcher.HeldBody);
             _grabs = _game.GetGroup(GameMatcher.GrabBodyRequest);
@@ -86,7 +101,7 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
 
         private void GrabIfFree(GrabBodyRequestComponent request, uint tick)
         {
-            GameEntity holder = LivingEntityFinder.Find(_game, request.HolderNetworkId);
+            GameEntity holder = _livingEntityFinder.Find(_game, request.HolderNetworkId);
             bool canGrab = holder != null && holder.hasCombatActionState && holder.hasHoldingBody == false;
 
             if (canGrab == false)
@@ -118,13 +133,13 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
 
         private void ThrowIfHolding(ThrowHeldBodyRequestComponent request, uint tick)
         {
-            GameEntity holder = LivingEntityFinder.Find(_game, request.HolderNetworkId);
+            GameEntity holder = _livingEntityFinder.Find(_game, request.HolderNetworkId);
 
             if (holder == null || holder.hasHoldingBody == false)
                 return;
 
-            GameEntity body = LivingEntityFinder.Find(_game, holder.holdingBody.BodyNetworkId);
-            GameEntity target = holder.hasCombatActionTarget ? LivingEntityFinder.Find(_game, holder.combatActionTarget.Value) : null;
+            GameEntity body = _livingEntityFinder.Find(_game, holder.holdingBody.BodyNetworkId);
+            GameEntity target = holder.hasCombatActionTarget ? _livingEntityFinder.Find(_game, holder.combatActionTarget.Value) : null;
             Release(holder);
 
             if (body == null || target == null)
@@ -144,18 +159,18 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
             float3 lockedCourse = math.mul(quaternion.RotateY(holder.combatActionState.Value.LockedYaw), new float3(0f, 0f, 1f));
             float3 from = body.position.Value;
             float halfHeight = body.hasCapsuleShape ? body.capsuleShape.Height * MIDDLE_HEIGHT_SHARE : 0f;
-            BodyHitbox hitbox = BodyHitboxFinder.Of(target);
-            float3 aim = hitbox.CenterOf(target.position.Value, BodyHitboxFinder.RotationOf(target)) - new float3(0f, halfHeight, 0f);
+            BodyHitbox hitbox = _bodyHitboxFinder.Of(target);
+            float3 aim = hitbox.CenterOf(target.position.Value, _bodyHitboxFinder.RotationOf(target)) - new float3(0f, halfHeight, 0f);
             float3 course = CourseFrom(from, OnCourseLine(holder, lockedCourse, aim));
-            float flightSeconds = BodyThrowArc.FlightSecondsTo(from, aim, course, request.LaunchAngleDegrees, request.MaxLaunchSpeed, _movement.Gravity);
+            float flightSeconds = _bodyThrowArc.FlightSecondsTo(from, aim, course, request.LaunchAngleDegrees, request.MaxLaunchSpeed, _movement.Gravity);
             float leadSeconds = math.min(flightSeconds, request.MaxLeadTicks * SimulationTime.TICK_DELTA) * request.LeadShare;
             float3 velocity = target.hasVelocity ? target.velocity.Value : float3.zero;
             float3 ledAim = OnCourseLine(holder, lockedCourse, aim + new float3(velocity.x, 0f, velocity.z) * leadSeconds);
 
-            return BodyThrowArc.LaunchVelocityOf(from, ledAim, CourseFrom(from, ledAim), request.LaunchAngleDegrees, request.MaxLaunchSpeed, _movement.Gravity);
+            return _bodyThrowArc.LaunchVelocityOf(from, ledAim, CourseFrom(from, ledAim), request.LaunchAngleDegrees, request.MaxLaunchSpeed, _movement.Gravity);
         }
 
-        private static float3 OnCourseLine(GameEntity holder, float3 course, float3 point)
+        private float3 OnCourseLine(GameEntity holder, float3 course, float3 point)
         {
             float3 offset = point - holder.position.Value;
             float along = offset.x * course.x + offset.z * course.z;
@@ -164,7 +179,7 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
             return new float3(onLine.x, point.y, onLine.z);
         }
 
-        private static float3 CourseFrom(float3 from, float3 to)
+        private float3 CourseFrom(float3 from, float3 to)
         {
             float3 offset = new float3(to.x - from.x, 0f, to.z - from.z);
 
@@ -173,13 +188,13 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
 
         private bool IsStillHolding(GameEntity holder)
         {
-            if (LivingEntityFinder.IsLiving(holder) == false || holder.hasCombatActionState == false)
+            if (_livingEntityFinder.IsLiving(holder) == false || holder.hasCombatActionState == false)
                 return false;
 
             CombatActionState action = holder.combatActionState.Value;
             bool isSameAction = action.ActionId != (ushort)CombatActionId.None
                 && action.ActionInstanceId == holder.holdingBody.ActionInstanceId
-                && CombatActionStateMachine.IsStaggered(action) == false;
+                && _characterCapabilityRules.IsStaggered(action) == false;
 
             return isSameAction;
         }

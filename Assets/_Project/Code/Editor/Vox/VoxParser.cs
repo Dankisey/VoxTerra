@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Vox
 {
-    public static class VoxParser
+    public sealed class VoxParser
     {
         private const int HEADER_SIZE = 8;
         private const int PALETTE_SIZE = 256;
@@ -16,10 +16,11 @@ namespace _Project.Code.Editor.Vox
         private const string VOXELS_ID = "XYZI";
         private const string PALETTE_ID = "RGBA";
 
-        private static readonly Color32 White = new(255, 255, 255, 255);
-        private static readonly Color32 Empty = new(0, 0, 0, 0);
-
-        public static bool TryParse(byte[] bytes, out VoxModel model, out string error)
+        private readonly Color32 _white = new(255, 255, 255, 255);
+        private readonly Color32 _empty = new(0, 0, 0, 0);
+        private readonly VoxByteReader _voxByteReader = new VoxByteReader();
+        private readonly VoxChunkReader _voxChunkReader = new VoxChunkReader();
+        public bool TryParse(byte[] bytes, out VoxModel model, out string error)
         {
             model = null;
 
@@ -35,7 +36,7 @@ namespace _Project.Code.Editor.Vox
 
             while (offset + VoxChunk.HEADER_SIZE <= end)
             {
-                VoxChunk chunk = VoxChunk.ReadAt(bytes, offset);
+                VoxChunk chunk = _voxChunkReader.ReadAt(bytes, offset);
 
                 if (chunk.IsInside(end) == false)
                 {
@@ -80,7 +81,7 @@ namespace _Project.Code.Editor.Vox
             return true;
         }
 
-        private static bool TryReadMain(byte[] bytes, out VoxChunk main, out string error)
+        private bool TryReadMain(byte[] bytes, out VoxChunk main, out string error)
         {
             main = default;
             bool isLongEnough = bytes != null && bytes.Length >= HEADER_SIZE + VoxChunk.HEADER_SIZE;
@@ -92,14 +93,14 @@ namespace _Project.Code.Editor.Vox
                 return false;
             }
 
-            if (VoxByteReader.ReadId(bytes, 0) != MAGIC)
+            if (_voxByteReader.ReadId(bytes, 0) != MAGIC)
             {
                 error = "The file does not start with the VOX signature";
 
                 return false;
             }
 
-            main = VoxChunk.ReadAt(bytes, HEADER_SIZE);
+            main = _voxChunkReader.ReadAt(bytes, HEADER_SIZE);
 
             if (main.Id != MAIN_ID)
             {
@@ -124,14 +125,14 @@ namespace _Project.Code.Editor.Vox
             return true;
         }
 
-        private static int ChildrenEndWithinFile(VoxChunk main, int fileLength)
+        private int ChildrenEndWithinFile(VoxChunk main, int fileLength)
         {
             long declaredEnd = (long)main.ChildrenStart + main.ChildrenSize;
 
             return declaredEnd < fileLength ? (int)declaredEnd : fileLength;
         }
 
-        private static bool TryCountSize(byte[] bytes, VoxChunk chunk, ref int modelCount, ref int3 size, out string error)
+        private bool TryCountSize(byte[] bytes, VoxChunk chunk, ref int modelCount, ref int3 size, out string error)
         {
             if (chunk.ContentSize < VoxByteReader.INT_SIZE * SIZE_COMPONENT_COUNT)
             {
@@ -150,7 +151,7 @@ namespace _Project.Code.Editor.Vox
             return true;
         }
 
-        private static bool TryReadVoxels(byte[] bytes, VoxChunk chunk, out VoxVoxel[] voxels, out string error)
+        private bool TryReadVoxels(byte[] bytes, VoxChunk chunk, out VoxVoxel[] voxels, out string error)
         {
             voxels = null;
 
@@ -161,7 +162,7 @@ namespace _Project.Code.Editor.Vox
                 return false;
             }
 
-            int count = VoxByteReader.ReadInt(bytes, chunk.ContentStart);
+            int count = _voxByteReader.ReadInt(bytes, chunk.ContentStart);
             bool fitsInChunk = count >= 0 && VoxByteReader.INT_SIZE + (long)count * BYTES_PER_VOXEL <= chunk.ContentSize;
 
             if (fitsInChunk == false)
@@ -185,7 +186,7 @@ namespace _Project.Code.Editor.Vox
             return true;
         }
 
-        private static bool TryReadPalette(byte[] bytes, VoxChunk chunk, out Color32[] palette, out string error)
+        private bool TryReadPalette(byte[] bytes, VoxChunk chunk, out Color32[] palette, out string error)
         {
             palette = null;
 
@@ -197,7 +198,7 @@ namespace _Project.Code.Editor.Vox
             }
 
             palette = new Color32[PALETTE_SIZE];
-            palette[0] = Empty;
+            palette[0] = _empty;
 
             // RGBA entries precede their voxel color indices; the final entry is unused.
             for (int i = 0; i < PALETTE_SIZE - 1; i++)
@@ -211,22 +212,22 @@ namespace _Project.Code.Editor.Vox
             return true;
         }
 
-        private static Color32[] WhitePalette()
+        private Color32[] WhitePalette()
         {
             Color32[] palette = new Color32[PALETTE_SIZE];
-            palette[0] = Empty;
+            palette[0] = _empty;
 
             for (int i = 1; i < PALETTE_SIZE; i++)
-                palette[i] = White;
+                palette[i] = _white;
 
             return palette;
         }
 
-        private static int3 ReadSize(byte[] bytes, int offset)
+        private int3 ReadSize(byte[] bytes, int offset)
         {
-            int x = VoxByteReader.ReadInt(bytes, offset);
-            int y = VoxByteReader.ReadInt(bytes, offset + VoxByteReader.INT_SIZE);
-            int z = VoxByteReader.ReadInt(bytes, offset + VoxByteReader.INT_SIZE * 2);
+            int x = _voxByteReader.ReadInt(bytes, offset);
+            int y = _voxByteReader.ReadInt(bytes, offset + VoxByteReader.INT_SIZE);
+            int z = _voxByteReader.ReadInt(bytes, offset + VoxByteReader.INT_SIZE * 2);
 
             return new int3(x, y, z);
         }

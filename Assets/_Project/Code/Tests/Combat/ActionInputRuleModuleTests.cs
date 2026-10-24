@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.LastingEffects;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.InputRules;
 using _Project.Code.Shared.Combat.Triggers;
@@ -11,6 +12,10 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -27,14 +32,38 @@ namespace _Project.Code.Tests.Combat
         private const float OTHER_MOVEMENT_SHARE = 0.5f;
         private const string OWNER = "Test action";
 
+        private readonly CombatContentHash _contentHash;
         private readonly HashSet<CombatDefinition> _owned = new HashSet<CombatDefinition>();
         private readonly List<string> _errors = new List<string>();
         private CombatActionDefinition _action;
+        private readonly ActionInputRuleModules _actionInputRuleModules;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly ActionInputRulesValidator _actionInputRulesValidator;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatAimParamsCreator _combatAimParamsCreator;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ActionInputRuleModuleTests()
+        {
+            _contentHash = new CombatContentHash(
+                new LastingEffectModules(combatReferenceValidatorDependency: _testComposition.Get<CombatReferenceValidator>()),
+                actionInputRuleModulesDependency: _testComposition.Get<ActionInputRuleModules>(),
+                actionTriggerModulesDependency: _testComposition.Get<ActionTriggerModules>(),
+                combatEffectModulesDependency: _testComposition.Get<CombatEffectModules>(),
+                combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>()
+            );
+            _actionInputRuleModules = _testComposition.Get<ActionInputRuleModules>();
+            _actionInputRules = _testComposition.Get<ActionInputRules>();
+            _actionInputRulesValidator = _testComposition.Get<ActionInputRulesValidator>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatAimParamsCreator = _testComposition.Get<CombatAimParamsCreator>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _action = Own(CombatActionDefinition.Create(ACTION_ID)).WithFinishTicks(FINISH_TICKS);
+            _action = Own(_combatActionDefinitionCreator.Create(ACTION_ID)).WithFinishTicks(FINISH_TICKS);
             _errors.Clear();
         }
 
@@ -50,7 +79,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BaselineContent_KeepsTheRecordedHash()
         {
-            CombatCatalogData baseline = CombatCatalogDefaults.CreateBaseline();
+            CombatCatalogData baseline = _combatCatalogDefaults.CreateBaseline();
             Own(baseline.Abilities);
             Own(baseline.Actions);
             Own(baseline.Statuses);
@@ -61,7 +90,7 @@ namespace _Project.Code.Tests.Combat
             Own(baseline.Zones);
             Own(baseline.EffectSets);
 
-            Assert.That(CombatContentHash.Compute(baseline, CombatAimParams.Default), Is.EqualTo(BASELINE_HASH));
+            Assert.That(_contentHash.Compute(baseline, _combatAimParamsCreator.Create()), Is.EqualTo(BASELINE_HASH));
         }
 
         [TestCase(typeof(StartActionPressRuleData), 1, 15568220083797655711UL)]
@@ -129,9 +158,9 @@ namespace _Project.Code.Tests.Combat
                     Assert.That(module.DataType, Is.EqualTo(dataType));
                     Assert.That(module.HashTag, Is.Not.Zero, dataType.FullName);
                     Assert.That(tags.Add(module.HashTag), Is.True, dataType.FullName);
-                    Assert.That(ActionInputRuleModules.Default.TryGetPress(dataType, out _), Is.EqualTo(family == typeof(ActionPressRuleData)));
-                    Assert.That(ActionInputRuleModules.Default.TryGetHold(dataType, out _), Is.EqualTo(family == typeof(ActionHoldRuleData)));
-                    Assert.That(ActionInputRuleModules.Default.TryGetRelease(dataType, out _), Is.EqualTo(family == typeof(ActionReleaseRuleData)));
+                    Assert.That(_actionInputRuleModules.TryGetPress(dataType, out _), Is.EqualTo(family == typeof(ActionPressRuleData)));
+                    Assert.That(_actionInputRuleModules.TryGetHold(dataType, out _), Is.EqualTo(family == typeof(ActionHoldRuleData)));
+                    Assert.That(_actionInputRuleModules.TryGetRelease(dataType, out _), Is.EqualTo(family == typeof(ActionReleaseRuleData)));
                 }
             }
 
@@ -143,12 +172,22 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Registry_RejectsMissingFamilyArraysAndMissingEntries()
         {
-            Assert.Throws<ArgumentNullException>(() => new ActionInputRuleModules(null, Array.Empty<ActionHoldRuleModule>(), Array.Empty<ActionReleaseRuleModule>()));
-            Assert.Throws<ArgumentNullException>(() => new ActionInputRuleModules(Array.Empty<ActionPressRuleModule>(), null, Array.Empty<ActionReleaseRuleModule>()));
-            Assert.Throws<ArgumentNullException>(() => new ActionInputRuleModules(Array.Empty<ActionPressRuleModule>(), Array.Empty<ActionHoldRuleModule>(), null));
-            Assert.Throws<ArgumentException>(() => new ActionInputRuleModules(new ActionPressRuleModule[] { null }, Array.Empty<ActionHoldRuleModule>(), Array.Empty<ActionReleaseRuleModule>()));
-            Assert.Throws<ArgumentException>(() => new ActionInputRuleModules(Array.Empty<ActionPressRuleModule>(), new ActionHoldRuleModule[] { null }, Array.Empty<ActionReleaseRuleModule>()));
-            Assert.Throws<ArgumentException>(() => new ActionInputRuleModules(Array.Empty<ActionPressRuleModule>(), Array.Empty<ActionHoldRuleModule>(), new ActionReleaseRuleModule[] { null }));
+            Assert.Throws<ArgumentNullException>(() => new ActionInputRuleModules(null, Array.Empty<ActionHoldRuleModule>(), Array.Empty<ActionReleaseRuleModule>(),
+                    combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()
+                ));
+            Assert.Throws<ArgumentNullException>(() => new ActionInputRuleModules(Array.Empty<ActionPressRuleModule>(), null, Array.Empty<ActionReleaseRuleModule>(),
+                    combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()));
+            Assert.Throws<ArgumentNullException>(() => new ActionInputRuleModules(Array.Empty<ActionPressRuleModule>(), Array.Empty<ActionHoldRuleModule>(), null,
+                    combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()
+                ));
+            Assert.Throws<ArgumentException>(() => new ActionInputRuleModules(new ActionPressRuleModule[] { null }, Array.Empty<ActionHoldRuleModule>(), Array.Empty<ActionReleaseRuleModule>(),
+                    combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()));
+            Assert.Throws<ArgumentException>(() => new ActionInputRuleModules(Array.Empty<ActionPressRuleModule>(), new ActionHoldRuleModule[] { null }, Array.Empty<ActionReleaseRuleModule>(),
+                    combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()
+                ));
+            Assert.Throws<ArgumentException>(() => new ActionInputRuleModules(Array.Empty<ActionPressRuleModule>(), Array.Empty<ActionHoldRuleModule>(), new ActionReleaseRuleModule[] { null },
+                    combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()
+                ));
         }
 
         [Test]
@@ -157,18 +196,21 @@ namespace _Project.Code.Tests.Combat
             Assert.Throws<ArgumentException>(() => new ActionInputRuleModules(
                 new ActionPressRuleModule[] { new StartActionPressRuleModule(), new StartActionPressRuleModule() },
                 Array.Empty<ActionHoldRuleModule>(),
-                Array.Empty<ActionReleaseRuleModule>()
-            ));
+                Array.Empty<ActionReleaseRuleModule>(),
+                    combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()
+                ));
             Assert.Throws<ArgumentException>(() => new ActionInputRuleModules(
                 Array.Empty<ActionPressRuleModule>(),
                 new ActionHoldRuleModule[] { new ChargeHoldRuleModule(), new ChargeHoldRuleModule() },
-                Array.Empty<ActionReleaseRuleModule>()
-            ));
+                Array.Empty<ActionReleaseRuleModule>(),
+                    combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()
+                ));
             Assert.Throws<ArgumentException>(() => new ActionInputRuleModules(
                 Array.Empty<ActionPressRuleModule>(),
                 Array.Empty<ActionHoldRuleModule>(),
-                new ActionReleaseRuleModule[] { new GoToPhaseReleaseRuleModule(), new GoToPhaseReleaseRuleModule() }
-            ));
+                new ActionReleaseRuleModule[] { new GoToPhaseReleaseRuleModule(combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()), new GoToPhaseReleaseRuleModule(combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()) },
+                    combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()
+                ));
         }
 
         [Test]
@@ -177,12 +219,14 @@ namespace _Project.Code.Tests.Combat
             Assert.Throws<ArgumentException>(() => new ActionInputRuleModules(
                 new ActionPressRuleModule[] { new TestPressModule(0) },
                 Array.Empty<ActionHoldRuleModule>(),
-                Array.Empty<ActionReleaseRuleModule>()
-            ));
+                Array.Empty<ActionReleaseRuleModule>(),
+                    combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()
+                ));
             Assert.Throws<ArgumentException>(() => new ActionInputRuleModules(
                 new ActionPressRuleModule[] { new TestPressModule(1) },
                 new ActionHoldRuleModule[] { new TestHoldModule(1) },
-                Array.Empty<ActionReleaseRuleModule>()
+                Array.Empty<ActionReleaseRuleModule>(),
+                    combatActionPhaseReaderDependency: _testComposition.Get<CombatActionPhaseReader>()
             ));
         }
 
@@ -193,12 +237,12 @@ namespace _Project.Code.Tests.Combat
                 .WithHoldRules(new ActionHoldRuleData[] { null, new UnknownHoldRule() })
                 .WithReleaseRules(new ActionReleaseRuleData[] { null, new UnknownReleaseRule() });
 
-            Assert.That(ActionInputRules.StartsOnPress(_action), Is.False);
-            Assert.That(ActionInputRules.ChargeOf(_action), Is.Null);
-            Assert.That(ActionInputRules.IsCharged(_action), Is.False);
-            Assert.That(ActionInputRules.ContinuesComboOnHold(_action), Is.False);
-            Assert.That(ActionInputRules.IsCancelledOnRelease(_action, 0u), Is.False);
-            Assert.That(ActionInputRules.TryGetReleasePhase(_action, out ActionTriggerPhase phase), Is.False);
+            Assert.That(_actionInputRules.StartsOnPress(_action), Is.False);
+            Assert.That(_actionInputRules.ChargeOf(_action), Is.Null);
+            Assert.That(_actionInputRules.IsCharged(_action), Is.False);
+            Assert.That(_actionInputRules.ContinuesComboOnHold(_action), Is.False);
+            Assert.That(_actionInputRules.IsCancelledOnRelease(_action, 0u), Is.False);
+            Assert.That(_actionInputRules.TryGetReleasePhase(_action, out ActionTriggerPhase phase), Is.False);
             Assert.That(phase, Is.EqualTo(ActionTriggerPhase.Active));
 
             Validate();
@@ -218,12 +262,12 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void NullDefinitionKeepsTheSafeConsumerFallbacks()
         {
-            Assert.That(ActionInputRules.StartsOnPress(null), Is.False);
-            Assert.That(ActionInputRules.ChargeOf(null), Is.Null);
-            Assert.That(ActionInputRules.IsCharged(null), Is.False);
-            Assert.That(ActionInputRules.ContinuesComboOnHold(null), Is.False);
-            Assert.That(ActionInputRules.IsCancelledOnRelease(null, MAX_CHARGE), Is.True);
-            Assert.That(ActionInputRules.TryGetReleasePhase(null, out ActionTriggerPhase phase), Is.False);
+            Assert.That(_actionInputRules.StartsOnPress(null), Is.False);
+            Assert.That(_actionInputRules.ChargeOf(null), Is.Null);
+            Assert.That(_actionInputRules.IsCharged(null), Is.False);
+            Assert.That(_actionInputRules.ContinuesComboOnHold(null), Is.False);
+            Assert.That(_actionInputRules.IsCancelledOnRelease(null, MAX_CHARGE), Is.True);
+            Assert.That(_actionInputRules.TryGetReleasePhase(null, out ActionTriggerPhase phase), Is.False);
             Assert.That(phase, Is.EqualTo(ActionTriggerPhase.Active));
         }
 
@@ -235,8 +279,8 @@ namespace _Project.Code.Tests.Combat
             _action.WithHoldRules(first, second)
                 .WithReleaseRules(new GoToPhaseReleaseRuleData(ActionTriggerPhase.Recovery), new GoToPhaseReleaseRuleData(ActionTriggerPhase.Active));
 
-            Assert.That(ActionInputRules.ChargeOf(_action), Is.SameAs(first));
-            Assert.That(ActionInputRules.TryGetReleasePhase(_action, out ActionTriggerPhase phase), Is.True);
+            Assert.That(_actionInputRules.ChargeOf(_action), Is.SameAs(first));
+            Assert.That(_actionInputRules.TryGetReleasePhase(_action, out ActionTriggerPhase phase), Is.True);
             Assert.That(phase, Is.EqualTo(ActionTriggerPhase.Recovery));
 
             Validate();
@@ -255,15 +299,15 @@ namespace _Project.Code.Tests.Combat
                 : new ActionReleaseRuleData[] { phase, cancel };
             _action.WithHoldRules(Charge()).WithReleaseRules(rules);
 
-            Assert.That(ActionInputRules.IsCancelledOnRelease(_action, MIN_CHARGE - 1u), Is.True);
-            Assert.That(ActionInputRules.IsCancelledOnRelease(_action, MIN_CHARGE), Is.False);
-            Assert.That(ActionInputRules.TryGetReleasePhase(_action, out ActionTriggerPhase actual), Is.True);
+            Assert.That(_actionInputRules.IsCancelledOnRelease(_action, MIN_CHARGE - 1u), Is.True);
+            Assert.That(_actionInputRules.IsCancelledOnRelease(_action, MIN_CHARGE), Is.False);
+            Assert.That(_actionInputRules.TryGetReleasePhase(_action, out ActionTriggerPhase actual), Is.True);
             Assert.That(actual, Is.EqualTo(ActionTriggerPhase.Active));
 
             _action.WithReleaseRules(cancel, phase, new CancelBelowChargeReleaseRuleData(MAX_CHARGE));
 
-            Assert.That(ActionInputRules.IsCancelledOnRelease(_action, MIN_CHARGE), Is.True);
-            Assert.That(ActionInputRules.IsCancelledOnRelease(_action, MAX_CHARGE), Is.False);
+            Assert.That(_actionInputRules.IsCancelledOnRelease(_action, MIN_CHARGE), Is.True);
+            Assert.That(_actionInputRules.IsCancelledOnRelease(_action, MAX_CHARGE), Is.False);
         }
 
         [Test]
@@ -272,8 +316,8 @@ namespace _Project.Code.Tests.Combat
             _action.WithHoldRules(Charge())
                 .WithReleaseRules(new CancelBelowChargeReleaseRuleData(-1), new GoToPhaseReleaseRuleData(ActionTriggerPhase.Active));
 
-            Assert.That(ActionInputRules.IsCancelledOnRelease(_action, 0u), Is.True);
-            Assert.That(ActionInputRules.IsCancelledOnRelease(_action, uint.MaxValue), Is.False);
+            Assert.That(_actionInputRules.IsCancelledOnRelease(_action, 0u), Is.True);
+            Assert.That(_actionInputRules.IsCancelledOnRelease(_action, uint.MaxValue), Is.False);
 
             Validate();
 
@@ -344,7 +388,7 @@ namespace _Project.Code.Tests.Combat
             Validate();
 
             Assert.That(_errors, Is.Empty);
-            Assert.That(ActionInputRules.TryGetReleasePhase(_action, out ActionTriggerPhase phase), Is.True);
+            Assert.That(_actionInputRules.TryGetReleasePhase(_action, out ActionTriggerPhase phase), Is.True);
             Assert.That(phase, Is.EqualTo(UNDEFINED_PHASE));
         }
 
@@ -403,21 +447,21 @@ namespace _Project.Code.Tests.Combat
 
         private bool FindModule(Type dataType, out ActionInputRuleModule module)
         {
-            if (ActionInputRuleModules.Default.TryGetPress(dataType, out ActionPressRuleModule press))
+            if (_actionInputRuleModules.TryGetPress(dataType, out ActionPressRuleModule press))
             {
                 module = press;
 
                 return true;
             }
 
-            if (ActionInputRuleModules.Default.TryGetHold(dataType, out ActionHoldRuleModule hold))
+            if (_actionInputRuleModules.TryGetHold(dataType, out ActionHoldRuleModule hold))
             {
                 module = hold;
 
                 return true;
             }
 
-            bool found = ActionInputRuleModules.Default.TryGetRelease(dataType, out ActionReleaseRuleModule release);
+            bool found = _actionInputRuleModules.TryGetRelease(dataType, out ActionReleaseRuleModule release);
             module = release;
 
             return found;
@@ -461,10 +505,10 @@ namespace _Project.Code.Tests.Combat
                     break;
             }
 
-            MethodInfo method = typeof(CombatContentHash).GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static);
+            MethodInfo method = typeof(CombatContentHash).GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Instance);
             Assert.That(method, Is.Not.Null);
             CombatContentHashWriter writer = new CombatContentHashWriter();
-            method.Invoke(null, new[] { writer, rules });
+            method.Invoke(_contentHash, new[] { writer, rules });
 
             return writer.Hash;
         }
@@ -491,7 +535,7 @@ namespace _Project.Code.Tests.Combat
 
         private ulong CurrentCatalogHash()
         {
-            return CombatContentHash.Compute(new CombatCatalogData().WithActions(_action), CombatAimParams.Default);
+            return _contentHash.Compute(new CombatCatalogData().WithActions(_action), _combatAimParamsCreator.Create());
         }
 
         private ChargeHoldRuleData Charge()
@@ -501,7 +545,7 @@ namespace _Project.Code.Tests.Combat
 
         private void Validate()
         {
-            ActionInputRulesValidator.Validate(_action, OWNER, _errors);
+            _actionInputRulesValidator.Validate(_action, OWNER, _errors);
         }
 
         private T Own<T>(T definition) where T : CombatDefinition

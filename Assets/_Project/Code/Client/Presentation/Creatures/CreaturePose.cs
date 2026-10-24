@@ -7,13 +7,15 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
     public sealed class CreaturePose
     {
         private readonly CreatureBody _body;
-        private readonly PoseComposer _composer = new PoseComposer();
+        private readonly PoseComposer _composer;
         private readonly CreatureBodyLayer _bodyLayer;
         private readonly CreatureTailLayer _tailLayer;
         private readonly CreatureActionLayer _actionLayer;
@@ -36,17 +38,40 @@ namespace _Project.Code.Client.Presentation.Creatures
         private PoseLayerKind[] _appliedLayerOrder;
         private PoseFrame _lastFrame;
         private bool _hasFrame;
+        private readonly BoneBlender _boneBlender;
+        private readonly BonePlacement _bonePlacement;
+        private readonly CreatureLayerOrderFactory _creatureLayerOrderFactory;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly GenericPoseLayerOrder _genericPoseLayerOrder;
+        private readonly MovementStep _movementStep;
+        private readonly WallPawPlacement _wallPawPlacement;
 
-        public CreaturePose(CreatureBody body)
+        public CreaturePose(CreatureBody body,
+            BoneBlender boneBlenderDependency,
+            BonePlacement bonePlacementDependency,
+            CreatureLayerOrderFactory creatureLayerOrderFactoryDependency,
+            FootMotionMath footMotionMathDependency,
+            GenericPoseLayerOrder genericPoseLayerOrderDependency,
+            MovementStep movementStepDependency,
+            WallPawPlacement wallPawPlacementDependency
+        )
         {
+            _boneBlender = boneBlenderDependency;
+            _bonePlacement = bonePlacementDependency;
+            _creatureLayerOrderFactory = creatureLayerOrderFactoryDependency;
+            _footMotionMath = footMotionMathDependency;
+            _genericPoseLayerOrder = genericPoseLayerOrderDependency;
+            _movementStep = movementStepDependency;
+            _wallPawPlacement = wallPawPlacementDependency;
+            _composer = new PoseComposer(boneBlenderDependency: _boneBlender);
             _body = body;
-            _bodyLayer = new CreatureBodyLayer(body);
+            _bodyLayer = new CreatureBodyLayer(body, footMotionMathDependency: _footMotionMath);
             _tailLayer = new CreatureTailLayer(body);
             _actionLayer = new CreatureActionLayer(body);
             _idleLayer = new CreatureIdleLayer(body.Idle);
             _headLayer = new CreatureStaggerHeadLayer(body.HeadStagger);
-            _stepperLayer = new CreatureStepperLayer(body);
-            _swimLayer = new CreatureSwimLayer(body);
+            _stepperLayer = new CreatureStepperLayer(body, bonePlacementDependency: _bonePlacement, wallPawPlacementDependency: _wallPawPlacement);
+            _swimLayer = new CreatureSwimLayer(body, bonePlacementDependency: _bonePlacement);
             _flightLayer = new OverlayPoseLayer(PoseLayerKind.Flight, new CreatureFlightPose(body)).WithParentAxes();
             _wingLayer = new CreatureWingsLayer(body);
             _flyingStaggerLayer = new OverlayPoseLayer(PoseLayerKind.FlyingStagger, new CreatureFlyingStaggerPose(body)).WithParentAxes();
@@ -55,11 +80,12 @@ namespace _Project.Code.Client.Presentation.Creatures
             _transitionClearanceLayer = new OverlayPoseLayer(PoseLayerKind.TransitionClearance, new CreatureGroundClearancePose(body, true)).WithParentAxes();
             _frozenLayers = new IPoseLayer[] { _frozenPose };
             _wingLayers = new IPoseLayer[] { _wingLayer };
-            _requiredLayerOrder = HasWingDefinition() ? CreatureSpecies.DefaultWingLayerOrder() : CreatureSpecies.DefaultLayerOrder();
+            _requiredLayerOrder = HasWingDefinition() ? _creatureLayerOrderFactory.DefaultWingLayerOrder() : _creatureLayerOrderFactory.DefaultLayerOrder();
             RefreshLayers();
         }
 
         public IReadOnlyList<IPoseLayer> Layers => _layers;
+
         public bool IsGrounded { get; private set; }
 
         public void Drive(bool isGrounded, in PoseClock clock, IWorld world, bool isStaggered, StaggerHeadSettings headSettings, bool isSwimming)
@@ -84,7 +110,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             else
                 _body.HeadStagger.Reset();
 
-            PoseFrame frame = new PoseFrame(_body.Rig, world, clock);
+            PoseFrame frame = new PoseFrame(rig: _body.Rig, world: world, clock: clock, movementStepDependency: _movementStep);
             _composer.Compose(_layers, frame);
             _bodyLayer.RememberAfterComposition();
             _lastFrame = frame;
@@ -118,7 +144,8 @@ namespace _Project.Code.Client.Presentation.Creatures
             {
                 Vector3 position = hips.localPosition - _body.FlyingStagger.OffsetInParent;
                 Quaternion rotation = hips.localRotation * Quaternion.Inverse(_body.FlyingStagger.TurnInBone);
-                _frozenPose.Set(rig.Definition.RootBone, BoneTarget.PlaceInParent(position, rotation, BoneTarget.FULL_WEIGHT));
+                _frozenPose.Set(rig.Definition.RootBone,
+                    new BoneTarget(position, true, rotation, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true));
             }
 
             if (head != null)
@@ -128,12 +155,13 @@ namespace _Project.Code.Client.Presentation.Creatures
                 if (_body.HeadStagger.TryGetTurn(rig, out Quaternion turn))
                     rotation *= Quaternion.Inverse(turn);
 
-                _frozenPose.Set(CreatureBone.Head, BoneTarget.PlaceInParent(head.localPosition, rotation, BoneTarget.FULL_WEIGHT));
+                _frozenPose.Set(CreatureBone.Head,
+                    new BoneTarget(head.localPosition, true, rotation, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true));
             }
 
             _body.HeadStagger.Reset();
             _body.FlyingStagger.Reset();
-            PoseFrame frame = _hasFrame ? _lastFrame : new PoseFrame(rig, null, default(PoseClock));
+            PoseFrame frame = _hasFrame ? _lastFrame : new PoseFrame(rig: rig, world: null, clock: default(PoseClock), movementStepDependency: _movementStep);
             _composer.ComposeSingleBone(rig.Definition.RootBone, _frozenLayers, frame);
             _composer.ComposeSingleBone(CreatureBone.Head, _frozenLayers, frame);
 
@@ -194,7 +222,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             _appliedLayerOrder = order == null ? null : (PoseLayerKind[])order.Clone();
 
-            if (GenericPoseLayerOrder.IsComplete(order, _requiredLayerOrder) == false)
+            if (_genericPoseLayerOrder.IsComplete(order, _requiredLayerOrder) == false)
             {
                 Debug.LogError("CreatureSpecies: pose layer order must list each creature layer exactly once; using the default order.");
                 order = _requiredLayerOrder;

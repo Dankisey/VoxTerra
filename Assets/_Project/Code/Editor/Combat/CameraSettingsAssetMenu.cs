@@ -4,18 +4,25 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Combat
 {
-    public static class CameraSettingsAssetMenu
+    public sealed class CameraSettingsAssetMenu
     {
         private const string SETTINGS_PATH = "Assets/_Project/Settings/Camera/CameraSettings.asset";
         private const string ROOT_FIELD = "_cameraSettings";
-
+        private readonly AddressablesContentMenu _addressablesContentMenu = new AddressablesContentMenu();
+        private readonly ContentAssetStore _contentAssetStore = new ContentAssetStore();
+        private readonly GameplayAssetsAssignerLoader _gameplayAssetsAssignerLoader = new GameplayAssetsAssignerLoader();
         [MenuItem("VoxTerra/Camera/Create or Link Settings")]
         public static void CreateOrLink()
         {
-            using GameplayAssetsAssigner assigner = GameplayAssetsAssigner.LoadRequired(ROOT_FIELD);
+            new CameraSettingsAssetMenu().RunCreateOrLink();
+        }
 
-            CameraSettings settings = ContentAssetStore.LoadOrCreate<CameraSettings>(SETTINGS_PATH);
-            AddressablesContentMenu.RegisterConfigs();
+        public void RunCreateOrLink()
+        {
+            using GameplayAssetsAssigner assigner = _gameplayAssetsAssignerLoader.LoadRequired(ROOT_FIELD);
+
+            CameraSettings settings = _contentAssetStore.LoadOrCreate<CameraSettings>(SETTINGS_PATH);
+            _addressablesContentMenu.RegisterConfigs();
             assigner.Assign((ROOT_FIELD, settings));
 
             Selection.activeObject = settings;

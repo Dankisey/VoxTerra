@@ -20,6 +20,11 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 
 namespace _Project.Code.Tests.AI
 {
@@ -62,7 +67,9 @@ namespace _Project.Code.Tests.AI
         private MobEntityFactory _mobs;
         private NetworkIdAllocator _networkIds;
         private uint _tick;
-
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TrackedProjectileTargetingFinder _trackedProjectileTargetingFinder = new TrackedProjectileTargetingFinder();
+        private readonly MovementStep _movementStep = new MovementStep();
         [SetUp]
         public void SetUp()
         {
@@ -96,8 +103,8 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void DrawingGoblin_BacksOffFacingTheApproachingPlayerAndCompletesOneShot()
         {
-            float3 feet = MovementTestWorld.GroundPosition(0.5f, 0.5f);
-            GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(feet, 0f));
+            float3 feet = new GroundPositionFinder().At(0.5f, 0.5f);
+            GameEntity goblin = _mobs.Create(_goblin, new MobSpawn(feet, 0f));
             GameEntity player = CreatePlayer(feet + math.forward() * START_DISTANCE);
             WaitForWindup(goblin);
             CombatActionState started = goblin.combatActionState.Value;
@@ -141,7 +148,7 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(sawBackOff, Is.True, "The mob must actually back away while drawing");
             Assert.That(projectiles.count, Is.EqualTo(1));
-            TrackedProjectileCombatTargetingData targeting = ClearShotFinder.TargetingOf(_goblin.Attacks[0].Action);
+            TrackedProjectileCombatTargetingData targeting = _trackedProjectileTargetingFinder.TargetingOf(_goblin.Attacks[0].Action);
             GameEntity arrow = projectiles.GetEntities()[0];
             Assert.That(targeting.Projectile.name, Is.EqualTo("Arrow"));
             Assert.That(arrow.projectile.DefinitionId, Is.EqualTo(targeting.Projectile.Id));
@@ -152,8 +159,8 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void DrawingGoblin_BacksOffSlowlyThenTurnsItsBackAndRunsAwayAfterRelease()
         {
-            float3 feet = MovementTestWorld.GroundPosition(0.5f, 0.5f);
-            GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(feet, 0f));
+            float3 feet = new GroundPositionFinder().At(0.5f, 0.5f);
+            GameEntity goblin = _mobs.Create(_goblin, new MobSpawn(feet, 0f));
             GameEntity player = CreatePlayer(feet + math.forward() * START_DISTANCE);
             WaitForWindup(goblin);
             CombatActionState started = goblin.combatActionState.Value;
@@ -189,8 +196,8 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void CaughtUpGoblin_FacesThePlayerAndShootsWhileBackingOff()
         {
-            float3 feet = MovementTestWorld.GroundPosition(0.5f, 0.5f);
-            GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(feet, 0f));
+            float3 feet = new GroundPositionFinder().At(0.5f, 0.5f);
+            GameEntity goblin = _mobs.Create(_goblin, new MobSpawn(feet, 0f));
             GameEntity player = CreatePlayer(feet + math.forward() * CAUGHT_UP_DISTANCE);
             float maximumBackOffSpeed = _goblin.MoveSpeed * BACK_OFF_SPEED_SHARE;
             bool hasStartedShot = false;
@@ -216,8 +223,8 @@ namespace _Project.Code.Tests.AI
         public void DrawingGoblin_FinishesItsShotBeforeChasingThePlayerOutsideTheFiringBand(uint initialTick)
         {
             StartAtTick(initialTick);
-            float3 feet = MovementTestWorld.GroundPosition(0.5f, 0.5f);
-            GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(feet, 0f));
+            float3 feet = new GroundPositionFinder().At(0.5f, 0.5f);
+            GameEntity goblin = _mobs.Create(_goblin, new MobSpawn(feet, 0f));
             GameEntity player = CreatePlayer(feet + math.forward() * START_DISTANCE);
             WaitForWindup(goblin);
             CombatActionState started = goblin.combatActionState.Value;
@@ -246,7 +253,7 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(projectiles.count, Is.EqualTo(1));
             GameEntity arrow = projectiles.GetEntities()[0];
-            TrackedProjectileCombatTargetingData targeting = ClearShotFinder.TargetingOf(_goblin.Attacks[0].Action);
+            TrackedProjectileCombatTargetingData targeting = _trackedProjectileTargetingFinder.TargetingOf(_goblin.Attacks[0].Action);
             Assert.That(arrow.projectile.DefinitionId, Is.EqualTo(targeting.Projectile.Id));
             Assert.That(arrow.projectile.SourceNetworkId, Is.EqualTo(goblin.networkId.Value));
             Assert.That(arrow.projectile.SpawnTick, Is.EqualTo(releaseTick));
@@ -260,7 +267,7 @@ namespace _Project.Code.Tests.AI
             _world.AddAirLayerAbove();
             _world.BuildPathGraph();
             float3 feet = new float3(0.5f, ground + LEDGE_RISE, 0.5f);
-            GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(feet, 0f));
+            GameEntity goblin = _mobs.Create(_goblin, new MobSpawn(feet, 0f));
             CreatePlayer(feet + math.forward() * CLOSE_DISTANCE);
             IGroup<GameEntity> projectiles = _world.Game.GetGroup(GameMatcher.Projectile);
 
@@ -279,8 +286,8 @@ namespace _Project.Code.Tests.AI
         [TestCase(PathFailure.None, 0f, false)]
         public void CloseGoblin_OnlyShootsAfterAnUnreachablePathToItsCurrentMoveGoal(PathFailure failure, float oldGoalOffset, bool expectsShot)
         {
-            float3 feet = MovementTestWorld.GroundPosition(0.5f, 0.5f);
-            GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(feet, 0f));
+            float3 feet = new GroundPositionFinder().At(0.5f, 0.5f);
+            GameEntity goblin = _mobs.Create(_goblin, new MobSpawn(feet, 0f));
             GameEntity player = CreatePlayer(feet + math.forward() * CLOSE_DISTANCE);
             float3 retreatGoal = player.position.Value - math.forward() * START_DISTANCE;
             goblin.ReplaceMobBehaviourState(_goblin.Behaviour.IndexOfKey(ATTACK_STATE_KEY), _tick, _tick);
@@ -290,12 +297,29 @@ namespace _Project.Code.Tests.AI
             goblin.AddPath(new[] { new PathWaypoint { Feet = feet, Move = PathMove.Walk } }, retreatGoal + new float3(oldGoalOffset, 0f, 0f), false, failure, 1, _tick);
             goblin.isMobArrived = true;
             _world.Game.ReplaceSimulationTick((int)_tick);
-            new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog).Execute();
+            new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            ).Execute();
             MobBrain brain = new MobBrain();
             WorldSeed seed = new WorldSeed();
             seed.Assign(WORLD_SEED, default);
 
-            new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, seed).Execute();
+            new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, seed,
+                bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
+                livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                mobAttackerHistoryDependency: _testComposition.Get<MobAttackerHistory>(),
+                mobAttackStarterDependency: _testComposition.Get<MobAttackStarter>(),
+                mobChaseRangeDependency: _testComposition.Get<MobChaseRange>(),
+                mobTargetMemoryDependency: _testComposition.Get<MobTargetMemory>(),
+                packAttackPermissionRulesDependency: _testComposition.Get<PackAttackPermissionRules>(),
+                teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                grabActionFinderDependency: new GrabActionFinder(),
+                strikeVolumeFinderDependency: _testComposition.Get<StrikeVolumeFinder>(),
+                movementStepDependency: _movementStep
+            ).Execute();
 
             Assert.That(goblin.hasMobAttackSelfRequest, Is.EqualTo(expectsShot), "An old path and budget exhaustion do not prove retreat is blocked");
             Assert.That(goblin.hasMobMoveGoal, Is.True, "The retreat goal remains after an allowed shot");
@@ -314,8 +338,8 @@ namespace _Project.Code.Tests.AI
             CreatePlayer(new float3(34.7890129f, height, -0.3961691f));
             float3 firstFeet = new float3(33.505146f, height, -3.235144f);
             float3 secondFeet = new float3(33.9232025f, height, 2.9336822f);
-            GameEntity first = _mobs.Create(_goblin, MobSpawn.At(firstFeet, 0f));
-            GameEntity second = _mobs.Create(_goblin, MobSpawn.At(secondFeet, math.PI));
+            GameEntity first = _mobs.Create(_goblin, new MobSpawn(firstFeet, 0f));
+            GameEntity second = _mobs.Create(_goblin, new MobSpawn(secondFeet, math.PI));
             first.ReplaceNetworkId(11u);
             second.ReplaceNetworkId(20u);
             IGroup<GameEntity> projectiles = _world.Game.GetGroup(GameMatcher.Projectile);
@@ -356,7 +380,7 @@ namespace _Project.Code.Tests.AI
                 .With<ICombatHistory>(new CombatHistory())
                 .With(new MobBrain())
                 .With(new PackEntityFactory(_world.Contexts, _networkIds))
-                .With<IPackGroupRelations>(new FactionPackGroupRelations());
+                .With<IPackGroupRelations>(new FactionPackGroupRelations(mobFactionRulesDependency: _testComposition.Get<MobFactionRules>()));
 
             simulation.StartWithout(typeof(MobSpawnFeature));
 
@@ -384,7 +408,7 @@ namespace _Project.Code.Tests.AI
             return player;
         }
 
-        private static float3 DirectionTo(GameEntity goblin, GameEntity player)
+        private float3 DirectionTo(GameEntity goblin, GameEntity player)
         {
             float3 toPlayer = player.position.Value - goblin.position.Value;
             toPlayer.y = 0f;

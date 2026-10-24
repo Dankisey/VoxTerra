@@ -5,6 +5,8 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -31,6 +33,14 @@ namespace _Project.Code.Tests.Combat
         private MobStatusPresentation _presentation;
         private GameEntity _mob;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly StatusDefinition.StatusDefinitionCreator _statusDefinitionCreator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobStatusPresentationTests()
+        {
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+            _statusDefinitionCreator = _testComposition.Get<StatusDefinition.StatusDefinitionCreator>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -38,9 +48,9 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _mob = _contexts.game.CreateEntity();
             _mob.AddNetworkId(1u);
-            _status = StatusDefinition.Create(STATUS_ID, DURATION_TICKS, 1);
+            _status = _statusDefinitionCreator.Create(STATUS_ID, DURATION_TICKS, 1);
             _catalog = ScriptableObject.CreateInstance<MobVisualCatalog>();
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, null);
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, null);
             _catalog.ApplyVisualForAuthoring(_species, null).ApplyPhaseLookForAuthoring(new MobPhaseLook());
             _look = new MobStatusLook();
             _catalog.ApplyStatusForAuthoring(_status, _look);
@@ -52,7 +62,7 @@ namespace _Project.Code.Tests.Combat
             _properties.SetFloat("_DamageFlash", FLASH);
             _properties.SetFloat("_Ghost", FLASH);
             _renderer.SetPropertyBlock(_properties);
-            _presentation = new MobStatusPresentation(new[] { _renderer }, _catalog, SPECIES_ID);
+            _presentation = new MobStatusPresentation(new[] { _renderer }, _catalog, SPECIES_ID, seededFractionDependency: _testComposition.Get<SeededFraction>());
         }
 
         [TearDown]

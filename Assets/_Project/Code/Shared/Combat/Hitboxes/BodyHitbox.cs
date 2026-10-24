@@ -49,12 +49,15 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             HeadExtraDamageShare = 0f;
         }
 
-        public float HeadDamageMultiplier => 1f + HeadExtraDamageShare;
-
-        public static bool IsWeakSpot(float zoneDamageMultiplier)
+        public BodyHitbox(float radius, float height)
         {
-            return zoneDamageMultiplier > 1f;
+            float width = radius * 2f;
+            Torso = new BodyBox(new float3(0f, height * HALF, 0f), new float3(width, height, width));
+            Head = default;
+            HeadExtraDamageShare = 0f;
         }
+
+        public float HeadDamageMultiplier => 1f + HeadExtraDamageShare;
 
         public bool Equals(BodyHitbox other)
         {
@@ -76,14 +79,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             changed.Head = head;
 
             return changed;
-        }
-
-        public static BodyHitbox Standing(float radius, float height)
-        {
-            float width = radius * 2f;
-            BodyBox torso = new BodyBox(new float3(0f, height * HALF, 0f), new float3(width, height, width));
-
-            return new BodyHitbox(torso, default);
         }
 
         public BodyHitbox TippedForward(float pivotHeight)
@@ -144,20 +139,20 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return headDistance < torsoDistance ? HEAD_ZONE : TORSO_ZONE;
         }
 
-        private static void AddZone(List<CombatHitShape> zones, BodyBox box, float3 feet, float yaw, byte zoneIndex, float damageMultiplier)
+        private void AddZone(List<CombatHitShape> zones, BodyBox box, float3 feet, float yaw, byte zoneIndex, float damageMultiplier)
         {
             if (box.IsEmpty)
                 return;
 
-            zones.Add(CombatHitShape.YawBox(WorldCenterOf(box, feet, yaw), yaw, box.Size * HALF, zoneIndex, damageMultiplier));
+            zones.Add(new CombatHitShape(WorldCenterOf(box, feet, yaw), yaw, box.Size * HALF, zoneIndex, damageMultiplier));
         }
 
-        private static float3 WorldCenterOf(BodyBox box, float3 feet, float yaw)
+        private float3 WorldCenterOf(BodyBox box, float3 feet, float yaw)
         {
             return feet + math.mul(quaternion.RotateY(yaw), box.Center);
         }
 
-        private static void Encapsulate(BodyBox box, float3 feet, float yaw, ref float3 minimum, ref float3 maximum)
+        private void Encapsulate(BodyBox box, float3 feet, float yaw, ref float3 minimum, ref float3 maximum)
         {
             float3 center = WorldCenterOf(box, feet, yaw);
             float3 half = box.Size * HALF;
@@ -168,7 +163,7 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             maximum = math.max(maximum, center + extent);
         }
 
-        private static float DistanceSquaredToBox(BodyBox box, float3 localPoint)
+        private float DistanceSquaredToBox(BodyBox box, float3 localPoint)
         {
             float3 half = box.Size * HALF;
             float3 offset = localPoint - box.Center;
@@ -177,7 +172,7 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return math.lengthsq(outside);
         }
 
-        private static BodyBox TipForward(BodyBox box, float pivotHeight)
+        private BodyBox TipForward(BodyBox box, float pivotHeight)
         {
             if (box.IsEmpty)
                 return box;
@@ -188,7 +183,7 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return new BodyBox(center, size);
         }
 
-        private static float YawOf(quaternion rotation)
+        private float YawOf(quaternion rotation)
         {
             float3 forward = math.mul(rotation, new float3(0f, 0f, 1f));
 

@@ -23,15 +23,12 @@ namespace _Project.Code.Shared.Navigation
         public float HoverHeight;
         public FlightNavigationSettings FlightNavigation;
 
-        public static PathQuery Create(PathAgent agent, float3 startFeet, float3 goalFeet, int maxVisitedNodes)
+        public PathQuery(PathAgent agent, float3 startFeet, float3 goalFeet, int maxVisitedNodes) : this()
         {
-            return new PathQuery
-            {
-                Agent = agent,
-                StartFeet = startFeet,
-                GoalFeet = goalFeet,
-                MaxVisitedNodes = maxVisitedNodes
-            };
+                Agent = agent;
+            StartFeet = startFeet;
+            GoalFeet = goalFeet;
+            MaxVisitedNodes = maxVisitedNodes;
         }
 
         public PathQuery WithVisitedCellsRecorded()

@@ -19,12 +19,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return hasPhase;
         }
 
-        public static PoseTrack Create(params PoseTrackPhase[] phases)
+        internal void Configure(params PoseTrackPhase[] phases)
         {
-            PoseTrack track = CreateInstance<PoseTrack>();
-            track._phases = phases;
-
-            return track;
+            _phases = phases;
         }
     }
 }

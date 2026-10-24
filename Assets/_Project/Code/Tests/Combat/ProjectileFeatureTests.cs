@@ -21,6 +21,11 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -38,20 +43,106 @@ namespace _Project.Code.Tests.Combat
         private const float VELOCITY_TOLERANCE = 0.0001f;
         private const float POINT_TOLERANCE = 0.0001f;
 
-        private static readonly float3 _shoulderCamera = new float3(0.75f, 1.48f, -2f);
+        private readonly float3 _shoulderCamera = new float3(0.75f, 1.48f, -2f);
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private ProjectileDefinition _arrow;
         private BowWeaponDefinition _bow;
         private ChargedShotCombatEffectData _arrowShot;
+        private readonly ActionCharge _actionCharge;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly ActionStepTiming _actionStepTiming;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly BowWeaponDefinition.BowWeaponDefinitionCreator _bowWeaponDefinitionCreator;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly ChargedShots _chargedShots;
+        private readonly ClaimedAimPoint _claimedAimPoint;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatAimRayCast _combatAimRayCast;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly LookDirection _lookDirection;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly ProjectileAim _projectileAim;
+        private readonly ProjectileArcAim _projectileArcAim;
+        private readonly ProjectileDamage _projectileDamage;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly ProjectileFall _projectileFall;
+        private readonly ProjectileImpactEmitter _projectileImpactEmitter;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint;
+        private readonly ProjectileMotion _projectileMotion;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly StatusApplier _statusApplier;
+        private readonly StatusRemover _statusRemover;
+        private readonly WindupTracking _windupTracking;
+        private readonly CombatActionStateMachine _combatActionStateMachine = new CombatActionStateMachine(
+            actionChargeDependency: new ActionCharge(),
+            actionInputRulesDependency: new ActionInputRules(
+                actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+            ),
+            characterCapabilityRulesDependency: new CharacterCapabilityRules(),
+            combatActionPhaseReaderDependency: new CombatActionPhaseReader(),
+            combatActionTimelineDependency: new CombatActionTimeline(
+                actionChargeDependency: new ActionCharge(),
+                actionInputRulesDependency: new ActionInputRules(
+                    actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+                ),
+                combatActionPhaseReaderDependency: new CombatActionPhaseReader()
+            )
+        );
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ProjectileFeatureTests()
+        {
+            _actionCharge = _testComposition.Get<ActionCharge>();
+            _actionInputRules = _testComposition.Get<ActionInputRules>();
+            _actionStepTiming = _testComposition.Get<ActionStepTiming>();
+            _actionTriggerClock = _testComposition.Get<ActionTriggerClock>();
+            _bowWeaponDefinitionCreator = _testComposition.Get<BowWeaponDefinition.BowWeaponDefinitionCreator>();
+            _characterCapabilityRules = _testComposition.Get<CharacterCapabilityRules>();
+            _chargedShots = _testComposition.Get<ChargedShots>();
+            _claimedAimPoint = _testComposition.Get<ClaimedAimPoint>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatAimOrigin = _testComposition.Get<CombatAimOrigin>();
+            _combatAimRayCast = _testComposition.Get<CombatAimRayCast>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _combatInvulnerability = _testComposition.Get<CombatInvulnerability>();
+            _combatPoseGeometry = _testComposition.Get<CombatPoseGeometry>();
+            _combatPoseReader = _testComposition.Get<CombatPoseReader>();
+            _livingEntityFinder = _testComposition.Get<LivingEntityFinder>();
+            _lookDirection = _testComposition.Get<LookDirection>();
+            _parryWindowRules = _testComposition.Get<ParryWindowRules>();
+            _playerInteraction = _testComposition.Get<PlayerInteraction>();
+            _projectileAim = _testComposition.Get<ProjectileAim>();
+            _projectileArcAim = _testComposition.Get<ProjectileArcAim>();
+            _projectileDamage = _testComposition.Get<ProjectileDamage>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+            _projectileFall = _testComposition.Get<ProjectileFall>();
+            _projectileImpactEmitter = _testComposition.Get<ProjectileImpactEmitter>();
+            _projectileLaunchCreator = _testComposition.Get<ProjectileLaunchCreator>();
+            _projectileLaunchPoint = _testComposition.Get<ProjectileLaunchPoint>();
+            _projectileMotion = _testComposition.Get<ProjectileMotion>();
+            _projectilePredictionKey = _testComposition.Get<ProjectilePredictionKey>();
+            _statusApplier = _testComposition.Get<StatusApplier>();
+            _statusRemover = _testComposition.Get<StatusRemover>();
+            _windupTracking = _testComposition.Get<WindupTracking>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(_catalog);
+            _combatCatalogTestFactory.ApplyBaseline(_catalog);
             _arrow = _catalog.Definitions.ProjectileById(1).WithRestTicks(0);
             _bow = _catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow);
             _arrowShot = ArrowShotOf(_bow.Shot);
@@ -70,7 +161,7 @@ namespace _Project.Code.Tests.Combat
             float3 position = new float3(0.5f, 1.5f, 0.5f);
             float3 velocity = new float3(0f, 0f, _arrow.Speed);
 
-            bool hit = ProjectileMotion.MoveThroughVoxels(world, _arrow, isFalling: true, ref position, ref velocity, out float3 impact);
+            bool hit = _projectileMotion.MoveThroughVoxels(world, _arrow, isFalling: true, ref position, ref velocity, out float3 impact);
 
             Assert.That(hit, Is.True);
             Assert.That(impact.z, Is.EqualTo(1f).Within(0.0001f));
@@ -81,8 +172,28 @@ namespace _Project.Code.Tests.Combat
         public void Advance_UsesTheLowestNetworkIdWhenTwoTargetsOverlap()
         {
             Systems systems = new Systems();
-            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog));
-            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog));
+            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog,
+                    claimedAimPointDependency: _claimedAimPoint,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatAimRayCastDependency: _combatAimRayCast,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    lookDirectionDependency: _lookDirection,
+                    parryWindowRulesDependency: _parryWindowRules,
+                    playerInteractionDependency: _playerInteraction,
+                    projectileDamageDependency: _projectileDamage,
+                    projectileFallDependency: _projectileFall,
+                    projectileImpactEmitterDependency: _projectileImpactEmitter,
+                    projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                    projectileMotionDependency: _projectileMotion,
+                    projectilePredictionKeyDependency: _projectilePredictionKey,
+                    statusRemoverDependency: _statusRemover,
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    movementStepDependency: _movementStep
+                ));
+            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog, livingEntityFinderDependency: _livingEntityFinder));
             systems.Initialize();
 
             CreateProjectile(new float3(0f, 1f, 0f), float3.zero);
@@ -104,8 +215,28 @@ namespace _Project.Code.Tests.Combat
         public void Advance_ChecksTargetsAtEveryConfiguredSubstep()
         {
             Systems systems = new Systems();
-            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog));
-            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog));
+            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog,
+                    claimedAimPointDependency: _claimedAimPoint,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatAimRayCastDependency: _combatAimRayCast,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    lookDirectionDependency: _lookDirection,
+                    parryWindowRulesDependency: _parryWindowRules,
+                    playerInteractionDependency: _playerInteraction,
+                    projectileDamageDependency: _projectileDamage,
+                    projectileFallDependency: _projectileFall,
+                    projectileImpactEmitterDependency: _projectileImpactEmitter,
+                    projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                    projectileMotionDependency: _projectileMotion,
+                    projectilePredictionKeyDependency: _projectilePredictionKey,
+                    statusRemoverDependency: _statusRemover,
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    movementStepDependency: _movementStep
+                ));
+            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog, livingEntityFinderDependency: _livingEntityFinder));
             systems.Initialize();
 
             CreateProjectile(new float3(0f, 1f, 0f), new float3(0f, 0f, 30f));
@@ -123,8 +254,36 @@ namespace _Project.Code.Tests.Combat
         public void SpawnRelease_FastForwardMatchesSteppingFromTheClaimedTick_WhenSimulationTickDiffers()
         {
             Systems systems = new Systems();
-            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
-            systems.Add(new LaunchChargedShotsSystem(_contexts, new TestWorld(), _catalog, null));
+            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                    characterCapabilityRulesDependency: _characterCapabilityRules,
+                    windupTrackingDependency: _windupTracking
+                ));
+            systems.Add(new LaunchChargedShotsSystem(_contexts, new TestWorld(), _catalog, null,
+                    actionChargeDependency: _actionCharge,
+                    actionInputRulesDependency: _actionInputRules,
+                    actionStepTimingDependency: _actionStepTiming,
+                    actionTriggerClockDependency: _actionTriggerClock,
+                    chargedShotsDependency: _chargedShots,
+                    claimedAimPointDependency: _claimedAimPoint,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatAimRayCastDependency: _combatAimRayCast,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    lookDirectionDependency: _lookDirection,
+                    parryWindowRulesDependency: _parryWindowRules,
+                    playerInteractionDependency: _playerInteraction,
+                    projectileDamageDependency: _projectileDamage,
+                    projectileFallDependency: _projectileFall,
+                    projectileImpactEmitterDependency: _projectileImpactEmitter,
+                    projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                    projectileMotionDependency: _projectileMotion,
+                    projectilePredictionKeyDependency: _projectilePredictionKey,
+                    statusRemoverDependency: _statusRemover,
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    movementStepDependency: _movementStep
+                ));
             systems.Initialize();
 
             GameEntity source = _contexts.game.CreateEntity();
@@ -163,29 +322,29 @@ namespace _Project.Code.Tests.Combat
             GameEntity projectile = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
             InputCommand input = source.input.Value;
             float maximumDistance = _arrowShot.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA;
-            float3 aimPoint = ProjectileAim.PointOf(
+            float3 aimPoint = _projectileAim.PointOf(
                 new TestWorld(),
                 _catalog.Aim,
                 float3.zero,
                 input,
                 maximumDistance
             );
-            ProjectileLaunch launch = ProjectileLaunch.FromBody(
+            ProjectileLaunch launch = _projectileLaunchCreator.FromBody(
                 new TestWorld(),
                 _arrow,
                 float3.zero,
                 TARGET_HEIGHT,
                 aimPoint,
-                LookDirection.Of(input.Yaw, input.Pitch),
+                _lookDirection.Of(input.Yaw, input.Pitch),
                 _arrowShot.MinSpeed
             );
             float3 expectedPosition = launch.Position;
             float3 expectedVelocity = launch.Velocity;
 
-            int straightTicks = ProjectileFall.StraightTicksOf(_arrow, math.length(launch.Velocity));
+            int straightTicks = _projectileFall.StraightTicksOf(_arrow, math.length(launch.Velocity));
 
             for (int tick = 0; tick < 3; tick++)
-                ProjectileMotion.MoveThroughVoxels(new TestWorld(), _arrow, tick >= straightTicks, ref expectedPosition, ref expectedVelocity, out _);
+                _projectileMotion.MoveThroughVoxels(new TestWorld(), _arrow, tick >= straightTicks, ref expectedPosition, ref expectedVelocity, out _);
 
             Assert.That(projectile.position.Value, Is.EqualTo(expectedPosition));
             Assert.That(projectile.velocity.Value, Is.EqualTo(expectedVelocity));
@@ -223,8 +382,8 @@ namespace _Project.Code.Tests.Combat
 
             GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
             GameEntity shooter = _contexts.game.GetEntityWithNetworkId(SHOOTER_ID);
-            float charge = ChargedShots.ChargeAtRelease(_bow.Shot, shooter.combatActionState.Value);
-            ProjectileLaunch owner = ProjectileLaunch.OfChargedShot(
+            float charge = _chargedShots.ChargeAtRelease(_bow.Shot, shooter.combatActionState.Value);
+            ProjectileLaunch owner = _projectileLaunchCreator.OfChargedShot(
                 new TestWorld(),
                 _catalog.Aim,
                 _arrowShot,
@@ -249,7 +408,7 @@ namespace _Project.Code.Tests.Combat
                 NetworkId = SHOOTER_ID,
                 Position = new float3(3f, 0f, 0f),
                 Rotation = quaternion.identity,
-                Hitbox = BodyHitbox.Standing(TARGET_RADIUS, TARGET_HEIGHT),
+                Hitbox = new BodyHitbox(TARGET_RADIUS, TARGET_HEIGHT),
                 IsAlive = true
             });
             Systems systems = BowReleaseSystems(history);
@@ -260,8 +419,8 @@ namespace _Project.Code.Tests.Combat
 
             GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
             GameEntity shooter = _contexts.game.GetEntityWithNetworkId(SHOOTER_ID);
-            float charge = ChargedShots.ChargeAtRelease(_bow.Shot, shooter.combatActionState.Value);
-            ProjectileLaunch fromCommandFeet = ProjectileLaunch.OfChargedShot(
+            float charge = _chargedShots.ChargeAtRelease(_bow.Shot, shooter.combatActionState.Value);
+            ProjectileLaunch fromCommandFeet = _projectileLaunchCreator.OfChargedShot(
                 new TestWorld(),
                 _catalog.Aim,
                 _arrowShot,
@@ -279,7 +438,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ClaimedAimPoint_OffTheCrosshairRay_GivesWayToTheFirstBlock()
         {
-            float3 point = ClaimedAimPoint.Resolve(new TestWorld(new int3(0, 1, 6)), ForwardRay(), 10f, new float3(1.5f, 1.5f, 3f));
+            float3 point = _claimedAimPoint.Resolve(new TestWorld(new int3(0, 1, 6)), ForwardRay(), 10f, new float3(1.5f, 1.5f, 3f));
 
             AssertClose(point, new float3(0.5f, 1.5f, 6f), POINT_TOLERANCE);
         }
@@ -287,7 +446,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ClaimedAimPoint_OnTheCrosshairRay_IsTaken()
         {
-            float3 point = ClaimedAimPoint.Resolve(new TestWorld(new int3(0, 1, 6)), ForwardRay(), 10f, new float3(0.5f, 1.5f, 3f));
+            float3 point = _claimedAimPoint.Resolve(new TestWorld(new int3(0, 1, 6)), ForwardRay(), 10f, new float3(0.5f, 1.5f, 3f));
 
             AssertClose(point, new float3(0.5f, 1.5f, 3f), POINT_TOLERANCE);
         }
@@ -295,7 +454,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ClaimedAimPoint_BeyondTheRange_StopsAtTheRange()
         {
-            float3 point = ClaimedAimPoint.Resolve(new TestWorld(), ForwardRay(), 10f, new float3(0.5f, 1.5f, 50f));
+            float3 point = _claimedAimPoint.Resolve(new TestWorld(), ForwardRay(), 10f, new float3(0.5f, 1.5f, 50f));
 
             AssertClose(point, new float3(0.5f, 1.5f, 10f), POINT_TOLERANCE);
         }
@@ -304,7 +463,7 @@ namespace _Project.Code.Tests.Combat
         [TestCase(0.5f, 1.5f, -3f)]
         public void ClaimedAimPoint_MissingOrBehind_AimsAtTheFirstBlock(float x, float y, float z)
         {
-            float3 point = ClaimedAimPoint.Resolve(new TestWorld(new int3(0, 1, 6)), ForwardRay(), 10f, new float3(x, y, z));
+            float3 point = _claimedAimPoint.Resolve(new TestWorld(new int3(0, 1, 6)), ForwardRay(), 10f, new float3(x, y, z));
 
             AssertClose(point, new float3(0.5f, 1.5f, 6f), POINT_TOLERANCE);
         }
@@ -351,11 +510,31 @@ namespace _Project.Code.Tests.Combat
         public void LiveArrow_FliesThroughAnInvulnerableTarget()
         {
             Systems systems = new Systems();
-            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog));
+            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog,
+                    claimedAimPointDependency: _claimedAimPoint,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatAimRayCastDependency: _combatAimRayCast,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    lookDirectionDependency: _lookDirection,
+                    parryWindowRulesDependency: _parryWindowRules,
+                    playerInteractionDependency: _playerInteraction,
+                    projectileDamageDependency: _projectileDamage,
+                    projectileFallDependency: _projectileFall,
+                    projectileImpactEmitterDependency: _projectileImpactEmitter,
+                    projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                    projectileMotionDependency: _projectileMotion,
+                    projectilePredictionKeyDependency: _projectilePredictionKey,
+                    statusRemoverDependency: _statusRemover,
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    movementStepDependency: _movementStep
+                ));
             systems.Initialize();
 
             GameEntity target = CreateTarget(TARGET_ID, new float3(0.5f, 0f, 1f));
-            StatusApplier.Apply(target, _catalog.Definitions.Health.SpawnProtectionStatus, TARGET_ID, 1f, 1u);
+            _statusApplier.Apply(target, _catalog.Definitions.Health.SpawnProtectionStatus, TARGET_ID, 1f, 1u);
             CreateProjectile(new float3(0.5f, 1f, 0.2f), new float3(0f, 0f, _arrow.Speed));
             SetTick(1u);
 
@@ -382,7 +561,7 @@ namespace _Project.Code.Tests.Combat
                 0u,
                 new float3(0.75f, 1.48f, -2f)
             );
-            ProjectileLaunch launch = ProjectileLaunch.OfChargedShot(new TestWorld(), _catalog.Aim, _arrowShot, 0f, float3.zero, TARGET_HEIGHT, input);
+            ProjectileLaunch launch = _projectileLaunchCreator.OfChargedShot(new TestWorld(), _catalog.Aim, _arrowShot, 0f, float3.zero, TARGET_HEIGHT, input);
 
             Assert.That(launch.Velocity.x, Is.GreaterThan(0f));
             Assert.That(launch.Velocity.z, Is.GreaterThan(0f));
@@ -396,7 +575,7 @@ namespace _Project.Code.Tests.Combat
         public void ArrowWithinItsStraightDistance_ArrivesExactlyAtTheAimPoint(float distance, float height)
         {
             float3 aimPoint = new float3(0f, TARGET_HEIGHT + height, distance);
-            ProjectileLaunch launch = ProjectileLaunch.FromBody(new TestWorld(), _arrow, float3.zero, TARGET_HEIGHT, aimPoint, math.forward(), _arrow.Speed);
+            ProjectileLaunch launch = _projectileLaunchCreator.FromBody(new TestWorld(), _arrow, float3.zero, TARGET_HEIGHT, aimPoint, math.forward(), _arrow.Speed);
 
             float closest = ClosestFlightDistanceTo(_arrow, launch, aimPoint);
 
@@ -411,9 +590,9 @@ namespace _Project.Code.Tests.Combat
         public void CreatureArcAim_LiftsThePointSoTheArcPassesThroughTheTarget(float distance, float height)
         {
             float3 target = new float3(0f, TARGET_HEIGHT + height, distance);
-            float3 aimPoint = ProjectileArcAim.PointFor(new TestWorld(), _arrow, float3.zero, TARGET_HEIGHT, target);
-            float3 chest = ProjectileLaunchPoint.AtChestOf(float3.zero, TARGET_HEIGHT);
-            ProjectileLaunch launch = ProjectileLaunch.FromBody(new TestWorld(), _arrow, float3.zero, TARGET_HEIGHT, aimPoint, aimPoint - chest, _arrow.Speed);
+            float3 aimPoint = _projectileArcAim.PointFor(new TestWorld(), _arrow, float3.zero, TARGET_HEIGHT, target);
+            float3 chest = _projectileLaunchPoint.AtChestOf(float3.zero, TARGET_HEIGHT);
+            ProjectileLaunch launch = _projectileLaunchCreator.FromBody(new TestWorld(), _arrow, float3.zero, TARGET_HEIGHT, aimPoint, aimPoint - chest, _arrow.Speed);
 
             float closest = ClosestFlightDistanceTo(_arrow, launch, target);
 
@@ -423,15 +602,15 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void StraightTicks_CoverTheStraightDistanceAtLaunchSpeed()
         {
-            ProjectileDefinition straight = ProjectileDefinition.Create(97, 30f, -9.8f, 0.05f).WithStraightDistance(20f);
+            ProjectileDefinition straight = _projectileDefinitionCreator.Create(97, 30f, -9.8f, 0.05f).WithStraightDistance(20f);
 
             try
             {
-                Assert.That(ProjectileFall.StraightTicksOf(straight, 30f), Is.EqualTo(20));
-                Assert.That(ProjectileFall.StraightTicksOf(straight, 16f), Is.EqualTo(37));
-                Assert.That(ProjectileFall.StraightTicksOf(straight, 0f), Is.EqualTo(0));
-                Assert.That(ProjectileFall.VerticalShiftAfter(straight, 30f, 0.5f), Is.EqualTo(0f));
-                Assert.That(ProjectileFall.VerticalShiftAfter(straight, 30f, 1f), Is.LessThan(0f));
+                Assert.That(_projectileFall.StraightTicksOf(straight, 30f), Is.EqualTo(20));
+                Assert.That(_projectileFall.StraightTicksOf(straight, 16f), Is.EqualTo(37));
+                Assert.That(_projectileFall.StraightTicksOf(straight, 0f), Is.EqualTo(0));
+                Assert.That(_projectileFall.VerticalShiftAfter(straight, 30f, 0.5f), Is.EqualTo(0f));
+                Assert.That(_projectileFall.VerticalShiftAfter(straight, 30f, 1f), Is.LessThan(0f));
             }
             finally
             {
@@ -443,15 +622,15 @@ namespace _Project.Code.Tests.Combat
         public void ReflectedArrow_FallsFromItsFirstTick()
         {
             const uint SPAWN_TICK = 10u;
-            ProjectileDefinition straight = ProjectileDefinition.Create(97, 30f, -9.8f, 0.05f).WithStraightDistance(20f);
+            ProjectileDefinition straight = _projectileDefinitionCreator.Create(97, 30f, -9.8f, 0.05f).WithStraightDistance(20f);
             GameEntity arrow = new Contexts().game.CreateEntity();
             arrow.AddProjectile(straight.Id, 1u, 1u, SPAWN_TICK, SPAWN_TICK + 90u, 1f, 30f);
 
             try
             {
-                uint flownStart = ProjectileFall.StartTickOf(straight, arrow);
+                uint flownStart = _projectileFall.StartTickOf(straight, arrow);
                 arrow.isProjectileReflected = true;
-                uint reflectedStart = ProjectileFall.StartTickOf(straight, arrow);
+                uint reflectedStart = _projectileFall.StartTickOf(straight, arrow);
 
                 Assert.That(flownStart, Is.EqualTo(SPAWN_TICK + 20u));
                 Assert.That(reflectedStart, Is.EqualTo(SPAWN_TICK));
@@ -462,18 +641,18 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static float ClosestFlightDistanceTo(ProjectileDefinition projectile, ProjectileLaunch launch, float3 point)
+        private float ClosestFlightDistanceTo(ProjectileDefinition projectile, ProjectileLaunch launch, float3 point)
         {
             float3 position = launch.Position;
             float3 velocity = launch.Velocity;
-            int straightTicks = ProjectileFall.StraightTicksOf(projectile, math.length(velocity));
+            int straightTicks = _testComposition.Get<ProjectileFall>().StraightTicksOf(projectile, math.length(velocity));
             float closest = float.MaxValue;
             TestWorld world = new TestWorld();
 
             for (int tick = 0; tick < projectile.LifetimeTicks; tick++)
             {
                 float3 previous = position;
-                ProjectileMotion.MoveThroughVoxels(world, projectile, tick >= straightTicks, ref position, ref velocity, out _);
+                _testComposition.Get<ProjectileMotion>().MoveThroughVoxels(world, projectile, tick >= straightTicks, ref position, ref velocity, out _);
                 closest = math.min(closest, DistanceToSegment(point, previous, position));
             }
 
@@ -490,8 +669,28 @@ namespace _Project.Code.Tests.Combat
             Assert.That(trapZone, Is.Not.Null, "Catalog lacks trap zone");
 
             Systems systems = new Systems();
-            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
-            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog));
+            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog,
+                    claimedAimPointDependency: _claimedAimPoint,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatAimRayCastDependency: _combatAimRayCast,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    lookDirectionDependency: _lookDirection,
+                    parryWindowRulesDependency: _parryWindowRules,
+                    playerInteractionDependency: _playerInteraction,
+                    projectileDamageDependency: _projectileDamage,
+                    projectileFallDependency: _projectileFall,
+                    projectileImpactEmitterDependency: _projectileImpactEmitter,
+                    projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                    projectileMotionDependency: _projectileMotion,
+                    projectilePredictionKeyDependency: _projectilePredictionKey,
+                    statusRemoverDependency: _statusRemover,
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    movementStepDependency: _movementStep
+                ));
+            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog, livingEntityFinderDependency: _livingEntityFinder));
             systems.Initialize();
 
             GameEntity projectile = _contexts.game.CreateEntity();
@@ -515,7 +714,27 @@ namespace _Project.Code.Tests.Combat
         public void Advance_ArrowThatHitsABlock_DoesNotDamageAnyone()
         {
             Systems systems = new Systems();
-            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
+            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog,
+                    claimedAimPointDependency: _claimedAimPoint,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatAimRayCastDependency: _combatAimRayCast,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    lookDirectionDependency: _lookDirection,
+                    parryWindowRulesDependency: _parryWindowRules,
+                    playerInteractionDependency: _playerInteraction,
+                    projectileDamageDependency: _projectileDamage,
+                    projectileFallDependency: _projectileFall,
+                    projectileImpactEmitterDependency: _projectileImpactEmitter,
+                    projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                    projectileMotionDependency: _projectileMotion,
+                    projectilePredictionKeyDependency: _projectilePredictionKey,
+                    statusRemoverDependency: _statusRemover,
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    movementStepDependency: _movementStep
+                ));
             systems.Initialize();
 
             CreateProjectile(new float3(0.5f, 1.5f, 0.5f), new float3(0f, 0f, _arrow.Speed));
@@ -536,7 +755,27 @@ namespace _Project.Code.Tests.Combat
             Assert.That(trapDart.HitsCharacters, Is.False, "Trap projectile must ignore characters");
 
             Systems systems = new Systems();
-            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog));
+            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog,
+                    claimedAimPointDependency: _claimedAimPoint,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatAimRayCastDependency: _combatAimRayCast,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    lookDirectionDependency: _lookDirection,
+                    parryWindowRulesDependency: _parryWindowRules,
+                    playerInteractionDependency: _playerInteraction,
+                    projectileDamageDependency: _projectileDamage,
+                    projectileFallDependency: _projectileFall,
+                    projectileImpactEmitterDependency: _projectileImpactEmitter,
+                    projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                    projectileMotionDependency: _projectileMotion,
+                    projectilePredictionKeyDependency: _projectilePredictionKey,
+                    statusRemoverDependency: _statusRemover,
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    movementStepDependency: _movementStep
+                ));
             systems.Initialize();
 
             GameEntity projectile = _contexts.game.CreateEntity();
@@ -589,7 +828,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(invisibleTicks, Is.GreaterThan(invulnerableTicks), "Smoke must hide longer than it protects");
         }
 
-        private static float DistanceToSegment(float3 point, float3 from, float3 to)
+        private float DistanceToSegment(float3 point, float3 from, float3 to)
         {
             float3 segment = to - from;
             float lengthSquared = math.lengthsq(segment);
@@ -632,9 +871,37 @@ namespace _Project.Code.Tests.Combat
         private Systems BowReleaseSystems(CombatCatalog catalog, IWorld world, ICombatHistory history)
         {
             Systems systems = new Systems();
-            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
-            systems.Add(new LaunchChargedShotsSystem(_contexts, world, catalog, history));
-            systems.Add(new ExpireRestingProjectilesSystem(_contexts, catalog));
+            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                    characterCapabilityRulesDependency: _characterCapabilityRules,
+                    windupTrackingDependency: _windupTracking
+                ));
+            systems.Add(new LaunchChargedShotsSystem(_contexts, world, catalog, history,
+                    actionChargeDependency: _actionCharge,
+                    actionInputRulesDependency: _actionInputRules,
+                    actionStepTimingDependency: _actionStepTiming,
+                    actionTriggerClockDependency: _actionTriggerClock,
+                    chargedShotsDependency: _chargedShots,
+                    claimedAimPointDependency: _claimedAimPoint,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatAimRayCastDependency: _combatAimRayCast,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    lookDirectionDependency: _lookDirection,
+                    parryWindowRulesDependency: _parryWindowRules,
+                    playerInteractionDependency: _playerInteraction,
+                    projectileDamageDependency: _projectileDamage,
+                    projectileFallDependency: _projectileFall,
+                    projectileImpactEmitterDependency: _projectileImpactEmitter,
+                    projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                    projectileMotionDependency: _projectileMotion,
+                    projectilePredictionKeyDependency: _projectilePredictionKey,
+                    statusRemoverDependency: _statusRemover,
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    movementStepDependency: _movementStep
+                ));
+            systems.Add(new ExpireRestingProjectilesSystem(_contexts, catalog, livingEntityFinderDependency: _livingEntityFinder));
             systems.Initialize();
 
             return systems;
@@ -642,7 +909,7 @@ namespace _Project.Code.Tests.Combat
 
         private ProjectileDefinition ArrowWithImpact(bool hitsCharacters, CombatEffectData impactEffect)
         {
-            return ProjectileDefinition.Create(_arrow.Id, _arrow.Speed, _arrow.Gravity, _arrow.Radius, impactEffect)
+            return _projectileDefinitionCreator.Create(_arrow.Id, _arrow.Speed, _arrow.Gravity, _arrow.Radius, impactEffect)
                 .WithLifetimeTicks(_arrow.LifetimeTicks)
                 .WithMaxSubstep(_arrow.MaxSubstep)
                 .WithHitsCharacters(hitsCharacters);
@@ -652,7 +919,7 @@ namespace _Project.Code.Tests.Combat
         {
             CombatActionDefinition realShot = _bow.Shot;
             ActionInstructionData arrowInstruction = realShot.Instructions[0];
-            CombatActionDefinition shot = CombatActionDefinition.Create(
+            CombatActionDefinition shot = _combatActionDefinitionCreator.Create(
                 realShot.Id,
                 new ActionInstructionData(
                     arrowInstruction.Trigger,
@@ -669,9 +936,9 @@ namespace _Project.Code.Tests.Combat
                 .WithWindupTicks(realShot.WindupTicks)
                 .WithActiveTicks(realShot.ActiveTicks)
                 .WithRecoveryTicks(realShot.RecoveryTicks)
-                .WithHoldRules(ActionInputRules.ChargeOf(realShot))
+                .WithHoldRules(_actionInputRules.ChargeOf(realShot))
                 .WithReleaseRules(new List<ActionReleaseRuleData>(realShot.ReleaseRules).ToArray());
-            BowWeaponDefinition bow = BowWeaponDefinition.Create(_bow.Id, shot);
+            BowWeaponDefinition bow = _bowWeaponDefinitionCreator.Create(_bow.Id, shot);
             CombatCatalogData definitions = new CombatCatalogData(
                 new AbilityDefinition[0],
                 new StatusDefinition[0],
@@ -689,7 +956,7 @@ namespace _Project.Code.Tests.Combat
             return catalog;
         }
 
-        private static ChargedShotCombatEffectData ArrowShotOf(CombatActionDefinition shot)
+        private ChargedShotCombatEffectData ArrowShotOf(CombatActionDefinition shot)
         {
             foreach (ActionInstructionData instruction in shot.Instructions)
             {
@@ -727,7 +994,7 @@ namespace _Project.Code.Tests.Combat
             return shooter;
         }
 
-        private static InputCommand ReleaseCommand(float3 aimPoint)
+        private InputCommand ReleaseCommand(float3 aimPoint)
         {
             return new InputCommand(
                 RELEASE_TICK,
@@ -745,12 +1012,12 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static CombatAimRay ForwardRay()
+        private CombatAimRay ForwardRay()
         {
             return new CombatAimRay(new float3(0.5f, 1.5f, 0f), new float3(0f, 0f, 1f));
         }
 
-        private static void AssertClose(float3 actual, float3 expected, float tolerance)
+        private void AssertClose(float3 actual, float3 expected, float tolerance)
         {
             Assert.That(actual.x, Is.EqualTo(expected.x).Within(tolerance));
             Assert.That(actual.y, Is.EqualTo(expected.y).Within(tolerance));

@@ -20,7 +20,7 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Mobs
 {
-    public static class MobContentMenu
+    public sealed class MobContentMenu
     {
         private const string MOBS_FOLDER = "Mobs";
         private const string SETTINGS_ROOT = "Assets/_Project/Settings";
@@ -58,8 +58,8 @@ namespace _Project.Code.Editor.Mobs
         private const float NO_JUMP = 0f;
         private const int BAT_PACK_ATTACK_LIMIT = 5;
 
-        private static readonly BodyBox _batTorsoBox = new BodyBox(new float3(0f, 0.3125f, 0f), new float3(0.28125f, 0.25f, 0.5f));
-        private static readonly BodyBox _batHeadBox = new BodyBox(new float3(0f, 0.40625f, 0.375f), new float3(0.34375f, 0.3125f, 0.28125f));
+        private readonly BodyBox _batTorsoBox = new BodyBox(new float3(0f, 0.3125f, 0f), new float3(0.28125f, 0.25f, 0.5f));
+        private readonly BodyBox _batHeadBox = new BodyBox(new float3(0f, 0.40625f, 0.375f), new float3(0.34375f, 0.3125f, 0.28125f));
         private const int WALKER_FALL_BLOCKS = 3;
         private const int WALKER_JUMP_BLOCKS = 3;
 
@@ -68,29 +68,43 @@ namespace _Project.Code.Editor.Mobs
         private const int FLYER_JUMP_BLOCKS = 4;
         private const int FLYER_CLIMB_BLOCKS = 4;
         private const float FLYER_RISE_COST_PER_BLOCK = 0.5f;
-
+        private readonly AddressablesContentMenu _addressablesContentMenu = new AddressablesContentMenu();
+        private readonly ContentAssetStore _contentAssetStore = new ContentAssetStore();
+        private readonly FishNetPrefabAuthoring _fishNetPrefabAuthoring = new FishNetPrefabAuthoring();
+        private readonly FlightNavigationSettingsFactory _flightNavigationSettingsFactory = new FlightNavigationSettingsFactory();
+        private readonly GameplayAssetsAssignerLoader _gameplayAssetsAssignerLoader = new GameplayAssetsAssignerLoader();
+        private readonly GoblinGameplayContentBuilder _goblinGameplayContentBuilder = new GoblinGameplayContentBuilder();
+        private readonly GoblinSpearmanContentBuilder _goblinSpearmanContentBuilder = new GoblinSpearmanContentBuilder();
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults = new MobBehaviourDefaults();
+        private readonly MobCampContentBuilder _mobCampContentBuilder = new MobCampContentBuilder();
+        private readonly TrollGameplayContentBuilder _trollGameplayContentBuilder = new TrollGameplayContentBuilder();
         [MenuItem("VoxTerra/Mobs/Create Mob Content")]
         public static void Create()
         {
-            using GameplayAssetsAssigner assigner = GameplayAssetsAssigner.LoadRequired(
+            new MobContentMenu().RunCreate();
+        }
+
+        public void RunCreate()
+        {
+            using GameplayAssetsAssigner assigner = _gameplayAssetsAssignerLoader.LoadRequired(
                 SETTINGS_ROOT_FIELD,
                 VISUAL_CATALOG_ROOT_FIELD,
                 PATH_SEARCH_ROOT_FIELD
             );
 
-            CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "restore the bite combat asset and add it to CombatCatalog");
-            CreatureSpecies werewolf = ContentAssetStore.LoadRequired<CreatureSpecies>(WEREWOLF_BODY_PATH, "first run VoxTerra > Creatures > Build Werewolf Content");
-            CreatureSpecies batBody = ContentAssetStore.LoadRequired<CreatureSpecies>(BAT_BODY_PATH, "build the winged species first");
-            DefaultPrefabObjects networkPrefabs = ContentAssetStore.LoadRequired<DefaultPrefabObjects>(NETWORK_PREFABS_PATH, "FishNet network prefab collection");
+            CombatActionDefinition bite = _contentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "restore the bite combat asset and add it to CombatCatalog");
+            CreatureSpecies werewolf = _contentAssetStore.LoadRequired<CreatureSpecies>(WEREWOLF_BODY_PATH, "first run VoxTerra > Creatures > Build Werewolf Content");
+            CreatureSpecies batBody = _contentAssetStore.LoadRequired<CreatureSpecies>(BAT_BODY_PATH, "build the winged species first");
+            DefaultPrefabObjects networkPrefabs = _contentAssetStore.LoadRequired<DefaultPrefabObjects>(NETWORK_PREFABS_PATH, "FishNet network prefab collection");
             RequireNetworkPrefab();
             RequireWolfBehaviourDependency();
-            GoblinGameplayContentBuilder.RequireDependencies();
+            _goblinGameplayContentBuilder.RequireDependencies();
 
-            MobSettings settings = ContentAssetStore.LoadOrCreate<MobSettings>(MOBS_SETTINGS_FOLDER + "/" + MOB_SETTINGS_FILE);
-            MobVisualCatalog visuals = ContentAssetStore.LoadOrCreate<MobVisualCatalog>(MOBS_SETTINGS_FOLDER + "/" + MOB_VISUAL_CATALOG_FILE);
+            MobSettings settings = _contentAssetStore.LoadOrCreate<MobSettings>(MOBS_SETTINGS_FOLDER + "/" + MOB_SETTINGS_FILE);
+            MobVisualCatalog visuals = _contentAssetStore.LoadOrCreate<MobVisualCatalog>(MOBS_SETTINGS_FOLDER + "/" + MOB_VISUAL_CATALOG_FILE);
             MobSpeciesDefinition wolf = LoadOrCreateWolf(bite);
             MobSpeciesDefinition bat = LoadOrCreateBat(bite);
-            PathSearchSettings pathSearch = ContentAssetStore.LoadOrCreate<PathSearchSettings>(MOBS_SETTINGS_FOLDER + "/" + PATH_SEARCH_SETTINGS_FILE);
+            PathSearchSettings pathSearch = _contentAssetStore.LoadOrCreate<PathSearchSettings>(MOBS_SETTINGS_FOLDER + "/" + PATH_SEARCH_SETTINGS_FILE);
 
             wolf.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(WALKER_PATHS_PATH, isFlyer: false));
             bat.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(FLYER_PATHS_PATH, isFlyer: true));
@@ -98,10 +112,10 @@ namespace _Project.Code.Editor.Mobs
             MobBehaviourDefinition wolfBehaviour = LoadOrCreateWolfBehaviour();
             wolf.ApplyBehaviourForAuthoring(wolfBehaviour);
             bat.ApplyBehaviourForAuthoring(wolfBehaviour);
-            GoblinGameplayContentBuilder.Create(settings, visuals, wolf.PathSettings);
-            GoblinSpearmanContentBuilder.Create(settings, visuals);
-            TrollGameplayContentBuilder.Create(settings, visuals);
-            MobCampContentBuilder.Create(settings);
+            _goblinGameplayContentBuilder.Create(settings, visuals, wolf.PathSettings);
+            _goblinSpearmanContentBuilder.Create(settings, visuals);
+            _trollGameplayContentBuilder.Create(settings, visuals);
+            _mobCampContentBuilder.Create(settings);
 
             // Behavior asset creation saves dirty assets; mark species again to persist their new links.
             EditorUtility.SetDirty(wolf);
@@ -115,11 +129,10 @@ namespace _Project.Code.Editor.Mobs
             EditorUtility.SetDirty(visuals);
 
             NetworkObject prefab = LoadOrCreatePrefab();
-            FishNetPrefabAuthoring.Reserialize(prefab);
-            FishNetPrefabAuthoring.AddToNetworkPrefabs(networkPrefabs, prefab);
+            _fishNetPrefabAuthoring.Reserialize(prefab);
+            _fishNetPrefabAuthoring.AddToNetworkPrefabs(networkPrefabs, prefab);
             AssetDatabase.SaveAssets();
-
-            AddressablesContentMenu.RegisterConfigs();
+            _addressablesContentMenu.RegisterConfigs();
             assigner.Assign(
                 (SETTINGS_ROOT_FIELD, settings),
                 (VISUAL_CATALOG_ROOT_FIELD, visuals),
@@ -130,9 +143,9 @@ namespace _Project.Code.Editor.Mobs
             Debug.Log("Mob content created: " + WOLF_PATH + ", " + BAT_PATH + ", " + PREFAB_PATH + ", GameplayAssets linked.");
         }
 
-        private static MobSpeciesDefinition LoadOrCreateWolf(CombatActionDefinition bite)
+        private MobSpeciesDefinition LoadOrCreateWolf(CombatActionDefinition bite)
         {
-            ContentAssetStore.EnsureFolder(SPECIES_FOLDER);
+            _contentAssetStore.EnsureFolder(SPECIES_FOLDER);
 
             MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
 
@@ -144,15 +157,15 @@ namespace _Project.Code.Editor.Mobs
             }
 
             wolf.ApplyForAuthoring(WOLF_SPECIES_ID, WOLF_NAME);
-            wolf.ApplyAttacksForAuthoring(MobAttackOption.Create(bite, MobAttackOption.DEFAULT_MAX_DISTANCE));
+            wolf.ApplyAttacksForAuthoring(new MobAttackOption(bite, MobAttackOption.DEFAULT_MAX_DISTANCE));
             EditorUtility.SetDirty(wolf);
 
             return wolf;
         }
 
-        private static MobSpeciesDefinition LoadOrCreateBat(CombatActionDefinition bite)
+        private MobSpeciesDefinition LoadOrCreateBat(CombatActionDefinition bite)
         {
-            ContentAssetStore.EnsureFolder(SPECIES_FOLDER);
+            _contentAssetStore.EnsureFolder(SPECIES_FOLDER);
             MobSpeciesDefinition bat = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(BAT_PATH);
 
             if (bat == null)
@@ -162,7 +175,7 @@ namespace _Project.Code.Editor.Mobs
                 bat.ApplyBodyForAuthoring(BAT_RADIUS, BAT_HEIGHT);
                 bat.ApplyPersonalSpaceForAuthoring(BAT_PERSONAL_SPACE_RADIUS);
                 bat.ApplyFlightForAuthoring(BAT_HOVER_HEIGHT, BAT_VERTICAL_SPEED, BAT_VERTICAL_ACCELERATION);
-                bat.ApplyFlightNavigationForAuthoring(FlightNavigationSettings.Default);
+                bat.ApplyFlightNavigationForAuthoring(_flightNavigationSettingsFactory.Create());
                 bat.ApplyJumpSpeedForAuthoring(NO_JUMP);
                 bat.WithPackAttackLimit(BAT_PACK_ATTACK_LIMIT);
                 bat.ApplyHitboxForAuthoring(_batTorsoBox, _batHeadBox);
@@ -170,15 +183,15 @@ namespace _Project.Code.Editor.Mobs
             }
 
             bat.ApplyForAuthoring(BAT_SPECIES_ID, BAT_NAME);
-            bat.ApplyAttacksForAuthoring(MobAttackOption.Create(bite, MobAttackOption.DEFAULT_MAX_DISTANCE));
+            bat.ApplyAttacksForAuthoring(new MobAttackOption(bite, MobAttackOption.DEFAULT_MAX_DISTANCE));
             EditorUtility.SetDirty(bat);
 
             return bat;
         }
 
-        private static MobPathSettings LoadOrCreatePaths(string path, bool isFlyer)
+        private MobPathSettings LoadOrCreatePaths(string path, bool isFlyer)
         {
-            ContentAssetStore.EnsureFolder(PATHS_FOLDER);
+            _contentAssetStore.EnsureFolder(PATHS_FOLDER);
             MobPathSettings paths = AssetDatabase.LoadAssetAtPath<MobPathSettings>(path);
 
             if (paths != null)
@@ -202,31 +215,31 @@ namespace _Project.Code.Editor.Mobs
             return paths;
         }
 
-        private static MobBehaviourDefinition LoadOrCreateWolfBehaviour()
+        private MobBehaviourDefinition LoadOrCreateWolfBehaviour()
         {
-            ContentAssetStore.EnsureFolder(BEHAVIOURS_FOLDER);
+            _contentAssetStore.EnsureFolder(BEHAVIOURS_FOLDER);
             MobBehaviourDefinition behaviour = AssetDatabase.LoadAssetAtPath<MobBehaviourDefinition>(WOLF_BEHAVIOUR_PATH);
 
             if (behaviour != null)
                 return behaviour;
 
             StatusDefinition shield = RequireReturnHomeShield();
-            behaviour = MobBehaviourDefaults.CreateWolf(shield);
+            behaviour = _mobBehaviourDefaults.CreateWolf(shield);
             AssetDatabase.CreateAsset(behaviour, WOLF_BEHAVIOUR_PATH);
 
             return behaviour;
         }
 
-        private static void RequireWolfBehaviourDependency()
+        private void RequireWolfBehaviourDependency()
         {
             if (AssetDatabase.LoadAssetAtPath<MobBehaviourDefinition>(WOLF_BEHAVIOUR_PATH) == null)
                 RequireReturnHomeShield();
         }
 
-        private static StatusDefinition RequireReturnHomeShield()
+        private StatusDefinition RequireReturnHomeShield()
         {
-            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_CATALOG_PATH, "create CombatCatalog and add definitions in the Inspector");
-            StatusDefinition shield = MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions);
+            CombatCatalog catalog = _contentAssetStore.LoadRequired<CombatCatalog>(COMBAT_CATALOG_PATH, "create CombatCatalog and add definitions in the Inspector");
+            StatusDefinition shield = _mobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions);
 
             if (shield == null)
                 throw new InvalidOperationException("The combat catalog has no return-home shield: restore its asset and add it to Statuses.");
@@ -234,7 +247,7 @@ namespace _Project.Code.Editor.Mobs
             return shield;
         }
 
-        private static void RequireNetworkPrefab()
+        private void RequireNetworkPrefab()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
             bool isBroken = prefab != null && prefab.GetComponent<NetworkObject>() == null;
@@ -242,10 +255,10 @@ namespace _Project.Code.Editor.Mobs
             if (isBroken)
                 throw new InvalidOperationException("Mob.prefab has no NetworkObject.");
 
-            FishNetPrefabAuthoring.RequireSupportedFishNet();
+            _fishNetPrefabAuthoring.RequireSupportedFishNet();
         }
 
-        private static PathCosts FlyerCosts()
+        private PathCosts FlyerCosts()
         {
             return new PathCosts
             {
@@ -258,7 +271,7 @@ namespace _Project.Code.Editor.Mobs
             };
         }
 
-        private static NetworkObject LoadOrCreatePrefab()
+        private NetworkObject LoadOrCreatePrefab()
         {
             GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
 
@@ -279,7 +292,7 @@ namespace _Project.Code.Editor.Mobs
             return prefab.GetComponent<NetworkObject>();
         }
 
-        private static void SetField(Object component, string fieldName, bool value)
+        private void SetField(Object component, string fieldName, bool value)
         {
             SerializedObject serialized = new SerializedObject(component);
             SerializedProperty field = serialized.FindProperty(fieldName);

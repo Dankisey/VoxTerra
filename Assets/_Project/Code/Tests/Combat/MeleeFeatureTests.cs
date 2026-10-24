@@ -20,6 +20,15 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -49,18 +58,98 @@ namespace _Project.Code.Tests.Combat
         private StatusDefinition _longSmoke;
 
         private uint _firstActiveTick;
+        private readonly ActionEventRecorder _actionEventRecorder;
+        private readonly ActionEventRules _actionEventRules;
+        private readonly ActionStepTiming _actionStepTiming;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly AimedTargetRules _aimedTargetRules;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly ChargedShots _chargedShots;
+        private readonly CombatActionSource _combatActionSource;
+        private readonly CombatActionTimeline _combatActionTimeline;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly CombatTargetingModules _combatTargetingModules;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly LookDirection _lookDirection;
+        private readonly StatusApplier _statusApplier;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly TeamRelation _teamRelation;
+        private readonly VoxelRaycast _voxelRaycast;
+        private readonly WindupTracking _windupTracking;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MeleeFeatureTests()
+        {
+            _actionEventRecorder = _testComposition.Get<ActionEventRecorder>();
+            _actionEventRules = _testComposition.Get<ActionEventRules>();
+            _actionStepTiming = _testComposition.Get<ActionStepTiming>();
+            _actionTriggerClock = _testComposition.Get<ActionTriggerClock>();
+            _aimedTargetRules = _testComposition.Get<AimedTargetRules>();
+            _characterCapabilityRules = _testComposition.Get<CharacterCapabilityRules>();
+            _chargedShots = _testComposition.Get<ChargedShots>();
+            _combatActionSource = _testComposition.Get<CombatActionSource>();
+            _combatActionTimeline = _testComposition.Get<CombatActionTimeline>();
+            _combatAimOrigin = _testComposition.Get<CombatAimOrigin>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _combatEffectEmitter = _testComposition.Get<CombatEffectEmitter>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _combatInvulnerability = _testComposition.Get<CombatInvulnerability>();
+            _combatPoseGeometry = _testComposition.Get<CombatPoseGeometry>();
+            _combatPoseReader = _testComposition.Get<CombatPoseReader>();
+            _combatTargetingModules = _testComposition.Get<CombatTargetingModules>();
+            _livingEntityFinder = _testComposition.Get<LivingEntityFinder>();
+            _lookDirection = _testComposition.Get<LookDirection>();
+            _statusApplier = _testComposition.Get<StatusApplier>();
+            _strikeVolumeFinder = _testComposition.Get<StrikeVolumeFinder>();
+            _teamRelation = _testComposition.Get<TeamRelation>();
+            _voxelRaycast = _testComposition.Get<VoxelRaycast>();
+            _windupTracking = _testComposition.Get<WindupTracking>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(_catalog);
+            _combatCatalogTestFactory.ApplyBaseline(_catalog);
             _catalog.ApplyDefinitionsForAuthoring(WithSmokeOfTestLengths(_catalog.Definitions));
             _firstActiveTick = ActiveStartOf(ATTACK_STARTED_AT_TICK);
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
-            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                    characterCapabilityRulesDependency: _characterCapabilityRules,
+                    windupTrackingDependency: _windupTracking
+                ));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog,
+                    actionEventRecorderDependency: _actionEventRecorder,
+                    actionEventRulesDependency: _actionEventRules,
+                    actionStepTimingDependency: _actionStepTiming,
+                    actionTriggerClockDependency: _actionTriggerClock,
+                    aimedTargetRulesDependency: _aimedTargetRules,
+                    chargedShotsDependency: _chargedShots,
+                    combatActionSourceDependency: _combatActionSource,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatEffectEmitterDependency: _combatEffectEmitter,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    combatTargetingModulesDependency: _combatTargetingModules,
+                    livingEntityFinderDependency: _livingEntityFinder,
+                    lookDirectionDependency: _lookDirection,
+                    teamRelationDependency: _teamRelation,
+                    voxelRaycastDependency: _voxelRaycast,
+                    abilityAimCalculatorDependency: new AbilityAimCalculator(
+                        claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                        modules: _testComposition.Get<CombatTargetingModules>(),
+                        lookDirection: _testComposition.Get<LookDirection>(),
+                        aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                    )
+                ));
             _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();
         }
@@ -98,8 +187,36 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
-            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                    characterCapabilityRulesDependency: _characterCapabilityRules,
+                    windupTrackingDependency: _windupTracking
+                ));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog,
+                    actionEventRecorderDependency: _actionEventRecorder,
+                    actionEventRulesDependency: _actionEventRules,
+                    actionStepTimingDependency: _actionStepTiming,
+                    actionTriggerClockDependency: _actionTriggerClock,
+                    aimedTargetRulesDependency: _aimedTargetRules,
+                    chargedShotsDependency: _chargedShots,
+                    combatActionSourceDependency: _combatActionSource,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatEffectEmitterDependency: _combatEffectEmitter,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    combatTargetingModulesDependency: _combatTargetingModules,
+                    livingEntityFinderDependency: _livingEntityFinder,
+                    lookDirectionDependency: _lookDirection,
+                    teamRelationDependency: _teamRelation,
+                    voxelRaycastDependency: _voxelRaycast,
+                    abilityAimCalculatorDependency: new AbilityAimCalculator(
+                        claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                        modules: _testComposition.Get<CombatTargetingModules>(),
+                        lookDirection: _testComposition.Get<LookDirection>(),
+                        aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                    )
+                ));
             _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();
 
@@ -116,8 +233,36 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
-            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                    characterCapabilityRulesDependency: _characterCapabilityRules,
+                    windupTrackingDependency: _windupTracking
+                ));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog,
+                    actionEventRecorderDependency: _actionEventRecorder,
+                    actionEventRulesDependency: _actionEventRules,
+                    actionStepTimingDependency: _actionStepTiming,
+                    actionTriggerClockDependency: _actionTriggerClock,
+                    aimedTargetRulesDependency: _aimedTargetRules,
+                    chargedShotsDependency: _chargedShots,
+                    combatActionSourceDependency: _combatActionSource,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatEffectEmitterDependency: _combatEffectEmitter,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    combatTargetingModulesDependency: _combatTargetingModules,
+                    livingEntityFinderDependency: _livingEntityFinder,
+                    lookDirectionDependency: _lookDirection,
+                    teamRelationDependency: _teamRelation,
+                    voxelRaycastDependency: _voxelRaycast,
+                    abilityAimCalculatorDependency: new AbilityAimCalculator(
+                        claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                        modules: _testComposition.Get<CombatTargetingModules>(),
+                        lookDirection: _testComposition.Get<LookDirection>(),
+                        aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                    )
+                ));
             _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();
 
@@ -182,15 +327,15 @@ namespace _Project.Code.Tests.Combat
 
             GameEntity attacker = CreateSwingingAttacker(10u, new float3(0f, 1f, 0f));
             GameEntity target = CreateRecordedTarget(2u, new float3(0f, 1f, 0.7f));
-            StatusApplier.Apply(target, _shortSmoke, target.networkId.Value, 1f, SWING_STARTED_AT_TICK);
+            _statusApplier.Apply(target, _shortSmoke, target.networkId.Value, 1f, SWING_STARTED_AT_TICK);
 
             for (uint tick = SWING_STARTED_AT_TICK; tick < STRIKE_TICK; tick++)
                 ExecuteSwingStep(attacker, tick, CombatActionPhase.Windup);
 
             ExecuteSwingStep(attacker, STRIKE_TICK, CombatActionPhase.Active);
 
-            uint shownUntilTick = CombatInvulnerability.UntilTick(target, _catalog.Definitions);
-            bool isShownAsInvulnerable = CombatInvulnerability.IsInvulnerableAt(shownUntilTick, STRIKE_TICK);
+            uint shownUntilTick = _combatInvulnerability.UntilTick(target, _catalog.Definitions);
+            bool isShownAsInvulnerable = _combatInvulnerability.IsInvulnerableAt(shownUntilTick, STRIKE_TICK);
 
             Assert.That(isShownAsInvulnerable, Is.False);
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(1));
@@ -219,7 +364,7 @@ namespace _Project.Code.Tests.Combat
             ClaimTick(target, STRIKE_TICK);
             ExecuteSwingStep(attacker, STRIKE_TICK, CombatActionPhase.Active);
 
-            bool isDodgingAtStrike = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, STRIKE_TICK);
+            bool isDodgingAtStrike = _combatInvulnerability.IsInvulnerable(target, _catalog.Definitions, STRIKE_TICK);
 
             Assert.That(isDodgingAtStrike, Is.True);
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
@@ -263,7 +408,7 @@ namespace _Project.Code.Tests.Combat
             ClaimTick(target, STRIKE_ARRIVES_AT_TICK);
             Execute(STRIKE_ARRIVES_AT_TICK);
 
-            bool isInvulnerableNow = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, STRIKE_ARRIVES_AT_TICK);
+            bool isInvulnerableNow = _combatInvulnerability.IsInvulnerable(target, _catalog.Definitions, STRIKE_ARRIVES_AT_TICK);
 
             Assert.That(isInvulnerableNow, Is.False, "Dodge invulnerability has ended by the hit tick");
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
@@ -330,7 +475,7 @@ namespace _Project.Code.Tests.Combat
 
             GameEntity target = CreateTarget(2u, new float3(0f, 1f, 0.7f));
             target.AddRotation(quaternion.identity);
-            StatusApplier.Apply(target, _longSmoke, target.networkId.Value, 1f, TICK);
+            _statusApplier.Apply(target, _longSmoke, target.networkId.Value, 1f, TICK);
 
             Execute(TICK);
 
@@ -431,7 +576,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static void ClaimTick(GameEntity entity, uint tick)
+        private void ClaimTick(GameEntity entity, uint tick)
         {
             if (entity.hasInput)
                 entity.ReplaceInput(CommandClaiming(tick));
@@ -461,39 +606,39 @@ namespace _Project.Code.Tests.Combat
                 .WithActions(new List<CombatActionDefinition>(baseline.Actions).ToArray());
         }
 
-        private static StatusDefinition SmokeLasting(ushort id, int durationTicks)
+        private StatusDefinition SmokeLasting(ushort id, int durationTicks)
         {
-            return StatusDefinition.Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
+            return _testComposition.Get<StatusDefinition.StatusDefinitionCreator>().Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
                 .WithStackScope(StatusStackScope.PerSource)
                 .WithLastingEffects(new InvulnerabilityLastingEffectData(true));
         }
 
         private bool IsHitFromPresentPositions(GameEntity attacker, GameEntity target)
         {
-            CombatHitShapeDefinition firstStrikeVolume = StrikeVolumeFinder.FindFirst(FirstStrike());
+            CombatHitShapeDefinition firstStrikeVolume = _strikeVolumeFinder.FindFirst(FirstStrike());
             CombatHitShape attack = firstStrikeVolume.ToWorld(attacker.position.Value, attacker.combatActionState.Value.LockedYaw);
             List<CombatHitShape> targetZones = new List<CombatHitShape>
             {
-                CombatHitShape.Capsule(target.position.Value, BODY_RADIUS, BODY_HEIGHT, 0, 1f)
+                new CombatHitShape(target.position.Value, BODY_RADIUS, BODY_HEIGHT, 0, 1f)
             };
             HitboxPose targetPose = new HitboxPose(target.networkId.Value, targetZones);
 
-            return CombatHitQuery.TryHit(attack, targetPose, out _);
+            return _combatHitQuery.TryHit(attack, targetPose, out _);
         }
 
-        private static InputCommand CommandClaiming(uint tick)
+        private InputCommand CommandClaiming(uint tick)
         {
             return new InputCommand(tick, float2.zero, 0f, 0f, false);
         }
 
-        private static CombatHistoryPose Pose(uint networkId, float3 position, bool isInvulnerable)
+        private CombatHistoryPose Pose(uint networkId, float3 position, bool isInvulnerable)
         {
             return new CombatHistoryPose
             {
                 NetworkId = networkId,
                 Position = position,
                 Rotation = quaternion.identity,
-                Hitbox = BodyHitbox.Standing(BODY_RADIUS, BODY_HEIGHT),
+                Hitbox = new BodyHitbox(BODY_RADIUS, BODY_HEIGHT),
                 IsAlive = true,
                 IsInvulnerable = isInvulnerable
             };
@@ -503,8 +648,36 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
-            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog, history));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                    characterCapabilityRulesDependency: _characterCapabilityRules,
+                    windupTrackingDependency: _windupTracking
+                ));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog,
+                    actionEventRecorderDependency: _actionEventRecorder,
+                    actionEventRulesDependency: _actionEventRules,
+                    actionStepTimingDependency: _actionStepTiming,
+                    actionTriggerClockDependency: _actionTriggerClock,
+                    aimedTargetRulesDependency: _aimedTargetRules,
+                    chargedShotsDependency: _chargedShots,
+                    combatActionSourceDependency: _combatActionSource,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatEffectEmitterDependency: _combatEffectEmitter,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    combatTargetingModulesDependency: _combatTargetingModules,
+                    livingEntityFinderDependency: _livingEntityFinder,
+                    lookDirectionDependency: _lookDirection,
+                    teamRelationDependency: _teamRelation,
+                    voxelRaycastDependency: _voxelRaycast,
+                    abilityAimCalculatorDependency: new AbilityAimCalculator(
+                        claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                        modules: _testComposition.Get<CombatTargetingModules>(),
+                        lookDirection: _testComposition.Get<LookDirection>(),
+                        aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                    ),
+                    history: history));
             _systems.Initialize();
         }
 
@@ -512,10 +685,38 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
-            _systems.Add(new ApplyDodgeIframesSystem(_contexts, _catalog));
-            _systems.Add(new RecordCombatHistorySystem(_contexts, history, _catalog));
-            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog, history));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                    characterCapabilityRulesDependency: _characterCapabilityRules,
+                    windupTrackingDependency: _windupTracking
+                ));
+            _systems.Add(new ApplyDodgeIframesSystem(_contexts, _catalog, statusApplierDependency: _statusApplier));
+            _systems.Add(new RecordCombatHistorySystem(_contexts, history, _catalog, combatPoseReaderDependency: _combatPoseReader));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog,
+                    actionEventRecorderDependency: _actionEventRecorder,
+                    actionEventRulesDependency: _actionEventRules,
+                    actionStepTimingDependency: _actionStepTiming,
+                    actionTriggerClockDependency: _actionTriggerClock,
+                    aimedTargetRulesDependency: _aimedTargetRules,
+                    chargedShotsDependency: _chargedShots,
+                    combatActionSourceDependency: _combatActionSource,
+                    combatAimOriginDependency: _combatAimOrigin,
+                    combatEffectEmitterDependency: _combatEffectEmitter,
+                    combatHitQueryDependency: _combatHitQuery,
+                    combatInvulnerabilityDependency: _combatInvulnerability,
+                    combatPoseGeometryDependency: _combatPoseGeometry,
+                    combatPoseReaderDependency: _combatPoseReader,
+                    combatTargetingModulesDependency: _combatTargetingModules,
+                    livingEntityFinderDependency: _livingEntityFinder,
+                    lookDirectionDependency: _lookDirection,
+                    teamRelationDependency: _teamRelation,
+                    voxelRaycastDependency: _voxelRaycast,
+                    abilityAimCalculatorDependency: new AbilityAimCalculator(
+                        claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                        modules: _testComposition.Get<CombatTargetingModules>(),
+                        lookDirection: _testComposition.Get<LookDirection>(),
+                        aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                    ),
+                    history: history));
             _systems.Initialize();
         }
 
@@ -526,7 +727,7 @@ namespace _Project.Code.Tests.Combat
 
         private uint ActiveStartOf(uint startedAtTick)
         {
-            return CombatActionTimeline.PhaseStartTickOf(FirstStrike(), startedAtTick, ActionTriggerPhase.Active);
+            return _combatActionTimeline.PhaseStartTickOf(FirstStrike(), startedAtTick, ActionTriggerPhase.Active);
         }
 
         private uint StartedAtTickFor(uint activeTick)

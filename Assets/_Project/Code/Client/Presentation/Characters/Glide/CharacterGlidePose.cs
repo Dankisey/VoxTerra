@@ -5,6 +5,8 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
 
 namespace _Project.Code.Client.Presentation.Characters.Glide
 {
@@ -14,15 +16,42 @@ namespace _Project.Code.Client.Presentation.Characters.Glide
         private const float BAR_HOLD_WEIGHT = 0.5f;
         private const int GLIDE_PHASE = 0;
 
-        private readonly PoseTrackDraft _draft = new PoseTrackDraft();
+        private readonly PoseTrackDraft _draft;
         private CharacterGlidePoseSettings _settings;
         private float _fadeShare;
         private float _pitchDegrees;
         private float _bankDegrees;
         private float _swayPhase;
+        private readonly MovementStep _movementStep;
+        private readonly FootReach _footReach;
+        private readonly PosePartGeometryFactory _posePartGeometryFactory;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly WallLimbReach _wallLimbReach;
+
+        public CharacterGlidePose(
+            MovementStep movementStepDependency,
+            FootReach footReachDependency,
+            PosePartGeometryFactory posePartGeometryFactoryDependency,
+            PoseTrackSampler poseTrackSamplerDependency,
+            WallLimbReach wallLimbReachDependency
+        )
+        {
+            _footReach = footReachDependency;
+            _posePartGeometryFactory = posePartGeometryFactoryDependency;
+            _poseTrackSampler = poseTrackSamplerDependency;
+            _wallLimbReach = wallLimbReachDependency;
+            _movementStep = movementStepDependency;
+            _draft = new PoseTrackDraft(
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                wallLimbReachDependency: _wallLimbReach
+            );
+        }
 
         public float Weight => math.smoothstep(0f, 1f, _fadeShare);
         public bool IsHoldingBar => Weight > BAR_HOLD_WEIGHT;
+
         public Vector3 WingPosition { get; private set; }
         public Quaternion WingRotation { get; private set; } = Quaternion.identity;
         public float ModelScale { get; private set; } = 1f;
@@ -69,7 +98,15 @@ namespace _Project.Code.Client.Presentation.Characters.Glide
 
         public void PlaceOver(CreatureRigView rig, in CharacterProportions body, CharacterGlidePoseSettings settings)
         {
-            PoseFrame frame = new PoseFrame(default, rig, body, 0f, 0f, 0f, null, null);
+            PoseFrame frame = new PoseFrame(
+                input: default, rig: rig, body: body,
+                stanceYaw: 0f,
+                headPitchOffset: 0f,
+                headBaseYaw: 0f,
+                world: null,
+                settings: null,
+                movementStepDependency: _movementStep
+            );
             PlaceTrack(frame, settings);
         }
 

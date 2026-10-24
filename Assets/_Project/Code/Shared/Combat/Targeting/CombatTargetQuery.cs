@@ -23,7 +23,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             bool includesSource,
             int maxTargets
         )
-            : this(shape, source, sourceNetworkId, side, includesSource, maxTargets, shape.Position, CombatPoseTime.AtPresent(0u))
+            : this(shape, source, sourceNetworkId, side, includesSource, maxTargets, shape.Position, new CombatPoseTime(0u))
         {
         }
 
@@ -55,7 +55,7 @@ namespace _Project.Code.Shared.Combat.Targeting
 
         public CombatTargetQuery WithPosesAt(ICombatHistory history, uint serverTick, uint tick)
         {
-            CombatPoseTime time = CombatPoseTime.AtTick(history, serverTick, tick);
+            CombatPoseTime time = new CombatPoseTime(history, serverTick, tick);
 
             return new CombatTargetQuery(Shape, Source, SourceNetworkId, Side, IncludesSource, MaxTargets, SightOrigin, time);
         }

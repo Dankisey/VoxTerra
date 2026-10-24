@@ -27,16 +27,5 @@ namespace _Project.Code.Shared.Navigation
 
         [Tooltip("Allowed height error when reaching a flight waypoint or goal, in meters.")]
         [Min(0.01f)] public float LevelTolerance;
-
-        public static FlightNavigationSettings Default => new FlightNavigationSettings
-        {
-            SurfaceRiseBlocks = 6,
-            SurfaceDropBlocks = 8,
-            SurfaceSearchDepth = 64,
-            GroundClearance = 0.25f,
-            GoalHeightOffset = 0.5f,
-            LocalRadius = 6f,
-            LevelTolerance = 0.25f
-        };
     }
 }

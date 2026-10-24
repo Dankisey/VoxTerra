@@ -91,20 +91,5 @@ namespace _Project.Code.Editor.Poses.Editing
                     Object.DestroyImmediate(saved);
             }
         }
-
-        public static bool HasPoint(PosePart part)
-        {
-            return part != PosePart.Torso && part != PosePart.Head;
-        }
-
-        public static bool IsFoot(PosePart part)
-        {
-            return part == PosePart.LeftFoot || part == PosePart.RightFoot;
-        }
-
-        public static bool IsHand(PosePart part)
-        {
-            return part == PosePart.LeftHand || part == PosePart.RightHand || part == PosePart.WeaponHand || part == PosePart.FreeHand;
-        }
     }
-}
+    }

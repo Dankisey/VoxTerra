@@ -15,6 +15,8 @@ namespace VoxTerra.ReplicationGenerator
         private const string COMPONENT_ACCESS = "replicated.";
         private const string LOOKUP_TYPE = "GameComponentsLookup";
 
+        private readonly ReplicationDiagnostics _diagnostics;
+        private readonly PrimitiveCodecFinder _primitives;
         private readonly Compilation _compilation;
         private readonly INamedTypeSymbol _component;
         private readonly Location _componentLocation;
@@ -22,8 +24,15 @@ namespace VoxTerra.ReplicationGenerator
 
         private ComponentCodecPlan _plan;
 
-        public ComponentCodecPlanner(Compilation compilation, INamedTypeSymbol component)
+        public ComponentCodecPlanner(
+            Compilation compilation,
+            INamedTypeSymbol component,
+            ReplicationDiagnostics diagnostics,
+            PrimitiveCodecFinder primitives
+        )
         {
+            _diagnostics = diagnostics;
+            _primitives = primitives;
             _compilation = compilation;
             _component = component;
             _componentLocation = component.Locations.FirstOrDefault() ?? Location.None;
@@ -35,10 +44,10 @@ namespace VoxTerra.ReplicationGenerator
             _plan = new ComponentCodecPlan(componentType, LookupNameOf(_component.Name));
 
             if (HasAttribute(_component, UNIQUE_ATTRIBUTE))
-                Report(ReplicationDiagnostics.UniqueComponent, _componentLocation, _component.Name);
+                Report(_diagnostics.UniqueComponent, _componentLocation, _component.Name);
 
             if (HasAttribute(_component, GAME_ATTRIBUTE) == false)
-                Report(ReplicationDiagnostics.NotGameComponent, _componentLocation, _component.Name);
+                Report(_diagnostics.NotGameComponent, _componentLocation, _component.Name);
             else if (IsInLookup(_plan.LookupName) == false)
                 WaitForLookup();
 
@@ -51,7 +60,7 @@ namespace VoxTerra.ReplicationGenerator
         private void WaitForLookup()
         {
             _plan.IsWaitingForLookup = true;
-            _plan.Diagnostics.Add(new DiagnosticInfo(ReplicationDiagnostics.NotInLookupYet, _componentLocation, _component.Name));
+            _plan.Diagnostics.Add(new DiagnosticInfo(_diagnostics.NotInLookupYet, _componentLocation, _component.Name));
         }
 
         private bool IsInLookup(string lookupName)
@@ -61,7 +70,7 @@ namespace VoxTerra.ReplicationGenerator
             return lookup != null && lookup.GetMembers(lookupName).Length > 0;
         }
 
-        private static string LookupNameOf(string className)
+        private string LookupNameOf(string className)
         {
             bool hasSuffix = className.EndsWith(COMPONENT_SUFFIX) && className.Length > COMPONENT_SUFFIX.Length;
 
@@ -76,7 +85,7 @@ namespace VoxTerra.ReplicationGenerator
 
                 if (field.AssociatedSymbol is IPropertySymbol property)
                 {
-                    Report(ReplicationDiagnostics.AutoProperty, location, path + "." + property.Name);
+                    Report(_diagnostics.AutoProperty, location, path + "." + property.Name);
 
                     continue;
                 }
@@ -85,7 +94,7 @@ namespace VoxTerra.ReplicationGenerator
 
                 if (field.IsReadOnly)
                 {
-                    Report(ReplicationDiagnostics.ReadOnlyField, location, fieldPath);
+                    Report(_diagnostics.ReadOnlyField, location, fieldPath);
 
                     continue;
                 }
@@ -94,7 +103,7 @@ namespace VoxTerra.ReplicationGenerator
 
                 if (isVisible == false)
                 {
-                    Report(ReplicationDiagnostics.HiddenComponentField, location, fieldPath);
+                    Report(_diagnostics.HiddenComponentField, location, fieldPath);
 
                     continue;
                 }
@@ -110,7 +119,7 @@ namespace VoxTerra.ReplicationGenerator
 
         private void AddValue(ITypeSymbol type, string access, string path, Location location, CodecBody body)
         {
-            if (PrimitiveCodec.TryGet(type.SpecialType, out PrimitiveCodec primitive))
+            if (_primitives.TryGet(type.SpecialType, out PrimitiveCodec primitive))
             {
                 AddPrimitive(primitive, access, access, body);
 
@@ -138,16 +147,16 @@ namespace VoxTerra.ReplicationGenerator
                 return;
             }
 
-            Report(ReplicationDiagnostics.UnsupportedType, location, path, type.ToDisplayString());
+            Report(_diagnostics.UnsupportedType, location, path, type.ToDisplayString());
         }
 
         private void AddEnum(INamedTypeSymbol type, string access, string path, Location location, CodecBody body)
         {
             INamedTypeSymbol underlying = type.EnumUnderlyingType;
 
-            if (underlying == null || PrimitiveCodec.TryGet(underlying.SpecialType, out PrimitiveCodec number) == false)
+            if (underlying == null || _primitives.TryGet(underlying.SpecialType, out PrimitiveCodec number) == false)
             {
-                Report(ReplicationDiagnostics.UnsupportedType, location, path, type.ToDisplayString());
+                Report(_diagnostics.UnsupportedType, location, path, type.ToDisplayString());
 
                 return;
             }
@@ -159,7 +168,7 @@ namespace VoxTerra.ReplicationGenerator
             body.Length += number.Length;
         }
 
-        private static void AddPrimitive(PrimitiveCodec primitive, string writtenValue, string access, CodecBody body)
+        private void AddPrimitive(PrimitiveCodec primitive, string writtenValue, string access, CodecBody body)
         {
             body.WriteLines.Add(string.Format(primitive.WriteFormat, writtenValue));
             body.ReadLines.Add(access + " = " + primitive.Read + ";");
@@ -186,14 +195,14 @@ namespace VoxTerra.ReplicationGenerator
 
             if (IsPartial(type) == false)
             {
-                Report(ReplicationDiagnostics.StructNotPartial, location, path, type.ToDisplayString());
+                Report(_diagnostics.StructNotPartial, location, path, type.ToDisplayString());
 
                 return;
             }
 
             if (type.ContainingType != null)
             {
-                Report(ReplicationDiagnostics.NestedStruct, location, path, type.ToDisplayString());
+                Report(_diagnostics.NestedStruct, location, path, type.ToDisplayString());
 
                 return;
             }
@@ -210,7 +219,7 @@ namespace VoxTerra.ReplicationGenerator
 
             if (namespaceName != MATHEMATICS_NAMESPACE)
             {
-                Report(ReplicationDiagnostics.ForeignStruct, location, path, type.ToDisplayString());
+                Report(_diagnostics.ForeignStruct, location, path, type.ToDisplayString());
 
                 return;
             }
@@ -237,9 +246,9 @@ namespace VoxTerra.ReplicationGenerator
         {
             ITypeSymbol element = ((IPointerTypeSymbol)field.Type).PointedAtType;
 
-            if (PrimitiveCodec.TryGetBlockElementSize(element.SpecialType, out int elementSize) == false)
+            if (_primitives.TryGetBlockElementSize(element.SpecialType, out int elementSize) == false)
             {
-                Report(ReplicationDiagnostics.UnsupportedType, location, path, element.ToDisplayString() + "[]");
+                Report(_diagnostics.UnsupportedType, location, path, element.ToDisplayString() + "[]");
 
                 return;
             }
@@ -251,7 +260,7 @@ namespace VoxTerra.ReplicationGenerator
             body.Length += size;
         }
 
-        private static void AddPinned(List<string> lines, string pointer, string access, string statement)
+        private void AddPinned(List<string> lines, string pointer, string access, string statement)
         {
             lines.Add("fixed (" + pointer + " start = " + access + ")");
             lines.Add("{");
@@ -259,7 +268,7 @@ namespace VoxTerra.ReplicationGenerator
             lines.Add("}");
         }
 
-        private static bool WritesItself(INamedTypeSymbol type)
+        private bool WritesItself(INamedTypeSymbol type)
         {
             foreach (IFieldSymbol field in InstanceFieldsOf(type))
             {
@@ -272,7 +281,7 @@ namespace VoxTerra.ReplicationGenerator
             return false;
         }
 
-        private static bool IsPartial(INamedTypeSymbol type)
+        private bool IsPartial(INamedTypeSymbol type)
         {
             foreach (SyntaxReference reference in type.DeclaringSyntaxReferences)
             {
@@ -286,14 +295,14 @@ namespace VoxTerra.ReplicationGenerator
             return false;
         }
 
-        private static IEnumerable<IFieldSymbol> InstanceFieldsOf(INamedTypeSymbol type)
+        private IEnumerable<IFieldSymbol> InstanceFieldsOf(INamedTypeSymbol type)
         {
             return type.GetMembers()
                 .OfType<IFieldSymbol>()
                 .Where(field => field.IsStatic == false && field.IsConst == false);
         }
 
-        private static bool HasAttribute(INamedTypeSymbol type, string fullName)
+        private bool HasAttribute(INamedTypeSymbol type, string fullName)
         {
             return type.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == fullName);
         }

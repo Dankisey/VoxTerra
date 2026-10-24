@@ -18,9 +18,10 @@ namespace _Project.Code.Shared.World
 
         private const int BUFFERS_PER_JOB_BUDGET = 2;
 
-        private static readonly ProfilerMarker TickMarker = new ProfilerMarker("WorldService.Tick");
+        private readonly ProfilerMarker _tickMarker = new ProfilerMarker("WorldService.Tick");
 
         private readonly ChunkStore _store;
+        private readonly BlockPropertyTables _blockProperties;
         private readonly WorldSeed _seed;
         private readonly int _undergroundMeshRadius;
         private readonly ChunkResidencyPolicy _policy = new ChunkResidencyPolicy();
@@ -47,6 +48,7 @@ namespace _Project.Code.Shared.World
         )
         {
             _store = store;
+            _blockProperties = blockProperties;
             _seed = seed;
             _undergroundMeshRadius = settings.UndergroundMeshRadiusChunks;
 
@@ -107,7 +109,7 @@ namespace _Project.Code.Shared.World
 
             _tickDuration.Begin();
 
-            using (TickMarker.Auto())
+            using (_tickMarker.Auto())
                 RunPipeline();
 
             _tickDuration.End();
@@ -120,7 +122,7 @@ namespace _Project.Code.Shared.World
 
         public bool IsSolid(int3 worldPosition)
         {
-            return BlockProperties.IsSolid[(int)_store.GetBlock(worldPosition)];
+            return _blockProperties.IsSolid[(int)_store.GetBlock(worldPosition)];
         }
 
         public bool IsResident(int3 chunkCoordinate)

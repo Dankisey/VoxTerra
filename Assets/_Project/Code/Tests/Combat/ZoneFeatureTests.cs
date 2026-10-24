@@ -10,6 +10,10 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.Zone;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -34,13 +38,14 @@ namespace _Project.Code.Tests.Combat
         private const uint FIRST_TICK = 1u;
         private const uint LAST_CHECKED_TICK = FIRST_TICK + STAY_PERIOD * 2u;
 
-        private static readonly float3 _zonePosition = float3.zero;
-        private static readonly float3 _inside = new float3(0f, 0f, 1f);
-        private static readonly float3 _outside = new float3(0f, 0f, 6f);
+        private readonly float3 _zonePosition = float3.zero;
+        private readonly float3 _inside = new float3(0f, 0f, 1f);
+        private readonly float3 _outside = new float3(0f, 0f, 6f);
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private Systems _systems;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
         [SetUp]
         public void SetUp()
@@ -188,8 +193,22 @@ namespace _Project.Code.Tests.Combat
 
             Systems systems = new Systems();
             systems.Add(new SpawnRequestedZonesSystem(_contexts, _catalog));
-            systems.Add(new EmitZoneEnterEffectsSystem(_contexts, world, _catalog));
-            systems.Add(new EmitZoneStayEffectsSystem(_contexts, world, _catalog));
+            systems.Add(new EmitZoneEnterEffectsSystem(_contexts, world, _catalog,
+                    combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                    combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                    combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                    teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                    zoneEffectEmitterDependency: _testComposition.Get<ZoneEffectEmitter>(),
+                    zoneFiringOrderDependency: _testComposition.Get<ZoneFiringOrder>()
+                ));
+            systems.Add(new EmitZoneStayEffectsSystem(_contexts, world, _catalog,
+                    combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                    combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                    combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                    teamRelationDependency: _testComposition.Get<TeamRelation>(),
+                    zoneEffectEmitterDependency: _testComposition.Get<ZoneEffectEmitter>(),
+                    zoneFiringOrderDependency: _testComposition.Get<ZoneFiringOrder>()
+                ));
             systems.Add(new DestroyExpiredZonesSystem(_contexts));
             systems.Add(new CleanupZoneSpawnRequestsSystem(_contexts));
             systems.Add(new CleanupDamageRequestsSystem(_contexts));
@@ -198,11 +217,11 @@ namespace _Project.Code.Tests.Combat
             return systems;
         }
 
-        private static CombatCatalogData TestCatalog()
+        private CombatCatalogData TestCatalog()
         {
-            DamageTypeDefinition physical = DamageTypeDefinition.Create(PHYSICAL_DAMAGE_TYPE_ID);
+            DamageTypeDefinition physical = _testComposition.Get<DamageTypeDefinition.DamageTypeDefinitionCreator>().Create(PHYSICAL_DAMAGE_TYPE_ID);
 
-            ZoneDefinition zone = ZoneDefinition.Create(
+            ZoneDefinition zone = _testComposition.Get<ZoneDefinition.ZoneDefinitionCreator>().Create(
                 ZONE_ID,
                 ZONE_RADIUS,
                 ZONE_HEIGHT,

@@ -8,6 +8,10 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -25,6 +29,14 @@ namespace _Project.Code.Tests.Movement
         private MovementSettings _settings;
         private CombatCatalog _catalog;
         private Systems _systems;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly MovementStep _movementStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobLookTurnTests()
+        {
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _movementStep = _testComposition.Get<MovementStep>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -33,8 +45,16 @@ namespace _Project.Code.Tests.Movement
             _settings = ScriptableObject.CreateInstance<MovementSettings>();
             _systems = new Systems();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
-            _systems.Add(new RotateTowardsMoveDirectionSystem(_contexts, _settings, _catalog));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>()
+                ));
+            _systems.Add(new RotateTowardsMoveDirectionSystem(_contexts, _settings, _catalog,
+                    mobTurnRulesDependency: _testComposition.Get<MobTurnRules>(),
+                    movementStepDependency: _movementStep,
+                    wallFinderDependency: _testComposition.Get<WallFinder>(),
+                    grabActionFinderDependency: new GrabActionFinder()
+                ));
             _systems.Initialize();
         }
 
@@ -50,8 +70,8 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void CreatureAttack_KeepsLockedCourseUntilIdleThenTurnsToLookGoal()
         {
-            CombatActionState attack = CombatActionStateMachine.Started(
-                    CombatActionStateMachine.Idle,
+            CombatActionState attack = _combatActionStateMachine.Started(
+                _combatActionStateMachine.Idle,
                     CombatActionId.CreatureAttack,
                     CombatActionPhase.Windup,
                     FIRST_TICK,
@@ -63,25 +83,28 @@ namespace _Project.Code.Tests.Movement
             _systems.Execute();
 
             Assert.That(mob.isCanMove, Is.True, "Normal movement is allowed during a bite");
-            Assert.AreEqual(LOCKED_YAW, MovementStep.YawOf(mob.rotation.Value), YAW_TOLERANCE, "Head must keep the server bite sector heading");
+            Assert.AreEqual(LOCKED_YAW,
+                _movementStep.YawOf(mob.rotation.Value), YAW_TOLERANCE, "Head must keep the server bite sector heading");
 
-            mob.ReplaceCombatActionState(CombatActionStateMachine.Idle);
+            mob.ReplaceCombatActionState(_combatActionStateMachine.Idle);
             _systems.Execute();
 
-            Assert.Greater(MovementStep.YawOf(mob.rotation.Value), LOCKED_YAW + YAW_TOLERANCE, "After biting, turn toward the enemy on the right");
+            Assert.Greater(
+                _movementStep.YawOf(mob.rotation.Value), LOCKED_YAW + YAW_TOLERANCE, "After biting, turn toward the enemy on the right");
         }
 
         [Test]
         public void Stagger_BlocksTurningToLookGoal()
         {
-            CombatActionState stagger = CombatActionStateMachine.Staggered(CombatActionStateMachine.Idle, FIRST_TICK, STAGGER_TICKS);
+            CombatActionState stagger = _combatActionStateMachine.Staggered(_combatActionStateMachine.Idle, FIRST_TICK, STAGGER_TICKS);
             GameEntity mob = SpawnMob(stagger);
             mob.AddMobAimPoint(new float3(1f, 0f, 0f), 2u);
 
             _systems.Execute();
 
             Assert.That(mob.isCanMove, Is.False, "Stagger blocks control");
-            Assert.AreEqual(LOCKED_YAW, MovementStep.YawOf(mob.rotation.Value), YAW_TOLERANCE, "A staggered creature does not turn toward the enemy");
+            Assert.AreEqual(LOCKED_YAW,
+                _movementStep.YawOf(mob.rotation.Value), YAW_TOLERANCE, "A staggered creature does not turn toward the enemy");
         }
 
         [TestCase(CombatActionPhase.Windup)]
@@ -103,7 +126,7 @@ namespace _Project.Code.Tests.Movement
             _systems.Execute();
 
             Assert.That(mob.isCanTurnToLookGoal, Is.True);
-            Assert.That(MovementStep.YawOf(mob.rotation.Value), Is.EqualTo(LOCKED_YAW).Within(YAW_TOLERANCE));
+            Assert.That(_movementStep.YawOf(mob.rotation.Value), Is.EqualTo(LOCKED_YAW).Within(YAW_TOLERANCE));
             Assert.That(math.dot(math.forward(mob.rotation.Value), mob.direction.Value), Is.LessThan(0f));
         }
 

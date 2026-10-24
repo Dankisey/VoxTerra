@@ -7,6 +7,7 @@ using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -15,6 +16,12 @@ namespace _Project.Code.Tests.Combat
     {
         private const uint LOCAL_TICK = 7u;
         private const uint NETWORK_TICK = 1207u;
+        private readonly PlayerCombatActions _playerCombatActions;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CombatTimeAxisTests()
+        {
+            _playerCombatActions = _testComposition.Get<PlayerCombatActions>();
+        }
 
         private sealed class StubClock : ISimulationClock
         {
@@ -68,17 +75,16 @@ namespace _Project.Code.Tests.Combat
         public void StartedAction_StampsPhaseWithClaimedTick_NotLocalTick()
         {
             PlayerSimulationState state = new PlayerSimulationState();
-            state = PlayerCombatActions.AcceptInput(state, CommandWithFarClaimedTick(PlayerInputButtons.Dodge), new PlayerCombatContent(DodgeDefinition.Default));
-            state.Stamina.Current = DodgeDefinition.Default.StaminaMax;
-
-            PlayerCombatActions.TryStartBufferedAction(ref state, CommandWithFarClaimedTick(), new PlayerCombatContent(DodgeDefinition.Default));
+            state = _playerCombatActions.AcceptInput(state, CommandWithFarClaimedTick(PlayerInputButtons.Dodge), new PlayerCombatContent(new DodgeDefinition()));
+            state.Stamina.Current = new DodgeDefinition().StaminaMax;
+            _playerCombatActions.TryStartBufferedAction(ref state, CommandWithFarClaimedTick(), new PlayerCombatContent(new DodgeDefinition()));
 
             Assert.That(state.Combat.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
             Assert.That(state.Combat.Action.PhaseStartedAtTick, Is.EqualTo(NETWORK_TICK));
             Assert.That(state.Combat.Action.ActionStartedAtTick, Is.EqualTo(NETWORK_TICK));
             Assert.That(
                 state.Combat.Action.PhaseEndsAtTick,
-                Is.EqualTo(NETWORK_TICK + (uint)DodgeDefinition.Default.DurationTicks)
+                Is.EqualTo(NETWORK_TICK + (uint)new DodgeDefinition().DurationTicks)
             );
         }
 
@@ -87,7 +93,7 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState state = new PlayerSimulationState();
 
-            state = PlayerCombatActions.AcceptInput(state, CommandWithFarClaimedTick(PlayerInputButtons.PrimaryAttack), new PlayerCombatContent(DodgeDefinition.Default));
+            state = _playerCombatActions.AcceptInput(state, CommandWithFarClaimedTick(PlayerInputButtons.PrimaryAttack), new PlayerCombatContent(new DodgeDefinition()));
 
             Assert.That(
                 state.Combat.BufferedInputUntilTick,
@@ -95,7 +101,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static InputCommand CommandWithFarClaimedTick(PlayerInputButtons pressed = PlayerInputButtons.None)
+        private InputCommand CommandWithFarClaimedTick(PlayerInputButtons pressed = PlayerInputButtons.None)
         {
             return new InputCommand(
                 LOCAL_TICK,

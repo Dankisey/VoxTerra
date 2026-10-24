@@ -13,13 +13,18 @@ namespace _Project.Code.Shared.AI.Activities
         [SerializeField] private CombatActionDefinition _action;
         [SerializeField] private byte _phase;
 
+        public StartCombatPhaseActivityData()
+        {
+        }
+
+        public StartCombatPhaseActivityData(CombatActionDefinition action, byte phase)
+        {
+            _action = action;
+            _phase = phase;
+        }
+
         public CombatActionDefinition Action => _action;
         public byte Phase => _phase;
-
-        public static StartCombatPhaseActivityData Create(CombatActionDefinition action, byte phase)
-        {
-            return new StartCombatPhaseActivityData { _action = action, _phase = phase };
-        }
 
         public override void Act(in MobSituation situation, ref MobDecision decision)
         {
@@ -31,7 +36,7 @@ namespace _Project.Code.Shared.AI.Activities
             bool canStart = situation.CombatPhase != _phase && situation.HasTarget && situation.IsActing == false
                 && situation.HasAttackPermission;
 
-            if (canStart == false || MobAttackChooser.TryFindReadyAction(situation, _action, out int index) == false)
+            if (canStart == false || default(MobAttackChooser).TryFindReadyAction(situation, _action, out int index) == false)
                 return;
 
             float3 towardsTarget = situation.TargetPosition - situation.Position;

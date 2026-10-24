@@ -24,7 +24,7 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
             if (isHead == false || _motion.TryGetTurn(frame.Rig, out Quaternion turn) == false)
                 return false;
 
-            target = BoneTarget.AddInLocalPose(Vector3.zero, turn);
+            target = new BoneTarget(Vector3.zero, true, turn, true, BoneTarget.FULL_WEIGHT, true, true, true);
 
             return true;
         }

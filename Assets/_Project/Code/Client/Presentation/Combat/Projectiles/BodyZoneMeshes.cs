@@ -6,9 +6,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    public static class BodyZoneMeshes
+    public sealed class BodyZoneMeshes
     {
-        private static readonly CreatureBone[] TorsoBones =
+        private readonly CreatureBone[] _torsoBones =
         {
             CreatureBone.Hips,
             CreatureBone.Spine,
@@ -17,7 +17,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             CreatureBone.Neck
         };
 
-        public static void AddTo(byte zone, CreatureRigView rig, IReadOnlyList<MeshRenderer> parts, List<MeshFilter> meshes)
+        public void AddTo(byte zone, CreatureRigView rig, IReadOnlyList<MeshRenderer> parts, List<MeshFilter> meshes)
         {
             if (rig == null || parts == null)
                 return;
@@ -38,7 +38,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             }
         }
 
-        private static bool IsDrawn(MeshRenderer part)
+        private bool IsDrawn(MeshRenderer part)
         {
             return part != null
                 && part.enabled
@@ -46,12 +46,12 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
                 && part.gameObject.activeInHierarchy;
         }
 
-        private static bool IsOnHead(MeshRenderer part, Transform head)
+        private bool IsOnHead(MeshRenderer part, Transform head)
         {
             return head != null && part.transform.IsChildOf(head);
         }
 
-        private static bool IsOnTorso(MeshRenderer part, CreatureRigView rig)
+        private bool IsOnTorso(MeshRenderer part, CreatureRigView rig)
         {
             Transform holder = part.transform.parent;
             bool isFittedTorso = holder == rig.transform;
@@ -59,7 +59,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             if (isFittedTorso)
                 return true;
 
-            foreach (CreatureBone bone in TorsoBones)
+            foreach (CreatureBone bone in _torsoBones)
             {
                 Transform torsoBone = rig.BoneOf(bone);
 

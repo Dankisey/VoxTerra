@@ -8,38 +8,48 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    public static class CombatActionStateMachine
+    public sealed class CombatActionStateMachine
     {
         private const ushort NO_DEFINITION = 0;
 
         private const uint OPEN_ENDED_PHASE = 0u;
+        private readonly ActionCharge _actionCharge;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionPhaseReader _combatActionPhaseReader;
+        private readonly CombatActionTimeline _combatActionTimeline;
 
-        public static CombatActionState Idle => default(CombatActionState);
+        public CombatActionStateMachine(
+            ActionCharge actionChargeDependency,
+            ActionInputRules actionInputRulesDependency,
+            CharacterCapabilityRules characterCapabilityRulesDependency,
+            CombatActionPhaseReader combatActionPhaseReaderDependency,
+            CombatActionTimeline combatActionTimelineDependency
+        )
+        {
+            _actionCharge = actionChargeDependency;
+            _actionInputRules = actionInputRulesDependency;
+            _characterCapabilityRules = characterCapabilityRulesDependency;
+            _combatActionPhaseReader = combatActionPhaseReaderDependency;
+            _combatActionTimeline = combatActionTimelineDependency;
+        }
 
-        public static bool CanStartAction(CombatActionState action)
+        public CombatActionState Idle => default(CombatActionState);
+
+        public bool CanStartAction(CombatActionState action)
         {
             bool hasNoAction = action.ActionId == (ushort)CombatActionId.None;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, action, default(ClimbState), false, false);
+            CharacterCapabilityState capabilities = _characterCapabilityRules.Resolve(false, action, default(ClimbState), false, false);
 
             return hasNoAction && capabilities.CanPerformCombatActions;
         }
 
-        public static bool IsStaggered(CombatActionState action)
-        {
-            return action.PhaseIndex == (byte)CombatActionPhase.Stagger;
-        }
-
-        public static bool IsDead(CombatActionState action)
-        {
-            return action.PhaseIndex == (byte)CombatActionPhase.Dead;
-        }
-
-        public static bool IsPhaseOver(CombatActionState action, uint tick)
+        public bool IsPhaseOver(CombatActionState action, uint tick)
         {
             return tick + 1u >= action.PhaseEndsAtTick;
         }
 
-        public static CombatActionState Started(
+        public CombatActionState Started(
             CombatActionState action,
             CombatActionId actionId,
             CombatActionPhase phase,
@@ -59,14 +69,14 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
-        public static CombatActionState StartedAction(
+        public CombatActionState StartedAction(
             CombatActionState action,
             CombatActionId actionId,
             CombatActionDefinition definition,
             uint tick
         )
         {
-            bool isCharged = ActionInputRules.IsCharged(definition);
+            bool isCharged = _actionInputRules.IsCharged(definition);
             CombatActionState started = isCharged
                 ? Started(action, actionId, CombatActionPhase.Draw, tick, OPEN_ENDED_PHASE)
                 : Started(action, actionId, CombatActionPhase.Windup, tick, tick + (uint)definition.WindupTicks);
@@ -74,35 +84,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return started.WithDefinitionId(definition.Id);
         }
 
-        public static CombatActionState WithDefinitionId(this CombatActionState action, ushort definitionId)
-        {
-            action.DefinitionId = definitionId;
-
-            return action;
-        }
-
-        public static CombatActionState WithComboIndex(this CombatActionState action, byte comboIndex)
-        {
-            action.ComboIndex = comboIndex;
-
-            return action;
-        }
-
-        public static CombatActionState WithLockedYaw(this CombatActionState action, float lockedYaw)
-        {
-            action.LockedYaw = lockedYaw;
-
-            return action;
-        }
-
-        public static CombatActionState WithRequestId(this CombatActionState action, ushort requestId)
-        {
-            action.RequestId = requestId;
-
-            return action;
-        }
-
-        public static CombatActionState WithPhase(CombatActionState action, CombatActionPhase phase, uint startedAtTick, int durationTicks)
+        public CombatActionState WithPhase(CombatActionState action, CombatActionPhase phase, uint startedAtTick, int durationTicks)
         {
             action.PhaseIndex = (byte)phase;
             action.PhaseStartedAtTick = startedAtTick;
@@ -111,7 +93,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return action;
         }
 
-        public static CombatActionState AdvanceStrike(CombatActionState action, uint tick, int activeTicks, int recoveryTicks)
+        public CombatActionState AdvanceStrike(CombatActionState action, uint tick, int activeTicks, int recoveryTicks)
         {
             if (IsPhaseOver(action, tick) == false)
                 return action;
@@ -130,13 +112,13 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
-        public static CombatActionState AdvanceAction(CombatActionState action, uint tick, CombatActionDefinition definition)
+        public CombatActionState AdvanceAction(CombatActionState action, uint tick, CombatActionDefinition definition)
         {
             if (definition == null)
                 return Ended(action);
 
             bool isRecoveryOver = action.PhaseIndex == (byte)CombatActionPhase.Recovery && IsPhaseOver(action, tick);
-            bool hasFinish = CombatActionTimeline.HasPhase(definition, ActionTriggerPhase.Finish);
+            bool hasFinish = _combatActionPhaseReader.HasPhase(definition, ActionTriggerPhase.Finish);
 
             if (isRecoveryOver && hasFinish)
                 return WithPhase(action, CombatActionPhase.Finish, tick + 1u, definition.FinishTicks);
@@ -144,18 +126,18 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return AdvanceStrike(action, tick, definition.ActiveTicks, definition.RecoveryTicks);
         }
 
-        public static CombatActionState AdvanceCharge(CombatActionState action, uint tick, CombatActionDefinition definition, bool isHeld)
+        public CombatActionState AdvanceCharge(CombatActionState action, uint tick, CombatActionDefinition definition, bool isHeld)
         {
-            ChargeHoldRuleData charge = ActionInputRules.ChargeOf(definition);
+            ChargeHoldRuleData charge = _actionInputRules.ChargeOf(definition);
 
             if (charge == null)
                 return Ended(action);
 
-            uint chargeTicks = ActionCharge.TicksAt(charge, action.ActionStartedAtTick, tick);
+            uint chargeTicks = _actionCharge.TicksAt(charge, action.ActionStartedAtTick, tick);
 
             if (isHeld)
             {
-                if (ActionCharge.IsFull(charge, chargeTicks))
+                if (_actionCharge.IsFull(charge, chargeTicks))
                     action.PhaseIndex = (byte)CombatActionPhase.Hold;
 
                 return action;
@@ -164,14 +146,14 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return Released(action, tick, definition, chargeTicks);
         }
 
-        public static CombatActionState AdvanceStagger(CombatActionState action, uint tick)
+        public CombatActionState AdvanceStagger(CombatActionState action, uint tick)
         {
-            bool isStaggerOver = IsStaggered(action) && IsPhaseOver(action, tick);
+            bool isStaggerOver = _characterCapabilityRules.IsStaggered(action) && IsPhaseOver(action, tick);
 
             return isStaggerOver ? Ended(action) : action;
         }
 
-        public static CombatActionState Ended(CombatActionState action)
+        public CombatActionState Ended(CombatActionState action)
         {
             return new CombatActionState
             {
@@ -179,22 +161,22 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
-        public static CombatActionState EndedEarly(CombatActionState action, uint tick)
+        public CombatActionState EndedEarly(CombatActionState action, uint tick)
         {
             return Interrupted(action, CombatActionPhase.Neutral, tick, tick);
         }
 
-        public static CombatActionState Staggered(CombatActionState action, uint tick, int durationTicks)
+        public CombatActionState Staggered(CombatActionState action, uint tick, int durationTicks)
         {
             uint endsAtTick = tick + (uint)durationTicks;
 
-            if (IsStaggered(action))
+            if (_characterCapabilityRules.IsStaggered(action))
                 endsAtTick = math.max(endsAtTick, action.PhaseEndsAtTick);
 
             return Interrupted(action, CombatActionPhase.Stagger, tick, endsAtTick);
         }
 
-        public static CombatActionState Died(CombatActionState action, uint tick)
+        public CombatActionState Died(CombatActionState action, uint tick)
         {
             return new CombatActionState
             {
@@ -204,22 +186,22 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
-        private static CombatActionState Released(CombatActionState action, uint tick, CombatActionDefinition definition, uint chargeTicks)
+        private CombatActionState Released(CombatActionState action, uint tick, CombatActionDefinition definition, uint chargeTicks)
         {
-            if (ActionInputRules.IsCancelledOnRelease(definition, chargeTicks))
+            if (_actionInputRules.IsCancelledOnRelease(definition, chargeTicks))
                 return Ended(action);
 
-            if (ActionInputRules.TryGetReleasePhase(definition, out ActionTriggerPhase phase) == false)
+            if (_actionInputRules.TryGetReleasePhase(definition, out ActionTriggerPhase phase) == false)
                 return Ended(action);
 
-            CombatActionPhase releasedPhase = ActionCharge.PhaseEnteredOnRelease(phase);
-            action = WithPhase(action, releasedPhase, tick, CombatActionTimeline.LengthOf(definition, phase));
+            CombatActionPhase releasedPhase = _actionCharge.PhaseEnteredOnRelease(phase);
+            action = WithPhase(action, releasedPhase, tick, _combatActionTimeline.LengthOf(definition, phase));
             action.ReleasedAtTick = tick;
 
             return action;
         }
 
-        private static CombatActionState Interrupted(CombatActionState action, CombatActionPhase phase, uint tick, uint endsAtTick)
+        private CombatActionState Interrupted(CombatActionState action, CombatActionPhase phase, uint tick, uint endsAtTick)
         {
             action.ActionId = (ushort)CombatActionId.None;
             action.DefinitionId = NO_DEFINITION;

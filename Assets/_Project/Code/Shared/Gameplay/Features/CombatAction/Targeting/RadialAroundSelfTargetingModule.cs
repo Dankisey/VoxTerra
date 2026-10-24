@@ -10,12 +10,18 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
     {
         private const byte HASH_TAG = 5;
         private const float BODY_MIDDLE_SHARE = 0.5f;
+        private readonly CombatTargetLimitValidator _combatTargetLimitValidator;
+
+        public RadialAroundSelfTargetingModule(CombatTargetLimitValidator combatTargetLimitValidatorDependency)
+        {
+            _combatTargetLimitValidator = combatTargetLimitValidatorDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
 
         protected override void Validate(RadialAroundSelfCombatTargetingData targeting, string owner, List<string> errors)
         {
-            bool hasInvalidNumbers = targeting.Radius <= 0f || CombatTargetingValidator.IsTargetLimitOutOfRange(targeting.MaxTargets);
+            bool hasInvalidNumbers = targeting.Radius <= 0f || _combatTargetLimitValidator.IsTargetLimitOutOfRange(targeting.MaxTargets);
 
             if (hasInvalidNumbers)
                 errors.Add(owner + ": invalid radius or max targets");

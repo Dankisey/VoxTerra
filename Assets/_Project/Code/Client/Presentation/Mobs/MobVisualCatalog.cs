@@ -43,7 +43,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         {
             foreach (MobVisual visual in _visuals)
             {
-                if (visual != null && MobSpeciesDefinition.IdOf(visual.Species) == speciesId)
+                if (visual != null && default(MobSpeciesIdReader).IdOf(visual.Species) == speciesId)
                     return visual.PhaseLook;
             }
 
@@ -52,7 +52,7 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         public void ApplyStatusForAuthoring(StatusDefinition status, MobStatusLook look)
         {
-            ushort statusId = CombatDefinition.IdOf(status);
+            ushort statusId = default(CombatDefinitionIdReader).IdOf(status);
             _statuses.RemoveAll(candidate => candidate == null || candidate.StatusId == statusId);
             _statuses.Add(new MobStatusVisual(status, look));
         }
@@ -61,7 +61,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         {
             foreach (MobVisual visual in _visuals)
             {
-                bool isWanted = visual != null && visual.Body != null && MobSpeciesDefinition.IdOf(visual.Species) == speciesId;
+                bool isWanted = visual != null && visual.Body != null && default(MobSpeciesIdReader).IdOf(visual.Species) == speciesId;
 
                 if (isWanted == false)
                     continue;
@@ -80,20 +80,20 @@ namespace _Project.Code.Client.Presentation.Mobs
         {
             foreach (MobVisual visual in _visuals)
             {
-                bool isWanted = visual != null && MobSpeciesDefinition.IdOf(visual.Species) == speciesId;
+                bool isWanted = visual != null && default(MobSpeciesIdReader).IdOf(visual.Species) == speciesId;
 
                 if (isWanted)
                     return visual.HealthBar;
             }
 
-            return MobHealthBarLook.Ordinary;
+            return new MobHealthBarLook();
         }
 
         public bool TryGetWeapon(ushort speciesId, out MobWeaponVisual weapon)
         {
             foreach (MobVisual visual in _visuals)
             {
-                if (visual == null || MobSpeciesDefinition.IdOf(visual.Species) != speciesId)
+                if (visual == null || default(MobSpeciesIdReader).IdOf(visual.Species) != speciesId)
                     continue;
 
                 weapon = visual.Weapon;
@@ -129,7 +129,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         [FormerlySerializedAs("_bow")] [SerializeField] private MobWeaponVisual _weapon;
 
         [Tooltip("How the health bar above this kind looks: a large creature gets a bigger one that stays while it is wounded.")]
-        [SerializeField] private MobHealthBarLook _healthBar = MobHealthBarLook.Ordinary;
+        [SerializeField] private MobHealthBarLook _healthBar = new MobHealthBarLook();
 
         [Tooltip("Optional body colour for a later combat phase.")]
         [SerializeField] private MobPhaseLook _phaseLook;
@@ -148,7 +148,8 @@ namespace _Project.Code.Client.Presentation.Mobs
         public MobSpeciesDefinition Species => _species;
         public CreatureSpecies Body => _body;
         public MobWeaponVisual Weapon => _weapon;
-        public MobHealthBarLook HealthBar => _healthBar ?? MobHealthBarLook.Ordinary;
+
+        public MobHealthBarLook HealthBar => _healthBar ?? new MobHealthBarLook();
         public MobPhaseLook PhaseLook => _phaseLook;
 
         public void ApplyPhaseLookForAuthoring(MobPhaseLook look)
@@ -173,19 +174,18 @@ namespace _Project.Code.Client.Presentation.Mobs
         [Tooltip("Keeps the bar while the creature is wounded instead of hiding it soon after a hit. A full heal at home hides it.")]
         [SerializeField] private bool _staysWhileWounded;
 
-        public static MobHealthBarLook Ordinary => new MobHealthBarLook();
+        public MobHealthBarLook()
+        {
+        }
+
+        public MobHealthBarLook(float scale, bool staysWhileWounded)
+        {
+            _scale = scale;
+            _staysWhileWounded = staysWhileWounded;
+        }
 
         public float Scale => _scale;
         public bool StaysWhileWounded => _staysWhileWounded;
-
-        public static MobHealthBarLook Create(float scale, bool staysWhileWounded)
-        {
-            return new MobHealthBarLook
-            {
-                _scale = scale,
-                _staysWhileWounded = staysWhileWounded
-            };
-        }
     }
 
     [Serializable]

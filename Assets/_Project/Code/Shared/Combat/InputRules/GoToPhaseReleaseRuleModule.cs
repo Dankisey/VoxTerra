@@ -9,6 +9,12 @@ namespace _Project.Code.Shared.Combat.InputRules
     public sealed class GoToPhaseReleaseRuleModule : ActionReleaseRuleModule<GoToPhaseReleaseRuleData>
     {
         private const byte HASH_TAG = 4;
+        private readonly CombatActionPhaseReader _combatActionPhaseReader;
+
+        public GoToPhaseReleaseRuleModule(CombatActionPhaseReader combatActionPhaseReaderDependency)
+        {
+            _combatActionPhaseReader = combatActionPhaseReaderDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
 
@@ -16,7 +22,7 @@ namespace _Project.Code.Shared.Combat.InputRules
         {
             if (rule.Phase == ActionTriggerPhase.Windup)
                 errors.Add(owner + ": release cannot return to windup; charge replaces it");
-            else if (CombatActionTimeline.HasPhase(action, rule.Phase) == false)
+            else if (_combatActionPhaseReader.HasPhase(action, rule.Phase) == false)
                 errors.Add(owner + ": release switches to phase " + rule.Phase + ", which the action does not have");
         }
 

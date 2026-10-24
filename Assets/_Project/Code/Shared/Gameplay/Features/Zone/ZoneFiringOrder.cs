@@ -1,8 +1,8 @@
 namespace _Project.Code.Shared.Gameplay.Features.Zone
 {
-    public static class ZoneFiringOrder
+    public sealed class ZoneFiringOrder
     {
-        public static int Compare(GameEntity left, GameEntity right)
+        public int Compare(GameEntity left, GameEntity right)
         {
             int byExpiry = left.zone.ExpiresAtTick.CompareTo(right.zone.ExpiresAtTick);
 

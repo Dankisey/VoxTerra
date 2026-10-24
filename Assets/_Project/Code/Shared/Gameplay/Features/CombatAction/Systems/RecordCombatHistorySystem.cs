@@ -16,9 +16,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
         private readonly ICombatHistory _history;
         private readonly CombatCatalogData _definitions;
         private readonly IGroup<GameEntity> _damageables;
+        private readonly CombatPoseReader _combatPoseReader;
 
-        public RecordCombatHistorySystem(Contexts contexts, ICombatHistory history, CombatCatalog catalog)
+        public RecordCombatHistorySystem(Contexts contexts, ICombatHistory history, CombatCatalog catalog, CombatPoseReader combatPoseReaderDependency)
         {
+            _combatPoseReader = combatPoseReaderDependency;
             _game = contexts.game;
             _history = history;
             _definitions = catalog.Definitions;
@@ -39,7 +41,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 
         private void Record(GameEntity entity, uint tick)
         {
-            _history.Record(CombatPoseReader.ReadPresentPose(entity, _definitions, tick));
+            _history.Record(_combatPoseReader.ReadPresentPose(entity, _definitions, tick));
         }
     }
 }

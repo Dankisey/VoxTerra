@@ -13,18 +13,19 @@ namespace _Project.Code.Shared.AI
         [Tooltip("Which state of this behaviour to switch to.")]
         [MobStateLink] [SerializeField] private string _targetStateKey;
 
+        public MobTransitionData()
+        {
+        }
+
+        public MobTransitionData(string targetStateKey, MobConditionData condition)
+        {
+            _condition = condition;
+            _targetStateKey = targetStateKey;
+        }
+
         public MobConditionData Condition => _condition;
 
         public string TargetStateKey => _targetStateKey;
-
-        public static MobTransitionData To(string targetStateKey, MobConditionData condition)
-        {
-            return new MobTransitionData
-            {
-                _condition = condition,
-                _targetStateKey = targetStateKey
-            };
-        }
 
         public void ApplyConditionForAuthoring(MobConditionData condition)
         {

@@ -3,6 +3,8 @@ using _Project.Code.Shared.Characters;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -19,6 +21,7 @@ namespace _Project.Code.Tests.Characters
         private CreatureRigView _view;
         private CreatureRigDefinition _rig;
         private CharacterPartCatalog _parts;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
         [SetUp]
         public void SetUp()
@@ -31,7 +34,7 @@ namespace _Project.Code.Tests.Characters
             Assert.That(_rig, Is.Not.Null);
             Assert.That(_parts, Is.Not.Null);
             Object.Instantiate(model, _root.transform, false);
-            _view = _root.AddComponent<CreatureRigView>();
+            _view = _testComposition.AddComponent<CreatureRigView>(_root);
         }
 
         [TearDown]
@@ -44,7 +47,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void RigCanBindBeforeNetworkAppearanceArrives()
         {
-            CharacterAssembler assembler = new CharacterAssembler(_parts, null, _rig);
+            CharacterAssembler assembler = new CharacterAssembler(_parts, null, rig: _rig, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>());
             assembler.BindRig(_view);
 
             Assert.That(_view.Definition, Is.SameAs(_rig));
@@ -57,8 +60,8 @@ namespace _Project.Code.Tests.Characters
         public void LoadedRig_BindsBeforeAttachingAllPresetParts()
         {
             Assert.That(_view.Definition, Is.Null);
-            AppearanceSet appearance = AppearanceSet.FromPreset(_parts.DefaultPreset);
-            CharacterAssembler assembler = new CharacterAssembler(_parts, null, _rig);
+            AppearanceSet appearance = new AppearanceSet(_parts.DefaultPreset);
+            CharacterAssembler assembler = new CharacterAssembler(_parts, null, rig: _rig, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>());
             CharacterAssembly assembly = assembler.Assemble(_view, appearance);
             int expectedParts = CharacterCatalogLimits.MAIN_SLOT_COUNT + appearance.AttachmentCount;
 
@@ -78,8 +81,8 @@ namespace _Project.Code.Tests.Characters
             Transform head = _view.BoneOf(CreatureBone.Head);
             head.localRotation *= Quaternion.Euler(0f, HEAD_TURN_DEGREES, 0f);
             Quaternion posed = head.localRotation;
-            CharacterAssembler assembler = new CharacterAssembler(_parts, null, _rig);
-            assembler.Assemble(_view, AppearanceSet.FromPreset(_parts.DefaultPreset));
+            CharacterAssembler assembler = new CharacterAssembler(_parts, null, rig: _rig, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>());
+            assembler.Assemble(_view, new AppearanceSet(_parts.DefaultPreset));
 
             Assert.That(Quaternion.Angle(_view.RestRotationOf(CreatureBone.Head), rest), Is.LessThan(ANGLE_TOLERANCE));
             Assert.That(Quaternion.Angle(head.localRotation, posed), Is.LessThan(ANGLE_TOLERANCE));

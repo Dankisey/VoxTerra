@@ -29,9 +29,9 @@ namespace _Project.Code.Shared.Navigation
             if (graph.TryGetRegionKey(cell, out key, out bool isStandable))
                 return isStandable;
 
-            PathCellFacts<ChunkBlockReader> regionCells = new PathCellFacts<ChunkBlockReader>(blocks, PathGraphLimits.RegionBody(), RegionFacts);
+            PathCellFacts<ChunkBlockReader> regionCells = new PathCellFacts<ChunkBlockReader>(blocks, default(PathGraphLimits).RegionBody(), RegionFacts);
 
-            return PathRegionLabeler.TryGetKey(
+            return default(PathRegionLabeler).TryGetKey(
                 ref regionCells,
                 cell,
                 RegionParents,
@@ -63,14 +63,14 @@ namespace _Project.Code.Shared.Navigation
             Corridor.Clear();
             ChunkBlockReader blocks = cells.Blocks;
 
-            PathAgent regionBody = PathGraphLimits.RegionBody();
-            startFeet = PathStepRules.SurfacePointFor(blocks, regionBody, startFeet);
-            goalFeet = PathStepRules.SurfacePointFor(blocks, regionBody, goalFeet);
+            PathAgent regionBody = default(PathGraphLimits).RegionBody();
+            startFeet = default(PathStepRules).SurfacePointFor(blocks, regionBody, startFeet);
+            goalFeet = default(PathStepRules).SurfacePointFor(blocks, regionBody, goalFeet);
             end = goalFeet;
             corridorLength = 0f;
             visitedRegions = 0;
 
-            PathCellFacts<ChunkBlockReader> regionCells = new PathCellFacts<ChunkBlockReader>(blocks, PathGraphLimits.RegionBody(), RegionFacts);
+            PathCellFacts<ChunkBlockReader> regionCells = new PathCellFacts<ChunkBlockReader>(blocks, default(PathGraphLimits).RegionBody(), RegionFacts);
             bool hasStart = TryFindRegionNear(ref regionCells, graph, startFeet, PathGraphLimits.BODY_GROUND_DEPTH, out PathGraphRegion start);
             bool hasGoal = TryFindRegionNear(ref regionCells, graph, goalFeet, PathGraphLimits.GOAL_GROUND_DEPTH, out PathGraphRegion goal);
 
@@ -100,7 +100,7 @@ namespace _Project.Code.Shared.Navigation
 
             PathAgent agent = cells.Agent;
             PathOpenList open = new PathOpenList(OpenEntries);
-            int heightBlocks = PathGraphLimits.HeightBlocksOf(agent);
+            int heightBlocks = default(PathGraphLimits).HeightBlocksOf(agent);
             bool hasTouchedUnknown = false;
             int closest = 0;
             AddNode(ref open, start, NO_PARENT, 0f, goal.Center);
@@ -153,14 +153,14 @@ namespace _Project.Code.Shared.Navigation
             out float3 closestFeet
         )
         {
-            int3 piece = PathGraphLimits.PieceOf(region);
+            int3 piece = default(PathGraphLimits).PieceOf(region);
             float closestDistance = float.MaxValue;
             closestFeet = default(float3);
             bool hasClosest = false;
 
             for (int index = 0; index < PathGraphLimits.PIECE_VOLUME; index++)
             {
-                int3 cell = PathGraphLimits.CellAt(piece, index);
+                int3 cell = default(PathGraphLimits).CellAt(piece, index);
                 bool isInRegion = TryGetRegionKey(cells.Blocks, graph, cell, out int3 key) && math.all(key == region);
 
                 if (isInRegion == false)
@@ -171,7 +171,7 @@ namespace _Project.Code.Shared.Navigation
                 if (canStand == false)
                     continue;
 
-                float3 feet = PathFootprint.FeetOf(cell, cells.Agent.Width);
+                float3 feet = default(PathFootprint).FeetOf(cell, cells.Agent.Width);
                 float distance = math.distancesq(feet, goalFeet);
 
                 if (distance >= closestDistance)
@@ -284,7 +284,7 @@ namespace _Project.Code.Shared.Navigation
             out PathGraphRegion region
         )
         {
-            int3 cell = PathFootprint.CellOf(feet, 1);
+            int3 cell = default(PathFootprint).CellOf(feet, 1);
 
             for (int below = 0; below <= depth; below++)
             {
@@ -298,7 +298,7 @@ namespace _Project.Code.Shared.Navigation
 
                 for (int side = 0; side < PathStepRules.DIRECTION_COUNT; side++)
                 {
-                    if (TryGetRegionAt(ref regionCells, graph, level + PathStepRules.DirectionAt(side), out region, out isUnknown))
+                    if (TryGetRegionAt(ref regionCells, graph, level + default(PathStepRules).DirectionAt(side), out region, out isUnknown))
                         return true;
 
                     if (isUnknown)
@@ -329,7 +329,7 @@ namespace _Project.Code.Shared.Navigation
 
             if (isKnownToCache == false)
             {
-                bool hasKey = PathRegionLabeler.TryGetKey(
+                bool hasKey = default(PathRegionLabeler).TryGetKey(
                     ref regionCells,
                     cell,
                     RegionParents,

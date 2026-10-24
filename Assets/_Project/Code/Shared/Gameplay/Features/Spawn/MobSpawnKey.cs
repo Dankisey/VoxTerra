@@ -44,11 +44,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
 
         public override int GetHashCode()
         {
-            uint hash = IntegerHash.Mix(HASH_BASIS ^ (uint)Seed);
-            hash = IntegerHash.Mix(hash ^ (uint)Column.x);
-            hash = IntegerHash.Mix(hash ^ (uint)Column.y);
-            hash = IntegerHash.Mix(hash ^ (uint)Kind);
-            hash = IntegerHash.Mix(hash ^ Slot);
+            uint hash = default(IntegerHash).Mix(HASH_BASIS ^ (uint)Seed);
+            hash = default(IntegerHash).Mix(hash ^ (uint)Column.x);
+            hash = default(IntegerHash).Mix(hash ^ (uint)Column.y);
+            hash = default(IntegerHash).Mix(hash ^ (uint)Kind);
+            hash = default(IntegerHash).Mix(hash ^ Slot);
 
             return (int)hash;
         }

@@ -7,12 +7,18 @@ namespace _Project.Code.Shared.Combat.LastingEffects
     public sealed class ModifyStatLastingEffectModule : LastingEffectModule<ModifyStatLastingEffectData>
     {
         private const byte HASH_TAG = 1;
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+
+        public ModifyStatLastingEffectModule(CombatReferenceValidator combatReferenceValidatorDependency)
+        {
+            _combatReferenceValidator = combatReferenceValidatorDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
 
         protected override void Validate(ModifyStatLastingEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
         {
-            CombatEffectsValidator.ValidateReference(effect.Stat, "stat", owner, knownIds.Stats, errors);
+            _combatReferenceValidator.ValidateReference(effect.Stat, "stat", owner, knownIds.Stats, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, ModifyStatLastingEffectData effect)

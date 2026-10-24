@@ -7,6 +7,7 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.World
 {
@@ -17,20 +18,28 @@ namespace _Project.Code.Tests.World
         private const int VERTICES_PER_FACE = 4;
         private const int INDICES_PER_FACE = 6;
 
-        private static readonly int3 TestChunk = int3.zero;
-        private static readonly float3 Up = new float3(0f, 1f, 0f);
+        private readonly int3 _testChunk = int3.zero;
+        private readonly float3 _up = new float3(0f, 1f, 0f);
 
         private ChunkStore _store;
-        private BlockPropertyTables _blockProperties;
+        private BlockPropertyTables _blockTables;
         private NativeList<ChunkVertex> _vertices;
         private NativeList<int> _indices;
         private NativeList<int> _waterIndices;
+        private readonly BlockProperties _blockProperties;
+        private readonly ChunkTestFactory _chunkTestFactory;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ChunkMeshTests()
+        {
+            _blockProperties = _testComposition.Get<BlockProperties>();
+            _chunkTestFactory = _testComposition.Get<ChunkTestFactory>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _store = new ChunkStore(SLOT_CAPACITY);
-            _blockProperties = new BlockPropertyTables();
+            _blockTables = new BlockPropertyTables(properties: _blockProperties);
             _vertices = new NativeList<ChunkVertex>(Allocator.Persistent);
             _indices = new NativeList<int>(Allocator.Persistent);
             _waterIndices = new NativeList<int>(Allocator.Persistent);
@@ -42,7 +51,7 @@ namespace _Project.Code.Tests.World
             _vertices.Dispose();
             _indices.Dispose();
             _waterIndices.Dispose();
-            _blockProperties.Dispose();
+            _blockTables.Dispose();
             _store.Dispose();
         }
 
@@ -75,13 +84,13 @@ namespace _Project.Code.Tests.World
         [Test]
         public void SolidChunk_SurroundedBySolidChunks_EmitsNothing()
         {
-            ChunkTestFactory.StoreUniform(_store, TestChunk, BlockType.Stone);
-            ChunkTestFactory.StoreUniform(_store, new int3(1, 0, 0), BlockType.Stone);
-            ChunkTestFactory.StoreUniform(_store, new int3(-1, 0, 0), BlockType.Stone);
-            ChunkTestFactory.StoreUniform(_store, new int3(0, 1, 0), BlockType.Stone);
-            ChunkTestFactory.StoreUniform(_store, new int3(0, -1, 0), BlockType.Stone);
-            ChunkTestFactory.StoreUniform(_store, new int3(0, 0, 1), BlockType.Stone);
-            ChunkTestFactory.StoreUniform(_store, new int3(0, 0, -1), BlockType.Stone);
+            _chunkTestFactory.StoreUniform(_store, _testChunk, BlockType.Stone);
+            _chunkTestFactory.StoreUniform(_store, new int3(1, 0, 0), BlockType.Stone);
+            _chunkTestFactory.StoreUniform(_store, new int3(-1, 0, 0), BlockType.Stone);
+            _chunkTestFactory.StoreUniform(_store, new int3(0, 1, 0), BlockType.Stone);
+            _chunkTestFactory.StoreUniform(_store, new int3(0, -1, 0), BlockType.Stone);
+            _chunkTestFactory.StoreUniform(_store, new int3(0, 0, 1), BlockType.Stone);
+            _chunkTestFactory.StoreUniform(_store, new int3(0, 0, -1), BlockType.Stone);
 
             Mesh();
 
@@ -91,7 +100,7 @@ namespace _Project.Code.Tests.World
         [Test]
         public void SolidChunk_WithoutResidentNeighbours_EmitsNothing()
         {
-            ChunkTestFactory.StoreUniform(_store, TestChunk, BlockType.Stone);
+            _chunkTestFactory.StoreUniform(_store, _testChunk, BlockType.Stone);
 
             Mesh();
 
@@ -101,8 +110,8 @@ namespace _Project.Code.Tests.World
         [Test]
         public void SolidChunk_UnderAirChunk_EmitsOneTopFacePerColumn()
         {
-            ChunkTestFactory.StoreUniform(_store, TestChunk, BlockType.Stone);
-            ChunkTestFactory.StoreUniform(_store, new int3(0, 1, 0), BlockType.Air);
+            _chunkTestFactory.StoreUniform(_store, _testChunk, BlockType.Stone);
+            _chunkTestFactory.StoreUniform(_store, new int3(0, 1, 0), BlockType.Air);
 
             Mesh();
 
@@ -135,10 +144,10 @@ namespace _Project.Code.Tests.World
 
             Mesh();
 
-            Color32 stone = BlockProperties.Colors[(int)BlockType.Stone];
+            Color32 stone = _blockProperties.Colors[(int)BlockType.Stone];
 
-            Assert.That(ColorOf(new float3(6f, 6f, 6f), Up).r, Is.EqualTo((byte)(stone.r * DARKEST_MULTIPLIER)));
-            Assert.That(ColorOf(new float3(5f, 6f, 5f), Up).r, Is.EqualTo(stone.r));
+            Assert.That(ColorOf(new float3(6f, 6f, 6f), _up).r, Is.EqualTo((byte)(stone.r * DARKEST_MULTIPLIER)));
+            Assert.That(ColorOf(new float3(5f, 6f, 5f), _up).r, Is.EqualTo(stone.r));
         }
 
         [Test]
@@ -148,7 +157,7 @@ namespace _Project.Code.Tests.World
 
             Mesh();
 
-            int firstVertex = IndexOfVertex(new float3(5f, 6f, 5f), Up);
+            int firstVertex = IndexOfVertex(new float3(5f, 6f, 5f), _up);
 
             Assert.That(FirstIndexOfFaceAt(firstVertex), Is.EqualTo(firstVertex));
         }
@@ -166,7 +175,7 @@ namespace _Project.Code.Tests.World
 
             Mesh();
 
-            int firstVertex = IndexOfVertex(new float3(5f, 6f, 5f), Up);
+            int firstVertex = IndexOfVertex(new float3(5f, 6f, 5f), _up);
 
             Assert.That(FirstIndexOfFaceAt(firstVertex), Is.EqualTo(firstVertex + 1));
         }
@@ -225,7 +234,7 @@ namespace _Project.Code.Tests.World
             Mesh();
 
             Assert.That(_indices.Length, Is.EqualTo(ChunkFaces.DIRECTION_COUNT * INDICES_PER_FACE));
-            Assert.That(ColorOf(new float3(5f, 6f, 5f), Up), Is.EqualTo(BlockProperties.Colors[(int)BlockType.Sand]));
+            Assert.That(ColorOf(new float3(5f, 6f, 5f), _up), Is.EqualTo(_blockProperties.Colors[(int)BlockType.Sand]));
         }
 
         [Test]
@@ -241,31 +250,30 @@ namespace _Project.Code.Tests.World
 
             Mesh();
 
-            Color32 stone = BlockProperties.Colors[(int)BlockType.Stone];
+            Color32 stone = _blockProperties.Colors[(int)BlockType.Stone];
 
-            Assert.That(ColorOf(cornerVertex, Up).r, Is.EqualTo((byte)(stone.r * DIM_MULTIPLIER)));
-
-            ChunkTestFactory.StoreUniform(_store, new int3(-1, 0, -1), BlockType.Air);
+            Assert.That(ColorOf(cornerVertex, _up).r, Is.EqualTo((byte)(stone.r * DIM_MULTIPLIER)));
+            _chunkTestFactory.StoreUniform(_store, new int3(-1, 0, -1), BlockType.Air);
             Mesh();
 
-            Assert.That(ColorOf(cornerVertex, Up).r, Is.EqualTo(stone.r));
+            Assert.That(ColorOf(cornerVertex, _up).r, Is.EqualTo(stone.r));
         }
 
         private int FaceCount => _vertices.Length / VERTICES_PER_FACE;
 
         private void StoreBlocks(Dictionary<int3, BlockType> blocksByWorldPosition)
         {
-            ChunkTestFactory.StoreWithBlocks(_store, TestChunk, BlockType.Air, blocksByWorldPosition);
+            _chunkTestFactory.StoreWithBlocks(_store, _testChunk, BlockType.Air, blocksByWorldPosition);
         }
 
         private void StoreFaceNeighbours(BlockType fill)
         {
-            ChunkTestFactory.StoreUniform(_store, new int3(1, 0, 0), fill);
-            ChunkTestFactory.StoreUniform(_store, new int3(-1, 0, 0), fill);
-            ChunkTestFactory.StoreUniform(_store, new int3(0, 1, 0), fill);
-            ChunkTestFactory.StoreUniform(_store, new int3(0, -1, 0), fill);
-            ChunkTestFactory.StoreUniform(_store, new int3(0, 0, 1), fill);
-            ChunkTestFactory.StoreUniform(_store, new int3(0, 0, -1), fill);
+            _chunkTestFactory.StoreUniform(_store, new int3(1, 0, 0), fill);
+            _chunkTestFactory.StoreUniform(_store, new int3(-1, 0, 0), fill);
+            _chunkTestFactory.StoreUniform(_store, new int3(0, 1, 0), fill);
+            _chunkTestFactory.StoreUniform(_store, new int3(0, -1, 0), fill);
+            _chunkTestFactory.StoreUniform(_store, new int3(0, 0, 1), fill);
+            _chunkTestFactory.StoreUniform(_store, new int3(0, 0, -1), fill);
         }
 
         private void Mesh()
@@ -276,10 +284,10 @@ namespace _Project.Code.Tests.World
 
             ChunkMeshJob job = new ChunkMeshJob
             {
-                ChunkCoordinate = TestChunk,
+                ChunkCoordinate = _testChunk,
                 World = _store.CreateView(),
-                IsOpaque = _blockProperties.IsOpaque,
-                BlockColors = _blockProperties.Colors,
+                IsOpaque = _blockTables.IsOpaque,
+                BlockColors = _blockTables.Colors,
                 Vertices = _vertices,
                 Indices = _indices,
                 WaterIndices = _waterIndices

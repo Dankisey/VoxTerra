@@ -14,6 +14,9 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Zones;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -34,14 +37,20 @@ namespace _Project.Code.Tests.Combat
         private GameObjectPool _pool;
         private ActionVisualPlayer _player;
         private ColumnWorld _world;
-
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         [SetUp]
         public void SetUp()
         {
             DestroyScatters();
             _pool = new GameObjectPool(new PreloadedAssetsLoader());
             _world = new ColumnWorld();
-            _player = new ActionVisualPlayer(null, null, _pool, _world);
+            _player = new ActionVisualPlayer(null, null, _pool, _world,
+                areaMeshDependency: _testComposition.Get<AreaMesh>(),
+                blockPropertiesDependency: _testComposition.Get<BlockProperties>(),
+                scatterLaunchDependency: _testComposition.Get<ScatterLaunch>(),
+                seededFractionDependency: _testComposition.Get<SeededFraction>(),
+                sparkMeshDependency: _testComposition.Get<SparkMesh>()
+            );
         }
 
         [TearDown]
@@ -51,7 +60,7 @@ namespace _Project.Code.Tests.Combat
             _pool.Dispose();
         }
 
-        private static void DestroyScatters()
+        private void DestroyScatters()
         {
             GameObject scatter = GameObject.Find(VoxelScatter.ROOT_NAME);
 
@@ -114,7 +123,10 @@ namespace _Project.Code.Tests.Combat
             Vector3 hitPoint = new Vector3(0.5f, GROUND_TOP + 1f, 0.5f);
             List<ScatterCube> cubes = new List<ScatterCube>();
 
-            new GroundScatterer().Scatter(Scatter(), hitPoint, Color.white, false, SEED, cubes);
+            new GroundScatterer(
+                scatterLaunchDependency: _testComposition.Get<ScatterLaunch>(),
+                seededFractionDependency: _testComposition.Get<SeededFraction>()
+            ).Scatter(Scatter(), hitPoint, Color.white, false, SEED, cubes);
 
             Assert.That(cubes.Count, Is.EqualTo(CUBES));
 
@@ -165,14 +177,14 @@ namespace _Project.Code.Tests.Combat
             Assert.That(scatter.IsFinished, Is.True);
         }
 
-        private static void AssertScatterOn(float surfaceHeight, BlockType block)
+        private void AssertScatterOn(float surfaceHeight, BlockType block)
         {
             GameObject scatter = GameObject.Find(VoxelScatter.ROOT_NAME);
             Assert.That(scatter, Is.Not.Null, "No scatter");
             Mesh mesh = scatter.GetComponent<MeshFilter>().sharedMesh;
             Assert.That(mesh.bounds.min.y, Is.EqualTo(surfaceHeight).Within(TOLERANCE), "Cubes rest on the block top face");
 
-            Color expected = BlockProperties.Colors[(int)block];
+            Color expected = _testComposition.Get<BlockProperties>().Colors[(int)block];
 
             foreach (Color colour in mesh.colors)
             {
@@ -182,7 +194,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static GroundScatterActionVisualData Scatter()
+        private GroundScatterActionVisualData Scatter()
         {
             ActionVisualPoint point = new ActionVisualPoint(CreatureBone.RightHand, Vector3.zero);
 
@@ -230,6 +242,7 @@ namespace _Project.Code.Tests.Combat
             public Transform TorsoBone => null;
             public Vector3 VisibleHeadTop => Vector3.zero;
             public Vector3 VisibleLaunchPoint => Vector3.zero;
+
             public MovementBody Shape => default(MovementBody);
 
             public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes)

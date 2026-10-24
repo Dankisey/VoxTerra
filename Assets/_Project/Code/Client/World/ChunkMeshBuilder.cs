@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 namespace _Project.Code.Client.World
 {
 
-    public static class ChunkMeshBuilder
+    public sealed class ChunkMeshBuilder
     {
         public const int OPAQUE_SUBMESH = 0;
         public const int WATER_SUBMESH = 1;
@@ -15,19 +15,19 @@ namespace _Project.Code.Client.World
         private const int SUBMESH_COUNT = 2;
         private const int MESH_COUNT = 1;
 
-        private static readonly VertexAttributeDescriptor[] VertexLayout =
+        private readonly VertexAttributeDescriptor[] _vertexLayout =
         {
             new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
             new(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3),
             new(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4)
         };
 
-        private static readonly Bounds ChunkBounds = new(
+        private readonly Bounds _chunkBounds = new(
             Vector3.one * (WorldConstants.CHUNK_SIZE * 0.5f),
             Vector3.one * WorldConstants.CHUNK_SIZE
         );
 
-        public static void Apply(
+        public void Apply(
             Mesh mesh,
             NativeArray<ChunkVertex> vertices,
             NativeArray<int> indices,
@@ -38,7 +38,7 @@ namespace _Project.Code.Client.World
             Mesh.MeshData meshData = meshDataArray[0];
             int indexCount = indices.Length + waterIndices.Length;
 
-            meshData.SetVertexBufferParams(vertices.Length, VertexLayout);
+            meshData.SetVertexBufferParams(vertices.Length, _vertexLayout);
             meshData.SetIndexBufferParams(indexCount, IndexFormat.UInt32);
             meshData.GetVertexData<ChunkVertex>().CopyFrom(vertices);
 
@@ -54,12 +54,12 @@ namespace _Project.Code.Client.World
             meshData.SetSubMesh(WATER_SUBMESH, water, MeshUpdateFlags.DontRecalculateBounds);
 
             Mesh.ApplyAndDisposeWritableMeshData(meshDataArray, mesh, MeshUpdateFlags.DontRecalculateBounds);
-            mesh.bounds = ChunkBounds;
+            mesh.bounds = _chunkBounds;
         }
 
         // NativeArray.Copy rejects an end offset even for an empty source.
 
-        private static void CopyInto(NativeArray<int> destination, NativeArray<int> source, int offset)
+        private void CopyInto(NativeArray<int> destination, NativeArray<int> source, int offset)
         {
             if (source.Length > 0)
                 NativeArray<int>.Copy(source, 0, destination, offset, source.Length);

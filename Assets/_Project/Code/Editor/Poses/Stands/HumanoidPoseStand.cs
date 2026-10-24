@@ -15,11 +15,26 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Validation;
+using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
 
 namespace _Project.Code.Editor.Poses.Stands
 {
     public sealed class HumanoidPoseStand : IDisposable
     {
+        private readonly AuthoringComposition _composition = new AuthoringComposition();
         public const int FRAMES_PER_TICK = 2;
         public const float FRAME_SECONDS = 1f / 60f;
 
@@ -47,9 +62,14 @@ namespace _Project.Code.Editor.Poses.Stands
         private uint _tick = START_TICK;
         private int _frame;
         private float _now = START_TIME;
-
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly CombatHitShapeValidator _combatHitShapeValidator = new CombatHitShapeValidator();
+        private readonly CombatTargetLimitValidator _combatTargetLimitValidator = new CombatTargetLimitValidator();
+        private readonly LivingEntityFinder _livingEntityFinder = new LivingEntityFinder();
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint = new ProjectileLaunchPoint(characterRigConstantsDependency: new CharacterRigConstants(), voxelRaycastDependency: new VoxelRaycast());
         public HumanoidPoseStand(IWorld world)
         {
+            _characterProportionCalculator = _composition.Get<CharacterProportionCalculator>();
             _scene = EditorSceneManager.NewPreviewScene();
 
             CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
@@ -63,18 +83,132 @@ namespace _Project.Code.Editor.Poses.Stands
             Root = new GameObject("Humanoid pose stand");
             SceneManager.MoveGameObjectToScene(Root, _scene);
             Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH), Root.transform, false);
-            _rig = Root.AddComponent<CreatureRigView>();
+            _rig = new AuthoringComposition().AddComponent<CreatureRigView>(Root);
             _rig.Bind(AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH));
 
             _pose = new HumanoidPose(
                 _rig,
-                new WeaponAssembler(weapons, material),
+                new WeaponAssembler(weapons, material,
+                    bonePlacementDependency: _composition.Get<BonePlacement>(),
+                    bowStringVisualFactoryDependency: _composition.Get<BowStringVisualFactory>()
+                ),
                 new GliderWingAssembler(animation),
                 Combat,
                 Presentation,
-                animation
+                animation,
+                actionMotionFinderDependency: new ActionMotionFinder(
+                    actionPoseTimingDependency: new ActionPoseTiming(
+                        actionInputRulesDependency: new ActionInputRules(
+                            actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+                        )
+                    ),
+                    visibleActionDefinitionFinderDependency: new VisibleActionDefinitionFinder(playerPlayingActionDependency: new PlayerPlayingAction())
+                ),
+                actionPoseTimingDependency: new ActionPoseTiming(
+                    actionInputRulesDependency: new ActionInputRules(
+                        actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+                    )
+                ),
+                armReachLimiterDependency: new ArmReachLimiter(),
+                bonePlacementDependency: new BonePlacement(),
+                bowAimDependency: new BowAim(
+                    actionChargeDependency: new ActionCharge(),
+                    bowMotionDependency: new BowMotion(characterBodyVolumeDependency: new CharacterBodyVolume()),
+                    chargedShotsDependency: new ChargedShots(
+                        actionChargeDependency: new ActionCharge(),
+                        actionInputRulesDependency: new ActionInputRules(
+                            actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+                        )
+                    ),
+                    projectileAimDependency: new ProjectileAim(
+                        claimedAimPointDependency: new ClaimedAimPoint(combatAimRayCastDependency: new CombatAimRayCast(voxelRaycastDependency: new VoxelRaycast())),
+                        combatAimOriginDependency: new CombatAimOrigin(),
+                        lookDirectionDependency: new LookDirection()
+                    ),
+                    projectileLaunchCreatorDependency: new ProjectileLaunchCreator(
+                        chargedShotsDependency: new ChargedShots(
+                            actionChargeDependency: new ActionCharge(),
+                            actionInputRulesDependency: new ActionInputRules(
+                                actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+                            )
+                        ),
+                        lookDirectionDependency: new LookDirection(),
+                        projectileAimDependency: new ProjectileAim(
+                            claimedAimPointDependency: new ClaimedAimPoint(combatAimRayCastDependency: new CombatAimRayCast(voxelRaycastDependency: new VoxelRaycast())),
+                            combatAimOriginDependency: new CombatAimOrigin(),
+                            lookDirectionDependency: new LookDirection()
+                        ),
+                        projectileLaunchPointDependency: new ProjectileLaunchPoint(characterRigConstantsDependency: new CharacterRigConstants(), voxelRaycastDependency: new VoxelRaycast()),
+                        abilityAimCalculatorDependency: new AbilityAimCalculator(
+                            claimedAimPoint: new ClaimedAimPoint(combatAimRayCastDependency: new CombatAimRayCast(voxelRaycastDependency: new VoxelRaycast())),
+                            modules: new CombatTargetingModules(
+                                combatHitShapeValidatorDependency: _combatHitShapeValidator,
+                                combatTargetLimitValidatorDependency: _combatTargetLimitValidator,
+                                livingEntityFinderDependency: _livingEntityFinder,
+                                projectileLaunchPointDependency: _projectileLaunchPoint
+                            ),
+                            lookDirection: new LookDirection(),
+                            aimOrigin: new CombatAimOrigin()
+                        )
+                    ),
+                    projectileLaunchPointDependency: new ProjectileLaunchPoint(characterRigConstantsDependency: new CharacterRigConstants(), voxelRaycastDependency: new VoxelRaycast())
+                ),
+                bowMotionDependency: new BowMotion(characterBodyVolumeDependency: new CharacterBodyVolume()),
+                climbHoldBlenderDependency: new ClimbHoldBlender(),
+                climbHoldFinderDependency: new ClimbHoldFinder(voxelRaycastDependency: new VoxelRaycast()),
+                climbHoldSeparatorDependency: new ClimbHoldSeparator(),
+                climbLimbCycleDependency: new ClimbLimbCycle(),
+                climbPoseBonesDependency: new ClimbPoseBones(),
+                climbPoseProgressDependency: new ClimbPoseProgress(),
+                climbTrackPhaseReaderDependency: new ClimbTrackPhaseReader(),
+                climbTransitionDependency: new ClimbTransition(wallFinderDependency: new WallFinder()),
+                dodgePoseDependency: new DodgePose(footMotionMathDependency: new FootMotionMath()),
+                footCadenceDependency: new FootCadence(footReachDependency: new FootReach()),
+                footGroundQueryDependency: new FootGroundQuery(),
+                footLegIndicesDependency: new FootLegIndices(),
+                footMotionDependency: new FootMotion(
+                    footGroundQueryDependency: new FootGroundQuery(),
+                    footMotionMathDependency: new FootMotionMath(),
+                    footReachDependency: new FootReach()
+                ),
+                footMotionMathDependency: new FootMotionMath(),
+                footPairTargetsDependency: new FootPairTargets(),
+                footReachDependency: new FootReach(),
+                footReachLimitDependency: new FootReachLimit(),
+                footStepperDependency: new FootStepper(footGroundQueryDependency: new FootGroundQuery(), footReachDependency: new FootReach()),
+                footTurnRulesDependency: new FootTurnRules(),
+                gripReachFactoryDependency: new GripReachFactory(),
+                handBonePickerDependency: new HandBonePicker(),
+                humanoidLayerOrderFactoryDependency: new HumanoidLayerOrderFactory(),
+                humanoidLayerOrderValidatorDependency: new HumanoidLayerOrderValidator(
+                    genericPoseLayerOrderDependency: new GenericPoseLayerOrder(),
+                    humanoidLayerOrderFactoryDependency: new HumanoidLayerOrderFactory()
+                ),
+                lookDirectionDependency: new LookDirection(),
+                movementStepDependency: new MovementStep(),
+                overhangClearanceDependency: new OverhangClearance(voxelRaycastDependency: new VoxelRaycast()),
+                pairGroundProbeDependency: new PairGroundProbe(footGroundQueryDependency: new FootGroundQuery(), footReachDependency: new FootReach()),
+                partTurnDependency: new PartTurn(),
+                poseTrackSamplerDependency: new PoseTrackSampler(
+                    motionCurveDependency: new MotionCurve(),
+                    posePartGeometryBlenderDependency: new PosePartGeometryBlender(),
+                    posePartGeometryFactoryDependency: new PosePartGeometryFactory()
+                ),
+                stepLayoutCalculatorDependency: new StepLayoutCalculator(
+                    footCadenceDependency: new FootCadence(footReachDependency: new FootReach()),
+                    footStepperDependency: new FootStepper(footGroundQueryDependency: new FootGroundQuery(), footReachDependency: new FootReach())
+                ),
+                torsoTurnDependency: new TorsoTurn(),
+                wallFinderDependency: new WallFinder(),
+                wallGripDependency: new WallGrip(),
+                posePartGeometryFactoryDependency: new PosePartGeometryFactory(),
+                wallLimbReachDependency: new WallLimbReach(footReachDependency: new FootReach())
             );
-            _driver = new HumanoidPoseDriver(world, animation);
+            _driver = new HumanoidPoseDriver(world, animation,
+                boneBlenderDependency: new BoneBlender(bonePlacementDependency: new BonePlacement()),
+                characterProportionCalculatorDependency: new CharacterProportionCalculator(humanRestSizeReaderDependency: new HumanRestSizeReader()),
+                movementStepDependency: new MovementStep()
+            );
             _input.NeedsOwnSmoothing = true;
             _input.RootRotation = Quaternion.identity;
         }
@@ -92,13 +226,14 @@ namespace _Project.Code.Editor.Poses.Stands
         public PoseFrame PreviewFrame => new PoseFrame(
             _input,
             _rig,
-            CharacterProportions.Of(_rig, _rig.transform.lossyScale.y, _animation),
+            _characterProportionCalculator.Of(_rig, _rig.transform.lossyScale.y, _animation),
             0f,
             0f,
             0f,
             _world,
             _animation,
-            _pose.Body.DodgePoseShare
+            dodgePoseShare: _pose.Body.DodgePoseShare,
+            movementStepDependency: _composition.Get<MovementStep>()
         );
 
         public Transform RigTransform => _rig.transform;
@@ -111,7 +246,11 @@ namespace _Project.Code.Editor.Poses.Stands
         {
             CharacterPartCatalog parts = AssetDatabase.LoadAssetAtPath<CharacterPartCatalog>(PARTS_PATH);
             Material material = AssetDatabase.LoadAssetAtPath<Material>(MATERIAL_PATH);
-            _body = new CharacterAssembler(parts, material).Assemble(_rig, AppearanceSet.FromPreset(parts.DefaultPreset), _pose.Equipment.RenderParts);
+            _body = new CharacterAssembler(parts, material,
+                bonePlacementDependency: _composition.Get<BonePlacement>(),
+                damageFlashPainterDependency: _composition.Get<DamageFlashPainter>(),
+                humanRestSizeReaderDependency: _composition.Get<HumanRestSizeReader>()
+            ).Assemble(_rig, new AppearanceSet(parts.DefaultPreset), _pose.Equipment.RenderParts);
         }
 
         public void RunTicks(int ticks, InputChange change, IPoseFrameWatcher watcher)

@@ -38,12 +38,9 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         public Vector3 GripReachArc => _gripReachArc;
         public bool SheathesOnFinish => _sheathesOnFinish;
 
-        public static StrikeAnimation Create(PoseTrack track)
+        internal void Configure(PoseTrack track)
         {
-            StrikeAnimation animation = CreateInstance<StrikeAnimation>();
-            animation._track = track;
-
-            return animation;
+            _track = track;
         }
 
         public StrikeAnimation WithIsTwoHandedGrip(bool isTwoHanded = true)
@@ -55,7 +52,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
 
         public bool IsTwoHandedIn(CombatActionPhase phase)
         {
-            return _isTwoHandedGrip && CombatActionPhases.Contains(_oneHandedPhases, phase) == false;
+            return _isTwoHandedGrip && default(CombatActionPhases).Contains(_oneHandedPhases, phase) == false;
         }
 
         public StrikeAnimation WithOneHandedPhases(CombatActionPhaseMask phases)

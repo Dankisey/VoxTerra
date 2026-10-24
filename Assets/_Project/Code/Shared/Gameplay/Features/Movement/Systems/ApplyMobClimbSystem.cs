@@ -3,6 +3,7 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
@@ -14,8 +15,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         private readonly IWorld _world;
         private readonly MovementSettings _settings;
+        private readonly ClimbTransition _climbTransition;
+        private readonly LedgeMantle _ledgeMantle;
+        private readonly MovementStep _movementStep;
+        private readonly WallFinder _wallFinder;
 
-        public ApplyMobClimbSystem(Contexts contexts, IWorld world, MovementSettings settings)
+        public ApplyMobClimbSystem(Contexts contexts, IWorld world, MovementSettings settings,
+            ClimbTransition climbTransitionDependency,
+            LedgeMantle ledgeMantleDependency,
+            MovementStep movementStepDependency,
+            WallFinder wallFinderDependency
+        )
             : base(contexts.game, GameMatcher.AllOf(
                     GameMatcher.Mob,
                     GameMatcher.Position,
@@ -27,6 +37,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 .NoneOf(GameMatcher.PredictedMovement)
             )
         {
+            _climbTransition = climbTransitionDependency;
+            _ledgeMantle = ledgeMantleDependency;
+            _movementStep = movementStepDependency;
+            _wallFinder = wallFinderDependency;
             _world = world;
             _settings = settings;
         }
@@ -59,7 +73,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         private bool TryGrab(GameEntity mob, ref ClimbState climb)
         {
             bool hasNoAction = mob.hasCombatActionState == false || mob.combatActionState.Value.ActionId == (ushort)CombatActionId.None;
-            bool hasMove = mob.hasDirection && MovementStep.HasMoveDirection(mob.direction.Value);
+            bool hasMove = mob.hasDirection && _movementStep.HasMoveDirection(mob.direction.Value);
             bool canGrab = mob.pathAgent.Value.CanClimb && mob.hasMobMoveGoal && hasNoAction && hasMove;
 
             if (canGrab == false || TryGetClimbTarget(mob, out float3 target) == false)
@@ -70,16 +84,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             float height = mob.capsuleShape.Height;
             float rise = target.y - feet.y;
             bool hasRise = rise > POSITION_TOLERANCE && rise <= mob.pathAgent.Value.ClimbBlocks + POSITION_TOLERANCE;
-            bool hasRoomAbove = hasRise && VoxelBox.IsBlocked(_world, feet, radius, height + rise, out _, out _) == false;
-            bool hasRoomAtTop = VoxelBox.IsBlocked(_world, target, radius, height, out _, out _) == false;
-            bool hasLanding = hasRoomAtTop && VoxelBox.IsSupported(_world, target, radius);
+            bool hasRoomAbove = hasRise && default(VoxelBox).IsBlocked(_world, feet, radius, height + rise, out _, out _) == false;
+            bool hasRoomAtTop = default(VoxelBox).IsBlocked(_world, target, radius, height, out _, out _) == false;
+            bool hasLanding = hasRoomAtTop && default(VoxelBox).IsSupported(_world, target, radius);
 
             if (hasRoomAbove == false || hasLanding == false)
                 return false;
 
             float3 toWall = mob.direction.Value / math.sqrt(math.lengthsq(mob.direction.Value));
-            bool hasWall = WallFinder.TryFindPushedWall(_world, feet, toWall, radius, height, out ClimbWallSide wall);
-            bool canHold = hasWall && WallFinder.IsHolding(_world, feet, wall, radius, height);
+            bool hasWall = _wallFinder.TryFindPushedWall(_world, feet, toWall, radius, height, out ClimbWallSide wall);
+            bool canHold = hasWall && _wallFinder.IsHolding(_world, feet, wall, radius, height);
 
             if (canHold == false)
                 return false;
@@ -119,7 +133,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             float3 feet = mob.position.Value;
             float radius = mob.capsuleShape.Radius;
             float height = mob.capsuleShape.Height;
-            bool isHolding = WallFinder.IsHolding(_world, feet, climb.Wall, radius, height);
+            bool isHolding = _wallFinder.IsHolding(_world, feet, climb.Wall, radius, height);
 
             if (isHolding == false)
             {
@@ -130,7 +144,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
             ClimbState mantle = climb;
             float mantleHeight = math.min(_settings.Climb.ClimbTopMantleHeight, height * HAND_HEIGHT_SHARE);
-            bool hasLedge = LedgeMantle.TryStart(_world, feet, climb.Wall, radius, height, mantleHeight, ref mantle);
+            bool hasLedge = _ledgeMantle.TryStart(_world, feet, climb.Wall, radius, height, mantleHeight, ref mantle);
             bool isWantedLedge = hasLedge && math.abs(mantle.TransitionTo.y - climb.TransitionTo.y) <= POSITION_TOLERANCE;
 
             if (isWantedLedge)
@@ -143,7 +157,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
             float3 wanted = feet + math.up() * (_settings.Climb.ClimbUpSpeed * SimulationTime.TICK_DELTA);
             bool hasMoved = TryMove(mob, wanted);
-            bool canStillHold = WallFinder.IsHolding(_world, mob.position.Value, climb.Wall, radius, height);
+            bool canStillHold = _wallFinder.IsHolding(_world, mob.position.Value, climb.Wall, radius, height);
 
             if (hasMoved == false || canStillHold == false)
             {
@@ -157,8 +171,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         private void Mantle(GameEntity mob, ref ClimbState climb)
         {
-            climb.TransitionProgress = ClimbTransition.AdvancedProgress(climb, float2.zero, _settings.Climb);
-            float3 wanted = ClimbTransition.FeetAt(climb, _settings.Climb);
+            climb.TransitionProgress = _climbTransition.AdvancedProgress(climb, float2.zero, _settings.Climb);
+            float3 wanted = _climbTransition.FeetAt(climb, _settings.Climb);
 
             if (TryMove(mob, wanted) == false)
             {
@@ -179,7 +193,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         {
             float3 feet = mob.position.Value;
             float3 velocity = (wanted - feet) / SimulationTime.TICK_DELTA;
-            MovementStep.MoveThroughVoxels(_world, _settings, mob.capsuleShape.Radius, mob.capsuleShape.Height, ref feet, ref velocity);
+            _movementStep.MoveThroughVoxels(_world, _settings, mob.capsuleShape.Radius, mob.capsuleShape.Height, ref feet, ref velocity);
             mob.ReplacePosition(feet);
             mob.ReplaceVelocity(float3.zero);
 

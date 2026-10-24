@@ -1,6 +1,7 @@
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
@@ -8,12 +9,31 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
     {
         private readonly IWorld _world;
         private readonly MovementSettings _settings;
+        private readonly FlightStep _flightStep;
+        private readonly MovementBodyReader _movementBodyReader;
+        private readonly MovementStep _movementStep;
+        private readonly StepUpRules _stepUpRules;
+        private readonly SwimStep _swimStep;
+        private readonly WaterDepth _waterDepth;
 
-        public ApplyGravitySystem(Contexts contexts, IWorld world, MovementSettings settings)
+        public ApplyGravitySystem(Contexts contexts, IWorld world, MovementSettings settings,
+            FlightStep flightStepDependency,
+            MovementBodyReader movementBodyReaderDependency,
+            MovementStep movementStepDependency,
+            StepUpRules stepUpRulesDependency,
+            SwimStep swimStepDependency,
+            WaterDepth waterDepthDependency
+        )
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Position, GameMatcher.Velocity, GameMatcher.CapsuleShape, GameMatcher.Alive)
                 .NoneOf(GameMatcher.PredictedMovement, GameMatcher.HeldBody)
             )
         {
+            _flightStep = flightStepDependency;
+            _movementBodyReader = movementBodyReaderDependency;
+            _movementStep = movementStepDependency;
+            _stepUpRules = stepUpRulesDependency;
+            _swimStep = swimStepDependency;
+            _waterDepth = waterDepthDependency;
             _world = world;
             _settings = settings;
         }
@@ -35,15 +55,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             if (canFly)
             {
                 float3 velocity = entity.velocity.Value;
-                velocity.y = FlightStep.CalculateVerticalSpeed(entity.position.Value.y, velocity.y, entity.flight);
+                velocity.y = _flightStep.CalculateVerticalSpeed(entity.position.Value.y, velocity.y, entity.flight);
                 entity.ReplaceVelocity(velocity);
 
                 return;
             }
 
-            float waterDepth = entity.isSwimming ? WaterDepth.Of(_world, entity.position.Value) : 0f;
+            float waterDepth = entity.isSwimming ? _waterDepth.Of(_world, entity.position.Value) : 0f;
             float bodyHeight = entity.capsuleShape.Height;
-            bool isAfloat = entity.isSwimming && SwimStep.IsAtSurface(_settings.Swim, waterDepth, bodyHeight);
+            bool isAfloat = entity.isSwimming && _swimStep.IsAtSurface(_settings.Swim, waterDepth, bodyHeight);
 
             if (TryRiseOntoStep(entity, isAfloat))
                 return;
@@ -58,7 +78,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             if (entity.isGrounded)
                 return;
 
-            entity.ReplaceVelocity(MovementStep.Fall(entity.velocity.Value, _settings));
+            entity.ReplaceVelocity(_movementStep.Fall(entity.velocity.Value, _settings));
         }
 
         private bool TryRiseOntoStep(GameEntity entity, bool isAfloat)
@@ -70,9 +90,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             bool canStep = entity.hasStepUp && entity.hasDirection && entity.isCanMove;
             float3 stepDirection = float3.zero;
             float riseSpeed = 0f;
-            bool isRising = canStep && StepUpRules.TryRise(
+            bool isRising = canStep && _stepUpRules.TryRise(
                 _world,
-                MovementBodyReader.Read(entity),
+                _movementBodyReader.Read(entity),
                 entity.position.Value,
                 horizontalSpeed,
                 entity.direction.Value,
@@ -94,7 +114,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
             if (wasSteppingUp)
             {
-                entity.ReplaceVelocity(StepUpRules.WithoutLeftoverRise(velocity));
+                entity.ReplaceVelocity(_stepUpRules.WithoutLeftoverRise(velocity));
                 entity.RemoveSteppingUp();
             }
 
@@ -107,7 +127,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             const bool WANTS_DIVE = false;
 
             float3 velocity = entity.velocity.Value;
-            velocity.y = SwimStep.VerticalSpeedOf(velocity.y, waterDepth, bodyHeight, WANTS_RISE, WANTS_DIVE, _settings.Swim);
+            velocity.y = _swimStep.VerticalSpeedOf(velocity.y, waterDepth, bodyHeight, WANTS_RISE, WANTS_DIVE, _settings.Swim);
             entity.ReplaceVelocity(velocity);
         }
     }

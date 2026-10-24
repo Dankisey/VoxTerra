@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Scatter;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Combat;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
@@ -10,6 +11,14 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private const int ANGLE_CHANNEL = 2;
         private const float HALF = 0.5f;
         private const float FULL_TURN = Mathf.PI * 2f;
+        private readonly ScatterLaunch _scatterLaunch;
+        private readonly SeededFraction _seededFraction;
+
+        public GroundScatterer(ScatterLaunch scatterLaunchDependency, SeededFraction seededFractionDependency)
+        {
+            _scatterLaunch = scatterLaunchDependency;
+            _seededFraction = seededFractionDependency;
+        }
 
         public void Scatter(GroundScatterActionVisualData visual, Vector3 hitPoint, Color color, bool isWater, uint seed, List<ScatterCube> cubes)
         {
@@ -23,18 +32,18 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
                 {
                     Position = position,
                     Size = visual.CubeSize,
-                    Velocity = ScatterLaunch.VelocityOf(position, hitPoint, seed, index, visual.Motion),
+                    Velocity = _scatterLaunch.VelocityOf(position, hitPoint, seed, index, visual.Motion),
                     Color = color,
-                    LifetimeSeconds = ScatterLaunch.LifetimeOf(seed, index, visual.Motion),
+                    LifetimeSeconds = _scatterLaunch.LifetimeOf(seed, index, visual.Motion),
                     VanishesInWater = isWater
                 });
             }
         }
 
-        private static Vector3 PositionOf(GroundScatterActionVisualData visual, Vector3 hitPoint, uint seed, int index)
+        private Vector3 PositionOf(GroundScatterActionVisualData visual, Vector3 hitPoint, uint seed, int index)
         {
-            float distance = visual.SpreadRadius * Mathf.Sqrt(SeededFraction.Of(seed, index, DISTANCE_CHANNEL));
-            float angle = SeededFraction.Of(seed, index, ANGLE_CHANNEL) * FULL_TURN;
+            float distance = visual.SpreadRadius * Mathf.Sqrt(_seededFraction.Of(seed, index, DISTANCE_CHANNEL));
+            float angle = _seededFraction.Of(seed, index, ANGLE_CHANNEL) * FULL_TURN;
             Vector3 sideways = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * distance;
 
             return hitPoint + sideways + Vector3.up * (visual.CubeSize * HALF);

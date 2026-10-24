@@ -9,6 +9,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
     {
         private const byte HASH_TAG = 10;
         private const uint NO_PACK = 0u;
+        private readonly LivingEntityFinder _livingEntityFinder;
+
+        public PackMembersTargetingModule(LivingEntityFinder livingEntityFinderDependency)
+        {
+            _livingEntityFinder = livingEntityFinderDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
 
@@ -59,7 +65,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
 
         private bool IsMember(GameEntity candidate, GameEntity source, uint packId)
         {
-            bool isLivingOther = candidate != source && LivingEntityFinder.IsLiving(candidate);
+            bool isLivingOther = candidate != source && _livingEntityFinder.IsLiving(candidate);
 
             if (isLivingOther == false)
                 return false;

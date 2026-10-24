@@ -15,6 +15,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Creatures
 {
@@ -48,7 +54,7 @@ namespace _Project.Code.Tests.Creatures
         private const int WARMUP_FRAMES = 10;
         private const int REINTERRUPT_FRAME = 3;
 
-        private static readonly PoseLayerKind[] _defaultOrder =
+        private readonly PoseLayerKind[] _defaultOrder =
         {
             PoseLayerKind.BodyMotion, PoseLayerKind.Flight, PoseLayerKind.Wings,
             PoseLayerKind.FlyingStagger, PoseLayerKind.Tail, PoseLayerKind.Strike,
@@ -57,11 +63,11 @@ namespace _Project.Code.Tests.Creatures
             PoseLayerKind.TransitionClearance
         };
 
-        private static readonly BindingFlags _sceneMethodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private static readonly BindingFlags _motionFieldFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        private static readonly MethodInfo _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _sceneMethodFlags, null, new[] { typeof(Scene) }, null);
-        private static readonly MethodInfo _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _sceneMethodFlags);
-        private static readonly MethodInfo _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _sceneMethodFlags);
+        private readonly BindingFlags _sceneMethodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private readonly BindingFlags _motionFieldFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        private readonly MethodInfo _setTarget;
+        private readonly MethodInfo _getTarget;
+        private readonly MethodInfo _clearTarget;
         private readonly List<CreatureBody> _bodies = new List<CreatureBody>();
 
         private Scene _preview;
@@ -72,6 +78,16 @@ namespace _Project.Code.Tests.Creatures
         private string _sourceBefore;
         private bool _sourceWasDirty;
         private SceneState[] _scenes;
+        private readonly CreatureLayerOrderFactory _creatureLayerOrderFactory;
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public FlyingCreaturePoseComposerTests()
+        {
+            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _sceneMethodFlags, null, new[] { typeof(Scene) }, null);
+            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _sceneMethodFlags);
+            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _sceneMethodFlags);
+            _creatureLayerOrderFactory = _testComposition.Get<CreatureLayerOrderFactory>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -89,7 +105,7 @@ namespace _Project.Code.Tests.Creatures
             _sourceBefore = EditorJsonUtility.ToJson(_source);
             _sourceWasDirty = EditorUtility.IsDirty(_source);
             _species = Object.Instantiate(_source);
-            SetOrder(CreatureSpecies.DefaultWingLayerOrder());
+            SetOrder(_creatureLayerOrderFactory.DefaultWingLayerOrder());
             _preview = EditorSceneManager.NewPreviewScene();
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _world = new MovementTestWorld();
@@ -124,7 +140,7 @@ namespace _Project.Code.Tests.Creatures
             Assert.IsFalse(frame.HasHumanoidPose);
             Assert.AreSame(body.Rig, frame.Rig);
             Assert.AreEqual(LAYER_COUNT, body.Pose.Layers.Count);
-            CollectionAssert.AreEqual(_defaultOrder, CreatureSpecies.DefaultWingLayerOrder());
+            CollectionAssert.AreEqual(_defaultOrder, _creatureLayerOrderFactory.DefaultWingLayerOrder());
             CollectionAssert.AreEqual(_defaultOrder, KindsOf(body));
 
             foreach (IPoseLayer layer in body.Pose.Layers)
@@ -237,7 +253,7 @@ namespace _Project.Code.Tests.Creatures
         [TestCase(2)]
         public void InvalidWingedOrder_FallsBackToEachRequiredLayerAndReportsOnce(int invalidCase)
         {
-            PoseLayerKind[] order = CreatureSpecies.DefaultWingLayerOrder();
+            PoseLayerKind[] order = _creatureLayerOrderFactory.DefaultWingLayerOrder();
 
             if (invalidCase == 0)
                 order[0] = order[order.Length - 1];
@@ -391,7 +407,32 @@ namespace _Project.Code.Tests.Creatures
             try
             {
                 _setTarget.Invoke(null, new object[] { _preview });
-                CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, StartRoot(airborne), Quaternion.Euler(0f, INITIAL_YAW, 0f));
+                CreatureBody body = new CreatureAssembler(null, _objects,
+                    bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                    creatureLayerOrderFactoryDependency: _creatureLayerOrderFactory,
+                    creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                    creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                    footCadenceDependency: _testComposition.Get<FootCadence>(),
+                    footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                    footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                    footMotionDependency: _testComposition.Get<FootMotion>(),
+                    footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                    footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                    footReachDependency: _testComposition.Get<FootReach>(),
+                    footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                    footStepperDependency: _testComposition.Get<FootStepper>(),
+                    footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                    genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                    groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                    humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                    stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                    wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                    boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                    dodgePoseDependency: _dodgePose,
+                    container: new AuthoringComposition().Container
+                ).Assemble(_species, StartRoot(airborne), Quaternion.Euler(0f, INITIAL_YAW, 0f));
                 _bodies.Add(body);
                 body.IsFlightRequested = true;
                 Assert.AreEqual(_preview, body.Root.scene);
@@ -419,7 +460,7 @@ namespace _Project.Code.Tests.Creatures
         {
             PoseClock clock = new PoseClock(0u, 0f, FRAME_SECONDS, 0f);
 
-            return new PoseFrame(body.Rig, _world, clock);
+            return new PoseFrame(body.Rig, _world, clock, movementStepDependency: _testComposition.Get<MovementStep>());
         }
 
         private void SetOrder(PoseLayerKind[] order)
@@ -446,7 +487,7 @@ namespace _Project.Code.Tests.Creatures
 
         private Vector3 StartRoot(bool airborne)
         {
-            Vector3 root = MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            Vector3 root = new GroundPositionFinder().At(0.5f, 0.5f);
             root.y += airborne ? AIR_HEIGHT : 0f;
 
             return root;

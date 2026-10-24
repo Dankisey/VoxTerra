@@ -124,7 +124,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
         public bool IsVisibleIn(CombatActionPhase phase)
         {
-            return CombatActionPhases.Contains(VisibleInPhases, phase);
+            return default(CombatActionPhases).Contains(VisibleInPhases, phase);
         }
     }
 }

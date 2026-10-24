@@ -67,7 +67,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        private static Transform Find(GameObject root, string name)
+        private Transform Find(GameObject root, string name)
         {
             Transform found = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(child => child.name == name);
             Assert.That(found, Is.Not.Null, "Actual model lacks " + name);
@@ -75,17 +75,17 @@ namespace _Project.Code.Tests.Combat
             return found;
         }
 
-        private static Vector3 NockOf(Transform segment)
+        private Vector3 NockOf(Transform segment)
         {
             return segment.localPosition + segment.localRotation * Vector3.up * segment.localScale.y * HALF;
         }
 
-        private static Vector3 AnchorOf(Transform segment)
+        private Vector3 AnchorOf(Transform segment)
         {
             return segment.localPosition - segment.localRotation * Vector3.up * segment.localScale.y * HALF;
         }
 
-        private static void AssertNear(Vector3 actual, Vector3 expected, string message)
+        private void AssertNear(Vector3 actual, Vector3 expected, string message)
         {
             Assert.That(Vector3.Distance(actual, expected), Is.LessThan(POSITION_TOLERANCE), message);
         }

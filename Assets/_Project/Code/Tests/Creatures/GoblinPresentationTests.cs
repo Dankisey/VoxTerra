@@ -22,6 +22,11 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Creatures
 {
@@ -42,13 +47,43 @@ namespace _Project.Code.Tests.Creatures
         private ActionPresentationCatalog _presentation;
         private ProjectileDefinition _arrow;
         private CharacterAnimationSettings _animation;
+        private readonly BowAim _bowAim;
+        private readonly BowAnimationFactory _bowAnimationFactory;
+        private readonly BowMotion _bowMotion;
+        private readonly CharacterAnimationSettingsFactory _characterAnimationSettingsFactory;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CreatureSpeciesValidator _creatureSpeciesValidator;
+        private readonly MobActionInputReader _mobActionInputReader;
+        private readonly PoseTrackFactory _poseTrackFactory;
+        private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint;
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public GoblinPresentationTests()
+        {
+            _bowAim = _testComposition.Get<BowAim>();
+            _bowAnimationFactory = _testComposition.Get<BowAnimationFactory>();
+            _bowMotion = _testComposition.Get<BowMotion>();
+            _characterAnimationSettingsFactory = _testComposition.Get<CharacterAnimationSettingsFactory>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _creatureSpeciesValidator = _testComposition.Get<CreatureSpeciesValidator>();
+            _mobActionInputReader = _testComposition.Get<MobActionInputReader>();
+            _poseTrackFactory = _testComposition.Get<PoseTrackFactory>();
+            _poseTrackSampler = _testComposition.Get<PoseTrackSampler>();
+            _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
+            _projectileLaunchCreator = _testComposition.Get<ProjectileLaunchCreator>();
+            _projectileLaunchPoint = _testComposition.Get<ProjectileLaunchPoint>();
+        }
 
         [SetUp]
         public void SetUp()
         {
-            _arrow = Keep(ProjectileDefinition.Create(1, SPEED, GRAVITY, 0.03f));
+            _arrow = Keep(_projectileDefinitionCreator.Create(1, SPEED, GRAVITY, 0.03f));
             ActionInstructionData instruction = new ActionInstructionData(null, new SelfCombatTargetingData(), new SpawnProjectileCombatEffectData(_arrow));
-            CombatActionDefinition action = Keep(CombatActionDefinition.Create(ACTION_ID, instruction)
+            CombatActionDefinition action = Keep(
+                _combatActionDefinitionCreator.Create(ACTION_ID, instruction)
                 .WithWindupTicks(PHASE_TICKS).WithActiveTicks(PHASE_TICKS).WithRecoveryTicks(PHASE_TICKS));
             _combat = Keep(ScriptableObject.CreateInstance<CombatCatalog>());
             _combat.ApplyDefinitionsForAuthoring(new CombatCatalogData().WithActions(action));
@@ -57,15 +92,16 @@ namespace _Project.Code.Tests.Creatures
             Vector3 guard = new Vector3(0.4f, 1.1f, 0.45f);
             Vector3 drawn = new Vector3(0.4f, 1.1f, -0.05f);
             Vector3 released = new Vector3(0.4f, 1.1f, 0.6f);
-            PoseTrack track = Keep(PoseTrack.Create(
+            PoseTrack track = Keep(
+                _poseTrackFactory.Create(
                 BowPhase(bowHand, guard, drawn),
                 BowPhase(bowHand, drawn, drawn),
                 BowPhase(bowHand, drawn, released),
                 BowPhase(bowHand, released, guard)
             ));
-            BowAnimation bow = Keep(BowAnimation.Create(track));
+            BowAnimation bow = Keep(_bowAnimationFactory.Create(track));
             _presentation.ApplyPoseForAuthoring(action, bow);
-            _animation = Keep(CharacterAnimationSettings.CreateDefault());
+            _animation = Keep(_characterAnimationSettingsFactory.CreateDefault());
         }
 
         [TearDown]
@@ -87,8 +123,8 @@ namespace _Project.Code.Tests.Creatures
 
             Assert.That(drawPhase, Is.EqualTo(CombatActionPhase.Draw));
             Assert.That(releasePhase, Is.EqualTo(CombatActionPhase.Release));
-            Assert.That(BowMotion.DrawLength(drawEnd), Is.GreaterThan(BowMotion.DrawLength(drawStart) + 0.4f));
-            Assert.That(BowMotion.DrawLength(releaseEnd), Is.LessThan(BowMotion.DrawLength(releaseStart) - 0.4f));
+            Assert.That(_bowMotion.DrawLength(drawEnd), Is.GreaterThan(_bowMotion.DrawLength(drawStart) + 0.4f));
+            Assert.That(_bowMotion.DrawLength(releaseEnd), Is.LessThan(_bowMotion.DrawLength(releaseStart) - 0.4f));
         }
 
         [Test]
@@ -107,7 +143,7 @@ namespace _Project.Code.Tests.Creatures
         {
             CombatActionState action = State(CombatActionPhase.Windup);
             bool hasPose = TrySample(action, START_TICK - 1, 0.9f, out BowSample early);
-            ProjectileDefinition projectile = MobHumanoidPose.ProjectileOf(_combat.Definitions.ActionById(ACTION_ID));
+            ProjectileDefinition projectile = _mobActionInputReader.ProjectileOf(_combat.Definitions.ActionById(ACTION_ID));
             BowSample start = Sample(CombatActionPhase.Windup, START_TICK, out CombatActionPhase _);
 
             Assert.That(hasPose, Is.True);
@@ -123,9 +159,9 @@ namespace _Project.Code.Tests.Creatures
             const float DISTANCE = 14f;
             float3 point = new float3(0f, targetHeight, DISTANCE);
             EmptyWorld world = new EmptyWorld();
-            float pitch = BowAim.PitchOf(BowAim.LaunchDirectionOf(world, float3.zero, HEIGHT, point, math.forward(), _arrow));
-            float3 chest = ProjectileLaunchPoint.AtChestOf(float3.zero, HEIGHT);
-            ProjectileLaunch launch = ProjectileLaunch.FromBody(world, _arrow, float3.zero, HEIGHT, point, point - chest, _arrow.Speed);
+            float pitch = _bowAim.PitchOf(_bowAim.LaunchDirectionOf(world, float3.zero, HEIGHT, point, math.forward(), _arrow));
+            float3 chest = _projectileLaunchPoint.AtChestOf(float3.zero, HEIGHT);
+            ProjectileLaunch launch = _projectileLaunchCreator.FromBody(world, _arrow, float3.zero, HEIGHT, point, point - chest, _arrow.Speed);
             float wanted = -math.atan2(launch.Velocity.y, math.length(launch.Velocity.xz));
 
             Assert.That(pitch, Is.EqualTo(wanted).Within(EPSILON));
@@ -144,11 +180,11 @@ namespace _Project.Code.Tests.Creatures
                 sample.BowUp, sample.BowRoll, sample.Lean, sample.Twist, sample.HeadPitch);
             float yaw = math.radians(yawDegrees);
             float pitch = math.radians(pitchDegrees);
-            Quaternion rotation = BowAim.AimRotationOf(scaled, yaw, pitch);
+            Quaternion rotation = _bowAim.AimRotationOf(scaled, yaw, pitch);
             Vector3 expected = (Quaternion)math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch)) * Vector3.forward;
-            Vector3 actual = rotation * (Vector3)BowMotion.AimDirection(scaled);
+            Vector3 actual = rotation * (Vector3)_bowMotion.AimDirection(scaled);
             Vector3 up = rotation * (Vector3)scaled.BowUp;
-            Quaternion weapon = rotation * (Quaternion)BowMotion.WeaponRotation(scaled);
+            Quaternion weapon = rotation * (Quaternion)_bowMotion.WeaponRotation(scaled);
 
             Assert.That(Vector3.Distance(actual, expected), Is.LessThan(EPSILON));
             Assert.That(Vector3.Distance(weapon * Vector3.forward, expected), Is.LessThan(EPSILON));
@@ -161,11 +197,36 @@ namespace _Project.Code.Tests.Creatures
             CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(GoblinContentBuilder.SPECIES_PATH);
             Assert.That(species, Is.Not.Null, "Build GoblinContentBuilder.Create before checking its content.");
             List<string> errors = new List<string>();
-            Assert.That(CreatureSpeciesValidator.TryValidate(species, errors), Is.True, string.Join("; ", errors));
+            Assert.That(_creatureSpeciesValidator.TryValidate(species, errors), Is.True, string.Join("; ", errors));
 
             using (GameObjectFactory objects = new GameObjectFactory(new PreloadedAssetsLoader()))
             {
-                CreatureBody body = new CreatureAssembler(null, objects).Assemble(species, Vector3.zero, Quaternion.identity);
+                CreatureBody body = new CreatureAssembler(null, objects,
+                    bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                    creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
+                    creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                    creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                    footCadenceDependency: _testComposition.Get<FootCadence>(),
+                    footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                    footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                    footMotionDependency: _testComposition.Get<FootMotion>(),
+                    footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                    footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                    footReachDependency: _testComposition.Get<FootReach>(),
+                    footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                    footStepperDependency: _testComposition.Get<FootStepper>(),
+                    footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                    genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                    groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                    humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                    stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                    wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                    boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                    dodgePoseDependency: _dodgePose,
+                    container: new AuthoringComposition().Container
+                ).Assemble(species, Vector3.zero, Quaternion.identity);
 
                 try
                 {
@@ -192,7 +253,7 @@ namespace _Project.Code.Tests.Creatures
 
         private BowSample Sample(CombatActionPhase phase, uint tick, out CombatActionPhase bowPhase)
         {
-            bowPhase = MobHumanoidPose.ActionInputOf(State(phase), BOW_WEAPON_ID, isBow: true).VisiblePhase;
+            bowPhase = _mobActionInputReader.ActionInputOf(State(phase), BOW_WEAPON_ID, isBow: true).VisiblePhase;
             bool hasPose = TrySample(State(phase), tick, 0f, out BowSample sample);
             Assert.That(hasPose, Is.True);
 
@@ -201,17 +262,21 @@ namespace _Project.Code.Tests.Creatures
 
         private bool TrySample(in CombatActionState state, uint tick, float alpha, out BowSample sample)
         {
-            ActionPoseSampler sampler = new ActionPoseSampler(_combat, _presentation, _animation);
-            bool hasMoment = sampler.TryGetBowMoment(MobHumanoidPose.ActionInputOf(state, BOW_WEAPON_ID, isBow: true), tick, alpha, out PoseTrackMoment moment, out float _);
+            ActionPoseSampler sampler = new ActionPoseSampler(_combat, _presentation, _animation,
+                actionMotionFinderDependency: _testComposition.Get<ActionMotionFinder>(),
+                actionPoseTimingDependency: _testComposition.Get<ActionPoseTiming>()
+            );
+            bool hasMoment = sampler.TryGetBowMoment(
+                _mobActionInputReader.ActionInputOf(state, BOW_WEAPON_ID, isBow: true), tick, alpha, out PoseTrackMoment moment, out float _);
             sample = default(BowSample);
 
             if (hasMoment == false)
                 return false;
 
-            PosePartSample[] parts = new PosePartSample[PoseTrackSampler.PartCount];
+            PosePartSample[] parts = new PosePartSample[_poseTrackSampler.PartCount];
             Assert.That(moment.Track.TryGetPhase(moment.PhaseIndex, out PoseTrackPhase phase), Is.True);
-            PoseTrackSampler.Sample(phase, moment.PhaseShare, parts);
-            sample = BowSample.Of(
+            _poseTrackSampler.Sample(phase, moment.PhaseShare, parts);
+            sample = new BowSample(
                 parts[(int)PosePart.WeaponHand],
                 parts[(int)PosePart.FreeHand],
                 parts[(int)PosePart.Torso],
@@ -221,18 +286,18 @@ namespace _Project.Code.Tests.Creatures
             return true;
         }
 
-        private static PoseTrackPhase BowPhase(Vector3 bowHand, Vector3 stringFrom, Vector3 stringTo)
+        private PoseTrackPhase BowPhase(Vector3 bowHand, Vector3 stringFrom, Vector3 stringTo)
         {
-            PosePartKey bow = PosePartKey.At(bowHand).WithWeapon(Vector3.up, 0f);
+            PosePartKey bow = new PosePartKey(bowHand).WithWeapon(Vector3.up, 0f);
 
-            return PoseTrackPhase.Create(
+            return new PoseTrackPhase(
                 "Bow",
-                PosePartMotion.Between(PosePart.WeaponHand, bow, bow).WithSpace(PoseSpace.Aim),
-                PosePartMotion.Between(PosePart.FreeHand, PosePartKey.At(stringFrom), PosePartKey.At(stringTo)).WithSpace(PoseSpace.Aim)
+                new PosePartMotion(PosePart.WeaponHand, bow, bow).WithSpace(PoseSpace.Aim),
+                new PosePartMotion(PosePart.FreeHand, new PosePartKey(stringFrom), new PosePartKey(stringTo)).WithSpace(PoseSpace.Aim)
             );
         }
 
-        private static CombatActionState State(CombatActionPhase phase)
+        private CombatActionState State(CombatActionPhase phase)
         {
             return new CombatActionState
             {

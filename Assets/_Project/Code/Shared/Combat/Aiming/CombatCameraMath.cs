@@ -30,7 +30,7 @@ namespace _Project.Code.Shared.Combat.Aiming
         }
     }
 
-    public static class CombatCameraMath
+    public sealed class CombatCameraMath
     {
         public const byte MIDDLE_ZOOM = byte.MaxValue / 2;
 
@@ -43,8 +43,22 @@ namespace _Project.Code.Shared.Combat.Aiming
         private const float DUCK_STEP = 0.25f;
         private const float MAX_DUCK = 3f;
         private const int DUCK_REFINE_STEPS = 4;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly LookDirection _lookDirection;
+        private readonly VoxelRaycast _voxelRaycast;
 
-        public static CombatCameraPose DesiredPose(float3 feet, float yaw, float pitch, byte zoom, CombatAimParams aim)
+        public CombatCameraMath(
+            CombatAimOrigin combatAimOriginDependency,
+            LookDirection lookDirectionDependency,
+            VoxelRaycast voxelRaycastDependency
+        )
+        {
+            _combatAimOrigin = combatAimOriginDependency;
+            _lookDirection = lookDirectionDependency;
+            _voxelRaycast = voxelRaycastDependency;
+        }
+
+        public CombatCameraPose DesiredPose(float3 feet, float yaw, float pitch, byte zoom, CombatAimParams aim)
         {
             float distance = ZoomDistance(zoom, aim.MinZoom, aim.MaxZoom);
             float3 shoulderOffset = ToFloat3(aim.ShoulderOffset) * ShoulderScale(distance, aim.MinZoom);
@@ -52,7 +66,7 @@ namespace _Project.Code.Shared.Combat.Aiming
             return PoseBehind(feet, yaw, pitch, distance, shoulderOffset, aim);
         }
 
-        public static CombatCameraPose PoseBehind(
+        public CombatCameraPose PoseBehind(
             float3 feet,
             float yaw,
             float pitch,
@@ -61,27 +75,27 @@ namespace _Project.Code.Shared.Combat.Aiming
             CombatAimParams aim
         )
         {
-            float3 pivot = CombatAimOrigin.EyeOf(feet, yaw, aim);
-            float3 forward = LookDirection.Of(yaw, pitch);
+            float3 pivot = _combatAimOrigin.EyeOf(feet, yaw, aim);
+            float3 forward = _lookDirection.Of(yaw, pitch);
             float3 shoulder = math.mul(quaternion.RotateY(yaw), shoulderOffset);
             float3 position = pivot + shoulder - forward * distance;
 
             return new CombatCameraPose(pivot, position, forward);
         }
 
-        public static float ShoulderScale(float distance, float minZoom)
+        public float ShoulderScale(float distance, float minZoom)
         {
             bool hasMinZoom = minZoom > MIN_LENGTH;
 
             return hasMinZoom ? distance / minZoom : 1f;
         }
 
-        public static CombatCameraPose ResolveCollision(IWorld world, CombatCameraPose desired, float collisionMargin)
+        public CombatCameraPose ResolveCollision(IWorld world, CombatCameraPose desired, float collisionMargin)
         {
             return ResolveCollision(world, desired, collisionMargin, NO_PROBE);
         }
 
-        public static CombatCameraPose ResolveCollision(
+        public CombatCameraPose ResolveCollision(
             IWorld world,
             CombatCameraPose desired,
             float collisionMargin,
@@ -111,19 +125,19 @@ namespace _Project.Code.Shared.Combat.Aiming
             return new CombatCameraPose(desired.Pivot, position, desired.Forward);
         }
 
-        public static CombatAimRay AimRayOf(CombatCameraPose pose)
+        public CombatAimRay AimRayOf(CombatCameraPose pose)
         {
             return new CombatAimRay(pose.Position, pose.Forward);
         }
 
-        public static float ZoomDistance(byte zoom, float minimum, float maximum)
+        public float ZoomDistance(byte zoom, float minimum, float maximum)
         {
             float normalized = NormalizedZoomOf(zoom);
 
             return math.lerp(minimum, maximum, normalized);
         }
 
-        public static byte ZoomByteAfterDistanceDelta(byte zoom, float distanceDelta, CombatAimParams aim)
+        public byte ZoomByteAfterDistanceDelta(byte zoom, float distanceDelta, CombatAimParams aim)
         {
             float minimum = math.min(aim.MinZoom, aim.MaxZoom);
             float maximum = math.max(aim.MinZoom, aim.MaxZoom);
@@ -138,14 +152,14 @@ namespace _Project.Code.Shared.Combat.Aiming
             return ZoomByteOfNormalized(normalized);
         }
 
-        private static bool IsBlockedByCeiling(IWorld world, float3 pivot, float3 direction, float distance)
+        private bool IsBlockedByCeiling(IWorld world, float3 pivot, float3 direction, float distance)
         {
-            bool isBlocked = VoxelRaycast.TryFirstSolid(world, pivot, direction, distance, out _, out float3 faceNormal);
+            bool isBlocked = _voxelRaycast.TryFirstSolid(world, pivot, direction, distance, out _, out float3 faceNormal);
 
             return isBlocked && faceNormal.y < 0f;
         }
 
-        private static bool TryDuckUnder(IWorld world, CombatCameraPose desired, float probeRadius, out CombatCameraPose ducked)
+        private bool TryDuckUnder(IWorld world, CombatCameraPose desired, float probeRadius, out CombatCameraPose ducked)
         {
             ducked = desired;
             float blockedDrop = 0f;
@@ -181,7 +195,7 @@ namespace _Project.Code.Shared.Combat.Aiming
             return true;
         }
 
-        private static bool IsPathFree(IWorld world, CombatCameraPose desired, float drop, float probeRadius)
+        private bool IsPathFree(IWorld world, CombatCameraPose desired, float drop, float probeRadius)
         {
             float3 lowered = desired.Position - math.up() * drop;
             float3 displacement = lowered - desired.Pivot;
@@ -190,7 +204,7 @@ namespace _Project.Code.Shared.Combat.Aiming
             return FreeDistanceOf(world, desired.Pivot, displacement / distance, distance, probeRadius) >= distance;
         }
 
-        private static float FreeDistanceOf(
+        private float FreeDistanceOf(
             IWorld world,
             float3 pivot,
             float3 direction,
@@ -214,14 +228,14 @@ namespace _Project.Code.Shared.Combat.Aiming
             return free;
         }
 
-        private static float ProbeDistance(IWorld world, float3 origin, float3 direction, float distance)
+        private float ProbeDistance(IWorld world, float3 origin, float3 direction, float distance)
         {
-            return VoxelRaycast.TryFirstSolid(world, origin, direction, distance, out float hitDistance)
+            return _voxelRaycast.TryFirstSolid(world, origin, direction, distance, out float hitDistance)
                 ? hitDistance
                 : distance;
         }
 
-        private static float NormalizedZoomOf(byte zoom)
+        private float NormalizedZoomOf(byte zoom)
         {
             if (zoom <= MIDDLE_ZOOM)
                 return zoom / LOWER_ZOOM_STEPS;
@@ -229,7 +243,7 @@ namespace _Project.Code.Shared.Combat.Aiming
             return NORMALIZED_MIDDLE + (zoom - MIDDLE_ZOOM) / UPPER_ZOOM_STEPS;
         }
 
-        private static byte ZoomByteOfNormalized(float normalized)
+        private byte ZoomByteOfNormalized(float normalized)
         {
             float clamped = math.saturate(normalized);
 
@@ -239,7 +253,7 @@ namespace _Project.Code.Shared.Combat.Aiming
             return (byte)(MIDDLE_ZOOM + math.round((clamped - NORMALIZED_MIDDLE) * UPPER_ZOOM_STEPS));
         }
 
-        private static float3 ToFloat3(Vector3 value)
+        private float3 ToFloat3(Vector3 value)
         {
             return new float3(value.x, value.y, value.z);
         }

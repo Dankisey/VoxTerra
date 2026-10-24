@@ -20,17 +20,36 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const float STANDS_STILL = 0f;
 
         private readonly FootPlacementMemory _memory;
+        private readonly FootLegIndices _footLegIndices;
+        private readonly FootMotion _footMotion;
+        private readonly FootReach _footReach;
+        private readonly FootReachLimit _footReachLimit;
+        private readonly FootStepper _footStepper;
+        private readonly FootTurnRules _footTurnRules;
 
-        public FootPlacementConstraints(FootPlacementMemory memory)
+        public FootPlacementConstraints(FootPlacementMemory memory,
+            FootLegIndices footLegIndicesDependency,
+            FootMotion footMotionDependency,
+            FootReach footReachDependency,
+            FootReachLimit footReachLimitDependency,
+            FootStepper footStepperDependency,
+            FootTurnRules footTurnRulesDependency
+        )
         {
+            _footLegIndices = footLegIndicesDependency;
+            _footMotion = footMotionDependency;
+            _footReach = footReachDependency;
+            _footReachLimit = footReachLimitDependency;
+            _footStepper = footStepperDependency;
+            _footTurnRules = footTurnRulesDependency;
             _memory = memory;
         }
 
         public float3 ConstrainToHipReach(int leg, float3 point, in CharacterProportions body)
         {
-            return FootReach.ConstrainedToJoint(
+            return _footReach.ConstrainedToJoint(
                 point,
-                _memory.Pairs[FootLegIndices.PairOf(leg)].Hip,
+                _memory.Pairs[_footLegIndices.PairOf(leg)].Hip,
                 _memory.Rotation,
                 body.LegReach,
                 body.FootClearance,
@@ -42,24 +61,24 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             FootState foot = _memory.StateOf(leg);
             bool isReachingForLedge = foot.Mode == FootMode.Stepping && foot.IsOverLedge;
-            float bodyGround = _memory.Pairs[FootLegIndices.PairOf(leg)].Root.y;
+            float bodyGround = _memory.Pairs[_footLegIndices.PairOf(leg)].Root.y;
             bool isPlanted = foot.Mode == FootMode.Planted;
             bool isLeftBelow = isPlanted && foot.Position.y - body.AnkleHeight < bodyGround - settings.Legs.MaxFootRise;
             bool isHoldingDuringStepUp = isPlanted && _memory.LeadingLedgeLeg != NO_LEG;
             bool isStretched = isReachingForLedge || isLeftBelow || isHoldingDuringStepUp;
 
-            return isStretched ? StretchedReachOf(body, settings) : body.LegReach;
+            return isStretched ? _footReachLimit.StretchedReachOf(body, settings) : body.LegReach;
         }
 
         public void ApplyConstraints(LegPairLayout[] pairs, CharacterAnimationSettings settings)
         {
             for (int leg = 0; leg < _memory.LegCount; leg++)
             {
-                CharacterProportions body = pairs[FootLegIndices.PairOf(leg)].Body;
+                CharacterProportions body = pairs[_footLegIndices.PairOf(leg)].Body;
 
-                _memory.StateOf(leg).Rendered = FootReach.ConstrainedToJoint(
+                _memory.StateOf(leg).Rendered = _footReach.ConstrainedToJoint(
                     _memory.StateOf(leg).Rendered,
-                    _memory.Pairs[FootLegIndices.PairOf(leg)].Hip,
+                    _memory.Pairs[_footLegIndices.PairOf(leg)].Hip,
                     _memory.Rotation,
                     ReachOf(leg, body, settings),
                     body.FootClearance,
@@ -72,8 +91,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             for (int pair = 1; pair < _memory.PairCount; pair++)
             {
-                SeparateAlongBody(FootLegIndices.FirstLegOf(pair) + LEFT, pairs[pair].Body);
-                SeparateAlongBody(FootLegIndices.FirstLegOf(pair) + RIGHT, pairs[pair].Body);
+                SeparateAlongBody(_footLegIndices.FirstLegOf(pair) + LEFT, pairs[pair].Body);
+                SeparateAlongBody(_footLegIndices.FirstLegOf(pair) + RIGHT, pairs[pair].Body);
             }
         }
 
@@ -105,7 +124,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             if (_memory.PairCount < 2)
                 return;
 
-            int pair = FootLegIndices.PairOf(leg);
+            int pair = _footLegIndices.PairOf(leg);
             float gap = pairs[pair].Body.MinFootSeparation;
             float3 forward = math.mul(rotation, math.forward());
             ref FootState foot = ref _memory.StateOf(leg);
@@ -133,14 +152,14 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private void SeparateFeet(int pair, in CharacterProportions body)
         {
-            ref FootState left = ref _memory.StateOf(FootLegIndices.FirstLegOf(pair) + LEFT);
-            ref FootState right = ref _memory.StateOf(FootLegIndices.FirstLegOf(pair) + RIGHT);
+            ref FootState left = ref _memory.StateOf(_footLegIndices.FirstLegOf(pair) + LEFT);
+            ref FootState right = ref _memory.StateOf(_footLegIndices.FirstLegOf(pair) + RIGHT);
             float3 hip = _memory.Pairs[pair].Hip;
             quaternion inverse = math.inverse(_memory.Rotation);
             float3 localLeft = math.mul(inverse, left.Rendered - hip);
             float3 localRight = math.mul(inverse, right.Rendered - hip);
-            bool hasLateralMovement = FootStepper.IsSidewaysMovement(_memory.BodyVelocity, _memory.Rotation)
-                || FootStepper.IsDiagonalMovement(_memory.BodyVelocity, _memory.Rotation);
+            bool hasLateralMovement = _footStepper.IsSidewaysMovement(_memory.BodyVelocity, _memory.Rotation)
+                || _footStepper.IsDiagonalMovement(_memory.BodyVelocity, _memory.Rotation);
             float leftShare = ShareOfSeparation(left, right);
             float rightShare = MOVES_ALONE - leftShare;
 
@@ -174,7 +193,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             right.Rendered += axis * (push * rightShare);
         }
 
-        private static float ShareOfSeparation(in FootState left, in FootState right)
+        private float ShareOfSeparation(in FootState left, in FootState right)
         {
             bool isLeftPlanted = left.Mode == FootMode.Planted;
             bool isRightPlanted = right.Mode == FootMode.Planted;
@@ -185,21 +204,16 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return isLeftPlanted ? STANDS_STILL : MOVES_ALONE;
         }
 
-        public static float StretchedReachOf(in CharacterProportions body, CharacterAnimationSettings settings)
-        {
-            return math.max(body.LegReach, settings.Legs.StepUpLegReach * body.Scale);
-        }
-
         public bool IsPastSidewaysRoom(int leg, LegPairLayout[] pairs)
         {
-            int pair = FootLegIndices.PairOf(leg);
+            int pair = _footLegIndices.PairOf(leg);
 
-            if (FootStepPlanner.IsCarriedByTurn(pairs[pair]) == false || _memory.StateOf(leg).Mode != FootMode.Planted)
+            if (_footTurnRules.IsCarriedByTurn(pairs[pair]) == false || _memory.StateOf(leg).Mode != FootMode.Planted)
                 return false;
 
             CharacterProportions body = pairs[pair].Body;
             float3 local = math.mul(math.inverse(_memory.Rotation), _memory.StateOf(leg).Position - _memory.Pairs[pair].Root);
-            float outward = local.x * FootLegIndices.SideSignOf(leg);
+            float outward = local.x * _footLegIndices.SideSignOf(leg);
             bool isTooWide = outward > body.MaxFootSideways;
             bool isUnderPartner = outward < -body.MinFootSeparation * EVEN_SHARE;
 
@@ -208,12 +222,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public bool IsOutOfReach(int leg, in CharacterProportions body)
         {
-            return FootMotion.IsOutOfReach(_memory.StateOf(leg), _memory.Pairs[FootLegIndices.PairOf(leg)].Hip, _memory.Rotation, body);
+            return _footMotion.IsOutOfReach(_memory.StateOf(leg), _memory.Pairs[_footLegIndices.PairOf(leg)].Hip, _memory.Rotation, body);
         }
 
         public bool IsOutOfRoom(int leg, LegPairLayout[] pairs)
         {
-            return IsOutOfReach(leg, pairs[FootLegIndices.PairOf(leg)].Body) || IsPastSidewaysRoom(leg, pairs);
+            return IsOutOfReach(leg, pairs[_footLegIndices.PairOf(leg)].Body) || IsPastSidewaysRoom(leg, pairs);
         }
     }
 }

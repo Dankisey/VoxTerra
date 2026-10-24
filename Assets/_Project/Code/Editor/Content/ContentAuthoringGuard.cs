@@ -4,15 +4,15 @@ using UnityEngine.SceneManagement;
 
 namespace _Project.Code.Editor.Content
 {
-    public static class ContentAuthoringGuard
+    public sealed class ContentAuthoringGuard
     {
-        public static void RequireEditMode()
+        public void RequireEditMode()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Stop Play Mode before editing content.");
         }
 
-        public static void RequireCleanScene()
+        public void RequireCleanScene()
         {
             RequireEditMode();
 

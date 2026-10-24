@@ -6,13 +6,13 @@ using UnityEngine;
 namespace _Project.Code.Tests.Vox
 {
 
-    public static class VoxTestFile
+    public sealed class VoxTestFile
     {
         public const int PALETTE_SIZE = 256;
 
         private const int VERSION = 150;
 
-        public static byte[] Build(int3 size, VoxVoxel[] voxels, Color32[] palette = null)
+        public byte[] Build(int3 size, VoxVoxel[] voxels, Color32[] palette = null)
         {
             MemoryStream children = new MemoryStream();
             BinaryWriter childrenWriter = new BinaryWriter(children);
@@ -39,7 +39,7 @@ namespace _Project.Code.Tests.Vox
             return file.ToArray();
         }
 
-        public static Color32[] PaletteWith(int colorIndex, Color32 color)
+        public Color32[] PaletteWith(int colorIndex, Color32 color)
         {
             Color32[] palette = new Color32[PALETTE_SIZE];
 
@@ -51,7 +51,7 @@ namespace _Project.Code.Tests.Vox
             return palette;
         }
 
-        private static void WriteSize(BinaryWriter writer, int3 size)
+        private void WriteSize(BinaryWriter writer, int3 size)
         {
             const int SIZE_CONTENT = 12;
 
@@ -61,7 +61,7 @@ namespace _Project.Code.Tests.Vox
             writer.Write(size.z);
         }
 
-        private static void WriteVoxels(BinaryWriter writer, VoxVoxel[] voxels)
+        private void WriteVoxels(BinaryWriter writer, VoxVoxel[] voxels)
         {
             const int BYTES_PER_VOXEL = 4;
             const int COUNTER_SIZE = 4;
@@ -78,7 +78,7 @@ namespace _Project.Code.Tests.Vox
             }
         }
 
-        private static void WritePalette(BinaryWriter writer, Color32[] palette)
+        private void WritePalette(BinaryWriter writer, Color32[] palette)
         {
             const int BYTES_PER_COLOR = 4;
 
@@ -95,7 +95,7 @@ namespace _Project.Code.Tests.Vox
             }
         }
 
-        private static void WriteChunkHeader(BinaryWriter writer, string id, int contentSize, int childrenSize)
+        private void WriteChunkHeader(BinaryWriter writer, string id, int contentSize, int childrenSize)
         {
             writer.Write(id.ToCharArray());
             writer.Write(contentSize);

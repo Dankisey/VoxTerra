@@ -1,19 +1,24 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Validation;
 
 namespace _Project.Code.Shared.Combat.LastingEffects
 {
     public sealed class LastingEffectModules
     {
-        private static readonly LastingEffectModules _default = new(
-            new ModifyStatLastingEffectModule(),
+        private readonly Dictionary<Type, LastingEffectModule> _modules = new();
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+        [Zenject.Inject]
+        public LastingEffectModules(CombatReferenceValidator combatReferenceValidatorDependency) : this(
+            new ModifyStatLastingEffectModule(combatReferenceValidatorDependency: combatReferenceValidatorDependency),
             new InvulnerabilityLastingEffectModule(),
             new InvisibilityLastingEffectModule(),
-            new ParryWindowLastingEffectModule(),
+            new ParryWindowLastingEffectModule(combatReferenceValidatorDependency: combatReferenceValidatorDependency),
             new LifestealLastingEffectModule()
-        );
-
-        private readonly Dictionary<Type, LastingEffectModule> _modules = new();
+        )
+        {
+            _combatReferenceValidator = combatReferenceValidatorDependency;
+        }
 
         public LastingEffectModules(params LastingEffectModule[] modules)
         {
@@ -36,8 +41,6 @@ namespace _Project.Code.Shared.Combat.LastingEffects
                     throw new ArgumentException($"Invalid or duplicate lasting effect hash tag: {module.HashTag}", nameof(modules));
             }
         }
-
-        public static LastingEffectModules Default => _default;
 
         public bool TryGet(Type dataType, out LastingEffectModule module)
         {

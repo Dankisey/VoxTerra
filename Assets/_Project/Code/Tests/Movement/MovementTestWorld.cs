@@ -14,6 +14,7 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -34,15 +35,19 @@ namespace _Project.Code.Tests.Movement
 
         private readonly ChunkStore _store = new ChunkStore(SLOT_CAPACITY);
         private readonly Dictionary<int3, BlockType> _placedBlocks = new Dictionary<int3, BlockType>();
-        private readonly BlockPropertyTables _blockTables = new BlockPropertyTables();
-        private readonly PathGraph _pathGraph = new PathGraph();
+        private readonly BlockPropertyTables _blockTables;
+        private readonly PathGraph _pathGraph;
 
         private SimulationTestHost _simulation;
         private CombatCatalog _combatCatalog;
         private uint _nextNetworkId = 1;
-
+        private readonly BlockProperties _blockProperties;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public MovementTestWorld()
         {
+            _pathGraph = new PathGraph();
+            _blockTables = new BlockPropertyTables(properties: _testComposition.Get<BlockProperties>());
+            _blockProperties = _testComposition.Get<BlockProperties>();
             Contexts = new Contexts();
             MovementSettings = ScriptableObject.CreateInstance<MovementSettings>();
             BuildGround();
@@ -62,11 +67,6 @@ namespace _Project.Code.Tests.Movement
 
         public ChunkBlockReader BlockReader => new ChunkBlockReader(_store.CreateView(), _blockTables.IsSolid);
 
-        public static float3 GroundPosition(float x, float z)
-        {
-            return new float3(x, GROUND_HEIGHT, z);
-        }
-
         public BlockType GetBlock(int3 worldPosition)
         {
             return _store.GetBlock(worldPosition);
@@ -74,7 +74,7 @@ namespace _Project.Code.Tests.Movement
 
         public bool IsSolid(int3 worldPosition)
         {
-            return BlockProperties.IsSolid[(int)_store.GetBlock(worldPosition)];
+            return _blockProperties.IsSolid[(int)_store.GetBlock(worldPosition)];
         }
 
         public bool IsResident(int3 chunkCoordinate)
@@ -85,7 +85,7 @@ namespace _Project.Code.Tests.Movement
         public void PlaceBlock(int3 worldPosition, BlockType blockType)
         {
             _placedBlocks[worldPosition] = blockType;
-            RebuildChunk(ChunkCoordinates.ToChunk(worldPosition));
+            RebuildChunk(default(ChunkCoordinates).ToChunk(worldPosition));
         }
 
         public void PlaceBlocksInBox(int3 from, int3 to, BlockType blockType)
@@ -101,7 +101,7 @@ namespace _Project.Code.Tests.Movement
                         int3 position = new int3(x, y, z);
 
                         _placedBlocks[position] = blockType;
-                        touchedChunks.Add(ChunkCoordinates.ToChunk(position));
+                        touchedChunks.Add(default(ChunkCoordinates).ToChunk(position));
                     }
                 }
             }
@@ -237,14 +237,14 @@ namespace _Project.Code.Tests.Movement
 
         private void ApplyPlacedBlocks(int3 chunkCoordinate, NativeArray<byte> blocks)
         {
-            int3 origin = ChunkCoordinates.ToWorldOrigin(chunkCoordinate);
+            int3 origin = default(ChunkCoordinates).ToWorldOrigin(chunkCoordinate);
 
             foreach (KeyValuePair<int3, BlockType> placed in _placedBlocks)
             {
-                if (math.all(ChunkCoordinates.ToChunk(placed.Key) == chunkCoordinate) == false)
+                if (math.all(default(ChunkCoordinates).ToChunk(placed.Key) == chunkCoordinate) == false)
                     continue;
 
-                blocks[PackedVoxels.IndexOf(placed.Key - origin)] = (byte)placed.Value;
+                blocks[default(PackedVoxels).IndexOf(placed.Key - origin)] = (byte)placed.Value;
             }
         }
     }

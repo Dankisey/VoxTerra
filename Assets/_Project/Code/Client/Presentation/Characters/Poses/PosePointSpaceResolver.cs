@@ -2,6 +2,8 @@ using System;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
@@ -11,6 +13,14 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         private bool _hasReportedMissingAnchor;
         private bool _hasReportedCollapsedAxis;
+        private readonly FootReach _footReach;
+        private readonly WallLimbReach _wallLimbReach;
+
+        public PosePointSpaceResolver(FootReach footReachDependency, WallLimbReach wallLimbReachDependency)
+        {
+            _footReach = footReachDependency;
+            _wallLimbReach = wallLimbReachDependency;
+        }
 
         public bool TryResolve(in PosePointSpaceContext context, in PosePartGeometry geometry, CreatureBone bone, bool usesPlacedBase, PoseTrackKey key, Vector3 fromKeyPoint, out PoseAnchorSpace space)
         {
@@ -107,9 +117,21 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Vector3 sourcePoint = usesPlacedBase ? context.PlacedSourcePoints[index] : context.SourcePoints[index];
             Quaternion sourceRotation = usesPlacedBase ? context.PlacedSourceRotations[index] : context.SourceRotations[index];
             space = new PoseAnchorSpace(
-                matrix, boneRotation, rig.RestRotationOf(bone), sourcePoint, sourceRotation,
-                joint, pivot, reach, weight, context.Draft.LegsWeight, frame.Body.Scale, context.Draft.BodyLeanDegrees, geometry.ReachMode,
-                from, to, geometry.FromFallback, key, fromKeyPoint
+                pointMatrix: matrix,
+                rotation: boneRotation,
+                restRotation: rig.RestRotationOf(bone), sourcePoint: sourcePoint,
+                sourceRotation: sourceRotation,
+                joint: joint,
+                pivot: pivot, reach: reach, weight: weight,
+                legsWeight: context.Draft.LegsWeight,
+                scale: frame.Body.Scale,
+                leanInput: context.Draft.BodyLeanDegrees,
+                reachMode: geometry.ReachMode,
+                fromAnchor: from,
+                toAnchor: to,
+                fromFallback: geometry.FromFallback, key: key, fromKeyPoint: fromKeyPoint,
+                footReachDependency: _footReach,
+                wallLimbReachDependency: _wallLimbReach
             );
 
             return true;
@@ -202,7 +224,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return transform == null ? rig.transform.position : transform.position;
         }
 
-        private static PosePart PartOf(CreatureBone bone)
+        private PosePart PartOf(CreatureBone bone)
         {
             return bone switch
             {

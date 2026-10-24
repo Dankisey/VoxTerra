@@ -3,6 +3,7 @@ using System.Reflection;
 using _Project.Code.Shared.Characters;
 using NUnit.Framework;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -10,6 +11,12 @@ namespace _Project.Code.Tests.Characters
     public sealed class CreatureRigValidationTests
     {
         private readonly List<CreatureRigDefinition> _created = new List<CreatureRigDefinition>();
+        private readonly CreatureRigValidator _creatureRigValidator;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public CreatureRigValidationTests()
+        {
+            _creatureRigValidator = _testComposition.Get<CreatureRigValidator>();
+        }
 
         [TearDown]
         public void TearDown()
@@ -25,7 +32,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<string> errors = new List<string>();
 
-            Assert.IsTrue(CreatureRigValidator.TryValidateRig(Biped(), errors), string.Join("; ", errors));
+            Assert.IsTrue(_creatureRigValidator.TryValidateRig(Biped(), errors), string.Join("; ", errors));
         }
 
         [Test]
@@ -35,7 +42,7 @@ namespace _Project.Code.Tests.Characters
 
             SetField(rig, "_id", (byte)0);
 
-            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(_creatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -45,7 +52,7 @@ namespace _Project.Code.Tests.Characters
 
             Slots(rig).Add(new CreatureRigSlot(CreatureBone.Hips, "SecondHips"));
 
-            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(_creatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -55,7 +62,7 @@ namespace _Project.Code.Tests.Characters
 
             Slots(rig).Add(new CreatureRigSlot(CreatureBone.Neck, "Hips"));
 
-            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(_creatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -65,7 +72,7 @@ namespace _Project.Code.Tests.Characters
 
             Slots(rig).Add(new CreatureRigSlot(CreatureBone.Neck, string.Empty));
 
-            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(_creatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -75,7 +82,7 @@ namespace _Project.Code.Tests.Characters
 
             SetField(rig, "_rootBone", CreatureBone.Neck);
 
-            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(_creatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -86,7 +93,7 @@ namespace _Project.Code.Tests.Characters
             // Use an arm so leg-pair validation cannot hide a broken empty-chain check.
             Limbs(rig).Add(new CreatureLimb("Empty", CreatureLimbKind.Arm, CreatureBodySide.Center, new CreatureBone[0]));
 
-            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(_creatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -101,7 +108,7 @@ namespace _Project.Code.Tests.Characters
                 new[] { CreatureBone.LeftShoulder })
             );
 
-            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(_creatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -111,7 +118,7 @@ namespace _Project.Code.Tests.Characters
 
             Limbs(rig).Reverse();
 
-            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(_creatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -126,7 +133,7 @@ namespace _Project.Code.Tests.Characters
                 new[] { CreatureBone.LeftUpperLeg })
             );
 
-            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(_creatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -134,7 +141,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<CreatureRigDefinition> rigs = new List<CreatureRigDefinition> { Biped(), Biped() };
 
-            Assert.IsFalse(CreatureRigValidator.TryValidateCatalog(rigs, new List<string>()));
+            Assert.IsFalse(_creatureRigValidator.TryValidateCatalog(rigs, new List<string>()));
         }
 
         [Test]
@@ -142,7 +149,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<CreatureRigDefinition> rigs = new List<CreatureRigDefinition> { null };
 
-            Assert.IsFalse(CreatureRigValidator.TryValidateCatalog(rigs, new List<string>()));
+            Assert.IsFalse(_creatureRigValidator.TryValidateCatalog(rigs, new List<string>()));
         }
 
         private CreatureRigDefinition Biped()
@@ -178,22 +185,22 @@ namespace _Project.Code.Tests.Characters
             return rig;
         }
 
-        private static List<CreatureRigSlot> Slots(CreatureRigDefinition rig)
+        private List<CreatureRigSlot> Slots(CreatureRigDefinition rig)
         {
             return (List<CreatureRigSlot>)FieldOf("_slots").GetValue(rig);
         }
 
-        private static List<CreatureLimb> Limbs(CreatureRigDefinition rig)
+        private List<CreatureLimb> Limbs(CreatureRigDefinition rig)
         {
             return (List<CreatureLimb>)FieldOf("_limbs").GetValue(rig);
         }
 
-        private static void SetField(CreatureRigDefinition rig, string name, object value)
+        private void SetField(CreatureRigDefinition rig, string name, object value)
         {
             FieldOf(name).SetValue(rig, value);
         }
 
-        private static FieldInfo FieldOf(string name)
+        private FieldInfo FieldOf(string name)
         {
             FieldInfo field = typeof(CreatureRigDefinition).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
 

@@ -5,9 +5,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    public static class ProjectileAirflow
+    public sealed class ProjectileAirflow
     {
-        public static void Apply(
+        public void Apply(
             IWorld world,
             float3 position,
             ProjectileDefinition definition,

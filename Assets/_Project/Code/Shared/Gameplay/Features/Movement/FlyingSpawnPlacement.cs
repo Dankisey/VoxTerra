@@ -4,9 +4,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class FlyingSpawnPlacement
+    public sealed class FlyingSpawnPlacement
     {
-        public static float3 FindAtHeight(
+        private readonly MovementStep _movementStep;
+
+        public FlyingSpawnPlacement(MovementStep movementStepDependency)
+        {
+            _movementStep = movementStepDependency;
+        }
+
+        public float3 FindAtHeight(
             float3 surfaceFeet,
             float wantedHeight,
             MovementBody body,
@@ -17,8 +24,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float3 position = surfaceFeet;
             float rise = math.max(wantedHeight - surfaceFeet.y, 0f);
             float3 velocity = new float3(0f, rise / SimulationTime.TICK_DELTA, 0f);
-
-            MovementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref position, ref velocity);
+            _movementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref position, ref velocity);
 
             return position;
         }

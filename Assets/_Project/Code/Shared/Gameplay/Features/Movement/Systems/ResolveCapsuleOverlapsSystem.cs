@@ -4,6 +4,7 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.World;
 using Entitas;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
@@ -18,9 +19,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         private readonly MovementSettings _settings;
         private readonly IWorld _world;
         private readonly IGroup<GameEntity> _capsules;
+        private readonly BodySeparation _bodySeparation;
+        private readonly MovementStep _movementStep;
 
-        public ResolveCapsuleOverlapsSystem(Contexts contexts, IWorld world, MovementSettings settings)
+        public ResolveCapsuleOverlapsSystem(Contexts contexts, IWorld world, MovementSettings settings,
+            BodySeparation bodySeparationDependency,
+            MovementStep movementStepDependency
+        )
         {
+            _bodySeparation = bodySeparationDependency;
+            _movementStep = movementStepDependency;
             _settings = settings;
             _world = world;
             _capsules = contexts.game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Alive)
@@ -63,7 +71,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         {
             float3 leftPosition = left.position.Value;
             float3 rightPosition = right.position.Value;
-            bool overlapsVertically = BodySeparation.AreOverlappingVertically(leftPosition.y, left.capsuleShape.Height, rightPosition.y, right.capsuleShape.Height);
+            bool overlapsVertically = _bodySeparation.AreOverlappingVertically(leftPosition.y, left.capsuleShape.Height, rightPosition.y, right.capsuleShape.Height);
 
             if (overlapsVertically == false)
                 return false;
@@ -81,7 +89,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             if (penetration < MovementConstants.MIN_RESOLVED_OVERLAP)
                 return false;
 
-            float2 separation = BodySeparation.DirectionApart(offset, distance);
+            float2 separation = _bodySeparation.DirectionApart(offset, distance);
             float2 shift = separation * (penetration * _settings.OverlapPushShare);
             bool hasLeftMoved = TryMoveApart(left, new float3(-shift.x, 0f, -shift.y));
             bool hasRightMoved = TryMoveApart(right, new float3(shift.x, 0f, shift.y));
@@ -93,8 +101,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         {
             float3 position = capsule.position.Value;
             float3 correctionSpeed = shift / SimulationTime.TICK_DELTA;
-
-            MovementStep.MoveThroughVoxels(_world, _settings, capsule.capsuleShape.Radius, capsule.capsuleShape.Height, ref position, ref correctionSpeed);
+            _movementStep.MoveThroughVoxels(_world, _settings, capsule.capsuleShape.Radius, capsule.capsuleShape.Height, ref position, ref correctionSpeed);
 
             bool hasMoved = math.any(position != capsule.position.Value);
 

@@ -75,9 +75,9 @@ namespace _Project.Code.Shared.Navigation
 
         private void FindFlightPath(ref PathSearchCore core, ref PathSearchSummary summary)
         {
-            FlightSearchBudget budget = FlightSearchBudget.For(Query);
+            FlightSearchBudget budget = new FlightSearchBudget(Query);
             budget.TrySpend();
-            bool hasStartRoom = FlightStepRules.HasRoom(Blocks, Query.Agent, Query.StartFeet, 0f);
+            bool hasStartRoom = default(FlightStepRules).HasRoom(Blocks, Query.Agent, Query.StartFeet, 0f);
 
             if (hasStartRoom == false)
             {

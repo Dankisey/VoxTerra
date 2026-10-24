@@ -5,9 +5,9 @@ using FishNet.Object;
 
 namespace _Project.Code.Server.Net
 {
-    public static class SpawnablePrefabFinder
+    public sealed class SpawnablePrefabFinder
     {
-        public static NetworkObject Find<TBridge>(NetworkManager network) where TBridge : NetworkBehaviour
+        public NetworkObject Find<TBridge>(NetworkManager network) where TBridge : NetworkBehaviour
         {
             PrefabObjects prefabs = network.SpawnablePrefabs;
 

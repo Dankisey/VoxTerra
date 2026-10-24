@@ -21,6 +21,17 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -50,30 +61,106 @@ namespace _Project.Code.Tests.Combat
         private MobEntityFactory _mobs;
         private ResolveCharacterCapabilitiesSystem _capabilities;
         private Systems _systems;
+        private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MobAttackStarter _mobAttackStarter;
+        private readonly MobBehaviourDefaults _mobBehaviourDefaults;
+        private readonly MobSettingsValidator _mobSettingsValidator;
+        private readonly MobSpeciesDefinition.MobSpeciesDefinitionCreator _mobSpeciesDefinitionCreator;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly TeamRelation _teamRelation;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
+        private readonly ActionEventRules _actionEventRules = new ActionEventRules();
+        private readonly CombatModeRules _combatModeRules = new CombatModeRules();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobCombatTests()
+        {
+            _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _strikeVolumeFinder = _testComposition.Get<StrikeVolumeFinder>();
+            _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _mobAttackStarter = _testComposition.Get<MobAttackStarter>();
+            _mobBehaviourDefaults = _testComposition.Get<MobBehaviourDefaults>();
+            _mobSettingsValidator = _testComposition.Get<MobSettingsValidator>();
+            _mobSpeciesDefinitionCreator = _testComposition.Get<MobSpeciesDefinition.MobSpeciesDefinitionCreator>();
+            _playerInteraction = _testComposition.Get<PlayerInteraction>();
+            _teamRelation = _testComposition.Get<TeamRelation>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog);
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
             _bite = FindBaselineAction(WOLF_BITE_NAME);
-            _species = MobSpeciesDefinition.Create(SPECIES_ID, _bite);
+            _species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, _bite);
             _networkIds = new NetworkIdAllocator(_contexts);
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_contexts, _networkIds, _catalog, _mobSettings);
 
             _systems = new Systems();
             _systems.Add(_capabilities);
-            _systems.Add(new AdvanceMobActionsSystem(_contexts, _catalog, _mobSettings));
+            _systems.Add(new AdvanceMobActionsSystem(_contexts, _catalog, _mobSettings,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>(),
+                    bodyHitboxFinder: _bodyHitboxFinder,
+                    combatHitQuery: _combatHitQuery,
+                    strikeVolumeFinder: _strikeVolumeFinder,
+                    actionEventRules: _actionEventRules,
+                    actionEventRecorder: _actionEventRecorder
+                ));
             _systems.Add(_capabilities);
-            _systems.Add(new FireActionInstructionsSystem(_contexts, new EmptyWorld(), _catalog));
-            _systems.Add(new ValidateDamageRequestsSystem(_contexts));
-            _systems.Add(new FilterDamageByPvPSystem(_contexts));
-            _systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
-            _systems.Add(new ApplyDamageSystem(_contexts, _catalog));
-            _systems.Add(new MarkDeadSystem(_contexts, _catalog));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new EmptyWorld(), _catalog,
+                    actionEventRecorderDependency: _testComposition.Get<ActionEventRecorder>(),
+                    actionEventRulesDependency: _testComposition.Get<ActionEventRules>(),
+                    actionStepTimingDependency: _testComposition.Get<ActionStepTiming>(),
+                    actionTriggerClockDependency: _testComposition.Get<ActionTriggerClock>(),
+                    aimedTargetRulesDependency: _testComposition.Get<AimedTargetRules>(),
+                    chargedShotsDependency: _testComposition.Get<ChargedShots>(),
+                    combatActionSourceDependency: _testComposition.Get<CombatActionSource>(),
+                    combatAimOriginDependency: _testComposition.Get<CombatAimOrigin>(),
+                    combatEffectEmitterDependency: _testComposition.Get<CombatEffectEmitter>(),
+                    combatHitQueryDependency: _testComposition.Get<CombatHitQuery>(),
+                    combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                    combatPoseGeometryDependency: _testComposition.Get<CombatPoseGeometry>(),
+                    combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>(),
+                    combatTargetingModulesDependency: _testComposition.Get<CombatTargetingModules>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    lookDirectionDependency: _testComposition.Get<LookDirection>(),
+                    teamRelationDependency: _teamRelation,
+                    voxelRaycastDependency: _testComposition.Get<VoxelRaycast>(),
+                    abilityAimCalculatorDependency: new AbilityAimCalculator(
+                        claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                        modules: _testComposition.Get<CombatTargetingModules>(),
+                        lookDirection: _testComposition.Get<LookDirection>(),
+                        aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                    )
+                ));
+            _systems.Add(new ValidateDamageRequestsSystem(_contexts, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()));
+            _systems.Add(new FilterDamageByPvPSystem(_contexts, playerInteractionDependency: _playerInteraction));
+            _systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog, combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>()));
+            _systems.Add(new ApplyDamageSystem(_contexts, _catalog,
+                    combatDamageDependency: _testComposition.Get<CombatDamage>(),
+                    combatInvisibilityDependency: _testComposition.Get<CombatInvisibility>(),
+                    combatInvulnerabilityDependency: _testComposition.Get<CombatInvulnerability>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    combatModeRules: _combatModeRules
+                ));
+            _systems.Add(new MarkDeadSystem(_contexts, _catalog, combatActionStateMachine: _combatActionStateMachine));
             _systems.Add(_capabilities);
             _systems.Add(new CleanupDamageRequestsSystem(_contexts));
             _systems.Initialize();
@@ -168,10 +255,10 @@ namespace _Project.Code.Tests.Combat
             GameEntity mob = CreateMob(float3.zero);
             GameEntity player = CreatePlayer(new float3(0f, 0f, WITHIN_BITE));
 
-            Assert.That(TeamRelation.AreAllies(mob, player), Is.False);
-            Assert.That(PlayerInteraction.CanDamage(player, mob), Is.True);
-            Assert.That(PlayerInteraction.CanDamage(mob, player), Is.True);
-            Assert.That(PlayerInteraction.CanAffect(player, mob), Is.True);
+            Assert.That(_teamRelation.AreAllies(mob, player), Is.False);
+            Assert.That(_playerInteraction.CanDamage(player, mob), Is.True);
+            Assert.That(_playerInteraction.CanDamage(mob, player), Is.True);
+            Assert.That(_playerInteraction.CanAffect(player, mob), Is.True);
         }
 
         [TestCase(MobFactionRelation.Neutral, false)]
@@ -186,8 +273,8 @@ namespace _Project.Code.Tests.Combat
             TryStartBite(biter, START_TICK);
             RunWholeBite();
 
-            Assert.That(TeamRelation.AreAllies(biter, packmate), Is.EqualTo(areAllies));
-            Assert.That(TeamRelation.AreEnemies(biter, packmate), Is.False);
+            Assert.That(_teamRelation.AreAllies(biter, packmate), Is.EqualTo(areAllies));
+            Assert.That(_teamRelation.AreEnemies(biter, packmate), Is.False);
             Assert.That(packmate.health.Current, Is.EqualTo(packmateHealth));
         }
 
@@ -195,7 +282,7 @@ namespace _Project.Code.Tests.Combat
         public void StaggeredMob_CannotStartABite()
         {
             GameEntity mob = CreateMob(float3.zero);
-            CombatActionState staggered = CombatActionStateMachine.Staggered(mob.combatActionState.Value, START_TICK, STAGGER_TICKS);
+            CombatActionState staggered = _combatActionStateMachine.Staggered(mob.combatActionState.Value, START_TICK, STAGGER_TICKS);
             mob.ReplaceCombatActionState(staggered);
 
             bool isStarted = TryStartBite(mob, START_TICK + 1u);
@@ -212,7 +299,7 @@ namespace _Project.Code.Tests.Combat
             RunWholeBite();
 
             Assert.That(mob.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(CombatActionStateMachine.CanStartAction(mob.combatActionState.Value), Is.True);
+            Assert.That(_combatActionStateMachine.CanStartAction(mob.combatActionState.Value), Is.True);
         }
 
         [Test]
@@ -220,7 +307,7 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity mob = CreateMob(float3.zero);
             CombatHistory history = new CombatHistory();
-            RecordCombatHistorySystem record = new RecordCombatHistorySystem(_contexts, history, _catalog);
+            RecordCombatHistorySystem record = new RecordCombatHistorySystem(_contexts, history, _catalog, combatPoseReaderDependency: _testComposition.Get<CombatPoseReader>());
 
             SetTick(START_TICK);
             record.Execute();
@@ -243,13 +330,13 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void MobSettingsValidator_RejectsAnAttackMissingFromTheCatalog()
         {
-            CombatActionDefinition stranger = CombatActionDefinition.Create(OTHER_ATTACK_ID);
-            MobSpeciesDefinition species = MobSpeciesDefinition.Create(SPECIES_ID, stranger);
+            CombatActionDefinition stranger = _combatActionDefinitionCreator.Create(OTHER_ATTACK_ID);
+            MobSpeciesDefinition species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, stranger);
             MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
             settings.AddSpeciesForAuthoring(species);
             List<string> errors = new List<string>();
 
-            bool isValid = MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+            bool isValid = _mobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
 
             Object.DestroyImmediate(settings);
             Object.DestroyImmediate(species);
@@ -261,14 +348,13 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void MobSettingsValidator_RejectsAReachCheckOnAnActionWithoutAVolume()
         {
-            CombatActionDefinition shapeless = CombatActionDefinition.Create(OTHER_ATTACK_ID);
-            MobSpeciesDefinition species = MobSpeciesDefinition.Create(SPECIES_ID, shapeless);
-            species.ApplyAttacksForAuthoring(MobAttackOption.Create(shapeless, MobAttackOption.DEFAULT_MAX_DISTANCE).WithIsReachChecked());
+            CombatActionDefinition shapeless = _combatActionDefinitionCreator.Create(OTHER_ATTACK_ID);
+            MobSpeciesDefinition species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, shapeless);
+            species.ApplyAttacksForAuthoring(new MobAttackOption(shapeless, MobAttackOption.DEFAULT_MAX_DISTANCE).WithIsReachChecked());
             MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
             settings.AddSpeciesForAuthoring(species);
             List<string> errors = new List<string>();
-
-            MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+            _mobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
 
             Object.DestroyImmediate(settings);
             Object.DestroyImmediate(species);
@@ -281,14 +367,13 @@ namespace _Project.Code.Tests.Combat
         [TestCase(0.5f, -1)]
         public void MobSettingsValidator_RejectsALeadOutsideItsRange(float share, int maxTicks)
         {
-            CombatActionDefinition attack = CombatActionDefinition.Create(OTHER_ATTACK_ID);
-            MobSpeciesDefinition species = MobSpeciesDefinition.Create(SPECIES_ID, attack);
-            species.ApplyAttacksForAuthoring(MobAttackOption.Create(attack, MobAttackOption.DEFAULT_MAX_DISTANCE).WithLead(share, maxTicks));
+            CombatActionDefinition attack = _combatActionDefinitionCreator.Create(OTHER_ATTACK_ID);
+            MobSpeciesDefinition species = _mobSpeciesDefinitionCreator.Create(SPECIES_ID, attack);
+            species.ApplyAttacksForAuthoring(new MobAttackOption(attack, MobAttackOption.DEFAULT_MAX_DISTANCE).WithLead(share, maxTicks));
             MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
             settings.AddSpeciesForAuthoring(species);
             List<string> errors = new List<string>();
-
-            MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+            _mobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
 
             Object.DestroyImmediate(settings);
             Object.DestroyImmediate(species);
@@ -301,14 +386,14 @@ namespace _Project.Code.Tests.Combat
         public void MobSettingsValidator_AcceptsTheBaselineBite()
         {
             MobPathSettings paths = ScriptableObject.CreateInstance<MobPathSettings>();
-            MobBehaviourDefinition behaviour = MobBehaviourDefaults.CreateWolf(MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
+            MobBehaviourDefinition behaviour = _mobBehaviourDefaults.CreateWolf(_mobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
             _species.ApplyPathSettingsForAuthoring(paths);
             _species.ApplyBehaviourForAuthoring(behaviour);
             MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
             settings.AddSpeciesForAuthoring(_species);
             List<string> errors = new List<string>();
 
-            bool isValid = MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+            bool isValid = _mobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
 
             Object.DestroyImmediate(settings);
             Object.DestroyImmediate(paths);
@@ -324,7 +409,7 @@ namespace _Project.Code.Tests.Combat
             settings.AddSpeciesForAuthoring(_species);
             List<string> errors = new List<string>();
 
-            bool isValid = MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+            bool isValid = _mobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
 
             Object.DestroyImmediate(settings);
 
@@ -339,7 +424,7 @@ namespace _Project.Code.Tests.Combat
             settings.AddSpeciesForAuthoring(_species);
             List<string> errors = new List<string>();
 
-            bool isValid = MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+            bool isValid = _mobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
 
             Object.DestroyImmediate(settings);
 
@@ -371,8 +456,7 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity mob = CreateMob(float3.zero);
             uint endsAtTick = START_TICK + STAGGER_TICKS;
-            mob.ReplaceCombatActionState(
-                CombatActionStateMachine.Staggered(mob.combatActionState.Value, START_TICK, STAGGER_TICKS)
+            mob.ReplaceCombatActionState(_combatActionStateMachine.Staggered(mob.combatActionState.Value, START_TICK, STAGGER_TICKS)
             );
 
             for (uint tick = START_TICK; tick < endsAtTick; tick++)
@@ -397,8 +481,7 @@ namespace _Project.Code.Tests.Combat
 
             GameEntity mob = CreateMob(float3.zero);
             uint endsAtTick = START_TICK + STAGGER_TICKS;
-            mob.ReplaceCombatActionState(
-                CombatActionStateMachine.Staggered(mob.combatActionState.Value, START_TICK, STAGGER_TICKS)
+            mob.ReplaceCombatActionState(_combatActionStateMachine.Staggered(mob.combatActionState.Value, START_TICK, STAGGER_TICKS)
             );
             mob.ReplaceDirection(new float3(0f, 0f, 1f));
             mob.ReplaceJumpSpeed(JUMP_SPEED);
@@ -406,10 +489,21 @@ namespace _Project.Code.Tests.Combat
             mob.isJumpSelfRequest = true;
             Systems movement = new Systems();
             movement.Add(_capabilities);
-            movement.Add(new AdvanceMobActionsSystem(_contexts, _catalog, _mobSettings));
+            movement.Add(new AdvanceMobActionsSystem(_contexts, _catalog, _mobSettings,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    combatActionStateMachineDependency: _combatActionStateMachine,
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>(),
+                    bodyHitboxFinder: _bodyHitboxFinder,
+                    combatHitQuery: _combatHitQuery,
+                    strikeVolumeFinder: _strikeVolumeFinder,
+                    actionEventRules: _actionEventRules,
+                    actionEventRecorder: _actionEventRecorder
+                ));
             movement.Add(_capabilities);
-            movement.Add(new ApplyMoveDirectionSystem(_contexts));
-            movement.Add(new ApplyJumpSystem(_contexts));
+            movement.Add(new ApplyMoveDirectionSystem(_contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            movement.Add(new ApplyJumpSystem(_contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
             movement.Initialize();
 
             SetTick(endsAtTick - 1u);
@@ -447,12 +541,12 @@ namespace _Project.Code.Tests.Combat
         {
             _capabilities.Execute();
 
-            return MobAttackStarter.TryStart(mob, _bite, tick, FACING_FORWARD);
+            return _mobAttackStarter.TryStart(mob, _bite, tick, FACING_FORWARD);
         }
 
         private GameEntity CreateMob(float3 feet)
         {
-            return _mobs.Create(_species, MobSpawn.At(feet, FACING_FORWARD));
+            return _mobs.Create(_species, new MobSpawn(feet, FACING_FORWARD));
         }
 
         private GameEntity CreatePlayer(float3 feet)
@@ -469,7 +563,7 @@ namespace _Project.Code.Tests.Combat
             entity.AddDeathTick(0u);
             entity.AddTeamId(PLAYER_TEAM);
             entity.AddPvPEnabled(false);
-            entity.AddCombatActionState(CombatActionStateMachine.Idle);
+            entity.AddCombatActionState(_combatActionStateMachine.Idle);
             entity.AddCombatStatuses(default(CombatStatusBuffer));
 
             return entity;

@@ -5,11 +5,11 @@ using _Project.Code.Shared.Combat.Targeting;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    public static class CombatHitShapeValidator
+    public sealed class CombatHitShapeValidator
     {
         private const float MAX_HALF_ANGLE_DEGREES = 180f;
 
-        public static void ValidateStrike(
+        public void ValidateStrike(
             CombatHitShapeDefinition hitShape,
             IReadOnlyList<CombatEffectData> effects,
             string owner,
@@ -22,7 +22,7 @@ namespace _Project.Code.Shared.Combat.Validation
                 ValidateSize(hitShape, owner, errors);
         }
 
-        public static void ValidateSize(CombatHitShapeDefinition hitShape, string owner, List<string> errors)
+        public void ValidateSize(CombatHitShapeDefinition hitShape, string owner, List<string> errors)
         {
             bool isBox = hitShape.Type == CombatHitShapeType.YawBox;
             bool hasInvalidBox = hitShape.BoxSize.x <= 0f || hitShape.BoxSize.y <= 0f || hitShape.BoxSize.z <= 0f;
@@ -39,7 +39,7 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add(owner + ": invalid hit sector angle");
         }
 
-        private static bool HasDamage(IReadOnlyList<CombatEffectData> effects)
+        private bool HasDamage(IReadOnlyList<CombatEffectData> effects)
         {
             foreach (CombatEffectData effect in effects)
             {

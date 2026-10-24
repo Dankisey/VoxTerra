@@ -89,7 +89,7 @@ namespace _Project.Code.Tests.Characters
             AssertPosition(new float3(0f, 0f, 4f), _smoothing.PositionAt(0f));
         }
 
-        private static void AssertPosition(float3 expected, float3 actual)
+        private void AssertPosition(float3 expected, float3 actual)
         {
             Assert.AreEqual(expected.x, actual.x, TOLERANCE);
             Assert.AreEqual(expected.y, actual.y, TOLERANCE);

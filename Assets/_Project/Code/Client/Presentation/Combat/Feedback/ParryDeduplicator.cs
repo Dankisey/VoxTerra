@@ -33,7 +33,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             _order.Clear();
         }
 
-        private static long KeyOf(CombatParryMessage message)
+        private long KeyOf(CombatParryMessage message)
         {
             return ((long)message.ParrierNetworkId << TARGET_SHIFT)
                 ^ ((long)message.SourceNetworkId << SOURCE_SHIFT)

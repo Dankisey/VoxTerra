@@ -24,7 +24,7 @@ namespace _Project.Code.Tests.Characters
             if (_surfaceByColumn.TryGetValue(column, out int surface))
                 return surface;
 
-            surface = TerrainShape.SurfaceHeight(new float2(x, z), _seed, _terrain);
+            surface = default(TerrainShape).SurfaceHeight(new float2(x, z), _seed, _terrain);
             _surfaceByColumn.Add(column, surface);
 
             return surface;
@@ -34,7 +34,7 @@ namespace _Project.Code.Tests.Characters
         {
             int surface = SurfaceHeightAt(worldPosition.x, worldPosition.z);
 
-            return TerrainShape.BlockAt(worldPosition.y, surface, _terrain);
+            return default(TerrainShape).BlockAt(worldPosition.y, surface, _terrain);
         }
 
         public bool IsSolid(int3 worldPosition)

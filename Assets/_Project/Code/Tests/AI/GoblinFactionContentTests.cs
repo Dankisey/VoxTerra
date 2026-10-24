@@ -6,6 +6,9 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using NUnit.Framework;
 using UnityEditor;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 
 namespace _Project.Code.Tests.AI
 {
@@ -15,6 +18,16 @@ namespace _Project.Code.Tests.AI
         private const string SETTINGS_PATH = "Assets/_Project/Settings/Mobs/MobSettings.asset";
         private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
+        private readonly MobAttackStarter _mobAttackStarter;
+        private readonly MobFactionRules _mobFactionRules;
+        private readonly TeamRelation _teamRelation;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public GoblinFactionContentTests()
+        {
+            _mobAttackStarter = _testComposition.Get<MobAttackStarter>();
+            _mobFactionRules = _testComposition.Get<MobFactionRules>();
+            _teamRelation = _testComposition.Get<TeamRelation>();
+        }
 
         [Test]
         public void ShippedGoblin_CanStartItsBowShotWhileSwimming()
@@ -24,11 +37,14 @@ namespace _Project.Code.Tests.AI
             CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
             Contexts contexts = new Contexts();
             MobEntityFactory factory = new MobEntityFactory(contexts, new NetworkIdAllocator(contexts), catalog, settings);
-            GameEntity mob = factory.Create(species, MobSpawn.At(float3.zero, 0f));
+            GameEntity mob = factory.Create(species, new MobSpawn(float3.zero, 0f));
             mob.isSwimming = true;
-            new ResolveCharacterCapabilitiesSystem(contexts, catalog).Execute();
+            new ResolveCharacterCapabilitiesSystem(contexts, catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            ).Execute();
 
-            bool started = MobAttackStarter.TryStart(mob, species.Attacks[0].Action, 100u, 0f);
+            bool started = _mobAttackStarter.TryStart(mob, species.Attacks[0].Action, 100u, 0f);
 
             Assert.That(started, Is.True, "The supplied goblin action is allowed in water");
             Assert.That(mob.combatActionState.Value.DefinitionId, Is.EqualTo(species.Attacks[0].Action.Id));
@@ -46,10 +62,10 @@ namespace _Project.Code.Tests.AI
             Assert.That(settings.SpeciesById(species.Id), Is.SameAs(species));
             Contexts contexts = new();
             MobEntityFactory factory = new(contexts, new NetworkIdAllocator(contexts), catalog, settings);
-            GameEntity mob = factory.Create(species, MobSpawn.At(float3.zero, 0f));
+            GameEntity mob = factory.Create(species, new MobSpawn(float3.zero, 0f));
             GameEntity player = contexts.game.CreateEntity();
             player.isPlayer = true;
-            ulong playersBit = MobFactionRules.BitOf(MobFaction.Players);
+            ulong playersBit = _mobFactionRules.BitOf(MobFaction.Players);
 
             Assert.That(mob.mobFaction.Value, Is.EqualTo(species.Faction));
             Assert.That(
@@ -57,7 +73,7 @@ namespace _Project.Code.Tests.AI
                 Is.EqualTo(playersBit),
                 "The shipped goblin faction needs an explicit Hostile relation to Players."
             );
-            Assert.That(TeamRelation.AreEnemies(mob, player), Is.True);
+            Assert.That(_teamRelation.AreEnemies(mob, player), Is.True);
         }
     }
 }

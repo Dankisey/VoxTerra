@@ -44,6 +44,23 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private bool _isInitialized;
         private bool _wasAirborne;
         private bool _wasAirborneForRoll;
+        private readonly ArmReachLimiter _armReachLimiter;
+        private readonly DodgePose _dodgePose;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly MovementStep _movementStep;
+
+        public BodyMotion(
+            ArmReachLimiter armReachLimiterDependency,
+            DodgePose dodgePoseDependency,
+            FootMotionMath footMotionMathDependency,
+            MovementStep movementStepDependency
+        )
+        {
+            _armReachLimiter = armReachLimiterDependency;
+            _dodgePose = dodgePoseDependency;
+            _footMotionMath = footMotionMathDependency;
+            _movementStep = movementStepDependency;
+        }
 
         public float3 LeftHand => _leftHand;
         public float3 RightHand => _rightHand;
@@ -80,7 +97,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             float speed = math.length(new float3(velocity.x, 0f, velocity.z));
             float swingShare = math.saturate(speed / math.max(settings.Arms.HandSwingFullSpeed, math.EPSILON));
-            float bodyYaw = MovementStep.YawOf(rotation);
+            float bodyYaw = _movementStep.YawOf(rotation);
 
             UpdateLean(speed, swingShare, deltaTime, settings);
             UpdateCrouch(velocity.y, isAirborne, deltaTime, body.Scale, settings);
@@ -92,16 +109,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             UpdateDodgePose(isDodging, bodyYaw, dodgeYaw, deltaTime, settings);
             UpdateSway(gaitPhase, swingShare, breath, body, deltaTime, settings);
             UpdateHands(root, rotation, gaitPhase, swingShare, breath, body, deltaTime, settings);
-        }
-
-        public static float3 WithinArmReach(float3 arm, in CharacterProportions body)
-        {
-            float length = math.length(arm);
-
-            if (length <= body.ArmReach || length <= math.EPSILON)
-                return arm;
-
-            return arm * (body.ArmReach / length);
         }
 
         private void UpdateSway(
@@ -116,8 +123,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float bobTarget = math.sin(gaitPhase * BOB_HALF_TURNS_PER_CYCLE * math.PI) * settings.Body.BobHeight * swingShare * body.Scale;
             float rollTarget = math.sin(gaitPhase * HALF_TURNS_PER_WAVE * math.PI) * math.radians(settings.Body.RollDegrees) * swingShare;
 
-            _bob = FootMotionMath.SmoothedScalar(_bob, bobTarget, deltaTime, settings.Body.SwayTimeConstant);
-            _roll = FootMotionMath.SmoothedScalar(_roll, rollTarget, deltaTime, settings.Body.SwayTimeConstant);
+            _bob = _footMotionMath.SmoothedScalar(_bob, bobTarget, deltaTime, settings.Body.SwayTimeConstant);
+            _roll = _footMotionMath.SmoothedScalar(_roll, rollTarget, deltaTime, settings.Body.SwayTimeConstant);
 
             HipDrop = _crouch - _bob - breath * settings.Body.BreathHeight * body.Scale;
             Roll = _roll * (WHOLE - _airShare) + DodgeRoll + _jumpRoll;
@@ -157,8 +164,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
             else
             {
-                _leftLocalHand = FootMotionMath.SmoothedTowards(_leftLocalHand, leftTarget, deltaTime, arms.HandTimeConstant);
-                _rightLocalHand = FootMotionMath.SmoothedTowards(_rightLocalHand, rightTarget, deltaTime, arms.HandTimeConstant);
+                _leftLocalHand = _footMotionMath.SmoothedTowards(_leftLocalHand, leftTarget, deltaTime, arms.HandTimeConstant);
+                _rightLocalHand = _footMotionMath.SmoothedTowards(_rightLocalHand, rightTarget, deltaTime, arms.HandTimeConstant);
             }
 
             _leftHand = root + math.mul(rotation, _leftLocalHand);
@@ -183,7 +190,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             float3 hanging = HangingArmOf(sideSign, swing, airSwing, extraSpread, body, settings);
             float3 running = RunningArmOf(sideSign, swing, airSwing, extraSpread, body, settings);
-            float3 arm = WithinArmReach(math.lerp(hanging, running, runShare) + new float3(0f, lift, 0f), body);
+            float3 arm = _armReachLimiter.WithinArmReach(math.lerp(hanging, running, runShare) + new float3(0f, lift, 0f), body);
             float3 local = shoulder + math.mul(torso, arm);
 
             local.y -= settings.Arms.HandRestDrop * body.Scale * (WHOLE - runShare);
@@ -192,7 +199,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return local;
         }
 
-        private static float3 HangingArmOf(
+        private float3 HangingArmOf(
             float sideSign,
             float swing,
             float airSwing,
@@ -211,7 +218,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return swung;
         }
 
-        private static float3 RunningArmOf(
+        private float3 RunningArmOf(
             float sideSign,
             float swing,
             float airSwing,
@@ -231,7 +238,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return new float3(x, y, z);
         }
 
-        private static float3 WithDodgeTrail(float3 hand, float3 dodgeTrail, float sideSign, in CharacterProportions body)
+        private float3 WithDodgeTrail(float3 hand, float3 dodgeTrail, float sideSign, in CharacterProportions body)
         {
             hand += dodgeTrail;
             hand.x = OutsideTorso(hand.x, sideSign, body);
@@ -239,12 +246,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return hand;
         }
 
-        private static float OutsideTorso(float x, float sideSign, in CharacterProportions body)
+        private float OutsideTorso(float x, float sideSign, in CharacterProportions body)
         {
             return sideSign * math.max(x * sideSign, body.HandClearance);
         }
 
-        private static float SpreadOf(in CharacterProportions body)
+        private float SpreadOf(in CharacterProportions body)
         {
             float reach = math.max(body.ArmReach, math.EPSILON);
             float outward = math.clamp((body.HandClearance - body.ShoulderHalfWidth) / reach, -1f, 1f);
@@ -262,12 +269,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 float yawLimit = math.radians(settings.Body.MaxHeadYawDegrees);
                 float pitchLimit = math.radians(settings.Body.MaxHeadPitchDegrees);
 
-                desiredYaw = math.clamp(FootMotionMath.WrappedAngle(look.x - bodyYaw), -yawLimit, yawLimit);
+                desiredYaw = math.clamp(_footMotionMath.WrappedAngle(look.x - bodyYaw), -yawLimit, yawLimit);
                 desiredPitch = math.clamp(look.y, -pitchLimit, pitchLimit);
             }
 
-            _headYaw = FootMotionMath.SmoothedAngleTowards(_headYaw, desiredYaw, deltaTime, settings.Body.HeadTimeConstant);
-            _headPitch = FootMotionMath.SmoothedAngleTowards(_headPitch, desiredPitch, deltaTime, settings.Body.HeadTimeConstant);
+            _headYaw = _footMotionMath.SmoothedAngleTowards(_headYaw, desiredYaw, deltaTime, settings.Body.HeadTimeConstant);
+            _headPitch = _footMotionMath.SmoothedAngleTowards(_headPitch, desiredPitch, deltaTime, settings.Body.HeadTimeConstant);
         }
 
         private void UpdateDodgePose(bool isDodging, float bodyYaw, float dodgeYaw, float deltaTime, CharacterAnimationSettings settings)
@@ -277,7 +284,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _dodgePoseShare = SmoothedShare(_dodgePoseShare, targetShare, deltaTime, settings.Pose.DodgePoseTimeConstant);
 
             if (isDodging)
-                _dodgeLocalDirection = DodgePose.LocalDirection(bodyYaw, dodgeYaw);
+                _dodgeLocalDirection = _dodgePose.LocalDirection(bodyYaw, dodgeYaw);
         }
 
         private void UpdateLean(float speed, float speedShare, float deltaTime, CharacterAnimationSettings settings)
@@ -293,7 +300,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float fromAcceleration = math.radians(acceleration * settings.Body.LeanDegreesPerAcceleration);
             float desired = math.clamp(steady + fromAcceleration, -limit, limit);
 
-            _lean = FootMotionMath.SmoothedAngleTowards(_lean, desired, deltaTime, settings.Body.LeanTimeConstant);
+            _lean = _footMotionMath.SmoothedAngleTowards(_lean, desired, deltaTime, settings.Body.LeanTimeConstant);
         }
 
         private void UpdateAirShare(bool isAirborne, float deltaTime, CharacterAnimationSettings settings)
@@ -320,7 +327,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 ? _jumpRollSign * math.radians(settings.Body.JumpRollDegrees) * _jumpRollShare
                 : 0f;
 
-            _jumpRoll = FootMotionMath.SmoothedScalar(_jumpRoll, target, deltaTime, settings.Body.JumpRollTimeConstant);
+            _jumpRoll = _footMotionMath.SmoothedScalar(_jumpRoll, target, deltaTime, settings.Body.JumpRollTimeConstant);
         }
 
         private float BreathOf(float speedShare, float deltaTime, CharacterAnimationSettings settings)
@@ -359,16 +366,16 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _crouch = Recovered(_crouch, deltaTime, scale, settings);
         }
 
-        private static float Recovered(float crouch, float deltaTime, float scale, CharacterAnimationSettings settings)
+        private float Recovered(float crouch, float deltaTime, float scale, CharacterAnimationSettings settings)
         {
             float step = deltaTime / math.max(settings.Body.CrouchRecoverySeconds, math.EPSILON) * settings.Body.MaxCrouch * scale;
 
             return math.max(crouch - step, 0f);
         }
 
-        private static float SmoothedShare(float current, float target, float deltaTime, float timeConstant)
+        private float SmoothedShare(float current, float target, float deltaTime, float timeConstant)
         {
-            float3 smoothed = FootMotionMath.SmoothedTowards(
+            float3 smoothed = _footMotionMath.SmoothedTowards(
                 new float3(current, 0f, 0f),
                 new float3(target, 0f, 0f),
                 deltaTime,

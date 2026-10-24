@@ -1,3 +1,4 @@
+using _Project.Code.Editor.Content;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Editor.Poses.Editing;
 using _Project.Code.Editor.Poses.Preview;
@@ -18,7 +19,7 @@ namespace _Project.Code.Editor.Poses.Plays
         private readonly CharacterAnimationSettings _animation;
         private readonly GoblinShotPlay _shot;
 
-        public GoblinSwimPlay(string label, CombatCatalog combat, CharacterAnimationSettings animation, PoseMotionPreview preview) : base(label, MobStandBody.Goblin)
+        public GoblinSwimPlay(string label, CombatCatalog combat, CharacterAnimationSettings animation, PoseMotionPreview preview) : base(label, new AuthoringComposition().Get<MobStandBodies>().Goblin)
         {
             _preview = preview;
             _animation = animation;

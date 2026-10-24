@@ -1,6 +1,7 @@
 using _Project.Code.Shared.Gameplay.Features.Spawn;
 using NUnit.Framework;
 using Unity.Mathematics;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.AI
 {
@@ -16,6 +17,7 @@ namespace _Project.Code.Tests.AI
         private const uint SPAWN_TICK = 10u;
         private const uint DEATH_TICK = 11u;
         private const uint EXPIRY_TICK = 13u;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
         [Test]
         public void LoweredSupportOutsideOriginalChunks_DefersPartialCamp()
@@ -96,7 +98,7 @@ namespace _Project.Code.Tests.AI
             }
         }
 
-        private static GameEntity CreateRaisedCamp(MobSpawnTestScene scene)
+        private GameEntity CreateRaisedCamp(MobSpawnTestScene scene)
         {
             scene.Settings.Spawning.WithRespawnTicks(2);
             scene.Species.ApplyFlightForAuthoring(HOVER_HEIGHT, 2f, 4f);
@@ -120,7 +122,7 @@ namespace _Project.Code.Tests.AI
             return player;
         }
 
-        private static void RemoveSupport(MobSpawnTestScene scene, ushort slot, int top, int bottom = (int)MobSpawnTestWorld.FEET)
+        private void RemoveSupport(MobSpawnTestScene scene, ushort slot, int top, int bottom = (int)MobSpawnTestWorld.FEET)
         {
             SupportRange(scene, slot, out int3 min, out int3 max);
 
@@ -134,27 +136,27 @@ namespace _Project.Code.Tests.AI
             }
         }
 
-        private static void SupportRange(MobSpawnTestScene scene, ushort slot, out int3 min, out int3 max)
+        private void SupportRange(MobSpawnTestScene scene, ushort slot, out int3 min, out int3 max)
         {
-            float2 point = MobSpawnLayout.ColumnOf(KeyOf(scene, slot), scene.Settings.Spawning);
+            float2 point = _testComposition.Get<MobSpawnLayout>().ColumnOf(KeyOf(scene, slot), scene.Settings.Spawning);
             float radius = scene.Species.Radius;
             min = new int3((int)math.floor(point.x - radius), (int)MobSpawnTestWorld.FEET, (int)math.floor(point.y - radius));
             max = new int3((int)math.ceil(point.x + radius) - 1, SUPPORT_TOP, (int)math.ceil(point.y + radius) - 1);
         }
 
-        private static MobSpawnKey KeyOf(MobSpawnTestScene scene, ushort slot)
+        private MobSpawnKey KeyOf(MobSpawnTestScene scene, ushort slot)
         {
             return new MobSpawnKey(scene.Seed.Value, int2.zero, MobSpawnKind.Camp, slot);
         }
 
-        private static void Kill(MobSpawnTestScene scene, ushort slot, uint tick = DEATH_TICK)
+        private void Kill(MobSpawnTestScene scene, ushort slot, uint tick = DEATH_TICK)
         {
             GameEntity mob = scene.Game.GetEntityWithMobSpawnKey(KeyOf(scene, slot));
             mob.isDead = true;
             mob.ReplaceDeathTick(tick);
         }
 
-        private static void AssertBounds(GameEntity entity, MobSpawnBounds expected)
+        private void AssertBounds(GameEntity entity, MobSpawnBounds expected)
         {
             Assert.That(entity.mobSpawnBounds.Value.MinChunk, Is.EqualTo(expected.MinChunk));
             Assert.That(entity.mobSpawnBounds.Value.MaxChunk, Is.EqualTo(expected.MaxChunk));

@@ -2,9 +2,9 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    public static class MobTurnRules
+    public sealed class MobTurnRules
     {
-        public static bool CanTurn(GameEntity mob)
+        public bool CanTurn(GameEntity mob)
         {
             bool isClimbing = mob.hasClimb && mob.climb.Value.Mode != ClimbMode.None;
 

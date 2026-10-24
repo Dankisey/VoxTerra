@@ -11,14 +11,18 @@ namespace _Project.Code.Shared.AI.Conditions
     {
         [SerializeField] private CombatActionDefinition _action;
 
-        public static CanStartActionConditionData Create(CombatActionDefinition action)
+        public CanStartActionConditionData()
         {
-            return new CanStartActionConditionData { _action = action };
+        }
+
+        public CanStartActionConditionData(CombatActionDefinition action)
+        {
+            _action = action;
         }
 
         protected override bool Check(in MobSituation situation)
         {
-            return MobAttackChooser.TryFindReadyAction(situation, _action, out _);
+            return default(MobAttackChooser).TryFindReadyAction(situation, _action, out _);
         }
     }
 }

@@ -4,11 +4,11 @@ using _Project.Code.Shared.Randomness;
 
 namespace _Project.Code.Shared.AI
 {
-    public static class MobAttackChooser
+    public readonly struct MobAttackChooser
     {
         private const int NO_ATTACK = -1;
 
-        public static bool TryChoose(in MobSituation situation, float distance, out int index)
+        public bool TryChoose(in MobSituation situation, float distance, out int index)
         {
             index = NO_ATTACK;
             int totalWeight = TotalWeightOfFitting(situation, distance);
@@ -16,10 +16,10 @@ namespace _Project.Code.Shared.AI
             if (totalWeight <= 0)
                 return false;
 
-            RandomKey key = RandomKey.Of(RandomStream.AttackChoice, situation.WorldSeed)
+            RandomKey key = new RandomKey(RandomStream.AttackChoice, situation.WorldSeed)
                 .WithSubject(situation.NetworkId)
                 .WithTick(situation.Tick);
-            float roll = DeterministicRandom.Fraction(key) * totalWeight;
+            float roll = default(DeterministicRandom).Fraction(key) * totalWeight;
 
             for (int candidate = 0; candidate < situation.Attacks.Count; candidate++)
             {
@@ -37,19 +37,19 @@ namespace _Project.Code.Shared.AI
             return true;
         }
 
-        public static bool HasReadyFitting(in MobSituation situation, float distance)
+        public bool HasReadyFitting(in MobSituation situation, float distance)
         {
             return TotalWeightOfFitting(situation, distance) > 0;
         }
 
-        public static bool IsReady(in MobSituation situation, int index)
+        public bool IsReady(in MobSituation situation, int index)
         {
             uint bit = 1u << index;
 
             return (situation.ReadyAttacks & bit) != 0u;
         }
 
-        public static bool TryFindReadyAction(in MobSituation situation, CombatActionDefinition action, out int index)
+        public bool TryFindReadyAction(in MobSituation situation, CombatActionDefinition action, out int index)
         {
             index = NO_ATTACK;
             bool canStart = situation.CanStartAttack && action != null && situation.Attacks != null;
@@ -72,7 +72,7 @@ namespace _Project.Code.Shared.AI
             return false;
         }
 
-        private static int TotalWeightOfFitting(in MobSituation situation, float distance)
+        private int TotalWeightOfFitting(in MobSituation situation, float distance)
         {
             if (situation.Attacks == null)
                 return 0;
@@ -88,7 +88,7 @@ namespace _Project.Code.Shared.AI
             return totalWeight;
         }
 
-        private static bool IsFitting(in MobSituation situation, int index, float distance)
+        private bool IsFitting(in MobSituation situation, int index, float distance)
         {
             MobAttackOption option = situation.Attacks[index];
 

@@ -10,6 +10,8 @@ using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -34,21 +36,49 @@ namespace _Project.Code.Tests.Characters
         private const float ON_LEDGE_TOLERANCE = 0.01f;
         private const int NOT_YET = -1;
 
-        private static readonly float2 Forward = new float2(0f, 1f);
+        private readonly float2 _forward = new float2(0f, 1f);
 
         private MovementTestWorld _world;
         private CharacterAnimationSettings _settings;
         private CharacterProportions _body;
         private FootPlacement _feet;
         private MovementBody _shape;
+        private readonly CharacterAnimationSettingsFactory _characterAnimationSettingsFactory;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly BonePlacement _bonePlacement = new BonePlacement();
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public StepUpFootPlacementTests()
+        {
+            _characterAnimationSettingsFactory = _testComposition.Get<CharacterAnimationSettingsFactory>();
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _settings = CharacterAnimationSettings.CreateDefault();
-            _feet = new FootPlacement();
-            _body = CharacterProportions.From(
+            _settings = _characterAnimationSettingsFactory.CreateDefault();
+            _feet = new FootPlacement(
+                footCadenceDependency: _testComposition.Get<FootCadence>(),
+                footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _testComposition.Get<FootReach>(),
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _testComposition.Get<FootStepper>(),
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                bonePlacementDependency: _bonePlacement,
+                dodgePoseDependency: _dodgePose
+            );
+            _body = _characterProportionCalculator.From(
                 1f,
                 ANKLE_HEIGHT,
                 HIP_HEIGHT,
@@ -166,7 +196,7 @@ namespace _Project.Code.Tests.Characters
             {
                 Movement = new MovementState
                 {
-                    Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                    Position = new GroundPositionFinder().At(0.5f, 0.5f),
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 }
@@ -179,8 +209,8 @@ namespace _Project.Code.Tests.Characters
             {
                 tick++;
                 float3 before = state.Movement.Position;
-                InputCommand input = new InputCommand(tick, Forward, 0f, 0f, false);
-                state = PlayerSimulationStep.Execute(state, input, _shape, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
+                InputCommand input = new InputCommand(tick, _forward, 0f, 0f, false);
+                state = _playerSimulationStep.Execute(state, input, _shape, _world, _world.MovementSettings, new PlayerCombatContent(new DodgeDefinition()));
 
                 for (int frame = 1; frame <= FRAMES_PER_TICK; frame++)
                 {
@@ -197,7 +227,7 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        private static bool IsAtEither(float height, float first, float second)
+        private bool IsAtEither(float height, float first, float second)
         {
             return math.abs(height - first) < ON_LEDGE_TOLERANCE || math.abs(height - second) < ON_LEDGE_TOLERANCE;
         }

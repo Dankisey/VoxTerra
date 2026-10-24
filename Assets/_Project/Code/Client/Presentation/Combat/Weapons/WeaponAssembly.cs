@@ -11,10 +11,10 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
     public sealed class WeaponAssembly
     {
-        private static readonly Func<WeaponVisualPiece, bool> IsTwoHanded = piece => piece.IsTwoHanded;
-        private static readonly Func<WeaponVisualPiece, bool> IsPosed = piece => piece.IsPosed;
-        private static readonly Func<WeaponVisualPiece, bool> HasGuard = piece => piece.HasGuard;
-        private static readonly Func<WeaponVisualPiece, bool> HasCalmHand = piece => piece.HasCalmHand;
+        private readonly Func<WeaponVisualPiece, bool> _isTwoHanded;
+        private readonly Func<WeaponVisualPiece, bool> _isPosed;
+        private readonly Func<WeaponVisualPiece, bool> _hasGuard;
+        private readonly Func<WeaponVisualPiece, bool> _hasCalmHand;
 
         private readonly CombatantRenderParts _renderParts;
         private readonly CreatureRigView _view;
@@ -28,15 +28,25 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         private bool _isStowed;
         private CombatActionPhase _phase;
         private bool _hasApplied;
+        private readonly BonePlacement _bonePlacement;
+        private readonly BowStringVisualFactory _bowStringVisualFactory;
 
         public WeaponAssembly(
             CreatureRigView view,
             List<WeaponPieceObject> pieces,
             Material material,
+            BonePlacement bonePlacementDependency,
+            BowStringVisualFactory bowStringVisualFactoryDependency,
             bool stowsInGuard = false,
             CombatantRenderParts renderParts = null
         )
         {
+            _bonePlacement = bonePlacementDependency;
+            _bowStringVisualFactory = bowStringVisualFactoryDependency;
+            _isTwoHanded = piece => piece.IsTwoHanded;
+            _isPosed = piece => piece.IsPosed;
+            _hasGuard = piece => piece.HasGuard;
+            _hasCalmHand = piece => piece.HasCalmHand;
             _view = view;
             _renderParts = renderParts ?? new CombatantRenderParts();
             _pieces = pieces;
@@ -47,7 +57,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
                     _renderParts.Add(piece.Renderer, RenderPartKind.Weapon);
             }
 
-            _bowString = BowStringVisual.Create(pieces, material, _renderParts);
+            _bowString = _bowStringVisualFactory.Create(pieces, material, _renderParts);
         }
 
         public bool IsDrawn => _isDrawn;
@@ -115,7 +125,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             grip = default;
             bool isInHand = _isDrawn && _isStowed == false;
 
-            if (isInHand == false || TryFindShownPiece(IsTwoHanded, out WeaponPieceObject piece) == false)
+            if (isInHand == false || TryFindShownPiece(_isTwoHanded, out WeaponPieceObject piece) == false)
                 return false;
 
             Transform pieceTransform = piece.Instance.transform;
@@ -132,7 +142,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             bone = CreatureBone.RightHand;
             placementRotation = Quaternion.identity;
 
-            if (_isDrawn == false || TryFindShownPiece(IsPosed, out WeaponPieceObject piece) == false)
+            if (_isDrawn == false || TryFindShownPiece(_isPosed, out WeaponPieceObject piece) == false)
                 return false;
 
             WeaponVisualPlacement placement = piece.Piece.Held;
@@ -147,7 +157,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             bone = CreatureBone.RightHand;
             placementRotation = Quaternion.identity;
 
-            if (TryFindShownPiece(IsPosed, out WeaponPieceObject piece) == false)
+            if (TryFindShownPiece(_isPosed, out WeaponPieceObject piece) == false)
                 return false;
 
             bool isInHand = _isDrawn && _isStowed == false;
@@ -176,7 +186,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             if (wantsStowedGrip && TryGetStowedGrip(out localPosition, out holdingBone))
                 return true;
 
-            if (TryFindShownPiece(HasGuard, out WeaponPieceObject piece) == false)
+            if (TryFindShownPiece(_hasGuard, out WeaponPieceObject piece) == false)
                 return false;
 
             localPosition = piece.Piece.GuardHandLocalPosition;
@@ -190,7 +200,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             localPosition = Vector3.zero;
             holdingBone = CreatureBone.RightHand;
 
-            if (TryFindShownPiece(HasCalmHand, out WeaponPieceObject piece) == false)
+            if (TryFindShownPiece(_hasCalmHand, out WeaponPieceObject piece) == false)
                 return false;
 
             localPosition = piece.Piece.CalmHandLocalPosition;
@@ -244,7 +254,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             localPosition = Vector3.zero;
             holdingBone = CreatureBone.RightHand;
 
-            if (TryFindShownPiece(IsTwoHanded, out WeaponPieceObject piece) == false)
+            if (TryFindShownPiece(_isTwoHanded, out WeaponPieceObject piece) == false)
                 return false;
 
             localPosition = _view.transform.InverseTransformPoint(piece.Instance.transform.position) / _view.ArmatureScale;
@@ -270,7 +280,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             return false;
         }
 
-        private static CreatureBone OppositeHandOf(CreatureBone holdingBone)
+        private CreatureBone OppositeHandOf(CreatureBone holdingBone)
         {
             return holdingBone == CreatureBone.LeftHand ? CreatureBone.RightHand : CreatureBone.LeftHand;
         }
@@ -298,8 +308,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
             if (piece.Piece.IsPosed)
                 _bowString?.ChangeBone(placement.Bone);
-
-            BonePlacement.Apply(
+            _bonePlacement.Apply(
                 piece.Instance.transform,
                 bone,
                 _view.RestRotationOf(placement.Bone),

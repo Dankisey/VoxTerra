@@ -9,6 +9,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
     public sealed class GrabPackMemberEffectModule : CombatEffectModule<GrabPackMemberCombatEffectData>
     {
         private const byte HASH_TAG = 18;
+        private readonly CombatReferenceValidator _combatReferenceValidator;
+
+        public GrabPackMemberEffectModule(CombatReferenceValidator combatReferenceValidatorDependency)
+        {
+            _combatReferenceValidator = combatReferenceValidatorDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
 
@@ -22,8 +28,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 
             if (effect.LiftTicks <= 0)
                 errors.Add(owner + ": grab lift " + index + " must last at least one tick");
-
-            CombatEffectsValidator.ValidateReference(effect.EmptyHandAction, "empty hand action", owner, knownIds.Actions, errors);
+            _combatReferenceValidator.ValidateReference(effect.EmptyHandAction, "empty hand action", owner, knownIds.Actions, errors);
         }
 
         protected override void WriteFields(CombatContentHashWriter writer, GrabPackMemberCombatEffectData effect)
@@ -49,7 +54,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
                 effect.HoldPoint,
                 effect.ReachTicks,
                 effect.LiftTicks,
-                CombatDefinition.IdOf(effect.EmptyHandAction)
+                default(CombatDefinitionIdReader).IdOf(effect.EmptyHandAction)
             );
         }
     }

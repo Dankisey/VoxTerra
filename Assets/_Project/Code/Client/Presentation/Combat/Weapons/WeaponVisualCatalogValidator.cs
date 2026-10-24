@@ -3,12 +3,12 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
-    public static class WeaponVisualCatalogValidator
+    public sealed class WeaponVisualCatalogValidator
     {
         private const ushort NO_WEAPON_ID = 0;
         private const int MAX_BOW_STRING_FOLLOWERS = 1;
 
-        public static bool IsValid(WeaponVisualCatalog catalog, List<string> errors)
+        public bool IsValid(WeaponVisualCatalog catalog, List<string> errors)
         {
             if (catalog == null)
             {
@@ -25,7 +25,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             return errors.Count == 0;
         }
 
-        private static void ValidateWeapon(WeaponVisual weapon, HashSet<ushort> ids, List<string> errors)
+        private void ValidateWeapon(WeaponVisual weapon, HashSet<ushort> ids, List<string> errors)
         {
             string name = string.IsNullOrEmpty(weapon.Name) ? weapon.WeaponId.ToString() : weapon.Name;
             string title = "Weapon " + name;
@@ -52,7 +52,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
                 errors.Add(title + ": more than one piece follows the bowstring");
         }
 
-        private static void ValidatePiece(WeaponVisualPiece piece, string weaponName, List<string> errors)
+        private void ValidatePiece(WeaponVisualPiece piece, string weaponName, List<string> errors)
         {
             bool hasName = string.IsNullOrEmpty(piece.Name) == false;
             string pieceName = hasName ? piece.Name : "unnamed";

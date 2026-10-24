@@ -24,7 +24,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
         private Vector3 _drawnNock;
 
-        private BowStringVisual(Transform bow, Transform nock, Material material, Bounds bowBounds, CombatantRenderParts renderParts)
+        internal BowStringVisual(Transform bow, Transform nock, Material material, Bounds bowBounds, CombatantRenderParts renderParts)
         {
             _bow = bow;
             _renderParts = renderParts;
@@ -46,34 +46,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             _renderParts?.Add(_lowerRenderer, RenderPartKind.Weapon);
 
             Reset();
-        }
-
-        public static BowStringVisual Create(IReadOnlyList<WeaponPieceObject> pieces, Material material, CombatantRenderParts renderParts = null)
-        {
-            Transform bow = null;
-            Transform nock = null;
-
-            foreach (WeaponPieceObject piece in pieces)
-            {
-                if (piece.Instance == null)
-                    continue;
-
-                if (piece.Piece.IsPosed)
-                    bow = piece.Instance.transform;
-
-                if (piece.Piece.IsOnBowString)
-                    nock = piece.Instance.transform;
-            }
-
-            if (bow == null || nock == null || material == null)
-                return null;
-
-            MeshFilter bowFilter = bow.GetComponent<MeshFilter>();
-
-            if (bowFilter == null || bowFilter.sharedMesh == null)
-                return null;
-
-            return new BowStringVisual(bow, nock, material, bowFilter.sharedMesh.bounds, renderParts);
         }
 
         public void ChangeBone(CreatureBone bone)
@@ -122,7 +94,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             _nock.SetPositionAndRotation(stringHandPosition, Quaternion.FromToRotation(Vector3.up, direction));
         }
 
-        private static Transform CreateSegment(string name, Transform parent, Material material)
+        private Transform CreateSegment(string name, Transform parent, Material material)
         {
             GameObject segment = new GameObject(name);
             MeshFilter filter = segment.AddComponent<MeshFilter>();
@@ -135,7 +107,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             return segment.transform;
         }
 
-        private static void PlaceSegment(Transform segment, Vector3 from, Vector3 to)
+        private void PlaceSegment(Transform segment, Vector3 from, Vector3 to)
         {
             Vector3 direction = to - from;
             float length = direction.magnitude;

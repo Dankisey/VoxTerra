@@ -1,12 +1,19 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Effects;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 {
     public sealed class KnockbackEffectModule : CombatEffectModule<KnockbackCombatEffectData>
     {
         private const byte HASH_TAG = 6;
+        private readonly KnockbackDirectionFinder _knockbackDirectionFinder;
+
+        public KnockbackEffectModule(KnockbackDirectionFinder knockbackDirectionFinderDependency)
+        {
+            _knockbackDirectionFinder = knockbackDirectionFinderDependency;
+        }
 
         public override byte HashTag => HASH_TAG;
 
@@ -28,7 +35,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 
         protected override void EmitRequest(GameContext game, KnockbackCombatEffectData effect, in CombatEffectContext context, ushort effectId, uint targetNetworkId)
         {
-            Unity.Mathematics.float3 direction = KnockbackDirectionFinder.Find(game, context, effect, targetNetworkId);
+            Unity.Mathematics.float3 direction = _knockbackDirectionFinder.Find(game, context, effect, targetNetworkId);
             float force = effect.Force * context.Potency;
 
             game.CreateEntity().AddKnockbackRequest(targetNetworkId, context.SourceNetworkId, direction, force);

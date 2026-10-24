@@ -55,7 +55,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             }
         }
 
-        private static bool TryCross(Vector3 start, Vector3 segment, Vector3 first, Vector3 second, Vector3 third, out float share)
+        private bool TryCross(Vector3 start, Vector3 segment, Vector3 first, Vector3 second, Vector3 third, out float share)
         {
             share = 0f;
             Vector3 firstEdge = second - first;
@@ -84,7 +84,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return share >= 0f && share <= 1f;
         }
 
-        private static void RemoveRepeats(List<float> crossings)
+        private void RemoveRepeats(List<float> crossings)
         {
             int kept = 0;
 

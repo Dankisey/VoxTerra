@@ -34,12 +34,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
         public float LeaderChance => _leaderChance;
         public bool CanHaveLeader => _leader != null && _leaderChance > 0f;
 
-        public static MobCampDefinition Create(params MobCampGroup[] groups)
+        public sealed class MobCampDefinitionCreator
         {
-            MobCampDefinition camp = CreateInstance<MobCampDefinition>();
+            public MobCampDefinition Create(params MobCampGroup[] groups)
+        {
+            MobCampDefinition camp = ScriptableObject.CreateInstance<MobCampDefinition>();
             camp._groups = new List<MobCampGroup>(groups);
 
             return camp;
+            }
         }
 
         public MobCampDefinition WithWeight(int weight)

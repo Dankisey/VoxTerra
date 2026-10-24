@@ -11,10 +11,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
     {
         private readonly GameContext _game;
         private readonly HealthDefinition _health;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
 
-        public MarkDeadSystem(Contexts contexts, CombatCatalog catalog)
+        public MarkDeadSystem(Contexts contexts, CombatCatalog catalog, CombatActionStateMachine combatActionStateMachine)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Health).NoneOf(GameMatcher.Dead))
         {
+            _combatActionStateMachine = combatActionStateMachine;
             _game = contexts.game;
             _health = catalog.Definitions.Health;
         }
@@ -35,7 +37,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             CancelCombat(entity, tick);
         }
 
-        private static void StopMoving(GameEntity entity)
+        private void StopMoving(GameEntity entity)
         {
             if (entity.hasVelocity)
                 entity.ReplaceVelocity(float3.zero);
@@ -44,10 +46,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 entity.ReplaceDirection(float3.zero);
         }
 
-        private static void CancelCombat(GameEntity entity, uint tick)
+        private void CancelCombat(GameEntity entity, uint tick)
         {
             if (entity.hasCombatActionState)
-                entity.ReplaceCombatActionState(CombatActionStateMachine.Died(entity.combatActionState.Value, tick));
+                entity.ReplaceCombatActionState(_combatActionStateMachine.Died(entity.combatActionState.Value, tick));
 
             if (entity.hasCombatInputBuffer)
                 entity.ReplaceCombatInputBuffer(0u, PlayerInputButtons.None, 0f);

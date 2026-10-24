@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis;
 
 namespace VoxTerra.ReplicationGenerator.Checks
 {
-    internal static class Program
+    internal sealed class Program
     {
         private const string PRINT_KEY = "--print";
         private const string USINGS ="using Entitas; using Entitas.CodeGeneration.Attributes; using _Project.Code.Shared.EntitasCore;\n";
@@ -72,11 +72,16 @@ namespace Game.Sample
         private const int EVERYTHING_LENGTH = 99;
         private const int BUFFER_LENGTH = 39;
 
-        private static readonly string[] _validNames = { "Everything", "SecondBuffer", "Flag" };
+        private readonly string[] _validNames = { "Everything", "SecondBuffer", "Flag" };
 
-        private static int _failures;
+        private int _failures;
 
         private static int Main(string[] arguments)
+        {
+            return new Program().Run(arguments);
+        }
+
+        private int Run(string[] arguments)
         {
             GeneratorHarness harness = new GeneratorHarness();
 
@@ -102,7 +107,7 @@ namespace Game.Sample
             return _failures == 0 ? 0 : 1;
         }
 
-        private static void CheckValidSet(GeneratorHarness harness)
+        private void CheckValidSet(GeneratorHarness harness)
         {
             const string NAME = "valid set";
             GeneratorResult result = harness.Run(VALID, _validNames);
@@ -128,7 +133,7 @@ namespace Game.Sample
             Expect(Contains(result, "FlagReplicationCodec.g.cs", "), 0)"), NAME, "the flag has a nonzero length");
         }
 
-        private static void CheckOtherAssembly(GeneratorHarness harness)
+        private void CheckOtherAssembly(GeneratorHarness harness)
         {
             const string NAME = "other assembly";
             string broken = VALID.Replace("public bool Bool;", "public string Text;");
@@ -138,7 +143,7 @@ namespace Game.Sample
             Expect(result.Diagnostics.Count == 0, NAME, "errors outside Shared: " + Describe(result.Diagnostics));
         }
 
-        private static void CheckWaitingForJenny(GeneratorHarness harness)
+        private void CheckWaitingForJenny(GeneratorHarness harness)
         {
             const string NAME = "component missing from GameComponentsLookup";
             string[] namesWithoutFlag = { "Everything", "SecondBuffer" };
@@ -152,7 +157,7 @@ namespace Game.Sample
             Expect(Contains(result, "GeneratedReplicationCodecs.g.cs", "EverythingReplicationCodec"), NAME, "the registry lost the other codecs");
         }
 
-        private static void CheckRefusal(GeneratorHarness harness, string expectedId, string field, string extraTypes = "", string attributes = "[Game, Replicated]")
+        private void CheckRefusal(GeneratorHarness harness, string expectedId, string field, string extraTypes = "", string attributes = "[Game, Replicated]")
         {
             string name = expectedId + " (" + field + ")";
             string source = USINGS
@@ -167,25 +172,25 @@ namespace Game.Sample
             Expect(result.Sources.Count == 0, name, "generated code despite an error");
         }
 
-        private static void Print(GeneratorResult result)
+        private void Print(GeneratorResult result)
         {
             foreach (KeyValuePair<string, string> source in result.Sources)
                 Console.WriteLine("// ===== " + source.Key + "\n" + source.Value);
         }
 
-        private static bool Contains(GeneratorResult result, string file, string text)
+        private bool Contains(GeneratorResult result, string file, string text)
         {
             return result.Sources.TryGetValue(file, out string source) && source.Contains(text);
         }
 
-        private static string Describe(IEnumerable<Diagnostic> diagnostics)
+        private string Describe(IEnumerable<Diagnostic> diagnostics)
         {
             List<Diagnostic> list = diagnostics.ToList();
 
             return list.Count == 0 ? "none" : string.Join("; ", list.Select(diagnostic => diagnostic.Id + " " + diagnostic.GetMessage()));
         }
 
-        private static void Expect(bool condition, string check, string failure)
+        private void Expect(bool condition, string check, string failure)
         {
             if (condition)
                 return;

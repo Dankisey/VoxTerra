@@ -5,11 +5,25 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status
 {
-    public static class StatusApplier
+    public sealed class StatusApplier
     {
         private const uint NO_NETWORK_ID = 0u;
+        private readonly CombatStatusWriter _combatStatusWriter;
+        private readonly LastingEffectFinder _lastingEffectFinder;
+        private readonly LivingEntityFinder _livingEntityFinder;
 
-        public static CombatStatusApplyResult Apply(
+        public StatusApplier(
+            CombatStatusWriter combatStatusWriterDependency,
+            LastingEffectFinder lastingEffectFinderDependency,
+            LivingEntityFinder livingEntityFinderDependency
+        )
+        {
+            _combatStatusWriter = combatStatusWriterDependency;
+            _lastingEffectFinder = lastingEffectFinderDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+        }
+
+        public CombatStatusApplyResult Apply(
             GameEntity carrier,
             StatusDefinition definition,
             uint sourceNetworkId,
@@ -18,8 +32,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Status
         )
         {
             bool canReceiveStatus = definition != null
-                && LastingEffectFinder.CanCarryStatuses(carrier)
-                && LivingEntityFinder.IsLiving(carrier);
+                && _lastingEffectFinder.CanCarryStatuses(carrier)
+                && _livingEntityFinder.IsLiving(carrier);
 
             if (canReceiveStatus == false)
                 return CombatStatusApplyResult.NoCarrier;
@@ -35,12 +49,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Status
             }
 
             if (result != CombatStatusApplyResult.IgnoredWeaker)
-                CombatStatusWriter.Write(carrier, statuses);
+                _combatStatusWriter.Write(carrier, statuses);
 
             return result;
         }
 
-        private static void LogOverflow(GameEntity carrier, StatusDefinition definition)
+        private void LogOverflow(GameEntity carrier, StatusDefinition definition)
         {
             uint carrierNetworkId = carrier.hasNetworkId ? carrier.networkId.Value : NO_NETWORK_ID;
 

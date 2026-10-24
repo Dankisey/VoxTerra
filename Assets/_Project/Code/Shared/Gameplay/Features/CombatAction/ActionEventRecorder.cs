@@ -3,9 +3,16 @@ using _Project.Code.Shared.Combat.Triggers;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    public static class ActionEventRecorder
+    public sealed class ActionEventRecorder
     {
-        public static ActionEventMemory MemoryOf(GameEntity performer)
+        private readonly ActionEventRules _actionEventRules;
+
+        public ActionEventRecorder(ActionEventRules actionEventRulesDependency)
+        {
+            _actionEventRules = actionEventRulesDependency;
+        }
+
+        public ActionEventMemory MemoryOf(GameEntity performer)
         {
             uint actionInstanceId = performer.combatActionState.Value.ActionInstanceId;
             bool isRememberedForThisAction = performer.hasActionEventMemory
@@ -17,40 +24,40 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return new ActionEventMemory { ActionInstanceId = actionInstanceId };
         }
 
-        public static void RememberGroundContact(GameEntity performer)
+        public void RememberGroundContact(GameEntity performer)
         {
             ActionEventMemory memory = MemoryOf(performer);
             bool isGrounded = performer.isGrounded;
             bool hasJustLeftGround = isGrounded == false && memory.HasLeftGround == false;
-            bool hasJustLanded = ActionEventRules.HasLanded(memory, isGrounded)
-                && ActionEventRules.HasHappened(ActionEvent.Landed, memory) == false;
+            bool hasJustLanded = _actionEventRules.HasLanded(memory, isGrounded)
+                && _actionEventRules.HasHappened(ActionEvent.Landed, memory) == false;
 
             if (hasJustLeftGround)
                 memory.HasLeftGround = true;
 
             if (hasJustLanded)
-                memory = ActionEventRules.WithHappened(memory, ActionEvent.Landed);
+                memory = _actionEventRules.WithHappened(memory, ActionEvent.Landed);
 
             if (hasJustLeftGround || hasJustLanded)
                 performer.ReplaceActionEventMemory(memory);
         }
 
-        public static void RememberHitTargetIfAny(GameEntity performer, in AbilityTargetBuffer takenTargets)
+        public void RememberHitTargetIfAny(GameEntity performer, in AbilityTargetBuffer takenTargets)
         {
             uint performerNetworkId = performer.networkId.Value;
             ActionEventMemory memory = MemoryOf(performer);
-            bool hasJustHitTarget = ActionEventRules.HasHitTarget(takenTargets, performerNetworkId)
-                && ActionEventRules.HasHappened(ActionEvent.HitTarget, memory) == false;
+            bool hasJustHitTarget = _actionEventRules.HasHitTarget(takenTargets, performerNetworkId)
+                && _actionEventRules.HasHappened(ActionEvent.HitTarget, memory) == false;
 
             if (hasJustHitTarget)
-                performer.ReplaceActionEventMemory(ActionEventRules.WithHappened(memory, ActionEvent.HitTarget));
+                performer.ReplaceActionEventMemory(_actionEventRules.WithHappened(memory, ActionEvent.HitTarget));
         }
 
-        public static void MarkAnswered(GameEntity performer, ActionEvent actionEvent)
+        public void MarkAnswered(GameEntity performer, ActionEvent actionEvent)
         {
             ActionEventMemory memory = MemoryOf(performer);
 
-            performer.ReplaceActionEventMemory(ActionEventRules.WithAnswered(memory, actionEvent));
+            performer.ReplaceActionEventMemory(_actionEventRules.WithAnswered(memory, actionEvent));
         }
     }
 }

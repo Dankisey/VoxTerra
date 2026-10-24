@@ -60,7 +60,7 @@ namespace _Project.Code.Server.Net
             _network.ServerManager.Broadcast(connection, message);
         }
 
-        private static int RandomSeed()
+        private int RandomSeed()
         {
             return new Random().Next(int.MinValue, int.MaxValue);
         }

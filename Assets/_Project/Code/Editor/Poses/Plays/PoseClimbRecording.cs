@@ -15,11 +15,13 @@ using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 using Zenject;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
     public sealed class PoseClimbRecording
     {
+        private readonly AuthoringComposition _composition = new AuthoringComposition();
         private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
         private const int MAX_TICKS = 180;
         private const int AFTER_TICKS = 15;
@@ -33,9 +35,13 @@ namespace _Project.Code.Editor.Poses.Plays
 
         private readonly List<PoseClimbTick> _ticks = new List<PoseClimbTick>();
         private readonly List<PosePhaseMark> _phases = new List<PosePhaseMark>();
+        private readonly ClimbTrackPhaseReader _climbTrackPhaseReader;
+        private readonly PlayerSimulationStep _playerSimulationStep;
 
         public PoseClimbRecording(PoseClimbCourse course, bool isGoblin)
         {
+            _climbTrackPhaseReader = _composition.Get<ClimbTrackPhaseReader>();
+            _playerSimulationStep = _composition.Get<PlayerSimulationStep>();
             using (PoseClimbSimulationSettings settings = new PoseClimbSimulationSettings())
             {
                 if (isGoblin)
@@ -64,7 +70,7 @@ namespace _Project.Code.Editor.Poses.Plays
                 Movement = new MovementState { Position = new float3(START_X, 0f, START_Z), Rotation = quaternion.identity, IsGrounded = true },
                 Stamina = new StaminaState { Current = FULL_STAMINA }
             };
-            PlayerCombatContent combat = new PlayerCombatContent(DodgeDefinition.Default);
+            PlayerCombatContent combat = new PlayerCombatContent(new DodgeDefinition());
             bool sawTransition = false;
             bool passedUp = false;
             bool isDone = false;
@@ -76,7 +82,7 @@ namespace _Project.Code.Editor.Poses.Plays
                 float2 axis = isDone ? float2.zero : new float2(0f, goesDown ? -1f : 1f);
                 InputCommand input = new InputCommand(tick, axis, 0f, 0f, isDone == false);
                 ClimbMode previous = state.Climb.Mode;
-                state = PlayerSimulationStep.Execute(state, input, Shape, course, settings.Movement, combat);
+                state = _playerSimulationStep.Execute(state, input, Shape, course, settings.Movement, combat);
                 _ticks.Add(new PoseClimbTick(state.Movement.Position, state.Movement.Rotation, state.Movement.IsGrounded, state.Climb));
                 bool wasPassingUp = previous == ClimbMode.PassingOverhang && state.Climb.Mode == ClimbMode.Climbing;
                 passedUp |= wasPassingUp;
@@ -99,7 +105,7 @@ namespace _Project.Code.Editor.Poses.Plays
             MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_PATH);
             Shape = new MovementBody { Radius = species.Radius, Height = species.Height };
             Contexts contexts = new Contexts();
-            DiContainer container = new DiContainer();
+            DiContainer container = _composition.Container.CreateSubContainer();
             container.Bind<Contexts>().FromInstance(contexts).AsSingle();
             container.Bind<IWorld>().FromInstance(course).AsSingle();
             container.Bind<MovementSettings>().FromInstance(settings.Movement).AsSingle();
@@ -157,7 +163,7 @@ namespace _Project.Code.Editor.Poses.Plays
                 while (end < _ticks.Count && _ticks[end].Climb.Mode == climb.Mode)
                     end++;
 
-                int index = climb.Mode == ClimbMode.None ? -1 : CharacterClimbPose.TrackPhaseOf(climb.Mode);
+                int index = climb.Mode == ClimbMode.None ? -1 : _climbTrackPhaseReader.TrackPhaseOf(climb.Mode);
                 string label = climb.Mode == ClimbMode.None ? (start == 0 ? "Approach wall" : "Release") : climb.Mode.ToString();
 
                 if (climb.Mode == ClimbMode.PassingOverhang)
@@ -168,7 +174,7 @@ namespace _Project.Code.Editor.Poses.Plays
             }
         }
 
-        private static bool IsWantedTransition(PoseClimbCourseKind kind, ClimbState climb)
+        private bool IsWantedTransition(PoseClimbCourseKind kind, ClimbState climb)
         {
             return kind switch
             {

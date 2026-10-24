@@ -3,6 +3,8 @@ using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
@@ -12,12 +14,27 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private const float HANDS_BUSY_WEIGHT = 0.5f;
         private const float FULL_TURN_DEGREES = 360f;
 
-        private readonly PoseTrackDraft _draft = new PoseTrackDraft();
+        private readonly PoseTrackDraft _draft;
         private CharacterCarriedPoseSettings _settings;
         private float _fadeShare;
         private float _tumbleShare;
         private float _flailPhase;
         private float _tumbleDegrees;
+
+        public CharacterCarriedPose(
+            FootReach footReachDependency,
+            PosePartGeometryFactory posePartGeometryFactoryDependency,
+            PoseTrackSampler poseTrackSamplerDependency,
+            WallLimbReach wallLimbReachDependency
+        )
+        {
+            _draft = new PoseTrackDraft(
+                footReachDependency: footReachDependency,
+                posePartGeometryFactoryDependency: posePartGeometryFactoryDependency,
+                poseTrackSamplerDependency: poseTrackSamplerDependency,
+                wallLimbReachDependency: wallLimbReachDependency
+            );
+        }
 
         public float Weight => math.smoothstep(0f, 1f, _fadeShare);
         public bool IsFlailing => Weight > HANDS_BUSY_WEIGHT;
@@ -26,6 +43,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         public PoseTrack Track => _settings?.Track;
         public float MainCycle => _flailPhase;
         public float SecondaryCycle => 0f;
+
         public float Blend => math.smoothstep(0f, 1f, _tumbleShare);
         public int FirstPhase => CharacterCarriedPoseSettings.HANG_PHASE;
         public int SecondPhase => CharacterCarriedPoseSettings.TUMBLE_PHASE;

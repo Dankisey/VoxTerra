@@ -4,11 +4,17 @@ using _Project.Code.Shared.Combat.LastingEffects;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    public static class LastingEffectsValidator
+    public sealed class LastingEffectsValidator
     {
         private const int MAX_PARRY_WINDOWS = 1;
+        private readonly LastingEffectModules _modules;
 
-        public static void Validate(
+        public LastingEffectsValidator(LastingEffectModules modules)
+        {
+            _modules = modules;
+        }
+
+        public void Validate(
             IReadOnlyList<LastingEffectData> effects,
             string owner,
             CombatCatalogKnownIds knownIds,
@@ -38,7 +44,7 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add(owner + ": more than one parry window in one status");
         }
 
-        private static void ValidateEffect(
+        private void ValidateEffect(
             LastingEffectData effect,
             int index,
             string owner,
@@ -46,7 +52,7 @@ namespace _Project.Code.Shared.Combat.Validation
             List<string> errors
         )
         {
-            if (LastingEffectModules.Default.TryGet(effect.GetType(), out LastingEffectModule module))
+            if (_modules.TryGet(effect.GetType(), out LastingEffectModule module))
                 module.Validate(effect, index, owner, knownIds, errors);
             else
                 errors.Add(owner + ": lasting effect " + index + " has an unknown type");

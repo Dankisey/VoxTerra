@@ -92,7 +92,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             return $"{minutes}:{remainder:00} · {countdown.RemainingTicks} t · {state}";
         }
 
-        private static MobSpawnKey KeyOf(GameEntity place)
+        private MobSpawnKey KeyOf(GameEntity place)
         {
             return place.hasMobSpawnGroupKey ? place.mobSpawnGroupKey.Value : place.mobSpawnKey.Value.ToGroupKey();
         }

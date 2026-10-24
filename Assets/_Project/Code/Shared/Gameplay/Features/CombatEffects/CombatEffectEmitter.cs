@@ -8,14 +8,28 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
-    public static class CombatEffectEmitter
+    public sealed class CombatEffectEmitter
     {
         private const uint FIRST_BATCH_ID = 1u;
         private const uint NO_TARGET = 0u;
         private const uint NO_SOURCE = 0u;
         private const uint FIRST_TICK = 0u;
+        private readonly CombatEffectModules _combatEffectModules;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly PlayerInteraction _playerInteraction;
 
-        public static uint NextBatchId(GameContext game)
+        public CombatEffectEmitter(
+            CombatEffectModules combatEffectModulesDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            PlayerInteraction playerInteractionDependency
+        )
+        {
+            _combatEffectModules = combatEffectModulesDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _playerInteraction = playerInteractionDependency;
+        }
+
+        public uint NextBatchId(GameContext game)
         {
             uint value = game.hasNextEffectBatchId ? game.nextEffectBatchId.Value : FIRST_BATCH_ID;
             game.ReplaceNextEffectBatchId(value + 1u);
@@ -23,7 +37,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             return value;
         }
 
-        public static void Emit(
+        public void Emit(
             GameContext game,
             CombatCatalogData definitions,
             IReadOnlyList<CombatEffectData> effects,
@@ -36,7 +50,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             Emit(game, definitions, effects, context, targets);
         }
 
-        public static void Emit(
+        public void Emit(
             GameContext game,
             CombatCatalogData definitions,
             IReadOnlyList<CombatEffectData> effects,
@@ -62,7 +76,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                     continue;
                 }
 
-                if (CombatEffectModules.Default.TryGet(effect.GetType(), out CombatEffectModule module) == false)
+                if (_combatEffectModules.TryGet(effect.GetType(), out CombatEffectModule module) == false)
                 {
                     Debug.LogError($"{context.SourceKind} {context.DefinitionId} effect {effectIndex} has an unknown type: {effect.GetType().Name}");
 
@@ -88,7 +102,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             }
         }
 
-        private static void EmitTargetEffectIfAllowed(
+        private void EmitTargetEffectIfAllowed(
             GameContext game,
             CombatCatalogData definitions,
             CombatEffectModule module,
@@ -109,16 +123,16 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             module.EmitRequest(game, effect, context, effectId, targetNetworkId);
         }
 
-        private static bool CanAffect(GameContext game, CombatCatalogData definitions, uint sourceNetworkId, uint targetNetworkId)
+        private bool CanAffect(GameContext game, CombatCatalogData definitions, uint sourceNetworkId, uint targetNetworkId)
         {
             GameEntity source = sourceNetworkId == NO_SOURCE ? null : game.GetEntityWithNetworkId(sourceNetworkId);
             GameEntity target = game.GetEntityWithNetworkId(targetNetworkId);
             uint tick = game.hasSimulationTick ? (uint)game.simulationTick.Value : FIRST_TICK;
 
-            if (PlayerInteraction.CanAffect(source, target) == false)
+            if (_playerInteraction.CanAffect(source, target) == false)
                 return false;
 
-            return CombatInvulnerability.IsShieldedFrom(source, target, definitions, tick) == false;
+            return _combatInvulnerability.IsShieldedFrom(source, target, definitions, tick) == false;
         }
 
     }

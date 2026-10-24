@@ -16,8 +16,8 @@ namespace _Project.Code.Tests.AI
         private const int GIVE_UP_WAIT_TICKS = 700;
         private const float NEAR_ENEMY = 8f;
 
-        private static readonly int2 FirstPillar = new int2(4, 6);
-        private static readonly int2 SecondPillar = new int2(-8, 10);
+        private readonly int2 _firstPillar = new int2(4, 6);
+        private readonly int2 _secondPillar = new int2(-8, 10);
 
         private MobTestScene _scene;
 
@@ -25,8 +25,8 @@ namespace _Project.Code.Tests.AI
         public void SetUp()
         {
             _scene = new MobTestScene(SEED);
-            PlacePillar(FirstPillar);
-            PlacePillar(SecondPillar);
+            PlacePillar(_firstPillar);
+            PlacePillar(_secondPillar);
         }
 
         [TearDown]
@@ -39,7 +39,7 @@ namespace _Project.Code.Tests.AI
         public void EnemyOnAPillar_IsSearchedAroundFromDifferentSpots()
         {
             GameEntity wolf = SpawnWolf();
-            _scene.SpawnPlayer(TopOf(FirstPillar));
+            _scene.SpawnPlayer(TopOf(_firstPillar));
 
             Assert.That(RunUntilState(wolf, MobBehaviourDefaults.FIND_WAY, REACT_TICKS), Is.True, "The wolf did not start searching for a path");
 
@@ -52,21 +52,21 @@ namespace _Project.Code.Tests.AI
             }
 
             Assert.That(visitedCells.Count, Is.GreaterThan(4), "Standing still instead of searching");
-            Assert.That(math.distance(wolf.position.Value.xz, TopOf(FirstPillar).xz), Is.LessThan(NEAR_ENEMY), "Searching far from the player");
+            Assert.That(math.distance(wolf.position.Value.xz, TopOf(_firstPillar).xz), Is.LessThan(NEAR_ENEMY), "Searching far from the player");
         }
 
         [Test]
         public void EnemyJumpsToAnotherPillar_IsSearchedThereNotAtTheOldOne()
         {
             GameEntity wolf = SpawnWolf();
-            GameEntity player = _scene.SpawnPlayer(TopOf(FirstPillar));
+            GameEntity player = _scene.SpawnPlayer(TopOf(_firstPillar));
             Assert.That(RunUntilState(wolf, MobBehaviourDefaults.FIND_WAY, REACT_TICKS), Is.True);
 
-            player.ReplacePosition(TopOf(SecondPillar));
+            player.ReplacePosition(TopOf(_secondPillar));
             _scene.RunTicks(SEARCH_TICKS);
 
-            float toNew = math.distance(wolf.position.Value.xz, TopOf(SecondPillar).xz);
-            float toOld = math.distance(wolf.position.Value.xz, TopOf(FirstPillar).xz);
+            float toNew = math.distance(wolf.position.Value.xz, TopOf(_secondPillar).xz);
+            float toOld = math.distance(wolf.position.Value.xz, TopOf(_firstPillar).xz);
 
             Assert.That(toNew, Is.LessThan(toOld), "Stayed by the old pillar");
             Assert.That(toNew, Is.LessThan(NEAR_ENEMY));
@@ -76,7 +76,7 @@ namespace _Project.Code.Tests.AI
         public void SearchingTwentySeconds_GivesUpAndDoesNotPickTheSameEnemyAgainAtOnce()
         {
             GameEntity wolf = SpawnWolf();
-            GameEntity player = _scene.SpawnPlayer(TopOf(FirstPillar));
+            GameEntity player = _scene.SpawnPlayer(TopOf(_firstPillar));
             Assert.That(RunUntilState(wolf, MobBehaviourDefaults.FIND_WAY, REACT_TICKS), Is.True);
 
             Assert.That(RunUntilState(wolf, MobBehaviourDefaults.GIVE_UP, GIVE_UP_WAIT_TICKS), Is.True, "Did not give up within 20 s");
@@ -114,7 +114,7 @@ namespace _Project.Code.Tests.AI
             _scene.World.PlaceBlocksInBox(bottom, top, BlockType.Stone);
         }
 
-        private static float3 TopOf(int2 cell)
+        private float3 TopOf(int2 cell)
         {
             return new float3(cell.x + 0.5f, MobTestScene.GROUND + PILLAR_BLOCKS, cell.y + 0.5f);
         }

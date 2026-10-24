@@ -6,7 +6,7 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Net
 {
-    public static class FishNetPrefabAuthoring
+    public sealed class FishNetPrefabAuthoring
     {
         private const string REMOVE_DUPLICATES_METHOD = "RemoveDuplicateNetworkObjects";
         private const string RESERIALIZE_METHOD = "ReserializeEditorSetValues";
@@ -17,13 +17,13 @@ namespace _Project.Code.Editor.Net
         private const int NOT_FOUND = -1;
         private const BindingFlags INTERNAL_INSTANCE = BindingFlags.Instance | BindingFlags.NonPublic;
 
-        public static void RequireSupportedFishNet()
+        public void RequireSupportedFishNet()
         {
             RequireNetworkMethod(REMOVE_DUPLICATES_METHOD);
             RequireNetworkMethod(RESERIALIZE_METHOD);
         }
 
-        public static void Reserialize(NetworkObject prefab)
+        public void Reserialize(NetworkObject prefab)
         {
             Invoke(prefab, REMOVE_DUPLICATES_METHOD);
             Invoke(prefab, RESERIALIZE_METHOD, SET_WAS_ACTIVE_DURING_EDIT, SET_SCENE_ID);
@@ -31,7 +31,7 @@ namespace _Project.Code.Editor.Net
             EditorUtility.SetDirty(prefab.gameObject);
         }
 
-        public static void AddToNetworkPrefabs(DefaultPrefabObjects collection, NetworkObject prefab)
+        public void AddToNetworkPrefabs(DefaultPrefabObjects collection, NetworkObject prefab)
         {
             collection.AddObject(prefab, CHECK_FOR_DUPLICATES, NOT_INITIALIZED_HERE);
 
@@ -44,7 +44,7 @@ namespace _Project.Code.Editor.Net
             EditorUtility.SetDirty(collection);
         }
 
-        private static int IndexOf(DefaultPrefabObjects collection, NetworkObject prefab)
+        private int IndexOf(DefaultPrefabObjects collection, NetworkObject prefab)
         {
             for (int index = 0; index < collection.Prefabs.Count; index++)
             {
@@ -55,12 +55,12 @@ namespace _Project.Code.Editor.Net
             return NOT_FOUND;
         }
 
-        private static void Invoke(NetworkObject networkObject, string methodName, params object[] arguments)
+        private void Invoke(NetworkObject networkObject, string methodName, params object[] arguments)
         {
             RequireNetworkMethod(methodName).Invoke(networkObject, arguments);
         }
 
-        private static MethodInfo RequireNetworkMethod(string methodName)
+        private MethodInfo RequireNetworkMethod(string methodName)
         {
             MethodInfo method = typeof(NetworkObject).GetMethod(methodName, INTERNAL_INSTANCE);
 

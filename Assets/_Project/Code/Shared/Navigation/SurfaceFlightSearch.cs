@@ -72,23 +72,23 @@ namespace _Project.Code.Shared.Navigation
 
         public void FindSteps(int3 cell, NativeList<PathStep> steps)
         {
-            FlightStepRules.FindSurfaceSteps(_blocks, _query, cell, _surfaces, steps, ref _budget);
+            default(FlightStepRules).FindSurfaceSteps(_blocks, _query, cell, _surfaces, steps, ref _budget);
         }
 
         public bool IsCloser(in PathSearchNode candidate, in PathSearchNode closest, in PathSearchSummary summary)
         {
-            return PathSearchCore.IsCloserByEstimate(candidate, closest);
+            return default(PathSearchCore).IsCloserByEstimate(candidate, closest);
         }
 
         private bool TryPrepare(out int3 start, out int3 goal)
         {
-            int3 startColumn = PathFootprint.CellOf(_query.StartFeet, _query.Agent.Width);
+            int3 startColumn = default(PathFootprint).CellOf(_query.StartFeet, _query.Agent.Width);
             int top = (int)math.floor(_query.StartFeet.y);
-            bool hasSurface = FlightStepRules.TryFindReachableSurface(
+            bool hasSurface = default(FlightStepRules).TryFindReachableSurface(
                 _blocks, _query, startColumn, top, _query.FlightNavigation.SurfaceSearchDepth,
                 _query.StartFeet, 0f, _surfaces, ref _budget, out start, out float3 checkedEnd
             );
-            goal = PathFootprint.CellOf(_query.GoalFeet, _query.Agent.Width);
+            goal = default(PathFootprint).CellOf(_query.GoalFeet, _query.Agent.Width);
 
             if (hasSurface == false)
             {
@@ -102,7 +102,7 @@ namespace _Project.Code.Shared.Navigation
             }
 
             int goalTop = (int)math.floor(_query.GoalFeet.y);
-            bool hasGoal = FlightStepRules.TryFindSurface(
+            bool hasGoal = default(FlightStepRules).TryFindSurface(
                 _blocks, _query, goal, goalTop, _query.FlightNavigation.SurfaceSearchDepth,
                 _surfaces, ref _budget, out int3 goalSurface
             );
@@ -118,18 +118,18 @@ namespace _Project.Code.Shared.Navigation
             _points.Add(_query.StartFeet);
             float3 from = StartColumnFeetOf(start);
             _points.Add(from);
-            float3 to = PathFootprint.FeetOf(goal, _query.Agent.Width);
+            float3 to = default(PathFootprint).FeetOf(goal, _query.Agent.Width);
             int checks = math.max(1, (int)math.ceil(math.distance(from.xz, to.xz)));
             int3 previous = start;
 
             for (int index = 1; index <= checks; index++)
             {
                 float3 sample = math.lerp(from, to, (float)index / checks);
-                int3 column = PathFootprint.CellOf(sample, _query.Agent.Width);
+                int3 column = default(PathFootprint).CellOf(sample, _query.Agent.Width);
                 int top = previous.y + _query.FlightNavigation.SurfaceRiseBlocks;
                 int depth = _query.FlightNavigation.SurfaceRiseBlocks + _query.FlightNavigation.SurfaceDropBlocks;
                 float3 last = _points[_points.Length - 1];
-                bool hasSurface = FlightStepRules.TryFindReachableSurface(
+                bool hasSurface = default(FlightStepRules).TryFindReachableSurface(
                     _blocks, _query, column, top, depth, last, _query.FlightNavigation.GroundClearance,
                     _surfaces, ref _budget, out int3 surface, out float3 end
                 );
@@ -149,7 +149,7 @@ namespace _Project.Code.Shared.Navigation
                     return true;
                 }
 
-                _points.Add(FlightStepRules.SurfaceFeetOf(surface, _query));
+                _points.Add(default(FlightStepRules).SurfaceFeetOf(surface, _query));
                 previous = surface;
             }
 
@@ -165,7 +165,7 @@ namespace _Project.Code.Shared.Navigation
 
             for (int index = 0; index < cells.Length; index++)
             {
-                float3 feet = FlightStepRules.SurfaceFeetOf(cells[index], _query);
+                float3 feet = default(FlightStepRules).SurfaceFeetOf(cells[index], _query);
                 bool isStartColumn = index == 0;
 
                 if (keepsStartHeight && isStartColumn)
@@ -177,7 +177,7 @@ namespace _Project.Code.Shared.Navigation
 
         private float3 StartColumnFeetOf(int3 start)
         {
-            float3 feet = FlightStepRules.SurfaceFeetOf(start, _query);
+            float3 feet = default(FlightStepRules).SurfaceFeetOf(start, _query);
             feet.y = math.max(feet.y, _query.StartFeet.y);
 
             return feet;
@@ -189,14 +189,14 @@ namespace _Project.Code.Shared.Navigation
                 return false;
 
             float3 startColumn = StartColumnFeetOf(cells[0]);
-            bool isAboveColumn = startColumn.y > FlightStepRules.SurfaceFeetOf(cells[0], _query).y;
+            bool isAboveColumn = startColumn.y > default(FlightStepRules).SurfaceFeetOf(cells[0], _query).y;
 
             if (isAboveColumn == false)
                 return false;
 
-            float3 next = FlightStepRules.SurfaceFeetOf(cells[SECOND_CELL], _query);
+            float3 next = default(FlightStepRules).SurfaceFeetOf(cells[SECOND_CELL], _query);
 
-            return FlightStepRules.CanTravel(_blocks, _query.Agent, startColumn, next, _query.FlightNavigation.GroundClearance, ref _budget);
+            return default(FlightStepRules).CanTravel(_blocks, _query.Agent, startColumn, next, _query.FlightNavigation.GroundClearance, ref _budget);
         }
 
         private void AddLivingGoalHeight()
@@ -209,11 +209,11 @@ namespace _Project.Code.Shared.Navigation
             if (wanted.y <= last.y || _budget.TrySpend() == false)
                 return;
 
-            if (FlightStepRules.HasRoom(_blocks, _query.Agent, wanted, clearance) == false)
+            if (default(FlightStepRules).HasRoom(_blocks, _query.Agent, wanted, clearance) == false)
                 return;
 
-            bool canReach = FlightStepRules.TryTravelStraight(_blocks, _query.Agent, last, wanted, clearance, ref _budget, out _)
-                || FlightStepRules.CanTravel(_blocks, _query.Agent, last, wanted, clearance, ref _budget);
+            bool canReach = default(FlightStepRules).TryTravelStraight(_blocks, _query.Agent, last, wanted, clearance, ref _budget, out _)
+                || default(FlightStepRules).CanTravel(_blocks, _query.Agent, last, wanted, clearance, ref _budget);
 
             if (canReach)
                 _points.Add(wanted);
@@ -230,8 +230,8 @@ namespace _Project.Code.Shared.Navigation
                 KeepsAboveFloor = true
             };
 
-            FlightSearchBudget straightBudget = FlightSearchBudget.For(_query);
-            FlightPathWriter.Write(_blocks, plan, ref straightBudget, _waypoints);
+            FlightSearchBudget straightBudget = new FlightSearchBudget(_query);
+            default(FlightPathWriter).Write(_blocks, plan, ref straightBudget, _waypoints);
         }
     }
 }

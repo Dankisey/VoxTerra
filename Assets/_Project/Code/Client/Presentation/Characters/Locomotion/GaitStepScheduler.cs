@@ -33,9 +33,22 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private readonly FootPlacementMemory _memory;
         private readonly FootStepPlanner _planner;
         private readonly FootPlacementConstraints _constraints;
+        private readonly FootCadence _footCadence;
+        private readonly FootLegIndices _footLegIndices;
+        private readonly FootMotion _footMotion;
+        private readonly FootStepper _footStepper;
 
-        public GaitStepScheduler(FootPlacementMemory memory, FootStepPlanner planner, FootPlacementConstraints constraints)
+        public GaitStepScheduler(FootPlacementMemory memory, FootStepPlanner planner, FootPlacementConstraints constraints,
+            FootCadence footCadenceDependency,
+            FootLegIndices footLegIndicesDependency,
+            FootMotion footMotionDependency,
+            FootStepper footStepperDependency
+        )
         {
+            _footCadence = footCadenceDependency;
+            _footLegIndices = footLegIndicesDependency;
+            _footMotion = footMotionDependency;
+            _footStepper = footStepperDependency;
             _memory = memory;
             _planner = planner;
             _constraints = constraints;
@@ -63,7 +76,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 if (mate == leg || _memory.PhaseOf(mate) != _memory.PhaseOf(leg))
                     continue;
 
-                if (_memory.StateOf(mate).Mode != FootMode.Planted || _memory.Pairs[FootLegIndices.PairOf(mate)].IsHopping)
+                if (_memory.StateOf(mate).Mode != FootMode.Planted || _memory.Pairs[_footLegIndices.PairOf(mate)].IsHopping)
                     continue;
 
                 if (_planner.TryStartStep(mate, FULL_DRIFT, FORCED, frame) == false)
@@ -102,7 +115,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 return false;
             }
 
-            FootMotion.StartReturnStep(ref _memory.StateOf(farthest), _memory.HomeOf(farthest), bodyYaw, _memory.StoppingSwingSeconds, settings);
+            _footMotion.StartReturnStep(ref _memory.StateOf(farthest), _memory.HomeOf(farthest), bodyYaw, _memory.StoppingSwingSeconds, settings);
 
             return true;
         }
@@ -116,26 +129,26 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         )
         {
             _memory.IsStoppingRecovery = true;
-            _memory.StoppingSwingSeconds = FootCadence.SwingSecondsOf(previousBodySpeed, timingBody, swingShare, settings);
+            _memory.StoppingSwingSeconds = _footCadence.SwingSecondsOf(previousBodySpeed, timingBody, swingShare, settings);
             ResetStepSequence();
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
             {
-                bool turnsHome = _memory.StateOf(leg).Mode == FootMode.Stepping && _memory.StateOf(FootLegIndices.PartnerOf(leg)).Mode == FootMode.Planted;
+                bool turnsHome = _memory.StateOf(leg).Mode == FootMode.Stepping && _memory.StateOf(_footLegIndices.PartnerOf(leg)).Mode == FootMode.Planted;
 
                 if (turnsHome)
-                    FootMotion.StartReturnStep(ref _memory.StateOf(leg), _memory.HomeOf(leg), bodyYaw, _memory.StoppingSwingSeconds, settings);
+                    _footMotion.StartReturnStep(ref _memory.StateOf(leg), _memory.HomeOf(leg), bodyYaw, _memory.StoppingSwingSeconds, settings);
             }
         }
 
         private int FarthestFromHome(out float farthestDrift)
         {
             int farthest = 0;
-            farthestDrift = _memory.Pairs[FootLegIndices.PairOf(0)].IsHopping ? 0f : math.distance(_memory.StateOf(0).Position, _memory.HomeOf(0));
+            farthestDrift = _memory.Pairs[_footLegIndices.PairOf(0)].IsHopping ? 0f : math.distance(_memory.StateOf(0).Position, _memory.HomeOf(0));
 
             for (int leg = 1; leg < _memory.LegCount; leg++)
             {
-                if (_memory.Pairs[FootLegIndices.PairOf(leg)].IsHopping)
+                if (_memory.Pairs[_footLegIndices.PairOf(leg)].IsHopping)
                     continue;
 
                 float drift = math.distance(_memory.StateOf(leg).Position, _memory.HomeOf(leg));
@@ -180,7 +193,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             GiveTurnToPartnerOnDiagonal(frame, velocity);
 
             bool isNextPlanted = _memory.StateOf(_memory.NextLeg).Mode != FootMode.Stepping;
-            bool isUrgent = _memory.PairCount > 1 && isNextPlanted && _constraints.IsOutOfReach(_memory.NextLeg, frame.Pairs[FootLegIndices.PairOf(_memory.NextLeg)].Body);
+            bool isUrgent = _memory.PairCount > 1 && isNextPlanted && _constraints.IsOutOfReach(_memory.NextLeg, frame.Pairs[_footLegIndices.PairOf(_memory.NextLeg)].Body);
 
             // Sideways crowding must respect the air limit to keep some paws planted.
             bool isCramped = isNextPlanted && _constraints.IsPastSidewaysRoom(_memory.NextLeg, frame.Pairs);
@@ -216,11 +229,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private void GiveTurnToPartnerOnDiagonal(in FootPlacementFrame frame, float3 velocity)
         {
-            int partner = FootLegIndices.PartnerOf(_memory.NextLeg);
-            CharacterProportions nextBody = frame.Pairs[FootLegIndices.PairOf(_memory.NextLeg)].Body;
+            int partner = _footLegIndices.PartnerOf(_memory.NextLeg);
+            CharacterProportions nextBody = frame.Pairs[_footLegIndices.PairOf(_memory.NextLeg)].Body;
             bool nextMustRecoverReach = _memory.StateOf(_memory.NextLeg).Mode != FootMode.Stepping && _constraints.IsOutOfReach(_memory.NextLeg, nextBody);
             bool partnerMustRecoverReach = _memory.StateOf(partner).Mode != FootMode.Stepping && _constraints.IsOutOfReach(partner, nextBody);
-            bool shouldSwap = FootStepper.IsDiagonalMovement(velocity, frame.Rotation)
+            bool shouldSwap = _footStepper.IsDiagonalMovement(velocity, frame.Rotation)
                 && nextMustRecoverReach == false
                 && partnerMustRecoverReach;
 
@@ -260,7 +273,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
             {
-                if (_memory.StateOf(leg).Mode != FootMode.Planted || _memory.Pairs[FootLegIndices.PairOf(leg)].IsHopping)
+                if (_memory.StateOf(leg).Mode != FootMode.Planted || _memory.Pairs[_footLegIndices.PairOf(leg)].IsHopping)
                     continue;
 
                 if (_constraints.IsOutOfRoom(leg, pairs) == false)
@@ -277,7 +290,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             for (int attempt = 0; attempt < _memory.LegCount; attempt++)
             {
-                if (_memory.Pairs[FootLegIndices.PairOf(_memory.NextLeg)].IsHopping == false)
+                if (_memory.Pairs[_footLegIndices.PairOf(_memory.NextLeg)].IsHopping == false)
                     return true;
 
                 _memory.NextLeg = NextInCycle(_memory.NextLeg);
@@ -315,7 +328,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return smallest;
         }
 
-        private static float Fraction(float value)
+        private float Fraction(float value)
         {
             return value - math.floor(value);
         }

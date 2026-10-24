@@ -250,7 +250,7 @@ Pipeline 0.8: data.result is an object; get_console_logs → console; entries at
 
 2026-09-29: shared static DodgeDefinition.Default initialized a SerializeField; Unity wrote real asset data into it. Individual tests passed; the full run got statuses #9/#10.
 
-A serializable mutable class Default must always create a **new instance**, e.g. `Default => new DodgeDefinition()`, not a shared static object.
+Construct a new serializable value for each owner, e.g. `new DodgeDefinition()`. The former computed `Default` workaround avoided shared mutable state; the 2026-10-24 instance policy also removes optional static factory/default access.
 
 <a id="долгая-команда-превысила-eval-таймаут"></a>
 

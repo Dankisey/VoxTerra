@@ -35,7 +35,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             _mesh = mesh;
         }
 
-        public ushort ProjectileId => CombatDefinition.IdOf(_projectile);
+        public ushort ProjectileId => default(CombatDefinitionIdReader).IdOf(_projectile);
 
         public string Name => _name;
         public Mesh Mesh => _mesh;

@@ -4,19 +4,25 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Aiming
 {
-    public static class CombatAimRayCast
+    public sealed class CombatAimRayCast
     {
         private const float MIN_DIRECTION = 0.0001f;
         private const int AXIS_COUNT = 3;
+        private readonly VoxelRaycast _voxelRaycast;
 
-        public static float DistanceToFirstBlock(IWorld world, CombatAimRay ray, float maxDistance)
+        public CombatAimRayCast(VoxelRaycast voxelRaycastDependency)
         {
-            bool hasHitBlock = VoxelRaycast.TryFirstSolid(world, ray.Origin, ray.Direction, maxDistance, out float blockDistance);
+            _voxelRaycast = voxelRaycastDependency;
+        }
+
+        public float DistanceToFirstBlock(IWorld world, CombatAimRay ray, float maxDistance)
+        {
+            bool hasHitBlock = _voxelRaycast.TryFirstSolid(world, ray.Origin, ray.Direction, maxDistance, out float blockDistance);
 
             return hasHitBlock ? blockDistance : maxDistance;
         }
 
-        public static bool TryHitCharacterBox(
+        public bool TryHitCharacterBox(
             CombatAimRay ray,
             float3 feet,
             float radius,
@@ -31,7 +37,7 @@ namespace _Project.Code.Shared.Combat.Aiming
             return TryHitBox(ray, minimum, maximum, maxDistance, out distance);
         }
 
-        public static bool TryCrossYawBox(CombatAimRay ray, CombatHitShape box, float maxDistance, out float entry, out float exit)
+        public bool TryCrossYawBox(CombatAimRay ray, CombatHitShape box, float maxDistance, out float entry, out float exit)
         {
             quaternion toBox = quaternion.RotateY(-box.Yaw);
             float3 origin = math.mul(toBox, ray.Origin - box.Position);
@@ -41,12 +47,12 @@ namespace _Project.Code.Shared.Combat.Aiming
             return TryCrossBox(localRay, -box.HalfSize, box.HalfSize, maxDistance, out entry, out exit);
         }
 
-        public static bool TryHitBox(CombatAimRay ray, float3 minimum, float3 maximum, float maxDistance, out float distance)
+        public bool TryHitBox(CombatAimRay ray, float3 minimum, float3 maximum, float maxDistance, out float distance)
         {
             return TryCrossBox(ray, minimum, maximum, maxDistance, out distance, out _);
         }
 
-        private static bool TryCrossBox(
+        private bool TryCrossBox(
             CombatAimRay ray,
             float3 minimum,
             float3 maximum,

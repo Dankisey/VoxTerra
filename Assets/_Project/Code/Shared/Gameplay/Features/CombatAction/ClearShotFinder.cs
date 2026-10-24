@@ -47,7 +47,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
         private const float MAX_NON_ENEMY_PATH_DURING_FLIGHT = 1f;
 
-        private static readonly float2[] _fallbackAimOffsetShares =
+        private readonly float2[] _fallbackAimOffsetShares =
         {
             float2.zero,
             new float2(-FALLBACK_AIM_OFFSET_SHARE, 0f),
@@ -65,15 +65,34 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         private readonly WorldSeed _seed;
         private readonly IGroup<GameEntity> _characters;
 
-        private struct ShotLine
-        {
-            public bool IsClear;
-            public GameEntity Blocker;
-            public float3 Launch;
-        }
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly ProjectileArcAim _projectileArcAim;
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint;
+        private readonly ProjectileLeadAim _projectileLeadAim;
+        private readonly TeamRelation _teamRelation;
+        private readonly VoxelRaycast _voxelRaycast;
 
-        public ClearShotFinder(Contexts contexts, IWorld world, CombatCatalog catalog, WorldSeed seed)
+        public ClearShotFinder(Contexts contexts, IWorld world, CombatCatalog catalog, WorldSeed seed,
+            BodyHitboxFinder bodyHitboxFinderDependency,
+            CombatHitQuery combatHitQueryDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            ProjectileArcAim projectileArcAimDependency,
+            ProjectileLaunchPoint projectileLaunchPointDependency,
+            ProjectileLeadAim projectileLeadAimDependency,
+            TeamRelation teamRelationDependency,
+            VoxelRaycast voxelRaycastDependency
+        )
         {
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+            _combatHitQuery = combatHitQueryDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _projectileArcAim = projectileArcAimDependency;
+            _projectileLaunchPoint = projectileLaunchPointDependency;
+            _projectileLeadAim = projectileLeadAimDependency;
+            _teamRelation = teamRelationDependency;
+            _voxelRaycast = voxelRaycastDependency;
             _game = contexts.game;
             _world = world;
             _definitions = catalog.Definitions;
@@ -84,18 +103,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             );
         }
 
-        public static TrackedProjectileCombatTargetingData TargetingOf(CombatActionDefinition definition)
+        private struct ShotLine
         {
-            if (definition == null)
-                return null;
-
-            foreach (ActionInstructionData instruction in definition.Instructions)
-            {
-                if (instruction?.Targeting is TrackedProjectileCombatTargetingData tracked)
-                    return tracked;
-            }
-
-            return null;
+            public bool IsClear;
+            public GameEntity Blocker;
+            public float3 Launch;
         }
 
         public float3 RandomAimOf(GameEntity shooter, GameEntity target, TrackedProjectileCombatTargetingData targeting, uint shotTick)
@@ -120,8 +132,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             float3 blockedAim = randomAim;
             _zoneOrder[0] = randomZone;
             _zoneOrder[1] = randomZone == BodyHitbox.HEAD_ZONE ? BodyHitbox.TORSO_ZONE : BodyHitbox.HEAD_ZONE;
-            BodyHitbox hitbox = BodyHitboxFinder.Of(target);
-            quaternion rotation = BodyHitboxFinder.RotationOf(target);
+            BodyHitbox hitbox = _bodyHitboxFinder.Of(target);
+            quaternion rotation = _bodyHitboxFinder.RotationOf(target);
 
             foreach (byte zone in _zoneOrder)
             {
@@ -160,28 +172,28 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             out byte zone
         )
         {
-            RandomKey key = RandomKey.Of(RandomStream.RangedAim, _seed.Value)
+            RandomKey key = new RandomKey(RandomStream.RangedAim, _seed.Value)
                 .WithSubject(shooter.networkId.Value).WithTick(shotTick);
-            bool isHeadShot = DeterministicRandom.Fraction(key.WithRoll(ZONE_ROLL)) < targeting.HeadAimChance;
+            bool isHeadShot = default(DeterministicRandom).Fraction(key.WithRoll(ZONE_ROLL)) < targeting.HeadAimChance;
             zone = isHeadShot ? BodyHitbox.HEAD_ZONE : BodyHitbox.TORSO_ZONE;
             float across = SignedFraction(key.WithRoll(HORIZONTAL_ROLL)) * targeting.AimOffsetShare;
             float up = SignedFraction(key.WithRoll(VERTICAL_ROLL)) * targeting.AimOffsetShare;
-            BodyHitbox hitbox = BodyHitboxFinder.Of(target);
+            BodyHitbox hitbox = _bodyHitboxFinder.Of(target);
             quaternion rotation = target.hasRotation ? target.rotation.Value : quaternion.identity;
 
             return hitbox.PointIn(zone, target.position.Value, rotation, new float2(across, up));
         }
 
-        private static float SignedFraction(RandomKey key)
+        private float SignedFraction(RandomKey key)
         {
-            return DeterministicRandom.Fraction(key) * FRACTION_SPAN - FRACTION_CENTER;
+            return default(DeterministicRandom).Fraction(key) * FRACTION_SPAN - FRACTION_CENTER;
         }
 
         private float3 AimPointFor(GameEntity shooter, GameEntity target, TrackedProjectileCombatTargetingData targeting, float3 bodyPoint)
         {
-            float3 lead = ProjectileLeadAim.PointFrom(_world, shooter, target, targeting, bodyPoint);
+            float3 lead = _projectileLeadAim.PointFrom(_world, shooter, target, targeting, bodyPoint);
 
-            return ProjectileArcAim.PointFor(_world, targeting.Projectile, shooter.position.Value, HeightOf(shooter), lead);
+            return _projectileArcAim.PointFor(_world, targeting.Projectile, shooter.position.Value, HeightOf(shooter), lead);
         }
 
         private ShotLine Check(
@@ -194,11 +206,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         {
             float3 feet = shooter.position.Value;
             float height = HeightOf(shooter);
-            float3 chest = ProjectileLaunchPoint.AtChestOf(feet, height);
-            float3 launch = ProjectileLaunchPoint.Of(_world, targeting.Projectile, feet, height, aimPoint - chest);
+            float3 chest = _projectileLaunchPoint.AtChestOf(feet, height);
+            float3 launch = _projectileLaunchPoint.Of(_world, targeting.Projectile, feet, height, aimPoint - chest);
             float3 path = aimPoint - launch;
             float length = math.length(path);
-            bool isBehindABlock = VoxelRaycast.TryFirstSolid(_world, launch, path, length, out _);
+            bool isBehindABlock = _voxelRaycast.TryFirstSolid(_world, launch, path, length, out _);
             float flightSeconds = targeting.Projectile.Speed > 0f ? length / targeting.Projectile.Speed : 0f;
             GameEntity blocker = FindNonEnemyInShotPath(shooter, target, launch, aimPoint, targeting.Projectile.Radius, flightSeconds, characters);
 
@@ -228,10 +240,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             {
                 bool isOwnLine = character == shooter || character == target;
 
-                if (isOwnLine || TeamRelation.AreEnemies(shooter, character))
+                if (isOwnLine || _teamRelation.AreEnemies(shooter, character))
                     continue;
 
-                if (CombatInvulnerability.IsInvulnerable(character, _definitions, tick))
+                if (_combatInvulnerability.IsInvulnerable(character, _definitions, tick))
                     continue;
 
                 float speed = character.hasVelocity ? math.length(character.velocity.Value) : 0f;
@@ -256,9 +268,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         private bool TrySweep(float3 start, float3 end, float radius, GameEntity character, out float fraction)
         {
             fraction = 0f;
-            BodyHitbox hitbox = BodyHitboxFinder.Of(character);
+            BodyHitbox hitbox = _bodyHitboxFinder.Of(character);
             float3 feet = character.position.Value;
-            quaternion rotation = BodyHitboxFinder.RotationOf(character);
+            quaternion rotation = _bodyHitboxFinder.RotationOf(character);
             hitbox.BoundsOf(feet, rotation, out float3 minimum, out float3 maximum);
 
             if (SegmentTouchesBox(start, end, minimum - radius, maximum + radius) == false)
@@ -268,7 +280,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             hitbox.AddZonesTo(_zones, feet, rotation, BODY_ZONE, FULL_DAMAGE);
             HitboxPose pose = new HitboxPose(character.networkId.Value, _zones);
 
-            if (CombatHitQuery.TrySweepSphere(start, end, radius, pose, out CombatSweepHit hit) == false)
+            if (_combatHitQuery.TrySweepSphere(start, end, radius, pose, out CombatSweepHit hit) == false)
                 return false;
 
             fraction = hit.Fraction;
@@ -276,7 +288,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return true;
         }
 
-        private static bool SegmentTouchesBox(float3 start, float3 end, float3 minimum, float3 maximum)
+        private bool SegmentTouchesBox(float3 start, float3 end, float3 minimum, float3 maximum)
         {
             float3 path = end - start;
             float enter = 0f;
@@ -308,7 +320,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return true;
         }
 
-        private static float3 StepAsideFrom(GameEntity shooter, ShotLine line, float3 aimPoint)
+        private float3 StepAsideFrom(GameEntity shooter, ShotLine line, float3 aimPoint)
         {
             float3 flatPath = aimPoint - line.Launch;
             flatPath.y = 0f;
@@ -324,7 +336,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return side > 0f ? -right : right;
         }
 
-        private static float HeightOf(GameEntity entity)
+        private float HeightOf(GameEntity entity)
         {
             return entity.hasCapsuleShape ? entity.capsuleShape.Height : 0f;
         }

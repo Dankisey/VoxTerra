@@ -113,7 +113,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             _releaseFromProgress = Progress;
         }
 
-        private static float ElapsedSince(uint startTick, uint tick, float alpha)
+        private float ElapsedSince(uint startTick, uint tick, float alpha)
         {
             return tick < startTick ? 0f : tick - startTick + math.saturate(alpha);
         }

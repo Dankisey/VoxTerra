@@ -5,30 +5,45 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Hitboxes
 {
-    public static class CombatPoseReader
+    public sealed class CombatPoseReader
     {
-        public static CombatHistoryPose ReadPresentPose(GameEntity target, CombatCatalogData definitions, uint tick)
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly LivingEntityFinder _livingEntityFinder;
+
+        public CombatPoseReader(
+            BodyHitboxFinder bodyHitboxFinderDependency,
+            CombatInvulnerability combatInvulnerabilityDependency,
+            LivingEntityFinder livingEntityFinderDependency
+        )
+        {
+            _bodyHitboxFinder = bodyHitboxFinderDependency;
+            _combatInvulnerability = combatInvulnerabilityDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+        }
+
+        public CombatHistoryPose ReadPresentPose(GameEntity target, CombatCatalogData definitions, uint tick)
         {
             CombatHistoryPose pose = ReadBodyAt(target, target.position.Value);
-            pose.IsAlive = LivingEntityFinder.IsLiving(target);
-            pose.IsInvulnerable = CombatInvulnerability.IsInvulnerable(target, definitions, tick);
+            pose.IsAlive = _livingEntityFinder.IsLiving(target);
+            pose.IsInvulnerable = _combatInvulnerability.IsInvulnerable(target, definitions, tick);
 
             return pose;
         }
 
-        public static CombatHistoryPose ReadBodyAt(GameEntity target, float3 feet)
+        public CombatHistoryPose ReadBodyAt(GameEntity target, float3 feet)
         {
             return new CombatHistoryPose
             {
                 NetworkId = target.networkId.Value,
                 Position = feet,
-                Rotation = BodyHitboxFinder.RotationOf(target),
-                Hitbox = BodyHitboxFinder.Of(target),
-                IsAlive = LivingEntityFinder.IsLiving(target)
+                Rotation = _bodyHitboxFinder.RotationOf(target),
+                Hitbox = _bodyHitboxFinder.Of(target),
+                IsAlive = _livingEntityFinder.IsLiving(target)
             };
         }
 
-        public static bool TryReadPose(GameEntity target, in CombatPoseTime time, out CombatHistoryPose pose)
+        public bool TryReadPose(GameEntity target, in CombatPoseTime time, out CombatHistoryPose pose)
         {
             if (time.IsPresent)
             {

@@ -12,6 +12,8 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -62,9 +64,9 @@ namespace _Project.Code.Tests.Movement
         private const ushort KICK_ABILITY_ID = 1;
         private const ushort REQUEST_ID = 1;
 
-        private static readonly float2 Forward = new float2(0f, 1f);
-        private static readonly float2 Back = new float2(0f, -1f);
-        private static readonly float2 Right = new float2(1f, 0f);
+        private readonly float2 _forward = new float2(0f, 1f);
+        private readonly float2 _back = new float2(0f, -1f);
+        private readonly float2 _right = new float2(1f, 0f);
 
         private MovementTestWorld _world;
         private CombatCatalog _catalog;
@@ -73,6 +75,20 @@ namespace _Project.Code.Tests.Movement
         private GlideSettings _glide;
         private MovementBody _body;
         private uint _tick;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatActionStateMachine _combatActionStateMachine;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly GlideStep _glideStep;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PlayerGlidingTests()
+        {
+            _characterCapabilityRules = _testComposition.Get<CharacterCapabilityRules>();
+            _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _glideStep = _testComposition.Get<GlideStep>();
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -80,7 +96,7 @@ namespace _Project.Code.Tests.Movement
             _world = new MovementTestWorld();
             _world.AddAirLayerAbove();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(_catalog);
+            _combatCatalogTestFactory.ApplyBaseline(_catalog);
             _climb = ScriptableObject.CreateInstance<ClimbSettings>();
             _swim = ScriptableObject.CreateInstance<SwimSettings>();
             _glide = ScriptableObject.CreateInstance<GlideSettings>();
@@ -195,14 +211,14 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void DiveSpeedsUp_AndPullingUpTradesTheSpeedForHeight()
         {
-            PlayerSimulationState state = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), Forward, false, DIVE_TICKS);
+            PlayerSimulationState state = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), _forward, false, DIVE_TICKS);
             float diveSpeed = state.Glide.Speed;
             float lowestFeet = state.Movement.Position.y;
             float largestRise = 0f;
 
             for (int index = 0; index < PULL_UP_TICKS; index++)
             {
-                state = Step(state, Back, false);
+                state = Step(state, _back, false);
                 lowestFeet = math.min(lowestFeet, state.Movement.Position.y);
                 largestRise = math.max(largestRise, state.Movement.Position.y - lowestFeet);
             }
@@ -222,7 +238,7 @@ namespace _Project.Code.Tests.Movement
 
             for (int index = 0; index < STALL_TICKS; index++)
             {
-                state = Step(state, Back, false);
+                state = Step(state, _back, false);
                 hasRecovered |= hasStalled && state.Glide.IsStalled == false;
                 hasStalled |= state.Glide.IsStalled;
                 hasDroppedTheNose |= state.Glide.IsStalled && state.Glide.Pitch < 0f;
@@ -248,7 +264,7 @@ namespace _Project.Code.Tests.Movement
         public void FullBank_CostsSpeed()
         {
             PlayerSimulationState straight = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), float2.zero, false, LEVEL_FLIGHT_TICKS);
-            PlayerSimulationState banked = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), Right, false, LEVEL_FLIGHT_TICKS);
+            PlayerSimulationState banked = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), _right, false, LEVEL_FLIGHT_TICKS);
 
             Assert.That(banked.Glide.Speed, Is.LessThan(straight.Glide.Speed - BANK_SPEED_LOSS));
         }
@@ -257,7 +273,7 @@ namespace _Project.Code.Tests.Movement
         public void Landing_FoldsTheGlider_AndTheHeldJumpDoesNotBounce()
         {
             PlayerSimulationState state = Gliding(new float3(_glide.LevelSpeed, 0f, 0f), MovementTestWorld.GROUND_HEIGHT + 1.5f);
-            state = StepMany(state, Forward, true, FALL_TO_GROUND_TICKS);
+            state = StepMany(state, _forward, true, FALL_TO_GROUND_TICKS);
 
             Assert.That(state.Movement.IsGrounded, Is.True);
             Assert.That(state.Glide.IsOpen, Is.False);
@@ -293,7 +309,7 @@ namespace _Project.Code.Tests.Movement
             for (int index = 0; index < LEVEL_FLIGHT_TICKS && hasCrashed == false; index++)
             {
                 state = Step(state, float2.zero, true);
-                hasCrashed = CombatActionStateMachine.IsStaggered(state.Combat.Action);
+                hasCrashed = _characterCapabilityRules.IsStaggered(state.Combat.Action);
             }
 
             float feetAtCrash = state.Movement.Position.y;
@@ -343,7 +359,7 @@ namespace _Project.Code.Tests.Movement
         public void Stagger_FoldsTheGlider()
         {
             PlayerSimulationState state = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), float2.zero, false, JUMP_HOLD_TICKS);
-            state.Combat.Action = CombatActionStateMachine.Staggered(state.Combat.Action, _tick + 1u, STAGGER_TICKS);
+            state.Combat.Action = _combatActionStateMachine.Staggered(state.Combat.Action, _tick + 1u, STAGGER_TICKS);
 
             state = Step(state, float2.zero, true);
 
@@ -403,7 +419,7 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState state = Gliding(new float3(speed, 0f, 0f));
             state = Step(state, float2.zero, false);
             float yawBefore = state.Movement.Yaw;
-            state = StepMany(state, Right, false, TURN_TICKS);
+            state = StepMany(state, _right, false, TURN_TICKS);
 
             return state.Movement.Yaw - yawBefore;
         }
@@ -412,7 +428,7 @@ namespace _Project.Code.Tests.Movement
         {
             _tick = 100u;
             PlayerSimulationState state = StepMany(Falling(new float3(_glide.LevelSpeed, -1f, 0f)), float2.zero, true, _glide.OpenHoldTicks);
-            state = StepMany(state, Forward, false, DIVE_TICKS);
+            state = StepMany(state, _forward, false, DIVE_TICKS);
             state = StepMany(state, new float2(0.5f, -1f), false, PULL_UP_TICKS);
 
             return StepMany(state, new float2(-1f, 0f), false, LONG_FLIGHT_TICKS - DIVE_TICKS - PULL_UP_TICKS);
@@ -422,10 +438,10 @@ namespace _Project.Code.Tests.Movement
         {
             _tick++;
             CombatCatalogData definitions = _catalog.Definitions;
-            AbilitySlots abilities = AbilitySlots.FromCatalog(definitions, KICK_ABILITY_ID, NO_ABILITY, NO_ABILITY);
+            AbilitySlots abilities = new AbilitySlots(definitions, KICK_ABILITY_ID, NO_ABILITY, NO_ABILITY);
             InputCommand input = new InputCommand(_tick, float2.zero, 0f, 0f, false, button, button, byte.MinValue, REQUEST_ID);
 
-            return PlayerSimulationStep.Execute(
+            return _playerSimulationStep.Execute(
                 state,
                 input,
                 _body,
@@ -438,13 +454,13 @@ namespace _Project.Code.Tests.Movement
             );
         }
 
-        private static PlayerSimulationState Standing()
+        private PlayerSimulationState Standing()
         {
             return new PlayerSimulationState
             {
                 Movement = new MovementState
                 {
-                    Position = MovementTestWorld.GroundPosition(START_X, START_Z),
+                    Position = new GroundPositionFinder().At(START_X, START_Z),
                     Rotation = quaternion.RotateY(ALONG_X),
                     Yaw = ALONG_X,
                     IsGrounded = true
@@ -453,7 +469,7 @@ namespace _Project.Code.Tests.Movement
             };
         }
 
-        private static PlayerSimulationState Falling(float3 velocity, float feetHeight = HIGH_UP)
+        private PlayerSimulationState Falling(float3 velocity, float feetHeight = HIGH_UP)
         {
             return new PlayerSimulationState
             {
@@ -472,7 +488,7 @@ namespace _Project.Code.Tests.Movement
         private PlayerSimulationState Gliding(float3 velocity, float feetHeight = HIGH_UP)
         {
             PlayerSimulationState state = Falling(velocity, feetHeight);
-            state.Glide = GlideStep.Opened(default(GlideState), velocity, _glide);
+            state.Glide = _glideStep.Opened(default(GlideState), velocity, _glide);
 
             return state;
         }
@@ -489,8 +505,8 @@ namespace _Project.Code.Tests.Movement
         {
             _tick++;
             InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, isJumpHeld, PlayerInputButtons.None, PlayerInputButtons.None, byte.MinValue, 0);
-            PlayerSimulationState next = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
-            bool isInsideBlocks = VoxelBox.IsBlocked(_world, next.Movement.Position, _body.Radius, _body.Height, out _, out _);
+            PlayerSimulationState next = _playerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(new DodgeDefinition()));
+            bool isInsideBlocks = default(VoxelBox).IsBlocked(_world, next.Movement.Position, _body.Radius, _body.Height, out _, out _);
 
             Assert.That(isInsideBlocks, Is.False, $"tick {_tick}: body inside blocks at {next.Movement.Position}");
 

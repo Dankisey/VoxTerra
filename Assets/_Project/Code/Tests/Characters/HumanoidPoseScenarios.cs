@@ -22,11 +22,21 @@ using _Project.Code.Tests.Movement;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
-    internal static class HumanoidPoseScenarios
+    internal sealed class HumanoidPoseScenarios
     {
+        private readonly MovementBody _simulationShape = new MovementBody
+        {
+            Radius = MovementTestWorld.CHARACTER_RADIUS,
+            Height = MovementTestWorld.CHARACTER_HEIGHT,
+            Speed = RUN_SPEED,
+            JumpSpeed = JUMP_SPEED,
+            StepHeight = STEP_HEIGHT,
+            StepSpeed = STEP_SPEED
+        };
         private const ushort KATANA_WEAPON_ID = 1;
         private const ushort BOW_WEAPON_ID = 2;
         private const ushort KICK_ABILITY_ID = 1;
@@ -97,11 +107,17 @@ namespace _Project.Code.Tests.Characters
         private const int STAGGER_FALL_TICKS = 15;
         private const int STAGGER_SEAT_TICKS = 30;
 
-        private static readonly float2 Forward = new float2(0f, 1f);
-        private static readonly Vector3 HitDirection = new Vector3(0.6f, 0f, 0.8f);
+        private readonly float2 _forward = new float2(0f, 1f);
+        private readonly Vector3 _hitDirection = new Vector3(0.6f, 0f, 0.8f);
 
-        private static readonly Scenario[] _scenarios =
+        private readonly Scenario[] _scenarios;
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public HumanoidPoseScenarios()
         {
+            _projectileLaunchPoint = _testComposition.Get<ProjectileLaunchPoint>();
+            _scenarios = new Scenario[]
+            {
             new Scenario("Idle", PlayIdle),
             new Scenario("RunOverStepAndStop", PlayRunOverStepAndStop),
             new Scenario("KatanaCombo", PlayKatanaCombo),
@@ -119,8 +135,9 @@ namespace _Project.Code.Tests.Characters
             new Scenario("GlideIntoStaggerSeat", PlayGlideIntoStaggerSeat),
             new Scenario("DeathOnTheWall", PlayDeathOnTheWall)
         };
+        }
 
-        public static IEnumerable<string> Names
+        public IEnumerable<string> Names
         {
             get
             {
@@ -129,7 +146,7 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        public static HumanoidPoseRecording Record(string name)
+        public HumanoidPoseRecording Record(string name)
         {
             HumanoidPoseRecording recording = new HumanoidPoseRecording();
             Play(name, recording);
@@ -137,14 +154,14 @@ namespace _Project.Code.Tests.Characters
             return recording;
         }
 
-        public static void Play(string name, IPoseFrameWatcher watcher)
+        public void Play(string name, IPoseFrameWatcher watcher)
         {
             using (MovementTestWorld world = new MovementTestWorld())
             using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
                 ScenarioNamed(name).Play(stand, world, watcher);
         }
 
-        private static Scenario ScenarioNamed(string name)
+        private Scenario ScenarioNamed(string name)
         {
             foreach (Scenario scenario in _scenarios)
             {
@@ -155,22 +172,22 @@ namespace _Project.Code.Tests.Characters
             throw new ArgumentException($"unknown scenario «{name}»");
         }
 
-        private static void PlayIdle(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayIdle(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             stand.RunTicks(IDLE_TICKS, StandStill, watcher);
         }
 
-        private static void PlayRunOverStepAndStop(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayRunOverStepAndStop(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             int ground = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, ground, STEP_Z), new int3(WALL_HALF_WIDTH, ground, WALL_DEPTH), BlockType.Stone);
-            SimulatedBody body = new SimulatedBody(world, MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            SimulatedBody body = new SimulatedBody(world, new GroundPositionFinder().At(0.5f, 0.5f), this, _simulationShape);
 
-            stand.RunTicks(RUN_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, false, ref input), watcher);
+            stand.RunTicks(RUN_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, _forward, false, ref input), watcher);
             stand.RunTicks(STOP_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), watcher);
         }
 
-        private static void PlayKatanaCombo(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayKatanaCombo(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             AbilitySlots noAbilities = default(AbilitySlots);
             List<ActionScript> strikes = new List<ActionScript>();
@@ -178,7 +195,7 @@ namespace _Project.Code.Tests.Characters
 
             for (byte combo = 0; combo < KATANA_STRIKES; combo++)
             {
-                ActionScript strike = ActionScript.Strike(stand.Combat, KATANA_WEAPON_ID, noAbilities, CombatActionId.Katana, combo, start);
+                ActionScript strike = new ActionScript(stand.Combat, KATANA_WEAPON_ID, noAbilities, CombatActionId.Katana, combo, start);
                 strikes.Add(strike);
                 start = strike.EndTick;
             }
@@ -199,11 +216,11 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayKick(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayKick(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
-            AbilitySlots abilities = AbilitySlots.FromCatalog(stand.Combat.Definitions, KICK_ABILITY_ID, NO_ABILITY_ID, NO_ABILITY_ID);
+            AbilitySlots abilities = new AbilitySlots(stand.Combat.Definitions, KICK_ABILITY_ID, NO_ABILITY_ID, NO_ABILITY_ID);
             uint start = stand.Tick + SETTLE_TICKS + 1;
-            ActionScript kick = ActionScript.Strike(
+            ActionScript kick = new ActionScript(
                 stand.Combat,
                 KATANA_WEAPON_ID,
                 abilities,
@@ -225,10 +242,10 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayBow(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher, float pitch)
+        private void PlayBow(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher, float pitch)
         {
             AbilitySlots noAbilities = default(AbilitySlots);
-            ActionScript shot = ActionScript.BowShot(stand.Combat, BOW_WEAPON_ID, BOW_HOLD_TICKS, stand.Tick + SETTLE_TICKS + 1);
+            ActionScript shot = new ActionScript(stand.Combat, BOW_WEAPON_ID, BOW_HOLD_TICKS, stand.Tick + SETTLE_TICKS + 1);
             int ticks = (int)(shot.EndTick - stand.Tick) + RELEASE_TICKS;
 
             stand.RunTicks(
@@ -244,14 +261,14 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayBowAtPointAsideAndUp(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayBowAtPointAsideAndUp(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             AbilitySlots noAbilities = default(AbilitySlots);
             CombatActionDefinition shotAction = stand.Combat.Definitions.BowWeaponById(BOW_WEAPON_ID).Shot;
             ProjectileDefinition arrow = ChargedShotProjectileOf(shotAction);
-            ActionScript shot = ActionScript.BowShot(stand.Combat, BOW_WEAPON_ID, BOW_HOLD_TICKS, stand.Tick + SETTLE_TICKS + 1);
+            ActionScript shot = new ActionScript(stand.Combat, BOW_WEAPON_ID, BOW_HOLD_TICKS, stand.Tick + SETTLE_TICKS + 1);
             int ticks = (int)(shot.EndTick - stand.Tick) + RELEASE_TICKS;
-            float3 chest = ProjectileLaunchPoint.AtChestOf(MovementTestWorld.GroundPosition(0.5f, 0.5f), SimulatedBody.Shape.Height);
+            float3 chest = _projectileLaunchPoint.AtChestOf(new GroundPositionFinder().At(0.5f, 0.5f), _simulationShape.Height);
             float3 aimPoint = chest + new float3(AIM_ASIDE, AIM_RISE, AIM_DISTANCE);
 
             stand.RunTicks(
@@ -269,7 +286,7 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static ProjectileDefinition ChargedShotProjectileOf(CombatActionDefinition shotAction)
+        private ProjectileDefinition ChargedShotProjectileOf(CombatActionDefinition shotAction)
         {
             foreach (ActionInstructionData instruction in shotAction.Instructions)
             {
@@ -283,7 +300,7 @@ namespace _Project.Code.Tests.Characters
             throw new InvalidOperationException("bow shot has no loaded projectile");
         }
 
-        private static void PlaySwim(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlaySwim(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             int surface = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             world.PlaceBlocksInBox(
@@ -291,7 +308,7 @@ namespace _Project.Code.Tests.Characters
                 new int3(WATER_HALF_SIZE, surface + WATER_DEPTH - 1, WATER_LENGTH),
                 BlockType.Water
             );
-            Vector3 start = (Vector3)MovementTestWorld.GroundPosition(0.5f, 0.5f) + Vector3.up * SWIM_HEIGHT;
+            Vector3 start = (Vector3)new GroundPositionFinder().At(0.5f, 0.5f) + Vector3.up * SWIM_HEIGHT;
             int movingTick = 0;
 
             stand.RunTicks(SWIM_STILL_TICKS, (uint tick, ref HumanoidPoseInput input) => Swim(start, ref input), watcher);
@@ -307,17 +324,17 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayClimbAndMantle(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayClimbAndMantle(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             PlayClimb(stand, world, watcher, LEDGE_HEIGHT, false, MANTLE_TICKS);
         }
 
-        private static void PlayClimbUnderOverhang(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayClimbUnderOverhang(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             PlayClimb(stand, world, watcher, TALL_WALL_HEIGHT, true, OVERHANG_TICKS);
         }
 
-        private static void PlayClimb(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher, int wallHeight, bool hasOverhang, int ticks)
+        private void PlayClimb(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher, int wallHeight, bool hasOverhang, int ticks)
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             world.PlaceBlocksInBox(
@@ -337,9 +354,9 @@ namespace _Project.Code.Tests.Characters
             try
             {
                 world.MovementSettings.ApplyClimbForAuthoring(climb);
-                SimulatedBody body = new SimulatedBody(world, MovementTestWorld.GroundPosition(0.5f, 0.5f));
+                SimulatedBody body = new SimulatedBody(world, new GroundPositionFinder().At(0.5f, 0.5f), this, _simulationShape);
 
-                stand.RunTicks(ticks, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, true, ref input), watcher);
+                stand.RunTicks(ticks, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, _forward, true, ref input), watcher);
             }
             finally
             {
@@ -347,7 +364,7 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        private static void PlaySwimToBankAndMantle(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlaySwimToBankAndMantle(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             int surface = MovementTestWorld.FLAT_SURFACE_HEIGHT;
             int poolBottom = surface - POOL_DEPTH + 1;
@@ -369,19 +386,19 @@ namespace _Project.Code.Tests.Characters
                 world,
                 () =>
                 {
-                    SimulatedBody body = new SimulatedBody(world, start);
+                    SimulatedBody body = new SimulatedBody(world, start, this, _simulationShape);
 
                     stand.RunTicks(SWIM_FLOAT_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), watcher);
-                    stand.RunTicks(SWIM_TO_BANK_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, false, ref input), watcher);
-                    stand.RunTicks(LEAP_OUT_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, true, ref input), watcher);
+                    stand.RunTicks(SWIM_TO_BANK_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, _forward, false, ref input), watcher);
+                    stand.RunTicks(LEAP_OUT_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, _forward, true, ref input), watcher);
                     stand.RunTicks(SETTLE_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), watcher);
                 }
             );
         }
 
-        private static void PlayGlideIntoStaggerSeat(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayGlideIntoStaggerSeat(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
-            Vector3 ground = (Vector3)MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            Vector3 ground = (Vector3)new GroundPositionFinder().At(0.5f, 0.5f);
             Vector3 start = ground + Vector3.up * GLIDE_LOW_HEIGHT;
             Vector3 position = start;
             int glideTick = 0;
@@ -430,7 +447,7 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayDeathOnTheWall(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayDeathOnTheWall(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             world.PlaceBlocksInBox(
@@ -443,9 +460,9 @@ namespace _Project.Code.Tests.Characters
                 world,
                 () =>
                 {
-                    SimulatedBody body = new SimulatedBody(world, MovementTestWorld.GroundPosition(0.5f, 0.5f));
+                    SimulatedBody body = new SimulatedBody(world, new GroundPositionFinder().At(0.5f, 0.5f), this, _simulationShape);
 
-                    stand.RunTicks(CLIMB_BEFORE_DEATH_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, true, ref input), watcher);
+                    stand.RunTicks(CLIMB_BEFORE_DEATH_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, _forward, true, ref input), watcher);
                     stand.RunTicks(
                         DEATH_TICKS,
                         (uint tick, ref HumanoidPoseInput input) =>
@@ -459,7 +476,7 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void RunWithClimbAndSwim(MovementTestWorld world, Action play)
+        private void RunWithClimbAndSwim(MovementTestWorld world, Action play)
         {
             ClimbSettings climb = ScriptableObject.CreateInstance<ClimbSettings>();
             SwimSettings swim = ScriptableObject.CreateInstance<SwimSettings>();
@@ -477,9 +494,9 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        private static void PlayGlide(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayGlide(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
-            Vector3 start = (Vector3)MovementTestWorld.GroundPosition(0.5f, 0.5f) + Vector3.up * GLIDE_HEIGHT;
+            Vector3 start = (Vector3)new GroundPositionFinder().At(0.5f, 0.5f) + Vector3.up * GLIDE_HEIGHT;
             int glideTick = 0;
 
             stand.RunTicks(
@@ -505,7 +522,7 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayStaggerThenDeath(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayStaggerThenDeath(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             AbilitySlots noAbilities = default(AbilitySlots);
 
@@ -541,7 +558,7 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayHitStopAndDamageLean(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayHitStopAndDamageLean(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             AbilitySlots noAbilities = default(AbilitySlots);
             CombatFeedbackSettings feedback = new CombatFeedbackSettings();
@@ -558,16 +575,16 @@ namespace _Project.Code.Tests.Characters
                     if (hitTick != HIT_AT_TICK)
                         return;
 
-                    stand.Pose.HitReaction.StartWithFlash(HitDirection, stand.Now, feedback);
+                    stand.Pose.HitReaction.StartWithFlash(_hitDirection, stand.Now, feedback);
                     stand.Pose.HitReaction.ApplyHitStop(stand.Now, HIT_STOP_SECONDS);
                 },
                 watcher
             );
         }
 
-        private static void StandStill(uint tick, ref HumanoidPoseInput input)
+        private void StandStill(uint tick, ref HumanoidPoseInput input)
         {
-            input.RootPosition = MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            input.RootPosition = new GroundPositionFinder().At(0.5f, 0.5f);
             input.RootRotation = Quaternion.identity;
             input.Look = float2.zero;
             input.IsGrounded = true;
@@ -575,7 +592,7 @@ namespace _Project.Code.Tests.Characters
             input.StepUpDirection = float3.zero;
             input.Climb = default(ClimbState);
             input.Glide = default(GlideState);
-            input.Shape = SimulatedBody.Shape;
+            input.Shape = _simulationShape;
             input.IsStaggered = false;
             input.IsDead = false;
             input.Action = default(HumanoidActionInput);
@@ -584,7 +601,7 @@ namespace _Project.Code.Tests.Characters
             input.BowProjectile = null;
         }
 
-        private static void Swim(Vector3 position, ref HumanoidPoseInput input)
+        private void Swim(Vector3 position, ref HumanoidPoseInput input)
         {
             StandStill(0u, ref input);
             input.RootPosition = position;
@@ -592,7 +609,7 @@ namespace _Project.Code.Tests.Characters
             input.IsSwimming = true;
         }
 
-        private static void ArmWith(ushort weaponId, AbilitySlots abilities, ref HumanoidActionInput action)
+        private void ArmWith(ushort weaponId, AbilitySlots abilities, ref HumanoidActionInput action)
         {
             action.IsCombatMode = true;
             action.EquippedWeaponId = weaponId;
@@ -614,22 +631,19 @@ namespace _Project.Code.Tests.Characters
 
         private sealed class SimulatedBody
         {
-            public static readonly MovementBody Shape = new MovementBody
-            {
-                Radius = MovementTestWorld.CHARACTER_RADIUS,
-                Height = MovementTestWorld.CHARACTER_HEIGHT,
-                Speed = RUN_SPEED,
-                JumpSpeed = JUMP_SPEED,
-                StepHeight = STEP_HEIGHT,
-                StepSpeed = STEP_SPEED
-            };
+            private readonly MovementBody _shape;
+            private readonly HumanoidPoseScenarios _scenarios;
 
             private readonly MovementTestWorld _world;
 
             private PlayerSimulationState _state;
-
-            public SimulatedBody(MovementTestWorld world, float3 feet)
+            private readonly PlayerSimulationStep _playerSimulationStep;
+            private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+            public SimulatedBody(MovementTestWorld world, float3 feet, HumanoidPoseScenarios scenarios, MovementBody shape)
             {
+                _scenarios = scenarios;
+                _shape = shape;
+                _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
                 _world = world;
                 _state = new PlayerSimulationState
                 {
@@ -647,13 +661,12 @@ namespace _Project.Code.Tests.Characters
             public void Step(uint tick, float2 moveAxis, bool isJumpRequested, ref HumanoidPoseInput input)
             {
                 InputCommand command = new InputCommand(tick, moveAxis, 0f, 0f, isJumpRequested);
-                _state = PlayerSimulationStep.Execute(
+                _state = _playerSimulationStep.Execute(
                     _state,
-                    command,
-                    Shape,
+                    command, _shape,
                     _world,
                     _world.MovementSettings,
-                    new PlayerCombatContent(DodgeDefinition.Default)
+                    new PlayerCombatContent(new DodgeDefinition())
                 );
 
                 WriteState(tick, ref input);
@@ -666,7 +679,7 @@ namespace _Project.Code.Tests.Characters
 
             private void WriteState(uint tick, ref HumanoidPoseInput input)
             {
-                StandStill(tick, ref input);
+                _scenarios.StandStill(tick, ref input);
                 input.RootPosition = _state.Movement.Position;
                 input.RootRotation = _state.Movement.Rotation;
                 input.IsGrounded = _state.Movement.IsGrounded;
@@ -685,6 +698,7 @@ namespace _Project.Code.Tests.Characters
             private readonly List<CombatActionPhase> _phases = new List<CombatActionPhase>();
             private readonly List<int> _phaseTicks = new List<int>();
 
+            private readonly AuthoringComposition _testComposition = new AuthoringComposition();
             private ActionScript(ushort actionId, byte comboIndex, uint startTick)
             {
                 _actionId = actionId;
@@ -693,41 +707,37 @@ namespace _Project.Code.Tests.Characters
                 EndTick = startTick;
             }
 
-            public uint EndTick { get; private set; }
-
-            public static ActionScript Strike(
+            public ActionScript(
                 CombatCatalog combat,
                 ushort weaponId,
                 AbilitySlots abilities,
                 CombatActionId kind,
                 byte comboIndex,
                 uint startTick
+            ) : this((ushort)kind, comboIndex, startTick
             )
             {
                 VisibleCombatAction probe = new VisibleCombatAction((ushort)kind, comboIndex, 0u, 0u, false);
 
-                if (VisibleActionDefinitionFinder.TryFind(combat, weaponId, abilities, probe, out CombatActionDefinition definition) == false)
+                if (new AuthoringComposition().Get<VisibleActionDefinitionFinder>().TryFind(combat, weaponId, abilities, probe, out CombatActionDefinition definition) == false)
                     throw new InvalidOperationException($"missing definition {kind} #{comboIndex}");
 
-                ActionScript script = new ActionScript((ushort)kind, comboIndex, startTick);
-                script.AddPhase(CombatActionPhase.Windup, definition.WindupTicks);
-                script.AddPhase(CombatActionPhase.Active, definition.ActiveTicks);
-                script.AddPhase(CombatActionPhase.Recovery, definition.RecoveryTicks);
-                script.AddPhase(CombatActionPhase.Finish, definition.FinishTicks);
-
-                return script;
+                AddPhase(CombatActionPhase.Windup, definition.WindupTicks);
+                AddPhase(CombatActionPhase.Active, definition.ActiveTicks);
+                AddPhase(CombatActionPhase.Recovery, definition.RecoveryTicks);
+                AddPhase(CombatActionPhase.Finish, definition.FinishTicks);
             }
 
-            public static ActionScript BowShot(CombatCatalog combat, ushort weaponId, int holdTicks, uint startTick)
+            public ActionScript(CombatCatalog combat, ushort weaponId, int holdTicks, uint startTick) : this((ushort)CombatActionId.Bow, 0, startTick)
             {
                 CombatActionDefinition shot = combat.Definitions.BowWeaponById(weaponId).Shot;
-                ActionScript script = new ActionScript((ushort)CombatActionId.Bow, 0, startTick);
-                script.AddPhase(CombatActionPhase.Draw, ActionInputRules.ChargeOf(shot).MaxChargeTicks);
-                script.AddPhase(CombatActionPhase.Hold, holdTicks);
-                script.AddPhase(CombatActionPhase.Release, shot.ActiveTicks);
-                script.AddPhase(CombatActionPhase.Recovery, shot.RecoveryTicks);
+                AddPhase(CombatActionPhase.Draw, new AuthoringComposition().Get<ActionInputRules>().ChargeOf(shot).MaxChargeTicks);
+                AddPhase(CombatActionPhase.Hold, holdTicks);
+                AddPhase(CombatActionPhase.Release, shot.ActiveTicks);
+                AddPhase(CombatActionPhase.Recovery, shot.RecoveryTicks);
+            }
 
-                return script;
+            public uint EndTick { get; private set;
             }
 
             public void WriteIfRunning(uint tick, ref HumanoidActionInput action)

@@ -25,6 +25,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         [SerializeField] private bool _isCycle;
 
+        public PoseTrackPhase(string name, params PosePartMotion[] parts)
+        {
+            _name = name;
+            _parts = parts;
+        }
+
         public bool IsCycle => _isCycle;
 
         public string Name => _name;
@@ -34,11 +40,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public float HoldShare => _holdShare <= 0f ? 0f : Mathf.Min(_holdShare, MAX_HOLD_SHARE);
 
         public PosePartMotion[] Parts => _parts ?? Array.Empty<PosePartMotion>();
-
-        public static PoseTrackPhase Create(string name, params PosePartMotion[] parts)
-        {
-            return new PoseTrackPhase { _name = name, _parts = parts };
-        }
 
         public PoseTrackPhase WithEase(float ease)
         {

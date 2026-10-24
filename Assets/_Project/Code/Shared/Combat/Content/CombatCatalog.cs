@@ -8,7 +8,7 @@ namespace _Project.Code.Shared.Combat.Content
     {
         [Header("Combat camera and aim (shared with server)")]
         [Tooltip("Geometry of the combat camera and of the aim ray. The server reads it too, which is why it does not live in the local camera settings.")]
-        [SerializeField] private CombatAimParams _aim = CombatAimParams.Default;
+        [SerializeField] private CombatAimParams _aim = new CombatAimParamsCreator().Create();
 
         [Header("Combat definitions")]
         [Tooltip("Definitions included in this session. Add authored assets explicitly, then validate the catalog from VoxTerra > Combat.")]

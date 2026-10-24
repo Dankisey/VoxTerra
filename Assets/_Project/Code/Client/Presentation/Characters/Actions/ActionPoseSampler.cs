@@ -22,14 +22,23 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
         private CombatActionPhase _lastStrikeFinalPhase = CombatActionPhase.Finish;
         private bool _wasLastStrikeCreatureAttack;
         private PoseTrack _lastBowTrack;
+        private readonly ActionMotionFinder _actionMotionFinder;
+        private readonly ActionPoseTiming _actionPoseTiming;
 
         public ActionPoseSampler(
             CombatCatalog combatCatalog,
             ActionPresentationCatalog presentationCatalog,
-            CharacterAnimationSettings settings
+            CharacterAnimationSettings settings,
+            ActionMotionFinder actionMotionFinderDependency,
+            ActionPoseTiming actionPoseTimingDependency
         )
         {
-            _tracks = new ActionPoseTrackFinder(combatCatalog, presentationCatalog);
+            _actionMotionFinder = actionMotionFinderDependency;
+            _actionPoseTiming = actionPoseTimingDependency;
+            _tracks = new ActionPoseTrackFinder(combatCatalog, presentationCatalog,
+                actionMotionFinderDependency: _actionMotionFinder,
+                actionPoseTimingDependency: _actionPoseTiming
+            );
             _settings = settings;
         }
 
@@ -70,7 +79,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             {
                 _bow.Update(tick, alpha, action.VisibleAction, phaseDurationTicks);
                 _lastBowTrack = track;
-                moment = new PoseTrackMoment(track, ActionPoseTiming.BowTrackPhaseOf(_bow.Phase), _bow.Progress);
+                moment = new PoseTrackMoment(track, _actionPoseTiming.BowTrackPhaseOf(_bow.Phase), _bow.Progress);
                 weight = FULL_WEIGHT;
 
                 return true;
@@ -85,7 +94,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             if (isReleasing == false)
                 return false;
 
-            moment = new PoseTrackMoment(_lastBowTrack, ActionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Recovery), PHASE_END);
+            moment = new PoseTrackMoment(_lastBowTrack, _actionPoseTiming.BowTrackPhaseOf(CombatActionPhase.Recovery), PHASE_END);
             weight = _bow.Weight;
 
             return true;
@@ -129,7 +138,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
 
         private PoseTrackMoment StrikeMomentOf(PoseTrack track)
         {
-            return new PoseTrackMoment(track, ActionPoseTiming.StrikeTrackPhaseOf(_strike.Phase), _strike.Progress);
+            return new PoseTrackMoment(track, _actionPoseTiming.StrikeTrackPhaseOf(_strike.Phase), _strike.Progress);
         }
     }
 }

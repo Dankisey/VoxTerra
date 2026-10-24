@@ -8,6 +8,7 @@ using FishNet.Transporting;
 using UnityEngine;
 using Zenject;
 using Object = UnityEngine.Object;
+using _Project.Code.Client.Presentation.Combat;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
@@ -25,15 +26,21 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         private readonly ParryDeduplicator _deduplicator = new ParryDeduplicator();
 
         private Mesh _mesh;
+        private readonly SeededFraction _seededFraction;
+        private readonly SparkMesh _sparkMesh;
 
         public ParrySparkPresentationService(
             NetworkManager network,
             CombatVisualCatalog catalog,
             CharacterViewRegistry characters,
             ActionPresentationCatalog presentationCatalog,
-            Material material
+            Material material,
+            SeededFraction seededFractionDependency,
+            SparkMesh sparkMeshDependency
         )
         {
+            _seededFraction = seededFractionDependency;
+            _sparkMesh = sparkMeshDependency;
             _network = network;
             _catalog = catalog;
             _characters = characters;
@@ -140,12 +147,14 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
                 return;
 
             if (_mesh == null)
-                _mesh = SparkMesh.Cube(visual.CubeSize);
+                _mesh = _sparkMesh.Cube(visual.CubeSize);
 
-            _bursts.Add(new SparkBurst(message.Position, SeedOf(message), visual, visual.Color, _mesh, _material));
+            _bursts.Add(new SparkBurst(message.Position, SeedOf(message), visual, visual.Color, _mesh, _material,
+                    seededFractionDependency: _seededFraction
+                ));
         }
 
-        private static uint SeedOf(CombatParryMessage message)
+        private uint SeedOf(CombatParryMessage message)
         {
             return message.ParrierNetworkId * PAIR_SEED_MULTIPLIER + message.SourceNetworkId;
         }

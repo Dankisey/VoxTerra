@@ -13,6 +13,20 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -37,14 +51,102 @@ namespace _Project.Code.Tests.Combat
         private const float FULL_HEALTH = 100f;
         private const int MAX_FLIGHT_TICKS = 90;
 
-        private static readonly float3 _measuredBowSide = new float3(0.421f, -0.209f, 0.305f);
+        private readonly float3 _measuredBowSide = new float3(0.421f, -0.209f, 0.305f);
 
-        private static readonly float3 _shoulderCamera = new float3(0.75f, 1.48f, -2f);
+        private readonly float3 _shoulderCamera = new float3(0.75f, 1.48f, -2f);
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private ProjectileDefinition _arrow;
         private ChargedShotCombatEffectData _shot;
+        private readonly ActionEventRecorder _actionEventRecorder;
+        private readonly ActionEventRules _actionEventRules;
+        private readonly ActionStepTiming _actionStepTiming;
+        private readonly ActionTriggerClock _actionTriggerClock;
+        private readonly AimedTargetRules _aimedTargetRules;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly ChargedShots _chargedShots;
+        private readonly ClaimedAimPoint _claimedAimPoint;
+        private readonly CombatActionSource _combatActionSource;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatAimRayCast _combatAimRayCast;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatPoseGeometry _combatPoseGeometry;
+        private readonly CombatPoseReader _combatPoseReader;
+        private readonly CombatTargetingModules _combatTargetingModules;
+        private readonly LivingEntityFinder _livingEntityFinder;
+        private readonly LookDirection _lookDirection;
+        private readonly ParryWindowRules _parryWindowRules;
+        private readonly PlayerInteraction _playerInteraction;
+        private readonly ProjectileArcAim _projectileArcAim;
+        private readonly ProjectileDamage _projectileDamage;
+        private readonly ProjectileFall _projectileFall;
+        private readonly ProjectileImpactEmitter _projectileImpactEmitter;
+        private readonly ProjectileLaunchCreator _projectileLaunchCreator;
+        private readonly ProjectileLaunchPoint _projectileLaunchPoint;
+        private readonly ProjectileLeadAim _projectileLeadAim;
+        private readonly ProjectileMotion _projectileMotion;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly StatusRemover _statusRemover;
+        private readonly TeamRelation _teamRelation;
+        private readonly VoxelRaycast _voxelRaycast;
+        private readonly CombatActionStateMachine _combatActionStateMachine = new CombatActionStateMachine(
+            actionChargeDependency: new ActionCharge(),
+            actionInputRulesDependency: new ActionInputRules(
+                actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+            ),
+            characterCapabilityRulesDependency: new CharacterCapabilityRules(),
+            combatActionPhaseReaderDependency: new CombatActionPhaseReader(),
+            combatActionTimelineDependency: new CombatActionTimeline(
+                actionChargeDependency: new ActionCharge(),
+                actionInputRulesDependency: new ActionInputRules(
+                    actionInputRuleModulesDependency: new ActionInputRuleModules(combatActionPhaseReaderDependency: new CombatActionPhaseReader())
+                ),
+                combatActionPhaseReaderDependency: new CombatActionPhaseReader()
+            )
+        );
+        private readonly MovementStep _movementStep = new MovementStep();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public ProjectileLaunchRuleTests()
+        {
+            _actionEventRecorder = _testComposition.Get<ActionEventRecorder>();
+            _actionEventRules = _testComposition.Get<ActionEventRules>();
+            _actionStepTiming = _testComposition.Get<ActionStepTiming>();
+            _actionTriggerClock = _testComposition.Get<ActionTriggerClock>();
+            _aimedTargetRules = _testComposition.Get<AimedTargetRules>();
+            _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
+            _chargedShots = _testComposition.Get<ChargedShots>();
+            _claimedAimPoint = _testComposition.Get<ClaimedAimPoint>();
+            _combatActionSource = _testComposition.Get<CombatActionSource>();
+            _combatAimOrigin = _testComposition.Get<CombatAimOrigin>();
+            _combatAimRayCast = _testComposition.Get<CombatAimRayCast>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _combatEffectEmitter = _testComposition.Get<CombatEffectEmitter>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _combatInvulnerability = _testComposition.Get<CombatInvulnerability>();
+            _combatPoseGeometry = _testComposition.Get<CombatPoseGeometry>();
+            _combatPoseReader = _testComposition.Get<CombatPoseReader>();
+            _combatTargetingModules = _testComposition.Get<CombatTargetingModules>();
+            _livingEntityFinder = _testComposition.Get<LivingEntityFinder>();
+            _lookDirection = _testComposition.Get<LookDirection>();
+            _parryWindowRules = _testComposition.Get<ParryWindowRules>();
+            _playerInteraction = _testComposition.Get<PlayerInteraction>();
+            _projectileArcAim = _testComposition.Get<ProjectileArcAim>();
+            _projectileDamage = _testComposition.Get<ProjectileDamage>();
+            _projectileFall = _testComposition.Get<ProjectileFall>();
+            _projectileImpactEmitter = _testComposition.Get<ProjectileImpactEmitter>();
+            _projectileLaunchCreator = _testComposition.Get<ProjectileLaunchCreator>();
+            _projectileLaunchPoint = _testComposition.Get<ProjectileLaunchPoint>();
+            _projectileLeadAim = _testComposition.Get<ProjectileLeadAim>();
+            _projectileMotion = _testComposition.Get<ProjectileMotion>();
+            _projectilePredictionKey = _testComposition.Get<ProjectilePredictionKey>();
+            _statusRemover = _testComposition.Get<StatusRemover>();
+            _teamRelation = _testComposition.Get<TeamRelation>();
+            _voxelRaycast = _testComposition.Get<VoxelRaycast>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -52,7 +154,7 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)RELEASE_TICK);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(_catalog);
+            _combatCatalogTestFactory.ApplyBaseline(_catalog);
             _arrow = _catalog.Definitions.ProjectileById(ARROW_ID);
             _shot = ShotOf(_catalog.Definitions.BowWeaponById(BOW_WEAPON_ID).Shot);
         }
@@ -71,7 +173,7 @@ namespace _Project.Code.Tests.Combat
             float3 aimPoint = camera + new float3(0f, 0f, 14f);
             InputCommand command = LevelCommand(camera, aimPoint);
 
-            ProjectileLaunch launch = ProjectileLaunch.OfChargedShot(new SolidCellWorld(), _catalog.Aim, _shot, FULL_CHARGE, feet, PLAYER_HEIGHT, command);
+            ProjectileLaunch launch = _projectileLaunchCreator.OfChargedShot(new SolidCellWorld(), _catalog.Aim, _shot, FULL_CHARGE, feet, PLAYER_HEIGHT, command);
 
             float3 expected = ExpectedBowSideOf(feet, PLAYER_HEIGHT, aimPoint);
             AssertLaunch(launch.Position, launch.Velocity, expected, aimPoint, ChargedSpeed());
@@ -90,7 +192,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(world.IsSolid((int3)math.floor(chest)), Is.False, "Chest is clear");
             Assert.That(world.IsSolid((int3)math.floor(bowSide)), Is.True, "Bow side is inside a block");
 
-            ProjectileLaunch launch = ProjectileLaunch.OfChargedShot(world, _catalog.Aim, _shot, FULL_CHARGE, feet, PLAYER_HEIGHT, LevelCommand(camera, aimPoint));
+            ProjectileLaunch launch = _projectileLaunchCreator.OfChargedShot(world, _catalog.Aim, _shot, FULL_CHARGE, feet, PLAYER_HEIGHT, LevelCommand(camera, aimPoint));
 
             AssertLaunch(launch.Position, launch.Velocity, chest, aimPoint, ChargedSpeed());
         }
@@ -107,7 +209,27 @@ namespace _Project.Code.Tests.Combat
             float3 direction = math.normalize(aimPoint - ChestOf(feet, GOBLIN_HEIGHT));
             _contexts.game.CreateEntity().AddProjectileSpawnRequest(ARROW_ID, SHOOTER_ID, aimPoint, direction, FULL_POTENCY, RELEASE_TICK);
 
-            new SpawnRequestedProjectilesSystem(_contexts, new SolidCellWorld(), _catalog, null).Execute();
+            new SpawnRequestedProjectilesSystem(_contexts, new SolidCellWorld(), _catalog, null,
+                claimedAimPointDependency: _claimedAimPoint,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatAimRayCastDependency: _combatAimRayCast,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _playerInteraction,
+                projectileDamageDependency: _projectileDamage,
+                projectileFallDependency: _projectileFall,
+                projectileImpactEmitterDependency: _projectileImpactEmitter,
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _projectileMotion,
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                movementStepDependency: _movementStep
+            ).Execute();
 
             GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
             float3 expected = ExpectedBowSideOf(feet, GOBLIN_HEIGHT, aimPoint);
@@ -127,14 +249,90 @@ namespace _Project.Code.Tests.Combat
             WorldSeed seed = new WorldSeed();
             seed.Assign(WORLD_SEED, default);
 
-            new AimMobRangedAttacksSystem(_contexts, world, _catalog, seed).Execute();
-            new FireActionInstructionsSystem(_contexts, world, _catalog).Execute();
-            new SpawnRequestedProjectilesSystem(_contexts, world, _catalog, null).Execute();
+            new AimMobRangedAttacksSystem(_contexts, world, _catalog, seed,
+                bodyHitboxFinderDependency: _bodyHitboxFinder,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                livingEntityFinderDependency: _livingEntityFinder,
+                projectileArcAimDependency: _projectileArcAim,
+                projectileLaunchPointDependency: _projectileLaunchPoint,
+                projectileLeadAimDependency: _projectileLeadAim,
+                teamRelationDependency: _teamRelation,
+                voxelRaycastDependency: _voxelRaycast,
+                trackedProjectileTargetingFinderDependency: new TrackedProjectileTargetingFinder()
+            ).Execute();
+            new FireActionInstructionsSystem(_contexts, world, _catalog,
+                actionEventRecorderDependency: _actionEventRecorder,
+                actionEventRulesDependency: _actionEventRules,
+                actionStepTimingDependency: _actionStepTiming,
+                actionTriggerClockDependency: _actionTriggerClock,
+                aimedTargetRulesDependency: _aimedTargetRules,
+                chargedShotsDependency: _chargedShots,
+                combatActionSourceDependency: _combatActionSource,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatEffectEmitterDependency: _combatEffectEmitter,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                combatTargetingModulesDependency: _combatTargetingModules,
+                livingEntityFinderDependency: _livingEntityFinder,
+                lookDirectionDependency: _lookDirection,
+                teamRelationDependency: _teamRelation,
+                voxelRaycastDependency: _voxelRaycast,
+                abilityAimCalculatorDependency: new AbilityAimCalculator(
+                    claimedAimPoint: _testComposition.Get<ClaimedAimPoint>(),
+                    modules: _testComposition.Get<CombatTargetingModules>(),
+                    lookDirection: _testComposition.Get<LookDirection>(),
+                    aimOrigin: _testComposition.Get<CombatAimOrigin>()
+                )
+            ).Execute();
+            new SpawnRequestedProjectilesSystem(_contexts, world, _catalog, null,
+                claimedAimPointDependency: _claimedAimPoint,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatAimRayCastDependency: _combatAimRayCast,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _playerInteraction,
+                projectileDamageDependency: _projectileDamage,
+                projectileFallDependency: _projectileFall,
+                projectileImpactEmitterDependency: _projectileImpactEmitter,
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _projectileMotion,
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                movementStepDependency: _movementStep
+            ).Execute();
 
             Assert.That(goblin.hasMobAimPoint, Is.True);
             Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.EqualTo(1), "Goblin fired an arrow");
 
-            AdvanceProjectilesSystem flight = new AdvanceProjectilesSystem(_contexts, world, _catalog);
+            AdvanceProjectilesSystem flight = new AdvanceProjectilesSystem(_contexts, world, _catalog,
+                claimedAimPointDependency: _claimedAimPoint,
+                combatAimOriginDependency: _combatAimOrigin,
+                combatAimRayCastDependency: _combatAimRayCast,
+                combatHitQueryDependency: _combatHitQuery,
+                combatInvulnerabilityDependency: _combatInvulnerability,
+                combatPoseGeometryDependency: _combatPoseGeometry,
+                combatPoseReaderDependency: _combatPoseReader,
+                lookDirectionDependency: _lookDirection,
+                parryWindowRulesDependency: _parryWindowRules,
+                playerInteractionDependency: _playerInteraction,
+                projectileDamageDependency: _projectileDamage,
+                projectileFallDependency: _projectileFall,
+                projectileImpactEmitterDependency: _projectileImpactEmitter,
+                projectileLaunchCreatorDependency: _projectileLaunchCreator,
+                projectileMotionDependency: _projectileMotion,
+                projectilePredictionKeyDependency: _projectilePredictionKey,
+                statusRemoverDependency: _statusRemover,
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                movementStepDependency: _movementStep
+            );
             GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
 
             for (int tick = 1; tick <= MAX_FLIGHT_TICKS && arrow.hasProjectileResting == false; tick++)
@@ -150,10 +348,10 @@ namespace _Project.Code.Tests.Combat
 
         private float ChargedSpeed()
         {
-            return ChargedShots.SpeedOf(_shot, FULL_CHARGE);
+            return _chargedShots.SpeedOf(_shot, FULL_CHARGE);
         }
 
-        private static float3 ExpectedBowSideOf(float3 feet, float height, float3 aimPoint)
+        private float3 ExpectedBowSideOf(float3 feet, float height, float3 aimPoint)
         {
             float3 chest = ChestOf(feet, height);
             float3 forward = math.normalize(aimPoint - chest);
@@ -164,12 +362,12 @@ namespace _Project.Code.Tests.Combat
             return chest + right * offset.x + up * offset.y + forward * offset.z;
         }
 
-        private static float3 ChestOf(float3 feet, float height)
+        private float3 ChestOf(float3 feet, float height)
         {
             return feet + new float3(0f, height * CHEST_SHARE, 0f);
         }
 
-        private static void AssertLaunch(float3 position, float3 velocity, float3 expectedPosition, float3 aimPoint, float speed)
+        private void AssertLaunch(float3 position, float3 velocity, float3 expectedPosition, float3 aimPoint, float speed)
         {
             float positionError = math.distance(position, expectedPosition);
             float3 straight = math.normalize(aimPoint - position);
@@ -233,7 +431,7 @@ namespace _Project.Code.Tests.Combat
             return target;
         }
 
-        private static InputCommand LevelCommand(float3 camera, float3 aimPoint)
+        private InputCommand LevelCommand(float3 camera, float3 aimPoint)
         {
             return new InputCommand(
                 RELEASE_TICK,
@@ -251,7 +449,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static ChargedShotCombatEffectData ShotOf(CombatActionDefinition shot)
+        private ChargedShotCombatEffectData ShotOf(CombatActionDefinition shot)
         {
             foreach (ActionInstructionData instruction in shot.Instructions)
             {

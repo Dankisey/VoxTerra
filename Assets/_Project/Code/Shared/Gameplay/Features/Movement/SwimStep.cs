@@ -2,21 +2,27 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    public static class SwimStep
+    public sealed class SwimStep
     {
         private const float SURFACE_TOLERANCE = 0.01f;
+        private readonly HeightSeeker _heightSeeker;
 
-        public static bool IsSwimming(SwimSettings settings, float waterDepth, float bodyHeight)
+        public SwimStep(HeightSeeker heightSeekerDependency)
+        {
+            _heightSeeker = heightSeekerDependency;
+        }
+
+        public bool IsSwimming(SwimSettings settings, float waterDepth, float bodyHeight)
         {
             return settings != null && waterDepth > bodyHeight * settings.SwimDepthShare;
         }
 
-        public static bool IsAtSurface(SwimSettings settings, float waterDepth, float bodyHeight)
+        public bool IsAtSurface(SwimSettings settings, float waterDepth, float bodyHeight)
         {
             return waterDepth <= FloatDepthOf(settings, bodyHeight) + SURFACE_TOLERANCE;
         }
 
-        public static float VerticalSpeedOf(
+        public float VerticalSpeedOf(
             float verticalSpeed,
             float waterDepth,
             float bodyHeight,
@@ -37,10 +43,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float slowedSpeed = math.clamp(verticalSpeed, -settings.DiveSpeed, settings.RiseSpeed);
             float distanceUp = waterDepth - FloatDepthOf(settings, bodyHeight);
 
-            return HeightSeeker.SpeedToward(distanceUp, slowedSpeed, settings.RiseSpeed, settings.BuoyancyAcceleration);
+            return _heightSeeker.SpeedToward(distanceUp, slowedSpeed, settings.RiseSpeed, settings.BuoyancyAcceleration);
         }
 
-        private static float FloatDepthOf(SwimSettings settings, float bodyHeight)
+        private float FloatDepthOf(SwimSettings settings, float bodyHeight)
         {
             return bodyHeight * settings.FloatDepthShare;
         }

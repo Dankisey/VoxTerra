@@ -12,6 +12,10 @@ namespace VoxTerra.ReplicationGenerator
         public const string SHARED_ASSEMBLY = "_Project.Shared";
         public const string REPLICATED_ATTRIBUTE = "_Project.Code.Shared.EntitasCore.ReplicatedAttribute";
 
+        private readonly CodecSourceWriter _writer = new CodecSourceWriter();
+        private readonly ReplicationDiagnostics _diagnostics = new ReplicationDiagnostics();
+        private readonly PrimitiveCodecFinder _primitives = new PrimitiveCodecFinder();
+
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {
             IncrementalValuesProvider<ComponentCodecPlan> plans = context.SyntaxProvider.ForAttributeWithMetadataName(
@@ -27,16 +31,16 @@ namespace VoxTerra.ReplicationGenerator
             context.RegisterSourceOutput(plans.Collect().Combine(isShared), (output, source) => Emit(output, source.Left, source.Right));
         }
 
-        private static ComponentCodecPlan PlanOf(GeneratorAttributeSyntaxContext attributeContext)
+        private ComponentCodecPlan PlanOf(GeneratorAttributeSyntaxContext attributeContext)
         {
             INamedTypeSymbol component = (INamedTypeSymbol)attributeContext.TargetSymbol;
             Compilation compilation = attributeContext.SemanticModel.Compilation;
 
-            return new ComponentCodecPlanner(compilation, component).Plan();
+            return new ComponentCodecPlanner(compilation, component, _diagnostics, _primitives).Plan();
         }
 
         // Partial output would hide the original error under dependent compilation errors.
-        private static void Emit(SourceProductionContext output, ImmutableArray<ComponentCodecPlan> plans, bool isShared)
+        private void Emit(SourceProductionContext output, ImmutableArray<ComponentCodecPlan> plans, bool isShared)
         {
             if (isShared == false)
                 return;
@@ -60,16 +64,16 @@ namespace VoxTerra.ReplicationGenerator
 
             foreach (ComponentCodecPlan plan in ordered)
             {
-                output.AddSource(plan.CodecName + ".g.cs", CodecSourceWriter.ComponentCodec(plan));
+                output.AddSource(plan.CodecName + ".g.cs", _writer.ComponentCodec(plan));
 
                 foreach (StructCodecPlan structPlan in plan.Structs)
                 {
                     if (writtenStructs.Add(structPlan.FullName))
-                        output.AddSource(structPlan.FullName + ".Replication.g.cs", CodecSourceWriter.StructPart(structPlan));
+                        output.AddSource(structPlan.FullName + ".Replication.g.cs", _writer.StructPart(structPlan));
                 }
             }
 
-            output.AddSource(CodecSourceWriter.REGISTRY_NAME + ".g.cs", CodecSourceWriter.Registry(ordered));
+            output.AddSource(CodecSourceWriter.REGISTRY_NAME + ".g.cs", _writer.Registry(ordered));
         }
     }
 }

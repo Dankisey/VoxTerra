@@ -6,6 +6,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
+using _Project.Code.Shared.Gameplay.Features.Breath;
 
 namespace _Project.Code.Shared.Gameplay.Features.Breath.Systems
 {
@@ -21,10 +22,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Breath.Systems
         private readonly IWorld _world;
         private readonly MovementSettings _movement;
         private readonly CombatCatalog _catalog;
+        private readonly BreathRules _breathRules;
+        private readonly CombatAimOrigin _combatAimOrigin;
+        private readonly CombatEffectEmitter _combatEffectEmitter;
 
-        public UpdateBreathSystem(Contexts contexts, IWorld world, MovementSettings movement, CombatCatalog catalog)
+        public UpdateBreathSystem(Contexts contexts, IWorld world, MovementSettings movement, CombatCatalog catalog,
+            BreathRules breathRulesDependency,
+            CombatAimOrigin combatAimOriginDependency,
+            CombatEffectEmitter combatEffectEmitterDependency
+        )
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Breath, GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CombatStats, GameMatcher.Alive))
         {
+            _breathRules = breathRulesDependency;
+            _combatAimOrigin = combatAimOriginDependency;
+            _combatEffectEmitter = combatEffectEmitterDependency;
             _game = contexts.game;
             _world = world;
             _movement = movement;
@@ -34,7 +45,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Breath.Systems
         protected override void Execute(GameEntity entity)
         {
             SwimSettings swim = _movement.Swim;
-            int maxTicks = BreathRules.MaxTicksOf(entity.combatStats.Value);
+            int maxTicks = _breathRules.MaxTicksOf(entity.combatStats.Value);
 
             if (swim == null || maxTicks <= 0)
                 return;
@@ -75,7 +86,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Breath.Systems
         private bool IsUnderWater(GameEntity entity)
         {
             float yaw = entity.hasBodyYaw ? entity.bodyYaw.Value : 0f;
-            float3 eye = CombatAimOrigin.EyeOf(entity.position.Value, yaw, _catalog.Aim);
+            float3 eye = _combatAimOrigin.EyeOf(entity.position.Value, yaw, _catalog.Aim);
             int3 eyeBlock = (int3)math.floor(eye);
 
             return _world.GetBlock(eyeBlock) == BlockType.Water;
@@ -94,7 +105,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Breath.Systems
                 NO_EFFECT,
                 NO_DAMAGE_TYPE,
                 tick,
-                CombatEffectEmitter.NextBatchId(_game),
+                _combatEffectEmitter.NextBatchId(_game),
                 IS_INDIRECT
             );
         }

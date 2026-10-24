@@ -6,6 +6,9 @@ using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -29,14 +32,52 @@ namespace _Project.Code.Tests.Characters
         private CharacterAnimationSettings _settings;
         private CharacterProportions _body;
         private FootPlacement _feet;
+        private readonly CharacterAnimationSettingsFactory _characterAnimationSettingsFactory;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly FootCadence _footCadence;
+        private readonly FootGroundQuery _footGroundQuery;
+        private readonly FootMotionMath _footMotionMath;
+        private readonly FootReach _footReach;
+        private readonly FootStepper _footStepper;
+        private readonly StepLayoutCalculator _stepLayoutCalculator;
+        private readonly BonePlacement _bonePlacement = new BonePlacement();
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public FootPlacementTests()
+        {
+            _characterAnimationSettingsFactory = _testComposition.Get<CharacterAnimationSettingsFactory>();
+            _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
+            _footCadence = _testComposition.Get<FootCadence>();
+            _footGroundQuery = _testComposition.Get<FootGroundQuery>();
+            _footMotionMath = _testComposition.Get<FootMotionMath>();
+            _footReach = _testComposition.Get<FootReach>();
+            _footStepper = _testComposition.Get<FootStepper>();
+            _stepLayoutCalculator = _testComposition.Get<StepLayoutCalculator>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _settings = CharacterAnimationSettings.CreateDefault();
-            _feet = new FootPlacement();
-            _body = CharacterProportions.From(
+            _settings = _characterAnimationSettingsFactory.CreateDefault();
+            _feet = new FootPlacement(
+                footCadenceDependency: _footCadence,
+                footGroundQueryDependency: _footGroundQuery,
+                footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                footMotionDependency: _testComposition.Get<FootMotion>(),
+                footMotionMathDependency: _footMotionMath,
+                footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                footReachDependency: _footReach,
+                footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                footStepperDependency: _footStepper,
+                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                movementStepDependency: _testComposition.Get<MovementStep>(),
+                pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                stepLayoutCalculatorDependency: _stepLayoutCalculator,
+                bonePlacementDependency: _bonePlacement,
+                dodgePoseDependency: _dodgePose
+            );
+            _body = _characterProportionCalculator.From(
                 1f,
                 ANKLE_HEIGHT,
                 HIP_HEIGHT,
@@ -68,7 +109,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void FirstFrame_PlantsBothFeetOnTheGround()
         {
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             Assert.AreEqual(MovementTestWorld.GROUND_HEIGHT + ANKLE_HEIGHT, _feet.LeftFoot.y, 0.0001f);
             Assert.AreEqual(MovementTestWorld.GROUND_HEIGHT + ANKLE_HEIGHT, _feet.RightFoot.y, 0.0001f);
@@ -79,13 +120,13 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void PlantedFoot_DoesNotMoveAtAll()
         {
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             float3 plantedLeft = _feet.LeftFoot;
             float3 plantedRight = _feet.RightFoot;
 
             for (int frame = 1; frame <= 5; frame++)
-                Step(MovementTestWorld.GroundPosition(0f, frame * 0.01f), 0f);
+                Step(new GroundPositionFinder().At(0f, frame * 0.01f), 0f);
 
             Assert.IsTrue(math.all(plantedLeft == _feet.LeftFoot), "left foot moved");
             Assert.IsTrue(math.all(plantedRight == _feet.RightFoot), "right foot moved");
@@ -94,7 +135,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void PlantedFoot_KeepsItsYaw()
         {
-            float3 root = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 root = new GroundPositionFinder().At(0f, 0f);
 
             Step(root, 0f);
 
@@ -111,7 +152,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void WalkingPastTheThreshold_StartsAStep()
         {
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             float3 plantedLeft = _feet.LeftFoot;
             float3 plantedRight = _feet.RightFoot;
@@ -129,11 +170,11 @@ namespace _Project.Code.Tests.Characters
         {
             const int SETTLE_FRAMES = 30;
 
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             for (int frame = 1; frame <= 180; frame++)
             {
-                Step(MovementTestWorld.GroundPosition(0f, frame * FRAME * WALK_SPEED), 0f);
+                Step(new GroundPositionFinder().At(0f, frame * FRAME * WALK_SPEED), 0f);
 
                 if (frame <= SETTLE_FRAMES)
                     continue;
@@ -145,11 +186,11 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Running_KeepsFeetNearTheBody()
         {
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             for (int frame = 1; frame <= 300; frame++)
             {
-                float3 root = MovementTestWorld.GroundPosition(0f, frame * FRAME * RUN_SPEED);
+                float3 root = new GroundPositionFinder().At(0f, frame * FRAME * RUN_SPEED);
 
                 Step(root, 0f);
 
@@ -161,14 +202,15 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void StepLength_GrowsWithSpeed()
         {
-            float usable = FootReach.UsableStepReachOf(FootReach.MaxStepReachOf(_body), _settings);
-            float crawl = FootCadence.HalfStepLengthOf(CRAWL_SPEED, _body, _settings.Legs.SwingShare, _settings);
-            float run = FootCadence.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float usable = _footReach.UsableStepReachOf(_footReach.MaxStepReachOf(_body), _settings);
+            float crawl = _footCadence.HalfStepLengthOf(CRAWL_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float run = _footCadence.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.Greater(run, crawl, "running step must be longer");
-            Assert.LessOrEqual(run, FootReach.MaxStepReachOf(_body) + 0.0001f, "step exceeded reach");
+            Assert.LessOrEqual(run, _footReach.MaxStepReachOf(_body) + 0.0001f, "step exceeded reach");
             Assert.AreEqual(usable, run, 0.0001f, "running step must reach allowed limit");
-            Assert.GreaterOrEqual(FootCadence.HalfStepLengthOf(0f, _body, _settings.Legs.SwingShare, _settings), _settings.Legs.MinHalfStepLength - 0.0001f);
+            Assert.GreaterOrEqual(
+                _footCadence.HalfStepLengthOf(0f, _body, _settings.Legs.SwingShare, _settings), _settings.Legs.MinHalfStepLength - 0.0001f);
         }
 
         [TestCase(2f)]
@@ -176,9 +218,9 @@ namespace _Project.Code.Tests.Characters
         [TestCase(RUN_SPEED)]
         public void StepPeriod_IsTheLongestThatFitsTheLegReach(float speed)
         {
-            float usable = FootReach.UsableStepReachOf(FootReach.MaxStepReachOf(_body), _settings);
-            float period = FootCadence.StepPeriodOf(speed, _body, _settings.Legs.SwingShare, _settings);
-            float stance = period - FootCadence.SwingSecondsOf(speed, _body, _settings.Legs.SwingShare, _settings);
+            float usable = _footReach.UsableStepReachOf(_footReach.MaxStepReachOf(_body), _settings);
+            float period = _footCadence.StepPeriodOf(speed, _body, _settings.Legs.SwingShare, _settings);
+            float stance = period - _footCadence.SwingSecondsOf(speed, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.AreEqual(
                 usable,
@@ -198,14 +240,14 @@ namespace _Project.Code.Tests.Characters
             int frames = (int)((SECONDS + SETTLE_FRAMES * FRAME) / FRAME);
             int plantings = 0;
 
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             bool wasLeftPlanted = _feet.IsLeftPlanted;
             bool wasRightPlanted = _feet.IsRightPlanted;
 
             for (int frame = 1; frame <= frames; frame++)
             {
-                Step(MovementTestWorld.GroundPosition(0f, frame * FRAME * speed), 0f);
+                Step(new GroundPositionFinder().At(0f, frame * FRAME * speed), 0f);
 
                 if (frame > SETTLE_FRAMES)
                 {
@@ -233,14 +275,14 @@ namespace _Project.Code.Tests.Characters
             int frames = (int)(SECONDS / FRAME);
             int plantings = 0;
 
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             bool wasLeftPlanted = _feet.IsLeftPlanted;
             bool wasRightPlanted = _feet.IsRightPlanted;
 
             for (int frame = 1; frame <= frames; frame++)
             {
-                Step(MovementTestWorld.GroundPosition(0f, frame * FRAME * WALK_SPEED), 0f);
+                Step(new GroundPositionFinder().At(0f, frame * FRAME * WALK_SPEED), 0f);
 
                 if (wasLeftPlanted == false && _feet.IsLeftPlanted)
                     plantings++;
@@ -254,7 +296,7 @@ namespace _Project.Code.Tests.Characters
 
             float cadence = plantings / SECONDS;
 
-            float expected = 2f / FootCadence.StepPeriodOf(WALK_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float expected = 2f / _footCadence.StepPeriodOf(WALK_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.Greater(cadence, expected * 0.75f, "step count is well below speed requirement");
             Assert.Less(cadence, expected * 1.35f, "step count is well above speed requirement");
@@ -270,11 +312,11 @@ namespace _Project.Code.Tests.Characters
                 BlockType.Stone
             );
 
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             for (int frame = 1; frame <= 120; frame++)
             {
-                float3 root = MovementTestWorld.GroundPosition(0f, frame * FRAME * RUN_SPEED * 0.2f);
+                float3 root = new GroundPositionFinder().At(0f, frame * FRAME * RUN_SPEED * 0.2f);
 
                 Step(root, 0f);
 
@@ -312,7 +354,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Feet_NeverCrossEachOther()
         {
-            float3 root = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 root = new GroundPositionFinder().At(0f, 0f);
 
             Step(root, 0f);
 
@@ -352,9 +394,9 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void JumpAndLanding_MoveFeetSmoothly()
         {
-            float limit = FootReach.MaxStepReachOf(_body) + _settings.Legs.SwingArcHeight + _body.LegReach;
+            float limit = _footReach.MaxStepReachOf(_body) + _settings.Legs.SwingArcHeight + _body.LegReach;
 
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             float3 previousLeft = _feet.LeftFoot;
             float3 previousRight = _feet.RightFoot;
@@ -363,7 +405,7 @@ namespace _Project.Code.Tests.Characters
             {
                 float height = math.sin(frame * FRAME * 3f) * 2f;
 
-                Step(MovementTestWorld.GroundPosition(0f, 0f) + new float3(0f, math.max(0f, height), 0f), 0f);
+                Step(new GroundPositionFinder().At(0f, 0f) + new float3(0f, math.max(0f, height), 0f), 0f);
 
                 Assert.LessOrEqual(math.distance(previousLeft, _feet.LeftFoot), limit, "left, frame " + frame);
                 Assert.LessOrEqual(math.distance(previousRight, _feet.RightFoot), limit, "right, frame " + frame);
@@ -376,7 +418,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void TurningInPlace_StepsOver()
         {
-            float3 root = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 root = new GroundPositionFinder().At(0f, 0f);
 
             Step(root, 0f);
 
@@ -395,7 +437,7 @@ namespace _Project.Code.Tests.Characters
             const float TURN_DEGREES_PER_FRAME = 6f;
             const float BEHIND_BODY_DEGREES = 90f;
 
-            float3 root = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 root = new GroundPositionFinder().At(0f, 0f);
             float largestPlantedDrift = 0f;
 
             Step(root, 0f);
@@ -407,10 +449,10 @@ namespace _Project.Code.Tests.Characters
                 Step(root, math.degrees(bodyYaw));
 
                 if (_feet.IsLeftPlanted)
-                    largestPlantedDrift = math.max(largestPlantedDrift, math.abs(FootMotionMath.WrappedAngle(bodyYaw - _feet.LeftYaw)));
+                    largestPlantedDrift = math.max(largestPlantedDrift, math.abs(_footMotionMath.WrappedAngle(bodyYaw - _feet.LeftYaw)));
 
                 if (_feet.IsRightPlanted)
-                    largestPlantedDrift = math.max(largestPlantedDrift, math.abs(FootMotionMath.WrappedAngle(bodyYaw - _feet.RightYaw)));
+                    largestPlantedDrift = math.max(largestPlantedDrift, math.abs(_footMotionMath.WrappedAngle(bodyYaw - _feet.RightYaw)));
             }
 
             Assert.Less(
@@ -423,9 +465,9 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void RootJump_ResetsPlacement()
         {
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
-            float3 jumped = MovementTestWorld.GroundPosition(20f, 20f);
+            float3 jumped = new GroundPositionFinder().At(20f, 20f);
 
             Step(jumped, 0f);
 
@@ -443,11 +485,11 @@ namespace _Project.Code.Tests.Characters
                 BlockType.Stone
             );
 
-            Step(MovementTestWorld.GroundPosition(-3f, 0.5f), 90f);
+            Step(new GroundPositionFinder().At(-3f, 0.5f), 90f);
 
             for (int frame = 1; frame <= 180; frame++)
             {
-                Step(MovementTestWorld.GroundPosition(-3f + frame * FRAME * RUN_SPEED, 0.5f), 90f);
+                Step(new GroundPositionFinder().At(-3f + frame * FRAME * RUN_SPEED, 0.5f), 90f);
 
                 AssertOutsideSolid(_feet.LeftFoot, "left, frame " + frame);
                 AssertOutsideSolid(_feet.RightFoot, "right, frame " + frame);
@@ -483,7 +525,7 @@ namespace _Project.Code.Tests.Characters
                 Step(high, 0f);
 
             for (int frame = 1; frame <= 30; frame++)
-                Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+                Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             Assert.IsFalse(_feet.IsAirborne, "landing did not finish");
             Assert.IsTrue(_feet.IsLeftPlanted && _feet.IsRightPlanted, "feet did not touch ground");
@@ -566,7 +608,7 @@ namespace _Project.Code.Tests.Characters
             Assert.Greater(airPitch, _settings.Legs.AirToePitchDegrees * 0.8f, "toes did not point down in air");
 
             for (int frame = 1; frame <= 60; frame++)
-                Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+                Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             Assert.Less(math.degrees(_feet.LeftPitch), 2f, "toes did not recover after landing");
         }
@@ -609,11 +651,11 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Strafing_KeepsFeetUnderTheBody()
         {
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             for (int frame = 1; frame <= 240; frame++)
             {
-                float3 root = MovementTestWorld.GroundPosition(frame * FRAME * RUN_SPEED, 0f);
+                float3 root = new GroundPositionFinder().At(frame * FRAME * RUN_SPEED, 0f);
 
                 Step(root, 0f);
 
@@ -628,14 +670,14 @@ namespace _Project.Code.Tests.Characters
             int leftPlantings = 0;
             int rightPlantings = 0;
 
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             bool wasLeftPlanted = _feet.IsLeftPlanted;
             bool wasRightPlanted = _feet.IsRightPlanted;
 
             for (int frame = 1; frame <= 180; frame++)
             {
-                Step(MovementTestWorld.GroundPosition(frame * FRAME * RUN_SPEED, 0f), 0f);
+                Step(new GroundPositionFinder().At(frame * FRAME * RUN_SPEED, 0f), 0f);
 
                 if (wasLeftPlanted == false && _feet.IsLeftPlanted)
                     leftPlantings++;
@@ -658,7 +700,7 @@ namespace _Project.Code.Tests.Characters
             const float MAX_PLANTED_SLIDE_PER_FRAME = 0.025f;
 
             float3 direction = new float3(directionX, 0f, directionZ);
-            float3 root = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 root = new GroundPositionFinder().At(0f, 0f);
 
             Step(root, 0f, true);
 
@@ -735,10 +777,10 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void SidewaysStepTargets_AreMirrorSymmetric()
         {
-            float3 root = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 root = new GroundPositionFinder().At(0f, 0f);
             float3 leftHome = root + new float3(-_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 rightHome = root + new float3(_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
-            float swingSeconds = FootCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float swingSeconds = _footCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             float3 rightLeading = StepTargetOf(rightHome, new float3(RUN_SPEED, 0f, 0f), root, leftHome, 1f, swingSeconds);
             float3 leftLeading = StepTargetOf(leftHome, new float3(-RUN_SPEED, 0f, 0f), root, rightHome, -1f, swingSeconds);
@@ -754,10 +796,10 @@ namespace _Project.Code.Tests.Characters
         private float3 StepTargetOf(float3 home, float3 velocity, float3 root, float3 otherFoot, float sideSign, float swingSeconds)
         {
             float speed = math.length(velocity);
-            float reach = FootReach.StepReachOf(home, velocity, root, quaternion.identity, _body);
-            float halfStep = FootCadence.HalfStepLengthOf(speed, reach, _body, _settings.Legs.SwingShare, _settings);
+            float reach = _footReach.StepReachOf(home, velocity, root, quaternion.identity, _body);
+            float halfStep = _footCadence.HalfStepLengthOf(speed, reach, _body, _settings.Legs.SwingShare, _settings);
 
-            return FootStepper.StepTargetOf(
+            return _footStepper.StepTargetOf(
                 _world,
                 home,
                 velocity,
@@ -769,7 +811,7 @@ namespace _Project.Code.Tests.Characters
                 _body,
                 swingSeconds,
                 halfStep,
-                StepLayout.Of(velocity, quaternion.identity, _body, _settings.Legs.SwingShare, _settings),
+                _stepLayoutCalculator.Of(velocity, quaternion.identity, _body, _settings.Legs.SwingShare, _settings),
                 _settings
             );
         }
@@ -780,11 +822,11 @@ namespace _Project.Code.Tests.Characters
         [TestCase(-1f, -1f, "backward-left")]
         public void DiagonalStepTargets_KeepLeftAndRightOrder(float directionX, float directionZ, string motion)
         {
-            float3 root = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 root = new GroundPositionFinder().At(0f, 0f);
             float3 leftHome = root + new float3(-_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 rightHome = root + new float3(_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 velocity = math.normalize(new float3(directionX, 0f, directionZ)) * RUN_SPEED;
-            float swingSeconds = FootCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float swingSeconds = _footCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             float3 left = StepTargetOf(leftHome, velocity, root, rightHome, -1f, swingSeconds);
             float3 right = StepTargetOf(rightHome, velocity, root, leftHome, 1f, swingSeconds);
@@ -800,7 +842,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Stopping_StartsOneSupportRecoveryImmediately()
         {
-            float3 root = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 root = new GroundPositionFinder().At(0f, 0f);
             bool foundDoubleSupport = false;
 
             Step(root, 0f, true);
@@ -836,8 +878,7 @@ namespace _Project.Code.Tests.Characters
 
             bool firstFootReturned = false;
 
-            int returnFrames = 1 + (int)math.ceil(
-                FootCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings) / FRAME
+            int returnFrames = 1 + (int)math.ceil(_footCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings) / FRAME
             );
 
             for (int frame = 1; frame <= returnFrames; frame++)
@@ -895,7 +936,7 @@ namespace _Project.Code.Tests.Characters
             const float JUMP_SPEED = 9f;
             const float GRAVITY = -25f;
 
-            float3 ground = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 ground = new GroundPositionFinder().At(0f, 0f);
 
             Step(ground, 0f);
 
@@ -943,11 +984,11 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Strafing_NeverMergesTheFeet()
         {
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             for (int frame = 1; frame <= 240; frame++)
             {
-                Step(MovementTestWorld.GroundPosition(frame * FRAME * RUN_SPEED, 0f), 0f);
+                Step(new GroundPositionFinder().At(frame * FRAME * RUN_SPEED, 0f), 0f);
 
                 AssertFeetApart("frame " + frame);
             }
@@ -1014,7 +1055,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Strafing_StartsWithLeadingFootAndThenAlternates()
         {
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             bool wasLeftPlanted = _feet.IsLeftPlanted;
             bool wasRightPlanted = _feet.IsRightPlanted;
@@ -1023,7 +1064,7 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 1; frame <= 180; frame++)
             {
-                Step(MovementTestWorld.GroundPosition(frame * FRAME * RUN_SPEED, 0f), 0f, true);
+                Step(new GroundPositionFinder().At(frame * FRAME * RUN_SPEED, 0f), 0f, true);
 
                 bool leftLifted = wasLeftPlanted && _feet.IsLeftPlanted == false;
                 bool rightLifted = wasRightPlanted && _feet.IsRightPlanted == false;
@@ -1056,14 +1097,14 @@ namespace _Project.Code.Tests.Characters
             float furthestRightPlant = float.MinValue;
             float furthestLeftPlant = float.MinValue;
 
-            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+            Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
             bool wasLeftPlanted = _feet.IsLeftPlanted;
             bool wasRightPlanted = _feet.IsRightPlanted;
 
             for (int frame = 1; frame <= 180; frame++)
             {
-                float3 root = MovementTestWorld.GroundPosition(frame * FRAME * RUN_SPEED, 0f);
+                float3 root = new GroundPositionFinder().At(frame * FRAME * RUN_SPEED, 0f);
 
                 Step(root, 0f, true);
 
@@ -1092,7 +1133,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void TurningWhileRunning_SpacesLiftoffsBySharedPhase()
         {
-            float3 root = MovementTestWorld.GroundPosition(0f, 0f);
+            float3 root = new GroundPositionFinder().At(0f, 0f);
 
             Step(root, 0f, true);
 
@@ -1150,12 +1191,12 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame < 360; frame++)
             {
-                float3 root = MovementTestWorld.GroundPosition(0f, frame * FRAME * WALK_SPEED);
+                float3 root = new GroundPositionFinder().At(0f, frame * FRAME * WALK_SPEED);
 
-                if (FootGroundQuery.TryFindGround(_world, root + new float3(0f, 2f, 0f), 0.1f, 3f, out float ground))
+                if (_footGroundQuery.TryFindGround(_world, root + new float3(0f, 2f, 0f), 0.1f, 3f, out float ground))
                     root.y = ground;
 
-                renderedHeight = FootMotionMath.SmoothedScalar(renderedHeight, root.y, FRAME, 0.08f);
+                renderedHeight = _footMotionMath.SmoothedScalar(renderedHeight, root.y, FRAME, 0.08f);
                 float3 renderedRoot = new float3(root.x, renderedHeight, root.z);
 
                 Step(renderedRoot, 0f, true);
@@ -1163,7 +1204,7 @@ namespace _Project.Code.Tests.Characters
                 for (int leg = 0; leg < 2; leg++)
                 {
                     float3 foot = _feet.FootOf(leg);
-                    float support = FootGroundQuery.SupportedGroundOf(_world, renderedRoot, foot, true, _settings) + ANKLE_HEIGHT;
+                    float support = _footGroundQuery.SupportedGroundOf(_world, renderedRoot, foot, true, _settings) + ANKLE_HEIGHT;
                     bool isSteady = _feet.IsPlanted(leg) && math.abs(support - previousSupport[leg]) < STEADY;
 
                     steadyFrames[leg] = isSteady ? steadyFrames[leg] + 1 : 0;
@@ -1213,15 +1254,15 @@ namespace _Project.Code.Tests.Characters
 
         private bool IsGrounded(float3 root)
         {
-            if (FootGroundQuery.TryFindGround(_world, root, 0.05f, GROUND_TOLERANCE, out float ground) == false)
+            if (_footGroundQuery.TryFindGround(_world, root, 0.05f, GROUND_TOLERANCE, out float ground) == false)
                 return false;
 
             return root.y - ground <= GROUND_TOLERANCE;
         }
 
-        private static float3 RunPosition(int frame)
+        private float3 RunPosition(int frame)
         {
-            return MovementTestWorld.GroundPosition(0f, frame * FRAME * RUN_SPEED);
+            return new GroundPositionFinder().At(0f, frame * FRAME * RUN_SPEED);
         }
 
         private void Walk(float speed, float seconds)
@@ -1229,7 +1270,7 @@ namespace _Project.Code.Tests.Characters
             int frames = (int)(seconds / FRAME);
 
             for (int frame = 1; frame <= frames; frame++)
-                Step(MovementTestWorld.GroundPosition(0f, frame * FRAME * speed), 0f);
+                Step(new GroundPositionFinder().At(0f, frame * FRAME * speed), 0f);
         }
 
         private void AssertWithinLegReach(float3 root, float3 foot, string message)

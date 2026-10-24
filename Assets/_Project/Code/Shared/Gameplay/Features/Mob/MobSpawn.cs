@@ -16,6 +16,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         public readonly bool IsLeader;
 
+        public MobSpawn(float3 feet, float yaw) : this(feet, yaw, NO_PACK, false, false)
+        {
+        }
+
         private MobSpawn(float3 feet, float yaw, uint packId, bool hasHome, bool isLeader)
         {
             Feet = feet;
@@ -23,11 +27,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             PackId = packId;
             HasHome = hasHome;
             IsLeader = isLeader;
-        }
-
-        public static MobSpawn At(float3 feet, float yaw)
-        {
-            return new MobSpawn(feet, yaw, NO_PACK, false, false);
         }
 
         public MobSpawn WithPack(uint packId)

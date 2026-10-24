@@ -8,6 +8,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Net
 {
@@ -36,7 +37,7 @@ namespace _Project.Code.Tests.Net
             _prefabRoot.AddComponent<EntityReplicator>();
 
             _objects = new NetworkObjectRegistry();
-            _spawner = new NetworkObjectSpawner(network, _objects);
+            _spawner = new NetworkObjectSpawner(network, _objects, new AuthoringComposition().Container);
 
             Contexts contexts = new Contexts();
             _entity = contexts.game.CreateEntity();
@@ -88,12 +89,12 @@ namespace _Project.Code.Tests.Net
             Assert.That(_entity.isEnabled, Is.False, "The entity must be destroyed with its object.");
         }
 
-        private static int CountNetworkObjects()
+        private int CountNetworkObjects()
         {
             return Object.FindObjectsByType<NetworkObject>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
         }
 
-        private static void FailPreparation(MobNetworkBridge bridge)
+        private void FailPreparation(MobNetworkBridge bridge)
         {
             throw new InvalidOperationException("Preparation failed.");
         }

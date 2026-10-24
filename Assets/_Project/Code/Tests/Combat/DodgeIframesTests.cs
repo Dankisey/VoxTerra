@@ -11,6 +11,10 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -25,17 +29,36 @@ namespace _Project.Code.Tests.Combat
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private Systems _systems;
+        private readonly CharacterCapabilityRules _characterCapabilityRules;
+        private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly CombatInvulnerability _combatInvulnerability;
+        private readonly CombatStatusWriter _combatStatusWriter;
+        private readonly StatusApplier _statusApplier;
+        private readonly WindupTracking _windupTracking;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public DodgeIframesTests()
+        {
+            _characterCapabilityRules = _testComposition.Get<CharacterCapabilityRules>();
+            _combatCatalogTestFactory = _testComposition.Get<CombatCatalogTestFactory>();
+            _combatInvulnerability = _testComposition.Get<CombatInvulnerability>();
+            _combatStatusWriter = _testComposition.Get<CombatStatusWriter>();
+            _statusApplier = _testComposition.Get<StatusApplier>();
+            _windupTracking = _testComposition.Get<WindupTracking>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            CombatCatalogTestFactory.ApplyBaseline(_catalog);
+            _combatCatalogTestFactory.ApplyBaseline(_catalog);
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
-            _systems.Add(new ApplyDodgeIframesSystem(_contexts, _catalog));
-            _systems.Add(new ExpireStatusesSystem(_contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog,
+                    characterCapabilityRulesDependency: _characterCapabilityRules,
+                    windupTrackingDependency: _windupTracking
+                ));
+            _systems.Add(new ApplyDodgeIframesSystem(_contexts, _catalog, statusApplierDependency: _statusApplier));
+            _systems.Add(new ExpireStatusesSystem(_contexts, combatStatusWriterDependency: _combatStatusWriter));
             _systems.Initialize();
         }
 
@@ -55,7 +78,7 @@ namespace _Project.Code.Tests.Combat
             {
                 RunTick(dodger, tick);
 
-                bool isProtected = CombatInvulnerability.IsInvulnerable(dodger, _catalog.Definitions, tick);
+                bool isProtected = _combatInvulnerability.IsInvulnerable(dodger, _catalog.Definitions, tick);
                 bool shouldBeProtected = tick >= FIRST_PROTECTED_TICK && tick < FIRST_UNPROTECTED_TICK;
 
                 Assert.That(isProtected, Is.EqualTo(shouldBeProtected), "tick " + tick);
@@ -71,7 +94,7 @@ namespace _Project.Code.Tests.Combat
             SetTick(FIRST_PROTECTED_TICK + 1u);
             _systems.Execute();
 
-            Assert.That(CombatInvulnerability.UntilTick(dodger, _catalog.Definitions), Is.EqualTo(FIRST_UNPROTECTED_TICK));
+            Assert.That(_combatInvulnerability.UntilTick(dodger, _catalog.Definitions), Is.EqualTo(FIRST_UNPROTECTED_TICK));
         }
 
         [Test]
@@ -82,7 +105,7 @@ namespace _Project.Code.Tests.Combat
 
             RunTick(idle, FIRST_PROTECTED_TICK);
 
-            Assert.That(CombatInvulnerability.UntilTick(idle, _catalog.Definitions), Is.EqualTo(0u));
+            Assert.That(_combatInvulnerability.UntilTick(idle, _catalog.Definitions), Is.EqualTo(0u));
         }
 
         private GameEntity CreateDodger(uint startedAtTick)
@@ -122,7 +145,7 @@ namespace _Project.Code.Tests.Combat
                 _contexts.game.SetSimulationTick((int)tick);
         }
 
-        private static InputCommand Command(uint tick)
+        private InputCommand Command(uint tick)
         {
             return new InputCommand(tick, float2.zero, 0f, 0f, false);
         }

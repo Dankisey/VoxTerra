@@ -15,6 +15,15 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Gameplay.Features.BodyThrow;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.MobSteering;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Navigation;
 
 namespace _Project.Code.Tests.AI
 {
@@ -42,13 +51,27 @@ namespace _Project.Code.Tests.AI
         private MobSpeciesDefinition _wolf;
         private Systems _systems;
         private uint _tick;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly BodyHitboxFinder _bodyHitboxFinder;
+        private readonly CombatHitQuery _combatHitQuery;
+        private readonly StrikeVolumeFinder _strikeVolumeFinder;
+        private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
+        private readonly ActionEventRules _actionEventRules = new ActionEventRules();
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public MobSteeringTests()
+        {
+            _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
+            _combatHitQuery = _testComposition.Get<CombatHitQuery>();
+            _strikeVolumeFinder = _testComposition.Get<StrikeVolumeFinder>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
+            _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
             _wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
             Assert.That(_wolf, Is.Not.Null, WOLF_PATH);
 
@@ -59,19 +82,50 @@ namespace _Project.Code.Tests.AI
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _settings);
 
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog,
+                characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                windupTrackingDependency: _testComposition.Get<WindupTracking>()
+            );
             _systems = new Systems();
             _systems.Add(capabilities);
-            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _settings));
+            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _settings,
+                    characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(),
+                    combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(),
+                    livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    windupTrackingDependency: _testComposition.Get<WindupTracking>(),
+                    bodyHitboxFinder: _bodyHitboxFinder,
+                    combatHitQuery: _combatHitQuery,
+                    strikeVolumeFinder: _strikeVolumeFinder,
+                    actionEventRules: _actionEventRules,
+                    actionEventRecorder: _actionEventRecorder
+                ));
             _systems.Add(capabilities);
-            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
-            _systems.Add(new ApplyJumpSystem(_world.Contexts));
-            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings));
-            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings));
+            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new ApplyJumpSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings,
+                    flightStepDependency: _testComposition.Get<FlightStep>(),
+                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                    swimStepDependency: _testComposition.Get<SwimStep>(),
+                    waterDepthDependency: new WaterDepth()
+                ));
+            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
-            _systems.Add(new RotateTowardsMoveDirectionSystem(_world.Contexts, _world.MovementSettings, _catalog));
-            _systems.Add(new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _pathSearch, _settings));
-            _systems.Add(new SteerMobsAlongPathsSystem(_world.Contexts, _world, _settings));
+            _systems.Add(new RotateTowardsMoveDirectionSystem(_world.Contexts, _world.MovementSettings, _catalog,
+                    mobTurnRulesDependency: _testComposition.Get<MobTurnRules>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    wallFinderDependency: _testComposition.Get<WallFinder>(),
+                    grabActionFinderDependency: new GrabActionFinder()
+                ));
+            _systems.Add(new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _pathSearch, _settings,
+                    flightGoalRulesDependency: _testComposition.Get<FlightGoalRules>()
+                ));
+            _systems.Add(new SteerMobsAlongPathsSystem(_world.Contexts, _world, _settings,
+                    flightGoalRulesDependency: _testComposition.Get<FlightGoalRules>(),
+                    mobPathMathDependency: _testComposition.Get<MobPathMath>()
+                ));
             _systems.Initialize();
             _tick = FIRST_TICK;
         }
@@ -235,7 +289,7 @@ namespace _Project.Code.Tests.AI
             MobSpeciesDefinition bat = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(BAT_PATH);
             _settings.AddSpeciesForAuthoring(bat);
             _world.PlaceBlocksInBox(new int3(3, SURFACE - 3, -32), new int3(12, SURFACE, 63), BlockType.Air);
-            GameEntity flyer = _mobs.Create(bat, MobSpawn.At(new float3(0.5f, GROUND, 0.5f), 0f));
+            GameEntity flyer = _mobs.Create(bat, new MobSpawn(new float3(0.5f, GROUND, 0.5f), 0f));
             RunTicks(2);
             float3 goal = new float3(9.5f, GROUND - 4, 0.5f);
             flyer.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE, false);
@@ -350,7 +404,7 @@ namespace _Project.Code.Tests.AI
             MobSpeciesDefinition trollSpecies = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>("Assets/_Project/Settings/Mobs/Species/Troll.asset");
             _settings.AddSpeciesForAuthoring(trollSpecies);
             _world.PlaceBlocksInBox(new int3(6, GROUND, -4), new int3(8, GROUND + 4, 6), BlockType.Stone);
-            GameEntity troll = _mobs.Create(trollSpecies, MobSpawn.At(new float3(1.5f, GROUND, startZ), 0f));
+            GameEntity troll = _mobs.Create(trollSpecies, new MobSpawn(new float3(1.5f, GROUND, startZ), 0f));
             RunTicks(2);
             troll.AddMobMoveGoal(new float3(14.5f, GROUND, targetZ), FULL_SPEED, STOP_DISTANCE, false);
             float previousYaw = MovementStepYaw(troll);
@@ -391,7 +445,7 @@ namespace _Project.Code.Tests.AI
             const float CHASE_STOP = 3f;
             MobSpeciesDefinition trollSpecies = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>("Assets/_Project/Settings/Mobs/Species/Troll.asset");
             _settings.AddSpeciesForAuthoring(trollSpecies);
-            GameEntity troll = _mobs.Create(trollSpecies, MobSpawn.At(new float3(0.5f, GROUND, 0.5f), 0f));
+            GameEntity troll = _mobs.Create(trollSpecies, new MobSpawn(new float3(0.5f, GROUND, 0.5f), 0f));
             RunTicks(2);
             float angle = 0f;
             float previousYaw = MovementStepYaw(troll);
@@ -433,7 +487,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(reversals, Is.LessThanOrEqualTo(2), "Heading oscillated:" + trace);
         }
 
-        private static float MovementStepYaw(GameEntity mob)
+        private float MovementStepYaw(GameEntity mob)
         {
             float3 forward = math.mul(mob.rotation.Value, math.forward());
 
@@ -442,7 +496,7 @@ namespace _Project.Code.Tests.AI
 
         private GameEntity CreateWolf(float3 feet)
         {
-            GameEntity wolf = _mobs.Create(_wolf, MobSpawn.At(feet, 0f));
+            GameEntity wolf = _mobs.Create(_wolf, new MobSpawn(feet, 0f));
             RunTicks(2);
 
             return wolf;

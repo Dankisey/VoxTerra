@@ -14,6 +14,7 @@ using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -27,6 +28,20 @@ namespace _Project.Code.Tests.Movement
         private const float TOLERANCE = 0.0001f;
 
         private MovementTestWorld _world;
+        private readonly AbilityDefinition.AbilityDefinitionCreator _abilityDefinitionCreator;
+        private readonly ActionInputRules _actionInputRules;
+        private readonly CombatCatalogDefaults _combatCatalogDefaults;
+        private readonly MovementStep _movementStep;
+        private readonly PlayerSimulationStep _playerSimulationStep;
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public PlayerSimulationStepTests()
+        {
+            _abilityDefinitionCreator = _testComposition.Get<AbilityDefinition.AbilityDefinitionCreator>();
+            _actionInputRules = _testComposition.Get<ActionInputRules>();
+            _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
+            _movementStep = _testComposition.Get<MovementStep>();
+            _playerSimulationStep = _testComposition.Get<PlayerSimulationStep>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -43,7 +58,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Execute_ReplayOfTheSameStateAndInputIsIdentical()
         {
-            float3 position = MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            float3 position = new GroundPositionFinder().At(0.5f, 0.5f);
             PlayerSimulationState source = new PlayerSimulationState
             {
                 Movement = new MovementState
@@ -67,28 +82,28 @@ namespace _Project.Code.Tests.Movement
             };
             InputCommand input = new InputCommand(1u, new float2(1f, 0f), 0.2f, 0f, false);
 
-            PlayerSimulationState first = PlayerSimulationStep.Execute(
+            PlayerSimulationState first = _playerSimulationStep.Execute(
                 source,
                 input,
                 body,
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
-            PlayerSimulationState replay = PlayerSimulationStep.Execute(
+            PlayerSimulationState replay = _playerSimulationStep.Execute(
                 source,
                 input,
                 body,
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             Assert.That(first.Movement.Position, Is.EqualTo(replay.Movement.Position));
             Assert.That(first.Movement.Velocity, Is.EqualTo(replay.Movement.Velocity));
             Assert.That(first.Movement.Yaw, Is.EqualTo(replay.Movement.Yaw));
             Assert.That(first.CombatModeUntilTick, Is.EqualTo(source.CombatModeUntilTick));
-            Assert.That(first.Stamina.Current, Is.EqualTo(source.Stamina.Current + DodgeDefinition.Default.StaminaRegenPerTick));
+            Assert.That(first.Stamina.Current, Is.EqualTo(source.Stamina.Current + new DodgeDefinition().StaminaRegenPerTick));
             Assert.That(first.Abilities.SlotOneCharges, Is.EqualTo(source.Abilities.SlotOneCharges));
         }
 
@@ -101,11 +116,11 @@ namespace _Project.Code.Tests.Movement
             const ushort REQUEST_ID = 1;
             const uint STAGGER_EXTRA_TICKS = 2u;
 
-            PlayerCombatContent combatContent = new PlayerCombatContent(DodgeDefinition.Default)
+            PlayerCombatContent combatContent = new PlayerCombatContent(new DodgeDefinition())
                 .WithInputBufferTicks(BUFFER_TICKS);
             PlayerSimulationState source = StaggeredState();
             source.Combat.Action.PhaseEndsAtTick = CLAIMED_TICK + BUFFER_TICKS + STAGGER_EXTRA_TICKS;
-            source.Stamina.Current = DodgeDefinition.Default.StaminaMax;
+            source.Stamina.Current = new DodgeDefinition().StaminaMax;
             InputCommand press = new InputCommand(
                 LOCAL_TICK,
                 float2.zero,
@@ -154,28 +169,28 @@ namespace _Project.Code.Tests.Movement
             const int MAX_CHARGES = 2;
             const float STAMINA = 60f;
 
-            CombatCatalogData catalog = CombatCatalogDefaults.CreateBaseline();
+            CombatCatalogData catalog = _combatCatalogDefaults.CreateBaseline();
             AbilityDefinition ability = null;
 
             try
             {
                 BowWeaponDefinition bow = catalog.BowWeaponById((ushort)CombatActionId.Bow);
-                ChargeHoldRuleData draw = ActionInputRules.ChargeOf(bow.Shot);
-                ability = AbilityDefinition.Create(
+                ChargeHoldRuleData draw = _actionInputRules.ChargeOf(bow.Shot);
+                ability = _abilityDefinitionCreator.Create(
                     ABILITY_ID,
                     new SelfCombatTargetingData(),
                     new HealCombatEffectData(1f)
                 )
                     .WithCooldownTicks(COOLDOWN_TICKS)
                     .WithMaxCharges(MAX_CHARGES);
-                PlayerCombatContent combatContent = new PlayerCombatContent(DodgeDefinition.Default)
+                PlayerCombatContent combatContent = new PlayerCombatContent(new DodgeDefinition())
                     .WithBow(bow)
                     .WithAbilities(new AbilitySlots(ability, null, null));
                 PlayerSimulationState source = new PlayerSimulationState
                 {
                     Movement = new MovementState
                     {
-                        Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                        Position = new GroundPositionFinder().At(0.5f, 0.5f),
                         Rotation = quaternion.identity,
                         IsGrounded = true
                     },
@@ -289,7 +304,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Execute_FreeModeTurnsTheBodyTowardMovementDirection()
         {
-            float3 position = MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            float3 position = new GroundPositionFinder().At(0.5f, 0.5f);
             PlayerSimulationState source = new PlayerSimulationState
             {
                 Movement = new MovementState
@@ -307,18 +322,17 @@ namespace _Project.Code.Tests.Movement
                 JumpSpeed = JUMP_SPEED
             };
             InputCommand input = new InputCommand(10u, new float2(0f, 1f), math.radians(90f), 0f, false);
-            float3 direction = MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw);
-            float expectedYaw = MovementStep.YawOf(
-                MovementStep.TurnedTowards(quaternion.identity, direction, _world.MovementSettings)
+            float3 direction = _movementStep.WorldDirectionOf(input.MoveAxis, input.Yaw);
+            float expectedYaw = _movementStep.YawOf(_movementStep.TurnedTowards(quaternion.identity, direction, _world.MovementSettings)
             );
 
-            PlayerSimulationState result = PlayerSimulationStep.Execute(
+            PlayerSimulationState result = _playerSimulationStep.Execute(
                 source,
                 input,
                 body,
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             Assert.AreEqual(expectedYaw, result.Movement.Yaw, 0.0001f);
@@ -327,7 +341,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Execute_CombatModeTurnsTheBodyToLookWithinTheSameTick()
         {
-            float3 position = MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            float3 position = new GroundPositionFinder().At(0.5f, 0.5f);
             PlayerSimulationState source = new PlayerSimulationState
             {
                 Movement = new MovementState
@@ -347,13 +361,13 @@ namespace _Project.Code.Tests.Movement
             };
             InputCommand input = new InputCommand(10u, float2.zero, math.radians(-120f), 0f, false);
 
-            PlayerSimulationState result = PlayerSimulationStep.Execute(
+            PlayerSimulationState result = _playerSimulationStep.Execute(
                 source,
                 input,
                 body,
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             Assert.AreEqual(input.Yaw, result.Movement.Yaw, 0.0001f);
@@ -362,7 +376,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Execute_StartedAbilityStartsCombatModeAndUsesLookYawInTheSameTick()
         {
-            float3 position = MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            float3 position = new GroundPositionFinder().At(0.5f, 0.5f);
             PlayerSimulationState source = new PlayerSimulationState
             {
                 Movement = new MovementState
@@ -391,19 +405,19 @@ namespace _Project.Code.Tests.Movement
                 1
             );
 
-            AbilityDefinition ability = AbilityDefinition.Create(
+            AbilityDefinition ability = _abilityDefinitionCreator.Create(
                 1,
                 new SelfCombatTargetingData(),
                 new HealCombatEffectData(1f)
             );
 
-            PlayerSimulationState result = PlayerSimulationStep.Execute(
+            PlayerSimulationState result = _playerSimulationStep.Execute(
                 source,
                 Pressing(input, PlayerInputButtons.AbilityOne),
                 body,
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
                     .WithAbilities(new AbilitySlots(ability, null, null))
             );
 
@@ -414,7 +428,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Execute_AbilityThatCannotStart_LeavesTheCameraAlone()
         {
-            float3 position = MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            float3 position = new GroundPositionFinder().At(0.5f, 0.5f);
             PlayerSimulationState source = new PlayerSimulationState
             {
                 Movement = new MovementState
@@ -443,13 +457,13 @@ namespace _Project.Code.Tests.Movement
                 1
             );
 
-            PlayerSimulationState result = PlayerSimulationStep.Execute(
+            PlayerSimulationState result = _playerSimulationStep.Execute(
                 source,
                 input,
                 body,
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             Assert.AreEqual(0u, result.CombatModeUntilTick);
@@ -465,7 +479,7 @@ namespace _Project.Code.Tests.Movement
             {
                 Movement = new MovementState
                 {
-                    Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                    Position = new GroundPositionFinder().At(0.5f, 0.5f),
                     Rotation = quaternion.identity,
                     IsGrounded = true,
                     PendingImpulse = new float3(0f, LIFT, PUSH)
@@ -474,26 +488,26 @@ namespace _Project.Code.Tests.Movement
             MovementBody body = Body();
             InputCommand input = new InputCommand(1u, float2.zero, 0f, 0f, false);
 
-            PlayerSimulationState first = PlayerSimulationStep.Execute(
+            PlayerSimulationState first = _playerSimulationStep.Execute(
                 state,
                 input,
                 body,
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             Assert.That(first.Movement.IsGrounded, Is.False, "Leap must lift the character off the ground");
             Assert.That(first.Movement.PendingImpulse.y, Is.EqualTo(0f), "Vertical impulse applies once");
             Assert.That(first.Movement.PendingImpulse.z, Is.EqualTo(PUSH), "Horizontal impulse does not decay in air");
 
-            PlayerSimulationState second = PlayerSimulationStep.Execute(
+            PlayerSimulationState second = _playerSimulationStep.Execute(
                 first,
                 new InputCommand(2u, float2.zero, 0f, 0f, false),
                 body,
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             Assert.That(second.Movement.Velocity.z, Is.EqualTo(PUSH).Within(0.001f));
@@ -508,20 +522,20 @@ namespace _Project.Code.Tests.Movement
             {
                 Movement = new MovementState
                 {
-                    Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                    Position = new GroundPositionFinder().At(0.5f, 0.5f),
                     Rotation = quaternion.identity,
                     IsGrounded = true,
                     PendingImpulse = new float3(0f, 0f, PUSH)
                 }
             };
 
-            PlayerSimulationState result = PlayerSimulationStep.Execute(
+            PlayerSimulationState result = _playerSimulationStep.Execute(
                 state,
                 new InputCommand(1u, float2.zero, 0f, 0f, false),
                 Body(),
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             Assert.That(result.Movement.IsGrounded, Is.True);
@@ -539,13 +553,13 @@ namespace _Project.Code.Tests.Movement
             source.Movement.IsJumpRequested = true;
             InputCommand input = new InputCommand(INPUT_TICK, new float2(1f, 1f), 0f, 0f, true);
 
-            PlayerSimulationState result = PlayerSimulationStep.Execute(
+            PlayerSimulationState result = _playerSimulationStep.Execute(
                 source,
                 input,
                 Body(),
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             Assert.That(result.Movement.Position, Is.EqualTo(source.Movement.Position));
@@ -568,13 +582,13 @@ namespace _Project.Code.Tests.Movement
             source.Movement.IsGrounded = false;
             InputCommand input = new InputCommand(INPUT_TICK, new float2(1f, 1f), 0f, 0f, true);
 
-            PlayerSimulationState result = PlayerSimulationStep.Execute(
+            PlayerSimulationState result = _playerSimulationStep.Execute(
                 source,
                 input,
                 Body(),
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             float expectedFallSpeed = FALL_SPEED + _world.MovementSettings.Gravity * SimulationTime.TICK_DELTA;
@@ -595,21 +609,21 @@ namespace _Project.Code.Tests.Movement
             source.Movement.PendingImpulse = new float3(PUSH, LIFT, 0f);
             InputCommand input = new InputCommand(INPUT_TICK, new float2(0f, 1f), 0f, 0f, true);
 
-            PlayerSimulationState first = PlayerSimulationStep.Execute(
+            PlayerSimulationState first = _playerSimulationStep.Execute(
                 source,
                 input,
                 Body(),
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
-            PlayerSimulationState second = PlayerSimulationStep.Execute(
+            PlayerSimulationState second = _playerSimulationStep.Execute(
                 first,
                 new InputCommand(INPUT_TICK + 1u, new float2(0f, 1f), 0f, 0f, true),
                 Body(),
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             float expectedSecondLift = LIFT + _world.MovementSettings.Gravity * SimulationTime.TICK_DELTA;
@@ -638,13 +652,13 @@ namespace _Project.Code.Tests.Movement
             source.Movement.PendingImpulse = new float3(SPEED, JUMP_SPEED, SPEED);
             InputCommand input = new InputCommand(INPUT_TICK, new float2(1f, 1f), 0f, 0f, true);
 
-            PlayerSimulationState result = PlayerSimulationStep.Execute(
+            PlayerSimulationState result = _playerSimulationStep.Execute(
                 source,
                 input,
                 Body(),
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             Assert.That(result.Movement.Position, Is.EqualTo(source.Movement.Position));
@@ -658,7 +672,7 @@ namespace _Project.Code.Tests.Movement
         public void Execute_DodgeBufferedDuringStaggerKeepsTheRequestedForwardDirection()
         {
             PlayerSimulationState source = StaggeredState();
-            source.Stamina.Current = DodgeDefinition.Default.StaminaMax;
+            source.Stamina.Current = new DodgeDefinition().StaminaMax;
             source.CombatModeUntilTick = STAGGER_END_TICK + CombatModeRules.ACTION_DURATION_TICKS;
             InputCommand pressBeforeEnd = new InputCommand(
                 STAGGER_END_TICK - 1u,
@@ -672,21 +686,21 @@ namespace _Project.Code.Tests.Movement
                 1
             );
 
-            PlayerSimulationState buffered = PlayerSimulationStep.Execute(
+            PlayerSimulationState buffered = _playerSimulationStep.Execute(
                 source,
                 pressBeforeEnd,
                 Body(),
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
-            PlayerSimulationState dodging = PlayerSimulationStep.Execute(
+            PlayerSimulationState dodging = _playerSimulationStep.Execute(
                 buffered,
                 new InputCommand(STAGGER_END_TICK, float2.zero, 0f, 0f, false),
                 Body(),
                 _world,
                 _world.MovementSettings,
-                new PlayerCombatContent(DodgeDefinition.Default)
+                new PlayerCombatContent(new DodgeDefinition())
             );
 
             Assert.That(buffered.Movement.Position, Is.EqualTo(source.Movement.Position));
@@ -703,7 +717,7 @@ namespace _Project.Code.Tests.Movement
 
         private PlayerSimulationState Execute(PlayerSimulationState state, InputCommand input, PlayerCombatContent combatContent)
         {
-            return PlayerSimulationStep.Execute(
+            return _playerSimulationStep.Execute(
                 state,
                 input,
                 Body(),
@@ -713,13 +727,13 @@ namespace _Project.Code.Tests.Movement
             );
         }
 
-        private static PlayerSimulationState StaggeredState()
+        private PlayerSimulationState StaggeredState()
         {
             return new PlayerSimulationState
             {
                 Movement = new MovementState
                 {
-                    Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                    Position = new GroundPositionFinder().At(0.5f, 0.5f),
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },
@@ -734,7 +748,7 @@ namespace _Project.Code.Tests.Movement
             };
         }
 
-        private static MovementBody Body()
+        private MovementBody Body()
         {
             return new MovementBody
             {
@@ -745,7 +759,7 @@ namespace _Project.Code.Tests.Movement
             };
         }
 
-        private static InputCommand Pressing(InputCommand input, PlayerInputButtons button)
+        private InputCommand Pressing(InputCommand input, PlayerInputButtons button)
         {
             return new InputCommand(
                 input.Tick,

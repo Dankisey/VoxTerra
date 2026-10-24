@@ -1,8 +1,8 @@
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    public static class ActionStepTiming
+    public sealed class ActionStepTiming
     {
-        public static uint JudgedTickOf(GameEntity actor, uint currentTick)
+        public uint JudgedTickOf(GameEntity actor, uint currentTick)
         {
             bool hasClaimedTick = actor.hasInput;
 

@@ -26,7 +26,7 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
             Quaternion rest = frame.Rig.RestRotationOf(bone);
             Quaternion localTurn = Quaternion.Inverse(rest) * _body.Tail.TurnInCreatureAxes * rest;
             Quaternion rotation = frame.Rig.RestLocalRotationOf(bone) * localTurn;
-            target = BoneTarget.TurnInParent(rotation, BoneTarget.FULL_WEIGHT);
+            target = new BoneTarget(UnityEngine.Vector3.zero, false, rotation, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true);
 
             return true;
         }

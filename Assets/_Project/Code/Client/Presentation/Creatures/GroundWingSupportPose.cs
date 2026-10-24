@@ -34,7 +34,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        public static bool IsSupportPart(CreatureBody body, Transform part)
+        public bool IsSupportPart(CreatureBody body, Transform part)
         {
             foreach (CreatureLimb limb in body.Rig.Definition.Limbs)
             {
@@ -56,7 +56,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return false;
         }
 
-        private static void SupportWing(CreatureBody body, CreatureLimb wing, float weight)
+        private void SupportWing(CreatureBody body, CreatureLimb wing, float weight)
         {
             CreatureBone shoulderBone = wing.Bones[SHOULDER];
             CreatureBone elbowBone = wing.Bones[ELBOW];
@@ -96,7 +96,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             wrist.rotation = Quaternion.Slerp(wristBefore, flatHand, weight);
         }
 
-        private static Vector3 ElbowAbove(Vector3 shoulder, Vector3 wrist, float upperLength, float lowerLength, Vector3 up)
+        private Vector3 ElbowAbove(Vector3 shoulder, Vector3 wrist, float upperLength, float lowerLength, Vector3 up)
         {
             Vector3 towardWrist = wrist - shoulder;
             float measuredDistance = towardWrist.magnitude;
@@ -111,7 +111,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return shoulder + direction * along + bend * height;
         }
 
-        private static void SettleFoot(CreatureBody body, CreatureBone bone, float weight)
+        private void SettleFoot(CreatureBody body, CreatureBone bone, float weight)
         {
             Transform foot = body.Rig.BoneOf(bone);
 
@@ -124,7 +124,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             foot.position += Vector3.up * (lift * weight);
         }
 
-        private static float LowestPartOf(CreatureBody body, Transform bone)
+        private float LowestPartOf(CreatureBody body, Transform bone)
         {
             float lowest = float.MaxValue;
 

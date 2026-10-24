@@ -11,6 +11,13 @@ using FishNet.Object.Prediction;
 using FishNet.Transporting;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Shared.Net.Bridges
 {
@@ -18,10 +25,60 @@ namespace _Project.Code.Shared.Net.Bridges
     [RequireComponent(typeof(EntityReplicator))]
     public sealed class PlayerNetworkBridge : NetworkBehaviour
     {
+        private ProjectileFall _projectileFall;
+        private MovementStep _movementStep;
+        private AbilityRules _abilityRules;
+        private CombatActionStateMachine _combatActionStateMachine;
+        private CombatEffectModules _combatEffectModules;
+        private LivingEntityFinder _livingEntityFinder;
+        private MobFactionRules _mobFactionRules;
+        private MovementBodyReader _movementBodyReader;
+        private PlayerEntityStateCopier _playerEntityStateCopier;
+        private PlayerInteraction _playerInteraction;
+        private PlayerSimulationStep _playerSimulationStep;
+        private TeamRelation _teamRelation;
+        private ActionTriggerClock _actionTriggerClock;
+        private PlayerPlayingAction _playerPlayingAction;
+        private ProjectilePredictionKey _projectilePredictionKey;
         public event System.Action<ProjectileVisualMessage> PredictedProjectileSpawned;
 
         private PlayerPredictionRunner _runner;
         private IPlayerInputSource _inputSource;
+        [Zenject.Inject]
+        public void InjectCalculators(
+            AbilityRules abilityRulesDependency,
+            CombatActionStateMachine combatActionStateMachineDependency,
+            CombatEffectModules combatEffectModulesDependency,
+            LivingEntityFinder livingEntityFinderDependency,
+            MobFactionRules mobFactionRulesDependency,
+            MovementBodyReader movementBodyReaderDependency,
+            PlayerEntityStateCopier playerEntityStateCopierDependency,
+            PlayerInteraction playerInteractionDependency,
+            PlayerSimulationStep playerSimulationStepDependency,
+            TeamRelation teamRelationDependency,
+            ActionTriggerClock actionTriggerClock,
+            PlayerPlayingAction playerPlayingAction,
+            ProjectilePredictionKey projectilePredictionKey,
+            ProjectileFall projectileFall,
+            MovementStep movementStep
+        )
+        {
+            _projectileFall = projectileFall;
+            _movementStep = movementStep;
+            _abilityRules = abilityRulesDependency;
+            _combatActionStateMachine = combatActionStateMachineDependency;
+            _combatEffectModules = combatEffectModulesDependency;
+            _livingEntityFinder = livingEntityFinderDependency;
+            _mobFactionRules = mobFactionRulesDependency;
+            _movementBodyReader = movementBodyReaderDependency;
+            _playerEntityStateCopier = playerEntityStateCopierDependency;
+            _playerInteraction = playerInteractionDependency;
+            _playerSimulationStep = playerSimulationStepDependency;
+            _teamRelation = teamRelationDependency;
+            _actionTriggerClock = actionTriggerClock;
+            _playerPlayingAction = playerPlayingAction;
+            _projectilePredictionKey = projectilePredictionKey;
+        }
 
         public bool NeedsOwnSmoothing => IsServerStarted && IsOwner == false;
 
@@ -45,7 +102,26 @@ namespace _Project.Code.Shared.Net.Bridges
             CombatCatalog catalog
         )
         {
-            _runner = new PlayerPredictionRunner(entity, game, world, settings, catalog);
+            PredictedProjectileBuilder predictedProjectile = new PredictedProjectileBuilder(
+                _combatEffectModules,
+                _actionTriggerClock,
+                _playerPlayingAction,
+                _projectilePredictionKey,
+                projectileFall: _projectileFall
+            );
+            _runner = new PlayerPredictionRunner(entity, game, world, settings, catalog,
+                abilityRulesDependency: _abilityRules,
+                combatActionStateMachineDependency: _combatActionStateMachine,
+                livingEntityFinderDependency: _livingEntityFinder,
+                mobFactionRulesDependency: _mobFactionRules,
+                movementBodyReaderDependency: _movementBodyReader,
+                playerEntityStateCopierDependency: _playerEntityStateCopier,
+                playerInteractionDependency: _playerInteraction,
+                playerSimulationStepDependency: _playerSimulationStep,
+                teamRelationDependency: _teamRelation,
+                predictedProjectile: predictedProjectile,
+                movementStep: _movementStep
+            );
 
             CompleteOwnMirrorIfReady();
             MarkLocalPlayerIfOwned();

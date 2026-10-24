@@ -4,9 +4,21 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    internal static class MobPopulationValidator
+    public sealed class MobPopulationValidator
     {
-        public static void ValidateSpawning(MobSpawnSettings spawning, List<string> errors)
+        private readonly MobSpeciesPicker _mobSpeciesPicker;
+
+        public MobPopulationValidator(MobSpeciesPicker mobSpeciesPickerDependency)
+        {
+            _mobSpeciesPicker = mobSpeciesPickerDependency;
+        }
+
+        internal bool IsPositiveFinite(float value)
+        {
+            return value > 0f && value < float.PositiveInfinity;
+        }
+
+        public void ValidateSpawning(MobSpawnSettings spawning, List<string> errors)
         {
             if (spawning == null)
             {
@@ -21,7 +33,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             if (hasValidChances == false)
                 errors.Add("Mob spawning: probabilities must be finite and from 0 to 1");
 
-            bool hasValidDistances = MobSettingsValidator.IsPositiveFinite(spawning.MobSpacing)
+            bool hasValidDistances = IsPositiveFinite(spawning.MobSpacing)
                 && IsInFiniteRange(spawning.MinWandererDistance, 0f, float.MaxValue);
 
             if (hasValidDistances == false)
@@ -39,7 +51,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 errors.Add("Mob spawning: spawn budget per check must be positive");
         }
 
-        public static void ValidatePopulation(MobSettings settings, List<string> errors)
+        public void ValidatePopulation(MobSettings settings, List<string> errors)
         {
             MobSpawnSettings spawning = settings.Spawning;
 
@@ -66,7 +78,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 ValidateCamp(settings.DebugCamp, settings, errors);
         }
 
-        private static void ValidateCamp(MobCampDefinition camp, MobSettings settings, List<string> errors)
+        private void ValidateCamp(MobCampDefinition camp, MobSettings settings, List<string> errors)
         {
             string owner = "Camp " + camp.name;
 
@@ -91,7 +103,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
                 maxCount += group.MaxCount;
                 ValidateChances(group.Species, owner, settings, errors);
-                bool canFillPlaces = group.MaxCount == 0 || MobSpeciesChance.TotalWeightOf(group.Species) > 0;
+                bool canFillPlaces = group.MaxCount == 0 || _mobSpeciesPicker.TotalWeightOf(group.Species) > 0;
 
                 if (canFillPlaces == false)
                     errors.Add(owner + ": row has slots but no species with positive weight");
@@ -107,7 +119,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 errors.Add(owner + ": leader chance must be finite and from 0 to 1");
         }
 
-        private static void ValidateChances(IReadOnlyList<MobSpeciesChance> chances, string owner, MobSettings settings, List<string> errors)
+        private void ValidateChances(IReadOnlyList<MobSpeciesChance> chances, string owner, MobSettings settings, List<string> errors)
         {
             foreach (MobSpeciesChance chance in chances)
             {
@@ -126,7 +138,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             }
         }
 
-        private static bool IsListed(MobSpeciesDefinition species, MobSettings settings)
+        private bool IsListed(MobSpeciesDefinition species, MobSettings settings)
         {
             foreach (MobSpeciesDefinition listed in settings.Species)
             {
@@ -137,7 +149,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return false;
         }
 
-        private static bool IsInFiniteRange(float value, float minimum, float maximum)
+        private bool IsInFiniteRange(float value, float minimum, float maximum)
         {
             return math.isfinite(value) && value >= minimum && value <= maximum;
         }

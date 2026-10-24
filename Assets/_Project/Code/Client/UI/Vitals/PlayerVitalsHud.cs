@@ -14,15 +14,19 @@ namespace _Project.Code.Client.UI.Vitals
         private readonly LocalPlayerEntity _localPlayer;
 
         private PlayerVitalsView _view;
+        private readonly BreathRules _breathRules;
+        private readonly PlayerVitalsViewFactory _playerVitalsViewFactory;
 
-        public PlayerVitalsHud(Contexts contexts)
+        public PlayerVitalsHud(Contexts contexts, BreathRules breathRulesDependency, PlayerVitalsViewFactory playerVitalsViewFactoryDependency)
         {
+            _breathRules = breathRulesDependency;
+            _playerVitalsViewFactory = playerVitalsViewFactoryDependency;
             _localPlayer = new LocalPlayerEntity(contexts.game);
         }
 
         public void Initialize()
         {
-            _view = PlayerVitalsView.Create(OBJECT_NAME);
+            _view = _playerVitalsViewFactory.Create(OBJECT_NAME);
         }
 
         public void Dispose()
@@ -50,7 +54,7 @@ namespace _Project.Code.Client.UI.Vitals
             }
 
             float healthShare = player.health.Current / player.health.Max;
-            int maxBreath = player.hasCombatStats ? BreathRules.MaxTicksOf(player.combatStats.Value) : 0;
+            int maxBreath = player.hasCombatStats ? _breathRules.MaxTicksOf(player.combatStats.Value) : 0;
             bool hasBreath = player.hasBreath && maxBreath > 0;
             float breathShare = hasBreath ? (float)player.breath.TicksLeft / maxBreath : FULL_SHARE;
             bool isBreathShown = hasBreath && breathShare < FULL_SHARE;

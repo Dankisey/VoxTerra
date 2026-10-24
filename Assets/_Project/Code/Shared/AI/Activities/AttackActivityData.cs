@@ -15,12 +15,13 @@ namespace _Project.Code.Shared.AI.Activities
         [Tooltip("How close it steps to an enemy that is out of reach of every attack, in meters. Keep it shorter than the shortest reach.")]
         [Min(0f)] [SerializeField] private float _stopDistance = DEFAULT_STOP_DISTANCE;
 
-        public static AttackActivityData Create(float stopDistance)
+        public AttackActivityData()
         {
-            return new AttackActivityData
-            {
-                _stopDistance = stopDistance
-            };
+        }
+
+        public AttackActivityData(float stopDistance)
+        {
+            _stopDistance = stopDistance;
         }
 
         public override void Act(in MobSituation situation, ref MobDecision decision)
@@ -55,7 +56,7 @@ namespace _Project.Code.Shared.AI.Activities
             bool isInReach = distance <= situation.AttackReach;
             bool canStrike = isInReach && situation.SeesTarget && situation.CanStartAttack && situation.HasAttackPermission;
 
-            if (canStrike && MobAttackChooser.TryChoose(situation, distance, out int index))
+            if (canStrike && default(MobAttackChooser).TryChoose(situation, distance, out int index))
             {
                 decision.Stop();
                 decision.Attack(math.atan2(towardsTarget.x, towardsTarget.z), index);
@@ -63,7 +64,7 @@ namespace _Project.Code.Shared.AI.Activities
                 return;
             }
 
-            bool hasReadyAttack = MobAttackChooser.HasReadyFitting(situation, distance);
+            bool hasReadyAttack = default(MobAttackChooser).HasReadyFitting(situation, distance);
             bool closesIn = isInReach == false || (situation.IsActing == false && hasReadyAttack == false);
 
             if (closesIn)

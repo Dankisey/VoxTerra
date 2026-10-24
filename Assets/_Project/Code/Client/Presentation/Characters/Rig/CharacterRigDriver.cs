@@ -6,6 +6,7 @@ using _Project.Code.Shared.World;
 using FishNet.Managing;
 using UnityEngine;
 using Zenject;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
@@ -17,6 +18,10 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
         private readonly CombatContentState _combatContent;
         private readonly IWorld _world;
         private readonly HumanoidPoseDriver _poseDriver;
+        private readonly CharacterProportionCalculator _characterProportionCalculator;
+        private readonly MovementStep _movementStep;
+        private readonly StaggerPresentationRules _staggerPresentationRules;
+        private readonly BoneBlender _boneBlender;
 
         public CharacterRigDriver(
             CharacterViewRegistry characters,
@@ -24,15 +29,27 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             IWorld world,
             CharacterAnimationSettings settings,
             NetworkManager network,
-            CombatContentState combatContent
+            CombatContentState combatContent,
+            CharacterProportionCalculator characterProportionCalculatorDependency,
+            MovementStep movementStepDependency,
+            StaggerPresentationRules staggerPresentationRulesDependency,
+            BoneBlender boneBlenderDependency
         )
         {
+            _boneBlender = boneBlenderDependency;
+            _characterProportionCalculator = characterProportionCalculatorDependency;
+            _movementStep = movementStepDependency;
+            _staggerPresentationRules = staggerPresentationRulesDependency;
             _characters = characters;
             _game = contexts.game;
             _network = network;
             _combatContent = combatContent;
             _world = world;
-            _poseDriver = new HumanoidPoseDriver(world, settings);
+            _poseDriver = new HumanoidPoseDriver(world, settings,
+                boneBlenderDependency: _boneBlender,
+                characterProportionCalculatorDependency: _characterProportionCalculator,
+                movementStepDependency: _movementStep
+            );
         }
 
         public void LateTick()
@@ -55,7 +72,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
             HumanoidPoseInput input = character.ReadPoseInput(clock, _world, _combatContent);
             GameEntity entity = _game.GetEntityWithNetworkId(character.NetworkId);
-            input.IsStaggered = StaggerPresentationRules.IsActiveAt(entity, clock.Tick, out input.IsDead);
+            input.IsStaggered = _staggerPresentationRules.IsActiveAt(entity, clock.Tick, out input.IsDead);
 
             _poseDriver.Drive(character.Pose, input);
         }

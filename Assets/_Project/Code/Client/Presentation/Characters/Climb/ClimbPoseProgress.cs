@@ -4,11 +4,11 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    internal static class ClimbPoseProgress
+    public sealed class ClimbPoseProgress
     {
         private const float FULL_SHARE = 1f;
 
-        public static PoseCycleTime Of(in ClimbPoseFrame frame)
+        internal PoseCycleTime Of(in ClimbPoseFrame frame)
         {
             if (frame.Climb.Mode == ClimbMode.Mantling)
                 return new PoseCycleTime(RiseOf(frame), ForwardOf(frame));
@@ -20,12 +20,12 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return new PoseCycleTime(frame.ShownProgress, secondary);
         }
 
-        private static float RiseOf(in ClimbPoseFrame frame)
+        private float RiseOf(in ClimbPoseFrame frame)
         {
             return Mathf.InverseLerp(frame.Climb.TransitionFrom.y, frame.Climb.TransitionTo.y, frame.Root.y);
         }
 
-        private static float ForwardOf(in ClimbPoseFrame frame)
+        private float ForwardOf(in ClimbPoseFrame frame)
         {
             Vector3 from = frame.Climb.TransitionFrom;
             Vector3 to = frame.Climb.TransitionTo;

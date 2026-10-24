@@ -1,10 +1,10 @@
 namespace _Project.Code.Shared.Gameplay.Features.Status
 {
-    public static class StatusCarrierFinder
+    public sealed class StatusCarrierFinder
     {
         private const uint NO_ENTITY = 0u;
 
-        public static GameEntity Find(GameContext game, uint networkId)
+        public GameEntity Find(GameContext game, uint networkId)
         {
             if (networkId == NO_ENTITY)
                 return null;

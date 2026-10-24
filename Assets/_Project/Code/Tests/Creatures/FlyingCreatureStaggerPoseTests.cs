@@ -14,6 +14,11 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Creatures
 {
@@ -32,10 +37,10 @@ namespace _Project.Code.Tests.Creatures
         private const float FOLDED_SHARE = 0.99f;
         private const float OPEN_SHARE = 0.01f;
 
-        private static readonly BindingFlags _sceneMethodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private static readonly MethodInfo _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _sceneMethodFlags, null, new[] { typeof(Scene) }, null);
-        private static readonly MethodInfo _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _sceneMethodFlags);
-        private static readonly MethodInfo _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _sceneMethodFlags);
+        private readonly BindingFlags _sceneMethodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private readonly MethodInfo _setTarget;
+        private readonly MethodInfo _getTarget;
+        private readonly MethodInfo _clearTarget;
         private readonly List<GameObject> _created = new List<GameObject>();
         private readonly List<CreatureBody> _bodies = new List<CreatureBody>();
         private readonly StaggerHeadSettings _headSettings = new StaggerHeadSettings();
@@ -48,6 +53,18 @@ namespace _Project.Code.Tests.Creatures
         private bool _sourceWasDirty;
         private GameObjectFactory _objects;
         private MovementTestWorld _world;
+        private readonly CreatureLayerOrderFactory _creatureLayerOrderFactory;
+        private readonly CreaturePoser _creaturePoser;
+        private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        public FlyingCreatureStaggerPoseTests()
+        {
+            _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _sceneMethodFlags, null, new[] { typeof(Scene) }, null);
+            _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _sceneMethodFlags);
+            _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _sceneMethodFlags);
+            _creatureLayerOrderFactory = _testComposition.Get<CreatureLayerOrderFactory>();
+            _creaturePoser = _testComposition.Get<CreaturePoser>();
+        }
 
         [SetUp]
         public void SetUp()
@@ -261,8 +278,7 @@ namespace _Project.Code.Tests.Creatures
             PoseFrames(body, true, true, SETTLE_FRAMES);
             float stoppedPhase = body.Wings.Phase;
             body.IsFlightRequested = true;
-
-            CreaturePoser.Pose(body, true, FRAME_SECONDS, _world, false, _headSettings);
+            _creaturePoser.Pose(body, true, FRAME_SECONDS, _world, false, _headSettings);
 
             Assert.That(body.Wings.Phase, Is.Not.EqualTo(stoppedPhase));
             Assert.That(body.Wings.FoldWeight, Is.LessThan(FOLDED_SHARE));
@@ -276,8 +292,7 @@ namespace _Project.Code.Tests.Creatures
             Transform hips = body.Rig.BoneOf(body.Rig.Definition.RootBone);
             Vector3 basePosition = hips.localPosition;
             Quaternion baseRotation = hips.localRotation;
-
-            CreaturePoser.Pose(body, false, 0f, _world, false, _headSettings);
+            _creaturePoser.Pose(body, false, 0f, _world, false, _headSettings);
 
             Assert.That(Vector3.Distance(basePosition, hips.localPosition), Is.LessThan(POSITION_TOLERANCE));
             Assert.That(Quaternion.Angle(baseRotation, hips.localRotation), Is.LessThan(ANGLE_TOLERANCE));
@@ -300,8 +315,8 @@ namespace _Project.Code.Tests.Creatures
                 LayerOf(body, PoseLayerKind.FlyingStagger),
                 LayerOf(body, PoseLayerKind.GroundClearance)
             };
-            PoseFrame frameData = new PoseFrame(body.Rig, _world, default(PoseClock));
-            PoseComposer composer = new PoseComposer();
+            PoseFrame frameData = new PoseFrame(body.Rig, _world, default(PoseClock), movementStepDependency: _testComposition.Get<MovementStep>());
+            PoseComposer composer = new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>());
             body.FlyingStagger.Advance(true, isGrounded, _species.FlyingStagger.FadeInSeconds, _species.FlyingStagger);
 
             for (int frame = 0; frame < OBSERVE_FRAMES; frame++)
@@ -348,8 +363,8 @@ namespace _Project.Code.Tests.Creatures
             body.IsFlightRequested = false;
             body.FlyingStagger.Advance(true, isGrounded, settleSeconds, _species.FlyingStagger);
             body.HeadStagger.Advance(true, _headSettings.FadeInSeconds, _headSettings);
-            PoseFrame frameData = new PoseFrame(body.Rig, _world, default(PoseClock));
-            new PoseComposer().Compose(layers, frameData);
+            PoseFrame frameData = new PoseFrame(body.Rig, _world, default(PoseClock), movementStepDependency: _testComposition.Get<MovementStep>());
+            new PoseComposer(boneBlenderDependency: _testComposition.Get<BoneBlender>()).Compose(layers, frameData);
 
             if (isGrounded)
                 AssertGroundContacts(body, body.Root.transform.parent.position.y);
@@ -383,7 +398,32 @@ namespace _Project.Code.Tests.Creatures
                 GameObject networkRoot = new GameObject("Flying stagger network root");
                 _created.Add(networkRoot);
                 networkRoot.transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, 35f, 0f));
-                CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, networkRoot.transform.rotation);
+                CreatureBody body = new CreatureAssembler(null, _objects,
+                    bonePlacementDependency: _testComposition.Get<BonePlacement>(),
+                    creatureLayerOrderFactoryDependency: _creatureLayerOrderFactory,
+                    creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(),
+                    creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(),
+                    footCadenceDependency: _testComposition.Get<FootCadence>(),
+                    footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(),
+                    footLegIndicesDependency: _testComposition.Get<FootLegIndices>(),
+                    footMotionDependency: _testComposition.Get<FootMotion>(),
+                    footMotionMathDependency: _testComposition.Get<FootMotionMath>(),
+                    footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
+                    footReachDependency: _testComposition.Get<FootReach>(),
+                    footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
+                    footStepperDependency: _testComposition.Get<FootStepper>(),
+                    footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
+                    genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
+                    groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
+                    humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                    movementStepDependency: _testComposition.Get<MovementStep>(),
+                    pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
+                    stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
+                    wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
+                    boneBlenderDependency: _testComposition.Get<BoneBlender>(),
+                    dodgePoseDependency: _dodgePose,
+                    container: new AuthoringComposition().Container
+                ).Assemble(_species, feet, networkRoot.transform.rotation);
                 _bodies.Add(body);
                 body.Root.transform.SetParent(networkRoot.transform, false);
                 body.Root.transform.localPosition = Vector3.zero;
@@ -411,12 +451,12 @@ namespace _Project.Code.Tests.Creatures
             body.IsFlightRequested = isStaggered == false;
 
             for (int frame = 0; frame < frames; frame++)
-                CreaturePoser.Pose(body, isGrounded, FRAME_SECONDS, _world, isStaggered, _headSettings);
+                _creaturePoser.Pose(body, isGrounded, FRAME_SECONDS, _world, isStaggered, _headSettings);
         }
 
         private void SetDefaultOrder()
         {
-            PoseLayerKind[] order = CreatureSpecies.DefaultWingLayerOrder();
+            PoseLayerKind[] order = _creatureLayerOrderFactory.DefaultWingLayerOrder();
             SerializedObject serialized = new SerializedObject(_species);
             SerializedProperty property = serialized.FindProperty(ORDER_PROPERTY);
             property.arraySize = order.Length;
@@ -440,7 +480,7 @@ namespace _Project.Code.Tests.Creatures
             return null;
         }
 
-        private static Dictionary<CreatureBone, Vector3> LimbOffsetsOf(CreatureBody body)
+        private Dictionary<CreatureBone, Vector3> LimbOffsetsOf(CreatureBody body)
         {
             Dictionary<CreatureBone, Vector3> offsets = new Dictionary<CreatureBone, Vector3>();
 
@@ -453,7 +493,7 @@ namespace _Project.Code.Tests.Creatures
             return offsets;
         }
 
-        private static void AssertGroundContacts(CreatureBody body, float floor)
+        private void AssertGroundContacts(CreatureBody body, float floor)
         {
             Assert.That(LowestPartBelow(body, CreatureBone.LeftWingTip), Is.EqualTo(floor).Within(POSITION_TOLERANCE));
             Assert.That(LowestPartBelow(body, CreatureBone.RightWingTip), Is.EqualTo(floor).Within(POSITION_TOLERANCE));
@@ -462,7 +502,7 @@ namespace _Project.Code.Tests.Creatures
                 Assert.That(LowestPartBelow(body, foot), Is.EqualTo(floor).Within(POSITION_TOLERANCE));
         }
 
-        private static float LowestPartBelow(CreatureBody body, CreatureBone bone)
+        private float LowestPartBelow(CreatureBody body, CreatureBone bone)
         {
             Transform anchor = body.Rig.BoneOf(bone);
             float lowest = float.MaxValue;
@@ -478,7 +518,7 @@ namespace _Project.Code.Tests.Creatures
             return lowest;
         }
 
-        private static void AssertWingOnItsSide(CreatureBody body, CreatureBone shoulderBone, CreatureBone elbowBone, CreatureBone wristBone, bool isRight)
+        private void AssertWingOnItsSide(CreatureBody body, CreatureBone shoulderBone, CreatureBone elbowBone, CreatureBone wristBone, bool isRight)
         {
             const float CENTER_CLEARANCE = 0.2f;
             Transform shoulder = body.Rig.BoneOf(shoulderBone);
@@ -507,7 +547,7 @@ namespace _Project.Code.Tests.Creatures
             }
         }
 
-        private static float LowestPartOf(CreatureBody body)
+        private float LowestPartOf(CreatureBody body)
         {
             float lowest = float.MaxValue;
 
@@ -530,7 +570,7 @@ namespace _Project.Code.Tests.Creatures
                 for (int index = 0; index < _bones.Count; index++)
                 {
                     Transform bone = rig.BoneOf(_bones[index]);
-                    _targets[index] = BoneTarget.PlaceInParent(bone.localPosition, bone.localRotation, BoneTarget.FULL_WEIGHT);
+                    _targets[index] = new BoneTarget(bone.localPosition, true, bone.localRotation, true, BoneTarget.FULL_WEIGHT, false, isInParentAxes: true);
                 }
             }
 

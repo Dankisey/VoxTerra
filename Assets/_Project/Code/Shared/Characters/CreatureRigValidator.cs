@@ -2,12 +2,12 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Characters
 {
-    public static class CreatureRigValidator
+    public sealed class CreatureRigValidator
     {
         private const byte NO_RIG = 0;
         private const int LEGS_PER_PAIR = 2;
 
-        public static bool TryValidateRig(CreatureRigDefinition rig, List<string> errors)
+        public bool TryValidateRig(CreatureRigDefinition rig, List<string> errors)
         {
             int countBefore = errors.Count;
 
@@ -34,7 +34,7 @@ namespace _Project.Code.Shared.Characters
             return errors.Count == countBefore;
         }
 
-        public static bool TryValidateCatalog(IReadOnlyList<CreatureRigDefinition> rigs, List<string> errors)
+        public bool TryValidateCatalog(IReadOnlyList<CreatureRigDefinition> rigs, List<string> errors)
         {
             int countBefore = errors.Count;
             HashSet<byte> seenIds = new HashSet<byte>();
@@ -55,7 +55,7 @@ namespace _Project.Code.Shared.Characters
             return errors.Count == countBefore;
         }
 
-        private static void ValidateSlots(CreatureRigDefinition rig, string title, List<string> errors)
+        private void ValidateSlots(CreatureRigDefinition rig, string title, List<string> errors)
         {
             HashSet<CreatureBone> seenSlots = new HashSet<CreatureBone>();
             HashSet<string> seenBoneNames = new HashSet<string>();
@@ -76,7 +76,7 @@ namespace _Project.Code.Shared.Characters
             }
         }
 
-        private static void ValidateLimbBones(CreatureRigDefinition rig, string title, List<string> errors)
+        private void ValidateLimbBones(CreatureRigDefinition rig, string title, List<string> errors)
         {
             for (int index = 0; index < rig.Limbs.Count; index++)
             {
@@ -99,7 +99,7 @@ namespace _Project.Code.Shared.Characters
             }
         }
 
-        private static void ValidateLegPairs(CreatureRigDefinition rig, string title, List<string> errors)
+        private void ValidateLegPairs(CreatureRigDefinition rig, string title, List<string> errors)
         {
             int legCount = 0;
 

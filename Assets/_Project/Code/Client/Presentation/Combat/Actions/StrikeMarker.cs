@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private const float MIN_FILL_SCALE = 0.001f;
         private const int MIN_RING_CUBES = 8;
 
-        private static readonly int TintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID("_Tint");
 
         private readonly GameObject _root;
         private readonly MeshFilter _ring;
@@ -19,9 +19,11 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private readonly StrikeMarkerVisual _visual;
 
         private float _radius;
+        private readonly AreaMesh _areaMesh;
 
-        public StrikeMarker(StrikeMarkerVisual visual, Material material)
+        public StrikeMarker(StrikeMarkerVisual visual, Material material, AreaMesh areaMeshDependency)
         {
+            _areaMesh = areaMeshDependency;
             _visual = visual;
             _root = new GameObject("StrikeMarker");
             _ring = AddPart("Ring", material, visual.RingColor);
@@ -57,11 +59,11 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         {
             _radius = radius;
             int ringCubes = Mathf.Max(MIN_RING_CUBES, Mathf.CeilToInt(2f * Mathf.PI * radius * _visual.RingCubesPerMeter));
-            Replace(_ring, AreaMesh.Ring(radius, _visual.CubeSize, ringCubes));
-            Replace(_fill, AreaMesh.Disc(radius, _visual.CubeSize));
+            Replace(_ring, _areaMesh.Ring(radius, _visual.CubeSize, ringCubes));
+            Replace(_fill, _areaMesh.Disc(radius, _visual.CubeSize));
         }
 
-        private static void Replace(MeshFilter filter, Mesh mesh)
+        private void Replace(MeshFilter filter, Mesh mesh)
         {
             if (filter.sharedMesh != null)
                 Object.Destroy(filter.sharedMesh);
@@ -80,7 +82,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             renderer.receiveShadows = false;
 
             MaterialPropertyBlock properties = new MaterialPropertyBlock();
-            properties.SetColor(TintId, color);
+            properties.SetColor(_tintId, color);
             renderer.SetPropertyBlock(properties);
 
             return part.AddComponent<MeshFilter>();

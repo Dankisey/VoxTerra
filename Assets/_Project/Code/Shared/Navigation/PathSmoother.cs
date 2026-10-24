@@ -6,14 +6,14 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Navigation
 {
 
-    public static class PathSmoother
+    public readonly struct PathSmoother
     {
 
         private const float LINE_CHECK_STEP = 0.1f;
 
         private const int MAX_STRAIGHT_CELLS = 12;
 
-        public static void Smooth<TBlocks>(
+        public void Smooth<TBlocks>(
             in TBlocks blocks,
             PathAgent agent,
             NativeList<int3> cells,
@@ -43,7 +43,7 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        private static int FarthestStraightWalk<TBlocks>(
+        private int FarthestStraightWalk<TBlocks>(
             in TBlocks blocks,
             PathAgent agent,
             NativeList<int3> cells,
@@ -71,12 +71,12 @@ namespace _Project.Code.Shared.Navigation
             return farthest;
         }
 
-        private static bool IsStraightWalkable<TBlocks>(in TBlocks blocks, PathAgent agent, int3 fromCell, int3 toCell)
+        private bool IsStraightWalkable<TBlocks>(in TBlocks blocks, PathAgent agent, int3 fromCell, int3 toCell)
             where TBlocks : IBlockReader
         {
             int width = agent.Width;
-            float3 from = PathFootprint.FeetOf(fromCell, width);
-            float3 to = PathFootprint.FeetOf(toCell, width);
+            float3 from = default(PathFootprint).FeetOf(fromCell, width);
+            float3 to = default(PathFootprint).FeetOf(toCell, width);
             float length = math.distance(from, to);
             int checks = (int)math.ceil(length / LINE_CHECK_STEP);
             int3 checkedCell = fromCell;
@@ -84,18 +84,18 @@ namespace _Project.Code.Shared.Navigation
             for (int check = 1; check < checks; check++)
             {
                 float3 feet = math.lerp(from, to, (float)check / checks);
-                bool isBlocked = VoxelBox.IsBlocked(blocks, feet, agent.Radius, agent.Height, out _, out _);
+                bool isBlocked = default(VoxelBox).IsBlocked(blocks, feet, agent.Radius, agent.Height, out _, out _);
 
-                if (isBlocked || VoxelBox.IsSupported(blocks, feet, agent.Radius) == false)
+                if (isBlocked || default(VoxelBox).IsSupported(blocks, feet, agent.Radius) == false)
                     return false;
 
-                int3 cell = PathFootprint.CellOf(feet, width);
+                int3 cell = default(PathFootprint).CellOf(feet, width);
 
                 if (math.all(cell == checkedCell))
                     continue;
 
                 checkedCell = cell;
-                bool isFree = PathStepRules.TryGetEntryCost(blocks, agent, cell, out float entryCost) && entryCost == 0f;
+                bool isFree = default(PathStepRules).TryGetEntryCost(blocks, agent, cell, out float entryCost) && entryCost == 0f;
 
                 if (isFree == false)
                     return false;
@@ -104,9 +104,9 @@ namespace _Project.Code.Shared.Navigation
             return true;
         }
 
-        private static void AddWaypoint(int3 cell, PathMove move, int width, NativeList<PathWaypoint> waypoints)
+        private void AddWaypoint(int3 cell, PathMove move, int width, NativeList<PathWaypoint> waypoints)
         {
-            waypoints.Add(new PathWaypoint { Feet = PathFootprint.FeetOf(cell, width), Move = move });
+            waypoints.Add(new PathWaypoint { Feet = default(PathFootprint).FeetOf(cell, width), Move = move });
         }
     }
 }

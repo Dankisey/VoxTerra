@@ -25,7 +25,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 return false;
 
             Vector3 offsetInParent = parent.InverseTransformVector(Vector3.up * _motion.Offset);
-            target = BoneTarget.AddInLocalPose(offsetInParent, Quaternion.identity);
+            target = new BoneTarget(offsetInParent, true, Quaternion.identity, true, BoneTarget.FULL_WEIGHT, true, true, true);
 
             return true;
         }

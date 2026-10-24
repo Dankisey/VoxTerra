@@ -20,16 +20,27 @@ namespace _Project.Code.Server.Net.Systems
         private readonly HashSet<ulong> _knownKeys = new();
         private readonly HashSet<ulong> _knownRestingKeys = new();
         private readonly List<ulong> _removedKeys = new(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _byProjectileKey = ProjectileVisualMessageBuilder.CompareKeys;
+        private readonly Comparison<GameEntity> _byProjectileKey;
         private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
         private readonly GameContext _game;
         private readonly ICombatVisualSender _sender;
         private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _projectiles;
         private readonly IGroup<GameEntity> _shooters;
+        private readonly ActionProjectiles _actionProjectiles;
+        private readonly ProjectilePredictionKey _projectilePredictionKey;
+        private readonly ProjectileVisualMessageBuilder _projectileVisualMessageBuilder;
 
-        public SynchronizeProjectileVisualsSystem(Contexts contexts, ICombatVisualSender sender, CombatCatalog catalog)
+        public SynchronizeProjectileVisualsSystem(Contexts contexts, ICombatVisualSender sender, CombatCatalog catalog,
+            ActionProjectiles actionProjectilesDependency,
+            ProjectilePredictionKey projectilePredictionKeyDependency,
+            ProjectileVisualMessageBuilder projectileVisualMessageBuilderDependency
+        )
         {
+            _actionProjectiles = actionProjectilesDependency;
+            _projectilePredictionKey = projectilePredictionKeyDependency;
+            _projectileVisualMessageBuilder = projectileVisualMessageBuilderDependency;
+            _byProjectileKey = _projectileVisualMessageBuilder.CompareKeys;
             _game = contexts.game;
             _sender = sender;
             _catalog = catalog;
@@ -69,7 +80,7 @@ namespace _Project.Code.Server.Net.Systems
             if (isNew == false)
                 return;
 
-            ProjectileVisualMessage message = ProjectileVisualMessageBuilder.Build(projectile, _catalog, tick);
+            ProjectileVisualMessage message = _projectileVisualMessageBuilder.Build(projectile, _catalog, tick);
 
             _sender.BroadcastProjectile(message);
         }
@@ -83,7 +94,7 @@ namespace _Project.Code.Server.Net.Systems
             if (isKnown)
                 return;
 
-            if (ProjectileVisualMessageBuilder.TryBuildRest(_game, projectile, tick, out ProjectileRestMessage message) == false)
+            if (_projectileVisualMessageBuilder.TryBuildRest(_game, projectile, tick, out ProjectileRestMessage message) == false)
                 return;
 
             _knownRestingKeys.Add(key);
@@ -95,10 +106,10 @@ namespace _Project.Code.Server.Net.Systems
             CombatActionState action = shooter.combatActionState.Value;
             uint commandTick = shooter.input.Value.ClaimedTick;
             CombatActionDefinition combatAction = _catalog.Definitions.ActionById(action.DefinitionId);
-            int projectileCount = ActionProjectiles.CountFiringAt(combatAction, action, commandTick);
+            int projectileCount = _actionProjectiles.CountFiringAt(combatAction, action, commandTick);
 
             for (int ordinal = 0; ordinal < projectileCount; ordinal++)
-                CancelIfMissing(shooter, ProjectilePredictionKey.OfAction(action.ActionInstanceId, ordinal));
+                CancelIfMissing(shooter, _projectilePredictionKey.OfAction(action.ActionInstanceId, ordinal));
         }
 
         private void CancelIfMissing(GameEntity shooter, uint predictionKey)
@@ -134,7 +145,7 @@ namespace _Project.Code.Server.Net.Systems
             }
         }
 
-        private static ulong KeyOf(uint sourceNetworkId, uint predictionKey)
+        private ulong KeyOf(uint sourceNetworkId, uint predictionKey)
         {
             return ((ulong)sourceNetworkId << SOURCE_KEY_SHIFT) | predictionKey;
         }
