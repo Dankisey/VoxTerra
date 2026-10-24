@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    [CreateAssetMenu(fileName = "MobSettings", menuName = "CubePG/Mobs/Mob Settings")]
+    [CreateAssetMenu(fileName = "MobSettings", menuName = "VoxTerra/Mobs/Mob Settings")]
     public sealed class MobSettings : ScriptableObject
     {
         private const int DEFAULT_CORPSE_TICKS = 60;

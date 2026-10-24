@@ -46,7 +46,7 @@ namespace _Project.Code.Tests.Combat
             _catalog.ApplyStatusForAuthoring(_status, _look);
             _body = new GameObject("Status test body");
             _renderer = _body.AddComponent<MeshRenderer>();
-            _material = new Material(Shader.Find("CubePG/Character Vertex Color"));
+            _material = new Material(Shader.Find("VoxTerra/Character Vertex Color"));
             _renderer.sharedMaterial = _material;
             _properties.SetColor("_Tint", Color.green);
             _properties.SetFloat("_DamageFlash", FLASH);

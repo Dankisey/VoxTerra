@@ -1,12 +1,12 @@
 # CLAUDE.md
 
-Claude Code instructions for CubePG. Before any task, read this file in full and follow the Workflow section. Then read the rules for your area from the table below.
+Claude Code instructions for VoxTerra. Before any task, read this file in full and follow the Workflow section. Then read the rules for your area from the table below.
 
 <a id="проект"></a>
 
 ## Project
 
-CubePG is a co-op action RPG in an infinite, editable voxel world: “Terraria in 3D”. Unity 6000.3.22f1, URP, Entitas, FishNet. Development starts with a listen server; a headless server is planned. Up to ~100 players overall, a few to tens per session. Target: Windows desktop.
+VoxTerra is a co-op action RPG in an infinite, editable voxel world: “Terraria in 3D”. Unity 6000.3.22f1, URP, Entitas, FishNet. Development starts with a listen server; a headless server is planned. Up to ~100 players overall, a few to tens per session. Target: Windows desktop.
 
 The shared world allows block destruction only. Building is on a personal island in a separate instance. Instances are required before MVP; placing them in M17 after MVP conflicts with this requirement. Agree on timing with the user; see [debts.md](.claude/docs/debts.md). Game concept: [concept.md](.claude/docs/concept.md). Stack and versions: [project-setup.md](.claude/rules/project-setup.md).
 
@@ -76,6 +76,7 @@ Claude Code loads .claude/rules through frontmatter paths. Before editing, make 
 | World, Chunk/Voxel/Block, world art/settings | [voxel-world.md](.claude/rules/voxel-world.md) |
 | Characters/Creatures, rigs, parts, locomotion | [character-presentation.md](.claude/rules/character-presentation.md) |
 | Combat poses, weapons, effects, camera/aim | [combat-presentation.md](.claude/rules/combat-presentation.md) |
+| UI, menus, HUD, UI art and motion | [ui.md](.claude/rules/ui.md) |
 | HTML site, mirrors, navigation, and doc checks | [documentation.md](.claude/rules/documentation.md) |
 
 <a id="рабочий-процесс"></a>
@@ -84,7 +85,7 @@ Claude Code loads .claude/rules through frontmatter paths. Before editing, make 
 
 - **Plan with the user before every task. The agent must not decide for the user:** choose an unapproved option, replace an answer with an assumption, or treat silence as consent. Before agreement, reading the project and gathering facts for discussion are allowed; implementation is not.
 - When defining a task, resolve all required branches in order: goal and scope, expected behavior and game scenarios, constraints, dependencies on existing systems, implementation, edge cases, and acceptance criteria. For a feature, discuss relevant co-op, server/client, saving, balance, and presentation questions. Do not expand irrelevant topics.
-- Explain each new question briefly in plain language: what needs a decision, an example in CubePG, related mechanics and systems, and what the choice affects. Give reasonable options, pros and cons, your recommendation and why, then wait for the user's choice. Discuss related questions together; ask dependent questions after their prerequisite choice.
+- Explain each new question briefly in plain language: what needs a decision, an example in VoxTerra, related mechanics and systems, and what the choice affects. Give reasonable options, pros and cons, your recommendation and why, then wait for the user's choice. Discuss related questions together; ask dependent questions after their prerequisite choice.
 - If a choice needs a game reference, ask which game and mechanic to use. Before searching the web for references, ask permission unless the user already allowed it. Do not claim a game behaves a certain way without checking.
 - Before implementation, briefly state the agreed result and verification plan. Start only when the intended feature is fully clear, all required branches are resolved, and the user approved implementation. Reuse clear answers and accepted decisions without asking again. Handle routine details within the agreed approach yourself, without making new choices for the user.
 - Do not automatically accept the user's proposed implementation. Assess architecture, complexity, performance, network correctness, testing, and maintenance. If it has drawbacks, explain the consequences and propose alternatives. Separate verified facts from assumptions. Do not argue for its own sake.

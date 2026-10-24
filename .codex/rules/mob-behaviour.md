@@ -183,4 +183,4 @@ Decision components are server-only. `MobAimPoint` replicates for procedural ran
 
 - Mark `[SerializeReference]` fields with `[TypeDropdown]` (`TypeDropdownDrawer`): type list, then selected type fields. `[InspectorNameForType]` provides type name/tooltip. Transition target keys use `[MobStateLink]` (`MobStateLinkDrawer`, state names from the same asset). Inspector text is simple English.
 - `MobBehaviourValidator` (through `MobSettingsValidator`) blocks server startup for species without behavior, states without activities, or transitions to missing states.
-- Starter graph: Editor `MobBehaviourDefaults`. `CubePG > Mobs > Create Mob Content` creates missing assets only, never overwrites Inspector tuning. Tests build the same graph.
+- Starter graph: Editor `MobBehaviourDefaults`. `VoxTerra > Mobs > Create Mob Content` creates missing assets only, never overwrites Inspector tuning. Tests build the same graph.

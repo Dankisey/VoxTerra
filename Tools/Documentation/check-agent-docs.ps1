@@ -51,8 +51,8 @@ $claudeRootPath = Join-Path $projectRoot 'CLAUDE.md'
 $codexRootText = Normalize-Doc (Read-Doc $codexRootPath)
 $claudeRootText = Normalize-Doc (Read-Doc $claudeRootPath)
 # These paragraphs intentionally describe different clients. All shared paragraphs must match.
-$codexRootText = $codexRootText.Replace('Codex instructions for CubePG.', 'Agent instructions for CubePG.')
-$claudeRootText = $claudeRootText.Replace('Claude Code instructions for CubePG.', 'Agent instructions for CubePG.')
+$codexRootText = $codexRootText.Replace('Codex instructions for VoxTerra.', 'Agent instructions for VoxTerra.')
+$claudeRootText = $claudeRootText.Replace('Claude Code instructions for VoxTerra.', 'Agent instructions for VoxTerra.')
 $codexLoading = 'Codex does not load frontmatter paths automatically. Before editing, read all rules for the affected areas. Exact file patterns are at the start of each rule. This table is the reading route, including assets and tools.'
 $claudeLoading = 'Claude Code loads .agent/rules through frontmatter paths. Before editing, make sure all rules for the affected areas have been read. For discussions and tasks that do not open a matching file, read the rules explicitly through the table. Exact file patterns are at the start of each rule.'
 $codexRootText = $codexRootText.Replace($codexLoading, '<RULE_LOADING>').Replace('and the matching Claude reminder.', 'and the matching agent reminder.')

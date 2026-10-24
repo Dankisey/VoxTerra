@@ -2,6 +2,8 @@
 
 # Architecture, network, and tools
 
+On 2026-10-24, the user chose VoxTerra as the project name: Vox highlights voxels; terra suggests a large world and a connection to Terraria. The user accepted the known VOXTERRA voxel-project name overlap. Rename the Unity product, tools, build outputs, local project folder, and GitHub repository together; preserve asset GUIDs, gameplay data, and existing work. Verify documentation links, generator checks, Unity compilation/tests, and Windows Player/Server builds.
+
 <a id="сборки-и-ecs"></a>
 
 ## Assemblies and ECS
@@ -30,6 +32,18 @@ FishNet was chosen for rollback prediction, lag compensation, and open-world obs
 **User choice on 2026-10-09:** a moderate split into shared, server, and client composition while keeping the standard FishNet host. Three C# installers run in one container; mode selection, network startup, and H/J are separate. Windows Dedicated Server was tested with two separate clients and accepted by the user. Evidence and scope: [R02](../docs/plan-code-rework.md#r02-разделить-клиентскую-и-серверную-композицию). Independent local state copies, two NetworkManagers, and a server thread are deferred: their current cost is not justified by separate startup. Host shared-state behavior remains. Network acceptance must also use a dedicated server with separate clients. Discuss the result and risks before each stage.
 
 `TimeManager.PhysicsMode = Unity`: TimeManager would run Physics.Simulate in the network tick for Rigidbody, which simulation does not use. Disabled would stop trigger events outside replay. Collider queries do not depend on this mode.
+
+<a id="сессия-и-подключение"></a>
+
+## Session and connection
+
+User choices on 2026-10-24 for M9 ([plan](../docs/plan-m9.md)):
+
+- **IP only.** Internet play uses a virtual LAN (Radmin VPN), which avoids NAT problems without new libraries. Relay/NAT traversal stays open in debts.
+- **Scenes Bootstrap → Menu → Gameplay.** Gameplay lives for one session; unloading its SceneContext releases session state. A single scene with a child container would need manual reset of scene objects and leaks state more easily.
+- **Strict handshake** in a FishNet `Authenticator` before spawn: build version, replication schema fingerprint, and combat content hash must match exactly. A mismatch otherwise breaks packet parsing mid-game.
+- **Identity:** a client-side GUID created at first launch is the account and source of truth (later linked to Steam); the nickname is a changeable display name. A second connection with an online GUID is rejected. `-profile N` separates two windows on one machine. Login with password waits for M12 disk storage: in RAM it would reset with the host.
+- **No pause.** Game time is FishNet `TimeManager.Tick`, which advances on unscaled time. Stopping ECS ticks would expire every tick-stamped timer at once; a real pause needs a separate game tick counter mapped into prediction and lag compensation. **Revisit** if playtests show a solo pause is needed.
 
 <a id="общая-ось-времени"></a>
 

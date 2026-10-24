@@ -3,7 +3,7 @@ using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    [CreateAssetMenu(fileName = "LegAnimationSettings", menuName = "CubePG/Characters/Animation/Leg Animation")]
+    [CreateAssetMenu(fileName = "LegAnimationSettings", menuName = "VoxTerra/Characters/Animation/Leg Animation")]
     public sealed class LegAnimationSettings : ScriptableObject
     {
         [Tooltip("Half the distance between the feet when standing still, in meters.")]

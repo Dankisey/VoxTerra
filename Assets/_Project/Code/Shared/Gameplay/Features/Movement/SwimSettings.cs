@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    [CreateAssetMenu(fileName = "SwimSettings", menuName = "CubePG/Swim Settings")]
+    [CreateAssetMenu(fileName = "SwimSettings", menuName = "VoxTerra/Swim Settings")]
     public sealed class SwimSettings : ScriptableObject
     {
         [Header("Depth")]

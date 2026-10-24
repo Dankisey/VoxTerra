@@ -20,7 +20,7 @@ namespace _Project.Code.Editor.Content
         public const string ROOT_PATH = "Assets/_Project/Settings/Content/GameplayAssets.asset";
         public const string BOOT_PATH = "Assets/_Project/Scenes/Bootstrap.unity";
         public const string GAMEPLAY_PATH = "Assets/_Project/Scenes/Gameplay.unity";
-        private const string CONTENT_GROUP = "CubePG Content";
+        private const string CONTENT_GROUP = "VoxTerra Content";
         private const string SETTINGS_FOLDER = "Assets/_Project/Settings";
         private const string PLAYER_PREFAB = "Assets/_Project/Prefabs/Player.prefab";
         private const string PROJECT_PREFAB = "Assets/_Project/Resources/ProjectContext.prefab";
@@ -48,7 +48,7 @@ namespace _Project.Code.Editor.Content
             { "_characterRig", "Settings/Characters/Rigs/CharacterRig.asset" }
         };
 
-        [MenuItem("CubePG/Content/Configure Addressables")]
+        [MenuItem("VoxTerra/Content/Configure Addressables")]
         public static void Configure()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -105,7 +105,7 @@ namespace _Project.Code.Editor.Content
                 && root.address == GameplayAssets.ADDRESS && root.labels.Contains(GameplayAssets.CONFIG_LABEL);
 
             if (isConfigured == false)
-                throw new InvalidOperationException("Run CubePG > Content > Configure Addressables before linking content.");
+                throw new InvalidOperationException("Run VoxTerra > Content > Configure Addressables before linking content.");
         }
 
         public static void RegisterConfigs()
@@ -118,7 +118,7 @@ namespace _Project.Code.Editor.Content
             AssetDatabase.SaveAssetIfDirty(settings);
         }
 
-        [MenuItem("CubePG/Content/Build Addressables")]
+        [MenuItem("VoxTerra/Content/Build Addressables")]
         public static void BuildContent()
         {
             AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult result);

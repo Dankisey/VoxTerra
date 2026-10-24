@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    [CreateAssetMenu(fileName = "MobSpecies", menuName = "CubePG/Mobs/Mob Species")]
+    [CreateAssetMenu(fileName = "MobSpecies", menuName = "VoxTerra/Mobs/Mob Species")]
     public sealed class MobSpeciesDefinition : ScriptableObject
     {
         public const float DEFAULT_RADIUS = 0.45f;

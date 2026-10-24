@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    [CreateAssetMenu(fileName = "MobCamp", menuName = "CubePG/Mobs/Mob Camp")]
+    [CreateAssetMenu(fileName = "MobCamp", menuName = "VoxTerra/Mobs/Mob Camp")]
     public sealed class MobCampDefinition : ScriptableObject
     {
         private const int DEFAULT_WEIGHT = 1;

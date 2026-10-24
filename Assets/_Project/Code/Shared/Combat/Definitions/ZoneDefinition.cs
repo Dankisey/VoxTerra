@@ -8,7 +8,7 @@ using UnityEngine.Serialization;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    [CreateAssetMenu(fileName = "Zone", menuName = "CubePG/Combat/Zone")]
+    [CreateAssetMenu(fileName = "Zone", menuName = "VoxTerra/Combat/Zone")]
     public sealed class ZoneDefinition : CombatDefinition
     {
         private const int DEFAULT_LIFETIME_TICKS = 300;

@@ -1,6 +1,6 @@
 // Expand from the mesh center; face normals would split voxel seams.
 
-Shader "CubePG/Outline Hull"
+Shader "VoxTerra/Outline Hull"
 {
     Properties
     {

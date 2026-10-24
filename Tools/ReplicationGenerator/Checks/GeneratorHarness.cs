@@ -6,7 +6,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CubePG.ReplicationGenerator.Checks
+namespace VoxTerra.ReplicationGenerator.Checks
 {
     // Use metadata references to match Unity, where private fields in other assemblies are hidden.
     internal sealed class GeneratorHarness

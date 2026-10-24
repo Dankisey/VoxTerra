@@ -39,7 +39,7 @@ Excluded: gates and barriers, tiered regions, world edits and saving, second cla
 | M6. Creature bodies | Shared avatar-free path, rigs, gaits | Accepted 2026-09-29 |
 | M7. Mobs and AI | Navigation, behavior, packs, camps, three types | Fully accepted 2026-10-08 |
 | M8. Large monster | Telegraphs, area attacks, health phases | Accepted 2026-10-21, [results](milestones-done.md#m8-крупный-монстр) |
-| M9. Session and menus | Session lifecycle, menus, joining, character editor, HUD | Not started |
+| M9. Session and menus | Session lifecycle, menus, joining, character editor, races, HUD, party/PvP, settings, cheats | Planned |
 | M10. Loot and inventory | Drops, pickup, equipment, weapon swapping, related windows | Not started |
 | M11. Progression | Levels, points, ranks, two specializations, ability window | Not started |
 | **MVP** | **Co-op slice acceptance** | |
@@ -86,7 +86,7 @@ Inventory and ability windows are excluded; they arrive with their systems in M1
 
 Decision 2026-10-10: split the former “Meta and UI” milestone and put sessions before loot. Each later milestone can then be tested through real menus and rejoining, without placeholder windows for missing systems.
 
-IP connection versus matchmaking/Relay remains open in `debts.md`.
+**Plan agreed on 2026-10-24:** [plan-m9.md](plan-m9.md), ten steps with separate acceptance, starting with rework stage D (R07–R09). IP only for M9; Relay stays open in `debts.md`.
 
 <a id="m10-лут-и-инвентарь"></a>
 

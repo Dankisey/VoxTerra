@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 
-namespace CubePG.ReplicationGenerator.Checks
+namespace VoxTerra.ReplicationGenerator.Checks
 {
     internal static class Program
     {

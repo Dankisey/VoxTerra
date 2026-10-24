@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Ключевые архитектурные и продуктовые решения CubePG с причинами и последствиями."><title>Принятые решения — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
-<body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside><main class="content"><article class="page">
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Ключевые архитектурные и продуктовые решения VoxTerra с причинами и последствиями."><title>Принятые решения — VoxTerra</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
+<body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>VoxTerra</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside><main class="content"><article class="page">
 <section class="hero"><p class="eyebrow">Выбор и его причины</p><h1>Ключевые решения</h1><p class="lead">Почему симуляция, сеть, мир и отображение устроены так. Принятый выбор и работающая реализация различаются: будущие части отмечены явно.</p></section>
 
 <h2>Архитектура</h2>
@@ -18,7 +18,7 @@
 
 <h2>Время, физика и бой</h2>
 <details open><summary>30 Гц и всё gameplay-время в тиках</summary><p>Целые тики точно восстанавливаются в snapshot/replay и не накапливают float drift. Seconds остаются только отображением и authoring-конвертацией.</p></details>
-<details><summary>Собственное движение вместо PhysX</summary><p>PhysX зависит от solver order и его мир нельзя надёжно rewind. CubePG считает capsule-vs-capsule и AABB-vs-voxel собственными данными; Unity colliders остаются допустимы для неоткатываемой presentation/interact части.</p></details>
+<details><summary>Собственное движение вместо PhysX</summary><p>PhysX зависит от solver order и его мир нельзя надёжно rewind. VoxTerra считает capsule-vs-capsule и AABB-vs-voxel собственными данными; Unity colliders остаются допустимы для неоткатываемой presentation/interact части.</p></details>
 <details><summary>Lag compensation по историческим позам</summary><p>Игрок стреляет туда, где видел цель. Сервер ограниченно возвращается к claimed tick, но сам проверяет hit shape и voxel occlusion. Unity Physics для этого не нужен.</p></details>
 <details><summary>Data-driven actions и atomic effects</summary><p>Каталог отделяет combat content от state machine. Один эффект имеет одного исполнителя, чтобы prediction/server не применили его дважды.</p></details>
 

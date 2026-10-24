@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Server.Features.Players
 {
-    [CreateAssetMenu(fileName = "PlayerSettings", menuName = "CubePG/Player/Player Settings")]
+    [CreateAssetMenu(fileName = "PlayerSettings", menuName = "VoxTerra/Player/Player Settings")]
     public sealed class PlayerSettings : ScriptableObject
     {
         [Header("Movement")]

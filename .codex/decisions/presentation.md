@@ -2,6 +2,29 @@
 
 # Character and presentation
 
+<a id="pixelart-ui"></a>
+
+## PixelArt UI
+
+Agreed on 2026-10-24: VoxTerra UI uses PixelArt at actual image-pixel resolution. One drawn pixel is one image pixel; do not default to artificial 3x3 blocks or another enlarged-pixel grid. Larger features or deliberate UI enlargement need a real design/readability purpose. This keeps fine pixel detail instead of forcing a coarse look. The [UI principles](../docs/ui-principles.md#pixelart-and-actual-pixels) define authoring and review; the [UI rule](../rules/ui.md) routes interface work. Clarified by the user on 2026-10-24: the rule is about drawing the source image; scaling on screen is expected.
+
+<a id="ui-stack-и-масштаб"></a>
+
+## UI stack and scale
+
+User choices on 2026-10-24 for M9 ([plan](../docs/plan-m9.md#ui)):
+
+- **UI Toolkit** for all menus, HUD, and windows; world-space panels (Unity 6.2+) for labels above characters. Reason: many list/grid windows ahead (inventory, abilities, editor, settings), shared USS states, and text diffs that agents can edit. uGUI has a Pixel Perfect toggle and stronger shaders; UI Toolkit needs integer `px` sizes and rounded positions in motion.
+- **Fractional scale** (Scale With Screen Size behavior): the UI keeps the same screen share on every monitor; uneven pixels on non-multiple resolutions are accepted. Texture filtering is chosen by eye on the first screen.
+- **Art pipeline:** the agent writes image-generator prompts from Cube World, Trove, and Terraria references; the user iterates and draws final assets in Aseprite at true pixel resolution. Generated images are concepts, not assets: generators fake pixels with uneven enlarged blocks.
+- **Font:** an existing pixel font with Latin glyphs; missing Cyrillic glyphs are drawn for nicknames.
+
+<a id="расы"></a>
+
+## Races
+
+User choice on 2026-10-24: five races (human, orc, beastfolk, lizardfolk, frogfolk) change appearance only, on the shared rig. Different proportions would change capsule, `BodyHitbox`, hit history, eye height, and camera, and give smaller races a combat advantage. Colors are race palettes for skin, hair, and eyes, stored as indices. The torso is the base body; M10 armor covers slots at display time without changing appearance data.
+
 <a id="отладочные-формы-бойцов"></a>
 
 ## Fighter debug shapes

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Server.Features.Players
 {
-    [CreateAssetMenu(fileName = "SpawnSettings", menuName = "CubePG/Player/Spawn Settings")]
+    [CreateAssetMenu(fileName = "SpawnSettings", menuName = "VoxTerra/Player/Spawn Settings")]
     public sealed class SpawnSettings : ScriptableObject
     {
         [Tooltip("Distance in meters between the spawn points of two players, so they never appear inside each other.")]

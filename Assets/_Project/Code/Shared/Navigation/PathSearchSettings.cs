@@ -3,7 +3,7 @@ using UnityEngine;
 namespace _Project.Code.Shared.Navigation
 {
 
-    [CreateAssetMenu(fileName = "PathSearchSettings", menuName = "CubePG/Mobs/Path Search Settings")]
+    [CreateAssetMenu(fileName = "PathSearchSettings", menuName = "VoxTerra/Mobs/Path Search Settings")]
     public sealed class PathSearchSettings : ScriptableObject
     {
         private const int DEFAULT_MAX_VISITED_NODES = 1000;

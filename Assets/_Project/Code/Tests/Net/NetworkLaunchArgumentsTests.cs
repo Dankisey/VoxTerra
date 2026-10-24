@@ -7,7 +7,7 @@ namespace _Project.Code.Tests.Net
     [TestFixture]
     public sealed class NetworkLaunchArgumentsTests
     {
-        private const string APPLICATION = "CubePG.exe";
+        private const string APPLICATION = "VoxTerra.exe";
         private const string REMOTE_ADDRESS = "example.com";
 
         private readonly NetworkLaunchArguments _arguments = new NetworkLaunchArguments();

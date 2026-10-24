@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Техническая документация CubePG: архитектура, ECS, FishNet, сервер, клиент и воксельный мир.">
-  <title>CubePG — техническая документация</title>
+  <meta name="description" content="Техническая документация VoxTerra: архитектура, ECS, FishNet, сервер, клиент и воксельный мир.">
+  <title>VoxTerra — техническая документация</title>
   <link rel="stylesheet" href="assets/styles.css">
   <script defer src="assets/site.js"></script>
 </head>
 <body>
   <div class="shell">
     <aside class="sidebar">
-      <a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a>
+      <a class="brand" href="index.html"><strong>VoxTerra</strong><span>техническая документация</span></a>
       <nav id="site-nav" aria-label="Разделы документации"></nav>
     </aside>
     <main class="content">
       <article class="page">
         <section class="hero">
           <p class="eyebrow">От замысла до конкретного скрипта</p>
-          <h1>Как устроен CubePG</h1>
+          <h1>Как устроен VoxTerra</h1>
           <p class="lead">Связанный справочник по архитектуре кооперативной action-RPG: кто создаёт игру, где живёт состояние, как Entitas выполняет системы, что делает FishNet, чем занят сервер и как клиент превращает данные в картинку.</p>
           <div class="meta-row">
             <span class="tag good">Unity 6000.3.22f1</span>
@@ -33,7 +33,7 @@
           <p class="callout-title">Current milestone status</p>
   <p><strong>M1–M8 are accepted.</strong> The user closed <strong>M8, Large monster</strong>, on <strong>2026-10-21</strong>. The accepted scope includes the <a href="client.html#troll">troll and its full attack set</a>, <a href="server.html#packs">closed goblin gangs and the leader's attack budget</a>, the <a href="server.html#spearman">goblin spearman</a>, <a href="server.html#goblin-throw">goblin throwing</a>, and the <a href="server.html#troll-roar">roar, pack buff, and second phase</a>. Normal balance: 600 HP, a 4 s roar, and a 30 s buff.</p>
   <p>Latest M8 validation, <strong>2026-10-21</strong>: full EditMode <strong>2704/2704</strong>; Windows Player and Dedicated Server builds succeeded with <strong>0 errors</strong> and <strong>151 / 159 warnings</strong>, respectively. These are the recorded automatic checks; milestone closure is the user's acceptance decision.</p>
-  <p>The current milestone is <strong>M9, Session and menus</strong>. Implementation has not started; the next task begins with planning.</p>
+  <p>The current milestone is <strong>M9, Session and menus</strong>. The plan was agreed on 2026-10-24: ten steps starting with the rework of player state, presentation data, and the network bridge; implementation has not started.</p>
   <p>Полный Unity EditMode после исправления уступа: <strong>1923/1923, 37.55 с, 2026-10-08</strong>, ошибок и пропусков 0; включены реальные геометрия/позиции двух стрелков. Windows Development <code>build_da55e4b45006</code> собран за <strong>49.188 с</strong>, ошибок 0, прежних предупреждений 5. Четыре bundles подтвердили обычный замах <strong>36 тиков / 1.2 с</strong>; фактическая Shared.dll содержит исправления частичного пути и стрельбы у края. Увеличенное окно для уступа не требуется. Средний тик в редакторе при 40/12 — <strong>1.49–1.66 мс</strong>, p99 3.0–3.7 мс; в сборке не мерили. Подробные результаты — <a href="project-map.html">карта проекта</a>.</p>
         </div>
 
@@ -125,7 +125,7 @@
           </table>
         </div>
 
-        <footer class="footer">CubePG · локальная документация проекта · обновлено <span data-updated></span></footer>
+        <footer class="footer">VoxTerra · локальная документация проекта · обновлено <span data-updated></span></footer>
       </article>
     </main>
   </div>

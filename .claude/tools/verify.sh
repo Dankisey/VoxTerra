@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd /f/UnityProjects/CubePG || exit 1
+cd /f/UnityProjects/VoxTerra || exit 1
 
 field() {
   python -c "import sys,json

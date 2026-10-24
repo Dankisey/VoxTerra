@@ -8,7 +8,7 @@ using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    [CreateAssetMenu(fileName = "MobVisualCatalog", menuName = "CubePG/Mobs/Mob Visual Catalog")]
+    [CreateAssetMenu(fileName = "MobVisualCatalog", menuName = "VoxTerra/Mobs/Mob Visual Catalog")]
     public sealed class MobVisualCatalog : ScriptableObject
     {
         [Tooltip("Which body each kind of creature wears.")]

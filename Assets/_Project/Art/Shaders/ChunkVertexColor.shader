@@ -1,6 +1,6 @@
 
 
-Shader "CubePG/Chunk Vertex Color"
+Shader "VoxTerra/Chunk Vertex Color"
 {
     Properties
     {

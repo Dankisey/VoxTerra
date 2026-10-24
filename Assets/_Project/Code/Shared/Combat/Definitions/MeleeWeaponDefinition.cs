@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    [CreateAssetMenu(fileName = "MeleeWeapon", menuName = "CubePG/Combat/Weapon/Melee")]
+    [CreateAssetMenu(fileName = "MeleeWeapon", menuName = "VoxTerra/Combat/Weapon/Melee")]
     public sealed class MeleeWeaponDefinition : WeaponDefinition
     {
         [Tooltip("Strikes of the combo, in the order they follow each other.")]

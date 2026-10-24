@@ -27,7 +27,7 @@ namespace _Project.Code.Tests.Characters
             Assert.That(difference, Is.Null, difference);
         }
 
-        [MenuItem("CubePG/Poses/Record Humanoid Pose References")]
+        [MenuItem("VoxTerra/Poses/Record Humanoid Pose References")]
         public static void RecordAll()
         {
             Directory.CreateDirectory(REFERENCE_FOLDER);

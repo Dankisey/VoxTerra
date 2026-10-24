@@ -135,7 +135,7 @@ In `finally`, clear the target if the old target was the active scene. Restore o
 
 ## Test_status shows 0 tests after a full run
 
-2026-10-07: `run_tests` without `--mode` ran EditMode (Console: Run finished 1761/1761), then empty PlayMode. test_status returned completed with total 0. Run `run_tests --mode EditMode`. Previous-suite results are in Console and `%USERPROFILE%/AppData/LocalLow/DefaultCompany/CubePG/TestResults.xml`.
+2026-10-07: `run_tests` without `--mode` ran EditMode (Console: Run finished 1761/1761), then empty PlayMode. test_status returned completed with total 0. Run `run_tests --mode EditMode`. Previous-suite results are in Console and `%USERPROFILE%/AppData/LocalLow/DefaultCompany/VoxTerra/TestResults.xml`.
 
 <a id="save_all-открыл-модальное-save-scene"></a>
 
@@ -194,7 +194,7 @@ Create diagnostics directly in Preview Scene/with HideAndDontSave, or record `sc
 
 ## Capture_scene_view writes inside Assets
 
-save_path uses authoring root Assets: requesting F:/UnityProjects/CubePG/.codex/otherFiles/probe.png produced Assets/.codex/otherFiles/probe.png. Paths outside the project are rejected. Read savedPath, then remove the temporary file. Unity ignores dot folders, but the disk file remains.
+save_path uses authoring root Assets: requesting F:/UnityProjects/VoxTerra/.codex/otherFiles/probe.png produced Assets/.codex/otherFiles/probe.png. Paths outside the project are rejected. Read savedPath, then remove the temporary file. Unity ignores dot folders, but the disk file remains.
 
 <a id="внешняя-правка-открытой-unity-остановила-команды"></a>
 
@@ -211,13 +211,14 @@ Edit open-scene fields through eval/set_serialized_field. Edit YAML only with th
 `_Project/Build Windows Dedicated Server` switches `EditorUserBuildSettings.standaloneBuildSubtarget` to Server and does not restore it. Editor compiles with `UNITY_SERVER`; Play lacks client composition (ClientEntityMirror, input, camera), `TryJoin` returns false, mirrors are not created. Check `-define:UNITY_SERVER` in `Library/Bee/artifacts/1900b0aE.dag/_Project.EntryPoint.rsp`. Fix: select Player through eval and call `CompilationPipeline.RequestScriptCompilation()`; `recompile` otherwise reports up_to_date.
 
 <a id="дата-cubepgexe-не-обновилась-после-билда"></a>
+<a id="дата-voxterraexe-не-обновилась-после-билда"></a>
 
-## CubePG.exe date did not change after a build
+## VoxTerra.exe date did not change after a build
 
 Incremental builds do not rewrite the launcher. Evidence:
-- [PlayerBuild] succeeded: <bytes> at Builds/CubePG.exe from report.summary;
-- fresh Builds/CubePG_Data/Managed/_Project.Shared.dll;
-- fresh Builds/CubePG_Data/globalgamemanagers.
+- [PlayerBuild] succeeded: <bytes> at Builds/VoxTerra.exe from report.summary;
+- fresh Builds/VoxTerra_Data/Managed/_Project.Shared.dll;
+- fresh Builds/VoxTerra_Data/globalgamemanagers.
 
 Menu=true and an old exe date alone say nothing about new code.
 

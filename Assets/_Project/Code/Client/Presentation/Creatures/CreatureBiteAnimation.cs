@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    [CreateAssetMenu(fileName = "CreatureBite", menuName = "CubePG/Combat/Animation/Creature Bite")]
+    [CreateAssetMenu(fileName = "CreatureBite", menuName = "VoxTerra/Combat/Animation/Creature Bite")]
     public sealed class CreatureBiteAnimation : ActionAnimation
     {
         private const float MIN_EASE = 0.25f;

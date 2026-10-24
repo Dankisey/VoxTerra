@@ -10,7 +10,7 @@ namespace _Project.Code.Editor.Combat
         private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string ROOT_FIELD = "_combatCatalog";
 
-        [MenuItem("CubePG/Combat/Link Combat Catalog")]
+        [MenuItem("VoxTerra/Combat/Link Combat Catalog")]
         public static void Link()
         {
             using GameplayAssetsAssigner assigner = GameplayAssetsAssigner.LoadRequired(ROOT_FIELD);

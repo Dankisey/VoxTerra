@@ -4,7 +4,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace CubePG.ReplicationGenerator
+namespace VoxTerra.ReplicationGenerator
 {
     [Generator]
     public sealed class ReplicationCodecGenerator : IIncrementalGenerator

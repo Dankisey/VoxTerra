@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    [CreateAssetMenu(fileName = "MobPathSettings", menuName = "CubePG/Mobs/Mob Path Settings")]
+    [CreateAssetMenu(fileName = "MobPathSettings", menuName = "VoxTerra/Mobs/Mob Path Settings")]
     public sealed class MobPathSettings : ScriptableObject
     {
         public const float DEFAULT_STEP_UP_COST = 0.5f;

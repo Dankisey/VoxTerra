@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Actions
 {
-    [CreateAssetMenu(fileName = "CombatPoseSettings", menuName = "CubePG/Characters/Animation/CombatPose")]
+    [CreateAssetMenu(fileName = "CombatPoseSettings", menuName = "VoxTerra/Characters/Animation/CombatPose")]
     public sealed class CombatPoseSettings : ScriptableObject
     {
         [Tooltip("How far the body leans into a dodge, in degrees.")]

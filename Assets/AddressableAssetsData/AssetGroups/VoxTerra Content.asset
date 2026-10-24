@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
-  m_Name: CubePG Content
+  m_Name: VoxTerra Content
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
-  m_GroupName: CubePG Content
+  m_GroupName: VoxTerra Content
   m_GUID: 0e03b5ecc5af41349a8edbfe2f0b208e
   m_SerializeEntries:
   - m_GUID: 0185781e62008d04dbaf95399e782998
@@ -1114,7 +1114,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 0d8affba87558004288b452c572e2984, type: 2}
     - {fileID: 11400000, guid: 8d950c42b0e19704b93fc4f4d7214961, type: 2}
     m_SchemaDisplayOrder:
-    - CubePG Content_BundledAssetGroupSchema
-    - CubePG Content_ContentUpdateGroupSchema
+    - VoxTerra Content_BundledAssetGroupSchema
+    - VoxTerra Content_ContentUpdateGroupSchema
   m_IncludeInBuild: 1
   m_IncludeInBuildMigrated: 1

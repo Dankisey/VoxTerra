@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    [CreateAssetMenu(fileName = "MovementSettings", menuName = "CubePG/Movement Settings")]
+    [CreateAssetMenu(fileName = "MovementSettings", menuName = "VoxTerra/Movement Settings")]
     public sealed class MovementSettings : ScriptableObject
     {
         [Header("Falling")]

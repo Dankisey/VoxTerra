@@ -21,7 +21,7 @@ namespace _Project.Code.Shared.Combat.Definitions
         PerSource
     }
 
-    [CreateAssetMenu(fileName = "Status", menuName = "CubePG/Combat/Status")]
+    [CreateAssetMenu(fileName = "Status", menuName = "VoxTerra/Combat/Status")]
     public sealed class StatusDefinition : CombatDefinition
     {
         private const int SINGLE_STACK = 1;

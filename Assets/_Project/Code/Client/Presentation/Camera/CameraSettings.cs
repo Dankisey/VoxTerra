@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Camera
 {
-    [CreateAssetMenu(fileName = "CameraSettings", menuName = "CubePG/Camera/Camera Settings")]
+    [CreateAssetMenu(fileName = "CameraSettings", menuName = "VoxTerra/Camera/Camera Settings")]
     public sealed class CameraSettings : ScriptableObject
     {
         [Header("Free camera")]

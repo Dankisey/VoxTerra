@@ -1,6 +1,6 @@
 // Water has no bottom face, so its surface must stay visible from below.
 
-Shader "CubePG/Chunk Water Vertex Color"
+Shader "VoxTerra/Chunk Water Vertex Color"
 {
     Properties
     {

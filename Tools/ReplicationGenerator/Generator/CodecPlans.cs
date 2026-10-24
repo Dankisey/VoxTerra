@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace CubePG.ReplicationGenerator
+namespace VoxTerra.ReplicationGenerator
 {
     internal sealed class ComponentCodecPlan
     {

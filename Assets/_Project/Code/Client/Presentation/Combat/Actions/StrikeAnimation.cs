@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    [CreateAssetMenu(fileName = "StrikeAnimation", menuName = "CubePG/Combat/Animation/Strike")]
+    [CreateAssetMenu(fileName = "StrikeAnimation", menuName = "VoxTerra/Combat/Animation/Strike")]
     public sealed class StrikeAnimation : ActionAnimation
     {
         [Tooltip("Pose of the strike: one track phase per action phase — windup, active, recovery, finish.")]

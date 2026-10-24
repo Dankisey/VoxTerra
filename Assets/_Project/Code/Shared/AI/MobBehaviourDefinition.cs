@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI
 {
-    [CreateAssetMenu(fileName = "MobBehaviour", menuName = "CubePG/Mobs/Mob Behaviour")]
+    [CreateAssetMenu(fileName = "MobBehaviour", menuName = "VoxTerra/Mobs/Mob Behaviour")]
     public sealed class MobBehaviourDefinition : ScriptableObject
     {
         public const int NO_STATE = -1;

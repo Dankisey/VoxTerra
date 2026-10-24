@@ -78,7 +78,7 @@ namespace _Project.Code.Editor.Poses.Preview
         private PoseTrackEdit _edit;
         private Vector2 _panelScroll;
 
-        [MenuItem("CubePG/Poses/Pose Track Preview")]
+        [MenuItem("VoxTerra/Poses/Pose Track Preview")]
         public static void OpenEmpty()
         {
             GetWindow<PoseTrackPreviewWindow>(TITLE);

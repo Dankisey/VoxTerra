@@ -9,7 +9,7 @@ namespace _Project.Code.Editor.Combat
         private const string SETTINGS_PATH = "Assets/_Project/Settings/Camera/CameraSettings.asset";
         private const string ROOT_FIELD = "_cameraSettings";
 
-        [MenuItem("CubePG/Camera/Create or Link Settings")]
+        [MenuItem("VoxTerra/Camera/Create or Link Settings")]
         public static void CreateOrLink()
         {
             using GameplayAssetsAssigner assigner = GameplayAssetsAssigner.LoadRequired(ROOT_FIELD);

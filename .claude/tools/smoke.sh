@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd /f/UnityProjects/CubePG || exit 1
+cd /f/UnityProjects/VoxTerra || exit 1
 
 unity command save_all --format json >/dev/null 2>&1
 unity command clear_console --format json >/dev/null 2>&1

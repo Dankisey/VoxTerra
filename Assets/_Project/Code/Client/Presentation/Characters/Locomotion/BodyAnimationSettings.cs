@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    [CreateAssetMenu(fileName = "BodyAnimationSettings", menuName = "CubePG/Characters/Animation/Body Animation")]
+    [CreateAssetMenu(fileName = "BodyAnimationSettings", menuName = "VoxTerra/Characters/Animation/Body Animation")]
     public sealed class BodyAnimationSettings : ScriptableObject
     {
         [Tooltip("Length of one full breath cycle while standing still, in seconds.")]

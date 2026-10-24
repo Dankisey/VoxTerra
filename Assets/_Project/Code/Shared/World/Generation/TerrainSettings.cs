@@ -3,7 +3,7 @@ using UnityEngine;
 namespace _Project.Code.Shared.World.Generation
 {
 
-    [CreateAssetMenu(fileName = "TerrainSettings", menuName = "CubePG/Terrain Settings")]
+    [CreateAssetMenu(fileName = "TerrainSettings", menuName = "VoxTerra/Terrain Settings")]
     public sealed class TerrainSettings : ScriptableObject
     {
         [Tooltip("Numbers the terrain is generated from. Only the server reads them; the client receives them over the network, because two copies would drift and tear holes in the ground.")]

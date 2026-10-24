@@ -14,7 +14,7 @@ namespace _Project.Code.Shared.Combat.Definitions
         MaxBreath
     }
 
-    [CreateAssetMenu(fileName = "Stat", menuName = "CubePG/Combat/Stat")]
+    [CreateAssetMenu(fileName = "Stat", menuName = "VoxTerra/Combat/Stat")]
     public sealed class StatDefinition : CombatDefinition
     {
         [Tooltip("What this stat means to the simulation. None is a plain number nothing reads yet.")]

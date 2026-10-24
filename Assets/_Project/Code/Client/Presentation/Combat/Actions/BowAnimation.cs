@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    [CreateAssetMenu(fileName = "BowAnimation", menuName = "CubePG/Combat/Animation/Bow")]
+    [CreateAssetMenu(fileName = "BowAnimation", menuName = "VoxTerra/Combat/Animation/Bow")]
     public sealed class BowAnimation : ActionAnimation
     {
         [Tooltip("Pose of the shot: one track phase per shot phase — draw, hold, release, recovery. The track is authored level; the game turns it onto the launch line.")]

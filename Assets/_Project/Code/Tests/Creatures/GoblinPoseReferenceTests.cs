@@ -28,7 +28,7 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(difference, Is.Null, difference);
         }
 
-        [MenuItem("CubePG/Poses/Record Goblin Pose References")]
+        [MenuItem("VoxTerra/Poses/Record Goblin Pose References")]
         public static void RecordAll()
         {
             Directory.CreateDirectory(REFERENCE_FOLDER);

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    [CreateAssetMenu(fileName = "CreatureSpecies", menuName = "CubePG/Creatures/Creature Species")]
+    [CreateAssetMenu(fileName = "CreatureSpecies", menuName = "VoxTerra/Creatures/Creature Species")]
     public sealed class CreatureSpecies : ScriptableObject
     {
         [Tooltip("Name for the inspector and for debug output. Does not affect the game.")]

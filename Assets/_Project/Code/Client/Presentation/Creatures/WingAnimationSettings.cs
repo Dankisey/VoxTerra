@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    [CreateAssetMenu(fileName = "WingAnimationSettings", menuName = "CubePG/Creatures/Wing Animation Settings")]
+    [CreateAssetMenu(fileName = "WingAnimationSettings", menuName = "VoxTerra/Creatures/Wing Animation Settings")]
     public sealed class WingAnimationSettings : ScriptableObject
     {
         [Header("Wing beat")]

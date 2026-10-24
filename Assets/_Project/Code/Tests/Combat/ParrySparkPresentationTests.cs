@@ -45,7 +45,7 @@ namespace _Project.Code.Tests.Combat
             _combat = ScriptableObject.CreateInstance<CombatCatalog>();
             _visuals = ScriptableObject.CreateInstance<CombatVisualCatalog>();
             _presentation = ScriptableObject.CreateInstance<ActionPresentationCatalog>();
-            Shader shader = Shader.Find("CubePG/Character Vertex Color");
+            Shader shader = Shader.Find("VoxTerra/Character Vertex Color");
             Assert.That(shader, Is.Not.Null);
             _material = new Material(shader);
 

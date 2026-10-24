@@ -58,7 +58,7 @@ namespace _Project.Code.Editor.Creatures
         private const float LIFT_AT_CYCLE_START = 0f;
         private const float LIFT_AT_CYCLE_MIDDLE = 0.5f;
 
-        [MenuItem("CubePG/Creatures/Build Werewolf Content")]
+        [MenuItem("VoxTerra/Creatures/Build Werewolf Content")]
         public static void Build()
         {
             ContentAuthoringGuard.RequireCleanScene();
@@ -217,7 +217,7 @@ namespace _Project.Code.Editor.Creatures
 
             if (wolf == null || visuals == null)
             {
-                Debug.Log("The wolf mob does not exist yet: CubePG > Mobs > Create Mob Content will assign its werewolf body.");
+                Debug.Log("The wolf mob does not exist yet: VoxTerra > Mobs > Create Mob Content will assign its werewolf body.");
 
                 return;
             }

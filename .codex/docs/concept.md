@@ -1,6 +1,7 @@
 <a id="концепция-cubepg"></a>
+<a id="концепция-voxterra"></a>
 
-# CubePG concept
+# VoxTerra concept
 
 Concept approved on 2026-08-24; later decisions are dated below. Current implementation and acceptance: `milestones-done.md`. Order: `roadmap-to-mvp.md`. Technical rules: `AGENTS.md` and `.codex/rules/`.
 
@@ -176,7 +177,7 @@ Shoulder aim creates parallax. Zoom and look are in the command; the server rebu
 
 ### PvP and death
 
-PvP is opt-in and off by default. Players damage each other only if **both** enable PvP and belong to different teams; allies are protected from friendly fire.
+PvP is opt-in and off by default. Players damage each other only if **both** enable PvP and belong to different teams; allies are protected from friendly fire. A team is a party of up to 4 joined by invitation; a player outside a party is a team of one (decision 2026-10-24, [M9 plan](plan-m9.md#группа-и-pvp)).
 
 Death takes nothing away. Players respawn at their last activated obelisk checkpoint, another exploration goal. No penalty reduces tension. A small penalty may be discussed after playtests; none is approved now. Current respawn is temporarily at spawn.
 
@@ -184,7 +185,7 @@ Death takes nothing away. Players respawn at their last activated obelisk checkp
 
 ## Appearance and animation
 
-The player has a head, torso, two hands, and two feet; intermediate limb segments are not rendered. Parts follow bones rigidly without skinning. Attached face, hair, and hat parts specify a bone and offset. Appearance changes by swapping parts and tint. The current network set allows up to eight attachments.
+The player has a head, torso, two hands, and two feet; intermediate limb segments are not rendered. Parts follow bones rigidly without skinning. Attached face, hair, and hat parts specify a bone and offset. Appearance changes by swapping parts and tint. The current network set allows up to eight attachments. Five races (human, orc, beastfolk, lizardfolk, frogfolk) change appearance only, on the shared rig ([decision](../decisions/presentation.md#расы)).
 
 The only seam is head/torso. The torso sits between `Hips` and `UpperChest`, rotates along the segment, and stretches on Y; strong compression flattens its voxels. Parts cost about 6–10 renderers rather than one.
 

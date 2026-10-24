@@ -38,7 +38,7 @@ Current constraints in `.codex/rules/voxel-world.md`: generator parameters are a
 
 - **[visual] confirmed:** endless movement without freezes; loading ahead and unloading behind; no seams, holes, extra walls, or covered sky; accessible caves without falling through; transparent water with the character walking on the bottom; two processes see the same terrain and each other; character mesh stays outside blocks at walls and ledges.
 - **[auto]:** compilation and clean console, **73/73** edit-mode tests. Host: 2312 resident chunks (17 × 17 columns × 8 layers), 1849 meshed, 413 pool objects, 0 jobs in flight. After moving 1200 m: 954 → 2312 chunks, no growth in created object count. 789 of 3072 slots used. Three Play mode entries without undisposed native collections.
-- **Two builds, version mismatch:** host `GENERATOR_VERSION = 2`, client 999. The client disconnected before chunk generation with a mismatch message. The check used `Builds/CubePG-badversion/` and `Builds/badclient.bat`; neither exists locally as of 2026-10-02. To repeat, build a client with a temporary version change, then restore it. The spawn warning after disconnect is a race with an already sent packet and does not change behavior.
+- **Two builds, version mismatch:** host `GENERATOR_VERSION = 2`, client 999. The client disconnected before chunk generation with a mismatch message. The check used `Builds/VoxTerra-badversion/` and `Builds/badclient.bat`; neither exists locally as of 2026-10-02. To repeat, build a client with a temporary version change, then restore it. The spawn warning after disconnect is a race with an already sent packet and does not change behavior.
 
 <a id="замер-m3"></a>
 

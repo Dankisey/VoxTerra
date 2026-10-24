@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace _Project.Code.EntryPoint.Content
 {
-    [CreateAssetMenu(menuName = "CubePG/Content/Gameplay Assets")]
+    [CreateAssetMenu(menuName = "VoxTerra/Content/Gameplay Assets")]
     public sealed class GameplayAssets : ScriptableObject
     {
         public const string ADDRESS = "configs/gameplay";

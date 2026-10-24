@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    [CreateAssetMenu(fileName = "Projectile", menuName = "CubePG/Combat/Projectile")]
+    [CreateAssetMenu(fileName = "Projectile", menuName = "VoxTerra/Combat/Projectile")]
     public sealed class ProjectileDefinition : CombatDefinition
     {
         private const int DEFAULT_LIFETIME_TICKS = 90;

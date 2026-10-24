@@ -24,7 +24,7 @@ namespace _Project.Code.Editor.Content
             GameplayAssets assets = AssetDatabase.LoadAssetAtPath<GameplayAssets>(AddressablesContentMenu.ROOT_PATH);
 
             if (assets == null)
-                throw new InvalidOperationException("GameplayAssets is missing. Run CubePG > Content > Configure Addressables first.");
+                throw new InvalidOperationException("GameplayAssets is missing. Run VoxTerra > Content > Configure Addressables first.");
 
             AddressablesContentMenu.RequireConfiguredContent();
             GameplayAssetsAssigner assigner = new GameplayAssetsAssigner(new SerializedObject(assets));

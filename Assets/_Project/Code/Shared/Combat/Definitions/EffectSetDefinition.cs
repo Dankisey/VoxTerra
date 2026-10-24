@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    [CreateAssetMenu(fileName = "EffectSet", menuName = "CubePG/Combat/Effect Set")]
+    [CreateAssetMenu(fileName = "EffectSet", menuName = "VoxTerra/Combat/Effect Set")]
     public sealed class EffectSetDefinition : CombatDefinition
     {
         [Tooltip("Effects applied together whenever something uses this set.")]

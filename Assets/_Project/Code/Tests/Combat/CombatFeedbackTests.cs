@@ -88,7 +88,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void CharacterShader_HasDamageFlashProperties()
         {
-            Shader shader = Shader.Find("CubePG/Character Vertex Color");
+            Shader shader = Shader.Find("VoxTerra/Character Vertex Color");
 
             Assert.That(shader, Is.Not.Null);
 

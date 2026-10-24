@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    [CreateAssetMenu(fileName = "ArmAnimationSettings", menuName = "CubePG/Characters/Animation/Arm Animation")]
+    [CreateAssetMenu(fileName = "ArmAnimationSettings", menuName = "VoxTerra/Characters/Animation/Arm Animation")]
     public sealed class ArmAnimationSettings : ScriptableObject
     {
         [Tooltip("How far a hand may leave its shoulder, as a share of arm length. Above that only the excess is trimmed.")]

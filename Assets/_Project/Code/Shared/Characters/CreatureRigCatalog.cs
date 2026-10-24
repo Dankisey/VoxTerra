@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    [CreateAssetMenu(fileName = "CreatureRigCatalog", menuName = "CubePG/Creature Rig Catalog")]
+    [CreateAssetMenu(fileName = "CreatureRigCatalog", menuName = "VoxTerra/Creature Rig Catalog")]
     public sealed class CreatureRigCatalog : ScriptableObject
     {
         [Tooltip("Every rig a creature may be built on.")]

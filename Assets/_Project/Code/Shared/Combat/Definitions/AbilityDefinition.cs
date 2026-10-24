@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    [CreateAssetMenu(fileName = "Ability", menuName = "CubePG/Combat/Ability")]
+    [CreateAssetMenu(fileName = "Ability", menuName = "VoxTerra/Combat/Ability")]
     public sealed class AbilityDefinition : CombatActionDefinition
     {
         private const int SINGLE_CHARGE = 1;

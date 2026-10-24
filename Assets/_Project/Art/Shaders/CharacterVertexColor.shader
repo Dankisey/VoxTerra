@@ -1,6 +1,6 @@
 ﻿
 
-Shader "CubePG/Character Vertex Color"
+Shader "VoxTerra/Character Vertex Color"
 {
     Properties
     {

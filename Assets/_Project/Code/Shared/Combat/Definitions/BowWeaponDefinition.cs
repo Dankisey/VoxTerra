@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    [CreateAssetMenu(fileName = "BowWeapon", menuName = "CubePG/Combat/Weapon/Bow")]
+    [CreateAssetMenu(fileName = "BowWeapon", menuName = "VoxTerra/Combat/Weapon/Bow")]
     public sealed class BowWeaponDefinition : WeaponDefinition
     {
         [Tooltip("The combat action of a shot: drawing the string, letting it go and the arrow it shoots.")]

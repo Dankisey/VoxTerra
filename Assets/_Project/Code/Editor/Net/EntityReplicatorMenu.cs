@@ -14,7 +14,7 @@ namespace _Project.Code.Editor.Net
 
         private static readonly string[] _combatantPrefabPaths = { PLAYER_PREFAB_PATH, MOB_PREFAB_PATH };
 
-        [MenuItem("CubePG/Network/Add Entity Replicator")]
+        [MenuItem("VoxTerra/Network/Add Entity Replicator")]
         public static void AddToCombatantPrefabs()
         {
             List<string> report = new List<string>();

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    [CreateAssetMenu(fileName = "PoseTrack", menuName = "CubePG/Characters/Animation/Pose Track")]
+    [CreateAssetMenu(fileName = "PoseTrack", menuName = "VoxTerra/Characters/Animation/Pose Track")]
     public sealed class PoseTrack : ScriptableObject
     {
         [Tooltip("Phases in the order they are played. Who plays the track decides which phase is shown and how far it has gone.")]

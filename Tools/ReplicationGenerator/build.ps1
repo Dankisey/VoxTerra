@@ -6,7 +6,7 @@ $toolRoot = $PSScriptRoot
 $projectRoot = [System.IO.Path]::GetFullPath((Join-Path $toolRoot '../..'))
 $generatorProject = Join-Path $toolRoot 'Generator/ReplicationGenerator.csproj'
 $checksProject = Join-Path $toolRoot 'Checks/ReplicationGenerator.Checks.csproj'
-$builtDll = Join-Path $toolRoot 'Generator/bin/Release/netstandard2.0/CubePG.ReplicationGenerator.dll'
+$builtDll = Join-Path $toolRoot 'Generator/bin/Release/netstandard2.0/VoxTerra.ReplicationGenerator.dll'
 $unityFolder = Join-Path $projectRoot 'Assets/_Project/Code/Shared/Net/Replication/Generator'
 
 dotnet build $generatorProject -c Release --nologo

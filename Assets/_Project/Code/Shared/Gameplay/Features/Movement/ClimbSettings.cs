@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    [CreateAssetMenu(fileName = "ClimbSettings", menuName = "CubePG/Climb Settings")]
+    [CreateAssetMenu(fileName = "ClimbSettings", menuName = "VoxTerra/Climb Settings")]
     public sealed class ClimbSettings : ScriptableObject
     {
         [Header("Mantle")]

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Content
 {
-    [CreateAssetMenu(fileName = "CombatCatalog", menuName = "CubePG/Combat/Combat Catalog")]
+    [CreateAssetMenu(fileName = "CombatCatalog", menuName = "VoxTerra/Combat/Combat Catalog")]
     public sealed class CombatCatalog : ScriptableObject
     {
         [Header("Combat camera and aim (shared with server)")]
@@ -11,7 +11,7 @@ namespace _Project.Code.Shared.Combat.Content
         [SerializeField] private CombatAimParams _aim = CombatAimParams.Default;
 
         [Header("Combat definitions")]
-        [Tooltip("Definitions included in this session. Add authored assets explicitly, then validate the catalog from CubePG > Combat.")]
+        [Tooltip("Definitions included in this session. Add authored assets explicitly, then validate the catalog from VoxTerra > Combat.")]
         [SerializeField] private CombatCatalogData _definitions = new CombatCatalogData();
 
         public CombatAimParams Aim => _aim;

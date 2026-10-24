@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    [CreateAssetMenu(fileName = "CharacterAnimationSettings", menuName = "CubePG/Characters/Animation/Character Animation")]
+    [CreateAssetMenu(fileName = "CharacterAnimationSettings", menuName = "VoxTerra/Characters/Animation/Character Animation")]
     public sealed class CharacterAnimationSettings : ScriptableObject
     {
         [Tooltip("Stance, steps, foot swing, ground search and toe angle.")]

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    [CreateAssetMenu(fileName = "CharacterPartCatalog", menuName = "CubePG/Character Part Catalog")]
+    [CreateAssetMenu(fileName = "CharacterPartCatalog", menuName = "VoxTerra/Character Part Catalog")]
     public sealed class CharacterPartCatalog : ScriptableObject
     {
         [Tooltip("Every body part a character may be built from.")]

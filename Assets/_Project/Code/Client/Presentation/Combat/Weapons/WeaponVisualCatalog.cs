@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
-    [CreateAssetMenu(fileName = "WeaponVisualCatalog", menuName = "CubePG/Combat/Weapon Visual Catalog")]
+    [CreateAssetMenu(fileName = "WeaponVisualCatalog", menuName = "VoxTerra/Combat/Weapon Visual Catalog")]
     public sealed class WeaponVisualCatalog : ScriptableObject
     {
         [Tooltip("Model set for every weapon of the combat catalog.")]

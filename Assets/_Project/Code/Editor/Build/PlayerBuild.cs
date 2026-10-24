@@ -9,8 +9,8 @@ namespace _Project.Code.Editor.Build
 {
     public static class PlayerBuild
     {
-        private const string PLAYER_OUTPUT_PATH = "Builds/CubePG.exe";
-        private const string SERVER_OUTPUT_PATH = "Builds/Server/CubePGServer.exe";
+        private const string PLAYER_OUTPUT_PATH = "Builds/VoxTerra.exe";
+        private const string SERVER_OUTPUT_PATH = "Builds/Server/VoxTerraServer.exe";
 
         [MenuItem("_Project/Build Windows Player")]
         public static void BuildWindows()

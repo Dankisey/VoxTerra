@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace CubePG.ReplicationGenerator
+namespace VoxTerra.ReplicationGenerator
 {
     internal sealed class DiagnosticInfo
     {

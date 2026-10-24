@@ -1,10 +1,10 @@
 using Microsoft.CodeAnalysis;
 
-namespace CubePG.ReplicationGenerator
+namespace VoxTerra.ReplicationGenerator
 {
     internal static class ReplicationDiagnostics
     {
-        private const string CATEGORY = "CubePG.Replication";
+        private const string CATEGORY = "VoxTerra.Replication";
 
         public static readonly DiagnosticDescriptor UnsupportedType = Error(
             "CPGR001",

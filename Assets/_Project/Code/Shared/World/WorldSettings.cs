@@ -3,7 +3,7 @@ using UnityEngine;
 namespace _Project.Code.Shared.World
 {
 
-    [CreateAssetMenu(fileName = "WorldSettings", menuName = "CubePG/World Settings")]
+    [CreateAssetMenu(fileName = "WorldSettings", menuName = "VoxTerra/World Settings")]
     public sealed class WorldSettings : ScriptableObject
     {
         [Header("Generation")]

@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    [CreateAssetMenu(fileName = "CombatVisualCatalog", menuName = "CubePG/Combat/Visual Catalog")]
+    [CreateAssetMenu(fileName = "CombatVisualCatalog", menuName = "VoxTerra/Combat/Visual Catalog")]
     public sealed class CombatVisualCatalog : ScriptableObject
     {
         private const float MIN_LAUNCH_CATCH_UP_SECONDS = 0.05f;

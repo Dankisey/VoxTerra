@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    [CreateAssetMenu(fileName = "ActionPresentationCatalog", menuName = "CubePG/Combat/Action Presentation Catalog")]
+    [CreateAssetMenu(fileName = "ActionPresentationCatalog", menuName = "VoxTerra/Combat/Action Presentation Catalog")]
     public sealed class ActionPresentationCatalog : ScriptableObject
     {
         [Tooltip("How each combat action looks: its pose and what else shows during it. One entry per action.")]

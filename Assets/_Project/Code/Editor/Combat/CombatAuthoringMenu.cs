@@ -15,7 +15,7 @@ namespace _Project.Code.Editor.Combat
         public const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string PROJECT_ROOT = "Assets/_Project";
 
-        [MenuItem("CubePG/Combat/Assign Free ID")]
+        [MenuItem("VoxTerra/Combat/Assign Free ID")]
         public static void AssignFreeId()
         {
             CombatDefinition definition = Selection.activeObject as CombatDefinition;
@@ -27,13 +27,13 @@ namespace _Project.Code.Editor.Combat
             Debug.Log($"{definition.name}: stable combat ID {id} is reserved. Add the asset to its catalog list when ready.", definition);
         }
 
-        [MenuItem("CubePG/Combat/Assign Free ID", true)]
+        [MenuItem("VoxTerra/Combat/Assign Free ID", true)]
         private static bool CanAssignFreeId()
         {
             return Selection.activeObject is CombatDefinition;
         }
 
-        [MenuItem("CubePG/Combat/Validate Combat Catalog")]
+        [MenuItem("VoxTerra/Combat/Validate Combat Catalog")]
         public static void ValidateCatalog()
         {
             CombatCatalog catalog = Selection.activeObject as CombatCatalog;

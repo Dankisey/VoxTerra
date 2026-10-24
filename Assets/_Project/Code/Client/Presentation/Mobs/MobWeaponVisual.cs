@@ -5,7 +5,7 @@ using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    [CreateAssetMenu(fileName = "MobWeaponVisual", menuName = "CubePG/Mobs/Mob Weapon Visual")]
+    [CreateAssetMenu(fileName = "MobWeaponVisual", menuName = "VoxTerra/Mobs/Mob Weapon Visual")]
     public sealed class MobWeaponVisual : ScriptableObject
     {
         [Tooltip("Existing weapon models used by the player.")]

@@ -7,7 +7,7 @@ namespace _Project.Code.Editor.Content
 {
     public static class GeneratedAssetLabel
     {
-        public const string LABEL = "CubePGGenerated";
+        public const string LABEL = "VoxTerraGenerated";
 
         public static bool IsAppliedTo(Object asset)
         {

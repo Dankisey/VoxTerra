@@ -2,11 +2,11 @@
 
 # 12 animation principles in games
 
-Notes for CubePG pose authoring (procedural tracks, no clips; [combat-presentation.md](../rules/combat-presentation.md), [character-presentation.md](../rules/character-presentation.md)). The principles come from Thomas and Johnston, “The Illusion of Life” (1981); the game interpretation comes from the articles below. User decisions override this advice.
+Notes for VoxTerra pose authoring (procedural tracks, no clips; [combat-presentation.md](../rules/combat-presentation.md), [character-presentation.md](../rules/character-presentation.md)). The principles come from Thomas and Johnston, “The Illusion of Life” (1981); the game interpretation comes from the articles below. User decisions override this advice.
 
 The main difference from film: the player controls the camera and action timing. Input or interruption can stop an animation at any moment, and it must read from every angle.
 
-| Principle | Meaning | In games | In CubePG |
+| Principle | Meaning | In games | In VoxTerra |
 |---|---|---|---|
 | Squash and stretch | Shape changes with impact and speed while keeping volume | Many engines do not scale bones; extended limb poses fake stretch. Strength follows the style; keep it subtle in realistic games | Do not scale parts. Extend hands and feet away from the body; crouch before jumps and on landing. No visible arm or leg connects hands and feet to the body, so rig length is not a limit: stretch beyond the bone for expression or stylization. The troll's hand reaches the goblin wherever it stands |
 | Staging | Present an action so it is understood | The player controls the gameplay camera; staging moves into pose silhouette and level design (light, corridors). Full staging is limited to cutscenes | A strike reads from the side and above; the club and blade do not hide behind the body |

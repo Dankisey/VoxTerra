@@ -69,7 +69,7 @@ namespace _Project.Code.Editor.Mobs
         private const int FLYER_CLIMB_BLOCKS = 4;
         private const float FLYER_RISE_COST_PER_BLOCK = 0.5f;
 
-        [MenuItem("CubePG/Mobs/Create Mob Content")]
+        [MenuItem("VoxTerra/Mobs/Create Mob Content")]
         public static void Create()
         {
             using GameplayAssetsAssigner assigner = GameplayAssetsAssigner.LoadRequired(
@@ -79,7 +79,7 @@ namespace _Project.Code.Editor.Mobs
             );
 
             CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "restore the bite combat asset and add it to CombatCatalog");
-            CreatureSpecies werewolf = ContentAssetStore.LoadRequired<CreatureSpecies>(WEREWOLF_BODY_PATH, "first run CubePG > Creatures > Build Werewolf Content");
+            CreatureSpecies werewolf = ContentAssetStore.LoadRequired<CreatureSpecies>(WEREWOLF_BODY_PATH, "first run VoxTerra > Creatures > Build Werewolf Content");
             CreatureSpecies batBody = ContentAssetStore.LoadRequired<CreatureSpecies>(BAT_BODY_PATH, "build the winged species first");
             DefaultPrefabObjects networkPrefabs = ContentAssetStore.LoadRequired<DefaultPrefabObjects>(NETWORK_PREFABS_PATH, "FishNet network prefab collection");
             RequireNetworkPrefab();

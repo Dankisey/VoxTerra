@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    [CreateAssetMenu(fileName = "CreatureRig", menuName = "CubePG/Creature Rig")]
+    [CreateAssetMenu(fileName = "CreatureRig", menuName = "VoxTerra/Creature Rig")]
     public sealed class CreatureRigDefinition : ScriptableObject
     {
         [Tooltip("Stable number this rig is known by. Set once and never changed.")]

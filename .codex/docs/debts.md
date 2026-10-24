@@ -23,9 +23,9 @@ Delete closed entries. Accepted results belong in `milestones-done.md`; decision
 - **Predicted child projectile.** A projectile emitted by another projectile's hit on the owner's ability-start tick may share its prediction key. No such content exists; when added, split keys and test confirmation.
 - **Event visuals.** Clients do not receive hit/land events for other actors' actions. Add a one-time network fact with event and action instance when first needed, following `CombatParryMessage`.
 - **IL2CPP and fixed buffers.** Generated replication code copies buffers in a pointer block; verified in Editor and Mono builds. On the first IL2CPP build, run `ReplicationRecordedBytes` baselines and mirror smoke checks.
-- **Replication schema fingerprint (R29, stage 3).** User deferred this on 2026-10-10 until R03. Different server/client code currently fails packet parsing mid-game. Generate a hash of component IDs, fields, and types; reject a different hash with a clear message, preferably before spawn during R03 connection setup.
+- **Replication schema fingerprint (R29, stage 3).** User deferred this on 2026-10-10 until R03. Different server/client code currently fails packet parsing mid-game. Generate a hash of component IDs, fields, and types; reject a different hash with a clear message, preferably before spawn during R03 connection setup. Scheduled in [M9 step 2](plan-m9.md#шаги).
 - **Velocity traffic.** Moving combatant changes use reliable RPC every tick. If traffic grows, measure an unreliable channel and a change threshold.
-- **Debug team, PvP, and ability changes.** `CombatDebugAuthority` accepts requests from any client and registers on every server, including dedicated servers. In release, players could change their own team/loadout. Close this with the team/ability selection window, no later than release: remove it with the window or guard it with `UNITY_EDITOR || DEVELOPMENT_BUILD`, like `MobDebugSpawner`.
+- **Debug team, PvP, and ability changes.** `CombatDebugAuthority` accepts requests from any client and registers on every server, including dedicated servers. In release, players could change their own team/loadout. Close this with the team/ability selection window, no later than release: remove it with the window or guard it with `UNITY_EDITOR || DEVELOPMENT_BUILD`, like `MobDebugSpawner`. Scheduled in [M9 step 10](plan-m9.md#отладка-и-читы): the operator cheat menu replaces it.
 
 <a id="не-воспроизведено"></a>
 
@@ -41,7 +41,10 @@ If it returns, apply `.codex/tools/diagnostics/arrow-diag.patch` (`git apply`), 
 
 ### Decide
 
-- Does MVP need matchmaking/NAT traversal or only IP? If needed, Steam Relay or Unity Relay?
+- M9 uses IP only, with Radmin VPN for internet play (2026-10-24). Before release: is matchmaking/NAT traversal needed, and Steam Relay or Unity Relay?
+- **Solo host pause.** M9 has no pause ([reason](../decisions/architecture.md#сессия-и-подключение)). Decide after playtests; a real pause needs a game tick counter separate from FishNet `TimeManager.Tick`.
+- **Login with password.** Identity is a client GUID plus a changeable nickname. Add password confirmation with M12 disk storage; later link the GUID to Steam.
+- **Unique nicknames.** Duplicates online are allowed while play is among friends. Decide before public servers.
 
 <a id="глазами"></a>
 
@@ -77,8 +80,8 @@ If it returns, apply `.codex/tools/diagnostics/arrow-diag.patch` (`git apply`), 
 ### To do
 
 - **Weapon grip query separation.** Deferred: revisit extracting grip queries from `WeaponAssembly` when the weapon system expands. Queries currently depend on the same live weapon parts as placement, so splitting now adds coupling. Close by reviewing the need with that expansion; if extracted, preserve one owner of placement/lifetime and avoid duplicate state.
-- **Zoom sensitivity.** `MouseLook` divides wheel input by `WHEEL_NOTCH = 120`; `FreeZoomStep`/`CombatZoomStep = 30`. A fine wheel (~3°) gives smooth zoom; a normal wheel (120 per notch) jumps across the 3–12 m range. Decision 2026-09-03: address with settings UI, user sensitivity, and at most one notch per frame (`math.clamp(scroll / WHEEL_NOTCH, -1f, 1f)`). Show raw `mouse.scroll.ReadValue().y` for measurement.
-- **Hair/eye color.** `CharacterAssembler` gives attachments white `_Tint`; color is baked into models. With the appearance editor, add attachment tint to `AppearanceSet` and its network set, plus several hairstyles/faces.
+- **Zoom sensitivity.** `MouseLook` divides wheel input by `WHEEL_NOTCH = 120`; `FreeZoomStep`/`CombatZoomStep = 30`. A fine wheel (~3°) gives smooth zoom; a normal wheel (120 per notch) jumps across the 3–12 m range. Decision 2026-09-03: address with settings UI, user sensitivity, and at most one notch per frame (`math.clamp(scroll / WHEEL_NOTCH, -1f, 1f)`). Show raw `mouse.scroll.ReadValue().y` for measurement. Scheduled in [M9 step 9](plan-m9.md#настройки).
+- **Hair/eye color.** `CharacterAssembler` gives attachments white `_Tint`; color is baked into models. With the appearance editor, add attachment tint to `AppearanceSet` and its network set, plus several hairstyles/faces. Scheduled in [M9 steps 4–5](plan-m9.md#персонаж) as race palette indices.
 - **Foot after turning.** A heading change of 5° or more leaves it at the old side position until the next step. If the user reports it visually, retarget during swing.
 
 <a id="глазами-1"></a>

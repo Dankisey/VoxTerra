@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    [CreateAssetMenu(fileName = "CombatAction", menuName = "CubePG/Combat/Combat Action")]
+    [CreateAssetMenu(fileName = "CombatAction", menuName = "VoxTerra/Combat/Combat Action")]
     public class CombatActionDefinition : CombatDefinition
     {
         private const int DEFAULT_WINDUP_TICKS = 3;

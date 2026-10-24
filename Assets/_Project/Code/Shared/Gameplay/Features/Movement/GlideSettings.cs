@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    [CreateAssetMenu(fileName = "GlideSettings", menuName = "CubePG/Glide Settings")]
+    [CreateAssetMenu(fileName = "GlideSettings", menuName = "VoxTerra/Glide Settings")]
     public sealed class GlideSettings : ScriptableObject
     {
         [Header("Opening")]
