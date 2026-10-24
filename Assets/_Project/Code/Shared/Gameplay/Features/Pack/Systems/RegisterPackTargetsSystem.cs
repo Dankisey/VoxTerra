@@ -8,7 +8,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 {
-    /// <remarks>Исходные PackTarget снимаются до изменений: слияние не меняет память одновременно отделившейся ветки.</remarks>
     public sealed class RegisterPackTargetsSystem : IExecuteSystem
     {
         private readonly List<GameEntity> _mobBuffer = new List<GameEntity>();
@@ -151,7 +150,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return hasMembers;
         }
 
-        /// <summary>Перешёл ли в эту стаю кто-то из прежней стаи <paramref name="oldPackId"/> в этом тике.</summary>
         private static bool HasMemberFrom(uint oldPackId, List<GameEntity> members)
         {
             foreach (GameEntity mob in members)
@@ -186,7 +184,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return behaviour != null && _brain.IgnoresEnemies(behaviour, mob.mobBehaviourState.StateIndex) == false;
         }
 
-        /// <remarks>Провокацию взгляд берёт из памяти смотрящего: враг не по сторонам виден, только пока он обидчик.</remarks>
         private bool TryFindAlert(GameEntity mob, uint tick, out uint targetId, out float3 position, out uint seenAtTick, out bool isProvoked)
         {
             bool hasFreshSight = mob.hasMobSight && tick >= mob.mobBehaviourState.NextDecisionTick;

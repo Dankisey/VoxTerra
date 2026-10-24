@@ -170,7 +170,6 @@ namespace _Project.Code.Tests.AI
 
             for (int tick = 0; tick < LEDGE_TICKS; tick++)
             {
-                // Враг шагает туда-обратно дальше RepathDistance: путь устаревает и ищется заново каждые RepathTicks.
                 bool isShifted = tick / TARGET_SHIFT_TICKS % 2 == 1;
                 float3 feet = enemyFeet + new float3(0f, 0f, isShifted ? TARGET_SHIFT : -TARGET_SHIFT);
                 player.ReplacePosition(feet);
@@ -223,10 +222,6 @@ namespace _Project.Code.Tests.AI
             }
         }
 
-        /// <remarks>
-        /// Вертикальный ход пути стоит над XZ старта, личная дистанция сдвигает тело на сантиметры,
-        /// и нормированный остаток разворачивал бы корпус каждый тик.
-        /// </remarks>
         [Test]
         public void SeveralBatsAboveOneEnemy_DescendWithoutSpinning()
         {
@@ -248,7 +243,6 @@ namespace _Project.Code.Tests.AI
                 meter.Measure(lowHeight);
             }
 
-            // Спускаясь наискось, мышь один раз доворачивает к своей точке; крутиться — это поворачивать туда-обратно.
             foreach (GameEntity bat in bats)
             {
                 Assert.That(meter.SwungDegreesOf(bat), Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Мышь #" + bat.networkId.Value + " крутилась на спуске; " + meter.Report());
@@ -256,7 +250,6 @@ namespace _Project.Code.Tests.AI
             }
         }
 
-        /// <remarks>Две ожидающие рядом: личная дистанция разводит их, пока вертикаль пути стоит над местом старта.</remarks>
         [Test]
         public void WaitersAtTheWaitDistanceButTooHigh_DescendWithoutSpinning()
         {
@@ -303,10 +296,6 @@ namespace _Project.Code.Tests.AI
             }
         }
 
-        /// <remarks>
-        /// Цель сдвинулась по высоте ближе <c>RepathDistance</c>: путь кончился, а новый придёт только через период
-        /// поиска. Над своей точкой летун не должен рулить к остатку в сантиметры — он менял бы курс до нового пути.
-        /// </remarks>
         [Test]
         public void FlyerOverItsFinalPoint_ChangesHeightWithoutTurning()
         {
@@ -321,7 +310,6 @@ namespace _Project.Code.Tests.AI
             scene.RunTicks(ARRIVAL_TICKS);
             Assert.That(bat.isMobArrived, Is.True, "Мышь сначала доходит до своей точки");
 
-            // Новая точка выше и чуть в стороне; путь будто только что запрошен — следующий придёт через период.
             float3 raisedPoint = finalPoint + new float3(0f, HEIGHT_CHANGE, -FINAL_POINT_OFFSET);
             bat.ReplaceMobMoveGoal(raisedPoint, 1f, RAISED_STOP_DISTANCE, false);
             MobSteeringComponent steering = bat.mobSteering;
@@ -342,7 +330,6 @@ namespace _Project.Code.Tests.AI
             Assert.That(turnedDegrees, Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Над своей точкой мышь меняла курс");
         }
 
-        /// <summary>Решение ожидания так, как его применяет система решений, но каждый тик.</summary>
         private static void DecideToWait(WaitForAttackActivityData activity, GameEntity bat, GameEntity player)
         {
             MobSituation situation = new MobSituation
@@ -430,13 +417,11 @@ namespace _Project.Code.Tests.AI
                 return _turnedDegrees[bat];
             }
 
-            /// <summary>Поворот на спуске с учётом знака: один доворот к точке даёт столько же, сколько весь поворот.</summary>
             public float NetDegreesOf(GameEntity bat)
             {
                 return _netDegrees[bat];
             }
 
-            /// <summary>Сколько поворота ушло на повороты туда-обратно сверх итогового.</summary>
             public float SwungDegreesOf(GameEntity bat)
             {
                 return _turnedDegrees[bat] - math.abs(_netDegrees[bat]);

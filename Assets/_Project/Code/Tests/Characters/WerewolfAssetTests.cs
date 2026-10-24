@@ -19,7 +19,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>Поза берётся тем же путём, что в игре: через каталог отображения действий по номеру боевого действия.</remarks>
     [TestFixture]
     public sealed class WerewolfAssetTests
     {
@@ -42,7 +41,6 @@ namespace _Project.Code.Tests.Characters
 
         private const float MIN_OPEN_JAW_DEGREES = 20f;
 
-        /// <summary>Сектор укуса шире видимой морды: цель засчитывается своим объёмом, а не точкой.</summary>
         private const float MAX_SECTOR_OVER_REACH = 1.4f;
 
         private static readonly CombatActionPhase[] BitePhases =
@@ -91,7 +89,6 @@ namespace _Project.Code.Tests.Characters
             _world.Dispose();
         }
 
-        /// <remarks>Шарнир — ребёнок головы, иначе открытая пасть не пошла бы за головой в броске.</remarks>
         [Test]
         public void Rig_HangsTheJawFromTheHeadAtTheHinge()
         {
@@ -118,10 +115,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(0f, hinge.x, POSITION_TOLERANCE, "шарнир не на средней линии");
         }
 
-        /// <remarks>
-        /// Верх челюсти на высоте шарнира, иначе закрытая пасть смыкается с мордой со щелью.
-        /// Точку крепления ставит команда контента по таблице генератора.
-        /// </remarks>
         [Test]
         public void Species_HasTheLowerJawAsItsOwnPartAtTheHinge()
         {
@@ -136,7 +129,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(0f, jaw.bounds.center.x, POSITION_TOLERANCE, "челюсть не на средней линии");
         }
 
-        /// <remarks>Своя кость нужна, чтобы процедурный слой качал хвост, не двигая торс.</remarks>
         [Test]
         public void Rig_HangsTheTailFromTheHipsAtTheCroup()
         {
@@ -161,7 +153,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(0f, root.x, POSITION_TOLERANCE, "корень хвоста не на средней линии");
         }
 
-        /// <remarks>Поворот кости меряется относительно таза: в него не попадает ни наклон корпуса, ни волна галопа.</remarks>
         [Test]
         public void Tail_RelaxesWhileStandingAndLiftsOnTheRun()
         {
@@ -208,7 +199,6 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(JawOpenFromRestDegreesOf(body), MIN_OPEN_JAW_DEGREES);
         }
 
-        /// <remarks>Урон ложится в начале активной фазы, а к её концу пасть уже захлопнута — это и есть укус.</remarks>
         [Test]
         public void Bite_ShutsTheMouthInTheActivePhase()
         {
@@ -219,7 +209,6 @@ namespace _Project.Code.Tests.Characters
             Assert.LessOrEqual(JawOpenFromRestDegreesOf(body), _species.JawBreathDegrees + ANGLE_TOLERANCE);
         }
 
-        /// <remarks>В покое пасть закрыта: дышит, но не дальше, чем позволяет дыхание вида.</remarks>
         [Test]
         public void Rest_KeepsTheMouthShut()
         {
@@ -235,7 +224,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>Проверяется в осях торса: у наклонённой части мировой габарит больше её самой.</remarks>
         [Test]
         public void Bite_KeepsTheHeadOutOfTheTorso()
         {
@@ -252,10 +240,6 @@ namespace _Project.Code.Tests.Characters
             });
         }
 
-        /// <remarks>
-        /// Дальше сектора пасть смыкалась бы на цели, которой урон не достался; к концу броска морда
-        /// доходит хотя бы до доли сектора, которую можно накрывать сверх видимого.
-        /// </remarks>
         [Test]
         public void Bite_SnoutReachMatchesTheJawsSector()
         {
@@ -296,7 +280,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <summary>Ставит позу так же, как в игре: выпад сдвигает тело под сетевым корнем, кости ставит позер.</summary>
         private void Hold(CreatureBody body, CreatureActionPose pose)
         {
             body.IsPerformingAction = true;
@@ -307,7 +290,6 @@ namespace _Project.Code.Tests.Characters
                 CreaturePoser.Pose(body, true, FRAME, _world);
         }
 
-        /// <summary>Тело под сетевым корнем, как его собирает отображение мобов.</summary>
         private CreatureBody Assemble()
         {
             Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
@@ -349,7 +331,6 @@ namespace _Project.Code.Tests.Characters
             return null;
         }
 
-        /// <summary>Самая дальняя вперёд точка головы и челюсти от сетевого корня — от него и меряет сектор сервер.</summary>
         private static float SnoutReachOf(CreatureBody body, Transform networkRoot)
         {
             float farthest = float.MinValue;

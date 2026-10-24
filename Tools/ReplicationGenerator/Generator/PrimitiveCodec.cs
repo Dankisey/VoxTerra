@@ -2,14 +2,8 @@ using Microsoft.CodeAnalysis;
 
 namespace CubePG.ReplicationGenerator
 {
-    /// <summary>Как число или bool едет в пакете: вызов записи, выражение чтения и длина.</summary>
-    /// <remarks>
-    /// Знаковые типы едут беззнаковыми того же размера, float/double — своими битами: так же,
-    /// как их писал прежний кодек на отражении, иначе байты пакета разошлись бы.
-    /// </remarks>
     internal readonly struct PrimitiveCodec
     {
-        /// <summary>Строка записи; <c>{0}</c> — выражение значения.</summary>
         public readonly string WriteFormat;
         public readonly string Read;
         public readonly int Length;
@@ -79,7 +73,6 @@ namespace CubePG.ReplicationGenerator
             }
         }
 
-        /// <summary>Размер элемента буфера фиксированного размера; bool и char не копируются блоком.</summary>
         public static bool TryGetBlockElementSize(SpecialType type, out int size)
         {
             switch (type)

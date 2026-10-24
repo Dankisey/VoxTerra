@@ -3,10 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Spawn.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <remarks>
-    /// После здоровья и поведения: память смерти → уход трупов и дальних мобов → появление свободных мест.
-    /// Удаление трупа до записи смерти потеряло бы срок восстановления; новые мобы действуют со следующего тика.
-    /// </remarks>
     public sealed class MobSpawnFeature : Feature
     {
         public MobSpawnFeature(SystemsFactory systems) : base(nameof(MobSpawnFeature))

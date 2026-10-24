@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
-    /// <summary>Часы, переходы и повороты тела в чужой руке и в полёте броска. Конечности — в дорожке.</summary>
-    /// <remarks>Дорожка — две циклические фазы: вис и кувырок. Высоты — в обычном росте, арматура уменьшает их сама.</remarks>
     [Serializable]
     public sealed class CharacterCarriedPoseSettings
     {

@@ -74,7 +74,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Camp the camp debug key puts in front of the player, as one group with its leader roll and attack budget.")]
         [SerializeField] private MobCampDefinition _debugCamp;
 
-        /// <summary>Все виды сессии; кого и где ставит мир, решают составы лагерей и список бродячих.</summary>
         public IReadOnlyList<MobSpeciesDefinition> Species => _species;
         public IReadOnlyList<MobFactionSettings> Factions => _factions;
         public IReadOnlyList<MobFactionPair> FactionRelations => _factionRelations;

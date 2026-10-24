@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// Углы отсчитываются от позы покоя, в которой крыло расправлено горизонтально. Кости крыла идут от тела:
-    /// плечо, предплечье, кисть.
-    /// </remarks>
     [CreateAssetMenu(fileName = "WingAnimationSettings", menuName = "CubePG/Creatures/Wing Animation Settings")]
     public sealed class WingAnimationSettings : ScriptableObject
     {

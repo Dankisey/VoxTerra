@@ -10,10 +10,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <remarks>
-    /// Поза — функция от тика начала фазы, поэтому зритель видит тот же укус на пол-пинга позже. Выпад тела — часть
-    /// позы: тело сдвигается под сетевым корнем, а целится и бьёт сервер по сетевому корню.
-    /// </remarks>
     public sealed class MobAttackPoser
     {
         private const int NO_TICKS = 0;
@@ -36,7 +32,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             _settings = settings;
         }
 
-        /// <summary>Зовётся до шагателя: он берёт скорость по смещению тела.</summary>
         public void Advance(
             CreatureBody body,
             ushort actionDefinitionId,
@@ -51,7 +46,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             body.Root.transform.localPosition = Vector3.forward * body.ActionPose.BodyForward;
         }
 
-        /// <summary>Нет позы у действия — стойка.</summary>
         public CreatureActionPose WantedPoseOf(
             ushort actionDefinitionId,
             CombatActionPhase phase,
@@ -77,7 +71,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             return CreatureBiteMotion.Evaluate(bite, phase, progress);
         }
 
-        /// <remarks>Тик раньше начала фазы — обычное дело у зрителя: поза стоит в её начале.</remarks>
         private static float ElapsedSince(uint startTick, uint tick, float alpha)
         {
             return tick < startTick ? 0f : tick - startTick + math.saturate(alpha);

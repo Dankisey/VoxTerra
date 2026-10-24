@@ -3,18 +3,10 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Стартовые дорожки копейщика: тычок, рывок с разбега и отскок после попадания рывка.</summary>
-    /// <remarks>
-    /// Точки — в обычном росте и в осях тела от ступней: X вправо, Y вверх, Z вперёд; арматура гоблина уменьшает их сама.
-    /// Копьё двуручное: ведущая правая кисть держит его впереди, левая берёт древко ближе к торцу — её ведёт хват.
-    /// Фазы дорожки идут за фазами действия: замах, удар, отход, фиксация. Мультяшность — в беге на месте и юзе:
-    /// ноги крутятся колесом быстрее, чем бывает в жизни, а торможение пятками протаскивает тело.
-    /// </remarks>
     public static class GoblinSpearTracks
     {
         public static readonly Vector3 HipsRest = new Vector3(0f, 0.5f, 0f);
 
-        /// <summary>Стойка: копьё у пояса наконечником вперёд и чуть вверх — из каталога моделей оружия.</summary>
         public static readonly Vector3 GuardHand = new Vector3(0.25f, 0.85f, 0.45f);
         public static readonly Vector3 GuardSpear = new Vector3(0.05f, 0.25f, 1f);
 
@@ -22,8 +14,6 @@ namespace _Project.Code.Editor.Mobs
         private const float STRIKE_EASE = 0.4f;
         private const float RETURN_START_SHARE = 0.7f;
 
-        // Тычок: упреждение — копьё отведено к бедру, корпус скручен вправо, вес на задней ноге; удар — обе руки
-        // выбрасывают копьё вперёд, левая нога шагает, корпус подаётся за ним; отход — назад в стойку.
         private const float THRUST_WIND_TWIST = 15f;
         private const float THRUST_WIND_HIPS_TWIST = 10f;
         private const float THRUST_STRIKE_TWIST = -10f;
@@ -36,15 +26,12 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _thrustStep = new Vector3(0f, 0f, 0.25f);
         private static readonly Vector3 _thrustArc = new Vector3(0.05f, 0.05f, 0f);
 
-        // Разгон на месте: присел, наклонился вперёд, копьё взято наперевес, ноги крутятся колесом всё быстрее;
-        // голова смотрит на цель. Рывок — тот же бег ещё быстрее и ниже, корпус лёг вперёд.
         private const float RUN_UP_LEAN = 20f;
         private const float DASH_LEAN = 30f;
         private const float RUN_UP_STEPS = 6f;
         private const float DASH_STEPS = 5f;
         private const float RUN_BOBS_PER_STEP = 2f;
 
-        /// <summary>Вторая нога на полшага позади первой.</summary>
         private const float HALF_STEP_OFFSET = 0.5f;
         private static readonly Vector3 _runUpHips = new Vector3(0f, 0.42f, -0.05f);
         private static readonly Vector3 _dashHips = new Vector3(0f, 0.45f, 0.05f);
@@ -56,8 +43,6 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _runLift = new Vector3(0f, 0.25f, 0f);
         private static readonly Vector3 _runBob = new Vector3(0f, 0.04f, 0f);
 
-        // Юз после промаха: откинулся назад, передняя нога пяткой вперёд, носок задран, задняя подогнута; тело
-        // протаскивает по земле, оно трясётся, копьё задралось. Под конец — в стойку.
         private const float SKID_LEAN = -25f;
         private const float SKID_TORSO_LEAN = -10f;
         private const float SKID_HEAD_LEAN = -10f;
@@ -70,8 +55,6 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _skidSpear = new Vector3(0f, 0.6f, 0.8f);
         private static readonly Vector3 _skidJudder = new Vector3(0.02f, 0.01f, 0f);
 
-        // Отскок после попадания рывка: удар отбрасывает корпус назад, копьё вскидывается, голова мотается;
-        // потом один подскок на месте — и в стойку.
         private const float BOUNCE_LEAN = -20f;
         private const float BOUNCE_HEAD_LEAN = -15f;
         private const float BOUNCE_HOP_SHARE = 0.6f;
@@ -186,7 +169,6 @@ namespace _Project.Code.Editor.Mobs
             return PoseTrack.Create(jolt, stunned, recover, Guard("Finish"));
         }
 
-        /// <summary>Стопа крутится колесом вокруг своего места в стойке: вперёд-назад синусом, вверх — только над землёй.</summary>
         private static PosePartMotion RunningFoot(PosePart foot, Vector3 stride, float steps, float offset)
         {
             PosePointCycle swing = PosePointCycle.Create(stride).WithFrequency(steps).WithOffset(offset);
@@ -227,7 +209,6 @@ namespace _Project.Code.Editor.Mobs
             return PosePartMotion.Between(PosePart.Torso, from, to);
         }
 
-        /// <summary>Голова следит за взглядом, ключи лишь добавляют наклон: минус — подбородок вверх.</summary>
         private static PosePartMotion Head(float fromLean, float toLean)
         {
             return PosePartMotion.Between(PosePart.Head, Twisted(0f).WithLean(fromLean), Twisted(0f).WithLean(toLean)).WithSpace(PoseSpace.Look);
@@ -243,7 +224,6 @@ namespace _Project.Code.Editor.Mobs
                 .WithArc(handArc);
         }
 
-        /// <summary>Стопа смещением от своего места в стойке; наклон: плюс — носок вниз.</summary>
         private static PosePartMotion Foot(PosePart foot, PosePartKey from, PosePartKey to)
         {
             return PosePartMotion.Between(foot, from, to).WithSpace(PoseSpace.StanceFoot);

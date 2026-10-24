@@ -7,10 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// Лапы тянутся назад: перепонка идёт от крыла к лодыжкам. Скорость и разворот мерит сам по смещению корня.
-    /// Корпус поворачивается вокруг плеч крыльев: тело висит на них.
-    /// </remarks>
     public sealed class FlightAttitude
     {
         private const float FULL_TURN = 2f * math.PI;
@@ -26,7 +22,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         private float _bankDegrees;
         private float _noseUpDegrees;
 
-        /// <param name="pivotRest">Точка, вокруг которой наклоняется корпус, в осях корня в позе покоя.</param>
         public FlightAttitude(WingAnimationSettings settings, Vector3 pivotRest, IReadOnlyList<CreatureLimb> legs)
         {
             _settings = settings;
@@ -39,13 +34,10 @@ namespace _Project.Code.Client.Presentation.Creatures
             _noseUpDegrees = settings.HoverPitchDegrees;
         }
 
-        /// <summary>Горизонтальная скорость полёта за прошлый кадр, м/с.</summary>
         public float Speed => _speed;
 
-        /// <summary>Крен вправо в градусах: правое крыло ниже левого.</summary>
         public float BankDegrees => _bankDegrees;
 
-        /// <summary>Наклон носом вверх в градусах, без качания от взмахов.</summary>
         public float NoseUpDegrees => _noseUpDegrees;
 
         public void Measure(Transform root, float deltaTime)
@@ -64,7 +56,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             float speed = new Vector2(shift.x, shift.z).magnitude / deltaTime;
             float turnRate = FootStepper.WrappedAngle(yaw - _previousYaw) / deltaTime;
 
-            // Крен уравновешивает центростремительное ускорение: скорость на угловую скорость.
             float sidewaysAcceleration = speed * turnRate;
             float wantedBank = math.clamp(sidewaysAcceleration * _settings.BankPerAcceleration, -_settings.MaxBankDegrees, _settings.MaxBankDegrees);
             float cruiseShare = math.saturate(speed / _settings.CruiseSpeed);
@@ -77,7 +68,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             Remember(position, yaw);
         }
 
-        /// <param name="flapPhase">Доля взмаха, ноль — крылья наверху: корпус ниже всего наверху взмаха и выше всего внизу.</param>
         public void PlaceOver(CreatureRigView rig, float flapPhase)
         {
             float beat = -math.cos(FULL_TURN * flapPhase);
@@ -125,7 +115,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             {
                 float outward = leg.Side == CreatureBodySide.Left ? -1f : 1f;
 
-                // Назад — вокруг оси вбок, в сторону — вокруг оси вперёд: висящая вниз нога от положительного угла уходит вправо.
                 Quaternion splayed = Quaternion.AngleAxis(_settings.LegSplayDegrees * outward, Vector3.forward);
                 Quaternion trailed = Quaternion.AngleAxis(trail, Vector3.right);
 

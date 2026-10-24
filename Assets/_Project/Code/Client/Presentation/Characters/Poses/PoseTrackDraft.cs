@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Общая постановка дорожки поверх позы под слоем: точная выборка, смесь, якоря и ограничения без кадровых аллокаций.</summary>
     public sealed class PoseTrackDraft
     {
         private const float HALF = 0.5f;

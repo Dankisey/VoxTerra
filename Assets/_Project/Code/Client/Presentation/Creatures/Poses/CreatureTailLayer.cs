@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Хвост от локального покоя; его часы продвигает владелец кадра.</summary>
     public sealed class CreatureTailLayer : IPoseLayer
     {
         private readonly CreatureBody _body;

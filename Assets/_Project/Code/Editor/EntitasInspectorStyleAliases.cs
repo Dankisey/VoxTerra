@@ -4,13 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor
 {
-    /// <summary>Возвращает инспектору Entitas стили поиска, которые Unity 6 переименовала.</summary>
-    /// <remarks>
-    /// Entitas ищет стили по старому имени с опечаткой (<c>ToolbarSeachTextField</c>), получает
-    /// <c>null</c>, и инспектор сущностей пуст, а консоль сыплет исключениями. DLL Entitas
-    /// не поправить, поэтому в скин добавляется копия нового стиля под старым именем.
-    /// Смена темы редактора алиасы теряет — помогает любая перекомпиляция.
-    /// </remarks>
     [InitializeOnLoad]
     public static class EntitasInspectorStyleAliases
     {
@@ -54,8 +47,7 @@ namespace _Project.Code.Editor
             if (hasNewStyles == false)
                 return;
 
-            // Присвоение массива целиком — единственный способ заставить GUISkin пересобрать
-            // свой словарь стилей: правка списка на месте в него не попадёт.
+            // Replacing the array rebuilds the skin lookup; changing its entries does not.
             skin.customStyles = styles.ToArray();
         }
     }

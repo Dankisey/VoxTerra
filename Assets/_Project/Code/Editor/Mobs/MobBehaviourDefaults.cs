@@ -7,11 +7,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Стартовые графы поведения: из них меню контента создаёт ассет, если его ещё нет.</summary>
-    /// <remarks>
-    /// Числа — стартовые; подобранные в инспекторе ассета меню не переписывает.
-    /// Тесты собирают тот же граф, чтобы проверять то, что пойдёт в игру.
-    /// </remarks>
     public static class MobBehaviourDefaults
     {
         public const string IDLE = "Idle";
@@ -36,7 +31,6 @@ namespace _Project.Code.Editor.Mobs
         private const float ARCHER_PREFERRED_DISTANCE = 10f;
         private const float ARCHER_MAX_DISTANCE = 16f;
 
-        /// <summary>Сколько волк ищет путь к недостижимому врагу, прежде чем сдаться.</summary>
         private const int FIND_WAY_TICKS = 600;
         private const int FIND_WAY_STEP_TICKS = 75;
         private const float FIND_WAY_RADIUS = 5f;
@@ -52,39 +46,28 @@ namespace _Project.Code.Editor.Mobs
         private const float BITE_REACH = 1.8f;
         private const float CLOSE_IN_DISTANCE = 1.2f;
 
-        /// <summary>Дальше этого враг уходит из атаки обратно в погоню. Больше досягаемости — иначе существо дёргалось бы на границе.</summary>
         private const float LEAVE_ATTACK_DISTANCE = 3f;
 
-        /// <summary>Крупный монстр входит в бой с дальнего края броска своего: ближе вход — и бросок на подходе не выпадал бы.</summary>
         private const float BRUTE_REACH = 18f;
         private const float BRUTE_CLOSE_IN_DISTANCE = 3.5f;
         private const float BRUTE_LEAVE_ATTACK_DISTANCE = 21f;
         private const float BRUTE_PHASE_HEALTH_SHARE = 0.5f;
         private const byte BRUTE_LATER_PHASE = 1;
 
-        /// <summary>Копейщик входит в бой с дальнего края рывка: ближе вход — и рывок на подходе не выпадал бы.</summary>
         private const float SPEARMAN_REACH = 8f;
         private const float SPEARMAN_CLOSE_IN_DISTANCE = 1.2f;
         private const float SPEARMAN_LEAVE_ATTACK_DISTANCE = 10f;
 
-        /// <summary>Статус-щит дороги домой из боевого каталога или <c>null</c>, если каталог собран без него.</summary>
         public static StatusDefinition FindReturnHomeShield(CombatCatalogData definitions)
         {
             return definitions.StatusById(CombatContentIds.Statuses.RETURN_HOME_SHIELD);
         }
 
-        /// <summary>
-        /// Волколак: стоит и бродит у дома, гонится за замеченным, кусает в упор; к недостижимому ищет путь ограниченное время
-        /// и сдаётся; за пределом привязки уходит домой.
-        /// </summary>
         public static MobBehaviourDefinition CreateWolf(StatusDefinition returnHomeShield)
         {
             return CreateMelee(returnHomeShield, BITE_REACH, CLOSE_IN_DISTANCE, LEAVE_ATTACK_DISTANCE);
         }
 
-        /// <summary>
-        /// Крупный монстр: тот же патруль, погоня, поиск пути и возврат, что у волколака, с дистанциями тяжёлого удара.
-        /// </summary>
         public static MobBehaviourDefinition CreateBrute(StatusDefinition returnHomeShield, CombatActionDefinition phaseAction = null)
         {
             MobBehaviourDefinition behaviour = CreateMelee(returnHomeShield, BRUTE_REACH, BRUTE_CLOSE_IN_DISTANCE, BRUTE_LEAVE_ATTACK_DISTANCE);
@@ -110,7 +93,6 @@ namespace _Project.Code.Editor.Mobs
 
                 List<MobTransitionData> transitions = new List<MobTransitionData>();
 
-                // Возврат за привязкой остаётся важнее нового боевого действия.
                 foreach (MobTransitionData transition in state.Transitions)
                 {
                     if (transition.TargetStateKey == RETURN_HOME)
@@ -146,7 +128,6 @@ namespace _Project.Code.Editor.Mobs
             behaviour.ApplyStatesForAuthoring(states);
         }
 
-        /// <summary>Обновляет только условия существующих переходов фазы, сохраняя остальные авторские данные графа.</summary>
         public static void ApplyPhaseChangeForAuthoring(MobBehaviourDefinition behaviour, CombatActionDefinition action)
         {
             foreach (MobStateData state in behaviour.States)
@@ -174,18 +155,11 @@ namespace _Project.Code.Editor.Mobs
             );
         }
 
-        /// <summary>
-        /// Гоблин-копейщик: тот же патруль, погоня, поиск пути и возврат, что у волколака; в бой входит издали, откуда
-        /// уже достаёт рывком, а вблизи колет тычком.
-        /// </summary>
         public static MobBehaviourDefinition CreateSpearman(StatusDefinition returnHomeShield)
         {
             return CreateMelee(returnHomeShield, SPEARMAN_REACH, SPEARMAN_CLOSE_IN_DISTANCE, SPEARMAN_LEAVE_ATTACK_DISTANCE);
         }
 
-        /// <param name="reach">С какой дистанции между ступнями погоня переходит в атаку.</param>
-        /// <param name="closeInDistance">До какой дистанции существо подходит к врагу вне досягаемости.</param>
-        /// <param name="leaveAttackDistance">Дальше этого атака снова становится погоней; больше досягаемости.</param>
         private static MobBehaviourDefinition CreateMelee(
             StatusDefinition returnHomeShield,
             float reach,
@@ -262,7 +236,6 @@ namespace _Project.Code.Editor.Mobs
             );
         }
 
-        /// <summary>Тот же патруль, память, очередь и возврат; боевые состояния держат дистанцию для стрельбы.</summary>
         public static MobBehaviourDefinition CreateArcher(StatusDefinition returnHomeShield)
         {
             MobBehaviourDefinition behaviour = CreateWolf(returnHomeShield);

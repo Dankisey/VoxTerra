@@ -3,7 +3,6 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.Presentation.Combat.Stagger
 {
-    /// <summary>Одно кольцо вращающихся звёзд и их золотых следов над видимой головой.</summary>
     public sealed class StaggerStars
     {
         private const float FULL_TURN = 360f;
@@ -27,7 +26,6 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
         public StaggerStars(Mesh mesh, Material cubeMaterial, Material trailMaterial, StaggerStarsVisual visual)
         {
             _visual = visual;
-            // Отдельный корень: обход обводки тела не должен захватить звёзды и их следы.
             _root = new GameObject("StaggerStars");
             _root.SetActive(false);
             _stars = new Transform[visual.Count];

@@ -3,12 +3,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 {
-    /// <summary>Разгон, торможение и ограничение скорости при повороте.</summary>
     public sealed class MobSteeringSpeed
     {
         private const float FULL_SPEED_SHARE = 1f;
 
-        /// <param name="maxShare">Предел доли сразу, без торможения разгоном: на крутом отрезке полёта вертикаль иначе не успеет.</param>
         public void Apply(in MobSteeringInput input, float3 heading, float wantedShare, float maxShare, ref MobSteeringResult result)
         {
             float speedChange = input.Species.Acceleration / math.max(input.MoveSpeed, math.EPSILON) * SimulationTime.TICK_DELTA;

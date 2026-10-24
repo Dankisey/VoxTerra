@@ -2,8 +2,6 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Кисть тянется к точке мира поверх собранной под ней позы: хватает предмет там, где он лежит.</summary>
-    /// <remarks>Двигает только точку кисти: поворот остаётся от дорожки, а при неполной доле кисть идёт между дорожкой и точкой.</remarks>
     public sealed class HandReachLayer : IPoseLayer
     {
         private CreatureBone _hand;

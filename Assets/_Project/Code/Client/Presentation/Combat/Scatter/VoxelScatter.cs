@@ -4,11 +4,6 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.Presentation.Combat.Scatter
 {
-    /// <summary>Один разлёт вокселей: кубики летят, падают, ложатся и съёживаются к концу срока.</summary>
-    /// <remarks>
-    /// Все кубики — один меш, переписываемый каждый кадр: сотня объектов на разлёт дороже одной перезаписи вершин.
-    /// Корень ни к кому не привязан: тело, из которого кубики вылетели, исчезает раньше, чем они догорят.
-    /// </remarks>
     public sealed class VoxelScatter
     {
         public const string ROOT_NAME = "VoxelScatter";
@@ -44,7 +39,6 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
 
         public IReadOnlyList<ScatterCube> Cubes => _cubes;
 
-        /// <summary>Возвращает <c>true</c>, когда все кубики исчезли и разлёт можно убрать.</summary>
         public bool IsFinished => _elapsedSeconds >= _motion.LifetimeSeconds || AreAllGone();
 
         public void Advance(float deltaTime)
@@ -91,7 +85,6 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
             return true;
         }
 
-        /// <remarks>Кубик, родившийся внутри блока, — стена вплотную — выпускать некуда.</remarks>
         private static List<ScatterCube> FreeCubesOf(IReadOnlyList<ScatterCube> cubes, ScatterCubeMover mover)
         {
             List<ScatterCube> free = new List<ScatterCube>(cubes.Count);
@@ -105,7 +98,6 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
             return free;
         }
 
-        /// <remarks>Каждый кубик собирается единичным в нуле: его вершины — смещения углов от центра.</remarks>
         private static Mesh BuildMesh(List<ScatterCube> cubes)
         {
             CubeMeshBuilder builder = new CubeMeshBuilder(cubes.Count);
@@ -129,7 +121,6 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
             renderer.shadowCastingMode = ShadowCastingMode.On;
             renderer.receiveShadows = true;
 
-            // Цвет уже в вершинах: тонировка материала тела не должна перекрасить кубики.
             MaterialPropertyBlock properties = new MaterialPropertyBlock();
             properties.SetColor(TintId, Color.white);
             renderer.SetPropertyBlock(properties);
@@ -137,7 +128,7 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
             return root;
         }
 
-        /// <remarks>Съёживается кубик к своему низу: лежащий остаётся на блоке, а не повисает над ним.</remarks>
+        // Shrink toward the bottom so settled cubes stay on the ground.
         private void WriteVertices()
         {
             for (int index = 0; index < _cubes.Count; index++)

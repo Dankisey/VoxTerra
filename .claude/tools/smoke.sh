@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Входит в Play, поднимает хост, ждёт мира и игрока, печатает не-Log сообщения консоли, выходит из Play.
 cd /f/UnityProjects/CubePG || exit 1
 
 unity command save_all --format json >/dev/null 2>&1

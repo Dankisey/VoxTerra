@@ -25,10 +25,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <remarks>
-    /// Тело ложится под сетевой корень: его возит <c>NetworkTransform</c>. Вид может прийти не в первый кадр,
-    /// поэтому тело собирается в первом кадре, где он известен.
-    /// </remarks>
     public sealed class MobView : ICombatantView
     {
         private const float NO_FLASH = 0f;
@@ -48,7 +44,6 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly RigSmoothing _smoothing = new RigSmoothing();
         private readonly HeldBodyPlacement _heldPlacement = new HeldBodyPlacement();
 
-        /// <summary>Тело, которое рука этого существа хватает или держит в нынешнем кадре.</summary>
         private MobView _bodyInHand;
         private readonly CharacterHitReaction _hitReaction = new CharacterHitReaction();
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
@@ -87,15 +82,12 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         public uint NetworkId => ExistsInScene ? _replicator.NetworkId : NO_NETWORK_ID;
 
-        /// <remarks>Существом не владеет никто: им правит сервер.</remarks>
         public bool IsOwner => false;
 
         public float3 FeetPosition => ExistsInScene ? (float3)_replicator.transform.position : float3.zero;
 
-        /// <remarks>Поза атаки — косметика тела: целится перекрестие в сетевой корень, туда же бьёт сервер.</remarks>
         public float3 VisibleFeetPosition => FeetPosition;
 
-        /// <remarks>Корень собранного тела. <c>null</c>, пока вид не приехал и тело не собрано.</remarks>
         public Transform VisibleBody
         {
             get
@@ -108,7 +100,6 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         public Transform HeadBone => _body?.Rig.BoneOf(CreatureBone.Head);
 
-        /// <summary>Кисть без оружия, которой существо хватает своих; у не-гуманоида её нет.</summary>
         public Transform FreeHand => _humanoid?.FreeHand;
 
         public Transform TorsoBone => _body != null ? CombatantTorsoBone.Of(_body.Rig) : null;
@@ -124,7 +115,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
-        /// <remarks>У стрелка визуал выходит между кистями и затем сходится с серверной дугой от груди.</remarks>
         public Vector3 VisibleLaunchPoint => _humanoid != null
             ? _humanoid.VisibleLaunchPoint
             : (Vector3)ProjectileLaunchPoint.AtChestOf(VisibleFeetPosition, Shape.Height);
@@ -147,10 +137,8 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
-        /// <summary>Отклик на попадание: у гуманоида он же наклоняет корпус и останавливает кадр, как у игрока.</summary>
         private CharacterHitReaction HitReaction => _humanoid != null ? _humanoid.Pose.HitReaction : _hitReaction;
 
-        /// <summary>Сущность существа: серверная у хоста, зеркало у клиента. <c>null</c>, пока номер не приехал.</summary>
         private GameEntity Entity
         {
             get
@@ -163,7 +151,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
-        /// <remarks>У существа действие — его атака: определение по номеру из реплицированного состояния.</remarks>
         public bool TryGetVisibleActionDefinition(out VisibleCombatAction action, out CombatActionDefinition definition)
         {
             action = default(VisibleCombatAction);
@@ -216,7 +203,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             HitReaction.StartWithFlash(direction, now, settings);
         }
 
-        /// <param name="tick">Тик сети и доля <paramref name="alpha"/> внутри него — для сглаживания на хосте.</param>
         public void Update(float deltaTime, uint tick, float alpha)
         {
             MobView bodyInHand = _bodyInHand;
@@ -235,7 +221,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (_body == null)
                 return;
 
-            // Мёртвое тело замирает: его прячет и рассыпает на кубики DeathShatterPresentationService.
             if (_humanoid != null)
             {
                 AnimateHumanoid(mob, bodyInHand, deltaTime, tick, alpha);
@@ -253,7 +238,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             ApplyFlash(Time.unscaledTime);
         }
 
-        /// <summary>Номер того, чья рука выбрала или держит это существо.</summary>
         public bool TryGetHolderNetworkId(out uint holderNetworkId)
         {
             GameEntity mob = ExistsInScene ? Entity : null;
@@ -263,15 +247,11 @@ namespace _Project.Code.Client.Presentation.Mobs
             return isHeld;
         }
 
-        /// <summary>Рука этого существа хватает или держит <paramref name="body"/> в нынешнем кадре: кисть потянется к нему.</summary>
-        /// <remarks>Задаётся до позы кадра и забывается в ней.</remarks>
         public void ReachFor(MobView body)
         {
             _bodyInHand = body;
         }
 
-        /// <summary>Тело в руке показывается на кисти держащего; без держащего возвращается на своё место.</summary>
-        /// <remarks>Зовётся после поз всех существ кадра: кисть держащего уже стоит там, где её видно.</remarks>
         public void HangOnHolderHand(MobView holder, uint tick, float deltaTime)
         {
             GameEntity mob = ExistsInScene ? Entity : null;
@@ -294,7 +274,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             _heldPlacement.HangOnHand(root, hand, holder.VisibleBody.rotation, _body.Rig.ArmatureScale, settings);
         }
 
-        /// <remarks>После переноса тела на видимую кисть: искры следуют окончательному месту тела этого кадра.</remarks>
         public void UpdateStatusPresentation(uint tick, float deltaTime)
         {
             if (_body == null)
@@ -348,10 +327,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
-        /// <remarks>
-        /// Выпад атаки уже лежит в <c>localPosition</c> корня тела и переносится в сглаженную позу: мировая поза,
-        /// записанная до позы атаки, перезаписывалась бы ею, и тело на хосте прыгало раз в тик.
-        /// </remarks>
+        // Preserve the attack lunge when replacing the body pose with host smoothing.
         private void SmoothBody(uint tick, float alpha)
         {
             if (_bridge == null || _bridge.NeedsOwnSmoothing == false)
@@ -383,10 +359,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             return CreatureSpeciesValidator.TryValidate(species, _errors);
         }
 
-        /// <remarks>
-        /// Поза атаки ставится до шагателя: её выпад сдвигает тело под корнем, и лапы переставляются по этому
-        /// смещению, как при настоящем рывке.
-        /// </remarks>
         private void Animate(GameEntity mob, float deltaTime, uint tick, float alpha)
         {
             CombatActionState action = mob.hasCombatActionState
@@ -397,10 +369,8 @@ namespace _Project.Code.Client.Presentation.Mobs
 
             _attackPoser.Advance(_body, action.DefinitionId, phase, action.PhaseStartedAtTick, deltaTime);
 
-            // После позы атаки и до шагателя: он берёт скорость тела по сдвигу корня тела за кадр.
             SmoothBody(tick, alpha);
 
-            // Подъём на ступень — не полёт: лапы всходят своими шагами, а не поджимаются в воздухе.
             bool isGrounded = mob.isGrounded || mob.hasSteppingUp;
             bool isStaggered = StaggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick);
 
@@ -409,10 +379,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             CreaturePoser.Pose(_body, isGrounded, clock, _world, isStaggered, _body.Species.Animation.Body.HeadStagger, mob.isSwimming);
         }
 
-        /// <remarks>
-        /// Гуманоида ведёт общий исполнитель позы, как игрока; мёртвого — тоже, чтобы слои сбросились, а сглаживание
-        /// корня тела остаётся общим путём мобов.
-        /// </remarks>
         private void AnimateHumanoid(GameEntity mob, MobView bodyInHand, float deltaTime, uint tick, float alpha)
         {
             CombatActionState action = mob.hasCombatActionState
@@ -425,8 +391,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
             else
             {
-                // Выпад атаки пишется в localPosition корня тела до сглаживания: оно читает его оттуда, а без
-                // сброса принимало бы за выпад свой прошлый сдвиг и уводило тело от сетевой позиции.
+                // Clear the previous smoothing offset before it can be mistaken for an attack lunge.
                 CombatActionPhase phase = (CombatActionPhase)action.PhaseIndex;
                 _attackPoser.Advance(_body, action.DefinitionId, phase, action.PhaseStartedAtTick, deltaTime);
                 SmoothBody(tick, alpha);
@@ -456,11 +421,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             _body.FitTorso();
         }
 
-        /// <summary>Кисть тянется к шкирке тела в руке: в тик захвата она на ней, где бы тело ни стояло.</summary>
-        /// <remarks>
-        /// Шкирка берётся от места, где сервер держит тело до захвата, а не от его показа: место не меняется, и кисть
-        /// в тик захвата приходит туда же, откуда тело поднимается.
-        /// </remarks>
+        // Use the server holding point so the hand meets the body where pickup starts.
         private HandReach FreeHandReachOf(GameEntity mob, MobView bodyInHand, in CombatActionState action, uint tick, float alpha)
         {
             GameEntity body = bodyInHand != null && bodyInHand.ExistsInScene ? bodyInHand.Entity : null;
@@ -478,7 +439,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             return new HandReach(scruff, share);
         }
 
-        /// <remarks>До тика захвата выбранное тело ещё стоит и ждёт руку.</remarks>
         private static bool IsGrabbedAt(HeldBodyComponent held, uint tick)
         {
             int ticksSinceGrab = (int)(tick - held.GrabbedAtTick);
@@ -498,7 +458,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             return chest + (float3)_body.Root.transform.forward * FALLBACK_AIM_DISTANCE;
         }
 
-        /// <remarks>Цель берётся по реплицированному номеру; без её формы голова смотрит в точку выстрела.</remarks>
         private float3 LookPointOf(GameEntity mob, float3 aimPoint)
         {
             const float FACE_HEIGHT_SHARE = 0.85f;

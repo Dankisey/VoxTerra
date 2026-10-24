@@ -111,7 +111,7 @@ def violations(text):
             continue
         found.append((open_index, close_index))
 
-    # Внешняя скобка, закрытая сразу за внутренней и открытая на той же строке, уезжает вместе с ней: '));'.
+    # The inner insertion already moves adjacent closers on the same line.
     by_close = {close: open_ for open_, close in found}
     kept = []
     for open_index, close_index in found:
@@ -125,7 +125,6 @@ def violations(text):
 
 def fix(text):
     found = violations(text)
-    # правим с конца, чтобы индексы начал не съезжали
     for open_index, close_index in sorted(found, key=lambda pair: pair[1], reverse=True):
         indent = indent_of(text, open_index)
         head = text[:close_index].rstrip(' \t')

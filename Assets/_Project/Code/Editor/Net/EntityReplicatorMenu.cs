@@ -7,12 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Net
 {
-    /// <summary>Вешает <see cref="EntityReplicator"/> на сетевые префабы бойцов и пересериализует их сетевые объекты.</summary>
-    /// <remarks>
-    /// Префабы правятся только отсюда, не руками: за добавлением сразу идёт ресериализация
-    /// (<see cref="FishNetPrefabAuthoring"/>). Порядок компонентов на префабе от этого меняется, и это нормально:
-    /// сервер и клиент собираются из одного кода и одних префабов.
-    /// </remarks>
     public static class EntityReplicatorMenu
     {
         private const string PLAYER_PREFAB_PATH = "Assets/_Project/Prefabs/Player.prefab";

@@ -1,5 +1,4 @@
-﻿# Run from any directory: powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Documentation/check-agent-docs.ps1
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $projectRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $docProblems = [System.Collections.Generic.List[string]]::new()
 $docFiles = [System.Collections.Generic.List[string]]::new()
@@ -92,7 +91,6 @@ $linkCount = 0
 foreach ($docPath in $docFiles) {
     if (-not (Test-Path -LiteralPath $docPath -PathType Leaf)) { continue }
     $docText = Read-Doc $docPath
-    # Examples in code fences are not document links.
     $docText = [regex]::Replace($docText, '(?ms)^```[^\n]*\n.*?^```[^\n]*$', '')
     foreach ($match in [regex]::Matches($docText, '(?<!!)\[[^\]\r\n]+\]\(([^)\r\n]+)\)')) {
         $target = $match.Groups[1].Value.Trim().Trim('<', '>')

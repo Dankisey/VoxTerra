@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    /// <summary>
-    /// Все арматуры существ. Арматура, не перечисленная здесь, для игры не существует:
-    /// по номеру её не найдут, и валидатор её не проверит.
-    /// </summary>
     [CreateAssetMenu(fileName = "CreatureRigCatalog", menuName = "CubePG/Creature Rig Catalog")]
     public sealed class CreatureRigCatalog : ScriptableObject
     {
@@ -34,7 +30,6 @@ namespace _Project.Code.Shared.Characters
             return false;
         }
 
-        /// <summary>Вносит арматуру в каталог, если её там ещё нет. Только для авторинга.</summary>
         public void AddRigForAuthoring(CreatureRigDefinition rig)
         {
             if (rig != null && _rigs.Contains(rig) == false)

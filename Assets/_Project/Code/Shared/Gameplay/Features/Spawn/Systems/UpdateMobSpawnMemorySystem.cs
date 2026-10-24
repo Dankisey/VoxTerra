@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 {
-    /// <summary>Запоминает выбитые места и ведёт общий приостанавливаемый срок лагеря.</summary>
     public sealed class UpdateMobSpawnMemorySystem : IExecuteSystem
     {
         private const int PROTECTION_CHUNKS = 1;

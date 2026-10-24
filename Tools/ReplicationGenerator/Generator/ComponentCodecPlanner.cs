@@ -6,13 +6,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CubePG.ReplicationGenerator
 {
-    /// <summary>Разбирает поля компонента и собирает, как каждое пишется в пакет и читается обратно.</summary>
-    /// <remarks>
-    /// Поля идут в порядке объявления — тот же порядок давал прежний кодек, сортируя по MetadataToken.
-    /// Структура из одних публичных полей разворачивается прямо в кодек компонента. Структура
-    /// с приватными полями или буфером фиксированного размера пишет себя сама: генератор дописывает
-    /// в её partial-часть методы, которым видны приватные поля.
-    /// </remarks>
     internal sealed class ComponentCodecPlanner
     {
         private const string COMPONENT_SUFFIX = "Component";
@@ -54,11 +47,7 @@ namespace CubePG.ReplicationGenerator
             return _plan;
         }
 
-        /// <remarks>
-        /// Номер компонента создаёт Jenny, а Jenny читает уже собранную DLL Shared. Ошибка компиляции
-        /// здесь замкнула бы круг: без DLL нет номера, без номера нет DLL. Поэтому новый компонент
-        /// пропускается с предупреждением до следующей генерации.
-        /// </remarks>
+        // Jenny reads the compiled Shared DLL, so a missing lookup entry must not block compilation.
         private void WaitForLookup()
         {
             _plan.IsWaitingForLookup = true;
@@ -79,7 +68,6 @@ namespace CubePG.ReplicationGenerator
             return hasSuffix ? className.Substring(0, className.Length - COMPONENT_SUFFIX.Length) : className;
         }
 
-        /// <param name="isInsideOwner">Код пишется внутри самой структуры, и её приватные поля видны.</param>
         private void AddFields(INamedTypeSymbol owner, string accessPrefix, string path, CodecBody body, bool isInsideOwner)
         {
             foreach (IFieldSymbol field in InstanceFieldsOf(owner))
@@ -215,10 +203,7 @@ namespace CubePG.ReplicationGenerator
             body.Length += LengthOfSelfWritingStruct(type, path);
         }
 
-        /// <remarks>
-        /// Чужая сборка подключена метаданными, и у её структур видны только публичные поля: приватное
-        /// поле пропало бы из пакета молча. Математика Unity — одни публичные поля, ей можно доверять.
-        /// </remarks>
+        // Foreign metadata can hide fields; only Unity.Mathematics has a trusted public layout.
         private void AddForeignStruct(INamedTypeSymbol type, string access, string path, Location location, CodecBody body)
         {
             string namespaceName = type.ContainingNamespace.ToDisplayString();
@@ -248,7 +233,6 @@ namespace CubePG.ReplicationGenerator
             return structPlan.Body.Length;
         }
 
-        /// <remarks>Блок копируется как есть, тем же размером, что давал Marshal.SizeOf у прежнего кодека.</remarks>
         private void AddFixedBuffer(IFieldSymbol field, string access, string path, Location location, CodecBody body)
         {
             ITypeSymbol element = ((IPointerTypeSymbol)field.Type).PointedAtType;

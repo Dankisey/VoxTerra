@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    /// <summary>Дорожка лазания и настройки поиска опор, перехватов и входа в позу.</summary>
     [Serializable]
     public sealed class CharacterClimbPoseSettings
     {

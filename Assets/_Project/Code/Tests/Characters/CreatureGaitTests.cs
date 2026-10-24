@@ -9,11 +9,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>
-    /// Замеры двуногого на бегу приняты на глаз, поэтому тест стережёт их, а не формулу.
-    /// Четвероногий условный — две пары ног с пропорциями двуногого: правило «на земле половина ног»
-    /// от формы ног не зависит.
-    /// </remarks>
     [TestFixture]
     public sealed class CreatureGaitTests
     {
@@ -171,10 +166,6 @@ namespace _Project.Code.Tests.Characters
                 Assert.GreaterOrEqual(liftsPerLeg[leg], 5, gait + ": нога " + leg + " почти не шагала");
         }
 
-        /// <remarks>
-        /// Скорость видимого тела гуляет всегда: её считают по смещению сглаженного объекта. Колебание
-        /// у порога рыси на треть запаса без гистерезиса меняло бы походку каждый кадр.
-        /// </remarks>
         [Test]
         public void Quadruped_SpeedJitteringAtTheThreshold_DoesNotFlipGaits()
         {
@@ -242,7 +233,6 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(liftsAfterReturn, 4, "после возврата в шаг ноги перестали шагать");
         }
 
-        /// <summary>Ноги по порядку: передние левая и правая, задние левая и правая.</summary>
         private static GaitSet QuadrupedGaits()
         {
             return new GaitSet(
@@ -280,7 +270,6 @@ namespace _Project.Code.Tests.Characters
                 wasPlanted[leg] = feet.IsPlanted(leg);
         }
 
-        /// <remarks>Запас в половину разведения: страховка от слияния стоп сильнее предела ноги.</remarks>
         private void AssertLegsWithinReach(FootPlacement feet, LegPairLayout[] pairs, string message)
         {
             for (int leg = 0; leg < feet.LegCount; leg++)

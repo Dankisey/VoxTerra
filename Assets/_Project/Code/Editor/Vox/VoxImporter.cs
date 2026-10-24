@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Vox
 {
-    /// <summary>Импортирует MagicaVoxel <c>.vox</c> как меш части персонажа.</summary>
-    /// <remarks>
-    /// Меняешь результат разбора или сборки меша — подними <see cref="IMPORTER_VERSION"/>,
-    /// иначе Unity оставит в кэше старый меш.
-    /// </remarks>
     [ScriptedImporter(IMPORTER_VERSION, EXTENSION)]
     public sealed class VoxImporter : ScriptedImporter
     {
@@ -23,8 +18,6 @@ namespace _Project.Code.Editor.Vox
 
         public float VoxelSize => VoxelSizeOf(_detail);
 
-        /// <summary>Задаёт кратность и точку крепления кодом — так их ставит команда контента по таблице генератора.</summary>
-        /// <returns><c>true</c>, если что-то поменялось и часть надо переимпортировать.</returns>
         public bool ApplyForAuthoring(VoxDetail detail, VoxPivot pivot, Vector3 customPivotVoxels)
         {
             bool isSame = _detail == detail && _pivot == pivot && _customPivotVoxels == customPivotVoxels;

@@ -35,6 +35,9 @@ Decides what a mob does: looks, remembers enemies, selects state and intent. Pat
 
 - If fleeing ends at an unreachable goal, `MobSituation.IsMoveBlocked` lets the archer shoot from the reached distance: `MobArrived`, movement goal, and `PathFailure.Unreachable`, with `Path.Goal` matching current goal within `RepathDistance`. Keep GoTo and flee share, turn toward the enemy (`LookAt`), so the endpoint marker survives and flee/stop does not alternate. A new shot requires normal CanStartAttack/HasAttackPermission, no IsDrawingShot, and no IsShotBlocked. NodeLimit and paths to old goals do not permit this shot.
 
+- `MobDecision.Move` defaults to `Keep`, preserving the previous movement goal. Look intent has no keep mode: a decision without `HasLookGoal` clears `MobLookGoal`. Repeat look intent on each decision when it must persist.
+- Attack-table distance is activity-specific: `AttackActivityData` uses full 3D feet distance; `RangedAttackActivityData` uses XZ distance.
+
 <a id="данные-и-владельцы"></a>
 
 ## Data and owners
@@ -99,6 +102,8 @@ Decision components are server-only. `MobAimPoint` replicates for procedural ran
 - Visible: update position. Lost: keep sensing actual position for `TrackLostTargetTicks` (90, 3 s; user decision 2026-10-05, chase memory, not hearing), then search the last point. Forget after unseen `ForgetTargetAfterTicks` (300, 10 s), or enemy death. `IgnoresEnemies` states (return home) are blind and forget targets.
 - Attack only a visible reachable enemy while free. Sight, attacker tracking, memory, and late start require `TeamRelation.AreEnemies` (Hostile for a mob pair or provocation). Switching to Friendly/Neutral stops target selection and blocks new starts; an active action completes.
 
+- `MobAttackerMemory.Tick` dates its known position; `LastHitTick` dates direct damage and validates the attacker's life. Position updates do not count as fresh hits. Overriding an active ignore requires `LastHitTick > MobBehaviourState.EnteredAtTick`.
+
 <a id="стая-и-очередь-атаки"></a>
 
 ## Packs and attack queue
@@ -124,6 +129,8 @@ Decision components are server-only. `MobAimPoint` replicates for procedural ran
 - Only `DecideMobBehaviourSystem` changes `MobCombatPhase` (replicated byte, absence = 0) from graph decisions. `HealthBelowConditionData.WithIncludingEqual`, `CombatPhaseConditionData`, `IsActingConditionData`, and `AllConditionsData` define transitions without a new simulation system. Entry requires queue permission and readiness of the exact selected action (`CanStartActionConditionData`), so distant leaders keep approaching instead of stopping outside queue range. `StartCombatPhaseActivityData` waits for free action/permission, starts the exact table row, and records phase. Random selection skips `IsOnlyFromBehaviour`.
 - Troll at HP ≤50% finishes the current action then gives one uninterruptible roar. During windup it stands and turns toward the enemy through `TracksTargetInWindup` under the species turn cap. From active onward heading is locked; `RootedPhases` holds the body during active/recovery. Short tornado only at phase 0; long from 1. New cooldowns multiply by `MobSpeciesDefinition.LaterPhaseCooldownShare` (troll 0.75, otherwise 1), rounded up. Action durations and existing cooldowns stay unchanged. Full healing requested after return sets `MobCombatPhaseResetSelfRequest`; the phase owner consumes it and resets phase only after actual full health, avoiding a repeat roar before heal processing.
 
+- `PackMembers.Read` requires input sorted by `NetworkId`. `Of` returns borrowed lists: do not mutate them or retain them across `Read`. Each consuming system owns its derived membership view.
+
 <a id="провокация"></a>
 
 ## Provocation
@@ -142,6 +149,8 @@ Decision components are server-only. `MobAimPoint` replicates for procedural ran
 - After sight, when decision is due, `CheckMobShotLinesSystem` checks a visible target if the archer is free, has pack permission, and target is in attack range. Use decision tick so a same-tick start gets the same random point. If non-enemy bodies block every point, set `MobShotBlocked`; `RangedAttackActivityData` sidesteps `StepAsideDistance` (2 m), facing the enemy at `StepAsideSpeedShare` 0.6, away from the nearest blocker (exactly on-line: choose by `NetworkId` parity). Lines blocked only by blocks still shoot as before.
 - During draw, `AimMobRangedAttacksSystem` keeps the random point (`RandomAimOf`, pose only), checks line on release tick, and substitutes a clear fallback. If allies block everything, clear the point and emit no arrow (lower bow). An ally is hit only if it enters the line faster than the margin; damage/provocation follow normal neutral rules. Cost with 3 archers on a live host: aim 0.053 ms, check 0.043 ms average per tick.
 
+- `CheckMobShotLinesSystem` uses the first tracked-projectile attack row and the species-wide maximum range, rather than selecting a ready row. Review this limitation before adding several different ranged attacks to one species.
+
 <a id="недостижимый-враг"></a>
 
 ## Unreachable enemy
@@ -155,6 +164,8 @@ Decision components are server-only. `MobAimPoint` replicates for procedural ran
 ## Determinism
 
 - Creature decisions do not depend on iteration order: each reads its own snapshot. Break target/attacker ties by `NetworkId`. `MobBehaviourDeterminismTests`: two 100-tick fights with the same seed match bit for bit; without enemies a different seed sends wanderers to different points; 10 idle werewolves produce at most two decisions per tick.
+
+- `MobDecisionCostProbe` compares runs in the same Editor configuration. Its heap-growth total sums positive Mono used-heap changes on ticks without a generation-0 collection; it is not an allocation counter. Its final outcome hash does not prove tick-by-tick replay equivalence.
 
 <a id="дом-и-случайность"></a>
 

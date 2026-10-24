@@ -3,13 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    /// <summary>
-    /// Пара «слот — кость в иерархии»: чем заполнен слот у этого вида существа.
-    /// </summary>
-    /// <remarks>
-    /// <see cref="CreatureBone"/> — общий словарь на все виды, а имена костей у каждой арматуры
-    /// свои. Совпадение имени слота с именем кости у гуманоида — случайность, а не правило.
-    /// </remarks>
     [Serializable]
     public sealed class CreatureRigSlot
     {
@@ -31,7 +24,6 @@ namespace _Project.Code.Shared.Characters
 
         public CreatureBone Slot => _slot;
 
-        /// <summary>Имя объекта кости в иерархии арматуры, как его видно в префабе.</summary>
         public string BoneName => _boneName;
     }
 }

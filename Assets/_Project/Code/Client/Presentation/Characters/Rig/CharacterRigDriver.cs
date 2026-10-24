@@ -9,10 +9,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    /// <remarks>
-    /// Сервис с явным порядком в кадре, а не <c>MonoBehaviour</c>: шагатель обязан идти до подтяжки торса.
-    /// Вход кадра собирается до постановки, поэтому сам кадр не знает про сеть.
-    /// </remarks>
     public sealed class CharacterRigDriver : ILateTickable
     {
         private readonly CharacterViewRegistry _characters;

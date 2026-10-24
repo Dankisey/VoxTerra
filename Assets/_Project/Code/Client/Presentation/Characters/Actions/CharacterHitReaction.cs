@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Actions
 {
-    /// <remarks>
-    /// Только картинка, без игрового прерывания. Наклон и вспышка идут одной дугой синуса за время реакции;
-    /// у толчка без урона вспышки нет — красный означает ровно «мне прошёл урон».
-    /// </remarks>
     public sealed class CharacterHitReaction
     {
         private const float NO_FLASH = 0f;
@@ -23,7 +19,6 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
 
         public Color FlashColor => _flashColor;
 
-        /// <summary>Замораживает только кости атакующего; сеть и чужой мир продолжают идти.</summary>
         public void ApplyHitStop(float now, float durationSeconds)
         {
             _hitStopUntilTime = Mathf.Max(_hitStopUntilTime, now + Mathf.Max(0f, durationSeconds));
@@ -60,7 +55,6 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             return leanDegrees > 0f;
         }
 
-        /// <summary>Сила вспышки на этот кадр. <c>false</c> — реакции нет вовсе. Кончившуюся реакцию гасит.</summary>
         public bool TryGetFlash(float now, out float weight)
         {
             weight = NO_FLASH;

@@ -12,10 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>
-    /// Читаются настоящие файлы: тест ловит правку ассета или скрипта Blender, разъехавшуюся с кодом.
-    /// Мир для полёта — настоящий генератор рельефа.
-    /// </remarks>
     [TestFixture]
     public sealed class WingedAssetTests
     {
@@ -60,7 +56,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(ModelImporterAnimationType.None, importer.animationType);
         }
 
-        /// <remarks>Числа живут в скрипте Blender и в <see cref="WingedRigConstants"/>, связи между ними нет.</remarks>
         [Test]
         public void Rig_MatchesItsConstants()
         {
@@ -106,7 +101,6 @@ namespace _Project.Code.Tests.Characters
                 Assert.IsNotNull(body.Rig.BoneOf(part.Bone), "часть " + part.Name + " висит на отсутствующей кости");
         }
 
-        /// <remarks>Одинаковый сгиб вниз и вверх читается птичьим, а не перепончатым крылом.</remarks>
         [Test]
         public void UpStroke_FoldsTheWingCloserThanDownStroke()
         {
@@ -186,10 +180,6 @@ namespace _Project.Code.Tests.Characters
             Assert.Less(reach, WingedRigConstants.WING_TIP_SIDE * 0.5f, "сложенное крыло торчит в сторону");
         }
 
-        /// <remarks>
-        /// Коридор: ступни не ниже зазора над землёй под собой и не выше высоты полёта над самой высокой
-        /// землёй вокруг.
-        /// </remarks>
         [TestCase(2f, CreatureTestRoute.Line)]
         [TestCase(5f, CreatureTestRoute.Line)]
         [TestCase(5f, CreatureTestRoute.Circle)]
@@ -293,7 +283,6 @@ namespace _Project.Code.Tests.Characters
             return widest;
         }
 
-        /// <summary>Запястье крыла — начало кости кисти.</summary>
         private static Vector3 WristOf(CreatureBody body, int side)
         {
             CreatureBone wrist = side == LEFT ? CreatureBone.LeftWingTip : CreatureBone.RightWingTip;

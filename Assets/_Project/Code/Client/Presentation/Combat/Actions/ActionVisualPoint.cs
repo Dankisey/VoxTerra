@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Точка на теле персонажа: кость и смещение от неё в осях персонажа.</summary>
-    /// <remarks>
-    /// Смещение в осях персонажа, а не кости: кисть и стопа в позе действия повёрнуты как угодно,
-    /// и «на полметра вперёд» от их собственных осей уехало бы в сторону.
-    /// </remarks>
     [Serializable]
     public sealed class ActionVisualPoint
     {

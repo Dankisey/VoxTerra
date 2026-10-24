@@ -16,7 +16,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Группа лагеря: состав от спавна, бюджет мест, цена места и вожак.</summary>
     [TestFixture]
     public sealed class CampPackTests
     {

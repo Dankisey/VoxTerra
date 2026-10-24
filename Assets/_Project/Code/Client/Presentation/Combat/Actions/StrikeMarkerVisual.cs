@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Как выглядит метка удара на земле: кольцо по краю объёма и заливка, растущая к удару.</summary>
     [Serializable]
     public sealed class StrikeMarkerVisual
     {

@@ -5,8 +5,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>Серверная область населения: полные вертикальные столбцы вокруг всех игроков.</summary>
-    /// <remarks>Чистая формула. Визуальные резиденты хоста не расширяют область симуляции мобов.</remarks>
     public static class MobSpawnArea
     {
         public static int2 ColumnAt(float3 feet)

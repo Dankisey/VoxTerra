@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
-    /// <remarks>
-    /// Точка в квадрате, а не в круге — без синуса, для брожения разница не видна.
-    /// Недостижимую точку путь заменит ближайшей достижимой.
-    /// </remarks>
     [Serializable]
     [InspectorNameForType("Wander", "Walks to a random spot near home, or near itself when it has no home.")]
     public sealed class WanderActivityData : MobActivityData
@@ -55,7 +51,6 @@ namespace _Project.Code.Shared.AI.Activities
         {
         }
 
-        /// <summary>Число от −1 до 1.</summary>
         private static float SignedFraction(RandomKey key)
         {
             return DeterministicRandom.Fraction(key) * 2f - 1f;

@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    /// <summary>Якоря уступа и стены для дорожки подтягивания; числа самой позы находятся в дорожке.</summary>
     internal sealed class MantlePosePlacer
     {
         private readonly PoseTrackDraft _draft;

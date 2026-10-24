@@ -6,9 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    /// <remarks>
-    /// Поза покоя снимается сразу при привязке: снятая во время движения, она повернула бы части на случайный угол.
-    /// </remarks>
     [DisallowMultipleComponent]
     public sealed class CreatureRigView : MonoBehaviour
     {
@@ -28,8 +25,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
         public CreatureRigDefinition Definition => _rig;
         public IReadOnlyList<CreatureBone> PoseBoneOrder => _poseBoneOrder;
 
-        /// <summary>Во сколько раз арматура меньше этого объекта: у гоблина уменьшена сама арматура, а не вью.</summary>
-        /// <remarks>Снимается при привязке вместе с покоем: масштаб вью меняется потом по высоте формы, а отношение — нет.</remarks>
         public float ArmatureScale { get; private set; } = 1f;
 
         private void Awake()
@@ -38,23 +33,17 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
                 BindRig();
         }
 
-        /// <remarks>
-        /// Для арматуры, собранной кодом: вью вешается на пустой объект, и в его <c>Awake</c> арматуры внутри ещё нет.
-        /// Звать до первого движения костей.
-        /// </remarks>
         public void Bind(CreatureRigDefinition rig)
         {
             _rig = rig;
             BindRig();
         }
 
-        /// <summary>Трансформ кости в слоте. <c>null</c>, если у этого вида слота нет.</summary>
         public Transform BoneOf(CreatureBone bone)
         {
             return CreatureRigBinder.BoneOf(_bones, bone);
         }
 
-        /// <summary>Поворот кости относительно этого объекта в позе покоя.</summary>
         public Quaternion RestRotationOf(CreatureBone bone)
         {
             int index = (int)bone;
@@ -63,7 +52,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             return hasSlot ? _restRotations[index] : Quaternion.identity;
         }
 
-        /// <summary>Поворот кости в покое относительно её родителя.</summary>
         public Quaternion RestLocalRotationOf(CreatureBone bone)
         {
             Transform target = BoneOf(bone);
@@ -74,7 +62,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             return rotation;
         }
 
-        /// <summary>Родители перед детьми; у гуманоида ведущая кисть раньше второй.</summary>
         public IReadOnlyList<CreatureBone> PoseBoneOrderFor(CreatureBone firstHand)
         {
             return firstHand switch
@@ -85,7 +72,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             };
         }
 
-        /// <summary>Положение кости в позе покоя в осях этого объекта. У вида без слота — ноль.</summary>
         public Vector3 RestPositionOf(CreatureBone bone)
         {
             int index = (int)bone;
@@ -94,7 +80,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             return hasSlot ? _restPositions[index] : Vector3.zero;
         }
 
-        /// <summary>Положение кости в позе покоя в осях родителя. У вида без слота — ноль.</summary>
         public Vector3 RestLocalPositionOf(CreatureBone bone)
         {
             Transform target = BoneOf(bone);
@@ -105,7 +90,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             return position;
         }
 
-        /// <summary>Ставит кость в её позу покоя в осях родителя. Кость без слота остаётся как есть.</summary>
         public void PlaceAtLocalRest(CreatureBone bone)
         {
             Transform target = BoneOf(bone);
@@ -116,11 +100,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             target.SetLocalPositionAndRotation(_restLocalPositions[target], rotation);
         }
 
-        /// <summary>Поворачивает кость от её локальной позы покоя вокруг оси, заданной в осях существа.</summary>
-        /// <remarks>
-        /// Поворот кладётся поверх покоя, поэтому не копится. Ось переводится в оси кости её позой покоя: повёрнутый
-        /// родитель уносит ось с собой — так крыло гнётся в своей плоскости, а не в плоскости тела.
-        /// </remarks>
         public void TurnFromRest(CreatureBone bone, Quaternion turnInCreatureAxes)
         {
             Transform target = BoneOf(bone);

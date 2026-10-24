@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
-    /// <summary>Цифра урона над целью: всплывает, смотрит в камеру и гаснет.</summary>
     public sealed class DamageNumber
     {
         private const float SCALE = 0.22f;
@@ -49,7 +48,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             _text.text = shownAmount.ToString();
         }
 
-        /// <summary>Возвращает <c>false</c>, когда цифра догорела.</summary>
         public void Advance(float deltaTime, Transform cameraTransform)
         {
             _age += Mathf.Max(0f, deltaTime);

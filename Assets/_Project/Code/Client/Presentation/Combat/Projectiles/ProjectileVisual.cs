@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    /// <summary>Модель одного снаряда.</summary>
-    /// <remarks>Меш направлен вдоль Y; расстояние до наконечника берётся из bounds, независимо от пивота.</remarks>
     [Serializable]
     public sealed class ProjectileVisual
     {

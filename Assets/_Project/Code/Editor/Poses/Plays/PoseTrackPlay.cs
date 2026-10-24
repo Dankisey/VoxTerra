@@ -8,14 +8,10 @@ using _Project.Code.Shared.World;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Как игра проигрывает дорожку: кто её играет, какие фазы и сколько тиков в каждой.</summary>
-    /// <remarks>Время дорожке даёт тот, кто её играет, поэтому окно проигрывает не дорожку, а её хозяина.</remarks>
     public abstract class PoseTrackPlay
     {
-        /// <summary>Тики стойки до действия: шагатель и тело успевают встать.</summary>
         public const int SETTLE_TICKS = 10;
 
-        /// <summary>Тики после действия, видные на шкале: поза уходит в стойку.</summary>
         public const int RELEASE_TICKS = 15;
 
         private readonly List<PosePhaseMark> _phases = new List<PosePhaseMark>();
@@ -31,7 +27,6 @@ namespace _Project.Code.Editor.Poses.Plays
 
         public int ActionTicks { get; private set; }
 
-        /// <summary>Сколько тиков видно на шкале: всё действие и возврат в стойку.</summary>
         public virtual int ShownTicks => ActionTicks + RELEASE_TICKS;
 
         public bool HasWeaponPose { get; protected set; }
@@ -118,7 +113,6 @@ namespace _Project.Code.Editor.Poses.Plays
             }
         }
 
-        /// <param name="actionTick">Тик от начала действия.</param>
         protected bool TryGetPhaseAt(int actionTick, out PosePhaseMark phase)
         {
             foreach (PosePhaseMark mark in _phases)

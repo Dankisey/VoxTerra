@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Наблюдённый результат настоящего тика: предпросмотр передаёт его штатному владельцу позы.</summary>
     public readonly struct PoseClimbTick
     {
         public PoseClimbTick(Vector3 position, Quaternion rotation, bool isGrounded, ClimbState climb)

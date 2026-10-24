@@ -19,11 +19,6 @@ using Zenject;
 
 namespace _Project.Code.Server.Features.Mobs
 {
-    /// <summary>Ставит существо, стаю или лагерь в нескольких метрах перед игроком по его отладочному запросу.</summary>
-    /// <remarks>
-    /// Нужен, чтобы проверить отдельный тип моба вне естественного лагеря. Дом — место появления каждого.
-    /// Стая — независимые мобы, их соберёт динамическая стая; лагерь — одна группа с бюджетом и вожаком, как в мире.
-    /// </remarks>
     public sealed class MobDebugSpawner : IInitializable, IDisposable
     {
         private const float LEVEL_PITCH = 0f;
@@ -33,7 +28,6 @@ namespace _Project.Code.Server.Features.Mobs
         private const float CENTER_SHARE = 0.5f;
         private const ushort FIRST_SLOT = 0;
 
-        /// <summary>Лагерь шире стаи: его середина дальше, чтобы крайние места не встали вплотную к игроку.</summary>
         private const float CAMP_EXTRA_DISTANCE = 4f;
 
         private readonly NetworkManager _network;
@@ -151,7 +145,6 @@ namespace _Project.Code.Server.Features.Mobs
                 SpawnInFrontOf(player, _settings.DebugLargeSpecies);
         }
 
-        /// <remarks>Состав выпадает так же, как выпал бы лагерю в колонке игрока: тот же сид — тот же лагерь.</remarks>
         private void SpawnCampInFrontOf(GameEntity player)
         {
             MobCampDefinition camp = _settings.DebugCamp;

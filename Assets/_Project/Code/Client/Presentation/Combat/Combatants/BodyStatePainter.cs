@@ -4,13 +4,6 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Рисует на всех частях бойца обводку состояния и призрак невидимости.</summary>
-    /// <remarks>
-    /// Состав меняют сборщики и сообщают событием. Неизменные части и вид не требуют повторной записи свойств.
-    ///
-    /// Обводка — отдельные оболочки в прозрачной очереди: проход основного шейдера затирал бы обводку соседнего
-    /// куска. Оболочка раздувается от центра меша, а не по нормалям — воксельный куб разошёлся бы по граням.
-    /// </remarks>
     public sealed class BodyStatePainter
     {
         private const string HULL_NAME = "Outline";
@@ -108,7 +101,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             hull.SetPropertyBlock(_properties);
         }
 
-        /// <remarks>Центр меша кладётся отсюда: в шейдере его взять неоткуда.</remarks>
         private bool TryCreateHull(MeshRenderer part, out MeshRenderer hull)
         {
             hull = null;
@@ -155,7 +147,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
                 Object.DestroyImmediate(hull.gameObject);
         }
 
-        /// <remarks>Удаление из состава опережает отложенный Destroy: оболочка снимается вместе с частью.</remarks>
         private void ForgetGoneParts()
         {
             _goneParts.Clear();

@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Плавно заменяет полёт низкой позой ошеломления, не двигая сетевые ступни.</summary>
     public sealed class FlyingCreatureStaggerPose
     {
         private const float NO_WEIGHT = 0f;
@@ -45,7 +44,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _hipsTurn = Quaternion.identity;
         }
 
-        /// <summary>Запоминает опору один раз при подготовке кадра, независимо от веса посадки.</summary>
         public void RememberGround(float feetHeight, bool isFlightRequested)
         {
             bool isRestingOnGround = _isGrounded && isFlightRequested == false;
@@ -57,7 +55,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        /// <summary>Меняет только черновик сборщика; численная добавка нужна для памяти основы и замороженного тела.</summary>
         public void PlaceOver(CreatureBody body)
         {
             CreatureRigView rig = body.Rig;
@@ -91,14 +88,12 @@ namespace _Project.Code.Client.Presentation.Creatures
             _hipsTurn = Quaternion.Inverse(baseRotation) * hips.localRotation;
         }
 
-        /// <summary>После головы поднимает корпус до постановки опорных конечностей.</summary>
         public void KeepAboveGround(CreatureBody body)
         {
             if (NeedsGroundSupport)
                 LiftAboveGround(body, body.Root.transform.position.y, false);
         }
 
-        /// <summary>Смешанные крылья не входят в блок на посадке и при отрыве от последней опоры.</summary>
         public void KeepTransitionAboveGround(CreatureBody body)
         {
             float supportHeight = _hasGroundHeight ? _groundHeight : body.Root.transform.position.y;

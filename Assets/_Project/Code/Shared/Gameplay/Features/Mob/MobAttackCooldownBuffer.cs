@@ -2,8 +2,6 @@ using System;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>С какого тика каждая строка таблицы атак существа снова доступна; без ссылок и аллокаций.</summary>
-    /// <remarks>Ноль — строка готова с начала жизни: тик готовности не позже любого тика.</remarks>
     public unsafe struct MobAttackCooldownBuffer
     {
         public const int CAPACITY = 8;

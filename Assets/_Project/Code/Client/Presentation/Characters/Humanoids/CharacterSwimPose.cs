@@ -7,7 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
-    /// <summary>Владелец часов плавания: движение по скорости и наклон тела; позу ставит общая дорожка.</summary>
     public sealed class CharacterSwimPose : IPartialOverlayPose
     {
         private const float MIN_SECONDS = 0.01f;

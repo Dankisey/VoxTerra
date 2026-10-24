@@ -8,20 +8,12 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Мировые точки и повороты всех объектов арматуры на каждом записанном кадре сценария.</summary>
-    /// <remarks>
-    /// Текстом, а не хэшем: при расхождении видно, какая кость и на сколько уехала. Пишется каждый
-    /// <see cref="RECORD_EVERY_FRAMES"/>-й кадр, чтобы файлы оставались читаемыми в диффе. Состав объектов
-    /// меняется законно — клинок уходит из ножен в руку, — и список путей пишется заново, когда сменился.
-    /// </remarks>
     internal sealed class HumanoidPoseRecording : IPoseFrameWatcher
     {
         public const int RECORD_EVERY_FRAMES = 4;
 
-        /// <summary>Сдвиг точки, который ещё считается тем же кадром, м.</summary>
         public const float POSITION_TOLERANCE = 1e-4f;
 
-        /// <summary>Разница поворота, которая ещё считается тем же кадром, градусы.</summary>
         public const float ROTATION_TOLERANCE_DEGREES = 0.01f;
 
         private const string FRAME_PREFIX = "frame ";
@@ -111,7 +103,6 @@ namespace _Project.Code.Tests.Characters
             return recording;
         }
 
-        /// <summary>Первое расхождение с эталоном словами; <c>null</c>, если кадры совпали.</summary>
         public string FirstDifferenceFrom(HumanoidPoseRecording expected)
         {
             if (_frames.Count != expected._frames.Count)
@@ -132,8 +123,6 @@ namespace _Project.Code.Tests.Characters
         {
             frame.Add(path, transform.position, transform.rotation);
 
-            // Внутренние части сменной модели и точки хвата не являются костями позы.
-            // Положение крыла сравнивается здесь; геометрию и реальные хваты проверяет GliderModelTests.
             if (transform.GetComponent<GliderModel>() != null)
                 return;
 
@@ -184,7 +173,6 @@ namespace _Project.Code.Tests.Characters
 
             public int Index { get; }
 
-            /// <summary>Общий список у соседних кадров одного состава: по ссылке видно, где он сменился.</summary>
             public List<string> Paths { get; private set; }
 
             public List<Vector3> Positions { get; } = new List<Vector3>();
@@ -247,10 +235,7 @@ namespace _Project.Code.Tests.Characters
                 return float.Parse(parts[index], NumberStyles.Float, CultureInfo.InvariantCulture);
             }
 
-            /// <remarks>
-            /// Свой расчёт вместо <c>Quaternion.Angle</c>: тот считает одинаковыми повороты ближе десятой
-            /// доли градуса, а допуск много меньше.
-            /// </remarks>
+            // Quaternion.Angle rounds away differences smaller than this test tolerance.
             private static double AngleDegrees(Quaternion actual, Quaternion expected)
             {
                 Quaternion difference = Quaternion.Inverse(expected) * actual;

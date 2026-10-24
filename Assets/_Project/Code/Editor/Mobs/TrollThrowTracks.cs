@@ -3,39 +3,22 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Стартовые дорожки броска гоблина и растерянности с пустой рукой.</summary>
-    /// <remarks>
-    /// Точки — как у <see cref="TrollPoseParts"/>. Дубина весь бросок лежит на правом плече, работает свободная левая рука.
-    /// Кулак с дубиной задан в осях тела, а не корпуса, поэтому его ключи повёрнуты вокруг таза вместе с корпусом:
-    /// неподвижный кулак при наклоне и скрутке оказывался внутри торса.
-    /// Сервер держит гоблина ступнями в точке держания эффекта захвата, а показ вешает его на кисть: ниже на высоту шкирки
-    /// и чуть впереди, чтобы кулак не закрывал морду (<c>CharacterCarriedPoseSettings</c>). Правишь одно — перемерь другое
-    /// (<c>TrollPresentationTests.HeldGoblin_HangsFromTheHoldingHand_WhereTheServerHoldsIt</c>). Захват и подъём идут одной дугой: вниз к земле слева, к тику захвата кисть внизу,
-    /// затем вверх над плечом за время подъёма тела.
-    /// </remarks>
     public static class TrollThrowTracks
     {
-        /// <summary>Кисть держит гоблина над левым плечом, чуть позади: тело гоблина снаружи корпуса.</summary>
         public static readonly Vector3 HoldingHand = new Vector3(-0.9f, 1.92f, -0.2f);
 
-        /// <summary>Кисть у земли слева впереди — там, откуда сервер меряет досягаемость захвата.</summary>
-        /// <remarks>Показ уводит кисть с этой точки к шкирке выбранного гоблина (слой <c>HandReach</c>).</remarks>
         public static readonly Vector3 GrabbingHand = new Vector3(-0.8f, 0.3f, 0.4f);
 
-        /// <summary>Доля замаха, к которой кисть поднялась: захват на трети замаха и подъём тела после него.</summary>
         private const float LIFT_END_SHARE = 0.67f;
         private const float RELEASE_EASE = 0.5f;
         private const float RETURN_EASE = 0.7f;
 
-        // Захват: присел и наклонился влево-вперёд к гоблину — импульс наклона и приседа посреди дуги кисти.
         private const float REACH_LEAN = 20f;
         private const float REACH_TWIST = -15f;
         private const float REACH_START_SHARE = 0.13f;
         private const float REACH_PULSE_SHARE = 1.2f;
         private static readonly Vector3 _reachCrouch = new Vector3(0f, -0.02f, 0.04f);
 
-        // Упреждение броска: поднятый гоблин отведён, корпус откинут и скручен левым плечом назад;
-        // бросок — скрутка левым плечом вперёд и наклон за рукой. Часть скрутки берёт таз.
         private const float WIND_LEAN = -10f;
         private const float WIND_TWIST = -20f;
         private const float WIND_HIPS_TWIST = -8f;
@@ -53,7 +36,6 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _returnArc = new Vector3(-0.35f, 0.1f, 0.3f);
         private static readonly Vector3 _strideFoot = new Vector3(0f, 0f, 0.15f);
 
-        // Пустая рука: подносит кисть к глазам, разглядывает, растерянно оглядывается и опускает руку.
         private const float STARE_HEAD_LEAN = 25f;
         private const float PUZZLED_LOOK_DEGREES = 35f;
         private const float PUZZLED_LOOKS = 1.5f;
@@ -116,7 +98,6 @@ namespace _Project.Code.Editor.Mobs
             return PoseTrack.Create(windup, release, follow, Guard("Finish"));
         }
 
-        /// <remarks>Начинается с кисти держания: в пустую руку тролль переходит из замаха, где рука уже поднята или поднимается.</remarks>
         public static PoseTrack EmptyHand()
         {
             PoseProgress drop = PoseProgress.From(PoseProgressSource.Phase).WithRange(DROP_START_SHARE, 1f).WithCurve(PoseProgressCurve.SmoothStep);
@@ -153,20 +134,16 @@ namespace _Project.Code.Editor.Mobs
             return TrollPoseParts.Club(TrollPoseParts.GuardHand, TrollPoseParts.GuardClub, TrollPoseParts.GuardHand, TrollPoseParts.GuardClub, Vector3.zero, Vector3.zero);
         }
 
-        /// <summary>Поворот корпуса, как его ставит дорожка: таз курсом и наклоном, корпус от таза своей скруткой.</summary>
         private static Quaternion TurnOf(float hipsLean, float hipsTwist, float torsoTwist)
         {
             return Quaternion.AngleAxis(hipsTwist, Vector3.up) * Quaternion.AngleAxis(hipsLean, Vector3.right) * Quaternion.AngleAxis(torsoTwist, Vector3.up);
         }
 
-        /// <summary>Где кулак с дубиной на плече, когда таз стоит в точке и корпус повёрнут.</summary>
         private static Vector3 CarriedHandOf(Vector3 hips, Quaternion turn)
         {
             return hips + turn * (TrollPoseParts.GuardHand - TrollPoseParts.HipsRest);
         }
 
-        /// <summary>Сдвиг к гоблину — одна полуволна посреди дуги кисти: вниз к захвату и обратно к подъёму.</summary>
-        /// <remarks>Таз так приседает, а кулак с дубиной едет за наклоном корпуса.</remarks>
         private static PosePointCycle ReachDip(Vector3 shift)
         {
             return PosePointCycle.Create(shift).WithNegativeAmplitude(Vector3.zero).WithPulse(REACH_PULSE_SHARE * LIFT_END_SHARE).WithOffset(-REACH_START_SHARE);

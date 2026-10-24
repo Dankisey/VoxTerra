@@ -6,11 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Стопы по дорожке: от тела, от стойки или в шаге, как у пинка; поднятая ради веса — только стоя.</summary>
-    /// <remarks>
-    /// Стопа в шаге меряется от тазовой точки шагателя, а не от кости таза, и сохраняет его курс: пинок идёт из
-    /// стойки, у которой своя высота без проседания и покачивания тела, и разворот носка.
-    /// </remarks>
     public sealed class TrackFootPlacer
     {
         private const float LEFT = -1f;
@@ -27,7 +22,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _walker = walker;
         }
 
-        /// <returns><c>false</c> и для костей не стоп: их ставят другие.</returns>
         public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             switch (bone)

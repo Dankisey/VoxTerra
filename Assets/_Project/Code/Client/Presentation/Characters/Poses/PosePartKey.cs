@@ -3,11 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Ключ одной части тела: где она и как повёрнута. Части читают только свои поля.</summary>
-    /// <remarks>
-    /// Один вид ключа на все части, а не свой на каждую: дорожка, предпросмотр и выборка обходят части одинаково.
-    /// Точку читают таз, кисти и стопы; наклон и скрутку — все; оружие — кисть; высоту — корпус.
-    /// </remarks>
     [Serializable]
     public sealed class PosePartKey
     {

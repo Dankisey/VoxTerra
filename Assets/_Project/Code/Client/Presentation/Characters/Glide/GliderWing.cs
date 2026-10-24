@@ -3,10 +3,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Glide
 {
-    /// <remarks>Дочерний объект арматуры: он едет со сглаживанием тела и масштабом формы и уничтожается вместе с ним.</remarks>
     public sealed class GliderWing
     {
-        /// <summary>Сложенное крыло не сжимается в ноль: нулевой масштаб ломает нормали.</summary>
+        // Keep a nonzero folded scale to preserve valid normals.
         private const float FOLDED_SPAN_SHARE = 0.05f;
 
         private readonly GameObject _object;
@@ -23,7 +22,6 @@ namespace _Project.Code.Client.Presentation.Characters.Glide
                 _renderParts?.Add(renderer, RenderPartKind.Glider);
         }
 
-        /// <param name="unfoldShare">Доля размаха: 0 — сложено вдоль тела, 1 — раскрыто.</param>
         public void Place(Vector3 position, Quaternion rotation, float unfoldShare, float modelScale)
         {
             if (_object == null)

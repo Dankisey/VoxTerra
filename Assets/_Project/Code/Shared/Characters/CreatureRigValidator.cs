@@ -2,14 +2,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Characters
 {
-    /// <summary>
-    /// Проверяет описания арматур: слоты, имена костей, цепочки конечностей и номера.
-    /// Функции чистые и ничего не логируют.
-    /// </summary>
-    /// <remarks>
-    /// Слот с опечаткой в имени кости громко не ломает ничего: часть тела просто не появляется,
-    /// нога молча перестаёт шагать, и выглядит это как ошибка в шагателе.
-    /// </remarks>
     public static class CreatureRigValidator
     {
         private const byte NO_RIG = 0;
@@ -42,7 +34,6 @@ namespace _Project.Code.Shared.Characters
             return errors.Count == countBefore;
         }
 
-        /// <summary>Каждое описание плюс уникальность номеров.</summary>
         public static bool TryValidateCatalog(IReadOnlyList<CreatureRigDefinition> rigs, List<string> errors)
         {
             int countBefore = errors.Count;
@@ -108,11 +99,6 @@ namespace _Project.Code.Shared.Characters
             }
         }
 
-        /// <remarks>
-        /// Шагатель раскладывает ноги парами «левая, правая» от переднего пояса к заднему
-        /// и в том же порядке берёт фазы походки. Нарушение ничего не роняет — стопы просто
-        /// встают не на свои места.
-        /// </remarks>
         private static void ValidateLegPairs(CreatureRigDefinition rig, string title, List<string> errors)
         {
             int legCount = 0;

@@ -3,11 +3,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 {
-    /// <summary>Сводит расчёты пути и скорости в единый результат тика.</summary>
     public sealed class MobSteeringCalculator
     {
         private const float ARRIVAL_MIN_SHARE = 0.15f;
-        /// <summary>Без предела сверху: долю задаёт поведение, торнадо гонится быстрее обычной ходьбы.</summary>
         private const float NO_SPEED_SHARE_LIMIT = float.PositiveInfinity;
         private readonly MobFlightGeometry _flightGeometry;
         private readonly MobPathProgress _progress;
@@ -41,10 +39,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             return result;
         }
 
-        /// <remarks>
-        /// Рывок: доля сразу полная, без разгона и торможения у точки, и без пути — стена тело останавливает,
-        /// а не уводит в обход. Отметка продвижения сбрасывается, чтобы после рывка застревание не считалось с его начала.
-        /// </remarks>
         private void RunStraight(in MobSteeringInput input, ref MobSteeringResult result)
         {
             result.IsArrived = false;
@@ -80,11 +74,9 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             float levelHeight = _flightGeometry.LevelHeightOf(input);
             float goalHeight = _flightGeometry.GoalHeightOf(input);
 
-            // В прыжке не «пришёл»: на взлёте к уступу волк оказывается на уровне цели и иначе остановился бы
-            // в воздухе, упал обратно и прыгнул снова.
+            // Mid-jump arrival would stop the run-up and drop the body below the ledge.
             bool isStanding = input.IsGrounded || input.IsSwimming || input.HasFlight;
-            // Частичная высота ещё не цель дома: ранний «пришёл» выключил бы следующий запрос и оставил тело наверху.
-            // До первого воздушного пути текущая TargetHeight тоже не доказывает высоту новой цели.
+            // A partial flight endpoint cannot prove arrival at the goal height.
             bool canFinishFlight = input.HasFlight == false || (input.HasPath && input.PathFailure != PathFailure.NodeLimit);
             bool isAtGoal = isStanding && canFinishFlight && distanceToGoal <= stopDistance && math.abs(goalHeight - position.y) <= levelHeight;
 
@@ -108,8 +100,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             if (followsPath == false)
                 return;
 
-            // Цель на уступе бывает ближе дистанции торможения, а прыжок на скорости торможения не долетает
-            // до верха. Прыжку нужен разбег.
+            // Goal braking would remove the run-up needed to clear a nearby ledge.
             float brakingShare = math.saturate((distanceToGoal - input.GoalStopDistance) / math.max(input.Species.BrakingDistance, math.EPSILON));
             float goalShare = needsRunUp ? 1f : math.max(brakingShare, ARRIVAL_MIN_SHARE);
             wantedShare = input.GoalSpeedShare * goalShare;

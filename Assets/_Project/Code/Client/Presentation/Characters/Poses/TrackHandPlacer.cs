@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Кисти по дорожке: по стороне или по роли, с оружием так, как его держат.</summary>
-    /// <remarks>
-    /// Клинок и лук держатся по-разному: клинок — по своему направлению и крену, лук — вдоль выстрела по натяжению,
-    /// а вторая кисть тогда тянет тетиву на нок стрелы.
-    /// </remarks>
     public sealed class TrackHandPlacer
     {
         private const float LEFT = -1f;
@@ -24,7 +19,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _points = points;
         }
 
-        /// <returns><c>false</c> и для костей не кистей: их ставят другие.</returns>
         public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             switch (bone)
@@ -42,7 +36,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        /// <remarks>Модель смотрит вверх по своей Y; крен вокруг клинка разворачивает лезвие, иначе катана резала бы плашмя.</remarks>
         private static Quaternion BladeTurnOf(in PosePartSample sample)
         {
             Vector3 direction = sample.WeaponDirection;
@@ -82,7 +75,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        /// <summary>Часть, которая ведёт кисть: по стороне, если дорожка их называет, иначе по роли.</summary>
         private PosePart HandPartOf(CreatureBone hand)
         {
             PosePart bySide = hand == CreatureBone.LeftHand ? PosePart.LeftHand : PosePart.RightHand;
@@ -93,7 +85,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return hand == _track.Hands.WeaponHand ? PosePart.WeaponHand : PosePart.FreeHand;
         }
 
-        /// <remarks>Пустая кисть доворачивается по телу: послушная невидимому оружию, она проворачивалась вокруг себя.</remarks>
         private Quaternion HandRotationOf(CreatureBone bone, PosePart part, in PosePartSample sample, in PoseFrame frame)
         {
             PoseTrackHands hands = _track.Hands;
@@ -110,10 +101,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return weapon * Quaternion.Inverse(hands.WeaponPlacement) * frame.Rig.RestRotationOf(bone);
         }
 
-        /// <remarks>
-        /// Авторская точка тянущей кисти задаёт только длину и сторону натяжения: стрела обязана проходить через
-        /// середину лука, поэтому кисть встаёт на нок, отложенный назад по линии выстрела.
-        /// </remarks>
         private BoneTarget StringHandTarget(CreatureBone bone, in PoseFrame frame)
         {
             BowSample shape = _track.BowShape();

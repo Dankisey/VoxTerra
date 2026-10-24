@@ -7,11 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>Бродячий не появляется рядом с игроком или в подтверждённом поле его зрения.</summary>
-    /// <remarks>
-    /// Чистая проверка всех игроков. Сервер знает взгляд, но не экранный frustum: широкий конус
-    /// с запасом на тело консервативно запрещает видимое появление. Неизвестные чанки не доказывают укрытие.
-    /// </remarks>
     public static class MobSpawnVisibility
     {
         private const float MIDDLE_SHARE = 0.5f;
@@ -68,7 +63,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
                 || IsBodyRowSeen(world, eye, forward, feet, body.Radius, viewAngleDegrees);
         }
 
-        /// <remarks>Центральную ось может закрыть узкий столб, когда бок тела уже виден в кадре.</remarks>
         private static bool IsBodyRowSeen(IWorld world, float3 eye, float3 forward, float3 center, float radius, float viewAngleDegrees)
         {
             const int FIRST_SIDE = -1;
@@ -111,7 +105,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             if (isInView == false)
                 return false;
 
-            // Проверка диапазона чанков намеренно шире луча: лишний запрет безопаснее появления из неизвестной стены.
+            // Unknown chunks cannot prove that the spawn is hidden.
             if (HasRayResidents(world, eye, point) == false)
                 return true;
 

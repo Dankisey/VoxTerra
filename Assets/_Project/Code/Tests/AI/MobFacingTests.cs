@@ -60,7 +60,6 @@ namespace _Project.Code.Tests.AI
 
                 for (int tick = 0; tick < FIGHT_TICKS; tick++)
                 {
-                    // Голого игрока может слегка растолкать стая; сценарий держит его у той же точки каждый тик.
                     player.ReplacePosition(playerFeet);
                     scene.RunTicks(1);
 
@@ -161,7 +160,6 @@ namespace _Project.Code.Tests.AI
                 float3 beforeFlight = bat.position.Value;
                 Assert.That(FacingDot(bat, player), Is.GreaterThanOrEqualTo(MIN_FACING_DOT), "Перед пролётом враг перед мордой");
 
-                // Дуга не пересекает капсулу мыши: расталкивание не должно поворачивать или двигать наблюдателя.
                 for (int step = 1; step <= FLY_STEPS; step++)
                 {
                     float angle = step * math.PI / FLY_STEPS;

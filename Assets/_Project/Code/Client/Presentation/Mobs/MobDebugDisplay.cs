@@ -15,12 +15,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Пути, короткие подписи и компактные данные ближайших существ и лагеря у края экрана.</summary>
-    /// <remarks>
-    /// Только на хосте: путь и поведение живут в серверных сущностях и не реплицируются, отдельный клиент
-    /// их не видит, и подписей у него нет. Читает компоненты и ничего в них не пишет. Зелёный путь доходит
-    /// до цели, красный обрывается у ближайшего достижимого места.
-    /// </remarks>
     public sealed class MobDebugDisplay : IInitializable, ILateTickable, IDisposable
     {
         private const string OBJECT_NAME = "MobDebugDisplay";
@@ -122,7 +116,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             return keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
         }
 
-        /// <remarks>Существо без состояния поведения — зеркало отдельного клиента: показывать нечего.</remarks>
         private void Show(GameEntity mob)
         {
             if (mob.hasMobBehaviourState == false)

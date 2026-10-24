@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI
 {
-    /// <summary>Условие перехода между состояниями: «видит врага», «ближе N метров» и подобные.</summary>
-    /// <remarks>Без изменяемых полей, как и <see cref="MobActivityData"/>: отвечает только по снимку.</remarks>
     [Serializable]
     public abstract class MobConditionData
     {
@@ -21,7 +19,6 @@ namespace _Project.Code.Shared.AI
             return Check(situation) != _isInverted;
         }
 
-        /// <summary>Переворачивает ответ. Для авторинга и тестов.</summary>
         public MobConditionData WithInvertedAnswer()
         {
             _isInverted = _isInverted == false;
@@ -29,8 +26,6 @@ namespace _Project.Code.Shared.AI
             return this;
         }
 
-        /// <summary>Есть ли о чём спрашивать. Нет — условие не выполнено, даже перевёрнутое.</summary>
-        /// <remarks>«Дальше N от врага» без врага и «дальше N от дома» без дома не значат ничего.</remarks>
         protected virtual bool CanAnswer(in MobSituation situation)
         {
             return true;

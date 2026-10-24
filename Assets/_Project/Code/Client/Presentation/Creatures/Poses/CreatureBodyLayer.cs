@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Корпус между поясами и волна походки; воздух удерживает последнюю локальную основу.</summary>
     public sealed class CreatureBodyLayer : IPoseLayer
     {
         private const float SPINE_WAVE_SHARE = 0.5f;
@@ -106,7 +105,6 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
             _hipsRotation = hips.parent != null ? Quaternion.Inverse(hips.parent.rotation) * rotation : rotation;
         }
 
-        /// <remarks>Память основы исключает численные живые добавки; сами кости меняет только сборщик.</remarks>
         public void RememberAfterComposition()
         {
             CreatureRigView rig = _body.Rig;

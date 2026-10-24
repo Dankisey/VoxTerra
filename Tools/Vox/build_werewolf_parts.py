@@ -1,27 +1,3 @@
-# Генерирует части волколака — крупного волка-моба — в формате .vox, в стиле Cube World и Trove.
-#
-# Запуск из корня репозитория:  python Tools/Vox/build_werewolf_parts.py
-#
-# Воксель — 1/16 блока = 0.0625 м, как у частей игрока. Цвета запечены в воксели,
-# тонировка частей белая; глаза — отдельная часть, её тонировка ярче белого, и так они светятся.
-#
-# Части строятся в осях существа, а не в осях файла: x вправо, y вверх от ступней, z вперёд
-# от корня (середина между поясами ног). Клетка (x, y, z) занимает [x, x+1) * 0.0625 м по каждой
-# оси. Числа костей — те же, что в Tools/Blender/build_werewolf_rig.py, и каждая часть висит
-# на своей кости ровно в её начале: смещение части в виде нулевое, поворот тоже.
-#
-# Точку крепления каждой части скрипт пишет в WerewolfParts.json рядом с частями, а в импорт
-# её переносит команда CubePG > Creatures > Build Werewolf Content. Руками точки не набираются:
-# размер части и её точка крепления меняются только вместе (.claude/pitfalls/character-art.md).
-#
-# Что взято со стиля (как у игрока, гайд Trove): объём прорисован рукой — светлее верх, темнее
-# низ и бока, без шума; насыщенный цвет только акцентами (глаза, пасть); нет вокселей, связанных
-# только углом; нет цветов темнее 10,10,10. От волка: длинная морда, стоячие уши, глубокая грудь
-# со светлой манишкой, мощный загривок гривой и висячий пушистый хвост с тёмным кончиком.
-#
-# Нижняя челюсть — отдельная часть на своей кости Jaw: пасть открывается поворотом кости,
-# голова без челюсти — это череп с верхней частью морды. Под верхними клыками в челюсти
-# оставлены пазы, чтобы закрытая пасть не протыкала саму себя.
 
 import json
 import math
@@ -32,13 +8,12 @@ import vox_writer
 OUTPUT_DIR = "Assets/_Project/Art/Parts/Werewolf"
 PIVOTS_FILE = "WerewolfParts.json"
 
-# Начала костей в клетках существа: (x, y, z). Совпадают с build_werewolf_rig.py.
 SPINE = (0, 10, 0)
 NECK = (0, 12, 10)
 HEAD = (0, 15, 13)
 JAW = (0, 13, 14)
-TAIL = (0, 13, -11)       # корень хвоста: задний край крупа, клеткой ниже его верха
-ANKLE = (0, 0, 0)        # стопа строится сразу от своей кости
+TAIL = (0, 13, -11)
+ANKLE = (0, 0, 0)
 
 PALETTE = {
     "fur_deep": (24, 21, 25),
@@ -67,7 +42,6 @@ def write_part(name, cells, bone):
     min_y = min(y for _, y, _ in cells)
     min_z = min(z for _, _, z in cells)
 
-    # Ось файла: X вправо, Y вглубь (в Unity это Z, вперёд), Z вверх.
     voxels = {(x - min_x, z - min_z, y - min_y): color for (x, y, z), color in cells.items()}
     size = vox_writer.size_of(voxels)
     records = [(x, y, z, COLOR_INDEX[color]) for (x, y, z), color in sorted(voxels.items())]
@@ -87,22 +61,18 @@ def mirrored_x(x):
     return -1 - x
 
 
-# ---------------------------------------------------------------- торс
 
 
 def torso_profile(z):
     """(полуширина, низ включительно, верх исключительно) поперечного сечения торса на клетке z."""
     half_width = 3 if z == -11 else (5 if z >= 2 else 4)
 
-    # Низ торса не опускается ниже 0.5 м: ниже торс заходил в ступеньку, пока передний пояс
-    # поднимался (WerewolfLegsAssetTests).
-    # Глубину груди даёт горб холки сверху, а не брюхо снизу.
     if z == -11:
         bottom = 9
     elif z <= -7:
         bottom = 8
     elif z <= 0:
-        bottom = 9           # подтянутый живот
+        bottom = 9
     else:
         bottom = 8
 
@@ -113,8 +83,6 @@ def torso_profile(z):
 
 
 def torso():
-    # Торс от крупа (z = -11) до груди (z = 10): 22 клетки = 1.375 м, от пояса до пояса с запасом.
-    # Холка горбом до 1.19 м, над ней грива — отдельная часть на шее. Пояса ног стоят на z = -8 и z = +8.
     cells = {}
 
     for z in range(-11, 11):
@@ -131,12 +99,10 @@ def torso():
 
                 cells[(x, y, z)] = torso_color(x, y, z, half_width, bottom, top, is_side)
 
-    # Лохмы манишки нарисованы на низе груди, а не свисают под ним: свисающие опускали торс.
     for z in (5, 7, 9):
         for x in (-3, -1, 0, 2):
             cells[(x, 8, z)] = "chest"
 
-    # Седой хребет на холке: короткие пряди над горбом, выше к гриве.
     for z, height in ((4, 1), (6, 1), (8, 1)):
         for x in (-1, 0):
             for step in range(height):
@@ -162,7 +128,6 @@ def torso_color(x, y, z, half_width, bottom, top, is_side):
         if is_ridge and is_withers:
             return "fur_light"
 
-        # Тёмное «седло» на спине, как у волка.
         return "fur_shadow" if -8 <= z <= 1 and x in (-2, -1, 0, 1) else "fur_mid"
 
     if y <= bottom + 1:
@@ -174,15 +139,12 @@ def torso_color(x, y, z, half_width, bottom, top, is_side):
     return "fur_dark"
 
 
-# ---------------------------------------------------------------- шея и грива
 
 
 NECK_RANGES = {8: (10, 19), 9: (10, 20), 10: (10, 20), 11: (11, 20), 12: (12, 20), 13: (13, 19), 14: (14, 18)}
 
 
 def neck():
-    # Шея толщиной в торс, сверху и с боков грива: загривок выше холки и шире шеи.
-    # Шея начинается внутри торса, иначе на наклоне укуса между ними откроется щель.
     cells = {}
 
     for z, (bottom, top) in NECK_RANGES.items():
@@ -196,7 +158,6 @@ def neck():
 
                 cells[(x, y, z)] = neck_color(x, y, z, bottom, top, is_side)
 
-    # Боковые пряди гривы: столбики разной длины, светлее на кончиках.
     locks = {9: 14, 10: 15, 11: 14, 12: 16}
 
     for z, lowest in locks.items():
@@ -206,7 +167,6 @@ def neck():
             for y in range(lowest, top):
                 cells[(x, y, z)] = "fur_mid" if y == lowest else "fur_dark"
 
-    # Гребень гривы — пряди над шеей, седые на кончиках.
     for z, height in ((9, 2), (10, 1), (11, 2), (12, 1)):
         top = NECK_RANGES[z][1]
 
@@ -238,17 +198,13 @@ def neck_color(x, y, z, bottom, top, is_side):
     return "fur_dark"
 
 
-# ---------------------------------------------------------------- голова
 
 
-# Глаза на углах лба: видны и спереди, и сбоку. Внутренняя клетка горячее — свечение к центру.
 EYE_CELLS = {(-4, 15, 16): "eye", (-3, 15, 16): "eye_hot", (2, 15, 16): "eye_hot", (3, 15, 16): "eye"}
 FANG_CELLS = {(-2, 12, 19), (1, 12, 19)}
 
 
 def head():
-    # Череп 8 x 5 x 5 (0.5 x 0.31 x 0.31 м) и верхняя часть морды 4 x 2 x 5 вперёд — до 1.375 м
-    # от корня. Нижней челюсти здесь нет: она своя часть на кости Jaw.
     cells = {}
 
     for z in range(12, 17):
@@ -271,7 +227,6 @@ def head():
 
                 cells[(x, y, z)] = color
 
-    # Нависшие брови над глазами — тень делает взгляд злым.
     for x in (-4, -3, 2, 3):
         cells[(x, 16, 17)] = "fur_deep"
 
@@ -298,7 +253,6 @@ def add_muzzle(cells):
                 if y == 13 and z == 21:
                     color = "fur_shadow"
                 elif y == 13:
-                    # Нёбо и верхний ряд зубов видны, только когда пасть открыта.
                     color = "tooth" if is_side else "mouth"
                 elif is_side:
                     color = "chest_shadow"
@@ -307,14 +261,12 @@ def add_muzzle(cells):
 
                 cells[(x, y, z)] = color
 
-    # Нос — тёмная мочка на кончике морды, переносица чуть светлее.
     for x in (-1, 0):
         cells[(x, 14, 21)] = "nose"
         cells[(x, 14, 17)] = "fur_light"
 
 
 def add_ears(cells):
-    # Стоячее ухо: 2 x 2 у основания, сужается к острому кончику, изнанка смотрит вперёд.
     left_ear = {
         (-4, 18, 12): "fur_dark", (-3, 18, 12): "fur_dark",
         (-4, 18, 13): "fur_dark", (-3, 18, 13): "ear_inner",
@@ -330,7 +282,6 @@ def add_ears(cells):
 
 
 def add_cheek_ruff(cells):
-    # Брыли: шерсть по бокам черепа уходит назад и вниз прядями.
     for z, lowest in ((12, 12), (13, 13), (14, 14)):
         for y in range(lowest, 17):
             color = "fur_mid" if y == lowest else "fur_dark"
@@ -346,12 +297,9 @@ def eyes():
     return dict(EYE_CELLS)
 
 
-# ---------------------------------------------------------------- нижняя челюсть
 
 
 def jaw():
-    # 4 x 2 x 7 от шарнира вперёд, на клетку короче верхней морды. Верх — язык и нижний ряд зубов,
-    # пазы под верхними клыками; снизу борода светлой шерсти.
     cells = {}
 
     for z in range(14, 21):
@@ -362,7 +310,7 @@ def jaw():
                 if is_side:
                     color = "tooth"
                 elif z == 20:
-                    color = "fur_shadow"     # губа спереди: язык из закрытой пасти не торчит
+                    color = "fur_shadow"
                 elif z <= 18:
                     color = "tongue"
                 else:
@@ -382,12 +330,8 @@ def jaw():
     return cells
 
 
-# ---------------------------------------------------------------- хвост
 
 
-# Хвост висит из-под верха крупа назад и вниз и сам себя держит на своей кости Tail: её поворачивает
-# процедурный слой. Средняя линия — дуга от 35° ниже горизонта у корня до 70° у кончика, длина в клетках
-# вдоль неё. Толщина растёт от корня к середине и спадает к кончику — пушистый волчий хвост, а не верёвка.
 TAIL_LENGTH = 11.5
 TAIL_ROOT_DROP_DEGREES = 30.0
 TAIL_TIP_DROP_DEGREES = 65.0
@@ -397,15 +341,12 @@ TAIL_TIP_RADIUS = 1.0
 TAIL_WIDEST_SHARE = 0.45
 TAIL_CENTERLINE_STEP = 0.05
 
-# Корень начинается внутри крупа на полклетки: иначе на любом наклоне между хвостом и торсом щель.
 TAIL_ROOT_INSET = 0.5
 
-# Пряди: торчащие на полклетки пучки по краю, разные по кругу и вдоль хвоста — шерсть, а не труба.
 TAIL_TUFT = 0.5
 TAIL_TUFT_AROUND = 7
 TAIL_TUFT_ALONG = 2.3
 
-# Тёмный кончик и тёмное пятно надхвостовой железы сверху у корня — как у настоящего волка.
 TAIL_DARK_TIP = 2.2
 TAIL_GLAND_FROM = 2.0
 TAIL_GLAND_TO = 3.6
@@ -464,9 +405,6 @@ def tail_tangent(centerline, along):
 
 
 def tail():
-    # Клетка входит в хвост, если её середина ближе к средней линии, чем толщина хвоста в этом месте,
-    # плюс пучок пряди. Цвет — по стороне: верх темнее и с проседью полосами вдоль, бока тёмные, низ
-    # светлый, как манишка, кончик почти чёрный.
     centerline = tail_centerline()
     cells = {}
 
@@ -494,7 +432,7 @@ def tail_color(offset, distance, along, radius, tangent):
     if along >= TAIL_LENGTH - TAIL_DARK_TIP:
         return "fur_deep" if along >= TAIL_LENGTH - TAIL_DARK_TIP / 2 else "fur_shadow"
 
-    # Сторона хвоста: «верх» — от средней линии к небу поперёк хвоста; у висячего хвоста это спина.
+    # Project sky-up across the tangent so upper-surface shading follows the curved tail.
     up_along = tangent[1]
     upward = (-tangent[0] * up_along, 1 - tangent[1] * up_along, -tangent[2] * up_along)
     upward_length = math.sqrt(sum(component * component for component in upward))
@@ -536,11 +474,9 @@ def without_corner_only_cells(cells):
     return kept
 
 
-# ---------------------------------------------------------------- стопа
 
 
 def foot():
-    # Лапа 4 x 2 x 4 под щиколоткой, пальцы клеткой впереди и светлые когти. Одна лапа на все четыре ноги.
     cells = {}
 
     for x in range(-2, 2):

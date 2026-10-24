@@ -7,7 +7,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Удар тролля: его атака существа с замахом, активной фазой и отходом по тикам из каталога.</summary>
     public sealed class TrollStrikePlay : MobTrackPlay
     {
         private readonly ushort _definitionId;

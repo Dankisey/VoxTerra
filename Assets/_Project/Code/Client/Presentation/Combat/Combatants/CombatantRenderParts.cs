@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Состав отображения одного бойца. Сборщики сообщают изменения, эффекты подписываются на них.</summary>
     public sealed class CombatantRenderParts
     {
         public event Action Changed;
@@ -15,7 +14,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
 
         public IReadOnlyList<CombatantRenderPart> Items => _items;
 
-        /// <summary>Проекция частей тела и навесного для вспышки, головы и зон попадания.</summary>
         public IReadOnlyList<MeshRenderer> BodyRenderers => _bodyRenderers;
 
         public uint Revision { get; private set; }
@@ -68,7 +66,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             ReportChange();
         }
 
-        /// <summary>Откат незавершённой сборки, пока её корень ещё жив.</summary>
         public void RemoveDescendantsOf(Transform root)
         {
             for (int index = _items.Count - 1; index >= 0; index--)

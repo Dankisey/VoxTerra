@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Выстрел из лука: натяжение, удержание, выпуск и отход.</summary>
-    /// <remarks>
-    /// Отдельный вид, а не удар: фазы у лука другие, и вторая кисть тянет тетиву, а не лежит на рукояти.
-    /// </remarks>
     [CreateAssetMenu(fileName = "BowAnimation", menuName = "CubePG/Combat/Animation/Bow")]
     public sealed class BowAnimation : ActionAnimation
     {

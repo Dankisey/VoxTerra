@@ -40,18 +40,12 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
         public float DodgeFootTrail => _dodgeFootTrail;
         public float DodgePoseTimeConstant => _dodgePoseTimeConstant;
 
-        /// <remarks>Число ощущений, а не правило боя: следующий удар может начаться посреди возврата и перебить его.</remarks>
         public int StrikeReleaseTicks => _strikeReleaseTicks;
 
-        /// <remarks>Дольше обычного возврата: прерванный гасят в начале активной фазы, там, где рез только начинается.</remarks>
         public int StrikeInterruptTicks => _strikeInterruptTicks;
 
         public int StrikeCancelTicks => _strikeCancelTicks;
 
-        /// <remarks>
-        /// Лучник стоит боком — со стороны камеры натяжение видно в профиль. Кисти остаются на линии
-        /// выстрела, голова на курсе взгляда: встречный поворот получается сам.
-        /// </remarks>
         public float AimStanceDegrees => _aimStanceDegrees;
 
         public float AimStanceTimeConstant => _aimStanceTimeConstant;

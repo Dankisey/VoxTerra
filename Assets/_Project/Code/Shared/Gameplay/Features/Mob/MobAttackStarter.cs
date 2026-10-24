@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Начинает атаку существа через общую машину фаз и фиксирует курс попадания.</summary>
     public static class MobAttackStarter
     {
         public static bool TryStart(GameEntity mob, CombatActionDefinition attack, uint tick, float yaw)
@@ -14,7 +13,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             if (CanStart(mob, attack) == false)
                 return false;
 
-            // Тяжёлое тело не разворачивается рывком: удар начинается по нынешнему курсу, доворот — в замахе.
             bool keepsAirCourse = mob.hasRotation && MobTurnRules.CanTurn(mob) == false;
             bool keepsSlowCourse = mob.hasRotation && mob.hasTurnSpeedLimit;
 

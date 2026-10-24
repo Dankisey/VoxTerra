@@ -90,8 +90,7 @@ def problem_with(command):
 
 
 def main():
-    # Консоль Windows по умолчанию не UTF-8, и объяснение на русском доехало бы
-    # до модели крокозябрами.
+    # Use UTF-8 so Windows preserves hook diagnostics.
     sys.stdout.reconfigure(encoding="utf-8")
 
     try:

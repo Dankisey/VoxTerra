@@ -2,11 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Прячет и возвращает всё, что нарисовано на теле бойца: части, оружие, крыло, обводку.</summary>
-    /// <remarks>
-    /// Через <c>forceRenderingOff</c>: своё enabled и active частей живут независимо от смерти;
-    /// объекты тела нужны арматуре, камере и сглаживанию и мёртвому.
-    /// </remarks>
     public sealed class CombatantBodyHider
     {
         private readonly CombatantRenderParts _parts;

@@ -199,7 +199,6 @@ namespace _Project.Code.Tests.Creatures
             return sample;
         }
 
-        /// <summary>Поза лука существа той же выборкой, что у игрока; каждый раз с нового начала.</summary>
         private bool TrySample(in CombatActionState state, uint tick, float alpha, out BowSample sample)
         {
             ActionPoseSampler sampler = new ActionPoseSampler(_combat, _presentation, _animation);

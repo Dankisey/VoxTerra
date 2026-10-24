@@ -84,26 +84,20 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("How long the character takes to stand back up after a landing crouch, in seconds.")]
         [SerializeField, Min(0.01f)] private float _crouchRecoverySeconds = 0.28f;
 
-        /// <summary>В движении дыхание перекрывает качание, в воздухе его нет.</summary>
         public float BreathSeconds => _breathSeconds;
 
-        /// <summary>Половина хода таза на вдохе, метры при единичном масштабе.</summary>
         public float BreathHeight => _breathHeight;
 
-        /// <summary>Половина хода кистей на вдохе, долей длины руки.</summary>
         public float BreathHandLiftShare => _breathHandLiftShare;
 
-        /// <summary>Крен корпуса на отрыве. Знак чередуется: иначе серия прыжков выглядит копиями одного кадра.</summary>
         public float JumpRollDegrees => _jumpRollDegrees;
 
         public float JumpRollTimeConstant => _jumpRollTimeConstant;
         public float BobHeight => _bobHeight;
         public float RollDegrees => _rollDegrees;
 
-        /// <summary>Сглаживание качания и крена: на быстрой походке без него тело и голова дребезжат.</summary>
         public float SwayTimeConstant => _swayTimeConstant;
 
-        /// <summary>Постоянный наклон на полной скорости: ускорение в игре мгновенное, и от него одного тело стояло прямо.</summary>
         public float RunLeanDegrees => _runLeanDegrees;
 
         public float LeanDegreesPerAcceleration => _leanDegreesPerAcceleration;

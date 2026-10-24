@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Zones
 {
-    /// <summary>Из чего собрана область зоны и как она живёт на экране.</summary>
     [Serializable]
     public sealed class ZoneVisual
     {
@@ -81,7 +80,6 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
         public float RiseMetersPerSecond => _riseMetersPerSecond;
         public float FadeShare => _fadeShare;
 
-        /// <remarks>Принадлежит области, а не снаряду: снаряд к этому моменту уже уничтожен, а шайба лежит, пока жива зона.</remarks>
         public Mesh PropMesh => _propMesh;
     }
 }

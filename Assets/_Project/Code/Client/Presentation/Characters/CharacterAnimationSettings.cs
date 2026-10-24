@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <remarks>
-    /// Чисел сам ассет не держит, а ссылается на ассеты частей тела: все поля одним списком нечитаемы. Здесь только
-    /// порядок слоёв позы — он общий для всех частей.
-    /// </remarks>
     [CreateAssetMenu(fileName = "CharacterAnimationSettings", menuName = "CubePG/Characters/Animation/Character Animation")]
     public sealed class CharacterAnimationSettings : ScriptableObject
     {
@@ -32,14 +28,8 @@ namespace _Project.Code.Client.Presentation.Characters
         public BodyAnimationSettings Body => _body;
         public CombatPoseSettings Pose => _pose;
 
-        /// <summary>Слои позы снизу вверх по приоритету.</summary>
         public PoseLayerKind[] LayerOrder => _layerOrder;
 
-        /// <summary>Набор со значениями по умолчанию — только для тестов и авторинга.</summary>
-        /// <remarks>
-        /// В игре пустая ссылка — недоделанный конфиг, а не «возьми умолчания»: подставь их молча,
-        /// и человек будет искать, почему инспектор ни на что не влияет.
-        /// </remarks>
         public static CharacterAnimationSettings CreateDefault()
         {
             CharacterAnimationSettings settings = CreateInstance<CharacterAnimationSettings>();
@@ -51,7 +41,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return settings;
         }
 
-        /// <summary>Перечислен ли каждый слой ровно один раз.</summary>
         public static bool IsCompleteLayerOrder(PoseLayerKind[] order)
         {
             return GenericPoseLayerOrder.IsComplete(order, DefaultLayerOrder());

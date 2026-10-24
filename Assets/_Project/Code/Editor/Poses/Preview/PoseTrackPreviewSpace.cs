@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Preview
 {
-    /// <summary>Оси рукоятки, снятые с общего игрового перевода точек: масштаб, земля, стойка стопы и прицел.</summary>
-    /// <remarks>Стенд имеет плоскую землю. Матрица запоминается на начале перетаскивания, чтобы пересборка модели не сдвигала рукоятку.</remarks>
     public readonly struct PoseTrackPreviewSpace
     {
         private readonly Matrix4x4 _toWorld;

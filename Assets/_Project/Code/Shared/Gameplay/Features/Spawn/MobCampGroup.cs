@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>Строка состава лагеря: сколько мест и кем каждое из них может оказаться.</summary>
     [Serializable]
     public sealed class MobCampGroup
     {
@@ -33,7 +32,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return group;
         }
 
-        /// <remarks>Вид, который уже есть в строке, не добавляется второй раз: вес остаётся подобранным.</remarks>
         public void AddSpeciesIfMissingForAuthoring(MobSpeciesChance chance)
         {
             foreach (MobSpeciesChance existing in _species)

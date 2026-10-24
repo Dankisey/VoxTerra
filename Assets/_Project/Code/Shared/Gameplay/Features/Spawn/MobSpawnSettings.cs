@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>Плотность лагерей, размещение мобов и сроки восстановления в целых тиках.</summary>
     [Serializable]
     public sealed class MobSpawnSettings
     {
@@ -90,7 +89,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return this;
         }
 
-        /// <remarks>Вид, который уже есть в списке, не добавляется второй раз.</remarks>
         public void AddWandererIfMissingForAuthoring(MobSpeciesChance chance)
         {
             foreach (MobSpeciesChance existing in _wanderers)

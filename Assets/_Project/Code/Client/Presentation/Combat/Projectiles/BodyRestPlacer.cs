@@ -3,17 +3,14 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    /// <summary>Где и как сидит снаряд в зоне тела, в осях тела от ступней: наконечник, направление полёта и поворот вокруг древка.</summary>
     public readonly struct BodyRestPlacement
     {
         public readonly float3 Tip;
         public readonly float3 Direction;
         public readonly float RollDegrees;
 
-        /// <summary>Где древко входит в коробку зоны или, после <see cref="BodyRestFitter"/>, в саму модель.</summary>
         public readonly float3 Entry;
 
-        /// <summary>Глубина наконечника за точкой входа; толщина тела может её укоротить.</summary>
         public readonly float Depth;
 
         public BodyRestPlacement(float3 tip, float3 direction, float rollDegrees, float3 entry, float depth)
@@ -26,11 +23,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
         }
     }
 
-    /// <summary>Ставит застрявший снаряд в зону тела, как стрелы в Minecraft: случайно, но со стороны выстрела.</summary>
-    /// <remarks>
-    /// Чистая формула без состояния, поэтому статика. Коробка — только габарит модели в позе покоя, поэтому
-    /// в игре наконечник досаживает в меш <see cref="BodyRestFitter"/>; эта постановка — запасная, когда модели нет.
-    /// </remarks>
     public static class BodyRestPlacer
     {
         private const float HALF = 0.5f;
@@ -44,8 +36,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
 
         private static readonly float3 Ahead = new float3(0f, 0f, 1f);
 
-        /// <param name="incomingDirection">Куда летел снаряд, в осях тела.</param>
-        /// <param name="sourceNetworkId">Стрелок и номер снаряда — сид: одно и то же у всех зрителей.</param>
         public static BodyRestPlacement Place(
             BodyBox box,
             float3 incomingDirection,
@@ -72,7 +62,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return new BodyRestPlacement(tip, direction, roll, entry, depth);
         }
 
-        /// <summary>Доли полуразмера от середины коробки; по главной оси полёта — только на стороне стрелка.</summary>
         private static float3 SpotShares(float3 flight, uint sourceNetworkId, uint predictionKey, BodyRestLook look)
         {
             float3 shares = new float3(

@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Воксельные части гоблина на общей арт-сетке игрока в размерах человеческой арматуры.</summary>
-    /// <remarks>Общий VoxMeshBuilder сохраняет цвета граней и убирает скрытые грани; масштаб рига уменьшает меши вместе с костями.</remarks>
     public static class GoblinVoxelParts
     {
         private const byte SKIN = 1;
@@ -20,7 +18,6 @@ namespace _Project.Code.Editor.Mobs
         private const int PALETTE_SIZE = 256;
         private const int SNOUT_DROP = 2;
 
-        /// <summary>Голова по мотивам бокоблина без рогов и клыков: низкий череп, рыло с носом-пятачком и широким ртом, длинные уши.</summary>
         public static Mesh Head()
         {
             const int HEAD_LEFT = 5;
@@ -35,11 +32,9 @@ namespace _Project.Code.Editor.Mobs
             AddEars(cells);
             AddEyes(cells, FACE);
 
-            // Пивот на низе черепа: рыло висит ниже кости Head перед торсом.
             return cells.Build("Goblin Head", new Vector3(11f, SNOUT_DROP, HEAD_DEPTH * 0.5f));
         }
 
-        /// <summary>Торс без шеи, как у игрока: стоячий блок со срезанными вертикальными рёбрами, небольшое брюшко, пояс и повязка.</summary>
         public static Mesh Torso()
         {
             const int WIDTH = 8;
@@ -47,17 +42,14 @@ namespace _Project.Code.Editor.Mobs
             const int DEPTH = 7;
             const int BELLY = 1;
             const int FRONT = DEPTH - 1;
-            // Спина отнесена за пивот: застрявшая со спины стрела прячет наконечник в настоящем меше.
             const float BACK_TO_PIVOT = 4f;
             VoxelCells cells = Cells(WIDTH, HEIGHT, DEPTH + BELLY);
             cells.BoxWithCutVerticalEdges(0, 0, 0, WIDTH, HEIGHT, DEPTH, SKIN);
-            // Пояс по самому низу торса, брюшко нависает над ним.
             cells.Box(2, 2, DEPTH, 4, 3, BELLY, SKIN);
             cells.Paint(2, 2, DEPTH, 4, 1, BELLY, SKIN_SHADOW);
             cells.Paint(0, 0, 0, WIDTH, 2, DEPTH, DARK_LEATHER);
             cells.Paint(3, 0, FRONT, 2, 2, 1, BUCKLE);
 
-            // Ремень колчана идёт от пояса через плечо и виден спереди и сзади.
             for (int y = 2; y < HEIGHT; y++)
             {
                 int x = (y - 2) * (WIDTH - 1) / (HEIGHT - 3);
@@ -85,7 +77,6 @@ namespace _Project.Code.Editor.Mobs
             cells.Box(0, 1, 0, 3, 1, 5, LEATHER);
             cells.Box(0, 2, 0, 3, 1, 3, LEATHER);
 
-            // Пивот на общей щиколотке: подошва стоит на земле.
             return cells.Build("Goblin Boot", new Vector3(1.5f, 2f, 2f));
         }
 
@@ -100,11 +91,9 @@ namespace _Project.Code.Editor.Mobs
             cells.BoxWithCutVerticalEdges(SNOUT_LEFT, 0, face, SNOUT_WIDTH, SNOUT_HEIGHT, SNOUT_DEPTH + 1, SKIN);
             cells.Paint(SNOUT_LEFT, 0, face, SNOUT_WIDTH, 1, SNOUT_DEPTH + 1, SKIN_SHADOW);
 
-            // Широкий рот на плоском рыле; нижняя губа выступает, клыков нет.
             cells.Paint(SNOUT_LEFT, MOUTH, snoutFront, SNOUT_WIDTH, 1, 1, BLACK);
             cells.Box(SNOUT_LEFT + 1, 0, snoutFront + 1, SNOUT_WIDTH - 2, 1, 1, SKIN_SHADOW);
 
-            // Плоский пятачок на рыле: скруглённые углы и вертикальные ноздри.
             const int NOSE_DEPTH = 1;
             int noseFront = snoutFront + NOSE_DEPTH;
             cells.Box(SNOUT_LEFT + 1, 3, snoutFront + 1, SNOUT_WIDTH - 2, 2, NOSE_DEPTH, SKIN_LIGHT);
@@ -121,7 +110,6 @@ namespace _Project.Code.Editor.Mobs
             const int EAR_LOW = SNOUT_DROP + 5;
             int[] heights = { 4, 3, 3, 2, 1 };
 
-            // Длинные уши торчат в стороны, верхний край сходит к острому кончику.
             for (int step = 0; step < heights.Length; step++)
             {
                 int height = heights[step];
@@ -138,13 +126,11 @@ namespace _Project.Code.Editor.Mobs
         {
             const int EYES = SNOUT_DROP + 5;
 
-            // Глаза над рылом под сведёнными бровями; белки только на высоте глаз.
             cells.Paint(7, EYES, face, 2, 2, 1, IVORY);
             cells.Paint(13, EYES, face, 2, 2, 1, IVORY);
             cells.Paint(8, EYES, face, 1, 1, 1, BLACK);
             cells.Paint(13, EYES, face, 1, 1, 1, BLACK);
 
-            // Брови выступают и опускаются к переносице.
             cells.Box(6, EYES + 3, face + 1, 2, 1, 1, SKIN_SHADOW);
             cells.Box(8, EYES + 2, face + 1, 2, 1, 1, SKIN_SHADOW);
             cells.Box(14, EYES + 3, face + 1, 2, 1, 1, SKIN_SHADOW);

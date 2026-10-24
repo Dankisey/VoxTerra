@@ -14,7 +14,6 @@ namespace _Project.Code.Editor.Vox
             return new string(id);
         }
 
-        /// <summary>Порядок байт — от младшего, как записано в формате.</summary>
         public static int ReadInt(byte[] bytes, int offset)
         {
             return bytes[offset]

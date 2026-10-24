@@ -11,11 +11,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 {
-    /// <summary>Удерживает места до конца действия и передаёт их следующему кругу по NetworkId.</summary>
-    /// <remarks>
-    /// Участник занимает столько мест, сколько стоит его вид. Вожак получает место первым, забирая ещё не начатые
-    /// чужие; пока он ждёт, остальным новых мест нет. Место дороже всего бюджета выдаётся, только когда мест никто не держит.
-    /// </remarks>
     public sealed class AssignPackAttackPermissionsSystem : IExecuteSystem, ICleanupSystem
     {
         private const int NO_PLACES = 0;
@@ -124,7 +119,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             }
         }
 
-        /// <remarks>Запоминает и короткую атаку, которая закончится в начале следующего тика до Execute.</remarks>
+        // A short late-started attack may end before the next Execute can record it.
         public void Cleanup()
         {
             foreach (GameEntity mob in _mobs.GetEntities(_mobBuffer))
@@ -167,7 +162,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                 mob.RemovePackAttackPermission();
         }
 
-        /// <remarks>Выданное место занимает свободный и не атакующий участник, поэтому занятые места растут ровно на его цену.</remarks>
         private void Assign(GameEntity queue, int limit, List<GameEntity> members, uint tick)
         {
             int usedPlaces = UsedPlacesOf(members);
@@ -236,8 +230,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             mob.ReplacePackAttackPermission(targetId, tick, false);
         }
 
-        /// <summary>Снимает у не-вожаков ещё не начатые места, с последних выданных, пока цене не хватает мест.</summary>
-        /// <returns>Занятые места после снятия.</returns>
         private int TakeWaitingTurnsFor(List<GameEntity> members, int cost, int usedPlaces, int limit)
         {
             if (Fits(cost, usedPlaces, limit))
@@ -323,7 +315,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return cursor;
         }
 
-        /// <remarks>У группы лагеря свой бюджет; бродячая стая берёт наименьший предел участников.</remarks>
         private int LimitOf(GameEntity pack, List<GameEntity> members)
         {
             if (pack != null && pack.hasFixedPack)

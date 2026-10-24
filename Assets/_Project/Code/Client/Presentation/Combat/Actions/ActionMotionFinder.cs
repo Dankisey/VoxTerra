@@ -8,11 +8,6 @@ using _Project.Code.Shared.Net.Bridges;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Находит по видимому действию его процедурное движение и длину текущей фазы.</summary>
-    /// <remarks>
-    /// Длина фазы берётся из боевого каталога, а не из рисунка: тайминги принадлежат симуляции,
-    /// а движение задано долями фазы.
-    /// </remarks>
     public static class ActionMotionFinder
     {
         private const int BOW_HOLD_CYCLE_TICKS = 30;
@@ -39,7 +34,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return TryFindStrikeOf(combat, presentation, weaponId, abilities, action, out CombatActionDefinition _, out strike);
         }
 
-        /// <remarks>Возврат в стойку начинается только с неё, иначе поза способности бросалась бы на одном кадре.</remarks>
         public static CombatActionPhase FinalPhaseOf(ushort actionId)
         {
             bool isAbility = actionId == (ushort)CombatActionId.Ability;
@@ -47,8 +41,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return isAbility ? CombatActionPhase.Recovery : CombatActionPhase.Finish;
         }
 
-        /// <summary>Фаза дорожки удара для фазы действия: по одной на замах, активную, отход и фиксацию.</summary>
-        /// <remarks>Неизвестная фаза считается фиксацией.</remarks>
         public static int StrikeTrackPhaseOf(CombatActionPhase phase)
         {
             switch (phase)
@@ -67,8 +59,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             }
         }
 
-        /// <summary>Фаза дорожки лука для фазы выстрела: натяжение, удержание, выпуск, отход.</summary>
-        /// <remarks>Неизвестная фаза считается отходом.</remarks>
         public static int BowTrackPhaseOf(CombatActionPhase phase)
         {
             switch (phase)
@@ -124,7 +114,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return true;
         }
 
-        /// <summary>Поза удара у атаки существа: определение по номеру, длина фазы — из определения.</summary>
         public static bool TryFindCreatureStrike(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
@@ -172,7 +161,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return true;
         }
 
-        /// <summary>Последняя фаза удара существа: без фиксации удар кончается отходом.</summary>
         public static CombatActionPhase CreatureFinalPhaseOf(CombatActionDefinition definition)
         {
             bool hasFinish = definition != null && definition.FinishTicks > NO_TICKS;
@@ -180,8 +168,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return hasFinish ? CombatActionPhase.Finish : CombatActionPhase.Recovery;
         }
 
-        /// <summary>Поза лука у атаки существа: определение по номеру, длина фазы — по её границам.</summary>
-        /// <param name="action">Действие с фазами лука; другие фазы — не натяжение, позы нет.</param>
         public static bool TryFindCreatureBowTrack(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
@@ -274,7 +260,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             }
         }
 
-        /// <remarks>Ответ есть только у ударов оружия и способностей: у выстрела из лука поза другого вида.</remarks>
         private static bool TryFindStrikeOf(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
@@ -299,7 +284,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return hasDefinition && presentation.TryGetPose(definition, out strike);
         }
 
-        /// <remarks>Своей длительности у удержания нет, это цикл дыхания.</remarks>
         private static int BowPhaseTicksOf(BowWeaponDefinition bow, CombatActionPhase phase)
         {
             CombatActionDefinition shot = bow.Shot;

@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <remarks>Столбы выше прыжка волколака.</remarks>
     [TestFixture]
     public sealed class MobWaySearchTests
     {

@@ -3,11 +3,6 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
-    /// <summary>Вспышка искр в одной точке: кубики разлетаются веером и гаснут к концу срока.</summary>
-    /// <remarks>
-    /// Кубики, а не частицы — мир набран вокселями. Каждая искра — свой объект с общим мешем:
-    /// летят они по своим дугам, а вспышка событие редкое.
-    /// </remarks>
     public sealed class SparkBurst
     {
         private const float MIN_LIFETIME_SECONDS = 0.0001f;
@@ -32,7 +27,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
 
         private float _elapsedSeconds;
 
-        /// <param name="color">Цвет кубиков: обычно цвет вспышки, у вспышки из земли — цвет блока.</param>
         public SparkBurst(Vector3 position, uint seed, SparkVisual visual, Color color, Mesh mesh, Material material)
         {
             _visual = visual;
@@ -53,7 +47,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             Advance(0f);
         }
 
-        /// <summary>Возвращает <c>true</c>, когда вспышка догорела и её пора убрать.</summary>
         public bool IsFinished => _elapsedSeconds >= Lifetime;
 
         private float Lifetime => Mathf.Max(_visual.LifetimeSeconds, MIN_LIFETIME_SECONDS);
@@ -82,7 +75,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             Object.Destroy(_root);
         }
 
-        /// <remarks>Вверх и в стороны, а не шаром: половина шара ушла бы в землю и просто исчезла.</remarks>
         private Vector3 LaunchVelocityOf(uint seed, int index)
         {
             float angle = SeededFraction.Of(seed, index, ANGLE_CHANNEL) * FULL_TURN;

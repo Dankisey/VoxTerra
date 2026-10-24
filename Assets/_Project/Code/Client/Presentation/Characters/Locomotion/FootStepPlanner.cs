@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Цель обычного шага с упреждением движения и поворота.</summary>
     internal sealed class FootStepPlanner
     {
         private const float FULL_PHASE = 1f;
@@ -12,7 +11,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private const bool IS_GROUNDED_TARGET = true;
 
-        /// <summary>За период ноги встают две стопы: наименьший интервал одной ноги — два шага общей частоты.</summary>
         private const float STEPS_PER_PERIOD = 2f;
 
         private readonly FootPlacementMemory _memory;
@@ -39,15 +37,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
         }
 
-        /// <remarks>
-        /// За перенос корпус уедет и довернёт: обрезка цели от текущего таза съела бы упреждение уже на следующем
-        /// кадре. Боковому и быстрому диагональному шагу граница по соседке не нужна — у них своя раскладка.
-        /// </remarks>
         private void UpdateStepTargetConstraints(int leg, in FootPlacementFrame frame, float deltaTime)
         {
             ref FootState foot = ref _memory.StateOf(leg);
 
-            // Переносу на уступ цель задана верхом уступа: от будущего таза её срезало бы обратно к кромке.
+            // Keep ledge targets fixed; future-hip clamping would pull them back to the edge.
             if (foot.Mode != FootMode.Stepping || foot.IsLanding || foot.IsOverLedge)
                 return;
 
@@ -95,7 +89,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             );
         }
 
-        /// <remarks>Обе ноги пары в воздухе разом — фаза полёта, только когда шаг упёрся в анатомический предел.</remarks>
         public bool TryStartStep(int leg, float driftShare, bool isForced, in FootPlacementFrame frame)
         {
             ref FootState foot = ref _memory.StateOf(leg);
@@ -159,7 +152,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 );
             float targetYaw = FootMotion.PlantYawOf(frame.BodyYaw, frame.TurnRate, settings);
 
-            // Цель на уступе выше обычного подъёма стопы: по прямой стопа прошла бы сквозь угол блока.
             bool isOntoLedge = target.y - foot.Rendered.y > settings.Legs.MaxFootRise;
 
             if (isOntoLedge)
@@ -170,17 +162,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return true;
         }
 
-        /// <remarks>Пояс над корнем разворот только крутит на месте — так шагает двуногий, и его путь не меняется.</remarks>
         public static bool IsCarriedByTurn(in LegPairLayout layout)
         {
             return layout.ForwardOffset != 0f;
         }
 
-        /// <remarks>
-        /// На развороте скорость вынесенного пояса почти вся от поворота, поэтому раскладку решает скорость тела,
-        /// а поворот переносит дом и пояс вокруг корня. Граница по соседке — её дом в той же позе: стоящую соседку
-        /// поворот уводит под брюхо.
-        /// </remarks>
         private float3 TurningStepTargetOf(int leg, float3 home, in CharacterProportions body, in FootPlacementFrame frame)
         {
             float midStanceSeconds = frame.SwingSeconds + (frame.GaitPeriod - frame.SwingSeconds) * EVEN_SHARE;
@@ -211,10 +197,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             );
         }
 
-        /// <remarks>
-        /// Не от линейного периода по скорости тела: на развороте темп задаёт угловой, более короткий, и полушаг
-        /// медленной ходьбы уносил цель вперёд. На прямой оба периода совпадают.
-        /// </remarks>
         private float BodyHalfStepOf(float reach, in CharacterProportions body, in FootPlacementFrame frame)
         {
             float speed = math.length(new float3(_memory.BodyVelocity.x, 0f, _memory.BodyVelocity.z));
@@ -225,7 +207,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return math.clamp(stanceSeconds * speed * EVEN_SHARE, shortest, usable);
         }
 
-        /// <summary>Скорость тела, довёрнутая на половину поворота: вдоль хорды дуги, а не касательной, которая уводит цель наружу поворота.</summary>
         private float3 ChordVelocityOver(float seconds, in FootPlacementFrame frame)
         {
             quaternion halfTurn = TurnOver(seconds * EVEN_SHARE, frame);
@@ -233,10 +214,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return math.mul(halfTurn, _memory.BodyVelocity);
         }
 
-        /// <remarks>
-        /// Только разворот, который держится: однокадровая поправка курса, продлённая до середины опоры, ставила
-        /// лапы враскоряку. См. <see cref="SteadyTurnTracker"/>.
-        /// </remarks>
         private static quaternion TurnOver(float seconds, in FootPlacementFrame frame)
         {
             return quaternion.RotateY(frame.SteadyTurnRate * seconds);
@@ -247,7 +224,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return _memory.PreviousRoot + math.mul(turn, point - _memory.PreviousRoot);
         }
 
-        /// <remarks>Запрет «обе ноги пары в воздухе» — двуногий; у зверя в быстрой походке пара отталкивается вместе.</remarks>
         private bool IsInStepWithPartner(int leg)
         {
             return _memory.PhaseOf(leg) == _memory.PhaseOf(FootLegIndices.PartnerOf(leg));

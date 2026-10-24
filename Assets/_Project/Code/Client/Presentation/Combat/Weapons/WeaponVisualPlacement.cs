@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
-    /// <summary>Место куска на скелете: кость, смещение и поворот в осях персонажа.</summary>
-    /// <remarks>
-    /// В оси кости их переводит <c>BonePlacement</c> по позе покоя. Невидимое место остаётся записью:
-    /// у стрелы на тетиве видно только одно из двух.
-    /// </remarks>
     [Serializable]
     public sealed class WeaponVisualPlacement
     {
@@ -39,10 +34,8 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         public bool IsVisible => _isVisible;
         public CreatureBone Bone => _bone;
 
-        /// <summary>Смещение от кости в осях персонажа, метры.</summary>
         public Vector3 Offset => _offset;
 
-        /// <summary>Поворот относительно позы покоя в осях персонажа, градусы.</summary>
         public Vector3 Rotation => _rotation;
     }
 }

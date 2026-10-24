@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Снимок якоря части: перевод ключа, веса, досягаемость и пивот считаются тем же способом в игре и редакторе.</summary>
     public readonly struct PoseAnchorSpace
     {
         private readonly Matrix4x4 _pointMatrix;

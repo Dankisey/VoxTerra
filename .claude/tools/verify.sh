@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Перекомпилирует проект в открытом редакторе и гоняет edit-mode тесты.
-# Ответы CLI разбираются как JSON: с pipeline 0.8 поле result стало объектом.
 cd /f/UnityProjects/CubePG || exit 1
 
 field() {

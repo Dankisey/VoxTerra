@@ -4,7 +4,6 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Арматура в позе покоя — так сборщик кадра начинает каждую кость, когда слоёв ниже нет.</summary>
     internal static class RigRest
     {
         private static readonly CreatureBone[] _bones = (CreatureBone[])Enum.GetValues(typeof(CreatureBone));

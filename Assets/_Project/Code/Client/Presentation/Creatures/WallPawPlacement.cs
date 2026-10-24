@@ -3,29 +3,19 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Лапа, попавшая в стену, выходит из неё к телу; поднятая — опирается на грань подошвой к стене.</summary>
-    /// <remarks>
-    /// Лапа выдвигается к корню тела — он всегда вне стены — до первого свободного места. Чистая геометрия по блокам,
-    /// без состояния, поэтому статическая.
-    /// </remarks>
     public static class WallPawPlacement
     {
-        /// <summary>Наклон стопы, опирающейся на стену: носком вверх, подошвой вперёд, радианы.</summary>
         public const float WALL_PITCH = -math.PI * 0.5f;
 
-        /// <summary>Подъём точки проверки над стопой: стопа на полу стоит ровно на грани блока, и float может уронить её внутрь.</summary>
+        // Probe above the floor boundary so rounding cannot classify a planted paw as embedded.
         private const float FLOOR_TOLERANCE = 0.02f;
 
         private const float BACK_OFF_STEP = 0.05f;
 
-        /// <summary>Зазор между гранью стены и серединой лапы: половина толщины лапы.</summary>
         private const float PAW_HALF_THICKNESS = 0.06f;
 
-        /// <summary>Выше этого над ступнями тела лапа считается поднятой на стену.</summary>
         private const float RAISED_HEIGHT = 0.25f;
 
-        /// <param name="bodyRoot">Корень тела — ступни: к нему лапа выходит из стены, по нему меряется подъём.</param>
-        /// <param name="isLeaning">Поднята ли лапа — тогда она опирается на стену подошвой.</param>
         public static bool TryMoveOutOfWall(IWorld world, float3 foot, float3 bodyRoot, out float3 placed, out bool isLeaning)
         {
             placed = foot;

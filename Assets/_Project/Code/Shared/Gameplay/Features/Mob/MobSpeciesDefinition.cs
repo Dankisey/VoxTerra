@@ -8,20 +8,13 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <remarks>
-    /// Картинка вида живёт отдельно, в клиентском каталоге отображения мобов: выделенный сервер
-    /// не тащит ни мешей, ни походок.
-    /// </remarks>
     [CreateAssetMenu(fileName = "MobSpecies", menuName = "CubePG/Mobs/Mob Species")]
     public sealed class MobSpeciesDefinition : ScriptableObject
     {
-        /// <summary>Радиус тела волколака: меньше половины блока, иначе он не пройдёт в проём шириной в блок.</summary>
         public const float DEFAULT_RADIUS = 0.45f;
 
-        /// <summary>Рост тела волколака по холке с гривой — модель <c>Tools/Vox/build_werewolf_parts.py</c>.</summary>
         public const float DEFAULT_HEIGHT = 1.25f;
 
-        /// <summary>Скорость прыжка волколака: поднимает ступни с запасом на уступ, на который подтягивается игрок.</summary>
         public const float DEFAULT_JUMP_SPEED = 10.5f;
 
         private const float DEFAULT_ACCELERATION = 8f;
@@ -32,7 +25,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         private const ushort NO_ID = 0;
         private const int DEFAULT_WINDOW_STAGGER_TICKS = 90;
 
-        /// <summary>Больше строк таблицы атак не помещает буфер откатов существа.</summary>
         public const int MAX_ATTACKS = MobAttackCooldownBuffer.CAPACITY;
 
         [Tooltip("Stable number this kind of creature is known by on the wire. Set once when the asset is created and never changed.")]
@@ -193,7 +185,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float RestartMargin => _restartMargin;
         public float TurningSpeedShare => _turningSpeedShare;
 
-        /// <summary>Предел поворота корпуса, радианы в секунду; ноль — без предела.</summary>
         public float MaxTurnSpeed => math.radians(_maxTurnDegreesPerSecond);
         public bool HasTurnSpeedLimit => _maxTurnDegreesPerSecond > 0f;
         public MobPathSettings PathSettings => _pathSettings;
@@ -201,20 +192,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public BodyHitbox Hitbox => new BodyHitbox(_torsoBox, _headBox).WithHeadExtraDamageShare(_headDamageMultiplier - 1f);
         public bool HasStaggerHitbox => _hasStaggerHitbox;
 
-        /// <summary>Коробки оглушения; множитель слабого места — от обычной формы.</summary>
         public BodyHitbox StaggerHitbox => Hitbox.WithBoxes(_staggerTorsoBox, _staggerHeadBox);
         public float KnockbackShare => _knockbackShare;
         public bool IsStaggeredOnlyInWindows => _isStaggeredOnlyInWindows;
         public int WindowStaggerTicks => _windowStaggerTicks;
         public bool CanBeThrown => _canBeThrown;
 
-        /// <summary>Высота опрокидывания формы в воде; ноль сохраняет форму покоя.</summary>
         public float SwimmingHitboxPivotHeight => _swimmingHitboxPivotHeight;
         public float MaxHealth => _maxHealth;
         public IReadOnlyList<MobAttackOption> Attacks => _attacks;
         public float LaterPhaseCooldownShare => _laterPhaseCooldownShare;
 
-        /// <summary>Самая дальняя дистанция начала атаки из таблицы; ноль без атак.</summary>
         public float AttackReach
         {
             get
@@ -265,7 +253,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return this;
         }
 
-        /// <summary>Номер ссылки; пустая ссылка даёт ноль, и ноль значит «вида нет».</summary>
         public static ushort IdOf(MobSpeciesDefinition species)
         {
             return species == null ? NO_ID : species.Id;
@@ -279,8 +266,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return agent;
         }
 
-        /// <summary>Строка таблицы атак, которой принадлежит действие; у действия не из таблицы её нет.</summary>
-        /// <param name="actionId">Номер определения действия (<c>CombatActionState.DefinitionId</c>).</param>
         public bool TryGetAttackOf(ushort actionId, out MobAttackOption attack)
         {
             attack = null;
@@ -300,8 +285,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return false;
         }
 
-        /// <summary>Собирает вид в памяти с одной атакой ближнего боя по умолчанию. Для тестов.</summary>
-        /// <remarks>Пустая атака оставляет таблицу пустой.</remarks>
         public static MobSpeciesDefinition Create(ushort id, CombatActionDefinition attack)
         {
             MobSpeciesDefinition species = CreateInstance<MobSpeciesDefinition>();
@@ -361,13 +344,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _attackApproachDistance = approachDistance;
         }
 
-        /// <summary>Ноль выключает личную дистанцию.</summary>
         public void ApplyPersonalSpaceForAuthoring(float radius)
         {
             _personalSpaceRadius = radius;
         }
 
-        /// <summary>Ноль — вид не прыгает.</summary>
         public void ApplyJumpSpeedForAuthoring(float jumpSpeed)
         {
             _jumpSpeed = jumpSpeed;

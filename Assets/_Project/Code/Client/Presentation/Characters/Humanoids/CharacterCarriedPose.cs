@@ -6,11 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
-    /// <summary>Тело в чужой руке болтается за шкирку, брошенное — кувыркается через голову; руки и ноги молотят воздух.</summary>
-    /// <remarks>
-    /// Где тело, решает сервер: в руке его несёт держащий, в полёте — толчок броска. Здесь только поворот всего тела
-    /// вокруг шкирки или середины и конечности из дорожки. Кувырок копится, пока тело летит, и гаснет вместе с позой.
-    /// </remarks>
     public sealed class CharacterCarriedPose : IPartialOverlayPose
     {
         private const float MIN_SECONDS = 0.01f;
@@ -37,7 +32,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         public float MainPeriodSeconds => _settings?.FlailSeconds ?? 0f;
         public float SecondaryPeriodSeconds => 0f;
 
-        /// <summary>Сколько градусов тело уже перевернулось в полёте.</summary>
         public float TumbleDegrees => _tumbleDegrees;
 
         public void Advance(bool isHeld, bool isThrown, bool isDead, float deltaTime, CharacterCarriedPoseSettings settings)
@@ -87,10 +81,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             _tumbleDegrees = 0f;
         }
 
-        /// <remarks>
-        /// Вис качается вперёд-назад вокруг шкирки в такт молотящим ногам, кувырок крутит тело через голову вокруг
-        /// середины; между ними поворот и точка поворота смешиваются по доле кувырка.
-        /// </remarks>
         private void PlaceTrack(in PoseFrame frame, CharacterCarriedPoseSettings settings)
         {
             float swingDegrees = settings.HangSwingDegrees * math.sin(_flailPhase * math.PI2);

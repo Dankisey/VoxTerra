@@ -3,10 +3,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Досягаемость и разведение стоп; опорные точки не сдвигаются.</summary>
     internal sealed class FootPlacementConstraints
     {
-        /// <summary>Левые ноги чётные, правые нечётные.</summary>
         private const int LEFT = 0;
 
         private const int RIGHT = 1;
@@ -53,7 +51,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return isStretched ? StretchedReachOf(body, settings) : body.LegReach;
         }
 
-        /// <remarks>Только на отрисовку: подтяжка точки постановки копилась бы, и опорная нога ехала бы и у стоящего.</remarks>
         public void ApplyConstraints(LegPairLayout[] pairs, CharacterAnimationSettings settings)
         {
             for (int leg = 0; leg < _memory.LegCount; leg++)
@@ -80,8 +77,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
         }
 
-        /// <summary>Страховка «задняя лапа не впереди передней своей стороны» для отрисовки.</summary>
-        /// <remarks>Опорную лапу не двигает: весь сдвиг берёт переносимая. Обе стоят — порядок вернёт следующий шаг.</remarks>
         private void SeparateAlongBody(int hindLeg, in CharacterProportions body)
         {
             int frontLeg = hindLeg - LEGS_PER_PAIR;
@@ -105,10 +100,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             hind.Rendered -= forward * (shortage * (MOVES_ALONE - frontShare));
         }
 
-        /// <remarks>
-        /// Задняя не впереди передней и не ближе разведения — по тому, где соседка будет стоять, и только вдоль курса.
-        /// Зажатую с двух сторон держит запрет задней обгонять переднюю.
-        /// </remarks>
         public void KeepPawOrder(int leg, quaternion rotation, LegPairLayout[] pairs)
         {
             if (_memory.PairCount < 2)
@@ -140,10 +131,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return _memory.StateOf(leg).Mode == FootMode.Stepping ? _memory.StateOf(leg).SwingTo : _memory.StateOf(leg).Position;
         }
 
-        /// <remarks>
-        /// Страховка только для отрисовки. Опорную стопу не двигает — её сдвиг и есть проскальзывание. При боковом
-        /// и диагональном движении порядок по локальной X не навязывается: там стопы разводятся поперёк траектории.
-        /// </remarks>
         private void SeparateFeet(int pair, in CharacterProportions body)
         {
             ref FootState left = ref _memory.StateOf(FootLegIndices.FirstLegOf(pair) + LEFT);
@@ -157,13 +144,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float leftShare = ShareOfSeparation(left, right);
             float rightShare = MOVES_ALONE - leftShare;
 
-            // Обе стоят — порядок сдвигом не восстанавливается: его чинит шаг по углу разворота.
             bool areBothPlanted = left.Mode == FootMode.Planted && right.Mode == FootMode.Planted;
             bool areCrossed = hasLateralMovement == false && areBothPlanted == false && localLeft.x >= localRight.x;
 
             if (areCrossed)
             {
-                // Разводим в текущих осях корпуса: вдоль мировой линии продольный разнос маскировал заступ.
                 float center = localLeft.x * rightShare + localRight.x * leftShare;
 
                 localLeft.x = center - body.MinFootSeparation * leftShare;
@@ -189,7 +174,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             right.Rendered += axis * (push * rightShare);
         }
 
-        /// <summary>Какую долю разведения берёт левая стопа: ноль — она стоит, единица — стоит правая, поровну — обе в одном состоянии.</summary>
         private static float ShareOfSeparation(in FootState left, in FootState right)
         {
             bool isLeftPlanted = left.Mode == FootMode.Planted;
@@ -206,10 +190,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return math.max(body.LegReach, settings.Legs.StepUpLegReach * body.Scale);
         }
 
-        /// <remarks>
-        /// На развороте лапу уводит вбок и поворот осей корпуса. Нога при этом ещё достаёт, и правило длины молчит,
-        /// а на экране — шпагат.
-        /// </remarks>
         public bool IsPastSidewaysRoom(int leg, LegPairLayout[] pairs)
         {
             int pair = FootLegIndices.PairOf(leg);

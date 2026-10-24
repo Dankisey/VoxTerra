@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Сообщает о боевом объекте без косметики один раз на номер.</summary>
-    /// <remarks>Объект без записи не рисуется, но молчать об этом нельзя: это битый контент, а не обычный случай.</remarks>
     public sealed class MissingVisualLog
     {
         private readonly HashSet<ushort> _reportedIds = new HashSet<ushort>();

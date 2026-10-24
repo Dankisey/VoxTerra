@@ -1,4 +1,3 @@
-# Checks local resources, fragment links, unique IDs, and shared navigation.
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $siteRoot = Join-Path $projectRoot 'Documentation'

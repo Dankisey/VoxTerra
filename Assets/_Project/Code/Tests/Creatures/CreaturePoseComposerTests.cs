@@ -19,7 +19,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Creatures
 {
-    /// <summary>Контракты общего сборщика на настоящей арматуре и слоях волколака.</summary>
     [TestFixture]
     public sealed class CreaturePoseComposerTests
     {

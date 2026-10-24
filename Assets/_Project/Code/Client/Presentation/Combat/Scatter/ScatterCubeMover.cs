@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Scatter
 {
-    /// <summary>Двигает кубик разлёта: падение, отскок от блоков, скольжение по земле и исчезновение брызг в воде.</summary>
-    /// <remarks>
-    /// Кубик меряется точкой центра, а с землёй — низом: так он ложится на верхнюю грань блока и не тонет в нём.
-    /// Шаг не длиннее <see cref="MAX_STEP_SECONDS"/>: на долгом кадре кубик не проскочит блок насквозь.
-    /// </remarks>
     public sealed class ScatterCubeMover
     {
         public const float MAX_STEP_SECONDS = 1f / 30f;
@@ -72,7 +67,6 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
             return isFallingSplash && _world.GetBlock(cellUnderBottom) == BlockType.Water;
         }
 
-        /// <remarks>Ось за осью: упёршись в стену по X, кубик всё ещё скользит вдоль неё по Z.</remarks>
         private Vector3 MoveSideways(ref ScatterCube cube, Vector3 next)
         {
             Vector3 current = cube.Position;
@@ -121,7 +115,7 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
             return next;
         }
 
-        /// <remarks>Медленный удар гасит отскок совсем: иначе лежащий кубик дрожал бы на блоке каждый кадр.</remarks>
+        // Suppress soft bounces so settled cubes do not jitter.
         private void Land(ref ScatterCube cube)
         {
             float impactSpeed = -cube.Velocity.y;

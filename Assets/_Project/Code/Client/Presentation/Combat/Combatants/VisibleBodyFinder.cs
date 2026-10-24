@@ -9,7 +9,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Касание снаряда с телами бойцов там, где они нарисованы, по их реплицированным коробкам попадания.</summary>
     public sealed class VisibleBodyFinder : IProjectileBodyFinder
     {
         private const int INITIAL_CAPACITY = 16;

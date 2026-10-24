@@ -8,12 +8,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Combat.Zones
 {
-    /// <summary>Показывает области зон: облако дыма и кольцо ловушки.</summary>
-    /// <remarks>
-    /// Зона живёт на сервере, сюда приезжают только «появилась» и «исчезла». Срок приходит
-    /// в сообщении, и по нему область убирается сама: потока состояния у зоны нет, и потерянное
-    /// «исчезла» оставило бы её стоять навсегда.
-    /// </remarks>
     public sealed class ZonePresentationService : IInitializable, IDisposable, ITickable
     {
         private readonly NetworkManager _network;

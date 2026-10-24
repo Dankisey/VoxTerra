@@ -4,13 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Death
 {
-    /// <summary>Превращает видимые части тела в кубики: точки на их поверхности, цвет частей и разлёт от середины тела.</summary>
-    /// <remarks>
-    /// Каналы бросков точки не пересекаются с каналами запуска <see cref="ScatterLaunch"/>.
-    /// Точки берутся по площади граней, а не по вершинам: у воксельного меша вершины стоят в углах граней,
-    /// и кубики сбивались бы в рёбра. Участвуют видимые меши с материалом тела: в том числе оружие и планер;
-    /// оболочки обводки и части с чужим материалом не рассыпаются.
-    /// </remarks>
     public sealed class BodyShatterer
     {
         private const int TRIANGLE_CORNERS = 3;
@@ -65,7 +58,6 @@ namespace _Project.Code.Client.Presentation.Combat.Death
                 cubes.Add(CubeAt(index, seed, center, cubeSize, visual));
         }
 
-        /// <remarks>Предел растёт с телом вместе с кубиком: иначе большое тело рассыпалось бы не гуще мелкого.</remarks>
         private static int CubeCountFor(float area, DeathShatterVisual visual, float bodyScale)
         {
             int wanted = Mathf.CeilToInt(area * visual.CubesPerSquareMeter);
@@ -139,7 +131,6 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         {
             SurfaceTriangle triangle = TriangleAt(SeededFraction.Of(seed, index, TRIANGLE_CHANNEL) * _totalArea);
             Vector3 surfacePoint = PointOn(triangle, SeededFraction.Of(seed, index, FIRST_SIDE_CHANNEL), SeededFraction.Of(seed, index, SECOND_SIDE_CHANNEL));
-            // Центр на полкубика внутрь: кубик лежит в толще тела, а не торчит из грани.
             Vector3 position = surfacePoint - triangle.Normal * (cubeSize * HALF);
 
             return new ScatterCube
@@ -152,7 +143,6 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             };
         }
 
-        /// <remarks>Поиск по доле площади: большие грани получают больше кубиков.</remarks>
         private SurfaceTriangle TriangleAt(float areaPoint)
         {
             int low = 0;
@@ -171,7 +161,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             return _surface[low];
         }
 
-        /// <remarks>Две доли, отражённые за диагональ, дают равномерную точку внутри треугольника.</remarks>
+        // Reflecting across the diagonal gives a uniform point inside the triangle.
         private static Vector3 PointOn(SurfaceTriangle triangle, float firstShare, float secondShare)
         {
             bool isPastDiagonal = firstShare + secondShare > 1f;
@@ -195,7 +185,6 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             public readonly Vector3 Normal;
             public readonly Color Color;
 
-            /// <summary>Площадь этого и всех предыдущих треугольников.</summary>
             public readonly float AreaUpTo;
 
             public SurfaceTriangle(Vector3 first, Vector3 second, Vector3 third, Vector3 normal, Color color, float areaUpTo)

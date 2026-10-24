@@ -7,11 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Достанет ли удар существа врага: объём, в котором удар ищет цели, против коробок тела врага.</summary>
-    /// <remarks>
-    /// Объём ставится от ступней существа курсом прямо на врага: замах, который следит за целью, ещё довернёт к нему.
-    /// Запас расширяет объём только по горизонтали — высота остаётся той, по которой будет судить удар.
-    /// </remarks>
     public sealed class MobStrikeReachJudge
     {
         private const byte FIRST_ZONE = 0;
@@ -21,7 +16,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         private readonly List<CombatHitShape> _zones = new List<CombatHitShape>();
 
-        /// <returns><c>false</c> и у действия без объёма поиска целей: досягаемость тогда не проверить.</returns>
         public bool IsInReach(GameEntity mob, GameEntity target, CombatActionDefinition action, float margin)
         {
             CombatHitShapeDefinition volume = StrikeVolumeFinder.FindTargetVolume(action);
@@ -39,7 +33,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return CombatHitQuery.TryHit(reach, new HitboxPose(target.networkId.Value, _zones), out _);
         }
 
-        /// <remarks>Враг прямо над или под существом курса не задаёт — остаётся нынешний.</remarks>
         private static float YawTowards(GameEntity mob, float3 feet, float3 targetFeet)
         {
             float2 sideways = targetFeet.xz - feet.xz;

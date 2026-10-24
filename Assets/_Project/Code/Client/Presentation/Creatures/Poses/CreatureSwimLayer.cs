@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Плавание читает все нижние лапы до наклона таза, затем отвечает чистыми целями.</summary>
     public sealed class CreatureSwimLayer : IPoseLayer, IPoseBeneathLayer
     {
         private readonly CreatureBody _body;

@@ -4,7 +4,6 @@ using _Project.Code.Shared.Net.Messages;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
-    /// <summary>Один эффект урона одного действия по одной цели.</summary>
     public readonly struct CombatFeedbackKey : IEquatable<CombatFeedbackKey>
     {
         private const int HASH_MULTIPLIER = 397;

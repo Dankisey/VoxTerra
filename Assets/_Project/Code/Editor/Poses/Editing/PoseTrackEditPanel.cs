@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Editing
 {
-    /// <summary>Компактные настройки выбранной части и ключа: показывает только поля, которые читает её игровой исполнитель.</summary>
     public sealed class PoseTrackEditPanel
     {
         private const float MIN_EASE = 0.25f;
@@ -266,7 +265,7 @@ namespace _Project.Code.Editor.Poses.Editing
             Vector3 point = direction.vector3Value;
             float horizontal = new Vector2(point.x, point.z).magnitude;
 
-            // У вертикального направления курс не определён: сохраняем выбранный, чтобы следующим движением наклона его проявить.
+            // Preserve heading at vertical aim so tilting can recover the chosen direction.
             if (horizontal > MIN_HORIZONTAL)
             {
                 float turn = Mathf.Atan2(point.x, point.z) * Mathf.Rad2Deg;

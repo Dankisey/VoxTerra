@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    /// <summary>Как снаряд сидит в теле: случайное место в зоне со стороны выстрела, наклон, поворот и глубина.</summary>
     [Serializable]
     public sealed class BodyRestLook
     {

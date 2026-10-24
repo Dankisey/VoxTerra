@@ -2,7 +2,6 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Editor.Poses.Stands
 {
-    /// <summary>Какого гуманоидного моба собрать на стенде: тело, оружие в руке и форма движения вида.</summary>
     public sealed class MobStandBody
     {
         public static readonly MobStandBody Goblin = new MobStandBody(
@@ -33,7 +32,6 @@ namespace _Project.Code.Editor.Poses.Stands
 
         public MovementBody Shape { get; }
 
-        /// <summary>Высота, на которую смотрит камера предпросмотра, м.</summary>
         public float PreviewFocusHeight { get; }
     }
 }

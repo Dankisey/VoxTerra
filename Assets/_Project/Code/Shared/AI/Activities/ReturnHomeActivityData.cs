@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
-    /// <remarks>
-    /// Защита и лечение нужны, иначе уходящего добивали бы в спину.
-    /// Лечение — только если вышел из состояния, дойдя: так уходят из возврата лишь по прибытии.
-    /// </remarks>
     [Serializable]
     [InspectorNameForType("Return Home", "Drops the enemy and runs home shielded, ignoring everyone on the way; at home it heals fully. A creature without a home stays put.")]
     public sealed class ReturnHomeActivityData : MobActivityData

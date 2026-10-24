@@ -8,12 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace CubePG.ReplicationGenerator.Checks
 {
-    /// <summary>Компилирует образец кода с генератором так же, как Unity компилирует Shared.</summary>
-    /// <remarks>
-    /// Заглушки повторяют только форму проектных типов, которую видит генератор. Математика и
-    /// «чужая» структура подключаются готовой сборкой, а не исходником: у Unity они тоже приходят
-    /// метаданными, где приватные поля не видны.
-    /// </remarks>
+    // Use metadata references to match Unity, where private fields in other assemblies are hidden.
     internal sealed class GeneratorHarness
     {
         private const string STUBS = @"

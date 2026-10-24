@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
-    /// <remarks>Дистанция для таблицы атак вида — по земле, как и полоса стрельбы.</remarks>
     [Serializable]
     [InspectorNameForType("Ranged Attack", "Keep a distance band, run away when the enemy comes close, and shoot a visible enemy.")]
     public sealed class RangedAttackActivityData : MobActivityData
@@ -133,8 +132,7 @@ namespace _Project.Code.Shared.AI.Activities
         {
             decision.GoTo(PointAtPreferredDistance(situation, away, distanceSquared), _fleeSpeedShare, STOP_DISTANCE);
 
-            // Уступ может не вместить минимальную дистанцию: конец частичного пути разрешает выстрел.
-            // Цель бегства остаётся, иначе остановка снимала бы отметку конца пути и снова запускала бегство.
+            // Keep the flee goal: stopping would clear the endpoint marker and restart fleeing.
             bool canShootFromHere = situation.IsMoveBlocked && situation.IsShotBlocked == false;
 
             if (canShootFromHere == false)

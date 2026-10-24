@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Рисует ключ состояния-цели перехода списком имён состояний того же поведения.</summary>
-    /// <remarks>
-    /// В поле лежит устойчивый ключ, а человек видит имя: переименование состояния не ломает переход.
-    /// Ключ, которого больше нет, показывается как «missing» — такой переход не пропустит валидатор.
-    /// </remarks>
     [CustomPropertyDrawer(typeof(MobStateLinkAttribute))]
     public sealed class MobStateLinkDrawer : PropertyDrawer
     {

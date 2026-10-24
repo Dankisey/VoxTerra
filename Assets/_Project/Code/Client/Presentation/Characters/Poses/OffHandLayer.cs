@@ -7,11 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Вторая кисть: на рукояти двуручного хвата или на точке покоя у ножен.</summary>
-    /// <remarks>
-    /// Пока вторую кисть ведёт дорожка удара, хват и ножны ей уступают: иначе жест двумя руками — с одной рукой
-    /// у бедра. Хват читается с уже поставленного оружия, поэтому кисть с оружием сборщик ставит раньше.
-    /// </remarks>
     public sealed class OffHandLayer : IPoseLayer
     {
         private readonly HumanoidPose _pose;
@@ -35,10 +30,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public PoseLayerKind Kind => PoseLayerKind.OffHand;
 
-        /// <remarks>
-        /// Идёт после выбора ведущей кисти удара: свободна та, что не занята позой. Если поза удара даёт время подхода,
-        /// кисть идёт к рукояти от того места, где была в прошлом кадре, по дуге позы: иначе хват ставит её туда сразу.
-        /// </remarks>
         public void ChooseHold(in HumanoidActionInput action, float deltaTime)
         {
             if (_strike.PosesFreeHand)
@@ -68,7 +59,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _reach = _reach.Advanced(deltaTime);
         }
 
-        /// <remarks>Вторую кисть удара ставит слой удара: здесь для неё целей нет.</remarks>
         public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
@@ -105,8 +95,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        /// <summary>Подход второй кисти к рукояти: откуда, по какой дуге и сколько уже пройдено.</summary>
-        /// <remarks>Начало хранится в осях персонажа: тело за время подхода едет и вертится.</remarks>
         private readonly struct GripReach
         {
             private const float ARC_PEAK = 4f;
@@ -161,7 +149,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 return new GripReach(Bone, _startLocal, _startLocalRotation, _arc, _seconds, _elapsed + deltaTime);
             }
 
-            /// <remarks>Дуга задана в обычном росте: <see cref="PoseFrame.ArmatureScale"/> переводит её в размер тела.</remarks>
             public Vector3 PositionOf(in PoseFrame frame, Vector3 gripPosition)
             {
                 Transform root = frame.RigTransform;
@@ -180,7 +167,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        /// <remarks>Точка в осях персонажа: тело едет и вертится, а кисть обязана оставаться на ножнах.</remarks>
         private bool TryGetRestTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);

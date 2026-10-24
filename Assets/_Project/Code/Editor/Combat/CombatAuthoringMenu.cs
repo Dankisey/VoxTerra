@@ -9,8 +9,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Combat
 {
-    /// <summary>Точки входа Unity для авторинга; определения и баланс команды не пересобирают.</summary>
-    /// <remarks>Статика требуется MenuItem; операции над данными выполняют отдельные экземпляры.</remarks>
     public static class CombatAuthoringMenu
     {
         public const string REGISTRY_PATH = "Assets/_Project/Editor/CombatIdRegistry.asset";

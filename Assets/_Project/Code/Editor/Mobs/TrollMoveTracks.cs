@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Стартовые дорожки тролля: ближний набор (размах, плюх пузом, торнадо с торможением на одной ноге) и посадка оглушённого.</summary>
-    /// <remarks>
-    /// Точки — как у <see cref="TrollPoseParts"/>. Фазы дорожки идут за фазами действия: замах, удар, отход, фиксация.
-    /// Вращение торнадо — курс тела на сервере, дорожка держит только раскинутые руки.
-    /// </remarks>
     public static class TrollMoveTracks
     {
         private const float WIND_END_SHARE = 0.8f;
@@ -17,8 +12,6 @@ namespace _Project.Code.Editor.Mobs
         private const float RETURN_EASE = 0.7f;
         private const float HALF_WAVE = 0.5f;
 
-        // Посадка оглушённого: сильно откинулся назад на повязку, ноги вперёд, левой рукой опёрся о землю за спиной,
-        // голова запрокинута дальше корпуса — не держится прямо и не уходит в живот. Правая кисть с дубиной лежит у земли.
         private const float SEAT_LEAN = -60f;
         private const float SEAT_HEAD_LEAN = -70f;
         private const float SEAT_TORSO_HEIGHT_SHARE = 0.9f;
@@ -27,15 +20,8 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _seatRightHand = new Vector3(0.85f, 0.125f, -0.2f);
         private static readonly Vector3 _seatFoot = new Vector3(0f, 0f, 0.55f);
 
-        /// <summary>Выроненная дубина лежит перед телом, чуть наружу, и концом касается земли.</summary>
         private static readonly Vector3 _seatClub = new Vector3(0.42f, -0.18f, 0.9f);
 
-        // Размах: стойка бейсболиста — обе кисти у правого плеча, дубина торчит вверх-назад, корпус скручен за ней,
-        // вес на задней ноге, передняя чуть приподнята. Удар — наискось через весь объём: сверху справа вниз налево,
-        // к концу кончик у самой земли; передняя нога шагает вперёд, тяжёлая дубина утягивает корпус дальше удара,
-        // и задняя пятка отрывается. Замах торнадо от неё отличается: одна рука, дубина висит вниз.
-        // Скрутка — поворот плеч; большую её часть берёт таз, а с ним цельный торс: скрутка корпуса крутит лишь
-        // позвоночник и грудь, и без таза тело стояло прямо, пока ездили одни плечи.
         private const float SWEEP_WIND_TWIST = 30f;
         private const float SWEEP_FOLLOW_TWIST = -55f;
         private const float SWEEP_WIND_HIPS_TWIST = 20f;
@@ -55,12 +41,6 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _sweepReturnArc = new Vector3(0.1f, 0.3f, 0.4f);
         private static readonly Vector3 _sweepReturnTipArc = new Vector3(0f, 1.4f, 0f);
 
-        // Плюх: до отрыва присел, наклонившись, вскинул дубину выше и отвёл свободную руку назад (упреждение; кулак с
-        // дубиной перед грудью назад не уходит — там корпус), в полёте выбросил руки вперёд
-        // над головой и повернулся пузом вниз — к касанию уже лежит; удар — дубина обрушивается на землю.
-        // Лёжа голова продолжает линию корпуса и смотрит вперёд-вниз, стопы повёрнуты вместе с телом носком вниз.
-        // К концу отхода кулаки упираются в землю под грудью; в фиксации тролль медленно отжимается и рывком встаёт
-        // на ноги — стопы поворачиваются под тело вместе с ним. Сам прыжок — движение тела на сервере.
         private const float FLOP_LEAN = 80f;
         private const float FLOP_HEAD_LEAN = 55f;
         private const float FLOP_FEET_LEAN = 70f;
@@ -90,9 +70,6 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _flopRiseClubArc = new Vector3(0.5f, 0.4f, 0.3f);
         private static readonly Vector3 _flopRiseFreeArc = new Vector3(-0.5f, 0.4f, 0f);
 
-        // Торнадо крутится против часовой стрелки, вслед за дубиной (справа налево). Замах — упреждение: корпус
-        // закручен вправо, против будущего вращения, тело чуть присело, дубина в одной руке справа сзади висит
-        // наискось вниз, концом почти у земли: видно, как она тяжела. Скрутка — поворот плеч, часть её берёт таз.
         private const float TORNADO_WIND_TWIST = 50f;
         private const float TORNADO_WIND_HIPS_TWIST = 30f;
         private const float TORNADO_WIND_LEAN = 8f;
@@ -102,7 +79,6 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _tornadoWindArc = new Vector3(0.6f, 0.1f, 0f);
         private static readonly Vector3 _tornadoWindFreeHand = new Vector3(-0.9f, 1.1f, 0.5f);
 
-        // Раскрутка: двумя руками, дубина вынесена вбок на вытянутых руках, корпус откинут назад от её тяжести.
         private const float TORNADO_SPIN_LEAN = -15f;
         private const float SHORT_SPIN_ENTRY_SHARE = 0.15f;
         private const float LONG_SPIN_ENTRY_SHARE = 0.075f;
@@ -111,9 +87,6 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _spinHand = new Vector3(1.3f, 1.15f, 0.6f);
         private static readonly Vector3 _spinClub = new Vector3(1f, 0.1f, 0.2f);
 
-        // Торможение — «ласточка»: стоит на левой ноге под центром масс (тело наклонено вперёд — и опора впереди),
-        // правая отведена назад в противовес, руки раскинуты. Пять прыжков: присед-удар на приземлении — он же
-        // упреждение следующего толчка, вверху короткое зависание; вращение гаснет постепенно (сервер).
         private const float BRAKE_SETTLE_SHARE = 0.2f;
         private const float BRAKE_LEAN = 70f;
         private const float BRAKE_HEAD_UP = -25f;
@@ -132,14 +105,8 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _brakeReturnArc = new Vector3(0.3f, 0.1f, 0.2f);
         private static readonly Vector3 _spinToBrakeFreeArc = new Vector3(0f, 0.5f, 1.4f);
 
-        /// <summary>Где вторая кисть держала рукоять на раскрутке: отсюда она уходит в сторону, отпуская дубину.</summary>
         private static readonly Vector3 _spinGripHand = new Vector3(1.0f, 1.12f, 0.55f);
 
-        /// <summary>Посадка оглушённого — та же, что у игрока и гоблина, но под тело без ног.</summary>
-        /// <remarks>
-        /// Пятая точка тролля — край повязки ниже таза, поэтому таз стоит высоко, а голову опускает откид корпуса.
-        /// Левая кисть упирается в землю за спиной; правая держит дубину и тянется не дальше руки, иначе дубина уходит в землю.
-        /// </remarks>
         public static PoseTrack StaggerSeat()
         {
             PoseTrackPhase seated = PoseTrackPhase.Create(
@@ -199,13 +166,10 @@ namespace _Project.Code.Editor.Mobs
             return PoseTrack.Create(windup, active, recovery, Guard("Finish"));
         }
 
-        /// <param name="launchShare">Доля замаха, в которую тело отрывается от земли (<see cref="ActionLeap.LaunchTickOf"/>).</param>
         public static PoseTrack BellyFlop(float launchShare)
         {
             Vector3 rest = TrollPoseParts.HipsRest;
 
-            // До отрыва — одна полуволна приседа; с отрыва руки идут вперёд, а корпус поворачивается в лежачее чуть
-            // позже — когда кулак уже ушёл от груди.
             float crouchFrequency = HALF_WAVE / launchShare;
             PoseProgress flight = PoseProgress.From(PoseProgressSource.Phase).WithRange(launchShare, 1f).WithCurve(PoseProgressCurve.Linear);
             PoseProgress turn = PoseProgress.From(PoseProgressSource.Phase).WithRange(launchShare + FLOP_TURN_DELAY_SHARE, 1f).WithCurve(PoseProgressCurve.Linear);
@@ -246,9 +210,6 @@ namespace _Project.Code.Editor.Mobs
                 TrollPoseParts.Foot(PosePart.RightFoot, LyingFoot(), LyingFoot())
             );
 
-            // Встаёт в фиксации: коробка лежачего — только на отход, пока голова у земли. Таз идёт степенной
-            // кривой — долгий упор и быстрый рывок — и выпрямляется чуть раньше конца, чтобы кулак, вернувшись
-            // к груди, не попал в ещё наклонённый корпус; кулаки держат землю до рывка, стопы разворачиваются под тело.
             PoseProgress pushOff = PoseProgress.From(PoseProgressSource.Phase).WithRange(FLOP_PUSH_SHARE, 1f).WithCurve(PoseProgressCurve.SmoothStep);
             PoseProgress feetUnder = PoseProgress.From(PoseProgressSource.Phase).WithRange(FLOP_FEET_SWING_SHARE, 1f).WithCurve(PoseProgressCurve.SmoothStep);
             PoseProgress standUp = PoseProgress.From(PoseProgressSource.Phase).WithRange(0f, FLOP_UPRIGHT_SHARE);
@@ -267,8 +228,6 @@ namespace _Project.Code.Editor.Mobs
             return PoseTrack.Create(windup, active, lying, rising);
         }
 
-        /// <param name="brakesOnOneLeg">Короткое торнадо тормозит «ласточкой»; длинное падает в оглушение, и его отход — миг.</param>
-        /// <remarks>Хват по фазам задаёт поза удара: одной рукой всё, кроме раскрутки (<see cref="TornadoOneHandedPhases"/>).</remarks>
         public static PoseTrack Tornado(bool brakesOnOneLeg)
         {
             PoseProgress wind = PoseProgress.From(PoseProgressSource.Phase).WithRange(0f, WIND_END_SHARE).WithCurve(PoseProgressCurve.SmoothStep);
@@ -285,9 +244,7 @@ namespace _Project.Code.Editor.Mobs
                 TrollPoseParts.Paced(TrollPoseParts.FreeHand(TrollPoseParts.FreeHandRest, _tornadoWindFreeHand, Vector3.zero), wind)
             );
 
-            // Срыв во вращение резкий — за начало фазы, дальше тело держит позу вращения. Вторую кисть ведёт хват:
-            // в раскрутке поза её не ставит.
-            // Длинное торнадо крутится вдвое дольше: доля входа вдвое меньше, по времени вход тот же.
+            // Keep spin entry duration equal across different phase lengths.
             float entryShare = brakesOnOneLeg ? SHORT_SPIN_ENTRY_SHARE : LONG_SPIN_ENTRY_SHARE;
             PoseProgress breakIntoSpin = PoseProgress.From(PoseProgressSource.Phase).WithRange(0f, entryShare).WithCurve(PoseProgressCurve.SmoothStep);
             PoseTrackPhase active = PoseTrackPhase.Create(
@@ -305,11 +262,9 @@ namespace _Project.Code.Editor.Mobs
             return PoseTrack.Create(windup, active, Brake(), BrakeEnd());
         }
 
-        /// <summary>Фазы торнадо, в которых дубину держит одна рука: всё, кроме раскрутки.</summary>
         public static CombatActionPhaseMask TornadoOneHandedPhases =>
             CombatActionPhaseMask.Windup | CombatActionPhaseMask.Recovery | CombatActionPhaseMask.Finish;
 
-        /// <summary>Встаёт на левую ногу «ласточкой» за первую долю отхода и прыгает на ней, гася кручение.</summary>
         private static PoseTrackPhase Brake()
         {
             PoseProgress settle = PoseProgress.From(PoseProgressSource.Phase).WithRange(0f, BRAKE_SETTLE_SHARE).WithCurve(PoseProgressCurve.SmoothStep);
@@ -346,7 +301,6 @@ namespace _Project.Code.Editor.Mobs
                 .WithEase(RETURN_EASE);
         }
 
-        /// <summary>Дубина ещё вынесена вбок: дальше тело уводит оглушение.</summary>
         private static PoseTrackPhase Spin(string name)
         {
             return PoseTrackPhase.Create(
@@ -365,19 +319,16 @@ namespace _Project.Code.Editor.Mobs
             );
         }
 
-        /// <summary>Одна полуволна смещения с начала фазы; вторая, нулевая, уходит за её конец.</summary>
         private static PosePointCycle Crouch(Vector3 offset, float frequency)
         {
             return PosePointCycle.Create(offset).WithNegativeAmplitude(Vector3.zero).WithFrequency(frequency);
         }
 
-        /// <summary>Лёжа стопы позади, повёрнуты вместе с телом носком вниз.</summary>
         private static PosePartKey LyingFoot()
         {
             return PosePartKey.At(_flopFeet).WithLean(FLOP_FEET_LEAN);
         }
 
-        /// <summary>Задняя стопа на доводке размаха: пятка оторвана, тело провернулось на носке.</summary>
         private static PosePartKey SweepPivotFoot()
         {
             return PosePartKey.At(_sweepPivotFoot).WithLean(SWEEP_HEEL_LIFT);

@@ -6,8 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>По сиду и колонке чанка повторяет наличие, состав и горизонтальные точки появления.</summary>
-    /// <remarks>Чистая формула без состояния: повторная загрузка мира не меняет результат. Опору проверяет отдельный поиск места.</remarks>
     public static class MobSpawnLayout
     {
         private const ushort FIRST_SLOT = 0;
@@ -41,7 +39,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return settings.IsEnabled && isChosen;
         }
 
-        /// <summary>Состав лагеря колонки по весам; без составов с весом лагеря нет.</summary>
         public static MobCampDefinition CampOf(int seed, int2 column, MobSpawnSettings settings)
         {
             int totalWeight = TotalWeightOf(settings.Camps);
@@ -67,7 +64,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return null;
         }
 
-        /// <summary>Число мест лагеря: вожак, если выпал, и все строки.</summary>
         public static int CampSize(int seed, int2 column, MobCampDefinition camp)
         {
             int count = HasLeader(seed, column, camp) ? LEADER_PLACES : 0;
@@ -78,7 +74,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return count;
         }
 
-        /// <summary>Кто стоит на месте лагеря: первое место — вожак, если он выпал, дальше строки по порядку.</summary>
         public static MobCampSlot SlotOf(MobSpawnKey key, MobCampDefinition camp)
         {
             int place = key.Slot;
@@ -124,7 +119,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return chunkOrigin + center + GridOffsetOf(key.Slot, count, settings.MobSpacing);
         }
 
-        /// <summary>Сдвиг места в квадратной сетке лагеря от её середины.</summary>
         public static float2 GridOffsetOf(int slot, int count, float spacing)
         {
             int width = GridWidthOf(count);

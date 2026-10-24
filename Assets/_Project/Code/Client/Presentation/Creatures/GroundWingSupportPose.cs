@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Ставит крылатого на кисти с поднятыми локтями и на задние лапки.</summary>
-    /// <remarks>Кости крыла сохраняют длину; опора ставится после последнего смещения корпуса.</remarks>
     public sealed class GroundWingSupportPose
     {
         private const int SHOULDER = 0;
@@ -29,7 +27,6 @@ namespace _Project.Code.Client.Presentation.Creatures
                     SupportWing(body, limb, weight);
             }
 
-            // Крылья отпускают опору плавно, но после отрыва стопы уже ведёт обычный полёт.
             if (isGrounded)
             {
                 foreach (CreatureBone footBone in body.FootBones)
@@ -37,7 +34,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        /// <summary>Конечности получат собственную опору после корпуса, поэтому не поднимают его старой сложенной позой.</summary>
         public static bool IsSupportPart(CreatureBody body, Transform part)
         {
             foreach (CreatureLimb limb in body.Rig.Definition.Limbs)
@@ -85,7 +81,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             Vector3 lowerRest = body.Rig.RestPositionOf(wristBone) - body.Rig.RestPositionOf(elbowBone);
             Vector3 target = root.TransformPoint(new Vector3(outward * span, 0f, shoulderRest.z));
 
-            // Кисть лежит плашмя наружу. Её фактическая толщина задаёт высоту запястья над блоком.
             wrist.rotation = flatHand;
             float handBottom = LowestPartOf(body, wrist);
             target.y = body.Root.transform.position.y - (handBottom - wrist.position.y);

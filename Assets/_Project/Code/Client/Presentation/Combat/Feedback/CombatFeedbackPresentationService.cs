@@ -14,7 +14,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
-    /// <summary>Показывает предсказанные и подтверждённые попадания, не меняя игровое состояние.</summary>
     public sealed class CombatFeedbackPresentationService : IInitializable, IDisposable, ITickable
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
@@ -114,7 +113,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             }
         }
 
-        /// <remarks>Вспышка, hit-stop и отдача уже показаны: второй раз они читались бы вторым ударом.</remarks>
         private void CorrectShownAmount(CombatFeedbackMessage message)
         {
             CombatFeedbackKey key = new CombatFeedbackKey(message);

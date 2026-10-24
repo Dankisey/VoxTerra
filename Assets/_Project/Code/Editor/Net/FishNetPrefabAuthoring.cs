@@ -6,14 +6,6 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Net
 {
-    /// <summary>Работа FishNet над сетевым префабом, правленым из кода: ресериализация и запись в коллекцию префабов.</summary>
-    /// <remarks>
-    /// FishNet хранит в префабе список своих компонентов и их номера; правка из кода их не обновляет,
-    /// и это вылезает только в билде (грабли <c>.claude/pitfalls/unity-editor.md</c>). Здесь то же,
-    /// что делает кнопка <c>Run Task</c> окна «Reserialize NetworkObjects». Методы FishNet внутренние,
-    /// поэтому отражение — единственное место в проекте, где оно для FishNet нужно. Метод не найден —
-    /// исключение: значит, FishNet обновился, и вызов надо сверить.
-    /// </remarks>
     public static class FishNetPrefabAuthoring
     {
         private const string REMOVE_DUPLICATES_METHOD = "RemoveDuplicateNetworkObjects";
@@ -25,7 +17,6 @@ namespace _Project.Code.Editor.Net
         private const int NOT_FOUND = -1;
         private const BindingFlags INTERNAL_INSTANCE = BindingFlags.Instance | BindingFlags.NonPublic;
 
-        /// <summary>Проверка до записи: генератор не начнёт менять ассеты, если вызовы FishNet не найдутся.</summary>
         public static void RequireSupportedFishNet()
         {
             RequireNetworkMethod(REMOVE_DUPLICATES_METHOD);
@@ -40,7 +31,6 @@ namespace _Project.Code.Editor.Net
             EditorUtility.SetDirty(prefab.gameObject);
         }
 
-        /// <remarks>Генератор FishNet обычно добавляет новый префаб сам; здесь это делается явно, без дубля.</remarks>
         public static void AddToNetworkPrefabs(DefaultPrefabObjects collection, NetworkObject prefab)
         {
             collection.AddObject(prefab, CHECK_FOR_DUPLICATES, NOT_INITIALIZED_HERE);

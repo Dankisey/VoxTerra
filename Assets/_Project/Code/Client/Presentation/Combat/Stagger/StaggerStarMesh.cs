@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Stagger
 {
-    /// <summary>Маленький объёмный кубик ошеломления с тремя оттенками золотых граней.</summary>
     public static class StaggerStarMesh
     {
         private const int SINGLE_CUBE = 1;

@@ -1,6 +1,5 @@
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Наземный порядок стадий общий для походки и посадки; очередь работает уже в кадре касания.</summary>
     internal class GroundFootPlacement : FootPlacementScenario
     {
         private const bool IS_GROUNDED_TARGET = true;

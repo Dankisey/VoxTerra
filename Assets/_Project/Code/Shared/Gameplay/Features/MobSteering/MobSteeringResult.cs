@@ -2,7 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 {
-    /// <summary>Следующее состояние и запросы, которые применяет только система рулёжки.</summary>
     public struct MobSteeringResult
     {
         public float SpeedShare;

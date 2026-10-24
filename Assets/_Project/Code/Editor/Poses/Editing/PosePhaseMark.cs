@@ -2,7 +2,6 @@ using _Project.Code.Shared.Combat.Actions;
 
 namespace _Project.Code.Editor.Poses.Editing
 {
-    /// <summary>Фаза действия на шкале предпросмотра: какая и в каких тиках от начала действия.</summary>
     public readonly struct PosePhaseMark
     {
         public PosePhaseMark(CombatActionPhase phase, int startTick, int ticks)

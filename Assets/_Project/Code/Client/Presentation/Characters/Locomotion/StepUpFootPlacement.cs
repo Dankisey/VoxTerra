@@ -1,6 +1,5 @@
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Перенос на найденный уступ; задняя стопа следует за ведущей.</summary>
     internal sealed class StepUpFootPlacement : FootPlacementScenario
     {
         private readonly FootPlacementMemory _memory;

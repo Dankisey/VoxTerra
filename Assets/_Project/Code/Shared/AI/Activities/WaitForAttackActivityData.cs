@@ -21,7 +21,6 @@ namespace _Project.Code.Shared.AI.Activities
         [Tooltip("How high above the enemy's feet a flying creature waits for its turn, in meters. Walking creatures ignore it.")]
         [Min(0f)] [SerializeField] private float _flyingWaitHeight = DEFAULT_FLYING_WAIT_HEIGHT;
 
-        /// <summary>Высота ожидания летуна над ступнями врага, метры.</summary>
         public float FlyingWaitHeight => _flyingWaitHeight;
 
         public override void Act(in MobSituation situation, ref MobDecision decision)
@@ -51,7 +50,6 @@ namespace _Project.Code.Shared.AI.Activities
 
             float3 goal = situation.TargetPosition + EnemySideFinder.DirectionOf(situation) * waitDistance;
 
-            // Летуну высоту задаёт враг: своя высота как цель поднимает мышь на надбавку тела за каждый путь.
             goal.y = situation.IsFlying ? waitHeight : situation.Position.y;
             bool isRetreating = distance < waitDistance;
 

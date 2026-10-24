@@ -5,7 +5,6 @@ using _Project.Code.Shared.World;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
 {
-    /// <summary>Снимает данные тика и единолично применяет результат рулёжки.</summary>
     public sealed class SteerMobsAlongPathsSystem : IteratingSystem
     {
         private readonly GameContext _game;

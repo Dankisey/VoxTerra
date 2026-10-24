@@ -6,7 +6,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Content
 {
-    /// <summary>Назначает ссылки корню контента после проверки всего набора полей.</summary>
     public sealed class GameplayAssetsAssigner : IDisposable
     {
         private readonly SerializedObject _assets;
@@ -19,7 +18,6 @@ namespace _Project.Code.Editor.Content
             _assets = assets;
         }
 
-        /// <remarks>Статический вход для команд Unity MenuItem и batch executeMethod.</remarks>
         public static GameplayAssetsAssigner LoadRequired(params string[] fieldNames)
         {
             ContentAuthoringGuard.RequireEditMode();
@@ -49,7 +47,6 @@ namespace _Project.Code.Editor.Content
         {
             _assets.Update();
 
-            // Сначала проверяется весь набор: опечатка в последнем поле не оставит первые назначенными.
             foreach ((string fieldName, Object asset) in references)
             {
                 RequireField(fieldName);

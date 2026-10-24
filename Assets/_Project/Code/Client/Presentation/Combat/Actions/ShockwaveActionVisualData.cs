@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Кольцо волны от ступней: расширяется до границы толчка и гаснет.</summary>
     [Serializable]
     public sealed class ShockwaveActionVisualData : ActionVisualData
     {

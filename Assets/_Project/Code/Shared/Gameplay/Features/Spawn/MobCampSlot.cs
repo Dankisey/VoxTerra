@@ -2,7 +2,6 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>Кто стоит на месте лагеря; пустой вид — битая строка состава.</summary>
     public readonly struct MobCampSlot
     {
         public readonly MobSpeciesDefinition Species;

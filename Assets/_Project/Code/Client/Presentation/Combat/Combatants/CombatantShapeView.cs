@@ -5,7 +5,6 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Общий меш цветных рёбер; формы видны сквозь модель и геометрию мира.</summary>
     public sealed class CombatantShapeView : MonoBehaviour
     {
         private const string OBJECT_NAME = "CombatantShapes";
@@ -25,7 +24,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private Material _material;
         private MeshRenderer _renderer;
 
-        /// <remarks>Процедурное отображение не требует ассета или компонента в игровой сцене.</remarks>
         public static CombatantShapeView Create(Material material)
         {
             GameObject instance = new GameObject(OBJECT_NAME);
@@ -42,7 +40,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             view._renderer.enabled = false;
 
 #if UNITY_EDITOR
-            // В Scene View нужны точные формы тика, а не второй рисунок у сглаженной модели.
             UnityEditor.SceneVisibilityManager.instance.Hide(instance, false);
 #endif
 

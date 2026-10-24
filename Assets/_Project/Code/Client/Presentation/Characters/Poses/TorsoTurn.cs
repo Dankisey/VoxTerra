@@ -5,20 +5,12 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Наклон и скрутка корпуса позы: абсолютные повороты позвоночника и груди.</summary>
-    /// <remarks>
-    /// На позвоночник и грудь, а не на таз: таз держит ноги, и его разворот увёл бы стопы с земли.
-    /// Статика — чистая формула, общая для слоёв удара и лука и позы гоблина.
-    /// </remarks>
     public static class TorsoTurn
     {
-        /// <summary>Доля угла на позвоночнике. Грудь — вершина цепочки и получает весь угол.</summary>
-        /// <remarks>Меш торса берёт среднее позвоночника и груди: при меньших долях скрутка почти не видна.</remarks>
         public const float SPINE_SHARE = 0.5f;
 
         public const float CHEST_SHARE = 1f;
 
-        /// <summary>Доля угла для кости корпуса; у остальных костей поворота корпуса нет.</summary>
         public static bool TryGetShare(CreatureBone bone, out float share)
         {
             switch (bone)

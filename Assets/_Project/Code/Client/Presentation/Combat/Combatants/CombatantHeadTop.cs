@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Верх видимой головы: навесные части учитываются, оружие и крылья — нет.</summary>
     public static class CombatantHeadTop
     {
         public static Vector3 Of(Transform head, IReadOnlyList<MeshRenderer> bodyRenderers, Vector3 fallback)

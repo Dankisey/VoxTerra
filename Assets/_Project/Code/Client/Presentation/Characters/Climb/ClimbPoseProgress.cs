@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    /// <summary>Часы перехода по показанному положению тела, а не по линейной доле игрового тика.</summary>
-    /// <remarks>Чистая выборка геометрии и долей; общая для владельца позы и её предпросмотра.</remarks>
     internal static class ClimbPoseProgress
     {
         private const float FULL_SHARE = 1f;

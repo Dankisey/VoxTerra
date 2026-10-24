@@ -22,11 +22,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Мир с полом, настоящий волколак и весь серверный тик в игровом порядке.</summary>
-    /// <remarks>
-    /// Фичи и порядок — серверные, кроме появления мобов по лагерям. Тестовые копии видов принадлежат Creatures,
-    /// чтобы проверка погони не зависела от авторинга фракций. Игрока двигает тест.
-    /// </remarks>
     public sealed class MobTestScene : IDisposable
     {
         public const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;
@@ -63,7 +58,6 @@ namespace _Project.Code.Tests.AI
         {
         }
 
-        /// <remarks>Копия настоящего каталога: виды проекта (тролль, гоблин) ссылаются на его действия.</remarks>
         private MobTestScene(int seed, bool usesProjectCombat)
         {
             _catalog = usesProjectCombat
@@ -92,7 +86,6 @@ namespace _Project.Code.Tests.AI
         public uint Tick => (uint)_world.Game.simulationTick.Value;
         public SimulationTestHost Simulation => _simulation;
 
-        /// <summary>Сцена с настоящим боевым каталогом — для тролля и гоблина проекта.</summary>
         public static MobTestScene WithProjectCombat(int seed)
         {
             return new MobTestScene(seed, true);
@@ -142,7 +135,6 @@ namespace _Project.Code.Tests.AI
             return new PackEntityFactory(_world.Contexts, _networkIds).Create();
         }
 
-        /// <summary>Закрытая группа лагеря, как от спавна: участники не меняются и не смешиваются с бродячими.</summary>
         public uint CreateCamp(int attackBudget)
         {
             return new PackEntityFactory(_world.Contexts, _networkIds).CreateFixed(attackBudget).packId.Value;
@@ -168,7 +160,6 @@ namespace _Project.Code.Tests.AI
             return _mobs.Create(_bat, MobSpawn.At(feet, yaw).WithHome().WithPack(packId));
         }
 
-        /// <summary>Волколаки в ряд мордой к −Z; лагерные: дом — место появления.</summary>
         public List<GameEntity> SpawnWolves(int count)
         {
             List<GameEntity> wolves = new List<GameEntity>(count);
@@ -179,8 +170,6 @@ namespace _Project.Code.Tests.AI
             return wolves;
         }
 
-        /// <summary>Те же волколаки и номера, что у <see cref="SpawnWolves"/>, но сущности созданы с последнего.</summary>
-        /// <remarks>Меняется только порядок создания в Entitas: тик, который сортирует по NetworkId, его не замечает.</remarks>
         public List<GameEntity> SpawnWolvesBackwards(int count)
         {
             uint firstNetworkId = _networkIds.Allocate();
@@ -217,7 +206,6 @@ namespace _Project.Code.Tests.AI
             return entity;
         }
 
-        /// <summary>Настоящие укусы не убьют его за тест: проверяются память и очередь, а не смерть.</summary>
         public GameEntity SpawnDurablePlayer(float3 feet)
         {
             GameEntity player = SpawnPlayer(feet);
@@ -254,7 +242,6 @@ namespace _Project.Code.Tests.AI
                 Object.DestroyImmediate(species);
         }
 
-        /// <remarks>Одна копия вида на сцену: свой вид по пути ищется среди уже добавленных.</remarks>
         private MobSpeciesDefinition ProjectSpecies(string path)
         {
             MobSpeciesDefinition asset = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(path);
@@ -285,7 +272,6 @@ namespace _Project.Code.Tests.AI
             return new float3(-6.5f + index * 2f, GROUND, -1.5f - (index % 2) * 2f);
         }
 
-        /// <remarks>Первый тик прогона — <see cref="FIRST_TICK"/> + 1.</remarks>
         private SimulationTestHost StartSimulation(WorldSeed worldSeed)
         {
             SimulationTestHost simulation = new SimulationTestHost(_world.Contexts)

@@ -7,8 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>Принимает только известную сушу и свободную полную форму нового моба.</summary>
-    /// <remarks>Чистый расчёт размещения, общий для системы и проверок; морской fallback игрока здесь не подходит.</remarks>
     public static class MobSpawnPlacement
     {
         private const int FEET_ABOVE_SURFACE = 1;

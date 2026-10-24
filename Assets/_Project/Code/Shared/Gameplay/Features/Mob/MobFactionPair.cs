@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Взаимное отношение двух разных фракций; отсутствие пары означает нейтральность.</summary>
     [Serializable]
     public sealed class MobFactionPair
     {

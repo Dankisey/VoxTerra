@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Stands
 {
-    /// <summary>Связывает сценарий моба с его штатным стендом позы.</summary>
     public sealed class MobPosePreviewStand : IPosePreviewStand
     {
         private readonly MobTrackPlay _play;

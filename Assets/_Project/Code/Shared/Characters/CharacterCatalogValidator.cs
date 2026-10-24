@@ -3,25 +3,12 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    /// <summary>
-    /// Проверяет каталог частей: номера, меши, габариты, пресеты и присланные наборы внешности.
-    /// Функции чистые и ничего не логируют — их зовут и тесты, и сервер.
-    /// </summary>
-    /// <remarks>
-    /// Часть шире коробки столкновений не падает и не мигает: персонаж просто задевает стены плечом там,
-    /// где по симуляции проходит, поэтому ловить её надо до сборки. Навесные части не физичны и могут
-    /// выходить за силуэт.
-    /// </remarks>
     public static class CharacterCatalogValidator
     {
         private const float WIDTH_TOLERANCE = 0.0001f;
         private const byte NO_PART = 0;
         private const string APPEARANCE_TITLE = "Внешность";
 
-        /// <remarks>
-        /// Только по X и Z. По высоте предела нет: шляпа обязана быть выше головы,
-        /// а коробка столкновений от неё не зависит.
-        /// </remarks>
         public static bool IsWidthValid(Mesh mesh)
         {
             if (mesh == null)
@@ -44,7 +31,6 @@ namespace _Project.Code.Shared.Characters
             return errors.Count == countBefore;
         }
 
-        /// <summary>Пресет ссылается на существующие части и заполняет все основные слоты.</summary>
         public static bool TryValidatePreset(CharacterPreset preset, IReadOnlyList<CharacterPart> parts, List<string> errors)
         {
             int countBefore = errors.Count;
@@ -70,14 +56,6 @@ namespace _Project.Code.Shared.Characters
             return errors.Count == countBefore;
         }
 
-        /// <summary>
-        /// Проверяет набор внешности, пришедший от клиента: все ли части существуют и стоят
-        /// ли они в своих слотах.
-        /// </summary>
-        /// <remarks>
-        /// Недоверчивая: номер части в намерении клиента может быть любым байтом. Предел навесных
-        /// частей сейчас не переступить, проверка — на случай пакета переменной длины.
-        /// </remarks>
         public static bool TryValidateAppearance(AppearanceSet set, IReadOnlyList<CharacterPart> parts, List<string> errors)
         {
             int countBefore = errors.Count;

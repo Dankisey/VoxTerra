@@ -3,7 +3,6 @@ using System.Text;
 
 namespace CubePG.ReplicationGenerator
 {
-    /// <summary>Превращает планы кодеков в текст C#.</summary>
     internal static class CodecSourceWriter
     {
         public const string REPLICATION_NAMESPACE = "_Project.Code.Shared.Net.Replication";
@@ -88,7 +87,7 @@ namespace CubePG.ReplicationGenerator
             return source.ToString();
         }
 
-        /// <remarks>У флага полей нет: приведение к типу компонента не нужно, иначе компилятор ругается на неиспользуемую переменную.</remarks>
+        // Empty flags need no cast; emitting one would create an unused local.
         private static void AppendComponentBody(StringBuilder source, ComponentCodecPlan plan, List<string> lines)
         {
             if (lines.Count == 0)

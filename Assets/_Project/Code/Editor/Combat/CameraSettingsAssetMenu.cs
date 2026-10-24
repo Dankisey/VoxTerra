@@ -4,7 +4,6 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Combat
 {
-    /// <summary>Подключает настройки камеры к корню контента, сохраняя существующие значения.</summary>
     public static class CameraSettingsAssetMenu
     {
         private const string SETTINGS_PATH = "Assets/_Project/Settings/Camera/CameraSettings.asset";

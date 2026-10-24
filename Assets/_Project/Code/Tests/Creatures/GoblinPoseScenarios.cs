@@ -11,8 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Creatures
 {
-    /// <summary>Сценарии кадра гоблина, по которым записаны эталоны его поз.</summary>
-    /// <remarks>Числа сценариев менять только вместе с перезаписью эталонов.</remarks>
     internal static class GoblinPoseScenarios
     {
         private const int IDLE_TICKS = 30;
@@ -85,7 +83,6 @@ namespace _Project.Code.Tests.Creatures
             Shoot(stand, recording, HighLead, SideTarget, Vector3.zero);
         }
 
-        /// <remarks>Корень тела смотрит прочь от цели и отходит: грудь с луком довёрнута к цели, голова смотрит на неё.</remarks>
         private static void PlayShotWhileBackingAway(MobPoseStand stand, HumanoidPoseRecording recording)
         {
             stand.Root.rotation = Quaternion.identity;
@@ -106,7 +103,6 @@ namespace _Project.Code.Tests.Creatures
             stand.RunTicks(STOP_TICKS, (uint tick, ref MobStandFrame frame) => StandAiming(stand, ref frame), recording);
         }
 
-        /// <remarks>Выстрел выпрямляет пловца и освобождает руки, ноги продолжают плыть.</remarks>
         private static void PlaySwimAndShoot(MobPoseStand stand, HumanoidPoseRecording recording)
         {
             Vector3 swim = Vector3.forward * SWIM_SPEED;
@@ -183,7 +179,6 @@ namespace _Project.Code.Tests.Creatures
             frame.LookPoint = lookPoint;
         }
 
-        /// <summary>Без цели прицел смотрит вперёд, как у <c>MobView</c>.</summary>
         private static void StandAiming(MobPoseStand stand, ref MobStandFrame frame)
         {
             float3 ahead = (float3)stand.Root.position + new float3(0f, 1f, 0f) + (float3)stand.Root.forward * FAR_AIM;
@@ -222,7 +217,6 @@ namespace _Project.Code.Tests.Creatures
             public Action<MobPoseStand, HumanoidPoseRecording> Play { get; }
         }
 
-        /// <summary>Выстрел гоблина: замах, выпуск и отход с границами фаз из определения.</summary>
         private sealed class ShotScript
         {
             private readonly uint _start;

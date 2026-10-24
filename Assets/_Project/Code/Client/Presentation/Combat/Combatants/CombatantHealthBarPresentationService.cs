@@ -9,7 +9,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Держит полоску здоровья над каждым недавно ударенным бойцом — игроком или существом.</summary>
     public sealed class CombatantHealthBarPresentationService : IInitializable, IDisposable, ILateTickable
     {
         private const int INITIAL_CAPACITY = 16;
@@ -87,7 +86,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             bool isRecentlyHit = HealthBarRules.IsShownAt(combatant, tick, settings.ShownTicks);
             bool staysWounded = look.StaysWhileWounded && HealthBarRules.IsWounded(combatant);
 
-            // Своё здоровье — в HUD экрана, полоска над своей головой его бы повторяла.
             bool isShown = view.IsOwner == false && (isRecentlyHit || staysWounded);
             bool hasBar = _bars.TryGetValue(view, out CombatantHealthBar bar);
 

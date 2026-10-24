@@ -5,11 +5,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Мир из настоящего генератора рельефа, только поверхность: камень под ней, вода до уровня моря.</summary>
-    /// <remarks>
-    /// Без пещер: им нужен трёхмерный шум, который тормозил бы прогон, а летящему и шагающему нужна
-    /// только поверхность. Высота колонны кэшируется — её спрашивают десятки раз за кадр.
-    /// </remarks>
     public sealed class TerrainSurfaceWorld : IWorld
     {
         private readonly Dictionary<int2, int> _surfaceByColumn = new Dictionary<int2, int>();
@@ -22,7 +17,6 @@ namespace _Project.Code.Tests.Characters
             _terrain = terrain;
         }
 
-        /// <summary>Высота верхнего блока колонны, над которым воздух или вода.</summary>
         public int SurfaceHeightAt(int x, int z)
         {
             int2 column = new int2(x, z);

@@ -13,10 +13,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <remarks>
-    /// Граф — тот же, из которого меню контента создаёт ассет (<see cref="MobBehaviourDefaults.CreateWolf"/>).
-    /// Мозг получает снимок руками, без мира и систем.
-    /// </remarks>
     [TestFixture]
     public sealed class MobBrainTests
     {

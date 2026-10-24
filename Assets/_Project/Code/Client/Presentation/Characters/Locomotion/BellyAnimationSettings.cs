@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Пружина пуза: насколько оно отстаёт от вертикального хода таза и как долго качается после.</summary>
-    /// <remarks>Действует только на арматуре с костью пуза; у остальных существ слой молчит.</remarks>
     [Serializable]
     public sealed class BellyAnimationSettings
     {

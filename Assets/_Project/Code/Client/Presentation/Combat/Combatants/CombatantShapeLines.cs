@@ -7,7 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Одна геометрия форм ECS для окна сцены и игрового отображения.</summary>
     public sealed class CombatantShapeLines
     {
         public readonly struct Line
@@ -97,7 +96,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             AddLine(feet - Vector3.forward * radius, top - Vector3.forward * radius, _separationColor);
         }
 
-        /// <summary>Объём удара в мире — та же фигура, по которой судит сервер.</summary>
         public void AddStrikeVolume(in CombatHitShape shape, Color color)
         {
             Vector3 position = shape.Position;
@@ -180,7 +178,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             }
         }
 
-        /// <remarks>Сектор — слой по высоте: дуги снизу и сверху, края и стойки на концах дуги.</remarks>
         private void AddSector(Vector3 origin, Quaternion rotation, float radius, float height, float halfAngleDegrees, Color color)
         {
             Vector3 up = Vector3.up * height;

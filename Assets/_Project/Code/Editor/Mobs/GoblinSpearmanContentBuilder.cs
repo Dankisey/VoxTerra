@@ -21,11 +21,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Гоблин-копейщик: тело лучника со своей походкой, копьё, ближнее поведение, тычок и рывок с разбега из боевого каталога.</summary>
-    /// <remarks>
-    /// Числа ставятся только новому ассету; подобранные в инспекторе потом не переписываются. Действия и копьё —
-    /// готовые ассеты каталога: здесь они только связываются с видом и позами.
-    /// </remarks>
     public static class GoblinSpearmanContentBuilder
     {
         private const ushort SPECIES_ID = 5;
@@ -55,7 +50,6 @@ namespace _Project.Code.Editor.Mobs
         private const float MOVEMENT_HEIGHT = 1.32f;
         private const float SWIMMING_HITBOX_PIVOT_HEIGHT = 1.1f;
 
-        /// <summary>Ждёт очереди вплотную, как волк, а место берёт издали: рывок начинается с 8 м.</summary>
         private const float ATTACK_WAIT_DISTANCE = 4f;
         private const float ATTACK_APPROACH_DISTANCE = 9f;
 
@@ -66,23 +60,17 @@ namespace _Project.Code.Editor.Mobs
         private const float CHARGE_REACH = 8f;
         private const int CHARGE_WEIGHT = 2;
 
-        /// <summary>Рывок открывает бой: ждёт столько после любой своей атаки, вплотную тычок его откладывает.</summary>
         private const int CHARGE_TICKS_AFTER_ANY_ATTACK = 180;
 
-        /// <summary>Задняя кисть берёт древко ближе к торцу на эту длину модели от ведущей.</summary>
         private const float SPEAR_OFF_HAND_GRIP = 0.7f;
 
-        /// <summary>Наготове тело довёрнуто к копью справа: оно ближе к середине корпуса.</summary>
         private const float GUARD_STANCE_DEGREES = 20f;
 
-        /// <summary>Трость: копьё почти вертикально, торец у земли под опущенной кистью — сдвиг вверх по древку от хвата.</summary>
         private static readonly Vector3 _staffOffset = new Vector3(0f, 0.55f, 0f);
         private static readonly Vector3 _staffDirection = new Vector3(0f, 1f, 0.12f);
 
-        /// <summary>Хват ведущей кисти — у тряпки под наконечником, в вокселях модели (X, длина, Y файла).</summary>
         private static readonly Vector3 _spearGripVoxels = new Vector3(3f, 40f, 3f);
 
-        // Коробки гоблина сняты с модели в позе покоя: торс и череп с рылом, без ушей — те же, что у лучника.
         private static readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 0.63f, 0f), new float3(0.36f, 0.54f, 0.36f));
         private static readonly BodyBox _headBox = new BodyBox(new float3(0f, 1.08f, 0.045f), new float3(0.54f, 0.54f, 0.54f));
 
@@ -138,7 +126,6 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssetIfDirty(visuals);
         }
 
-        /// <summary>Тело гоблина со своей живой походкой и копьём в руке.</summary>
         public static void ApplyOwnBody(MobSpeciesDefinition species, MobVisualCatalog visuals, CreatureWeaponDefinition spear)
         {
             CreatureSpecies body = GoblinContentBuilder.CreateWith(BODY_PATH, LoadOrCreateAnimation());
@@ -157,8 +144,6 @@ namespace _Project.Code.Editor.Mobs
             return action;
         }
 
-        /// <summary>Свои настройки анимации копейщика: копия общих гуманоидных, у которой своя только походка корпуса.</summary>
-        /// <remarks>Создаются один раз; ноги, руки и боевые позы остаются общими ссылками.</remarks>
         private static CharacterAnimationSettings LoadOrCreateAnimation()
         {
             CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
@@ -200,9 +185,6 @@ namespace _Project.Code.Editor.Mobs
             return visual;
         }
 
-        /// <remarks>
-        /// Копьё всегда в руке: наготове — двумя руками наперевес, без врага — тростью, это его «убранное» место.
-        /// </remarks>
         private static WeaponVisual SpearModelOf(CreatureWeaponDefinition spear)
         {
             Mesh mesh = ContentAssetStore.LoadRequired<Mesh>(SPEAR_MODEL_PATH, "модель копья: python Tools/Vox/build_weapon_models.py");
@@ -218,7 +200,6 @@ namespace _Project.Code.Editor.Mobs
             return new WeaponVisual(spear, "Goblin spear", shaft).WithTwoHandedGuard(GUARD_STANCE_DEGREES);
         }
 
-        /// <remarks>Мелкий воксель оружия, как у катаны и дубины; пивот — хват ведущей кисти.</remarks>
         private static void ImportSpearModel()
         {
             AssetDatabase.ImportAsset(SPEAR_MODEL_PATH);
@@ -236,7 +217,6 @@ namespace _Project.Code.Editor.Mobs
             importer.SaveAndReimport();
         }
 
-        /// <summary>Позы тычка, рывка и отскока в каталоге отображения действий; уже подобранные не переписывает.</summary>
         private static void CreatePoses(CombatActionDefinition thrust, CombatActionDefinition charge, CombatActionDefinition bounce)
         {
             ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_PATH, SPEARMAN_DEPENDENCY);

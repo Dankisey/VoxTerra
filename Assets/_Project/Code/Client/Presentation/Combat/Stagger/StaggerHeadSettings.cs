@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Stagger
 {
-    /// <summary>Небольшое покачивание головы ошеломлённого бойца поверх его обычной позы.</summary>
     [Serializable]
     public sealed class StaggerHeadSettings
     {

@@ -2,7 +2,6 @@ using _Project.Code.Client.Presentation.Characters.Poses;
 
 namespace _Project.Code.Editor.Poses.Preview
 {
-    /// <summary>Выборка циклического предпросмотра: те же фазы, смесь и часы, которые сейчас играет игровой владелец.</summary>
     public readonly struct PoseTrackPreviewCycle
     {
         private readonly PoseTrackPreviewTime[] _timeline;

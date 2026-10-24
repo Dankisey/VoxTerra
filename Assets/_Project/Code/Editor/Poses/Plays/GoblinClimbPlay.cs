@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Подтягивание гоблина с настоящим ApplyMobClimbSystem: карнизы, которых не умеет путь моба, сюда не добавляются.</summary>
     public sealed class GoblinClimbPlay : MobTrackPlay
     {
         private readonly PoseClimbCourse _course = new PoseClimbCourse(PoseClimbCourseKind.Mantle);

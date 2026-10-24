@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    /// <summary>Досаживает застрявший снаряд в настоящую модель зоны: наконечник внутри видимого меша части.</summary>
-    /// <remarks>
-    /// Коробка <see cref="BodyRestPlacer"/> — лишь габарит модели в позе покоя, а кости в кадре ещё и повёрнуты,
-    /// поэтому линия древка проверяется по мешам частей зоны в их нынешней позе.
-    /// </remarks>
     public sealed class BodyRestFitter
     {
         private const int PULL_STEPS = 4;
@@ -20,13 +15,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
         private readonly MeshLineCaster _caster = new MeshLineCaster();
         private readonly List<float> _crossings = new List<float>();
 
-        /// <param name="placement">Постановка по коробке в осях тела от ступней.</param>
-        /// <param name="body">Тело, в осях которого лежит постановка, без масштаба, как в <c>FlyingProjectile.ApplyBodyRest</c>.</param>
-        /// <param name="part">Часть, в которую вошёл наконечник и за которой снаряду следовать; <c>null</c> — модель не найдена.</param>
-        /// <remarks>
-        /// Середины частей пробуются после шагов к середине коробки: у плоской головы волколака середина коробки
-        /// может прийтись в пустоту между черепом и челюстью.
-        /// </remarks>
+        // Part centers cover gaps between meshes, such as the skull and jaw.
         public BodyRestPlacement Fit(
             BodyRestPlacement placement,
             BodyBox zone,
@@ -67,7 +56,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return placement;
         }
 
-        /// <remarks>Сдвиг идёт только поперёк древка: наклон и сторона стрелка сохраняются.</remarks>
         private bool TryFitThrough(
             BodyRestLine line,
             float3 target,
@@ -97,11 +85,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return fromLine - direction * math.dot(fromLine, direction);
         }
 
-        /// <remarks>
-        /// Каждая часть проверяется отдельно: у замкнутого меша между входом и следующим пересечением — его тело,
-        /// даже если части налегают. Наконечник у коробки зоны не даёт стреле сесть далеко от места попадания,
-        /// например в перепонку хвоста.
-        /// </remarks>
+        // Pair crossings per mesh so overlapping parts do not corrupt entry and exit pairs.
         private bool TryFindNearestPart(
             BodyRestLine line,
             float3 point,
@@ -150,7 +134,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return part != null;
         }
 
-        /// <remarks>Тонкое тело укорачивает глубину, чтобы наконечник не вышел с другой стороны.</remarks>
         private static float DepthInside(float thickness, BodyRestLine line)
         {
             float deepest = math.max(thickness - line.Look.TipInset, thickness * HALF);

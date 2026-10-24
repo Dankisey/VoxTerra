@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Glide
 {
-    /// <summary>Владелец часов и положения модели планера: авторскую позу ставит дорожка по точкам хвата модели.</summary>
     public sealed class CharacterGlidePose : IPartialOverlayPose
     {
         private const float MIN_SECONDS = 0.01f;

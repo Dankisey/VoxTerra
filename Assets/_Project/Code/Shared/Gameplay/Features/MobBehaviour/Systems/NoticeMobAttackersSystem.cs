@@ -5,10 +5,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
-    /// <remarks>
-    /// Читает однотиковый <c>DamageApplied</c> на запросах урона: поведение стоит после здоровья, и очистка
-    /// ещё не сняла их.
-    /// </remarks>
     public sealed class NoticeMobAttackersSystem : IExecuteSystem
     {
         private readonly List<GameEntity> _damageBuffer = new List<GameEntity>();
@@ -115,7 +111,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             bool isProvoked = TeamRelation.AreEnemiesBySide(mob, attacker) == false;
             RememberAttack(mob, attacker, tick, isProvoked);
 
-            // Двух ударивших в одном тике разводит номер, а не порядок запросов: решение должно повторяться.
             bool hasEarlierAttackerThisTick = mob.hasMobAttackedBy
                 && mob.mobAttackedBy.Tick == tick
                 && mob.mobAttackedBy.NetworkId <= attackerId;

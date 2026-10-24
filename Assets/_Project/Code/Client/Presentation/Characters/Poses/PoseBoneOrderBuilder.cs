@@ -6,8 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Строит порядок связанных костей по настоящим родителям, сохраняя предпочтения владельца позы.</summary>
-    /// <remarks>Расчёт структуры арматуры без собственного состояния; вызывается только при привязке.</remarks>
     internal static class PoseBoneOrderBuilder
     {
         private static readonly CreatureBone[] _humanBodyBones =

@@ -2,7 +2,6 @@ using System;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Владелец заполняет якоря ключей в готовых буферах; постановщик только читает их.</summary>
     public sealed class PoseTrackAnchorPoints
     {
         private readonly PoseAnchorPoint[] _from = new PoseAnchorPoint[PoseTrackSampler.PartCount];

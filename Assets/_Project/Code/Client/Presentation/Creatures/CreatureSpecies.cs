@@ -7,10 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// В клиенте, потому что это только картинка: серверные числа мобов живут в своём ассете
-    /// в <c>Shared</c>. Настройки анимации свои: шагатель читает только ноги, а ноги у зверя другие.
-    /// </remarks>
     [CreateAssetMenu(fileName = "CreatureSpecies", menuName = "CubePG/Creatures/Creature Species")]
     public sealed class CreatureSpecies : ScriptableObject
     {
@@ -84,10 +80,8 @@ namespace _Project.Code.Client.Presentation.Creatures
         public FlyingCreatureStaggerSettings FlyingStagger => _flyingStagger;
         public IReadOnlyList<CreaturePart> Parts => _parts;
 
-        /// <summary>Край тела спереди: под ним передний пояс ищет опору, чтобы голова не въезжала в уступ.</summary>
         public float BodyFront => _bodyFront;
 
-        /// <summary>Край тела сзади. Отрицательное число.</summary>
         public float BodyBack => _bodyBack;
 
         public float BodyHalfWidth => _bodyHalfWidth;
@@ -96,13 +90,10 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public float BreathSeconds => _breathSeconds;
 
-        /// <summary>Как ходит хвост. Читает только существо с костью хвоста.</summary>
         public TailAnimationSettings Tail => _tail;
 
-        /// <summary>Спокойное движение стоящего существа. Другие виды включают его явно.</summary>
         public CreatureIdleAnimationSettings Idle => _idle;
 
-        /// <summary>Как существо плывёт. Читает тот, кого симуляция отмечает плывущим.</summary>
         public CreatureSwimSettings Swim => _swim;
 
         public static PoseLayerKind[] DefaultLayerOrder()
@@ -131,7 +122,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             };
         }
 
-        /// <summary>Только для авторинга: задаёт то, что выводится из модели.</summary>
         public void ApplyBodyForAuthoring(
             string speciesName,
             CreatureRigDefinition rig,
@@ -151,7 +141,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _bodyHalfWidth = bodyHalfWidth;
         }
 
-        /// <summary>Только для авторинга нового вида.</summary>
         public void ApplyMotionForAuthoring(CharacterAnimationSettings animation, GaitSet gaits)
         {
             _animation = animation;

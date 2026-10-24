@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Качание головы в прерывании поверх локальных действий и дыхания.</summary>
     public sealed class CreatureStaggerHeadLayer : IPoseLayer
     {
         private readonly StaggerHeadMotion _motion;

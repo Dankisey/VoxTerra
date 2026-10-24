@@ -3,26 +3,17 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    /// <summary>Где отрезок пересекает поверхность меша в его нынешней позе: расстояния от начала, по возрастанию.</summary>
-    /// <remarks>
-    /// Без коллайдеров: PhysX на телах не нужен, а отрезок спрашивают один раз на застрявший снаряд — перебора
-    /// хватает. Треугольники учитываются с обеих сторон, поэтому у замкнутого меша при начале снаружи пересечения
-    /// чередуются: вход, выход.
-    /// </remarks>
     public sealed class MeshLineCaster
     {
         private const int TRIANGLE_CORNERS = 3;
 
         private const float PARALLEL_DETERMINANT_LIMIT = 1e-12f;
 
-        /// <summary>Ребро между двумя треугольниками грани даёт два пересечения в одном месте.</summary>
         private const float SAME_PLACE_DISTANCE = 0.0001f;
 
         private readonly List<Vector3> _vertices = new List<Vector3>();
         private readonly List<int> _triangles = new List<int>();
 
-        /// <param name="direction">Единичное направление отрезка в мире.</param>
-        /// <param name="crossings">Очищается; получает расстояния от <paramref name="start"/> в метрах мира.</param>
         public void FindCrossings(MeshFilter filter, Vector3 start, Vector3 direction, float length, List<float> crossings)
         {
             crossings.Clear();
@@ -31,10 +22,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             RemoveRepeats(crossings);
         }
 
-        /// <remarks>
-        /// Отрезок переводится в оси меша целиком, вместе с длиной: доля пути по нему одна в любых осях,
-        /// поэтому масштаб и растяжение части (цельный торс тянется по длине) не искажают расстояние.
-        /// </remarks>
+        // Transform the whole segment so nonuniform scale preserves the intersection fraction.
         private void AddCrossings(MeshFilter filter, Vector3 start, Vector3 segment, float length, List<float> crossings)
         {
             Mesh mesh = filter != null ? filter.sharedMesh : null;
@@ -67,7 +55,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             }
         }
 
-        /// <summary>Möller–Trumbore, с обеих сторон треугольника.</summary>
         private static bool TryCross(Vector3 start, Vector3 segment, Vector3 first, Vector3 second, Vector3 third, out float share)
         {
             share = 0f;

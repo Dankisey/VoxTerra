@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Тот же сценарий шагателя; попавшую в стену лапу выдвигает к корню тела.</summary>
     public sealed class CreatureStepperLayer : IPoseLayer
     {
         private readonly CreatureBody _body;

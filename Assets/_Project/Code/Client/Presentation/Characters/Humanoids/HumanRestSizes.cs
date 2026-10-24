@@ -4,24 +4,16 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
-    /// <remarks>
-    /// Вынесены из <see cref="CreatureRigView"/>: вью общее для любого существа, а торса и руки у четвероногого нет;
-    /// таких кости дают ноль. Длины в осях вью: масштаб корня выводится из высоты формы, и мировая длина уехала бы с ним.
-    /// </remarks>
     public readonly struct HumanRestSizes
     {
         private const float NO_LENGTH = 0f;
 
-        /// <summary>Длина отрезка <c>Hips</c>→<c>UpperChest</c>. По ней тянется торс.</summary>
         public readonly float TorsoLength;
 
-        /// <summary>Высота щиколотки над ступнями: шагатель ищет грунт, а ставит кость на высоту стопы выше.</summary>
         public readonly float AnkleHeight;
 
-        /// <summary>Таз: присед считается от него, а не от прошлого кадра, иначе копился бы.</summary>
         public readonly Vector3 HipsPosition;
 
-        /// <summary>Левый плечевой сустав: кисть подвешена к плечу, а не к корню.</summary>
         public readonly Vector3 ShoulderPosition;
 
         public readonly float ArmLength;

@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// Начала у фазы нет — она начинается там, где кончилась предыдущая, а замах — со стойки.
-    /// Так поза не рвётся на стыке фаз, и одно число не приходится держать в двух местах.
-    /// </remarks>
     [Serializable]
     public sealed class CreatureBitePhase
     {
@@ -37,7 +33,6 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public CreatureActionPose To => _to;
 
-        /// <summary>Меньше единицы — рывок с торможением, больше — разгон.</summary>
         public float Ease => _ease < MIN_EASE ? EVEN_EASE : _ease;
 
         public float HoldShare => _holdShare <= 0f ? 0f : Mathf.Min(_holdShare, MAX_HOLD_SHARE);

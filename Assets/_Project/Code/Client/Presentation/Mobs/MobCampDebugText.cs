@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Состояние ближайшего лагеря из серверных компонентов, включая память после смерти всех мобов.</summary>
     public sealed class MobCampDebugText
     {
         private const int PROTECTION_MARGIN_CHUNKS = 1;
@@ -93,7 +92,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             return $"{minutes}:{remainder:00} · {countdown.RemainingTicks} t · {state}";
         }
 
-        /// <remarks>Чистое чтение одного и того же ключа у живого моба и у общей памяти лагеря.</remarks>
         private static MobSpawnKey KeyOf(GameEntity place)
         {
             return place.hasMobSpawnGroupKey ? place.mobSpawnGroupKey.Value : place.mobSpawnKey.Value.ToGroupKey();

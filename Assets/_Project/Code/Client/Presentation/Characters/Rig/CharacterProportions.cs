@@ -4,20 +4,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    /// <summary>Размеры, от которых считается процедурная анимация, в метрах мира.</summary>
-    /// <remarks>
-    /// Пределы выводятся из позы покоя и заданы долями: числа в настройках разъезжались с арматурой
-    /// молча. Все ограничения считаются от сустава, а не от корня — от корня стопа поднималась к тазу,
-    /// а кисть влезала в торс.
-    /// </remarks>
     public readonly struct CharacterProportions
     {
         private const float NO_ARM = 0f;
 
-        /// <summary>Сколько от горизонтального вылета оставляет боковой предел: на самом пределе стопа упиралась бы намертво.</summary>
         private const float REACH_MARGIN = 0.95f;
 
-        /// <summary>Отношение высоты формы столкновений к росту арматуры.</summary>
         public readonly float Scale;
 
         public readonly float AnkleHeight;
@@ -28,19 +20,14 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
         public readonly float ShoulderHalfWidth;
 
-        /// <summary>Предельное расстояние от таза до щиколотки.</summary>
         public readonly float LegReach;
 
-        /// <summary>Предельное расстояние от плеча до кисти.</summary>
         public readonly float ArmReach;
 
-        /// <summary>Наименьший отступ кисти от средней линии тела.</summary>
         public readonly float HandClearance;
 
-        /// <summary>Насколько ниже таза обязана оставаться щиколотка. Главное правило ног.</summary>
         public readonly float FootClearance;
 
-        /// <summary>Полуширина стойки — нижняя граница поперечного бюджета ноги: ближе стопы сливаются под тазом.</summary>
         public readonly float StanceHalfWidth;
 
         public readonly float MinFootSeparation;
@@ -75,10 +62,8 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             MaxFootSideways = maxFootSideways;
         }
 
-        /// <summary>Перепад высоты от таза до щиколотки в покое.</summary>
         public float LegDrop => math.max(HipHeight - AnkleHeight, 0f);
 
-        /// <remarks>Стороны по модулю: у арматуры из Blender левые кости в <c>+X</c>, знак ставит вызывающий.</remarks>
         public static CharacterProportions Of(CreatureRigView rig, float scale, CharacterAnimationSettings settings)
         {
             HumanRestSizes rest = HumanRestSizes.Of(rig);
@@ -88,11 +73,10 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             float shoulderHalfWidth = math.abs(rest.ShoulderPosition.x) * scale;
             float armRestLength = rest.ArmLength * scale;
 
-            // Высоты покоя уже включают уменьшение арматуры, а доля роста от обычного человека — нет.
+            // Rest heights already include armature scale; the normal-height ratio does not.
             return From(scale * rig.ArmatureScale, ankleHeight, hipHeight, shoulderHeight, shoulderHalfWidth, armRestLength, settings);
         }
 
-        /// <summary>Тот же расчёт без арматуры — для тестов.</summary>
         public static CharacterProportions From(
             float scale,
             float ankleHeight,
@@ -124,16 +108,11 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             );
         }
 
-        /// <summary>Размеры одной пары ног существа. Поля рук нулевые: у ног вторичного движения кистей нет.</summary>
         public static CharacterProportions ForLegs(float scale, float ankleHeight, float hipHeight, CharacterAnimationSettings settings)
         {
             return From(scale, ankleHeight, hipHeight, NO_ARM, NO_ARM, NO_ARM, settings);
         }
 
-        /// <remarks>
-        /// Больше поперечного вылета нельзя: ограничение вылета схлопнуло бы разные точки постановки
-        /// в одну, и при ходьбе боком стопы сливались.
-        /// </remarks>
         private static float SidewaysLimitOf(float legReach, float legDrop, float wanted)
         {
             float horizontal = math.sqrt(math.max(legReach * legReach - legDrop * legDrop, 0f));

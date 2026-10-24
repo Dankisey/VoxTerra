@@ -16,7 +16,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Настоящие фабрика сущностей и жизненный цикл без сетевой инфраструктуры.</summary>
     public sealed class MobSpawnTestScene : IDisposable, IMobSpawnFactory
     {
         private readonly CombatCatalog _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
@@ -90,7 +89,6 @@ namespace _Project.Code.Tests.AI
             return player;
         }
 
-        /// <summary>Единственный лагерь мира — строка из ровно этого числа мобов вида сцены.</summary>
         public void UseCampSize(int count)
         {
             UseCamp(MobCampDefinition.Create(MobCampGroup.Create(count, count, MobSpeciesChance.Create(_species))));

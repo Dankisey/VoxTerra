@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Часы, веса и геометрия кадра сложной дорожки; авторская поза остаётся в самом ассете.</summary>
     public struct PoseTrackDraftContext
     {
         public PoseTrack Track;

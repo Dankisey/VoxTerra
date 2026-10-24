@@ -6,11 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.TypeDrawers
 {
-    /// <remarks>
-    /// Без своего отрисовщика инспектор Entitas уходит в рекурсию по swizzle-свойствам
-    /// (<c>float3.xxx</c> снова <c>float3</c>) и роняет редактор. Entitas находит
-    /// реализации <c>ITypeDrawer</c> сам, регистрировать не нужно.
-    /// </remarks>
     public sealed class Float3TypeDrawer : ITypeDrawer
     {
         public bool HandlesType(Type type)

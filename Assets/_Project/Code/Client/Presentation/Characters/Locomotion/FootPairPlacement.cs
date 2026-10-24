@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Опоры поясов, дома стоп и независимые прыжки пар.</summary>
     internal sealed class FootPairPlacement
     {
         private const int FIRST_PAIR = 0;
@@ -13,7 +12,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private const float HOP_SETTLED_HEIGHT = 0.02f;
 
-        /// <summary>Остаток перепада, на котором прыжок пояса кончается: хвост экспоненты надолго держал лапы поджатыми.</summary>
         private const float HOP_LANDING_HEIGHT = 0.1f;
 
         private readonly FootPlacementMemory _memory;
@@ -58,7 +56,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
         }
 
-        /// <remarks>Нулевое смещение — корень без операций: поворот нулевого вектора даёт минус ноль, а пояс двуногого обязан стоять побитово в корне.</remarks>
+        // Avoid rotating zero: signed zero would break the biped root identity.
         private static float3 PairRootOf(float3 root, quaternion rotation, float forwardOffset)
         {
             if (forwardOffset == 0f)
@@ -67,10 +65,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return root + math.mul(rotation, new float3(0f, 0f, forwardOffset));
         }
 
-        /// <remarks>
-        /// Вынесенный пояс въезжает на уступ раньше корня и щупает опору сам. Висящий ищет опору рядом,
-        /// а не найдя, запрыгивает.
-        /// </remarks>
         private float PairHeightOf(
             int pair,
             float3 root,
@@ -113,8 +107,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             UpdatePairHop(pair, desired, isHanging, isGrounded, isReset, legs);
 
-            // Прыгающий пояс не опускается ниже опоры под своими стопами: на спуске он садился раньше, чем стопы
-            // сходили с уступа, и правило «ниже сустава» вдавливало их в край блока.
             float target = _memory.Pairs[pair].IsHopping
                 ? math.max(desired, HighestGroundUnderFeet(pair, pairRoot.y + layout.Body.HipHeight, layout.Body, world, settings))
                 : desired;
@@ -153,7 +145,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 _memory.Pairs[pair].IsHopping = true;
         }
 
-        /// <remarks>Стопа не срезает угол блока: на подъёме — «сначала вверх, потом вперёд», на спуске — «сначала за край, потом вниз».</remarks>
         private float3 HopTargetOf(int leg, quaternion rotation, in CharacterProportions body, IWorld world, CharacterAnimationSettings settings)
         {
             float3 hip = _memory.Pairs[FootLegIndices.PairOf(leg)].Hip;
@@ -195,7 +186,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return highest;
         }
 
-        /// <remarks>Иначе посадка срежет угол ступени. Дом — прошлого кадра: этот ещё не посчитан, а за кадр он почти не сдвигается.</remarks>
         private bool AreFeetAboveTheirHomes(int pair)
         {
             for (int leg = FootLegIndices.FirstLegOf(pair); leg < FootLegIndices.FirstLegOf(pair + 1); leg++)
@@ -207,7 +197,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return true;
         }
 
-        /// <remarks>Пояс с самыми короткими ногами: темпа, которого хватает им, хватит и длинным.</remarks>
         public static int TimingPairOf(LegPairLayout[] pairs)
         {
             int shortest = FIRST_PAIR;
@@ -237,7 +226,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return home;
         }
 
-        /// <remarks>От таза, а не от дома: дом в полёте у самых ступней, и стопа задиралась выше таза.</remarks>
         public static float3 AirTargetOf(
             float3 hip,
             quaternion rotation,
@@ -248,13 +236,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             float3 target = hip + math.mul(rotation, new float3(sideOffset, 0f, 0f));
 
-            // От рабочей длины в покое, а не от предельного вылета: иначе стопа уходила ниже собственных ступней.
             target.y = hip.y - body.LegDrop * settings.Legs.AirTuckShare;
 
             return target;
         }
 
-        /// <remarks>На повороте передний пояс уходит вбок на своём плече, и шаг по скорости центра этого не видел.</remarks>
         public float3 PairVelocityOf(int pair, in LegPairLayout layout, float3 bodyVelocity, float deltaTime)
         {
             if (layout.ForwardOffset == 0f || deltaTime <= 0f)
@@ -265,7 +251,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return new float3(shift.x / deltaTime, bodyVelocity.y, shift.z / deltaTime);
         }
 
-        /// <remarks>Цель — каждый кадр: захваченная раз, она бралась бы от ещё не осевшего сглаженного корня.</remarks>
         public void UpdateLandingTargets(in FootPlacementFrame frame)
         {
             for (int leg = 0; leg < _memory.LegCount; leg++)

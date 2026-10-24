@@ -9,8 +9,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Как выглядит то, что бой ставит в мир: летящие снаряды, стоящие области, искры и кубики смерти.</summary>
-    /// <remarks>Записи нет — вещь не рисуется и пишет ошибку (<see cref="MissingVisualLog"/>): ронять сессию из-за косметики не за что.</remarks>
     [CreateAssetMenu(fileName = "CombatVisualCatalog", menuName = "CubePG/Combat/Visual Catalog")]
     public sealed class CombatVisualCatalog : ScriptableObject
     {
@@ -51,7 +49,6 @@ namespace _Project.Code.Client.Presentation.Combat
         public float PredictedHitWaitSeconds => _predictedHitWaitSeconds;
         public IReadOnlyList<ZoneVisual> Zones => _zones;
 
-        /// <summary>Одни на всех: своего номера у парирования нет.</summary>
         public SparkVisual ParrySparks => _parrySparks;
 
         public StaggerStarsVisual StaggerStars => _staggerStars;

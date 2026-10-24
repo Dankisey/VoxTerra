@@ -4,11 +4,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Stagger
 {
-    /// <summary>Посадка ошеломлённого персонажа: сама поза — дорожка, здесь — как быстро в неё садятся и встают.</summary>
     [Serializable]
     public sealed class CharacterStaggerPoseSettings
     {
-        /// <summary>Посадка неподвижна, поэтому у дорожки одна фаза, и она всегда пройдена целиком.</summary>
         public const int SEAT_PHASE = 0;
 
         public const float SEAT_PHASE_SHARE = 1f;

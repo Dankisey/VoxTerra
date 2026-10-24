@@ -2,7 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 {
-    /// <summary>Повторный поиск пути и отметки продвижения.</summary>
     public sealed class MobPathRequests
     {
         private readonly MobFlightGeometry _flight;

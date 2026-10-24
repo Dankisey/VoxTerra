@@ -9,7 +9,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Combat.Death
 {
-    /// <summary>Рассыпает умершего бойца на кубики цвета его тела и прячет тело, пока он мёртв.</summary>
     public sealed class DeathShatterPresentationService : IInitializable, IDisposable, ILateTickable
     {
         private const int INITIAL_CAPACITY = 16;
@@ -87,7 +86,6 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             GameEntity combatant = networkId == NO_NETWORK_ID ? null : _game.GetEntityWithNetworkId(networkId);
             bool isStateKnown = combatant != null || view.IsOwner;
 
-            // Пока сущность не приехала, жив боец или мёртв — неизвестно: запоминать нечего.
             if (isStateKnown == false)
                 return;
 
@@ -124,10 +122,6 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             _shatters.Add(new VoxelScatter(_cubes, _mover, _visuals.DeathShatter.Motion, _bodyMaterial));
         }
 
-        /// <remarks>
-        /// Большое тело рассыпается на кубики крупнее и на большее их число: обычными оно упиралось бы в предел
-        /// и рассыпалось не гуще мелкого. Мельче обычного кубик не становится — у мелкого тела он потерялся бы из виду.
-        /// </remarks>
         private float BodyScaleOf(ICombatantView view)
         {
             float scale = CharacterRigConstants.ScaleFor(view.Shape.Height);
@@ -161,7 +155,6 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             }
         }
 
-        /// <remarks>Ушедший со сцены боец уносит тело с собой; его кубики догорают сами.</remarks>
         private void OnViewRemoved(ICombatantView view)
         {
             _deadByView.Remove(view);

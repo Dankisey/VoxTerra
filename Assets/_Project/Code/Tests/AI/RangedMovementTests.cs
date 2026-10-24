@@ -112,7 +112,6 @@ namespace _Project.Code.Tests.AI
 
             while (_tick < lastActiveTick)
             {
-                // Игрок следует за отступающим мобом, сохраняя ближнюю дистанцию: тот не успевает выйти из ближней полосы.
                 player.ReplacePosition(goblin.position.Value + math.forward() * CLOSE_DISTANCE);
                 RunTick();
                 CombatActionState action = goblin.combatActionState.Value;
@@ -121,7 +120,6 @@ namespace _Project.Code.Tests.AI
                 Assert.That(action.DefinitionId, Is.EqualTo(started.DefinitionId));
                 Assert.That(goblin.combatActionTarget.Value, Is.EqualTo(player.networkId.Value));
 
-                // Старт атаки — в поведении, после боевой фичи: точку прицела она пишет со второго тика натяжения.
                 if (_tick < releaseTick)
                     Assert.That(goblin.hasMobAimPoint, Is.True, "натягивая, стрелок держит точку прицела");
 
@@ -129,7 +127,6 @@ namespace _Project.Code.Tests.AI
                 float speed = math.length(goblin.velocity.Value.xz);
                 bool isBackingOff = _tick < releaseTick && speed > TOLERANCE;
 
-                // После выпуска стрелок разворачивается и убегает: это проверяет отдельный тест.
                 if (isBackingOff)
                 {
                     sawBackOff = true;
@@ -168,7 +165,6 @@ namespace _Project.Code.Tests.AI
 
             while (_tick < lastWatchedTick)
             {
-                // Игрок гонится за стрелком, держась в ближней полосе, но не догоняя его вплотную.
                 player.ReplacePosition(goblin.position.Value + chaseDirection * CLOSE_DISTANCE);
                 RunTick();
                 float speed = math.length(goblin.velocity.Value.xz);
@@ -201,7 +197,6 @@ namespace _Project.Code.Tests.AI
 
             for (int index = 0; index < START_WAIT_TICKS && hasStartedShot == false; index++)
             {
-                // Игрок не отстаёт: стрелок всё время пойман ближе дистанции, на которой бегство бросают.
                 player.ReplacePosition(goblin.position.Value + math.forward() * CAUGHT_UP_DISTANCE);
                 RunTick();
                 float speed = math.length(goblin.velocity.Value.xz);
@@ -346,7 +341,6 @@ namespace _Project.Code.Tests.AI
             Assert.That(secondShot, Is.True, "20 стреляет после отхода в обычную полосу");
         }
 
-        /// <remarks>Без появления мобов по лагерям: тест сам ставит стрелка.</remarks>
         private SimulationTestHost StartSimulation()
         {
             WorldSeed seed = new WorldSeed();
@@ -369,7 +363,6 @@ namespace _Project.Code.Tests.AI
             return simulation;
         }
 
-        /// <summary>Следующий прогон начнётся с тика <paramref name="tick"/> + 1.</summary>
         private void StartAtTick(uint tick)
         {
             _tick = tick;

@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>
-    /// Разъехавшиеся на байт писатель и читатель дают персонажа с чужой головой, и только у второго игрока.
-    /// <c>NetworkManager</c> читателю не нужен: во внешности нет ссылок на сетевые объекты.
-    /// </remarks>
     [TestFixture]
     public sealed class AppearanceSetSerializerTests
     {
@@ -35,7 +31,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(9, restored.Attachment(1));
         }
 
-        /// <remarks>Ноль в блоке навесных зарезервирован под «части нет», в каталоге его не бывает.</remarks>
         [Test]
         public void Roundtrip_DropsZeroAttachments()
         {

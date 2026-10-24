@@ -4,8 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Находит в дорожке то, что слой не сможет сыграть однозначно.</summary>
-    /// <remarks>Статика — проверка без состояния, общая для теста ассетов и инструментов редактора.</remarks>
     public static class PoseTrackValidator
     {
         public static void AddProblemsOf(PoseTrack track, List<string> problems)

@@ -25,7 +25,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <remarks>Волколак смотрит вдоль +Z.</remarks>
     [TestFixture]
     public sealed class MobBehaviourSystemsTests
     {
@@ -560,7 +559,6 @@ namespace _Project.Code.Tests.AI
             return entity;
         }
 
-        /// <summary>От пола до высоты в три блока.</summary>
         private void PlaceWallAcrossZ(int z, int fromX, int toX)
         {
             int floor = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;

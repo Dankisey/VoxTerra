@@ -4,21 +4,16 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    /// <summary>Кисти и стопы на гранях блоков: где искать опору по циклу перехвата и как поставить конечность.</summary>
     internal sealed class ClimbLimbPlacement
     {
-        /// <summary>Вперёд за плоскость стены, в метрах.</summary>
         private const float HAND_REACH_AHEAD = 0.4f;
 
-        /// <summary>Как далеко вперёд за плоскость стены стопа ищет грань, в метрах: под карнизом стена отступает.</summary>
         private const float FOOT_REACH_AHEAD = 0.6f;
 
         private const float FOOT_REACH_SHARE = 1f;
 
-        /// <summary>Зазор между левой и правой конечностью в самой близкой точке хода вбок, в метрах.</summary>
         private const float NO_CROSS_GAP = 0.05f;
 
-        /// <summary>Короче этого направление не считается: вдоль грани берётся ось вбок.</summary>
         private const float MIN_DIRECTION = 0.0005f;
 
         private readonly PoseTrackDraft _draft;
@@ -30,12 +25,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             _memory = memory;
         }
 
-        /// <param name="index">Кость из <see cref="ClimbPoseBones"/>: кисть или стопа.</param>
-        /// <param name="side">Сдвиг вбок от середины тела, в долях масштаба: минус — влево.</param>
-        /// <param name="phaseShift">Сдвиг цикла перехвата: противоположные конечности идут в противофазе.</param>
-        /// <param name="joint">Плечо или таз: досягаемость меряется от настоящего сустава.</param>
-        /// <param name="pathMeters">Путь тела по стене: от него, а не от времени, идёт цикл.</param>
-        /// <param name="motion">Единичное направление движения тела по стене, в мире.</param>
         public ClimbHold Aim(
             in ClimbPoseFrame frame,
             int index,
@@ -186,7 +175,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return hasFoothold && Vector3.Distance(hold.Point, joint) <= frame.Body.LegReach * FOOT_REACH_SHARE;
         }
 
-        /// <summary>Без опоры конечность остаётся в позе под лазанием — в воздухе как в прыжке, — а не тянется в пустоту.</summary>
         private ClimbHold WithoutHold(in ClimbPoseFrame frame, int index)
         {
             return new ClimbHold(_draft.BeneathPointOf(ClimbPoseBones.BoneAt(index)), frame.Facing);

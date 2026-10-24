@@ -31,7 +31,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
-        /// <remarks>Дорожку, которую никто не играет, окно предпросмотра не покажет, а игра не увидит.</remarks>
         [Test]
         public void EveryPoseTrack_IsPlayedBySomethingInTheGame()
         {

@@ -6,11 +6,6 @@ using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
-    /// <summary>Одно оружие целиком: клинок, ножны, колчан — всё, что появляется вместе с ним.</summary>
-    /// <remarks>
-    /// Кусков несколько, потому что оружие живёт сразу в двух местах: клинок в руке, а ножны
-    /// на поясе; лук убран, а колчан всё равно на спине.
-    /// </remarks>
     [Serializable]
     public sealed class WeaponVisual
     {
@@ -20,7 +15,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         [Tooltip("Name for the inspector and for error messages. Does not affect the game.")]
         [SerializeField] private string _name;
 
-        // Флагом, а не выводом из анимации: в стойке действия нет, и лук без флага не попадал в руку никогда.
         [Tooltip("Whether the weapon stays put away while the character stands in the combat guard. True for a katana, which waits in its sheath; false for a bow, which has no sheath at all.")]
         [FormerlySerializedAs("_stowsInGuard")] [SerializeField] private bool _isStowedInGuard;
 

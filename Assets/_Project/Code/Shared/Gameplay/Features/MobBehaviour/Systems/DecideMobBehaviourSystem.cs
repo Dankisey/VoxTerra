@@ -5,11 +5,6 @@ using _Project.Code.Shared.World;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
-    /// <remarks>
-    /// Решения существ друг от друга не зависят, поэтому порядок обхода не важен.
-    /// Система — единственный владелец памяти о враге, состояния и намерений: выбор и снимок только читают.
-    /// Признак «настороже» для зрителей — та же память о враге, поэтому его пишет тоже она, каждый тик.
-    /// </remarks>
     public sealed class DecideMobBehaviourSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -70,7 +65,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             Apply(mob, decision, tick);
         }
 
-        /// <remarks>Состояние со слепотой к врагам (возврат домой) забывает цель, а не выбирает новую.</remarks>
         private MobTargetChoice ChooseTarget(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
             bool isBlindToEnemies = _brain.IgnoresEnemies(behaviour, mob.mobBehaviourState.StateIndex);

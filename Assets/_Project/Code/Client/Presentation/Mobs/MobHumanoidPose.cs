@@ -20,15 +20,12 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Что гуманоидный моб знает о себе в кадре: всё, что его отображению даёт сеть.</summary>
     public struct MobPoseFrame
     {
         public CombatActionState Action;
 
-        /// <summary>Серверная точка прицела: упреждение и навес уже в ней, в неё смотрят лук, корпус и стрела.</summary>
         public float3 AimPoint;
 
-        /// <summary>Сама цель: на неё смотрит голова, иначе взгляд уходит в точку упреждения и вверх по дуге.</summary>
         public float3 LookPoint;
 
         public MovementBody Shape;
@@ -37,22 +34,15 @@ namespace _Project.Code.Client.Presentation.Mobs
         public bool IsDead;
         public float3 StepUpDirection;
 
-        /// <summary>У существа есть враг: оружие наготове.</summary>
         public bool IsAlert;
         public bool IsSwimming;
         public ClimbState Climb;
         public bool IsHeld;
         public bool IsThrown;
 
-        /// <summary>Куда тянется свободная кисть: к телу, которое существо хватает и поднимает.</summary>
         public HandReach FreeHandReach;
     }
 
-    /// <summary>Гуманоидный моб на общем исполнителе позы: вход кадра собирается из данных существа.</summary>
-    /// <remarks>
-    /// Только отображение. Стрела появляется по серверной инструкции, а не по положению тетивы. Атака с луком
-    /// показывает свои фазы натяжением и выпуском, атака с другим оружием — обычными фазами удара.
-    /// </remarks>
     public sealed class MobHumanoidPose
     {
         private const float HALF = 0.5f;
@@ -79,14 +69,11 @@ namespace _Project.Code.Client.Presentation.Mobs
             _weaponId = visual.Weapon.Id;
             _isBow = visual.IsBow;
 
-            // Оружие собирается сразу: иначе в кадр появления существо было бы без него. Собирается в руке, как всегда;
-            // в спокойную носку его переложит первый кадр.
             _pose.RefreshWeapon(ActionInputOf(CombatActionStateMachine.Idle, _weaponId, _isBow));
         }
 
         public HumanoidPose Pose => _pose;
 
-        /// <summary>Стрела лежит между кистями: оттуда видимая стрела сходится с серверной дугой.</summary>
         public Vector3 VisibleLaunchPoint
         {
             get
@@ -98,7 +85,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
-        /// <summary>Кисть без оружия: ею существо хватает своих.</summary>
         public Transform FreeHand => _body.Rig.BoneOf(_pose.FreeHand);
 
         public void Drive(in MobPoseFrame frame, in PoseClock clock)
@@ -111,12 +97,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             _pose.Equipment.Destroy();
         }
 
-        /// <summary>Действие существа так, как его показывает поза.</summary>
-        /// <remarks>
-        /// У выстрела существа нет своих фаз лука: замах показывается натяжением, активная фаза — выпуском. Границы
-        /// фаз известны из состояния, поэтому движение идёт от них, как у владельца.
-        /// </remarks>
-        /// <param name="isCombatMode">Оружие наготове; иначе — в спокойной носке, в своём «убранном» месте.</param>
         public static HumanoidActionInput ActionInputOf(in CombatActionState state, ushort weaponId, bool isBow, bool isCombatMode = true)
         {
             CombatActionPhase phase = (CombatActionPhase)state.PhaseIndex;
@@ -144,7 +124,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             };
         }
 
-        /// <summary>Снаряд, которым стреляет действие существа; без снаряда стрела выходит из груди.</summary>
         public static ProjectileDefinition ProjectileOf(CombatActionDefinition action)
         {
             if (action == null)
@@ -180,7 +159,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
-        /// <summary>Углы взгляда от головы на цель: курс и наклон в радианах, наклон вниз положителен.</summary>
         private static float2 LookOf(float3 head, float3 lookPoint)
         {
             float3 direction = lookPoint - head;
@@ -188,10 +166,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             return new float2(BowAim.YawOf(direction), BowAim.PitchOf(direction));
         }
 
-        /// <remarks>
-        /// Без врага оружие в спокойной носке — в своём «убранном» месте, у всех гуманоидов одинаково. Атака всегда
-        /// наготове: сервер начинает её и без памяти о враге у зрителя.
-        /// </remarks>
         private static bool IsReady(in MobPoseFrame frame)
         {
             bool isActing = frame.Action.ActionId != (ushort)CombatActionId.None;
@@ -199,10 +173,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             return frame.IsAlert || isActing;
         }
 
-        /// <remarks>
-        /// Плывущему на стене плавание не показывается: признак плавания у моба может пережить хват за стену, а
-        /// гребок и хват заняли бы одни и те же руки.
-        /// </remarks>
+        // Swimming can outlive the wall grab; both poses would compete for the hands.
         private HumanoidPoseInput InputOf(in MobPoseFrame frame, in PoseClock clock)
         {
             Transform rig = _body.Rig.transform;

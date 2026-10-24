@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Спокойная поза живого существа: дыхание, перенос веса, взгляд и хвост поверх обычной позы.</summary>
     [Serializable]
     public sealed class CreatureIdleAnimationSettings
     {

@@ -29,13 +29,10 @@ namespace _Project.Code.Tests.Characters
         private const float POSITION_TOLERANCE = 0.0001f;
         private const float STROKE_TRAVEL = 0.2f;
 
-        /// <summary>Насколько ниже таза стопы лежащего пловца: в воде, а не над ней.</summary>
         private const float FEET_BELOW_HIPS = 0.1f;
 
-        /// <summary>Стопа пловца от таза не дальше этой доли длины ноги: ноги поджаты, как в прыжке.</summary>
         private const float CLOSE_FEET_SHARE = 0.8f;
 
-        /// <summary>Ниже этой доли длины ноги под тазом стопы лежащего пловца быть не должны: не висят ко дну.</summary>
         private const float LOWEST_FEET_SHARE = 0.6f;
         private const float FULL_ACTION = 1f;
         private const float NO_ACTION = 0f;
@@ -229,7 +226,6 @@ namespace _Project.Code.Tests.Characters
             Assert.That(highest - lowest, Is.GreaterThan(kickTravel), "стопа ходит, а не только поворачивается");
         }
 
-        /// <remarks>Лучник стоит боком: таз повёрнут на четверть оборота, и удар ногой обязан идти вдоль таза, а не корня.</remarks>
         [Test]
         public void TurnedHips_KickAlongTheHipsNotTheRoot()
         {
@@ -289,7 +285,6 @@ namespace _Project.Code.Tests.Characters
             {
                 CreaturePoser.Pose(wolf, true, FRAME, _world, isSwimming: true);
 
-                // От таза, а не от корня: тело ещё и покачивается на воде, и его ход смешался бы с гребком.
                 Transform wolfHips = wolf.Rig.BoneOf(wolf.Rig.Definition.RootBone);
                 Vector3 local = wolf.Root.transform.InverseTransformPoint(frontPaw.position) - wolf.Root.transform.InverseTransformPoint(wolfHips.position);
                 bool isSettled = frame >= SETTLE_FRAMES;
@@ -338,7 +333,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <summary>Где кость вдоль корпуса: от таза к шее, в метрах.</summary>
         private float AlongTorso(CreatureBone bone)
         {
             Vector3 hips = Bone(CreatureBone.Hips).position;
@@ -347,7 +341,6 @@ namespace _Project.Code.Tests.Characters
             return Vector3.Dot(Bone(bone).position - hips, torso);
         }
 
-        /// <summary>Наклон корпуса от вертикали: от таза к шее, без поворота головы.</summary>
         private float TorsoLeanDegrees()
         {
             Vector3 torso = Bone(CreatureBone.Neck).position - Bone(CreatureBone.Hips).position;

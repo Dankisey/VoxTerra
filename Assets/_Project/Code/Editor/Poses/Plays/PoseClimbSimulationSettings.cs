@@ -7,7 +7,6 @@ using PlayerSettings = _Project.Code.Server.Features.Players.PlayerSettings;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Изолированные настройки симуляционного стенда: ни предпросмотр, ни сброс не меняют игровые ассеты.</summary>
     public sealed class PoseClimbSimulationSettings : IDisposable
     {
         private const string MOVEMENT_PATH = "Assets/_Project/Settings/Movement/MovementSettings.asset";

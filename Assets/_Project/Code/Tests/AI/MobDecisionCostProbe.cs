@@ -10,13 +10,6 @@ using Debug = UnityEngine.Debug;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Замер CPU и выделений тика ИИ на одном и том же бою: до и после правок решения и стаи.</summary>
-    /// <remarks>
-    /// Время систем — из отладочных систем Entitas редактора, поэтому числа сравнимы только между
-    /// прогонами этой же пробы. Сценарий детерминирован: одинаковый код даёт одинаковый бой.
-    /// Выделения — прирост занятой кучи Mono по тикам без сборки мусора: счётчик выделений потока
-    /// в Mono редактора всегда ноль. Мелкие выделения куча видит блоками, число приблизительное.
-    /// </remarks>
     [Explicit("Замер, запускается вручную")]
     public sealed class MobDecisionCostProbe
     {
@@ -137,7 +130,6 @@ namespace _Project.Code.Tests.AI
             return report.ToString();
         }
 
-        /// <summary>Свёртка итогового боя: одинаковая сумма до и после правки значит, что поведение не изменилось.</summary>
         private static uint OutcomeHashOf(List<GameEntity> wolves)
         {
             uint hash = HASH_SEED;

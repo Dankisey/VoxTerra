@@ -9,8 +9,6 @@ using _Project.Code.Shared.Gameplay.Features.Ability;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Выстрел игрока из лука: натяжение на полный заряд, один цикл удержания, выпуск и отход.</summary>
-    /// <remarks>Удержание в игре длится, пока держат кнопку; здесь — один цикл его дыхания.</remarks>
     public sealed class PlayerBowPlay : PlayerTrackPlay
     {
         private const int HOLD_TICKS = 30;

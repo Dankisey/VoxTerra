@@ -6,7 +6,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Combat
 {
-    /// <summary>Выдаёт номер новому определению или копии, сохраняя номера уже зарегистрированных ассетов.</summary>
     public sealed class CombatIdAssigner
     {
         private readonly CombatIdRegistry _registry;
@@ -50,7 +49,6 @@ namespace _Project.Code.Editor.Combat
             string guid = AssetDatabase.AssetPathToGUID(path);
             CombatIdSpace space = CombatDefinitionAssets.SpaceOf(definition);
 
-            // Восстановление известного владельца не зависит от других отменённых назначений.
             if (_registry.TryFindAsset(guid, out CombatIdRegistry.Reservation reservation))
             {
                 id = reservation.Id;
@@ -74,7 +72,7 @@ namespace _Project.Code.Editor.Combat
                 if (TryPlanId(planned, definition, space, guid, out id, out error) == false)
                     return false;
 
-                // Резерв сохраняется раньше ID и не участвует в Undo: отмена создания не освобождает номер.
+                // Save the reservation outside Undo before the ID so undoing never frees it.
                 EditorUtility.CopySerialized(planned, _registry);
                 EditorUtility.SetDirty(_registry);
                 AssetDatabase.SaveAssetIfDirty(_registry);

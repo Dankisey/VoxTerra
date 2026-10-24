@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.TypeDrawers
 {
-    /// <remarks>Углами Эйлера: поворот на глаз читается только градусами.</remarks>
     public sealed class QuaternionTypeDrawer : ITypeDrawer
     {
         public bool HandlesType(Type type)

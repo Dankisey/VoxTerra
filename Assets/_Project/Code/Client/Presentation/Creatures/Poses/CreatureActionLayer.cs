@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Поза действия и дыхание пасти от локального покоя; корпус уносит их с собой.</summary>
     public sealed class CreatureActionLayer : IPoseLayer
     {
         private const float FULL_TURN = 2f * math.PI;

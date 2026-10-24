@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>Кто живёт в лагере: строки мест, необязательный вожак и общий бюджет очереди атаки.</summary>
-    /// <remarks>Мир выбирает состав по весу, а не вид: лагерь одного вида — состав из одной строки.</remarks>
     [CreateAssetMenu(fileName = "MobCamp", menuName = "CubePG/Mobs/Mob Camp")]
     public sealed class MobCampDefinition : ScriptableObject
     {

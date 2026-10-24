@@ -5,8 +5,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>Неизменные границы лагеря в целых чанках, включая оба конца по всем трём осям.</summary>
-    /// <remarks>Чистая геометрия без состояния.</remarks>
     public readonly struct MobSpawnBounds
     {
         private const int LAST_BLOCK_OFFSET = 1;
@@ -20,8 +18,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             MaxChunk = maxChunk;
         }
 
-        /// <summary>Все чанки, занятые полной реальной коробкой тела, без сокращения краёв.</summary>
-        /// <remarks>Касание верхней грани не занимает соседний блок: его индекс берётся через ceil(max) − 1.</remarks>
         public static MobSpawnBounds OfBody(float3 feet, MovementBody body)
         {
             float3 minimum = feet - new float3(body.Radius, 0f, body.Radius);

@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Editor.Poses.Stands
 {
-    /// <summary>Ровная каменная земля, верх которой на нуле: опора для позы в окне предпросмотра.</summary>
     public sealed class PoseStandGround : IWorld
     {
         private const int UNDERWATER_HEIGHT = 8;

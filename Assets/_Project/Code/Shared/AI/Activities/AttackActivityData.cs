@@ -5,12 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
-    /// <remarks>
-    /// Бьёт только того, кого видит сейчас: удар по памяти о месте — это удар по воздуху или сквозь стену.
-    /// Чем бить, задаёт таблица атак вида (<c>MobSpeciesDefinition.Attacks</c>), здесь — только когда.
-    /// Дистанция для таблицы — между ступнями в пространстве. Смотрит на врага, в замахе со строкой упреждения —
-    /// со сдвигом <c>StrikeLead</c>, туда, где враг будет к удару.
-    /// </remarks>
     [Serializable]
     [InspectorNameForType("Attack", "Uses an attack of its kind that fits the distance to the enemy; otherwise steps closer.")]
     public sealed class AttackActivityData : MobActivityData
@@ -42,7 +36,6 @@ namespace _Project.Code.Shared.AI.Activities
 
             if (runsAlongCourse)
             {
-                // Рывок не доворачивает и не ищет обход: курс замер в замахе, и шаг вбок от него спасает.
                 decision.RunStraight(situation.Position, situation.ChaseCourse, situation.ChaseSpeedShare);
 
                 return;
@@ -50,7 +43,6 @@ namespace _Project.Code.Shared.AI.Activities
 
             if (situation.ChaseSpeedShare > 0f)
             {
-                // Идёт за врагом не глядя на него: курс крутит само действие, а скорость не режется разворотом.
                 decision.LookAt(situation.TargetPosition);
                 decision.GoTo(situation.TargetPosition, situation.ChaseSpeedShare, _stopDistance);
 
@@ -71,7 +63,6 @@ namespace _Project.Code.Shared.AI.Activities
                 return;
             }
 
-            // Готовой строки на эту дистанцию нет — остальные на откате: подходит ближе, к атакам покороче.
             bool hasReadyAttack = MobAttackChooser.HasReadyFitting(situation, distance);
             bool closesIn = isInReach == false || (situation.IsActing == false && hasReadyAttack == false);
 

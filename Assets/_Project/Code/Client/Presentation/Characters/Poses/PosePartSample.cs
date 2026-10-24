@@ -2,7 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Часть тела на заданной доле фазы: ключ, уже пройденный по дуге и ходу фазы.</summary>
     public readonly struct PosePartSample
     {
         public readonly bool IsPosed;

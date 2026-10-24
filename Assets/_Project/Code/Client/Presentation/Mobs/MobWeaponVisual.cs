@@ -5,8 +5,6 @@ using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Оружие в руке гуманоидного моба: модель из общего каталога оружия; размер позы берётся из арматуры.</summary>
-    /// <remarks>Лук гоблина и дубина тролля — одна запись: какую позу играет атака, решает каталог поз действия.</remarks>
     [CreateAssetMenu(fileName = "MobWeaponVisual", menuName = "CubePG/Mobs/Mob Weapon Visual")]
     public sealed class MobWeaponVisual : ScriptableObject
     {

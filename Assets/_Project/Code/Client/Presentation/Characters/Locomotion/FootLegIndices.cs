@@ -1,9 +1,7 @@
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Ноги идут парами: левая, правая; пояса — спереди назад.</summary>
     internal static class FootLegIndices
     {
-        /// <summary>Левые ноги чётные, правые нечётные.</summary>
         private const int LEFT = 0;
 
         private const int LEGS_PER_PAIR = 2;

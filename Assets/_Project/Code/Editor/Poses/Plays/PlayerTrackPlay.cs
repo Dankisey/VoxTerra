@@ -12,7 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Дорожку играет игрок: он стоит на месте с оружием в руках, а действие идёт по своим фазам.</summary>
     public abstract class PlayerTrackPlay : PoseTrackPlay
     {
         private const float SHAPE_RADIUS = 0.4f;
@@ -36,7 +35,6 @@ namespace _Project.Code.Editor.Poses.Plays
             return new PlayerPosePreviewStand(this, world);
         }
 
-        /// <param name="startTick">Тик, с которого идёт действие.</param>
         public virtual void Write(uint tick, uint startTick, ref HumanoidPoseInput input)
         {
             StandStill(ref input);
@@ -52,7 +50,6 @@ namespace _Project.Code.Editor.Poses.Plays
 
         protected abstract void WritePhase(in PosePhaseMark phase, uint startTick, ref HumanoidPoseInput input);
 
-        /// <summary>Действие владельца с известными границами фаз, как его отдаёт предсказание.</summary>
         protected static void WriteAction(ushort actionId, byte comboIndex, in PosePhaseMark phase, uint startTick, ref HumanoidActionInput action)
         {
             uint phaseStart = startTick + (uint)phase.StartTick;

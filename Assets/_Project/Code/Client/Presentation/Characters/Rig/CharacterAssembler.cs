@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    /// <remarks>
-    /// Цвет — через <see cref="MaterialPropertyBlock"/>: тонировка instanced, и шесть частей разных цветов
-    /// уходят одним инстансовым вызовом.
-    /// </remarks>
     public sealed class CharacterAssembler
     {
         private static readonly int TintId = Shader.PropertyToID("_Tint");
@@ -25,7 +21,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             _rig = rig;
         }
 
-        /// <summary>Привязывает загруженное описание до первого кадрового движения и получения внешности по сети.</summary>
         public void BindRig(CreatureRigView view)
         {
             bool needsBinding = view.Definition == null && _rig != null;
@@ -34,11 +29,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
                 view.Bind(_rig);
         }
 
-        /// <summary>Сборку надо уничтожить при смене внешности.</summary>
-        /// <remarks>
-        /// Незнакомый номер части молча пропускается: набор уже проверил сервер, и такое бывает
-        /// только при расхождении версий — лучше без одной части, чем без персонажа.
-        /// </remarks>
         public CharacterAssembly Assemble(CreatureRigView view, AppearanceSet appearance, CombatantRenderParts renderParts = null)
         {
             BindRig(view);
@@ -93,7 +83,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             BonePlacement.Apply(partObject.transform, bone, view.RestRotationOf(part.Bone), part.Offset, part.Rotation);
         }
 
-        /// <remarks>Торс — ребёнок арматуры, а не кости: его растягивают каждый кадр между тазом и верхом груди.</remarks>
         private Transform CreateTorso(
             CreatureRigView view,
             CharacterPart part,

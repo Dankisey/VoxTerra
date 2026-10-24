@@ -6,10 +6,6 @@ using _Project.Code.Shared.Combat.Content;
 
 namespace _Project.Code.Client.Presentation.Characters.Actions
 {
-    /// <remarks>
-    /// Положение внутри движения — чистая функция от тика. Вес нужен только на выходе: когда действие
-    /// кончилось, поза ещё несколько тиков отдаёт кости стойке, иначе каждая связка кончалась щелчком.
-    /// </remarks>
     public sealed class ActionPoseSampler
     {
         private const float FULL_WEIGHT = 1f;
@@ -70,10 +66,6 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             return TryReleaseStrike(action, tick, alpha, out moment, out weight);
         }
 
-        /// <remarks>
-        /// Проверки «дошёл ли до конца» у лука нет: оборванное натяжение — обычное действие игрока,
-        /// а не прерванная анимация.
-        /// </remarks>
         public bool TryGetBowMoment(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
         {
             if (action.HasVisibleAction && TryFindBowTrack(action, out PoseTrack track, out int phaseDurationTicks))
@@ -101,11 +93,6 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             return true;
         }
 
-        /// <remarks>
-        /// Доигрывается удар, дошедший до своей последней фазы, прерванный — прерывание гасит удар в начале активной
-        /// фазы, и без доигрывания отбитый удар выглядел не начавшимся, — и отменённый замах существа. Удар игрока,
-        /// оборванный без прерывания, — отказ сервера в предсказанном ударе: его убирают сразу.
-        /// </remarks>
         private bool TryReleaseStrike(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
         {
             moment = default;
@@ -157,7 +144,6 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             return ActionMotionFinder.CreatureFinalPhaseOf(_combatCatalog?.Definitions.ActionById(action.State.DefinitionId));
         }
 
-        /// <remarks>У существа удар — поза его атаки, у игрока — оружия или способности.</remarks>
         private bool TryFindStrikeTrack(in HumanoidActionInput action, out PoseTrack track, out int phaseDurationTicks)
         {
             bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
@@ -185,7 +171,6 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             );
         }
 
-        /// <remarks>У существа лук — поза его атаки, у игрока — оружия.</remarks>
         private bool TryFindBowTrack(in HumanoidActionInput action, out PoseTrack track, out int phaseDurationTicks)
         {
             bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;

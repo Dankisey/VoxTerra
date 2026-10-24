@@ -23,10 +23,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <remarks>
-    /// Масштаб, внешность и оружие проверяются каждый кадр: они приезжают полями и в момент спавна могут ещё
-    /// не прийти, а сравнение с прошлым значением почти бесплатно.
-    /// </remarks>
     public sealed class CharacterView : ICombatantView
     {
         private const float BETWEEN_HANDS = 0.5f;
@@ -63,7 +59,6 @@ namespace _Project.Code.Client.Presentation.Characters
             _actions = new CharacterActionPresentation(bridge, combatCatalog, pose);
         }
 
-        /// <summary>Жив ли ещё объект на сцене.</summary>
         public bool ExistsInScene => _isDestroyed == false && _rig != null && _bridge != null;
 
         public CreatureRigView Rig => _rig;
@@ -76,16 +71,13 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public GlideState Glide => ExistsInScene ? _bridge.Glide : default(GlideState);
 
-        /// <summary>Куда смотрит игрок: курс и наклон в радианах.</summary>
         public float2 Look => ExistsInScene ? _bridge.Look : float2.zero;
 
         public bool IsOwner => ExistsInScene && _bridge.IsOwner;
         public uint NetworkId => ExistsInScene ? _bridge.NetworkId : 0u;
 
-        /// <summary>Логическая точка ступней из сетевого корня, без смещения арматуры.</summary>
         public float3 FeetPosition => ExistsInScene ? (float3)_bridge.transform.position : float3.zero;
 
-        /// <summary>Ступни там, где персонаж нарисован: арматуру двигает сглаживание FishNet, а не корень.</summary>
         public float3 VisibleFeetPosition => ExistsInScene ? (float3)_rig.transform.position : float3.zero;
 
         public Transform VisibleBody => ExistsInScene ? _rig.transform : null;
@@ -105,10 +97,6 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
-        /// <remarks>
-        /// Стрела лежит между кистями: тянущая держит хвост, другая — лук. Нож и дротик бросает ведущая
-        /// правая кисть телесных поз. Без арматуры остаётся точка груди, из которой снаряд выпускает симуляция.
-        /// </remarks>
         public Vector3 VisibleLaunchPoint
         {
             get
@@ -130,10 +118,8 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public ushort EquippedWeaponId => ExistsInScene ? _bridge.EquippedWeaponId : (ushort)0;
 
-        /// <summary>Курс, зафиксированный симуляцией на старте текущего рывка.</summary>
         public float DodgeYaw => ExistsInScene ? _bridge.DodgeYaw : 0f;
 
-        /// <summary>Опора по мнению симуляции: щуп объявлял землю задолго до касания.</summary>
         public bool IsGrounded
         {
             get
@@ -162,7 +148,6 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
-        /// <summary>Ноль — не всходит. Симуляция держит всходящего не на земле, но это не полёт.</summary>
         public float3 StepUpDirection
         {
             get
@@ -177,10 +162,8 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
-        /// <summary>Форма столкновений от сервера. С габаритом модели совпадать не обязана — её показывает гизмо.</summary>
         public MovementBody Shape => ExistsInScene ? _bridge.Body : default(MovementBody);
 
-        /// <summary>Боевой режим в этом тике. Ответ целиком у моста: граница режима чужого — в его счётчике тиков.</summary>
         public bool IsCombatMode(uint tick)
         {
             return ExistsInScene && _bridge.IsInCombatMode(tick);
@@ -215,7 +198,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return false;
         }
 
-        /// <summary>Точка рядом с костью в позе этого кадра: смещение задано в осях персонажа.</summary>
         public bool TryGetPointNearBone(CreatureBone bone, Vector3 offset, out Vector3 position, out Quaternion rotation)
         {
             position = Vector3.zero;
@@ -232,7 +214,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return true;
         }
 
-        /// <summary>Предсказываемое состояние — есть только у своего игрока.</summary>
         public bool TryGetSimulationState(out PlayerSimulationState state)
         {
             state = default(PlayerSimulationState);
@@ -261,7 +242,6 @@ namespace _Project.Code.Client.Presentation.Characters
             Pose.HitReaction.StartWithFlash(direction, now, settings);
         }
 
-        /// <summary>Тот же толчок в тело, но без красной вспышки: у отбитого удара урона нет.</summary>
         public void ApplyPushReaction(Vector3 direction, float now, CombatFeedbackSettings settings)
         {
             Pose.HitReaction.StartWithoutFlash(direction, now, settings);
@@ -272,9 +252,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return Pose.HitReaction.TryGetLean(now, out direction, out leanDegrees);
         }
 
-        /// <summary>Вход кадра позы из сети: у владельца — предсказанное, у зрителя — зеркало сервера.</summary>
-        /// <remarks>Прерывание и смерть дописывает тот, кто ведёт кадр: вью их не знает.</remarks>
-        /// <param name="combatContent">Числа прицела от сервера: без них лук смотрит по взгляду.</param>
         public HumanoidPoseInput ReadPoseInput(in PoseClock clock, IWorld world, CombatContentState combatContent)
         {
             Transform root = _bridge.transform;

@@ -11,10 +11,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <remarks>
-    /// Атака, которой нет в каталоге, для игры не существует: по номеру из состояния действия её
-    /// не найдёт ни сервер, ни клиент, и существо молча не будет бить.
-    /// </remarks>
     public static class MobSettingsValidator
     {
         private const ushort NO_ID = 0;
@@ -43,10 +39,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return errors.Count == errorCountBefore;
         }
 
-        /// <remarks>
-        /// Вид из состава или отладки, которого нет в общем списке, не найдётся по номеру у клиента и в системах.
-        /// Пустые списки законны: без составов мир не ставит лагерей, без бродячих — бродячих.
-        /// </remarks>
         private static void ValidatePopulation(MobSettings settings, List<string> errors)
         {
             MobSpawnSettings spawning = settings.Spawning;
@@ -145,7 +137,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return false;
         }
 
-        /// <remarks>Запас отмены не меньше запаса старта: иначе удар, начатый у края, отменялся бы на следующем тике.</remarks>
+        // A smaller cancel margin would cancel attacks started at the reach boundary.
         private static void ValidateAttackMargins(MobSettings settings, List<string> errors)
         {
             bool areFinite = math.isfinite(settings.AttackStartMargin) && math.isfinite(settings.AttackCancelMargin);
@@ -392,7 +384,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             }
         }
 
-        /// <remarks>Статус, которого нет в каталоге, не найдётся по номеру, и защита молча не наложится.</remarks>
         private static void ValidateBehaviourStatuses(MobBehaviourDefinition behaviour, CombatCatalogData definitions, string owner, List<string> errors)
         {
             if (behaviour == null)
@@ -495,11 +486,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 errors.Add(owner + ": высота у цели должна быть конечной, допуск положительным и не больше зазора полёта");
         }
 
-        /// <remarks>
-        /// Граф связности строится в этих пределах: виду с ходом дальше предела или телом крупнее
-        /// граф мог бы ответить «пути нет», хотя путь есть. Ступень и сход на блок граф считает
-        /// доступными любому виду.
-        /// </remarks>
         private static void ValidatePathLimits(PathAgent agent, string owner, List<string> errors)
         {
             if (agent.StepBlocks < 1 || agent.FallBlocks < 1)

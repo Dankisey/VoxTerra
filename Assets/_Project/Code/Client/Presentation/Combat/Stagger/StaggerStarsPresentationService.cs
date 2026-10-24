@@ -12,7 +12,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Combat.Stagger
 {
-    /// <summary>Показывает звёзды ошеломления над игроками и мобами по их компонентам.</summary>
     public sealed class StaggerStarsPresentationService : IInitializable, IDisposable, ILateTickable
     {
         private const int INITIAL_CAPACITY = 16;
@@ -53,7 +52,6 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
         public void Initialize()
         {
             _mesh = StaggerStarMesh.Build(_visuals.StaggerStars);
-            // Замкнутый куб рисует только лицевые грани; лента следа остаётся двусторонней.
             _cubeMaterial = new Material(_material) { name = "StaggerGoldCube" };
             _cubeMaterial.SetInt(_cullId, (int)CullMode.Back);
             _views.Removed += OnViewRemoved;

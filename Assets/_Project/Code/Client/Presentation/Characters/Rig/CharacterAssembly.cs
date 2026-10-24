@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    /// <remarks>
-    /// Торс не висит на кости, а стоит на отрезке <c>Hips</c>→<c>UpperChest</c> и тянется по нему:
-    /// иначе на стыке с головой при наклоне открывалась бы щель. Считается в осях арматуры —
-    /// в мировых масштаб корня вошёл бы дважды.
-    /// </remarks>
     public sealed class CharacterAssembly
     {
         private readonly CombatantRenderParts _renderParts;
@@ -42,7 +37,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             _torso.Fit();
         }
 
-        /// <summary>Добавляет к тонировке краткую вспышку, не создавая материалов.</summary>
         public void SetDamageFlash(Color color, float weight)
         {
             DamageFlashPainter.Paint(_renderers, _properties, color, weight);

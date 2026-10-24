@@ -7,8 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
-    /// <summary>Начинает выбранную решением атаку из таблицы вида и ставит её строку на откат.</summary>
-    /// <remarks>Если между решением и стартом существо прервали, атака не начнётся, а запрос всё равно снимается.</remarks>
     public sealed class StartRequestedMobAttacksSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -58,10 +56,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             mob.ReplaceMobAttackCooldowns(CooldownsAfterStart(species, cooldowns, index, tick, combatPhase));
         }
 
-        /// <remarks>
-        /// Строка, ждущая после любой атаки (рывок), откладывается каждым стартом: откат и ожидание лежат в одном
-        /// тике готовности, и выбор строки ничего не знает о том, почему она не готова.
-        /// </remarks>
         private static MobAttackCooldownBuffer CooldownsAfterStart(MobSpeciesDefinition species, MobAttackCooldownBuffer cooldowns, int startedIndex, uint tick, byte combatPhase)
         {
             int rows = math.min(species.Attacks.Count, MobSpeciesDefinition.MAX_ATTACKS);

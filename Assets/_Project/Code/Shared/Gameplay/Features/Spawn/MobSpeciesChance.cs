@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>Вид и его вес среди соседей по списку: вес 2 выпадает вдвое чаще веса 1.</summary>
     [Serializable]
     public sealed class MobSpeciesChance
     {
@@ -53,7 +52,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn
             return total;
         }
 
-        /// <param name="roll">Число от нуля до суммы весов, не включая её.</param>
         public static MobSpeciesDefinition PickBy(IReadOnlyList<MobSpeciesChance> chances, int roll)
         {
             int passed = NO_WEIGHT;

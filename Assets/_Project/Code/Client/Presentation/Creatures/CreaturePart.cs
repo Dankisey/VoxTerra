@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// Выбора внешности у существ нет, поэтому ни номера для сети, ни слота. Смещение и поворот — в осях существа,
-    /// в оси кости их переводит <c>BonePlacement</c>. Меш — ссылка: стопы четвероногого делят один.
-    /// </remarks>
     [Serializable]
     public sealed class CreaturePart
     {
@@ -50,10 +46,8 @@ namespace _Project.Code.Client.Presentation.Creatures
         public CreaturePartBinding Binding => _binding;
         public Mesh Mesh => _mesh;
 
-        /// <summary>Смещение от кости в осях существа, метры.</summary>
         public Vector3 Offset => _offset;
 
-        /// <summary>Поворот относительно позы покоя кости в осях существа, градусы.</summary>
         public Vector3 Rotation => _rotation;
 
         public Color Tint => _tint;

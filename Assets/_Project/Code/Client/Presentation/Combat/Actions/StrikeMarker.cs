@@ -4,8 +4,6 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Метка удара одного бойца: кольцо по краю круга и заливка из середины.</summary>
-    /// <remarks>Меши строятся под радиус круга и пересобираются, только когда он меняется; заливка растёт масштабом.</remarks>
     public sealed class StrikeMarker
     {
         private const float RADIUS_TOLERANCE = 0.001f;
@@ -32,8 +30,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             _root.SetActive(false);
         }
 
-        /// <param name="center">Середина круга на уровне ступней атакующего.</param>
-        /// <param name="fillShare">Доля замаха: от нуля до единицы к удару.</param>
         public void Show(Vector3 center, float radius, float fillShare)
         {
             if (Mathf.Abs(radius - _radius) > RADIUS_TOLERANCE)

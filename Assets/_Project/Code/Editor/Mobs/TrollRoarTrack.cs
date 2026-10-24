@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Рёв: набрал воздух, подался грудью вперёд и поводил открытой пастью по сторонам.</summary>
-    /// <remarks>Дубина едет вместе с плечом, а обе стопы держат широкую опору. Точки заданы в обычном росте.</remarks>
     public static class TrollRoarTrack
     {
         private const float WIND_LEAN = -45f;
@@ -105,13 +103,11 @@ namespace _Project.Code.Editor.Mobs
             return hips + turn * (TrollPoseParts.GuardHand - TrollPoseParts.HipsRest);
         }
 
-        /// <remarks>Присед предшествует откиду: низ повязки не проваливается в землю под наклонённым торсом.</remarks>
         private static PosePointCycle CrouchDip()
         {
             return PosePointCycle.Create(_crouchDip).WithNegativeAmplitude(Vector3.zero).WithPulse(CROUCH_PULSE_SHARE);
         }
 
-        /// <summary>Кисть и кончик дубины идут дугами вращающегося плеча, а не срезают путь через корпус.</summary>
         private static PosePartMotion Club(Vector3 fromHips, float fromLean, Vector3 toHips, float toLean)
         {
             const float HALF = 0.5f;

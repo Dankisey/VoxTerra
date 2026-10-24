@@ -13,7 +13,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 {
-    /// <summary>Создаёт целые недостающие группы после проверки всех мест; лагерь не разбивается бюджетом.</summary>
     public sealed class SpawnWorldMobsSystem : IExecuteSystem
     {
         private const ushort FIRST_SLOT = 0;
@@ -139,7 +138,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 
             uint packId = camp == null ? Mob.MobSpawn.NO_PACK : CampPackIdOf(groupKey, count, camp);
 
-            // Первый целый лагерь допускается поверх малого бюджета, иначе он никогда не восстановится одновременно.
             foreach (PreparedSpawn spawn in _prepared)
                 CreateMob(spawn, bounds, packId);
 
@@ -148,7 +146,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             return true;
         }
 
-        /// <summary>Номер группы живых участников лагеря; лагерь без живых получает новую группу.</summary>
         private uint CampPackIdOf(MobSpawnKey groupKey, int count, MobCampDefinition camp)
         {
             for (int slot = FIRST_SLOT; slot < count; slot++)
@@ -229,7 +226,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             return true;
         }
 
-        /// <remarks>Сначала читаются все живые участники: отсутствующий ранний slot не должен задать новые границы до чтения позднего.</remarks>
+        // Read surviving slots first so a missing earlier slot cannot replace the camp bounds.
         private bool TryReadExistingBounds(MobSpawnKey groupKey, int count, out MobSpawnBounds bounds, out bool hasBounds)
         {
             bounds = default;

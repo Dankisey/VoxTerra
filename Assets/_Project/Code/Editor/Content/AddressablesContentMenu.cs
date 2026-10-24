@@ -15,8 +15,6 @@ using Zenject;
 
 namespace _Project.Code.Editor.Content
 {
-    /// <summary>Повторяемая настройка локального контента и стартовой сцены.</summary>
-    /// <remarks>Статические методы — входы Unity MenuItem и batch executeMethod.</remarks>
     public static class AddressablesContentMenu
     {
         public const string ROOT_PATH = "Assets/_Project/Settings/Content/GameplayAssets.asset";
@@ -67,7 +65,7 @@ namespace _Project.Code.Editor.Content
             if (group == null)
                 group = settings.CreateGroup(CONTENT_GROUP, false, false, true, null, typeof(BundledAssetGroupSchema), typeof(ContentUpdateGroupSchema));
 
-            // Все конфиги одного снимка лежат вместе: ссылки внутри SO не создают копий между bundles.
+            // Pack referenced configs together to avoid duplicate assets across bundles.
             group.GetSchema<BundledAssetGroupSchema>().BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackTogether;
             group.GetSchema<ContentUpdateGroupSchema>().StaticContent = false;
             settings.DisableCatalogUpdateOnStartup = true;
@@ -97,7 +95,6 @@ namespace _Project.Code.Editor.Content
             Debug.Log($"[ContentSetup] Configs: {configCount}; scene: {GameplayAssets.SCENE_ADDRESS}; bootstrap: {BOOT_PATH}.");
         }
 
-        /// <summary>Проверяет настройку контента до того, как команда начнёт создавать ассеты.</summary>
         public static void RequireConfiguredContent()
         {
             ContentAuthoringGuard.RequireEditMode();
@@ -111,7 +108,6 @@ namespace _Project.Code.Editor.Content
                 throw new InvalidOperationException("Run CubePG > Content > Configure Addressables before linking content.");
         }
 
-        /// <summary>Регистрирует конфиги, не меняя сцену, префабы и настройки запуска проекта.</summary>
         public static void RegisterConfigs()
         {
             RequireConfiguredContent();
@@ -133,7 +129,6 @@ namespace _Project.Code.Editor.Content
             Debug.Log($"[ContentBuild] succeeded: {result.OutputPath}.");
         }
 
-        /// <summary>Подключает HTTP(S) каталог и bundles; публикацию файлов выполняют отдельно.</summary>
         public static void ConfigureRemoteDelivery(string baseUrl)
         {
             bool isUrl = Uri.TryCreate(baseUrl, UriKind.Absolute, out Uri uri);
@@ -249,7 +244,6 @@ namespace _Project.Code.Editor.Content
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            // Сохранение пересериализует installer, чтобы в сцене не остались прямые ссылки на конфиги.
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
 
@@ -264,7 +258,6 @@ namespace _Project.Code.Editor.Content
             if (server == null)
                 return;
 
-            // Headless запускает NetworkStartup после подготовки gameplay, а не NetworkManager.Start до SceneContext.Run.
             SerializedObject serialized = new SerializedObject(server);
             serialized.FindProperty("_startOnHeadless").boolValue = false;
             serialized.ApplyModifiedPropertiesWithoutUndo();

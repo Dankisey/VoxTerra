@@ -2,7 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
 {
-    /// <summary>Что сделать с памятью о враге: оставить как есть, забыть или запомнить врага в этой точке.</summary>
     public readonly struct MobTargetChoice
     {
         public static readonly MobTargetChoice Keep = new MobTargetChoice(MobTargetChoiceKind.Keep, 0u, float3.zero, 0u, false, false);
@@ -37,7 +36,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             return new MobTargetChoice(MobTargetChoiceKind.Remember, networkId, position, seenAtTick, isProvoked, false);
         }
 
-        /// <summary>Снимает и игнор этого врага: новый удар возвращает погоню за тем, кого существо бросило искать.</summary>
         public MobTargetChoice WithIgnoreCleared()
         {
             return new MobTargetChoice(Kind, NetworkId, Position, SeenAtTick, IsProvoked, true);

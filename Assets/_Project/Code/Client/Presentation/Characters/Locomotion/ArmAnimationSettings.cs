@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <remarks>
-    /// Поза в движении отдельна от маятника: у маятника продольный ход тянет вертикальный, и движение
-    /// читалось ходьбой с прямыми руками.
-    /// </remarks>
     [CreateAssetMenu(fileName = "ArmAnimationSettings", menuName = "CubePG/Characters/Animation/Arm Animation")]
     public sealed class ArmAnimationSettings : ScriptableObject
     {
@@ -15,7 +11,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("How far a hand is held out from the body sideways, in meters. Keeps hands out of the torso.")]
         [SerializeField, Min(0.05f)] private float _handClearance = 0.4148f;
 
-        // Рука короткая, и висящая прямо вниз кисть оказалась бы у пояса; кубику без локтя ломаться нечему.
         [Tooltip("How far below the shoulder a hand hangs while standing still, in meters.")]
         [SerializeField, Min(0f)] private float _handRestDrop = 0.12f;
 
@@ -63,15 +58,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float ArmReachShare => _armReachShare;
 
-        /// <remarks>Зазор в целый воксель до бока торса: при меньшем части сливались и пересекались на крене.</remarks>
         public float HandClearance => _handClearance;
 
         public float HandRestDrop => _handRestDrop;
 
         public float HandSwingDegrees => _handSwingDegrees;
 
-        /// <summary>Доля подъёма кисти на концах дуги. Единица — честный маятник, ноль — плоский мах.</summary>
-        /// <remarks>Маятник поднимает кисть на обоих концах, то есть дёргает её вверх вдвое чаще шагов; у человека это гасит локоть.</remarks>
         public float HandArcRise => _handArcRise;
 
         public float HandSwingFullSpeed => _handSwingFullSpeed;
@@ -81,23 +73,18 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float RunHandForwardShare => _runHandForwardShare;
 
-        /// <summary>Половина продольного хода кисти в движении, долей длины руки.</summary>
         public float RunSwingLengthShare => _runSwingLengthShare;
 
-        /// <summary>Половина вертикального хода кисти в движении. Маленькая: ход читается горизонтальным.</summary>
         public float RunSwingRiseShare => _runSwingRiseShare;
 
-        /// <summary>Половина поперечного хода: рука идёт по диагонали, а не по рельсу вдоль борта.</summary>
         public float RunSwingSidewaysShare => _runSwingSidewaysShare;
 
         public float AirArmSwingDegrees => _airArmSwingDegrees;
 
         public float AirArmSpreadDegrees => _airArmSpreadDegrees;
 
-        /// <summary>Разведение рук на приземлении. Гаснет вместе с приседом.</summary>
         public float LandingArmSpreadDegrees => _landingArmSpreadDegrees;
 
-        /// <summary>Подъём кистей в воздухе, долей длины руки. Отдельно: разведение уводит вбок, а не вверх.</summary>
         public float AirArmLiftShare => _airArmLiftShare;
 
         public float AirArmTimeConstant => _airArmTimeConstant;

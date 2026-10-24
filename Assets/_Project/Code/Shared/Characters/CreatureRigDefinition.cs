@@ -3,14 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    /// <summary>
-    /// Арматура вида существа, описанная данными: какие кости в каких слотах и какие
-    /// у существа конечности.
-    /// </summary>
-    /// <remarks>
-    /// Ассет, а не метки на костях префаба: его проверяет валидатор edit-mode тестом. Корпус — это слоты
-    /// вне конечностей: второй список позволил бы объявить одну кость дважды и разойтись.
-    /// </remarks>
     [CreateAssetMenu(fileName = "CreatureRig", menuName = "CubePG/Creature Rig")]
     public sealed class CreatureRigDefinition : ScriptableObject
     {
@@ -29,19 +21,16 @@ namespace _Project.Code.Shared.Characters
         [Tooltip("Legs, arms and wings of this creature.")]
         [SerializeField] private List<CreatureLimb> _limbs = new List<CreatureLimb>();
 
-        /// <summary>Ноль зарезервирован под «арматуры нет».</summary>
         public byte Id => _id;
 
         public string RigName => _rigName;
 
-        /// <summary>Кость, от которой растёт вся иерархия. Её же двигает вторичное движение.</summary>
         public CreatureBone RootBone => _rootBone;
 
         public IReadOnlyList<CreatureRigSlot> Slots => _slots;
 
         public IReadOnlyList<CreatureLimb> Limbs => _limbs;
 
-        /// <returns><c>false</c>, если у этого вида такого слота нет.</returns>
         public bool TryGetBoneName(CreatureBone slot, out string boneName)
         {
             for (int index = 0; index < _slots.Count; index++)
@@ -64,7 +53,6 @@ namespace _Project.Code.Shared.Characters
             return TryGetBoneName(slot, out string _);
         }
 
-        /// <summary>Задаёт описание целиком. Только для авторинга: командой меню и тестами.</summary>
         public void ApplyForAuthoring(
             byte id,
             string rigName,

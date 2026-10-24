@@ -13,7 +13,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         Outline
     }
 
-    /// <summary>Видимая часть и её назначение; кость описывает текущее крепление, а не боевую форму.</summary>
     public readonly struct CombatantRenderPart
     {
         public readonly Renderer Renderer;

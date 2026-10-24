@@ -54,10 +54,6 @@ namespace _Project.Code.Shared.AI.Activities
             decision.GoTo(situation.TargetPosition, _speedShare, _stopDistance);
         }
 
-        /// <remarks>
-        /// Летуны сверху спускаются над точкой цели; к самому врагу все мыши стаи шли бы в одну колонку и
-        /// спускались по одной. Своя точка на дистанции остановки со своей стороны разводит их.
-        /// </remarks>
         private float3 FlyingApproachPointOf(in MobSituation situation)
         {
             float3 side = EnemySideFinder.DirectionOf(situation);

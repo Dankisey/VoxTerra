@@ -2,7 +2,6 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    /// <summary>Соответствие индексов памяти опор костям арматуры.</summary>
     internal static class ClimbPoseBones
     {
         public const int LEFT_HAND = 0;

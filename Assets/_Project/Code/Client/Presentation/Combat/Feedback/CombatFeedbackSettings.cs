@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
-    /// <summary>Клиентские длительности и амплитуды отклика на попадание, видимых состояний тела и полоски здоровья.</summary>
     [Serializable]
     public sealed class CombatFeedbackSettings
     {
@@ -73,13 +72,8 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         public float FlashPeak => _flashPeak;
         public Color FlashColor => _flashColor;
 
-        /// <summary>Одна ширина на все состояния — их различает цвет.</summary>
         public float StateOutlineWidth => _stateOutlineWidth;
 
-        /// <remarks>
-        /// Означает ровно «неуязвим», а не «применил дым»: у трёх источников неуязвимости одна картинка,
-        /// потому что правило одно.
-        /// </remarks>
         public Color InvulnerableOutlineColor => _invulnerableOutlineColor;
 
         public Color ParryOutlineColor => _parryOutlineColor;

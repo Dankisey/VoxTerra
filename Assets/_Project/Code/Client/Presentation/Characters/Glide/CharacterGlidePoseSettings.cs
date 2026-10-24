@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Glide
 {
-    /// <summary>Часы, переходы и положение планера. Авторская поза — в дорожке, геометрия и точки хвата — в модели.</summary>
     [Serializable]
     public sealed class CharacterGlidePoseSettings
     {

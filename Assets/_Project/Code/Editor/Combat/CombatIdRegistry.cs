@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Combat
 {
-    /// <summary>Резервирует выданный номер за GUID навсегда, в том числе после удаления определения.</summary>
     public sealed class CombatIdRegistry : ScriptableObject
     {
         private const int FIRST_ID = 1;

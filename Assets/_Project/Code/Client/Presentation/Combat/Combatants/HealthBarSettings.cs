@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Полоска здоровья над недавно ударенным бойцом — игроком или существом.</summary>
     [Serializable]
     public sealed class HealthBarSettings
     {

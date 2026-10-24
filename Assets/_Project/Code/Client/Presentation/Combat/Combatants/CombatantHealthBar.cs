@@ -2,12 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Полоска здоровья над бойцом: подложка и заливка, всегда лицом к камере.</summary>
-    /// <remarks>
-    /// Два тонких кубика на материале областей: он unlit и прозрачный, и полоска не уходит в тень
-    /// вместе с миром. Цвет — через <see cref="MaterialPropertyBlock"/>, заливка рисуется поверх
-    /// подложки порядком сортировки, а не глубиной: материал глубину не пишет.
-    /// </remarks>
+    // The material does not write depth, so sorting order must put the fill above the background.
     public sealed class CombatantHealthBar
     {
         private const string ROOT_NAME = "CombatantHealthBar";

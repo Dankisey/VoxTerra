@@ -25,11 +25,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Сценарии кадра гуманоида, по которым записаны эталоны поз.</summary>
-    /// <remarks>
-    /// Движение по стене и бег идут настоящей симуляцией, остальное задано входом напрямую: проверяется
-    /// поза, а не физика. Числа сценариев менять только вместе с перезаписью эталонов.
-    /// </remarks>
     internal static class HumanoidPoseScenarios
     {
         private const ushort KATANA_WEAPON_ID = 1;
@@ -40,7 +35,6 @@ namespace _Project.Code.Tests.Characters
         private const float RUN_SPEED = 6f;
         private const float JUMP_SPEED = 9f;
 
-        /// <summary>Подъём на ступень, как у игрока в PlayerSettings: без него бег упирается в блок.</summary>
         private const float STEP_HEIGHT = 1f;
 
         private const float STEP_SPEED = 6f;
@@ -92,7 +86,6 @@ namespace _Project.Code.Tests.Characters
         private const int BANK_LENGTH = 30;
         private const float SWIMMER_START_Z = 3.5f;
 
-        /// <summary>Доля роста под водой у плывущего в покое — как в настройках плавания по умолчанию.</summary>
         private const float FLOAT_DEPTH_SHARE = 0.7f;
 
         private const int SWIM_FLOAT_TICKS = 10;
@@ -251,7 +244,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>Лук целится в точку, а не по взгляду: поза доворачивается на линию вылета и по курсу, и по наклону.</remarks>
         private static void PlayBowAtPointAsideAndUp(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             AbilitySlots noAbilities = default(AbilitySlots);
@@ -355,7 +347,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>Вода вровень с полом, берег на два блока выше: пловец выпрыгивает и подтягивается, как в игре.</remarks>
         private static void PlaySwimToBankAndMantle(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             int surface = MovementTestWorld.FLAT_SURFACE_HEIGHT;
@@ -388,7 +379,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>Сбитый планерист падает и садится на землю, всё ещё в прерывании.</remarks>
         private static void PlayGlideIntoStaggerSeat(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             Vector3 ground = (Vector3)MovementTestWorld.GroundPosition(0.5f, 0.5f);
@@ -440,7 +430,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>Смерть снимает слой лазания разом, посреди стены.</remarks>
         private static void PlayDeathOnTheWall(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
@@ -623,7 +612,6 @@ namespace _Project.Code.Tests.Characters
             public Action<HumanoidPoseStand, MovementTestWorld, IPoseFrameWatcher> Play { get; }
         }
 
-        /// <summary>Тело на настоящем шаге симуляции владельца: бег, ступени, лазание.</summary>
         private sealed class SimulatedBody
         {
             public static readonly MovementBody Shape = new MovementBody
@@ -671,7 +659,6 @@ namespace _Project.Code.Tests.Characters
                 WriteState(tick, ref input);
             }
 
-            /// <summary>Тело замерло в последнем состоянии: шаг симуляции не делается.</summary>
             public void Hold(uint tick, ref HumanoidPoseInput input)
             {
                 WriteState(tick, ref input);
@@ -690,7 +677,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <summary>Действие владельца с известными границами фаз, как его отдаёт предсказание.</summary>
         private sealed class ActionScript
         {
             private readonly ushort _actionId;
@@ -709,7 +695,6 @@ namespace _Project.Code.Tests.Characters
 
             public uint EndTick { get; private set; }
 
-            /// <summary>Удар или телесная способность: замах, активная, отход и фиксация, если она есть.</summary>
             public static ActionScript Strike(
                 CombatCatalog combat,
                 ushort weaponId,

@@ -3,13 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Движение одной части за фазу: от ключа к ключу по дуге.</summary>
-    /// <remarks>
-    /// Дуга — смещение контрольной точки, а не третий ключ: прямая между ключами давала тычок вместо реза и
-    /// проводила кисть сквозь грудь. Кончик оружия ведётся своей дугой, и направление оружия выводится из неё:
-    /// интерполяция углов уводила клинок сквозь голову. Кончик с той же дугой, что у кисти, поворачивает
-    /// оружие прямой смесью направлений.
-    /// </remarks>
     [Serializable]
     public sealed class PosePartMotion
     {
@@ -89,7 +82,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public PosePartKey To => _to;
 
-        /// <remarks>Кривая квадратичная, поэтому сама середина отходит от прямой на половину смещения.</remarks>
         public Vector3 Arc => _arc;
 
         public Vector3 TipArc => _tipArc;
@@ -103,7 +95,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return new PosePartMotion { _part = part, _from = from, _to = to };
         }
 
-        /// <summary>Часть стоит в одном ключе всю фазу.</summary>
         public static PosePartMotion Still(PosePart part, PosePartKey key)
         {
             return Between(part, key, key);

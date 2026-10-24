@@ -230,7 +230,6 @@ namespace _Project.Code.Tests.AI
 
         private void SetRoute(GameEntity wolf, float3 firstOffset)
         {
-            // Явный свободный обходной отрезок изолирует поворот от поиска кратчайшего пути и соседних тел.
             float3 start = wolf.position.Value;
             float3 goal = wolf.mobMoveGoal.Point;
             PathWaypoint[] waypoints =

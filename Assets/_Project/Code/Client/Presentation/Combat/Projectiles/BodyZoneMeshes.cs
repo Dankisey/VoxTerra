@@ -6,11 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    /// <summary>Из каких видимых частей тела нарисована зона попадания: голова или торс.</summary>
-    /// <remarks>
-    /// Руки, ноги, крылья и хвост в зону не входят: застрявшее в них уехало бы от кости зоны.
-    /// Чистый выбор по иерархии без состояния, поэтому статика: его делят вью игрока и существа.
-    /// </remarks>
     public static class BodyZoneMeshes
     {
         private static readonly CreatureBone[] TorsoBones =

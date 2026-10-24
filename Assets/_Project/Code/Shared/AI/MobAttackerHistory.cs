@@ -2,8 +2,6 @@ using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 
 namespace _Project.Code.Shared.AI
 {
-    /// <summary>Общий вопрос зрения, выбора цели и провокации: бил ли этот персонаж существо после полного лечения.</summary>
-    /// <remarks>Чистое чтение ECS-значений; состояние меняет только NoticeMobAttackersSystem.</remarks>
     public static class MobAttackerHistory
     {
         public static bool TryFind(GameEntity mob, GameEntity attacker, out MobAttackerMemory memory)

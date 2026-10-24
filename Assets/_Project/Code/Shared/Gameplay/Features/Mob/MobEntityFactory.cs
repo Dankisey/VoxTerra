@@ -10,11 +10,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <remarks>
-    /// Сетевой объект приставляет серверная фабрика: так сборку можно проверить без сети. Состав обязан
-    /// совпадать с группами систем, иначе существо молча выпадет из них: без вращения и капсулы его
-    /// не запишет история лаг-компенсации, без статусов на него не ляжет ни метка, ни замедление.
-    /// </remarks>
     public sealed class MobEntityFactory
     {
         private readonly GameContext _game;
@@ -88,7 +83,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.isThrowable = species.CanBeThrown;
             entity.isGrounded = false;
 
-            // Без настроек пути существо не ищет дорогу; у настоящих видов их требует валидатор.
             if (species.PathSettings != null)
                 entity.AddPathAgent(species.ToPathAgent());
 
@@ -115,7 +109,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddMobSteering(0f, 0, 0u, 0u, entity.position.Value, 0u);
         }
 
-        /// <remarks>Скорость ложится в базу статов: владелец числа — статы, как у игрока.</remarks>
         private void AddStats(GameEntity entity, MobSpeciesDefinition species)
         {
             CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(_catalog.Definitions.Stats);

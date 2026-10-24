@@ -16,12 +16,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    /// <summary>Показывает летящие снаряды, не вмешиваясь в авторитетную симуляцию.</summary>
-    /// <remarks>
-    /// Обычный снаряд вылетает из видимой руки и сходится с дугой: серверная уже догнана на пинг стрелка,
-    /// а предсказанная начинается у груди. Застрявшие стрелы следуют телам в <c>LateTick</c>, после позы кадра,
-    /// иначе стрела стояла бы по позе прошлого кадра и дрожала.
-    /// </remarks>
     public sealed class ProjectilePresentationService : IInitializable, IDisposable, ITickable, ILateTickable
     {
         private const int SOURCE_SHIFT = 32;

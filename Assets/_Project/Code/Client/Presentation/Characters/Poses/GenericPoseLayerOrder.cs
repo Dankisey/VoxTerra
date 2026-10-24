@@ -3,8 +3,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Проверяет, что порядок содержит только нужные владельцу слои и каждый перечислен один раз.</summary>
-    /// <remarks>Чистая проверка данных, общая для авторинга разных видов.</remarks>
     public static class GenericPoseLayerOrder
     {
         public static bool IsComplete(IReadOnlyList<PoseLayerKind> order, IReadOnlyList<PoseLayerKind> required)

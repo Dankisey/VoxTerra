@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Строка таблицы атак вида: чем бить, с какой дистанции, как часто.</summary>
-    /// <remarks>
-    /// Дистанцию меряет кирпич поведения своим способом: ближний — между ступнями в пространстве,
-    /// стрелковый — по земле. Из подходящих строк одна выбирается броском по весам.
-    /// </remarks>
     [Serializable]
     public sealed class MobAttackOption
     {

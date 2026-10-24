@@ -3,11 +3,8 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Стартовые числа тяжёлой походки тролля поверх копий настроек игрока. Дальше их подбирают в инспекторе.</summary>
-    /// <remarks>Все длины — в обычном росте: масштаб арматуры тролля увеличивает их сам.</remarks>
     public static class TrollGaitSettings
     {
-        // Ноги: широкая стойка под тазом, редкие длинные шаги, стопа поднимается выше.
         private const float STANCE_HALF_WIDTH = 0.32f;
         private const float MIN_FOOT_SEPARATION = 0.55f;
         private const float MAX_FOOT_SIDEWAYS = 0.8f;
@@ -19,11 +16,9 @@ namespace _Project.Code.Editor.Mobs
         private const int MIN_SWING_TICKS = 4;
         private const float SWING_ARC_HEIGHT = 0.12f;
 
-        // Руки висят шире толстого корпуса и качаются меньше.
         private const float HAND_CLEARANCE = 0.85f;
         private const float HAND_SWING_DEGREES = 30f;
 
-        // Корпус: таз подбрасывает сильнее и сильнее переваливает с боку на бок — от этого прыгает пузо.
         private const float BOB_HEIGHT = 0.07f;
         private const float ROLL_DEGREES = 7f;
 

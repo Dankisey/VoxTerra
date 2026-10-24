@@ -7,7 +7,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Poses.Editing
 {
-    /// <summary>Правит исходную дорожку через сериализацию редактора: числовые поля и рукоятки используют один объект с Undo.</summary>
     public sealed class PoseTrackEdit : IDisposable
     {
         private readonly SerializedObject _source;
@@ -58,7 +57,6 @@ namespace _Project.Code.Editor.Poses.Editing
             Apply();
         }
 
-        /// <summary>Возвращает весь ассет к последней записи на диске; несохранённый вариант остаётся в Undo.</summary>
         public bool TryRestoreSaved()
         {
             if (CanRestoreSaved == false)

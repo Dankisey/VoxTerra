@@ -4,7 +4,6 @@ using _Project.Code.Shared.Combat.Actions;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Гуманоида-моба оглушает на земле: он садится, сидит и встаёт.</summary>
     public sealed class MobSeatPlay : MobTrackPlay
     {
         private const int STAGGER_TICKS = 60;

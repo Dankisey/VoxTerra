@@ -5,7 +5,6 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Combat
 {
-    /// <summary>Находит сохранённые определения, включая не включённые в каталог черновики.</summary>
     public sealed class CombatDefinitionAssets
     {
         private readonly string _root;
@@ -33,7 +32,6 @@ namespace _Project.Code.Editor.Combat
             return definitions;
         }
 
-        /// <remarks>Статическое соответствие типов не зависит от каталога и используется редакторскими проверками.</remarks>
         public static CombatIdSpace SpaceOf(CombatDefinition definition)
         {
             return definition switch

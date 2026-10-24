@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Glide
 {
-    /// <summary>Собирает экземпляр заменяемой модели из настроек; меш и материалы принадлежат ассетам.</summary>
     public sealed class GliderWingAssembler
     {
         private readonly CharacterAnimationSettings _settings;

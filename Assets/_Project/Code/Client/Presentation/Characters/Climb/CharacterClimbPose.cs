@@ -9,8 +9,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    /// <summary>Поза на стене: ведёт фазу перехода, путь и направление по стене и порядок постановки частей.</summary>
-    /// <remarks>Ставит позу поверх того, что уже стоит на костях, с весом лазания; кадр собирает сборщик от покоя.</remarks>
     public sealed class CharacterClimbPose : IPartialOverlayPose
     {
         private const float NO_WEIGHT = 0f;
@@ -25,14 +23,12 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
         private const int OVERHANG_PHASE = 2;
         private const int SLIP_PHASE = 3;
 
-        /// <summary>Шаг тела короче этого за кадр не меняет направление перехвата: висящий не поворачивает цикл.</summary>
         private const float MIN_MOTION_STEP = 0.0005f;
 
         private const float MOTION_TURN_SECONDS = 0.08f;
         private const float MIN_FEET_GAP = 0.3f;
         private const float MIN_HANDS_GAP = 0.35f;
 
-        /// <summary>За сколько секунд показанная доля перехода догоняет симуляцию: она меняется раз в тик.</summary>
         private const float PROGRESS_FOLLOW_SECONDS = 0.05f;
 
         private readonly ClimbHoldMemory _memory = new ClimbHoldMemory();
@@ -47,7 +43,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
         private float _fadeShare;
         private float _pathMeters;
 
-        /// <summary>Единичное направление движения тела по стене, в мире.</summary>
         private Vector3 _motion = Vector3.up;
 
         private Vector3 _lastRoot;
@@ -71,13 +66,10 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
         public float PhaseShare => _phaseShare;
         public PoseCycleTime Clocks => _clocks;
 
-        /// <summary>Видна ли поза: есть вес и стена, у которой она стоит.</summary>
         public bool IsShown => Weight > NO_WEIGHT && _climb.Wall != ClimbWallSide.None;
 
-        /// <summary>Держатся ли руки за стену: оружие на это время убирается.</summary>
         public bool IsHoldingWall => Weight > HOLD_WEIGHT;
 
-        /// <remarks>Последнее состояние у стены запоминается: на отпускании поза гаснет у той же стены.</remarks>
         public void Advance(ClimbState climb, Vector3 rootPosition, Quaternion rootRotation, float deltaTime, CharacterClimbPoseSettings settings)
         {
             _settings = settings;
@@ -126,10 +118,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             PlaceTrack(frame, frame.Input.Shape, frame.Settings.Body.ClimbPose);
         }
 
-        /// <summary>Ставит позу поверх того, что сейчас стоит на костях.</summary>
-        /// <remarks>Звать, только пока поза видна (<see cref="IsShown"/>).</remarks>
-        /// <param name="shape">Форма тела: радиус — от ступней до грани стены, высота — где внутри тела искать опоры.</param>
-        /// <param name="world">Воксели, по которым конечности ищут опору; <c>null</c> — ставить на плоскость стены без проверки.</param>
         public void PlaceOver(
             CreatureRigView rig,
             in CharacterProportions body,
@@ -265,8 +253,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             bool isPassingOverhang = _climb.Mode == ClimbMode.PassingOverhang;
             float firstLean = isPassingOverhang ? FirstLeanOf(settings.Track, PhaseIndex) : lean;
 
-            // Корпус ставится до поиска опор: досягаемость меряется от настоящих плеч и таза, иначе опора
-            // бралась по прикидке и тут же отпускалась по суставу — конечность дёргалась.
+            // Place the body first so hold search and release measure reach from the same joints.
             _draft.PlaceBody(new PoseBodyCorrection { LeanDeltaDegrees = firstLean - lean, WorldOffset = surge + Vector3.up * slipLift });
 
             float handHeight = body.ShoulderHeight + settings.HandRaise * body.Scale + slipLift;
@@ -335,7 +322,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return _limbs.Aim(frame, index, side, height, phaseShift, joint, _pathMeters, _motion);
         }
 
-        /// <remarks>Направление ведётся отдельно от длины пути, в мире: при смене стены у угла оно поворачивается плавно.</remarks>
         private void FollowMotion(Vector3 step, Vector3 facing, float deltaTime)
         {
             Vector3 stepOnWall = step - facing * Vector3.Dot(step, facing);

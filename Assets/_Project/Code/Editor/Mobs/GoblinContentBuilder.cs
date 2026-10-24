@@ -15,7 +15,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Создаёт только арт гоблина и ссылки на существующий уменьшенный лук; боевые настройки собирает MobContentMenu.</summary>
     public static class GoblinContentBuilder
     {
         public const float MODEL_SCALE = 0.72f;
@@ -37,7 +36,6 @@ namespace _Project.Code.Editor.Mobs
         private const float RUN_SWING_SHARE = 0.5f;
         private const float GAIT_SWITCH_MARGIN = 0.3f;
 
-        /// <summary>Обновляет геометрию с сохранением GUID; уже настроенные походки не переписывает.</summary>
         public static CreatureSpecies Create()
         {
             RequireDependencies();
@@ -46,8 +44,6 @@ namespace _Project.Code.Editor.Mobs
             return CreateWith(SPECIES_PATH, animation);
         }
 
-        /// <summary>Тело гоблина в своём ассете со своими настройками анимации: виды гоблинов различаются походкой.</summary>
-        /// <remarks>Настройки анимации ставятся только новому ассету тела; уже собранное их не меняет.</remarks>
         public static CreatureSpecies CreateWith(string speciesPath, CharacterAnimationSettings animation)
         {
             RequireDependencies();
@@ -56,7 +52,7 @@ namespace _Project.Code.Editor.Mobs
             CreatureRigDefinition rig = ContentAssetStore.LoadRequired<CreatureRigDefinition>(RIG_PATH, GOBLIN_DEPENDENCY);
             GameObject model = CreateRig();
             Mesh head = SaveMesh(GoblinVoxelParts.Head(), "Head");
-            // Имя файла UpperTunic держит GUID ассета; в меш входит весь торс с нижней одеждой и шеей.
+            // Keep the existing asset path so torso references retain their GUID.
             Mesh torso = SaveMesh(GoblinVoxelParts.Torso(), "UpperTunic");
             Mesh hand = SaveMesh(GoblinVoxelParts.Hand(), "Hand");
             Mesh boot = SaveMesh(GoblinVoxelParts.Boot(), "Boot");
@@ -89,8 +85,6 @@ namespace _Project.Code.Editor.Mobs
             return species;
         }
 
-        /// <summary>Вис и кувырок брошенного: дорожка в общих настройках тела гуманоида, гоблин делит их с игроком.</summary>
-        /// <remarks>Создаётся один раз; подобранная в инспекторе не переписывается.</remarks>
         public static void ApplyCarriedTrack(CharacterAnimationSettings animation)
         {
             BodyAnimationSettings body = animation.Body;

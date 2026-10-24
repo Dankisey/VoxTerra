@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Откуда часть берёт ход между ключами и как проходит выбранный участок.</summary>
     [Serializable]
     public sealed class PoseProgress
     {

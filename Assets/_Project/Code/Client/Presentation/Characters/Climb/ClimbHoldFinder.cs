@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    /// <remarks>
-    /// Конечность тянется из тела к своему месту, а оттуда вперёд по курсу корпуса: первая грань на этом пути и есть
-    /// опора, поэтому у вогнутого угла опора переходит через ребро без скачка.
-    /// </remarks>
     public static class ClimbHoldFinder
     {
         private const float SEARCH_STEP = 0.1f;
@@ -18,9 +14,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
         private const float HAND_MAX_CEILING = 1f;
         private const float MIN_LENGTH = 0.0001f;
 
-        /// <param name="start">Где конечность была бы на плоской стене, но без самой стены: по оси тела.</param>
-        /// <param name="reach">Как далеко вперёд от <paramref name="start"/> искать грань, в метрах.</param>
-        /// <param name="offWall">Насколько конечность не доходит до грани, в метрах.</param>
         public static bool TryFindFootHold(
             IWorld world,
             Vector3 bodyCenter,
@@ -34,7 +27,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return TryCast(world, bodyCenter, start, forward, reach, offWall, out hold);
         }
 
-        /// <param name="towardBody">Горизонтальное направление вдоль стены к середине тела.</param>
         public static bool TryFindHandHold(
             IWorld world,
             Vector3 bodyCenter,
@@ -77,7 +69,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return false;
         }
 
-        /// <summary>Кисть, нашедшая стену ниже себя, берётся за её верхний край, но не выше, чем тянулась.</summary>
         private static ClimbHold OnTopEdge(ClimbHold lower, float wantedHeight)
         {
             float edgeTop = Mathf.Floor(lower.Point.y) + 1f;
@@ -87,7 +78,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return new ClimbHold(point, lower.ToSurface);
         }
 
-        /// <remarks>Сначала путь из тела к месту конечности — сбоку может уже стоять стена, — затем вперёд.</remarks>
         private static bool TryCast(
             IWorld world,
             Vector3 bodyCenter,
@@ -112,7 +102,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return false;
         }
 
-        /// <summary>Нижняя грань над кистью: под карнизом держатся за его потолок.</summary>
         private static bool TryCastUp(IWorld world, Vector3 bodyCenter, Vector3 start, float offWall, out ClimbHold hold)
         {
             hold = default(ClimbHold);
@@ -130,7 +119,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return false;
         }
 
-        /// <remarks>Нулевая нормаль — луч начался внутри блока: опоры там нет.</remarks>
         private static bool TryHoldAt(Vector3 hit, float3 normal, float offWall, out ClimbHold hold)
         {
             Vector3 outward = normal;

@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Preview
 {
-    /// <summary>Рукоятки выбранной части в окне: точки и середины дуг, с перетаскиванием в плоскости камеры и Undo.</summary>
     public sealed class PoseTrackPreviewHandles
     {
         private const float RADIUS = 6f;

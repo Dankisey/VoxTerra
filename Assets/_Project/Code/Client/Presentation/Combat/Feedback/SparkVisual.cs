@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
-    /// <summary>Вспышка искр: из чего собрана и как живёт на экране. Числа подбираются глазами.</summary>
     [Serializable]
     public sealed class SparkVisual
     {

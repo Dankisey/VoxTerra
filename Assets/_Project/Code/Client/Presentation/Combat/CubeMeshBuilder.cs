@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Складывает кубики в один меш: у каждой грани свои четыре вершины.</summary>
-    /// <remarks>
-    /// Общие вершины несли бы усреднённую нормаль, и кубик перестал бы читаться кубиком.
-    /// </remarks>
+    // Separate face vertices prevent averaged normals from rounding the cube.
     public sealed class CubeMeshBuilder
     {
         private const int FACE_CORNERS = 4;

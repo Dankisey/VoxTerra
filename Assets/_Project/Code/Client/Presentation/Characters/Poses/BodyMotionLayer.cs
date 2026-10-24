@@ -7,11 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Таз, кисти и голова от вторичного движения тела: покачивание, наклон, присед, взгляд.</summary>
-    /// <remarks>
-    /// Таз считается от покоя, иначе присед копился. Кисти — точками мира, локтя нет. Голова — только поворотом:
-    /// положение ей даёт цепочка от таза.
-    /// </remarks>
     public sealed class BodyMotionLayer : IPoseLayer
     {
         private const float NO_PITCH = 0f;
@@ -27,7 +22,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public PoseLayerKind Kind => PoseLayerKind.BodyMotion;
 
-        /// <param name="headTurnOffset">Насколько курс, от которого голова смотрит, повёрнут от курса тела.</param>
         public void Advance(in HumanoidPoseInput input, Transform rigTransform, in CharacterProportions body, float headTurnOffset)
         {
             FootPlacement feet = _pose.Feet;
@@ -94,10 +88,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return BoneTarget.Place(position, rotation, BoneTarget.FULL_WEIGHT);
         }
 
-        /// <remarks>
-        /// Кисть с оружием — в точку стойки оружия: процедурная стойка про оружие не знает и парковала бы её сбоку.
-        /// Ставится всегда, даже в ударе: поза удара ляжет поверх с весом и уйдёт отсюда плавно.
-        /// </remarks>
         private BoneTarget HandTarget(CreatureBone bone, float3 bodyPoint, in PoseFrame frame)
         {
             float3 point = bodyPoint;
@@ -111,9 +101,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return BoneTarget.Place((Vector3)point, rotation, BoneTarget.FULL_WEIGHT);
         }
 
-        /// <remarks>
-        /// Порядок как у камеры — курс, потом наклон, иначе голова уходит набок, стоит посмотреть вверх и повернуться.
-        /// </remarks>
+        // Match camera yaw-then-pitch order to avoid sideways head tilt when looking up.
         private BoneTarget HeadTarget(in PoseFrame frame)
         {
             BodyMotion body = _pose.Body;

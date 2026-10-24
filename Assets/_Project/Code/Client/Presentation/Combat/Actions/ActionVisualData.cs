@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Что показывает визуальная инструкция действия, когда срабатывает её триггер.</summary>
-    /// <remarks>
-    /// Каждый вид — свой класс, а не один класс с необязательными полями: у префаба и у вспышки кубиков
-    /// общего только место на теле.
-    /// </remarks>
     [Serializable]
     public abstract class ActionVisualData
     {
@@ -69,7 +64,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         public SparkVisual Burst => _burst;
     }
 
-    /// <summary>Разлёт вокселей из блока под точкой: земли — цвета блока, воды — брызгами, что пропадают в воде.</summary>
     [Serializable]
     public sealed class GroundScatterActionVisualData : ActionVisualData
     {

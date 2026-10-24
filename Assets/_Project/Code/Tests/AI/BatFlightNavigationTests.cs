@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <remarks>Без решений мозга о смене намерения.</remarks>
     [TestFixture]
     public sealed class BatFlightNavigationTests
     {
@@ -57,7 +56,6 @@ namespace _Project.Code.Tests.AI
             Assert.That(bat.isMobArrived, Is.True);
         }
 
-        /// <remarks>Раньше путь шёл ломаной: мышь летела на высоте старта и снижалась отвесно уже над целью.</remarks>
         [Test]
         public void OpenAir_BatDescendsWhileFlyingForward()
         {
@@ -189,7 +187,6 @@ namespace _Project.Code.Tests.AI
             float before = bat.position.Value.y;
             player.ReplacePosition(player.position.Value + new float3(0f, 4f, 0f));
 
-            // Решение пишет цель и запомненную точку врага из одного снимка; по ним рулёжка узнаёт цель у тела врага.
             bat.ReplaceMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
             bat.ReplaceMobMoveGoal(player.position.Value, 1f, stopDistance, false);
 
@@ -246,8 +243,6 @@ namespace _Project.Code.Tests.AI
                 float tickDistanceLimit = MAX_TICK_DISTANCE;
                 GameEntity target = bat.hasMobTarget ? scene.World.Game.GetEntityWithNetworkId(bat.mobTarget.NetworkId) : null;
 
-                // Расталкивание переводит тело по XZ, когда мышь снизу входит в диапазон высоты игрока:
-                // это физика, а не телепорт высоты.
                 bool canOverlapTarget = target != null && after.y < target.position.Value.y + target.capsuleShape.Height
                     && target.position.Value.y < after.y + bat.capsuleShape.Height;
 

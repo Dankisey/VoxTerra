@@ -16,10 +16,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>
-    /// Читаются настоящие файлы, а не выдуманные данные: тест ловит правку ассета или скрипта Blender,
-    /// разъехавшуюся с кодом.
-    /// </remarks>
     [TestFixture]
     public sealed class WerewolfLegsAssetTests
     {
@@ -76,7 +72,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(ModelImporterAnimationType.None, importer.animationType);
         }
 
-        /// <remarks>Связи между скриптом Blender и константами нет; сверяется настоящий FBX — в игру едет он.</remarks>
         [Test]
         public void Rig_MatchesItsConstants()
         {
@@ -125,10 +120,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(WerewolfRigConstants.ANKLE_HEIGHT, body.Pairs[0].Body.AnkleHeight, POSITION_TOLERANCE, "высота щиколотки");
         }
 
-        /// <remarks>
-        /// Проверяются кости стоп после наклона корпуса, то есть то, что нарисовано. Ловит цель шага,
-        /// прижатую к опоре ещё не поднявшегося пояса: передние стопы стояли бы в уступе.
-        /// </remarks>
         [TestCase(1.5f, "шаг")]
         [TestCase(4f, "рысь")]
         public void WalkingOverAStep_KeepsTheLegRules(float speed, string gait)
@@ -140,11 +131,6 @@ namespace _Project.Code.Tests.Characters
             Run(body, speed, PAST_THE_STEP_Z, (frame, feet) => AssertLegRules(body, gait + ", кадр " + frame));
         }
 
-        /// <remarks>
-        /// Голова на полметра впереди пояса, поэтому пояс берёт опору под всей своей половиной тела.
-        /// Объём частей — в их осях: мировой габарит наклонённого торса намного больше самого торса.
-        /// Хвост не проверяется: висячему пушистому хвосту лучше задеть уступ, чем торчать вверх.
-        /// </remarks>
         [TestCase(1.2f, "шаг")]
         [TestCase(4f, "рысь")]
         public void WalkingOverAStep_KeepsTheBodyOutOfTheGround(float speed, string gait)
@@ -189,7 +175,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>Ловит скрытое состояние, которое переживает пересборку и разводит позы одинаковых существ.</remarks>
         [Test]
         public void SameRun_GivesTheSamePose()
         {
@@ -204,10 +189,6 @@ namespace _Project.Code.Tests.Characters
                 Assert.IsTrue(first[index].Equals(second[index]), "поза разошлась на записи " + index);
         }
 
-        /// <remarks>
-        /// Сдвиг меньше сантиметра за кадр — подтяжка к пределу ноги перед шагом, на глаз не видна;
-        /// скольжение со скоростью тела заметно больше.
-        /// </remarks>
         [TestCase(1.2f, false)]
         [TestCase(2f, false)]
         [TestCase(3.5f, false)]
@@ -259,10 +240,6 @@ namespace _Project.Code.Tests.Characters
             Assert.LessOrEqual(worst, ALLOWED_SLIDE, "опорная стопа уехала на " + worst.ToString("F3") + " м за кадр: " + worstAt);
         }
 
-        /// <remarks>
-        /// Ждущий очереди волк отступает от врага, сохраняя курс. Скорость проходит через ноль после галопа:
-        /// лапы меняют рисунок и направление шага, а у стены сзади сохраняют опору.
-        /// </remarks>
         [Test]
         public void WalkingBackwardsAfterRunning_KeepsTrotAndPlantedPaws()
         {
@@ -305,7 +282,6 @@ namespace _Project.Code.Tests.Characters
                 if (isAfterRun)
                     speed = math.max(speed - wolf.Acceleration * FRAME, -BACKWARD_SPEED);
 
-                // Как в проверке передней стены: корень останавливается у грани, здесь проверяются лапы.
                 root.z = math.max(root.z + speed * FRAME, wallStop);
 
                 for (int leg = 0; leg < before.Length; leg++)
@@ -361,7 +337,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(wallStop, root.z, POSITION_TOLERANCE, "волк не дошёл задним поясом до стены");
         }
 
-        /// <remarks>Правило двуногого «соседки по поясу не отрываются разом» разорвало бы быструю походку четвероногого.</remarks>
         [Test]
         public void FastGait_LiftsTheFrontLegsTogether()
         {
@@ -392,7 +367,6 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(pairedLifts, 5, "передние лапы почти не отрывались парой");
         }
 
-        /// <remarks>Режим «прямая» разворачивается почти на месте — там порядок лап ломается проще всего.</remarks>
         [TestCase(1.2f)]
         [TestCase(2f)]
         [TestCase(3.5f)]
@@ -428,7 +402,6 @@ namespace _Project.Code.Tests.Characters
 
         }
 
-        /// <remarks>Без сборки пар на скорости быстрой походки внутри неё идёт рысь, и походку почти не видно.</remarks>
         [Test]
         public void AfterAGaitChange_PairsLiftTogether()
         {
@@ -454,10 +427,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(0, splitFrames, "через полторы секунды после смены походки пары всё ещё рваные");
         }
 
-        /// <remarks>
-        /// Ловит прыжок пояса, не кончившийся над новой ступенью: пояс висит над нижней, и лапы поджаты.
-        /// Лестница — пять ступеней вверх глубиной в два блока, площадка и четыре вниз. Доли — замер с запасом.
-        /// </remarks>
         [TestCase(1.2f, 0.05f)]
         [TestCase(2f, 0.15f)]
         [TestCase(3.5f, 0.3f)]
@@ -512,7 +481,6 @@ namespace _Project.Code.Tests.Characters
             Assert.LessOrEqual(share, allowedAllInAir, "все лапы в воздухе " + (share * 100f).ToString("F0") + "% пути");
         }
 
-        /// <remarks>Режим «прямая» разворачивается почти на месте; разъехавшейся считается лапа заметно дальше стойки от средней линии пояса.</remarks>
         [TestCase(1.2f)]
         [TestCase(2f)]
         public void TurningOnTheSpot_KeepsPawsUnderTheirGirdle(float speed)
@@ -537,14 +505,9 @@ namespace _Project.Code.Tests.Characters
                     wideFrames++;
             }
 
-
             Assert.LessOrEqual(wideFrames, ALLOWED_WIDE_FRAMES, "лапы шире " + WIDE + " м в " + wideFrames + " кадрах");
         }
 
-        /// <remarks>
-        /// Правило «дальше остановки — полная скорость, иначе стоять» дёргало бы существо стартами
-        /// и остановками, поэтому разгон ограничен, у цели торможение, а трогается оно, только когда цель отошла дальше зазора.
-        /// </remarks>
         [TestCase(5f)]
         [TestCase(2f)]
         public void FollowingASlowlyWalkingPlayer_DoesNotStutter(float speed)
@@ -567,7 +530,6 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame < 900; frame++)
             {
-                // Сначала игрок стоит поодаль, потом отходит, чередуя шаг и остановку.
                 bool isPlayerWalking = frame >= 180 && ((frame - 180) / 30) % 2 == 0;
 
                 if (isPlayerWalking)
@@ -593,16 +555,10 @@ namespace _Project.Code.Tests.Characters
                 lastGait = body.Feet.GaitIndex;
             }
 
-
             Assert.LessOrEqual(startsAndStops, ALLOWED_STARTS_AND_STOPS, "существо дёргается: стартов и остановок " + startsAndStops);
             Assert.LessOrEqual(gaitSwitches, ALLOWED_GAIT_SWITCHES, "походка переключается на каждом рывке: " + gaitSwitches);
         }
 
-        /// <remarks>
-        /// Водитель доворачивает курс рывками. Продли шагатель скорость рывка
-        /// до середины опоры, он ставил бы лапы под крутой разворот враскоряку и укорачивал период.
-        /// Раскоряка — лапы пояса шире стойки больше чем на треть; ритм — разброс промежутков между отрывами.
-        /// </remarks>
         [TestCase(1.5f)]
         [TestCase(3f)]
         public void GallopWithSmallCourseCorrections_KeepsStanceAndRhythm(float correctionDegrees)
@@ -643,7 +599,6 @@ namespace _Project.Code.Tests.Characters
                 rhythm.Record(body.Feet, frame, isSettled);
             }
 
-
             Assert.AreEqual(1, body.Feet.GaitIndex, "на скорости волка идёт не галоп");
             Assert.LessOrEqual(splayedFrames, ALLOWED_SPLAYED_FRAMES, "лапы враскоряку в " + splayedFrames + " кадрах");
             Assert.LessOrEqual(rhythm.Spread, ALLOWED_RHYTHM_SPREAD_FRAMES, "промежутки между отрывами одной лапы разошлись на " + rhythm.Spread + " кадров");
@@ -669,7 +624,6 @@ namespace _Project.Code.Tests.Characters
                     wasOnStep |= math.abs(motion.Position.y - STEP_TOP) < POSITION_TOLERANCE;
             }
 
-
             Assert.IsTrue(wasOnStep, "на ступеньку в один блок существо не поднялось");
             Assert.IsTrue(motion.IsBlocked, "стена в два блока существо не остановила");
             Assert.Less(motion.Position.z, 12f, "существо прошло сквозь стену");
@@ -684,7 +638,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>Корень стоит у стены, а передний пояс длинного тела уже в ней.</remarks>
         [TestCase(2)]
         [TestCase(3)]
         public void AtAWall_PawsStayDownAndOutOfIt_EvenWhileTurning(int wallBlocks)
@@ -697,7 +650,6 @@ namespace _Project.Code.Tests.Characters
             float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, wallFace - 3f);
             CreatureBody body = Assemble(root);
 
-            // Подбегает и упирается, как упирается в стену движение, затем разворачивается у стены.
             for (int frame = 0; frame < 360; frame++)
             {
                 root.z = math.min(root.z + 3f * FRAME, wallFace);
@@ -734,7 +686,6 @@ namespace _Project.Code.Tests.Characters
             return instance;
         }
 
-        /// <summary>Высота корня — опора под ним, без сглаживания водителя: проверяются ноги, а не он.</summary>
         private void Run(CreatureBody body, float speed, float stopZ, System.Action<int, FootPlacement> check)
         {
             const int STAND_FRAMES = 120;
@@ -820,7 +771,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>Точки берутся с отступом внутрь: грань, лежащая ровно на плоскости блока, — касание, а не заход.</remarks>
         private void AssertOutsideBlocks(MeshFilter part, string message)
         {
             const float INSET = 0.03f;
@@ -853,7 +803,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(girdle * WerewolfRigConstants.GIRDLE_OFFSET, joint.z, POSITION_TOLERANCE, bone + ": пояс");
         }
 
-        /// <summary>Промежутки между отрывами каждой лапы: ровный галоп отрывает её через одно и то же число кадров.</summary>
         private sealed class LiftRhythm
         {
             private const int NO_LIFT = -1;
@@ -877,7 +826,6 @@ namespace _Project.Code.Tests.Characters
                 }
             }
 
-            /// <summary>Наибольший разброс промежутков среди всех лап, кадры.</summary>
             public int Spread
             {
                 get
@@ -896,7 +844,6 @@ namespace _Project.Code.Tests.Characters
                 }
             }
 
-            /// <param name="isWatched">Пока ложь, отрывы не считаются: разгон и смена походки ровными не бывают.</param>
             public void Record(FootPlacement feet, int frame, bool isWatched)
             {
                 for (int leg = 0; leg < _wasPlanted.Length; leg++)

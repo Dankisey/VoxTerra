@@ -20,17 +20,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Создаёт всё, без чего существо не появится: вид, настройки, каталог отображения и сетевой префаб.</summary>
-    /// <remarks>
-    /// Одной командой, чтобы ассеты, префаб, коллекция сетевых префабов и ссылки GameplayAssets
-    /// не разъехались. Повторный запуск безопасен: существующие ассеты не пересоздаются, числа,
-    /// подобранные в инспекторе, остаются, переписываются только номер, имя и ссылки.
-    /// Укус берётся из боевого каталога, поэтому его ассет должен быть создан и включён в каталог,
-    /// а тело — волколак, его собирает <c>CubePG > Creatures > Build Werewolf Content</c>.
-    ///
-    /// Префаб, собранный скриптом, FishNet не ресериализует сам — служебные поля сетевого объекта
-    /// проставляются здесь же, из кода (см. граблю в <c>.claude/pitfalls/unity-editor.md</c>).
-    /// </remarks>
     public static class MobContentMenu
     {
         private const string MOBS_FOLDER = "Mobs";
@@ -69,13 +58,11 @@ namespace _Project.Code.Editor.Mobs
         private const float NO_JUMP = 0f;
         private const int BAT_PACK_ATTACK_LIMIT = 5;
 
-        // Коробки мыши сняты с модели Winged в позе покоя.
         private static readonly BodyBox _batTorsoBox = new BodyBox(new float3(0f, 0.3125f, 0f), new float3(0.28125f, 0.25f, 0.5f));
         private static readonly BodyBox _batHeadBox = new BodyBox(new float3(0f, 0.40625f, 0.375f), new float3(0.34375f, 0.3125f, 0.28125f));
         private const int WALKER_FALL_BLOCKS = 3;
         private const int WALKER_JUMP_BLOCKS = 3;
 
-        /// <summary>Уступ, на который ходячий запрыгивает: такой же, на какой подтягивается игрок.</summary>
         private const int WALKER_JUMP_UP_BLOCKS = 2;
         private const int FLYER_FALL_BLOCKS = 8;
         private const int FLYER_JUMP_BLOCKS = 4;
@@ -108,7 +95,6 @@ namespace _Project.Code.Editor.Mobs
             wolf.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(WALKER_PATHS_PATH, isFlyer: false));
             bat.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(FLYER_PATHS_PATH, isFlyer: true));
 
-            // Своего графа у летающего нет: мышь ведёт тот же граф, что волка.
             MobBehaviourDefinition wolfBehaviour = LoadOrCreateWolfBehaviour();
             wolf.ApplyBehaviourForAuthoring(wolfBehaviour);
             bat.ApplyBehaviourForAuthoring(wolfBehaviour);
@@ -117,7 +103,7 @@ namespace _Project.Code.Editor.Mobs
             TrollGameplayContentBuilder.Create(settings, visuals);
             MobCampContentBuilder.Create(settings);
 
-            // Создание ассета поведения сохраняет изменённые ассеты: виды надо пометить заново, иначе ссылка не запишется.
+            // Behavior asset creation saves dirty assets; mark species again to persist their new links.
             EditorUtility.SetDirty(wolf);
             EditorUtility.SetDirty(bat);
 
@@ -183,7 +169,6 @@ namespace _Project.Code.Editor.Mobs
                 AssetDatabase.CreateAsset(bat, BAT_PATH);
             }
 
-            // До собственного боевого контента мышь использует существующее действие укуса.
             bat.ApplyForAuthoring(BAT_SPECIES_ID, BAT_NAME);
             bat.ApplyAttacksForAuthoring(MobAttackOption.Create(bite, MobAttackOption.DEFAULT_MAX_DISTANCE));
             EditorUtility.SetDirty(bat);
@@ -191,10 +176,6 @@ namespace _Project.Code.Editor.Mobs
             return bat;
         }
 
-        /// <remarks>
-        /// Летающему вода и обрыв не помеха, а стена — только подъём: его путь идёт по поверхности с высотой
-        /// над ней. Числа ставятся при создании; подобранные в инспекторе потом не переписываются.
-        /// </remarks>
         private static MobPathSettings LoadOrCreatePaths(string path, bool isFlyer)
         {
             ContentAssetStore.EnsureFolder(PATHS_FOLDER);
@@ -221,7 +202,6 @@ namespace _Project.Code.Editor.Mobs
             return paths;
         }
 
-        /// <remarks>Граф ставится при создании; подобранный в инспекторе потом не переписывается.</remarks>
         private static MobBehaviourDefinition LoadOrCreateWolfBehaviour()
         {
             ContentAssetStore.EnsureFolder(BEHAVIOURS_FOLDER);
@@ -278,10 +258,6 @@ namespace _Project.Code.Editor.Mobs
             };
         }
 
-        /// <remarks>
-        /// Корень префаба — ступни существа, как у игрока: тело клиент собирает под ним в рантайме.
-        /// Позицию возит <c>NetworkTransform</c> с серверным авторитетом; предсказания у существа нет.
-        /// </remarks>
         private static NetworkObject LoadOrCreatePrefab()
         {
             GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);

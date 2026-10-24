@@ -3,13 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Vox
 {
-    /// <summary>Разбирает байты MagicaVoxel <c>.vox</c>: габариты, воксели и палитру первой модели.</summary>
-    /// <remarks>
-    /// Все нужные чанки — прямые дети <c>MAIN</c>, поэтому обход линейный. Ловушки формата:
-    /// индекс цвета вокселя начинается с единицы, а <c>RGBA</c> — с нуля; моделей может быть
-    /// несколько (берём первую); палитры может не быть — тогда воксели белые, и это рабочий
-    /// результат, потому что цвет части задаёт тонировка.
-    /// </remarks>
     public static class VoxParser
     {
         private const int HEADER_SIZE = 8;
@@ -115,8 +108,7 @@ namespace _Project.Code.Editor.Vox
                 return false;
             }
 
-            // Дети MAIN могут обрываться раньше заявленного — это ловит проверка каждого чанка, — но
-            // его собственное содержимое обязано помещаться в файл, иначе начало детей неизвестно.
+            // Validate MAIN content before locating children; child truncation is checked per chunk.
             bool hasValidSizes = main.ContentSize >= 0 && main.ChildrenSize >= 0;
             bool isContentInside = hasValidSizes && (long)main.ContentStart + main.ContentSize <= bytes.Length;
 
@@ -132,7 +124,6 @@ namespace _Project.Code.Editor.Vox
             return true;
         }
 
-        /// <remarks>Конец считается в long: заявленная длина детей из файла может быть любой.</remarks>
         private static int ChildrenEndOf(VoxChunk main, int fileLength)
         {
             long declaredEnd = (long)main.ChildrenStart + main.ChildrenSize;
@@ -171,7 +162,6 @@ namespace _Project.Code.Editor.Vox
             }
 
             int count = VoxByteReader.ReadInt(bytes, chunk.ContentStart);
-            // Произведение в long: счётчик из файла, и в int оно переполнилось бы до малого числа.
             bool fitsInChunk = count >= 0 && VoxByteReader.INT_SIZE + (long)count * BYTES_PER_VOXEL <= chunk.ContentSize;
 
             if (fitsInChunk == false)
@@ -209,7 +199,7 @@ namespace _Project.Code.Editor.Vox
             palette = new Color32[PALETTE_SIZE];
             palette[0] = Empty;
 
-            // Запись i файла — это цвет с индексом i + 1. Последняя, 256-я, никому не принадлежит.
+            // RGBA entries precede their voxel color indices; the final entry is unused.
             for (int i = 0; i < PALETTE_SIZE - 1; i++)
             {
                 int at = chunk.ContentStart + i * BYTES_PER_COLOR;

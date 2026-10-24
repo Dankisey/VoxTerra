@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    /// <summary>Насколько нарисованный снаряд отстоит от серверной дуги и как быстро это расстояние уходит.</summary>
-    /// <remarks>
-    /// Остаток убывает как (1 − доля)²: быстрее всего в первые кадры, а на дугу снаряд входит без рывка скорости.
-    /// </remarks>
     public readonly struct ProjectileLaunchOffset
     {
         private readonly Vector3 _offset;

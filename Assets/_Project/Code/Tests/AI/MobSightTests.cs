@@ -21,7 +21,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <remarks>Настоящий мир и Sense → Decide, без движения: расстояние и укрытие меняет только сценарий.</remarks>
     [TestFixture]
     public sealed class MobSightTests
     {
@@ -155,7 +154,6 @@ namespace _Project.Code.Tests.AI
             Tick(START_TICK);
             Assert.That(wolf.hasMobSight, Is.False, "дальний враг сзади не обнаружен личным зрением");
             Assert.That(wolf.hasMobTarget, Is.False);
-            // Удар и оповещение стаи передают ту же память; личного обнаружения ещё не было.
             wolf.AddMobTarget(player.networkId.Value, player.position.Value, START_TICK, false);
 
             Tick(START_TICK + DECISION_STEP);

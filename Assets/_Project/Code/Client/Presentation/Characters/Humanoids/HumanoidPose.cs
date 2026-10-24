@@ -17,8 +17,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
-    /// <summary>Состояние позы одного гуманоида между кадрами: шагатель, слои, выборка действия, оружие в руках.</summary>
-    /// <remarks>Про сеть не знает: всё о симуляции приходит входом кадра, поэтому позу можно гонять без моста.</remarks>
     public sealed class HumanoidPose
     {
         private const float AIMING = 1f;
@@ -120,8 +118,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public BellyLayer BellyLayer { get; }
 
-        /// <summary>Слои снизу вверх в порядке из настроек.</summary>
-        /// <remarks>Собираются при первом обращении: вью без настроек — обычное дело тестов, которым поза не нужна.</remarks>
         public IReadOnlyList<IPoseLayer> Layers
         {
             get
@@ -133,7 +129,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             }
         }
 
-        /// <summary>Кисть без оружия: ею существо хватает и держит.</summary>
         public CreatureBone FreeHand
         {
             get
@@ -145,7 +140,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             }
         }
 
-        /// <summary>Кисть, которую сборщик ставит первой: с неё вторая берёт хват.</summary>
         public CreatureBone FirstHand => Equipment.TryGetHeldPiece(out CreatureBone bone, out _) ? bone : CreatureBone.RightHand;
 
         public bool TryGetStrikeMoment(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
@@ -171,8 +165,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             _rig.transform.SetPositionAndRotation(_rigSmoothing.PositionAt(input.Clock.Alpha), _rigSmoothing.RotationAt(input.Clock.Alpha));
         }
 
-        /// <summary>Ноль — фронтально, единица — боком.</summary>
-        /// <remarks>Сглаживается по кадрам: поворот боком за один кадр читается рывком всего тела.</remarks>
         public float AdvanceAimStance(bool isAiming, float deltaTime)
         {
             float target = isAiming ? AIMING : NOT_AIMING;
@@ -181,7 +173,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             return _aimStance;
         }
 
-        /// <summary>Поворот тела к оружию в стойке, градусы; сглажен тем же сроком, что разворот к прицелу.</summary>
         public float AdvanceGuardStance(float targetDegrees, float deltaTime)
         {
             _guardStanceDegrees = FootStepper.SmoothedScalar(_guardStanceDegrees, targetDegrees, deltaTime, _settings.Pose.AimStanceTimeConstant);
@@ -200,7 +191,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
             Equipment.RefreshWeapon(action, isArmed);
         }
-        /// <remarks>Битый список в настройках — ошибка контента: поза строится по умолчанию, а не пропадает.</remarks>
         private void OrderLayers()
         {
             PoseLayerKind[] order = _settings.LayerOrder;

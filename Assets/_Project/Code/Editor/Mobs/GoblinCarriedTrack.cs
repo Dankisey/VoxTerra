@@ -3,12 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Стартовая дорожка тела в чужой руке и в полёте броска: вис за шкирку и кувырок, руки и ноги молотят воздух.</summary>
-    /// <remarks>
-    /// Две циклические фазы на часах размахов: вис и кувырок; поворот всего тела и точку поворота даёт сама поза.
-    /// Таз — от точки поворота, кисти — от плеч, стопы — от таза в долях ноги, как у плавания: так конечности едут
-    /// вместе с переворачивающимся телом. Мультяшность — в частоте: ноги бегут по воздуху, руки крутят мельницу.
-    /// </remarks>
     public static class GoblinCarriedTrack
     {
         private const float PANIC_KICKS = 2f;
@@ -17,7 +11,6 @@ namespace _Project.Code.Editor.Mobs
         private const float ANKLE_BACK = 0.08f;
         private const float HANG_TOE_DOWN = 35f;
 
-        // Вис: тело прямое, голова задрана к схватившему, руки молотят у плеч, ноги бегут по воздуху.
         private const float HANG_HEAD_LEAN = -25f;
         private const float HEAD_SHAKE_DEGREES = 15f;
         private static readonly Vector3 _hangHand = new Vector3(0.25f, 0.15f, 0.2f);
@@ -26,7 +19,6 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _hangFoot = new Vector3(1f, 0.95f, 0f);
         private static readonly Vector3 _hangKick = new Vector3(0f, 0f, 0.35f);
 
-        // Кувырок: сжался в комок — колени к груди, корпус и голова согнуты, руки раскинуты и крутятся.
         private const float TUMBLE_HIPS_LEAN = 25f;
         private const float TUMBLE_TORSO_LEAN = 20f;
         private const float TUMBLE_HEAD_LEAN = 25f;
@@ -64,7 +56,6 @@ namespace _Project.Code.Editor.Mobs
             return PoseTrack.Create(hang, tumble);
         }
 
-        /// <summary>Таз в покое относительно точки поворота тела: переворачивается вместе с ним.</summary>
         private static PosePartMotion Hips(float lean)
         {
             return PosePartMotion.Still(PosePart.Hips, PosePartKey.At(Vector3.zero).WithLean(lean))
@@ -76,13 +67,11 @@ namespace _Project.Code.Editor.Mobs
             return PosePartMotion.Still(PosePart.Torso, PosePartKey.At(Vector3.zero).WithLean(lean));
         }
 
-        /// <summary>Наклон головы в осях тела: минус — подбородок вверх.</summary>
         private static PosePartMotion Head(float lean)
         {
             return PosePartMotion.Still(PosePart.Head, PosePartKey.At(Vector3.zero).WithLean(lean));
         }
 
-        /// <summary>Кисть от своего плеча в осях тела: левая зеркальна правой; крутит круг перед плечом.</summary>
         private static PosePartMotion Hand(PosePart hand, Vector3 rightOffset, Vector3 circle, float offset)
         {
             float side = hand == PosePart.LeftHand ? -1f : 1f;
@@ -99,7 +88,6 @@ namespace _Project.Code.Editor.Mobs
                 .WithPointCycles(across, up);
         }
 
-        /// <summary>Стопа от таза в долях ноги, как у плавания: X — в полуширинах таза, Y — вдоль оси ноги; бег по воздуху.</summary>
         private static PosePartMotion Foot(PosePart foot, Vector3 rightPoint, Vector3 legAxis, Vector3 kick, float toeDown, float offset)
         {
             float side = foot == PosePart.LeftFoot ? -1f : 1f;

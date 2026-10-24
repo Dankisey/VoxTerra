@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Взмах и складывание крыльев от покоя без изменения часов при запросе.</summary>
     public sealed class CreatureWingsLayer : IPoseLayer
     {
         private readonly CreatureBody _body;

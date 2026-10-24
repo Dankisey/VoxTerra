@@ -7,10 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <remarks>
-    /// Серверный ИИ — не replay владельца: воспроизводимость нужна, чтобы жалобу «моб застрял вот тут»
-    /// можно было прогнать заново по сиду и тику.
-    /// </remarks>
     [TestFixture]
     public sealed class MobBehaviourDeterminismTests
     {
@@ -20,7 +16,7 @@ namespace _Project.Code.Tests.AI
         private const int WOLVES = 6;
         private const float PLAYER_SPEED = 3f;
 
-        /// <summary>Дольше самой длинной паузы покоя волколака: брожение успевает начаться у всех.</summary>
+        // Allow every wolf to leave its longest idle state.
         private const int CALM_TICKS = 200;
 
         [Test]
@@ -32,10 +28,6 @@ namespace _Project.Code.Tests.AI
             AssertSameRuns(first, second);
         }
 
-        /// <remarks>
-        /// Те же номера, обратный порядок создания сущностей: Entitas обходит группы иначе, а тик, который
-        /// упорядочивает по NetworkId, обязан дать те же биты — включая стаи, укусы и здоровье игрока.
-        /// </remarks>
         [Test]
         public void BackwardsCreationOrder_MatchesBitForBit()
         {
@@ -101,8 +93,6 @@ namespace _Project.Code.Tests.AI
                 Assert.That(actual[tick], Is.EqualTo(expected[tick]), "прогоны разошлись на тике " + tick);
         }
 
-        /// <summary>Шесть волколаков у дома замечают проходящего игрока, гонятся и кусают.</summary>
-        /// <returns>Снимок каждого тика строкой: точные биты волков по NetworkId и здоровье игрока.</returns>
         private static List<string> RunSkirmish(int seed, Func<MobTestScene, List<GameEntity>> spawnWolves)
         {
             List<string> snapshots = new List<string>(RUN_TICKS);
@@ -132,7 +122,6 @@ namespace _Project.Code.Tests.AI
             return snapshots;
         }
 
-        /// <returns>Снимок последнего тика.</returns>
         private static string RunCalm(int seed)
         {
             using (MobTestScene scene = CreateSceneWithWall(seed))

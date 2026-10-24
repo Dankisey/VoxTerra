@@ -13,13 +13,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Рисует метку удара на земле у бойцов, чьё действие в каталоге отображения просит её, весь замах.</summary>
-    /// <remarks>
-    /// Круг — объём поиска целей того же действия (<see cref="StrikeVolumeFinder"/>), каким его судит сервер; время — из
-    /// реплицированного состояния действия. У действия с прыжком круг весь замах стоит там, куда тело упадёт: на
-    /// земле он идёт за телом и курсом, а с отрыва (<see cref="ActionLeap.FlightShareAt"/>) стоит в запомненной
-    /// точке — от летящего тела он поднимался бы с ним и дрожал между тиками. Своего сетевого сообщения у метки нет.
-    /// </remarks>
     public sealed class StrikeMarkerPresentationService : IInitializable, ILateTickable, IDisposable
     {
         private const int INITIAL_CAPACITY = 16;
@@ -130,7 +123,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return true;
         }
 
-        /// <summary>Ступни, над которыми ударит действие: свои, а у прыжка — там, куда тело упадёт.</summary>
         private Vector3 LandingOf(ICombatantView view, in VisibleCombatAction action, CombatActionDefinition definition, uint tick, float yaw)
         {
             Vector3 feet = view.VisibleFeetPosition;
@@ -149,7 +141,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (hasLanding && isGrounded == false)
                 return landing.Point;
 
-            // Увиденный уже в полёте прыжок досчитывается по остатку полёта от нынешнего тела.
             float distanceLeft = definition.LeapDistance * (1f - flightShare);
             Vector3 point = feet + Quaternion.Euler(0f, math.degrees(yaw), 0f) * new Vector3(0f, 0f, distanceLeft);
             _landings[view] = new LeapLanding(action.InstanceId, point);
@@ -162,7 +153,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return volume != null && (volume.Type == CombatHitShapeType.Capsule || volume.Type == CombatHitShapeType.Sphere);
         }
 
-        /// <remarks>Битая запись каталога: метка не рисуется, ошибка — один раз на действие, а не каждый кадр.</remarks>
         private void ReportUnmarkable(CombatActionDefinition definition)
         {
             if (_reportedActions.Add(definition.Id))

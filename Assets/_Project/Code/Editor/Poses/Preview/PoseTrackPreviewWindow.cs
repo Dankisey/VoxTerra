@@ -8,11 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Preview
 {
-    /// <summary>Окно предпросмотра дорожки: её хозяин играет её на настоящей модели, время — ползунком или кнопкой.</summary>
-    /// <remarks>
-    /// Модель живёт в своей сцене предпросмотра, а не в открытой: окно не делает сцену изменённой. Правка дорожки
-    /// в инспекторе видна сразу — окно замечает изменённый ассет и проходит путь до нынешнего кадра заново.
-    /// </remarks>
     public sealed class PoseTrackPreviewWindow : EditorWindow
     {
         private const string TITLE = "Pose Track";
@@ -107,7 +102,6 @@ namespace _Project.Code.Editor.Poses.Preview
             window.ShowTrack(track);
         }
 
-        /// <summary>Модели остаётся высота окна без панели сверху и блока времени снизу: иначе он уходит за край.</summary>
         private float ViewHeight
         {
             get
@@ -265,7 +259,6 @@ namespace _Project.Code.Editor.Poses.Preview
             Repaint();
         }
 
-        /// <remarks>Правка дорожки меняет весь путь до нынешнего кадра, поэтому он проходится заново.</remarks>
         private void RestartIfTrackChanged()
         {
             if (_track == null || _runner == null)
@@ -679,7 +672,6 @@ namespace _Project.Code.Editor.Poses.Preview
             }
         }
 
-        /// <summary>Подпись ползунка: фаза под меткой времени, после действия — возврат в стойку.</summary>
         private static string PhaseNameAt(PoseTrackPlay play, float tick)
         {
             foreach (PosePhaseMark phase in play.Phases)
@@ -693,7 +685,6 @@ namespace _Project.Code.Editor.Poses.Preview
             return "Back to stance, tick";
         }
 
-        /// <remarks>После последней фазы остаётся серый хвост: поза уходит в стойку.</remarks>
         private void DrawPhaseBar(PoseTrackPlay play, int shownTicks)
         {
             Rect bar = GUILayoutUtility.GetRect(position.width, PHASE_BAR_HEIGHT);
@@ -730,7 +721,6 @@ namespace _Project.Code.Editor.Poses.Preview
             CreateGround();
         }
 
-        /// <remarks>Скрытый объект без сохранения: созданный обычно, он попал бы в открытую сцену и сделал её изменённой.</remarks>
         private void CreateGround()
         {
             _groundMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.HideAndDontSave };

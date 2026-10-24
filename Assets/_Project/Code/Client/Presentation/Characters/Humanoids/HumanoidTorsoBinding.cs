@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
-    /// <summary>Общее крепление цельного гуманоидного торса между тазом и верхом груди.</summary>
-    /// <remarks>Торс живёт под вью; масштаб вложенной арматуры учитывается один раз до растяжения по длине.</remarks>
     public sealed class HumanoidTorsoBinding
     {
         private const float HALF = 0.5f;

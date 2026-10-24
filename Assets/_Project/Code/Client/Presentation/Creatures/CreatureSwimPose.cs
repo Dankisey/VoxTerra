@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// Накладывается после обычных стоп: таз и стопы ставятся заново абсолютно, поэтому слой не копится и снимать
-    /// его не нужно. Гребок идёт по времени: опоры, от которой мерить шаги, в воде нет.
-    /// </remarks>
     public sealed class CreatureSwimPose
     {
         private const float NO_WEIGHT = 0f;
@@ -47,7 +43,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _bobPhase = (_bobPhase + frameSeconds / settings.BobSeconds) % ONE_CYCLE;
         }
 
-        /// <summary>Цель таза до смешивания с нижней позой.</summary>
         public bool TryGetHipTarget(
             CreatureBody body,
             CreatureSwimSettings settings,
@@ -78,7 +73,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return true;
         }
 
-        /// <summary>Цель стопы в мире до смешивания с нижней позой.</summary>
         public Vector3 FootTargetOf(int leg, CreatureBody body, CreatureSwimSettings settings)
         {
             CreatureRigView rig = body.Rig;
@@ -90,7 +84,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return rig.transform.TransformPoint(tilted + PaddleOffsetOf(leg, settings)) + BobOffset(settings);
         }
 
-        /// <summary>Наклон стопы с уже взвешенной добавкой плавания, радианы.</summary>
         public float FootPitchOf(int leg, CreatureBody body, CreatureSwimSettings settings)
         {
             float swimPitch = settings.PawDownDegrees + PawBendOf(leg, settings);
@@ -103,8 +96,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return Vector3.up * (settings.BobHeight * math.sin(FULL_TURN * _bobPhase));
         }
 
-        /// <summary>Отгиб лапы против хода: идёт вперёд — носок отстаёт вниз-назад, толкает назад — уходит вперёд-вверх.</summary>
-        /// <remarks>Ход вперёд пропорционален синусу фазы (производная минус косинуса), отсюда и знак.</remarks>
         private float PawBendOf(int leg, CreatureSwimSettings settings)
         {
             float strength = Mathf.Lerp(settings.IdlePaddleShare, FULL_WEIGHT, _moveShare);
@@ -127,7 +118,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             float cycle = CycleOf(leg);
             float strength = Mathf.Lerp(settings.IdlePaddleShare, FULL_WEIGHT, _moveShare);
 
-            // Минус у косинуса: пока лапа вверху (синус больше нуля), она идёт вперёд, внизу — толкает назад.
             if (pair == FRONT_PAIR)
             {
                 Vector3 frontCircle = new Vector3(0f, settings.FrontLift * math.sin(cycle), -settings.FrontReach * math.cos(cycle));

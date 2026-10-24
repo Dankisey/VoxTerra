@@ -1,6 +1,5 @@
-# Builds the replication codec generator, runs its checks and copies the DLL into Unity.
 # Run from any directory: powershell -NoProfile -ExecutionPolicy Bypass -File Tools/ReplicationGenerator/build.ps1
-# Unity recompiles Shared by itself after the copy; if the old generator is still used, reimport the DLL or restart the Editor.
+# Reimport the DLL or restart the Editor if Unity still uses the old generator.
 $ErrorActionPreference = 'Stop'
 
 $toolRoot = $PSScriptRoot

@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>Устойчивое место появления, не зависящее от номера живой сущности или порядка загрузки.</summary>
     public readonly struct MobSpawnKey : IEquatable<MobSpawnKey>, IComparable<MobSpawnKey>
     {
         private const uint HASH_BASIS = 0x811C9DC5u;

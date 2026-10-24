@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>В полёте стопы поджимаются под свои пояса.</summary>
     internal sealed class AirFootPlacement : FootPlacementScenario
     {
         private const int NO_LEG = -1;
@@ -20,7 +19,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public override FootPlacementMode Mode => FootPlacementMode.Air;
 
-        /// <remarks>В воздухе стопы поджимаются под таз сглаженно: на выпрямленных ногах прыжок выглядит висением.</remarks>
         public override void Advance(in FootPlacementFrame frame)
         {
             _memory.LeadingLedgeLeg = NO_LEG;

@@ -66,7 +66,6 @@ namespace _Project.Code.Shared.AI.Activities
             return situation.TargetPosition + new float3(offsetX, 0f, offsetZ);
         }
 
-        /// <summary>Число от −1 до 1.</summary>
         private static float SignedFraction(RandomKey key)
         {
             return DeterministicRandom.Fraction(key) * 2f - 1f;

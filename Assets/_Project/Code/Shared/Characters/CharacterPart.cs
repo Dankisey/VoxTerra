@@ -3,14 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    /// <summary>
-    /// Часть тела в каталоге: чем её рисовать, к какой кости вешать и как сдвинуть.
-    /// </summary>
-    /// <remarks>
-    /// Смещение и поворот заданы в осях персонажа, а не кости: «сдвинуть кисть на 6 см наружу» так читается,
-    /// а в осях предплечья — нет. Номер удалённой части не переиспользуется: старый сейв или клиент
-    /// получил бы не то, что ожидал. Ноль зарезервирован под «части нет».
-    /// </remarks>
     [Serializable]
     public sealed class CharacterPart
     {
@@ -64,13 +56,10 @@ namespace _Project.Code.Shared.Characters
 
         public CharacterSlot Slot => _slot;
 
-        /// <remarks>У торса не используется — он тянется по отрезку.</remarks>
         public CreatureBone Bone => _bone;
 
-        /// <summary>Смещение от кости в осях персонажа, метры.</summary>
         public Vector3 Offset => _offset;
 
-        /// <summary>Поворот относительно позы покоя в осях персонажа, градусы.</summary>
         public Vector3 Rotation => _rotation;
 
         public Mesh Mesh => _mesh;

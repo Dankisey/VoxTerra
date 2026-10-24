@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Stands
 {
-    /// <summary>Связывает сценарий игрока с его штатным стендом позы.</summary>
     public sealed class PlayerPosePreviewStand : IPosePreviewStand
     {
         private readonly PlayerTrackPlay _play;

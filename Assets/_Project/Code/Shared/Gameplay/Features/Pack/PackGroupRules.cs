@@ -3,8 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack
 {
-    /// <summary>Разделяет взаимную совместимость членов и направленную враждебность общей цели.</summary>
-    /// <remarks>Чистое чтение переданной политики; общий расчёт используется владельцами состава, памяти и очереди.</remarks>
     public static class PackGroupRules
     {
         public static bool CanShare(GameEntity left, GameEntity right, IPackGroupRelations relations)
@@ -15,10 +13,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack
             return isLeftPeaceful && isRightPeaceful;
         }
 
-        /// <remarks>
-        /// Провокация делает обидчика врагом для цели и очереди, но не для состава (<see cref="CanShare"/>):
-        /// ссора двух соседей по стае остаётся дуэлью, стая не делится и не мстит своему.
-        /// </remarks>
         public static bool IsHostile(GameEntity source, GameEntity target, IPackGroupRelations relations)
         {
             if (MobProvocation.IsProvokedBy(source, target))

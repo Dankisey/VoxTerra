@@ -11,10 +11,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
-    /// <remarks>
-    /// Стрелка, который сейчас всё равно не выстрелит — занят, без разрешения стаи, цель дальше атаки, —
-    /// не проверяет: поиск по нескольким точкам тела — самое дорогое в решении стрелка.
-    /// </remarks>
     public sealed class CheckMobShotLinesSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -74,7 +70,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             return math.lengthsq(flatOffset) <= reach * reach;
         }
 
-        /// <summary>Первый выстрел таблицы атак: по нему проверяется линия огня; без выстрела — <c>null</c>.</summary>
         private static CombatActionDefinition FirstShotOf(MobSpeciesDefinition species)
         {
             if (species == null)

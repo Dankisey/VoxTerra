@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <remarks>
-    /// Фаза ноги — доля периода; ноги с одной фазой отрываются вместе. Порядок ног — порядок
-    /// конечностей арматуры парами «левая, правая» спереди назад. Доля переноса своя у каждой
-    /// походки: именно она отличает шаг от рыси.
-    /// </remarks>
     [Serializable]
     public sealed class Gait
     {
@@ -53,10 +48,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public int MaxLegsInAir => _maxLegsInAir;
         public IReadOnlyList<float> Phases => _phases;
 
-        /// <summary>Размах волны корпуса за цикл, градусы: лапы отталкиваются парами, и корпус качается между ними.</summary>
         public float BodyWaveDegrees => _bodyWaveDegrees;
 
-        /// <summary>Только для авторинга нового вида.</summary>
         public Gait WithBodyWaveDegrees(float degrees)
         {
             _bodyWaveDegrees = degrees;

@@ -11,8 +11,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Исполняет визуальные инструкции боевых действий у всех видимых бойцов: игроков и существ.</summary>
-    /// <remarks>Идёт после того, как кости встали в позу кадра, иначе визуал вставал бы в позу прошлого кадра.</remarks>
     public sealed class ActionVisualPresentationService : IInitializable, ILateTickable, IDisposable
     {
         private const uint CHARACTER_SEED_MULTIPLIER = 2654435761u;
@@ -107,7 +105,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             _tracks.Remove(combatant);
         }
 
-        /// <remarks>Из персонажа и номера запуска: у всех зрителей одинаково, у разных запусков по-разному.</remarks>
         private static uint SeedOf(ICombatantView character, in VisibleCombatAction action)
         {
             return character.NetworkId * CHARACTER_SEED_MULTIPLIER + action.InstanceId;

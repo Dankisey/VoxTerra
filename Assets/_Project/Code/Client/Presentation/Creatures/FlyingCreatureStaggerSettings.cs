@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Сложенные крылья, небольшой завал в падении и низкая поза ошеломлённого крылатого.</summary>
     [Serializable]
     public sealed class FlyingCreatureStaggerSettings
     {

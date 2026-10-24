@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Рисует подписи над существами: текст и точку в мире даёт <see cref="MobDebugDisplay"/>.</summary>
-    /// <remarks>Только отображение: <c>OnGUI</c> зовётся дважды за кадр, считать в нём нечего.</remarks>
     public sealed class MobDebugLabels : MonoBehaviour
     {
         private const int FONT_SIZE = 13;

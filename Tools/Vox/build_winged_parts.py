@@ -1,27 +1,3 @@
-# Генерирует части крылатого (летучая мышь, по мотивам крупной фруктовой — «летучей лисы») в формате .vox.
-#
-# Запуск из корня репозитория:  python Tools/Vox/build_winged_parts.py
-#
-# Детализация — Double: воксель 1/32 блока = 0.03125 м, вдвое мельче частей персонажа. Цвета запечены
-# в сами воксели, тонировка частей в виде белая. Оси файла: X вправо, Y вглубь (в Unity это Z, вперёд),
-# Z вверх. Габариты согласованы с Tools/Blender/build_winged_rig.py.
-#
-# Что взято с референсов (разбор — .claude/docs/locomotion-debug-log.md, «Крылатое по референсам»):
-# - крыло — рука с пальцами: перепонка натянута веером из трёх пальцев от запястья, задний край
-#   провисает между их концами, на запястье коготь большого пальца;
-# - перепонка тёмная и у заднего края светлее и краснее — так она выглядит на просвет;
-# - у летучей лисы лисья морда, большие глаза, закруглённые уши и рыжая «мантия» на загривке;
-# - между задними лапами натянута своя перепонка.
-#
-# Ног как частей нет: в проекте конечности отдельные, и под телом висят только ступни.
-#
-# Перепонка — пластина толщиной в воксель, по одной на кость крыла. Кость идёт по её передней
-# кромке, точка крепления — на внутреннем переднем углу: взмах поворачивает кость вокруг оси вперёд
-# через её начало, и соседние пластины гнутся по общей кромке. Пластины соседних костей сдвинуты
-# по высоте на доли вокселя, чтобы при складывании перекрытие не мерцало.
-#
-# Точки крепления и детализацию скрипт вписывает в .meta сам — руками их не правят: размер части
-# и её точка крепления меняются только вместе.
 
 import math
 import os
@@ -32,7 +8,6 @@ import vox_writer
 OUTPUT_DIR = "Assets/_Project/Art/Parts/Winged"
 DETAIL_DOUBLE = 2
 
-# Палитра: индекс файла -> цвет. Индекс 0 в .vox означает «пусто».
 PALETTE = {
     "fur_dark": (40, 28, 24),
     "fur_dark_2": (52, 37, 31),
@@ -98,11 +73,9 @@ def ellipsoid(center, radii):
     return cells
 
 
-# ---------------------------------------------------------------- тело и голова
 
 
 def torso():
-    # Яйцо 9 x 16 x 8 вокселей = 0.28 x 0.5 x 0.25 м, грудь шире крупа. Файл: X вширь, Y вдоль (перёд — большие Y).
     voxels = {}
 
     for x, y, z in ellipsoid((4.5, 8.0, 4.0), (4.5, 8.0, 4.0)):
@@ -122,14 +95,12 @@ def torso():
 
         voxels[(x, y, z)] = color
 
-    # Крепление — голова кости Spine: в 2 вокселях позади середины тела, на её высоте.
     pivot_unity = (4.5, 4.0, 6.0)
 
     return voxels, pivot_unity
 
 
 def head():
-    # Череп 7 x 6 x 6, лисья морда 2 x 4 x 3 вперёд, уши 3 x 2 x 5. Центр черепа в файле — (5.5, 4, 4).
     voxels = {}
     skull_center = (5.5, 4.0, 4.0)
 
@@ -137,7 +108,6 @@ def head():
         is_back = y < 3
         voxels[(x, y, z)] = dithered(x, y, z, "mantle", "mantle_2") if is_back else dithered(x, y, z, "face", "fur_dark_2", 0.25)
 
-    # Морда: сужается к носу, нос тёмный сверху на кончике.
     for y in range(6, 10):
         half_width = 1
         top = 3 if y < 8 else 2
@@ -149,15 +119,12 @@ def head():
     for x in (5, 6):
         voxels[(x, 9, 2)] = "nose"
 
-    # Глаза крупные и тёмные, с бликом сверху снаружи — без блика глаз не читается живым.
-    # Кладутся на поверхность морды: в самую переднюю клетку черепа на своих x и z.
     for eye_columns, light_x in (((3, 4), 3), ((7, 8), 8)):
         for x in eye_columns:
             for z in (3, 4):
                 front_y = max(y for (cx, y, cz) in voxels if cx == x and cz == z)
                 voxels[(x, front_y, z)] = "eye_light" if (x == light_x and z == 4) else "eye"
 
-    # Уши: закруглённые сверху, внутренняя сторона розовато-бурая и смотрит вперёд.
     for ear_x, outward in ((2, -1), (8, 1)):
         for level in range(5):
             z = 6 + level
@@ -170,18 +137,15 @@ def head():
                 voxels[(x, 3, z)] = "ear"
                 voxels[(x, 4, z)] = "ear_inner" if (step == 1 or width == 1) and level < 4 else "ear"
 
-    # Уши выходят за череп влево — весь рисунок сдвигается так, чтобы координаты файла были неотрицательны.
     shift = -min(x for (x, _, _) in voxels)
     shifted = {(x + shift, y, z): color for (x, y, z), color in voxels.items()}
 
-    # Крепление — голова кости Head: чуть ниже и позади центра черепа.
     pivot_unity = (skull_center[0] + shift, skull_center[2] - 1.0, skull_center[1] - 2.5)
 
     return shifted, pivot_unity
 
 
 def foot():
-    # Стопа 3 x 4 x 1 с тремя светлыми коготками спереди.
     voxels = {}
 
     for x in range(3):
@@ -193,7 +157,6 @@ def foot():
     return voxels, (1.5, 1.0, 1.5)
 
 
-# ---------------------------------------------------------------- перепонки
 
 
 def point_in_polygon(point, polygon):
@@ -220,7 +183,6 @@ def bowed(start, end, sagitta, samples=8):
     length = math.hypot(x2 - x1, y2 - y1)
     normal_x, normal_y = -(y2 - y1) / length, (x2 - x1) / length
 
-    # Провис — внутрь плоскости, к передней кромке.
     if normal_y > 0:
         normal_x, normal_y = -normal_x, -normal_y
 
@@ -287,7 +249,6 @@ def membrane(outline, trailing, length, fingers, has_arm, has_thumb):
                 cells[(u, front - v, 2)] = "arm"
 
     if has_thumb:
-        # Коготь большого пальца торчит вперёд с запястья: светлый, с тёмным кончиком.
         cells[(0, front + 1, 1)] = "claw"
         cells[(1, front + 1, 1)] = "claw"
         cells[(1, front + 2, 1)] = "claw_tip"
@@ -316,22 +277,18 @@ def mirrored(cells, length):
 
 
 def upper_wing():
-    # Плечо: 12 вокселей вдоль кости. Хорда у тела 23 (0.72 м — до лодыжек), к локтю 19.
     trailing = [(12, 19)] + bowed((12, 19), (0, 23), 2.0) + [(0, 23)]
     outline = [(0, 0), (12, 0)] + trailing
     return outline, trailing, 12, [], True, False
 
 
 def lower_wing():
-    # Предплечье: 14 вокселей. Хорда у локтя 19, у запястья 16 — там начинается пятый палец.
     trailing = [(14, 16)] + bowed((14, 16), (0, 19), 3.0) + [(0, 19)]
     outline = [(0, 0), (14, 0)] + trailing
     return outline, trailing, 14, [], True, False
 
 
 def hand_wing():
-    # Кисть: пальцы длиннее кости и уходят на 20 вокселей (0.625 м) от запястья.
-    # Третий палец — по передней кромке к кончику, четвёртый — назад наружу, пятый — назад к телу.
     tip, fourth, fifth, inner = (19, 1), (16, 10), (8, 16), (0, 16)
     trailing = [tip] + bowed(tip, fourth, 2.5) + [fourth]
     trailing += bowed(fourth, fifth, 2.5) + [fifth]
@@ -342,7 +299,6 @@ def hand_wing():
 
 
 def tail_membrane():
-    # Перепонка между задними лапами: от таза назад на 10 вокселей, сужается, задний край провисает к тазу.
     voxels = {}
 
     for v in range(10):
@@ -358,11 +314,9 @@ def tail_membrane():
             is_near_rear = v >= deepest - 1.5
             voxels[(x, 9 - v, 0)] = "membrane_edge" if is_near_rear else "membrane"
 
-    # Крепление — голова кости Hips, передний край по середине.
     return voxels, (4.0, 0.5, 10.0)
 
 
-# ---------------------------------------------------------------- .meta
 
 
 def write_meta(name, pivot_unity):
@@ -399,8 +353,7 @@ def main():
         "WingedTailMembrane": tail_membrane(),
     }
 
-    # Высота кости внутри пластины по слоям файла: перепонка — слой 1, то есть [1, 2).
-    # Плечо — кость по середине перепонки, предплечье — перепонка на полвокселя выше, кисть — на четверть ниже.
+    # Separate folded membrane surfaces to prevent z-fighting.
     wing_bone_heights = {"Upper": 1.5, "Lower": 1.0, "Hand": 1.75}
 
     for name, builder in (("Upper", upper_wing), ("Lower", lower_wing), ("Hand", hand_wing)):
@@ -418,7 +371,6 @@ def main():
 
         print("PART %s size=%s voxels=%d pivot=%s" % (name, size, len(voxels), pivot))
 
-    # Прежние имена файлов кисти остались в ассетах вида: старая пластина кисти называлась Tip.
     for side in ("Left", "Right"):
         old = os.path.join(OUTPUT_DIR, "WingedWingTip" + side + ".vox")
 

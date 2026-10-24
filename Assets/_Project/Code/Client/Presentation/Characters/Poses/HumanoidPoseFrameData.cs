@@ -3,7 +3,6 @@ using _Project.Code.Client.Presentation.Characters.Rig;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Данные человеческой позы внутри общего кадра; существам без неё не требуются.</summary>
     public readonly struct HumanoidPoseFrameData
     {
         public HumanoidPoseFrameData(
@@ -32,7 +31,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public float HeadPitchOffset { get; }
         public float HeadBaseYaw { get; }
 
-        /// <summary>Доля позы рывка после продвижения вторичного движения тела.</summary>
         public float DodgePoseShare { get; }
     }
 }

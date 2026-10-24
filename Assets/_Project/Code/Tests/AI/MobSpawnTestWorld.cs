@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Неизвестный чанк отвечает камнем, как настоящий мир.</summary>
     public sealed class MobSpawnTestWorld : IWorld
     {
         public const int SURFACE = 10;

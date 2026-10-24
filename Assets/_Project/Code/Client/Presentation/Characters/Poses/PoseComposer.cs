@@ -6,26 +6,17 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Собирает позу существа заново каждый кадр: от позы покоя, кость за костью, слои по приоритету.</summary>
-    /// <remarks>
-    /// Кость ставится сразу, поэтому слой следующей кости читает уже поставленных родителей, и своей кинематики не нужно.
-    /// Слои спрашиваются сверху вниз до цели полного веса, а смешиваются снизу вверх — та же цепочка, что даёт наложение
-    /// с весом поверх уже стоящего.
-    /// </remarks>
     public sealed class PoseComposer
     {
         private const int MAX_LAYERS = 16;
 
         private readonly BoneTarget[] _targets = new BoneTarget[MAX_LAYERS];
 
-        /// <param name="layers">Снизу вверх по приоритету.</param>
-        /// <param name="firstHand">Кисть с оружием: вторая берёт хват с уже поставленного оружия.</param>
         public void Compose(IReadOnlyList<IPoseLayer> layers, in PoseFrame frame, CreatureBone firstHand)
         {
             Compose(layers, frame, frame.Rig.PoseBoneOrderFor(firstHand));
         }
 
-        /// <param name="boneOrder">Сохранённый порядок родителей перед детьми; без него используется порядок арматуры.</param>
         public void Compose(IReadOnlyList<IPoseLayer> layers, in PoseFrame frame, IReadOnlyList<CreatureBone> boneOrder = null)
         {
             if (layers.Count > MAX_LAYERS)
@@ -50,7 +41,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return hand == CreatureBone.LeftHand ? CreatureBone.RightHand : CreatureBone.LeftHand;
         }
 
-        /// <summary>Пересобирает одну кость теми же слоями, сохраняя остальные кости неподвижными.</summary>
         public void ComposeSingleBone(CreatureBone bone, IReadOnlyList<IPoseLayer> layers, in PoseFrame frame)
         {
             if (layers.Count > MAX_LAYERS)
@@ -94,7 +84,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 : Vector3.Lerp(bone.position, target.Position, target.Weight);
         }
 
-        /// <param name="layerCount">Сколько нижних слоёв участвует.</param>
         private void ComposeLayersBelow(int layerCount, IReadOnlyList<IPoseLayer> layers, in PoseFrame frame, IReadOnlyList<CreatureBone> boneOrder)
         {
             for (int index = 0; index < boneOrder.Count; index++)
@@ -143,7 +132,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 Apply(boneTransform, _targets[index]);
         }
 
-        /// <returns>Сколько целей собрано; первая — от верхнего слоя.</returns>
         private int CollectTargets(CreatureBone bone, int layerCount, IReadOnlyList<IPoseLayer> layers, in PoseFrame frame)
         {
             int count = 0;

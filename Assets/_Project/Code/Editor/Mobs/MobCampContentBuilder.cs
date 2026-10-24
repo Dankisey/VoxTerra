@@ -6,12 +6,6 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Собирает составы лагерей и список бродячих из уже созданных видов.</summary>
-    /// <remarks>
-    /// Числа ставятся только новому ассету; подобранные в инспекторе потом не переписываются.
-    /// Бродячие заполняются, только пока их список пуст; отладочные ссылки — только пустые. Копейщик дописывается
-    /// в строки гоблинов и в бродячих, если его там нет: строки гоблинов — лучники и копейщики поровну.
-    /// </remarks>
     public static class MobCampContentBuilder
     {
         private const string CAMPS_FOLDER = "Assets/_Project/Settings/Mobs/Camps";

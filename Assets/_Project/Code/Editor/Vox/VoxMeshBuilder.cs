@@ -6,15 +6,6 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Editor.Vox
 {
-    /// <summary>
-    /// Собирает меш части из <c>.vox</c>: грань между двумя заполненными вокселями не строится,
-    /// цвет вокселя уезжает в цвет вершины.
-    /// </summary>
-    /// <remarks>
-    /// Базис граней берётся из <see cref="ChunkFaces"/> — того же кода, что мешит мир: своя копия
-    /// таблицы рано или поздно вывернула бы части наизнанку. Перестановка осей Y и Z между файлом
-    /// и Unity — не зеркало, а совпадение: правая тройка файла переходит в левую Unity.
-    /// </remarks>
     public static class VoxMeshBuilder
     {
         private const int COORDINATE_LIMIT = 255;
@@ -29,8 +20,6 @@ namespace _Project.Code.Editor.Vox
             return ToUnityAxes(model.Size);
         }
 
-        /// <summary>Точка, которая станет нулём меша: в осях Unity, в вокселях самой модели.</summary>
-        /// <remarks>Числа <see cref="VoxPivot.Custom"/> при смене кратности надо пересчитать руками.</remarks>
         public static Vector3 PivotOf(VoxModel model, VoxPivot pivot, Vector3 customPivotVoxels)
         {
             int3 size = SizeInUnityAxes(model);
@@ -61,7 +50,6 @@ namespace _Project.Code.Editor.Vox
             return new int3(fileCoordinate.x, fileCoordinate.z, fileCoordinate.y);
         }
 
-        /// <summary>Совпадает с прямой перекладкой: это та же перестановка двух осей.</summary>
         public static int3 ToFileAxes(int3 unityCoordinate)
         {
             return new int3(unityCoordinate.x, unityCoordinate.z, unityCoordinate.y);
@@ -136,7 +124,6 @@ namespace _Project.Code.Editor.Vox
             return isOutsideFile == false && filled.Contains(KeyOf(fileCell));
         }
 
-        /// <summary>В файле каждая ось не больше байта, поэтому координата помещается в один int.</summary>
         private static int KeyOf(int3 fileCell)
         {
             return (fileCell.x << X_SHIFT) | (fileCell.y << Y_SHIFT) | fileCell.z;

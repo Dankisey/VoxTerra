@@ -22,10 +22,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
-    /// <summary>Находит, по кому сейчас попадает катана владельца, той же геометрией, что и сервер.</summary>
-    /// <remarks>
-    /// Предсказываются только удары оружия: сервер помечает предсказанными только их (<c>CombatActionSource</c>).
-    /// </remarks>
     public sealed class KatanaHitPredictor
     {
         private const int INITIAL_TARGET_CAPACITY = 16;
@@ -88,10 +84,8 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             if (strike == null || ownerEntity == null)
                 return;
 
-            // Тик тот же, в котором этот шаг судит сервер, иначе у неуязвимости цели другой ответ.
             uint tick = ActionStepTiming.JudgedTickOf(ownerEntity, _network.TimeManager.Tick);
 
-            // В кадрах одного тика геометрия не меняется: пересчёт дал бы тот же ответ.
             if (tick == _lastJudgedTick)
                 return;
 
@@ -177,7 +171,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
 
             _alreadyHitTargets.Add(hitKey);
 
-            // Статусы и тик поимки цели привозит репликатор: отбитый удар владелец показывает сам, без цифры.
             if (ParryWindowRules.IsStrikeParried(targetEntity, _combatCatalog.Definitions, strike.Tick))
             {
                 parries.Add(new CombatParryMessage(
@@ -193,7 +186,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             AddDamageHits(strike, target, targetEntity, hit, hits);
         }
 
-        /// <remarks>Парирование не отказ, а другое событие, поэтому проверяется позже.</remarks>
+        // Parry produces feedback instead of rejecting the hit.
         private bool CanDamage(GameEntity source, GameEntity target, uint tick)
         {
             bool areBothStanding = LivingEntityFinder.IsLiving(source) && LivingEntityFinder.IsLiving(target);
@@ -204,7 +197,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             return PlayerInteraction.CanDamage(source, target);
         }
 
-        /// <remarks>Видимость — от глаз, той же функцией, что у сервера: иначе косметика разойдётся с уроном у уступа.</remarks>
         private bool TryHit(in StrikeContext strike, ICombatantView target, out CombatHitResult hit)
         {
             hit = default;

@@ -7,8 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Creatures
 {
-    /// <summary>Кадр гоблина повторяет записанные эталоны поз.</summary>
-    /// <remarks>Эталон перезаписывают только пунктом меню и только при намеренной смене вида.</remarks>
     [TestFixture]
     public sealed class GoblinPoseReferenceTests
     {

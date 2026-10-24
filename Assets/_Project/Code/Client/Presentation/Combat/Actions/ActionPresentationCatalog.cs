@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Визуальная дорожка боевых действий: поза и визуальные инструкции каждого.</summary>
     [CreateAssetMenu(fileName = "ActionPresentationCatalog", menuName = "CubePG/Combat/Action Presentation Catalog")]
     public sealed class ActionPresentationCatalog : ScriptableObject
     {
@@ -29,7 +28,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             }
         }
 
-        /// <remarks>Ищется по ссылке на ассет: второй такой же объект для поиска уже чужой.</remarks>
         public bool TryGetPresentation(CombatActionDefinition action, out ActionPresentation presentation)
         {
             presentation = null;
@@ -86,7 +84,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             _actions = actions == null ? new List<ActionPresentation>() : new List<ActionPresentation>(actions);
         }
 
-        /// <remarks>Визуальные инструкции и метка удара прежней записи остаются.</remarks>
         public void ApplyPoseForAuthoring(CombatActionDefinition action, ActionAnimation pose)
         {
             ActionPresentation entry = ActionPresentation.Create(action, pose);
@@ -109,7 +106,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             _actions.Add(entry);
         }
 
-        /// <summary>Включает метку удара у записи действия, уже лежащей в каталоге.</summary>
         public void ApplyStrikeMarkerForAuthoring(CombatActionDefinition action)
         {
             if (TryGetPresentation(action, out ActionPresentation entry) == false)

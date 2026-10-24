@@ -49,7 +49,6 @@ namespace _Project.Code.Tests.Characters
             AssertVector(torso.transform.position, hips.position);
             AssertVector(torso.transform.up, (target - hips.position).normalized);
 
-            // Повторный кадр не умножает уже растянутый торс ещё раз.
             Vector3 firstScale = torso.transform.localScale;
             assembly.FitTorso();
             AssertVector(torso.transform.localScale, firstScale);

@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Подготовленные дыхание и перенос веса как локальные добавки общего сборщика.</summary>
     public sealed class CreatureIdleLayer : IPoseLayer
     {
         private readonly CreatureIdleMotion _motion;

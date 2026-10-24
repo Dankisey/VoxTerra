@@ -5,7 +5,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 {
-    /// <summary>Продвижение по точкам пути, проверка углов и условий отрыва.</summary>
     public sealed class MobPathProgress
     {
         private const int FIRST_STEP = 1;

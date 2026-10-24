@@ -8,17 +8,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 {
-    /// <summary>Существо, бегущее по курсу действия, врезается в стену и оглушает само себя.</summary>
-    /// <remarks>
-    /// Стена — блок прямо перед телом выше ступени: уступ, на который тело всходит, рывок не обрывает. Оглушение
-    /// идёт обычным запросом с источником-собой, как конец длинного торнадо: его применяет общая система прерывания.
-    /// </remarks>
     public sealed class StaggerMobsRunningIntoWallsSystem : IteratingSystem
     {
-        /// <summary>Насколько впереди тела ищется стена: меньше пути рывка за тик, чтобы не замечать её заранее.</summary>
         private const float WALL_PROBE_DISTANCE = 0.3f;
 
-        /// <summary>Зазор над ступенью: блок ровно в её высоту — ещё ступень, а не стена.</summary>
         private const float ABOVE_STEP_MARGIN = 0.05f;
 
         private readonly GameContext _game;

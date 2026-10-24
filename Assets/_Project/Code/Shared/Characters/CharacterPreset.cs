@@ -3,13 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    /// <summary>
-    /// Готовый набор внешности: по части в каждый основной слот, навесные части и цвета.
-    /// </summary>
-    /// <remarks>
-    /// Первый пресет — внешность по умолчанию, остальные перебирает отладочная клавиша, чтобы
-    /// проверить, что два игрока видят друг друга разными.
-    /// </remarks>
     [Serializable]
     public sealed class CharacterPreset
     {
@@ -39,13 +32,10 @@ namespace _Project.Code.Shared.Characters
 
         public string Name => _name;
 
-        /// <summary>Номера частей в порядке <see cref="CharacterSlot"/>.</summary>
         public byte[] SlotParts => _slotParts;
 
         public byte[] Attachments => _attachments;
 
-        /// <summary>Тонировка основных слотов в порядке <see cref="CharacterSlot"/>.</summary>
-        /// <remarks>Навесные части не тонируются — их цвет задан вокселями.</remarks>
         public Color[] SlotTints => _slotTints;
     }
 }

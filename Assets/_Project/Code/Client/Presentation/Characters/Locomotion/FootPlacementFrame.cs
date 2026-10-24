@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Неизменный вход сценария после обновления опор, скорости и общих часов.</summary>
     internal readonly struct FootPlacementFrame
     {
         public readonly float3 Root;
@@ -16,10 +15,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public readonly quaternion Rotation;
         public readonly float BodyYaw;
 
-        /// <summary>Мгновенная скорость разворота: по ней стопа доворачивается при постановке.</summary>
         public readonly float TurnRate;
 
-        /// <summary>Разворот, который держится: только его можно продлевать на шаг вперёд.</summary>
         public readonly float SteadyTurnRate;
 
         public readonly LegPairLayout[] Pairs;

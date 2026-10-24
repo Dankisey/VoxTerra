@@ -6,12 +6,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CubePG.ReplicationGenerator
 {
-    /// <summary>Генерирует для каждого компонента с [Replicated] кодек с прямыми вызовами записи и чтения.</summary>
-    /// <remarks>
-    /// Unity подключает анализатор к сборке, рядом с которой лежит DLL, и ко всем сборкам, которые
-    /// на неё ссылаются. Компоненты объявлены только в Shared, поэтому в остальных сборках генератор
-    /// ничего не создаёт: иначе Client и Server получили бы свои копии тех же классов.
-    /// </remarks>
     [Generator]
     public sealed class ReplicationCodecGenerator : IIncrementalGenerator
     {
@@ -41,11 +35,7 @@ namespace CubePG.ReplicationGenerator
             return new ComponentCodecPlanner(compilation, component).Plan();
         }
 
-        /// <remarks>
-        /// При любой ошибке не создаётся ничего: ошибка и так валит сборку, а частичный набор кодеков
-        /// дал бы лишь пачку производных ошибок поверх настоящей. Компонент, которого ещё нет в
-        /// GameComponentsLookup, пропускается с предупреждением: его кодек появится после Jenny.
-        /// </remarks>
+        // Partial output would hide the original error under dependent compilation errors.
         private static void Emit(SourceProductionContext output, ImmutableArray<ComponentCodecPlan> plans, bool isShared)
         {
             if (isShared == false)

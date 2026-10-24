@@ -11,21 +11,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
-    /// <remarks>Смотрит только к сроку решения: луч по вокселям — самое дорогое в поведении.</remarks>
     public sealed class SenseMobTargetsSystem : IExecuteSystem
     {
         private const float EYE_HEIGHT_SHARE = 0.8f;
 
-        /// <summary>Доля роста, от которой меряется дальность и конус: середина тела.</summary>
         private const float BODY_MIDDLE_SHARE = 0.5f;
 
         private const float FULL_CIRCLE_DEGREES = 360f;
         private const int INITIAL_BUFFER_CAPACITY = 32;
 
-        /// <remarks>
-        /// Одного луча в глаза мало: кромка уступа закрывает стоящего на нём игрока, и волк, стоя у подножия,
-        /// терял бы его и уходил. Ноги видны из-под балки, голова — над низкой стеной.
-        /// </remarks>
+        // Multiple heights keep ledges, beams, and low walls from hiding the whole target.
         private static readonly float[] LookHeightShares = { 0.9f, 0.6f, 0.15f };
 
         private readonly List<GameEntity> _mobBuffer = new(INITIAL_BUFFER_CAPACITY);
@@ -189,7 +184,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             return false;
         }
 
-        /// <remarks>Конус меряется по горизонтали: враг над головой в пределах дальности виден, если стоит перед мордой.</remarks>
         private static bool IsInView(GameEntity mob, float3 towardsCandidate, float distance, float angleDegrees)
         {
             bool seesAllAround = angleDegrees >= FULL_CIRCLE_DEGREES;

@@ -2,12 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Вертикальное отставание пуза от таза: пружина с затуханием, которую толкает ход таза.</summary>
-    /// <remarks>
-    /// Пузо — груз на пружине, прикреплённый к тазу. Таз подбрасывается шагом, и груз догоняет его с запаздыванием,
-    /// а потом ещё качается: так при ходьбе пузо подпрыгивает. Считается по высоте таза прошлого кадра: на кадр
-    /// позже настоящей, что для косметики незаметно.
-    /// </remarks>
     public sealed class BellyMotion
     {
         private const float MAX_STEP_SECONDS = 1f / 120f;
@@ -18,11 +12,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private float _previousHipsHeight;
         private bool _hasPreviousHipsHeight;
 
-        /// <summary>На сколько пузо сейчас выше места в покое, в метрах мира. Минус — ниже.</summary>
         public float Offset => _offset;
 
-        /// <param name="hipsHeight">Высота таза в мире.</param>
-        /// <param name="scale">Отношение размера существа к обычному росту: на нём заданы пределы.</param>
         public void Advance(float hipsHeight, float scale, float deltaTime, BellyAnimationSettings settings)
         {
             float hipsMove = hipsHeight - _previousHipsHeight;
@@ -46,7 +37,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float step = deltaTime / steps;
             float angularSpeed = 2f * math.PI * settings.SwingsPerSecond;
 
-            // Скорость пуза своя, мировая: таз уезжает из-под него, а пружина и затухание тянут его к тазу.
             for (int i = 0; i < steps; i++)
             {
                 float lagSpeed = _speed - hipsSpeed;
@@ -57,7 +47,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             bool isAtLimit = math.abs(_offset) > maxOffset;
 
-            // Упёршееся в предел пузо едет с тазом: иначе пружина копила бы скорость, которую не видно.
+            // Match hip speed at the limit so the spring cannot store hidden velocity.
             if (isAtLimit)
             {
                 _offset = math.clamp(_offset, -maxOffset, maxOffset);

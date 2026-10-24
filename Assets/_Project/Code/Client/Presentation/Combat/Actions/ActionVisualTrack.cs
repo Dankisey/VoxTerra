@@ -4,12 +4,7 @@ using _Project.Code.Shared.Net.Bridges;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Визуальная дорожка одного персонажа: какие визуальные инструкции пора показать.</summary>
-    /// <remarks>
-    /// Каждый тик проходится один раз, сколько бы кадров на него ни пришлось. Кадр бывает и реже тика,
-    /// поэтому пропущенные тики догоняются, но недалеко: после долгого зависания догонять нечего,
-    /// вспышка из прошлого показала бы то, чего на экране уже нет.
-    /// </remarks>
+    // Bound catch-up so a long stall does not replay stale flashes.
     public sealed class ActionVisualTrack
     {
         private const uint MAX_CATCH_UP_TICKS = 4u;
@@ -43,7 +38,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             Remember(tick);
         }
 
-        /// <summary>Действия нет: прежний запуск забывается, а тик считается пройденным.</summary>
         public void Rest(uint tick)
         {
             _timeline.Forget();

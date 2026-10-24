@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Scatter
 {
-    /// <summary>Как летят и гаснут кубики разлёта вокселей: скорость от середины, падение, отскок, скольжение и срок.</summary>
     [Serializable]
     public sealed class VoxelScatterMotion
     {

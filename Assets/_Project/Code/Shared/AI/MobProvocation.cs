@@ -3,10 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 
 namespace _Project.Code.Shared.AI
 {
-    /// <summary>Отвечает, мстит ли существо обидчику: нейтрал, ударивший его или его стаю, становится врагом.</summary>
-    /// <remarks>
-    /// Общая чистая формула для боя (<c>TeamRelation</c>) и стаи — поэтому статическая.
-    /// </remarks>
     public static class MobProvocation
     {
         public static bool IsProvokedBy(GameEntity mob, GameEntity offender)

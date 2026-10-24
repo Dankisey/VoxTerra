@@ -12,10 +12,6 @@ using UnityEngine.SceneManagement;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>
-    /// Ассеты читаются с диска сознательно: тест ловит правку ассета — часть шире коробки, пресет со ссылкой
-    /// на удалённую часть, переименованную кость. Арматура берётся из FBX: у префаба игрока на корне сетевые компоненты.
-    /// </remarks>
     [TestFixture]
     public sealed class CharacterCatalogAssetTests
     {
@@ -94,10 +90,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsEmpty(errors, string.Join("; ", errors));
         }
 
-        /// <remarks>
-        /// Удар пишет позвоночник и грудь мировыми поворотами; без возврата к локальному покою скрутка
-        /// остаётся на персонаже до следующей полной перезаписи позы.
-        /// </remarks>
         [Test]
         public void PoseComposer_EmptyLayersReturnStrikeRotationToRest()
         {
@@ -128,10 +120,6 @@ namespace _Project.Code.Tests.Characters
             Assert.That(Quaternion.Angle(chest.localRotation, chestRest), Is.LessThan(0.01f));
         }
 
-        /// <remarks>
-        /// Галка аватара в импортёре возвращает проигрыватель поз, который каждый кадр спорит с процедурным
-        /// слоем за кости. Симптом тихий: перекрученное набок тело.
-        /// </remarks>
         [Test]
         public void Rig_ImportsWithoutAnAvatar()
         {
@@ -141,7 +129,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(ModelImporterAnimationType.None, importer.animationType);
         }
 
-        /// <remarks>Часть без кости молча не появляется на персонаже — ни ошибки, ни предупреждения.</remarks>
         [Test]
         public void Catalog_EveryPartHasItsBone()
         {
@@ -172,7 +159,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsTrue(CreatureRigValidator.TryValidateCatalog(catalog.Rigs, errors), string.Join("; ", errors));
         }
 
-        /// <remarks>Переименованная в Blender кость молча оставляет слот пустым.</remarks>
         [Test]
         public void RigDefinition_FindsEveryBoneItDeclares()
         {
@@ -188,7 +174,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>Рост арматуры живёт в скрипте сборки и в константе рантайма; компилятор о расхождении не скажет.</remarks>
         [Test]
         public void RigHeightConstant_MatchesBlenderScript()
         {
@@ -213,10 +198,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(CharacterRigConstants.RIG_HEIGHT, height, 0.0001f);
         }
 
-        /// <remarks>
-        /// Ассет читается через <see cref="SerializedObject"/>: тип настроек живёт в сборке сервера,
-        /// на которую тестовая сборка не ссылается.
-        /// </remarks>
         [Test]
         public void ShapeHeightInSettings_MatchesShapeHeightConstant()
         {
@@ -233,11 +214,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(1f, CharacterRigConstants.ScaleFor(ShapeHeightFromSettings()), 0.0001f);
         }
 
-        /// <remarks>
-        /// Модель — целое число арт-вокселей, иначе меш с пивотом на кости висит в полувокселе от земли.
-        /// Форма ниже двух метров: <c>VoxelBox</c> берёт верх как <c>ceil(y + height) - 1</c>, и снос ступней
-        /// на тысячную поднял бы верх на блок — проём в два блока перестал бы пропускать.
-        /// </remarks>
         [Test]
         public void RigHeight_IsWholeArtVoxels_AndShapeFitsUnderTwoBlocks()
         {

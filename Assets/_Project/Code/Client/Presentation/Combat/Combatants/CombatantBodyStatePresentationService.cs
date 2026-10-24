@@ -9,7 +9,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Показывает обводку и призрак состояния на зарегистрированных частях каждого бойца.</summary>
     public sealed class CombatantBodyStatePresentationService : IInitializable, IDisposable, ILateTickable
     {
         private readonly NetworkManager _network;

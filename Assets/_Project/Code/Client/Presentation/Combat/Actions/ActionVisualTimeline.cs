@@ -6,11 +6,6 @@ using _Project.Code.Shared.Net.Bridges;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Когда в видимом запуске действия начиналась каждая его фаза — для визуальной дорожки.</summary>
-    /// <remarks>
-    /// Действие с зарядом считается от начала фаз и у владельца: его фазы идут от отпускания, а тика
-    /// отпускания видимое действие не несёт.
-    /// </remarks>
     public sealed class ActionVisualTimeline
     {
         private const int PHASE_COUNT = 4;
@@ -133,10 +128,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             _hasPhaseStart[index] = true;
         }
 
-        /// <remarks>
-        /// Кадр бывает реже тика. У действия с зарядом замах длится, сколько держали кнопку, поэтому его фазы
-        /// назад не выводятся.
-        /// </remarks>
+        // Charge duration depends on release, so skipped phase starts cannot be reconstructed.
         private void BackFillSkippedPhases(int observedIndex)
         {
             if (ActionInputRules.IsCharged(_definition))

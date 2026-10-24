@@ -6,10 +6,8 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Дорожку играет гуманоидный моб: он стоит на земле и смотрит вперёд, а его действие идёт по своим фазам.</summary>
     public abstract class MobTrackPlay : PoseTrackPlay
     {
-        /// <summary>Как далеко впереди точка, в которую смотрит моб без цели, м.</summary>
         private const float FAR_AIM = 16f;
 
         private const float AIM_HEIGHT = 1f;
@@ -28,8 +26,6 @@ namespace _Project.Code.Editor.Poses.Plays
             return new MobPosePreviewStand(this, world);
         }
 
-        /// <param name="root">Корень тела моба: от него считается точка взгляда.</param>
-        /// <param name="startTick">Тик, с которого идёт действие.</param>
         public virtual void Write(uint tick, uint startTick, Transform root, ref MobStandFrame frame)
         {
             float3 ahead = (float3)root.position + new float3(0f, AIM_HEIGHT, 0f) + (float3)root.forward * FAR_AIM;

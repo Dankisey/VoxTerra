@@ -3,8 +3,6 @@ using _Project.Code.Shared.Net.Bridges;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Когда видна метка удара и насколько выросла её заливка: весь замах, от пустой до полной к удару.</summary>
-    /// <remarks>Статика — чистая формула над состоянием действия, общая для сервиса кадра и тестов.</remarks>
     public static class StrikeMarkerTiming
     {
         public static bool TryGetFillShare(in VisibleCombatAction action, uint tick, out float share)

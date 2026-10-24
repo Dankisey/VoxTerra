@@ -2,12 +2,6 @@ using Microsoft.CodeAnalysis;
 
 namespace CubePG.ReplicationGenerator
 {
-    /// <summary>Ошибки компиляции, которыми генератор отказывает реплицировать компонент.</summary>
-    /// <remarks>
-    /// Отказ — ошибка сборки с путём поля, а не исключение на старте: сломанный компонент не доезжает
-    /// даже до запуска редактора. Исключение — CPGR010: компонент ещё не прошёл через Jenny, и ошибкой
-    /// здесь не обойтись — Jenny читает уже собранную DLL Shared.
-    /// </remarks>
     internal static class ReplicationDiagnostics
     {
         private const string CATEGORY = "CubePG.Replication";

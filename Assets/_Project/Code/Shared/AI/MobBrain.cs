@@ -3,20 +3,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.AI
 {
-    /// <summary>Исполняет граф поведения: проверяет переходы, входит в новое состояние и спрашивает его, что делать.</summary>
-    /// <remarks>
-    /// Своего состояния нет — всё приходит снимком и уходит решением, поэтому один экземпляр обслуживает
-    /// всех существ. Не больше одного перехода за решение: цепочка переходов в одном тике могла бы зациклиться.
-    /// </remarks>
     public sealed class MobBrain
     {
-        /// <summary>Состояние ещё не начиналось: существо только что появилось.</summary>
         public const int NOT_STARTED = MobBehaviourDefinition.NO_STATE;
 
         private const int INITIAL_STATE = 0;
 
-        /// <param name="stateIndex">Нынешнее состояние или <see cref="NOT_STARTED"/>.</param>
-        /// <param name="enteredAtTick">Тик входа в нынешнее состояние; он главнее одноимённого поля снимка.</param>
         public MobDecision Decide(MobBehaviourDefinition behaviour, int stateIndex, uint enteredAtTick, in MobSituation situation)
         {
             MobSituation current = situation.InStateSince(enteredAtTick);
@@ -44,7 +36,6 @@ namespace _Project.Code.Shared.AI
             return DecisionIn(behaviour.StateAt(nextIndex), nextIndex, nextEnteredAtTick, hasEntered, situation, decision);
         }
 
-        /// <summary>Не замечает ли существо врагов в этом состоянии. Не начавшее — смотрит по начальному.</summary>
         public bool IgnoresEnemies(MobBehaviourDefinition behaviour, int stateIndex)
         {
             int index = behaviour.HasState(stateIndex) ? stateIndex : INITIAL_STATE;
@@ -53,11 +44,6 @@ namespace _Project.Code.Shared.AI
             return activity != null && activity.IgnoresEnemies;
         }
 
-        /// <summary>Ближайший тик после <paramref name="tick"/>, в который решает это существо.</summary>
-        /// <remarks>
-        /// Решения существа ложатся на тики, где <c>(тик + NetworkId)</c> делится на период: при одном
-        /// периоде соседи решают в разные тики, и нагрузка не собирается в один.
-        /// </remarks>
         public uint NextDecisionTick(uint tick, uint networkId, int periodTicks)
         {
             uint period = (uint)math.max(1, periodTicks);

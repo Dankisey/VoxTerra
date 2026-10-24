@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Геометрия выборки по значению: числовые параметры смешиваются без копирования ассета.</summary>
     public readonly struct PosePartGeometry
     {
         private PosePartGeometry(
@@ -45,7 +44,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public PosePointFallback FromFallback { get; }
         public PoseHeadMode HeadMode { get; }
 
-        /// <summary>Стопа поднята только ради веса удара: пока тело идёт, её ведёт шагатель.</summary>
         public bool YieldsToWalking { get; }
 
         public bool CanBlendWith(in PosePartGeometry other)

@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>
-    /// Номер части в запросе клиента — обычный байт. Пропущенный сервером чужой номер ничего не роняет:
-    /// у игрока просто нет головы, и объяснить это потом нечем.
-    /// </remarks>
     [TestFixture]
     public sealed class AppearanceSetTests
     {
@@ -44,7 +40,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsTrue(set.IsFilled());
         }
 
-        /// <remarks>Цвет упакован в четыре байта, поэтому возвращается округлённым до 1/255.</remarks>
         [Test]
         public void FromPreset_KeepsTintWithinByteAccuracy()
         {
@@ -68,10 +63,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(default(AppearanceSet).IsFilled());
         }
 
-        /// <remarks>
-        /// Пакет держит навесные части блоком фиксированной длины; проверка ловит смену формата
-        /// на список переменной длины.
-        /// </remarks>
         [Test]
         public void AddAttachment_BeyondLimit_IsRefused()
         {
@@ -103,7 +94,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(first.SameAs(otherTint));
         }
 
-        /// <remarks>Ссылка внутри структуры начала бы менять внешность у всех сразу.</remarks>
         [Test]
         public void Set_IsCopiedByValue()
         {
@@ -149,7 +139,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
         }
 
-        /// <remarks>Шляпа, приехавшая в слот стопы, встанет не на ту кость.</remarks>
         [Test]
         public void ValidateAppearance_MainPartUsedAsAttachment_Fails()
         {

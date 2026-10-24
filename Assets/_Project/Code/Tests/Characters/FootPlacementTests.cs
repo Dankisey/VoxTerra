@@ -9,11 +9,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>
-    /// Мир настоящий, как у тестов движения: «стопа встала в стену» ловится на настоящих блоках.
-    /// Числа настроек берутся из класса, а не из ассета, чтобы подстройка в инспекторе не красила тесты.
-    /// Скорости две — шаг и бег: верный только на медленном шаге шагатель на бегу уводит ноги далеко.
-    /// </remarks>
     [TestFixture]
     public sealed class FootPlacementTests
     {
@@ -26,10 +21,8 @@ namespace _Project.Code.Tests.Characters
         private const float WALK_SPEED = 2f;
         private const float RUN_SPEED = 6f;
 
-        /// <summary>Скорость, на которой шаг ограничен уже не ногой, а нижней границей частоты.</summary>
         private const float CRAWL_SPEED = 0.5f;
 
-        /// <summary>Короткий щуп опоры вместо флага симуляции: с длинным приземление случается за метр до касания.</summary>
         private const float GROUND_TOLERANCE = 0.2f;
 
         private MovementTestWorld _world;
@@ -83,7 +76,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(_settings.Legs.StanceHalfWidth, _feet.RightFoot.x, 0.0001f);
         }
 
-        /// <remarks>Сравнение точное: опорная точка лежит в поле и никем не пересчитывается.</remarks>
         [Test]
         public void PlantedFoot_DoesNotMoveAtAll()
         {
@@ -132,10 +124,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsTrue(leftMoved || rightMoved, "ни одна стопа не шагнула");
         }
 
-        /// <remarks>
-        /// Первые полсекунды пропущены: со старта обе стопы одинаково далеки от домов, и вторая нога
-        /// выходит из ожидания одним перешагом в обгон. Дальше фазы разведены, и правило держится.
-        /// </remarks>
         [Test]
         public void Walking_NeverSwingsBothFeetAtOnce()
         {
@@ -154,7 +142,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>Ловит перенос фиксированной длины: нога ждёт очереди, пока тело уходит вперёд.</remarks>
         [Test]
         public void Running_KeepsFeetNearTheBody()
         {
@@ -171,10 +158,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>
-        /// Сравнивается очень медленный шаг с бегом, а не ходьба с бегом: коротконогий персонаж упирается
-        /// в предел вылета уже на обычной ходьбе, и выше шаг не растёт. Ниже предел держит нижняя граница частоты.
-        /// </remarks>
         [Test]
         public void StepLength_GrowsWithSpeed()
         {
@@ -188,10 +171,6 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(FootStepper.HalfStepLengthOf(0f, _body, _settings.Legs.SwingShare, _settings), _settings.Legs.MinHalfStepLength - 0.0001f);
         }
 
-        /// <remarks>
-        /// Вылет тратится только в опоре: период на весь цикл заставил бы шагать в полтора раза чаще.
-        /// Равенство, а не неравенство: короче — мельтешение, длиннее — опорная стопа едет по земле.
-        /// </remarks>
         [TestCase(2f)]
         [TestCase(4f)]
         [TestCase(RUN_SPEED)]
@@ -209,7 +188,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>Порог с запасом: тест ловит мельтешение ног, а не подстройку числа в ассете.</remarks>
         [TestCase(WALK_SPEED, 3f)]
         [TestCase(RUN_SPEED, 6.5f)]
         public void Cadence_StaysBelowTheMincingThreshold(float speed, float limit)
@@ -276,8 +254,6 @@ namespace _Project.Code.Tests.Characters
 
             float cadence = plantings / SECONDS;
 
-            // Ожидание — из шагового периода целиком: за период тело проходит два полушага плюс путь
-            // за перенос. Формула «скорость делить на длину шага» завышает ожидание процентов на десять.
             float expected = 2f / FootStepper.StepPeriodOf(WALK_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.Greater(cadence, expected * 0.75f, "шагов вышло заметно меньше, чем требует скорость");
@@ -285,11 +261,9 @@ namespace _Project.Code.Tests.Characters
             Assert.LessOrEqual(cadence, _settings.Legs.MaxStepsPerSecond + 0.5f, "шагов вышло больше предельной частоты");
         }
 
-        /// <remarks>Принятый за землю потолок поднимает стопу к голове; ловится главным правилом ног — стопа ниже таза.</remarks>
         [Test]
         public void CeilingAboveTheHead_NeverBecomesGround()
         {
-            // Потолок в двух блоках над персонажем, во всю окрестность.
             _world.PlaceBlocksInBox(
                 new int3(-4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 3, -4),
                 new int3(4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 3, 4),
@@ -310,11 +284,9 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>Ловит спор дома и цели шага: дом тянет стопу на верхний блок, цель находит нижний.</remarks>
         [Test]
         public void StandingOnAStepEdge_DoesNotOscillate()
         {
-            // Уступ вплотную к персонажу: половина тела над верхним блоком, половина — над нижним.
             _world.PlaceBlocksInBox(
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, -4),
                 new int3(4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 4),
@@ -337,11 +309,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>
-        /// Граница — соседняя стопа, а не средняя линия: иначе отставшая нога не догонит тело при ходьбе боком.
-        /// Проверяется порядок, а не зазор: в осях довернувшегося корпуса зазор законно меньше; зазор проверяют
-        /// <see cref="Strafing_NeverMergesTheFeet"/> и <see cref="JumpAndLanding_NeverMergeTheFeet"/>.
-        /// </remarks>
         [Test]
         public void Feet_NeverCrossEachOther()
         {
@@ -363,8 +330,6 @@ namespace _Project.Code.Tests.Characters
                 float3 localLeft = math.mul(math.inverse(rotation), _feet.LeftFoot - root);
                 float3 localRight = math.mul(math.inverse(rotation), _feet.RightFoot - root);
 
-                // Опорная стопа при развороте законно уезжает на чужую половину, это и вызывает перешаг;
-                // проверяется только момент постановки.
                 if (wasLeftPlanted == false && _feet.IsLeftPlanted)
                 {
                     Assert.Less(localLeft.x, localRight.x, "кадр " + frame + ": левая стопа заступила за правую");
@@ -408,7 +373,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>Две полуширины стойки в настройках больше порога шага, иначе разворот не вызовет перешаг.</remarks>
         [Test]
         public void TurningInPlace_StepsOver()
         {
@@ -425,10 +389,6 @@ namespace _Project.Code.Tests.Characters
             Assert.Greater(_feet.LeftFoot.x, 0f, "стопа не перешла на свою сторону");
         }
 
-        /// <remarks>
-        /// Соседняя стопа не ждёт полупериода медленной ходьбы: за это время опорная оказалась бы за спиной.
-        /// Поворот за кадр — предельный поворот за тик симуляции, поделённый на два кадра отображения.
-        /// </remarks>
         [Test]
         public void TurningInPlace_DoesNotLeaveAPlantedFootBehindTheBody()
         {
@@ -460,7 +420,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>Корень прыгает при коррекции предсказания, телепорте и респавне; без сброса стопы тянутся за телом.</remarks>
         [Test]
         public void RootJump_ResetsPlacement()
         {
@@ -531,10 +490,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(MovementTestWorld.GROUND_HEIGHT + ANKLE_HEIGHT, _feet.LeftFoot.y, 0.0001f);
         }
 
-        /// <remarks>
-        /// Ловит снятие режима воздуха по близости стопы к дому: на бегу дом убегает быстрее догона,
-        /// ноги перестают шагать, и персонаж скользит.
-        /// </remarks>
         [Test]
         public void JumpWhileRunning_KeepsSteppingAfterLanding()
         {
@@ -573,7 +528,6 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(plantings, 2, "после приземления стопы перестали шагать");
         }
 
-        /// <remarks>Расстояние от таза, а не от ступней: нога висит на тазовом суставе.</remarks>
         [Test]
         public void Airborne_KeepsFeetWithinReachOfTheBody()
         {
@@ -617,14 +571,9 @@ namespace _Project.Code.Tests.Characters
             Assert.Less(math.degrees(_feet.LeftPitch), 2f, "после приземления носок не вернулся");
         }
 
-        /// <remarks>
-        /// Ловит дом стопы, вынесенный за край: он находит опору уступом ниже, и выходит шпагат —
-        /// на склоне на каждом шагу.
-        /// </remarks>
         [Test]
         public void StandingOnAnEdge_KeepsBothFeetOnTheSupportingBlock()
         {
-            // Столб на одну колонку: персонаж стоит на его краю, слева и справа — обрыв.
             _world.PlaceBlocksInBox(
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 0),
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 2, 0),
@@ -657,7 +606,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(MovementTestWorld.GROUND_HEIGHT + 1f + ANKLE_HEIGHT, _feet.LeftFoot.y, 0.0001f);
         }
 
-        /// <remarks>Ловит запрет пересекать среднюю линию: с ним отставшая стопа не догонит уехавшее вбок тело.</remarks>
         [Test]
         public void Strafing_KeepsFeetUnderTheBody()
         {
@@ -665,7 +613,6 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 1; frame <= 240; frame++)
             {
-                // Тело едет вбок, а смотрит прямо: ровно то, что делает игрок на клавише A.
                 float3 root = MovementTestWorld.GroundPosition(frame * FRAME * RUN_SPEED, 0f);
 
                 Step(root, 0f);
@@ -675,7 +622,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>Ловит отставшую ногу, которая стоит в крайнем положении и скользит, пока не сольётся с соседкой.</remarks>
         [Test]
         public void Strafing_StepsWithBothFeet()
         {
@@ -705,10 +651,6 @@ namespace _Project.Code.Tests.Characters
             Assert.Greater(rightPlantings, 2, "ведущая стопа за три секунды почти не шагала");
         }
 
-        /// <remarks>
-        /// Счётчика шагов мало: одна нога между переносами может ехать по земле вместе с телом, упираясь
-        /// в длину ноги. Первые полсекунды — выход из общей стартовой стойки.
-        /// </remarks>
         [TestCase(1f, 0f, "стрейф")]
         [TestCase(0.70710678f, 0.70710678f, "диагональ")]
         public void LateralRunning_DoesNotDragAPlantedFoot(float directionX, float directionZ, string motion)
@@ -790,10 +732,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>
-        /// Ловит продольный разнос по знаку самой ноги: тогда справа ведущая стопа впереди, слева позади,
-        /// и стороны выглядят по-разному.
-        /// </remarks>
         [Test]
         public void SidewaysStepTargets_AreMirrorSymmetric()
         {
@@ -836,10 +774,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>
-        /// Ось разведения диагональной пары — от корпуса, а не от знака продольной скорости: иначе левая цель
-        /// оказывается правее правой, и страховка двигает опорную стопу.
-        /// </remarks>
         [TestCase(1f, 1f, "вправо-вперёд")]
         [TestCase(-1f, 1f, "влево-вперёд")]
         [TestCase(1f, -1f, "вправо-назад")]
@@ -863,7 +797,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>Ловит медленную фазу стояния, которая задерживает возврат почти на полсекунды.</remarks>
         [Test]
         public void Stopping_StartsOneSupportRecoveryImmediately()
         {
@@ -891,8 +824,6 @@ namespace _Project.Code.Tests.Characters
 
             Assert.IsTrue(foundDoubleSupport, "не удалось поймать беговую двойную опору");
 
-            // Графический корень после отпускания ввода может ещё едва ползти из-за сетевого
-            // сглаживания. Это уже остановка для походки, хотя скорость математически не ноль.
             float residualSpeed = _settings.Legs.MinHalfStepLength * _settings.Legs.MinStepsPerSecond * 0.5f;
             root += new float3(0f, 0f, residualSpeed * FRAME);
             Step(root, 0f, true);
@@ -905,8 +836,6 @@ namespace _Project.Code.Tests.Characters
 
             bool firstFootReturned = false;
 
-            // Число кадров не константа: длительность переноса выводится из периода шага,
-            // а тот — из скорости и вылета ноги.
             int returnFrames = 1 + (int)math.ceil(
                 FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings) / FRAME
             );
@@ -938,7 +867,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>В быстром падении сглаживание отстаёт от корня на метры, и стопа может всплыть над тазом.</remarks>
         [Test]
         public void FastFall_KeepsFeetBelowTheHip()
         {
@@ -961,10 +889,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>
-        /// На взлёте перепад высоты съедает весь бюджет вылета; поперечный разнос защищён полушириной стойки,
-        /// иначе стопы сходятся в точку под телом.
-        /// </remarks>
         [Test]
         public void JumpAndLanding_NeverMergeTheFeet()
         {
@@ -989,21 +913,15 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>
-        /// Центр тела над нижней колонкой, край коробки — на верхнем блоке. Щуп по центру отпустил бы стопы
-        /// на блок вниз, и они схлопнулись бы; поэтому опора тела — из флага симуляции.
-        /// </remarks>
         [Test]
         public void StandingOverALowerColumn_KeepsFeetApartAndOnTheBlock()
         {
-            // Ступенька обрывается на x = 0: слева верхний блок, справа — уровень земли.
             _world.PlaceBlocksInBox(
                 new int3(-4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, -4),
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 4),
                 BlockType.Stone
             );
 
-            // Флаг опоры задан явно, как его даёт симуляция; щуп по колонке центра ответил бы «в воздухе».
             float3 root = new float3(1.2f, MovementTestWorld.GROUND_HEIGHT + 1f, 0f);
 
             Step(root, 0f, true);
@@ -1022,10 +940,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>
-        /// Короткие ноги не достают туда, куда уезжает тело, и разведение держит страховка; правило обязано
-        /// держаться и там, где вылета не хватает.
-        /// </remarks>
         [Test]
         public void Strafing_NeverMergesTheFeet()
         {
@@ -1039,10 +953,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>
-        /// Прыжок — непрерывная баллистика: опускание тела одним кадром шагатель считает телепортом
-        /// и сбрасывает обе стопы, и настоящее приземление не проверялось бы.
-        /// </remarks>
         [Test]
         public void LandingWhileRunning_LiftsTheFeetOneAfterAnother()
         {
@@ -1101,7 +1011,6 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(lifts, 4, "после приземления походка не восстановилась");
         }
 
-        /// <remarks>Независимые триггеры стоп могут дать одновременный шаг или один и тот же шаг дважды.</remarks>
         [Test]
         public void Strafing_StartsWithLeadingFootAndThenAlternates()
         {
@@ -1141,7 +1050,6 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(lifts, 6, "за три секунды получилось слишком мало шагов");
         }
 
-        /// <remarks>Ловит чередование, при котором ведущая нога едва отводится, а отстающая почти стоит.</remarks>
         [Test]
         public void Strafing_PlantsLeadingFootOutwardAndPullsTrailingFootTowardMidline()
         {
@@ -1181,7 +1089,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>На повороте угловой триггер может сработать для обеих стоп разом.</remarks>
         [Test]
         public void TurningWhileRunning_SpacesLiftoffsBySharedPhase()
         {
@@ -1222,11 +1129,6 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(lifts, 6, "поворот в движении не вызвал устойчивую походку");
         }
 
-        /// <remarks>
-        /// Оседание от точки постановки каждый кадр проходило бы одну и ту же долю разрыва, и на подъёме стопа
-        /// заметное время стояла бы внутри ступеньки. Проверяется только неподвижная опора: пока корень едет по высоте,
-        /// сглаживание законно отстаёт.
-        /// </remarks>
         [Test]
         public void PlantedFoot_SettlesOntoSteadySupport()
         {
@@ -1253,7 +1155,6 @@ namespace _Project.Code.Tests.Characters
                 if (FootStepper.TryFindGround(_world, root + new float3(0f, 2f, 0f), 0.1f, 3f, out float ground))
                     root.y = ground;
 
-                // Корень поднимается на ступеньку сглаженно, как отрисованный корень в игре.
                 renderedHeight = FootStepper.SmoothedScalar(renderedHeight, root.y, FRAME, 0.08f);
                 float3 renderedRoot = new float3(root.x, renderedHeight, root.z);
 
@@ -1261,7 +1162,6 @@ namespace _Project.Code.Tests.Characters
 
                 for (int leg = 0; leg < 2; leg++)
                 {
-                    // Опора — привязанная к телу, к которой шагатель и оседает, а не самый низ под стопой.
                     float3 foot = _feet.FootOf(leg);
                     float support = FootStepper.SupportedGroundOf(_world, renderedRoot, foot, true, _settings) + ANKLE_HEIGHT;
                     bool isSteady = _feet.IsPlanted(leg) && math.abs(support - previousSupport[leg]) < STEADY;
@@ -1311,7 +1211,6 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <summary>В игре опора — флаг из симуляции, в тесте — короткий щуп.</summary>
         private bool IsGrounded(float3 root)
         {
             if (FootStepper.TryFindGround(_world, root, 0.05f, GROUND_TOLERANCE, out float ground) == false)
@@ -1333,12 +1232,10 @@ namespace _Project.Code.Tests.Characters
                 Step(MovementTestWorld.GroundPosition(0f, frame * FRAME * speed), 0f);
         }
 
-        /// <remarks>Расстояние от таза по трём осям: в середине переноса стопа поднята дугой и законно дальше по горизонтали.</remarks>
         private void AssertWithinLegReach(float3 root, float3 foot, string message)
         {
             float distance = math.distance(root + new float3(0f, HIP_HEIGHT, 0f), foot);
 
-            // Запас в половину разведения: страховка от слияния стоп сильнее предела ноги и выталкивает стопу после него.
             float limit = _body.LegReach + _body.MinFootSeparation * 0.5f + 0.001f;
 
             Assert.LessOrEqual(distance, limit, message + ": стопа в " + distance.ToString("F2") + " м от таза");

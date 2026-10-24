@@ -7,8 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Build
 {
-    /// <summary>Отдельные Windows-сборки игры и выделенного сервера.</summary>
-    /// <remarks>Статические точки входа нужны меню Unity. Используются включённые сцены Build Settings.</remarks>
     public static class PlayerBuild
     {
         private const string PLAYER_OUTPUT_PATH = "Builds/CubePG.exe";
@@ -26,10 +24,6 @@ namespace _Project.Code.Editor.Build
             Build(SERVER_OUTPUT_PATH, StandaloneBuildSubtarget.Server);
         }
 
-        /// <remarks>
-        /// Сборка сервера переключает редактор на подцель Server, и он остаётся с UNITY_SERVER: в Play mode
-        /// клиентский инсталлер не ставится и игра не стартует. Поэтому прежняя подцель возвращается всегда.
-        /// </remarks>
         private static void Build(string outputPath, StandaloneBuildSubtarget subtarget)
         {
             BuildPlayerOptions options = new BuildPlayerOptions
@@ -63,7 +57,7 @@ namespace _Project.Code.Editor.Build
             Debug.Log(successMessage);
         }
 
-        /// <remarks>Сама подцель скрипты не пересобирает: без запроса редактор оставался бы со старыми определениями.</remarks>
+        // Changing the subtarget does not recompile scripts automatically.
         private static void RestoreSubtarget(StandaloneBuildSubtarget subtarget)
         {
             if (EditorUserBuildSettings.standaloneBuildSubtarget == subtarget)

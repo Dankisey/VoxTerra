@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Передаёт вход существа единому владельцу позы; колена и кости ставит общий сборщик.</summary>
     public static class CreaturePoser
     {
         public static void Pose(

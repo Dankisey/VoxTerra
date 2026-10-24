@@ -6,11 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 {
-    /// <remarks>
-    /// Группы лагерей (<see cref="FixedPackComponent"/>) система не трогает: их состав держит спавн.
-    /// Старые сущности стаи остаются до Cleanup: RegisterPackTargetsSystem ещё читает их исходную память.
-    /// Каждая группа держит список своих участников: проверка слияния перебирает пары только двух групп.
-    /// </remarks>
     public sealed class AssignMobPacksSystem : IExecuteSystem, ICleanupSystem
     {
         private const float JOIN_DISTANCE = 16f;
@@ -158,7 +153,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                     if (leftRoot == rightRoot)
                         continue;
 
-                    // Расстояние дешевле сравнения сторон: дальние пары отсеиваются первыми.
                     bool wasSamePack = _oldPackIds[left] != MobSpawn.NO_PACK && _oldPackIds[left] == _oldPackIds[right];
                     float range = wasSamePack ? LEAVE_DISTANCE : JOIN_DISTANCE;
                     float distanceSquared = math.distancesq(_members[left].position.Value, _members[right].position.Value);
@@ -215,7 +209,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             }
         }
 
-        /// <remarks>Прежний номер достаётся ветке, где стоит его первый по NetworkId участник.</remarks>
         private uint KeptPackIdOf(int root)
         {
             uint keptId = MobSpawn.NO_PACK;

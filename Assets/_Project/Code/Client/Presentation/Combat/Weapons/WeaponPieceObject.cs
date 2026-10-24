@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
-    /// <summary>Созданный объект одного куска оружия и запись каталога, по которой он сделан.</summary>
     public readonly struct WeaponPieceObject
     {
         public readonly GameObject Instance;

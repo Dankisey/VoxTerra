@@ -26,7 +26,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Creatures
 {
-    /// <summary>Поза тролля на стенде отображения моба: голова там, где её бьют, дубина там, куда бьёт сервер, кисти вне тела.</summary>
     [TestFixture]
     public sealed class TrollPresentationTests
     {
@@ -39,7 +38,6 @@ namespace _Project.Code.Tests.Creatures
         private const string GOBLIN_ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
         private const string THROW_NAME = "TrollGoblinThrow";
 
-        /// <summary>Сервер держит точку в числах, а поза ставит кисть по дорожке: сойтись им нужно до сантиметра.</summary>
         private const float HOLD_POINT_TOLERANCE = 0.01f;
         private const ushort CLUB_WEAPON_ID = 3;
         private const uint WINDUP_TICKS_BEFORE_CANCEL = 30u;
@@ -51,7 +49,6 @@ namespace _Project.Code.Tests.Creatures
         private const string RIGHT_HAND_PART = "Right hand";
         private const string CLUB_PIECE = "Club";
 
-        /// <summary>Кисть может задеть тело на арт-воксель: куб к кубу без зазора не ставится.</summary>
         private const float TOUCH_TOLERANCE = 0.0625f;
 
         private const float STUCK_CLUB_MIN_DEPTH = 0.1f;
@@ -61,21 +58,16 @@ namespace _Project.Code.Tests.Creatures
         private const int SETTLE_TICKS = 20;
         private const int TICKS_AFTER_STRIKE = 15;
 
-        /// <summary>«Ласточка» встаёт на одну ногу за первую треть отхода, а коробка фазы меняется сразу.</summary>
         private const int BRAKE_SETTLE_TICKS = 12;
 
-        /// <summary>Посадка оглушённого набирает вес за доли секунды; дальше тролль сидит.</summary>
         private const int SEAT_SETTLE_TICKS = 15;
 
         private const int SEAT_CHECK_TICKS = 30;
 
-        /// <summary>Лёжа пузо прижато к земле: немного уходит в неё.</summary>
         private const float BELLY_SQUASH = 0.15f;
 
-        /// <summary>Дубина лежит на земле вплотную; удар сверху загоняет её в землю нарочно и проверяется отдельно.</summary>
         private const float CLUB_ON_GROUND = 0.1f;
 
-        /// <summary>Выше этого конец дубины в посадке оглушённого уже торчит: она лежит концом на земле.</summary>
         private const float CLUB_LYING_HEIGHT = 0.15f;
 
         private MobPoseStand _stand;
@@ -124,7 +116,6 @@ namespace _Project.Code.Tests.Creatures
             }
         }
 
-        /// <remarks>Челюсть по рисунку свисает в верх торса и в покое; в ударе голова не уходит в тело глубже.</remarks>
         [Test]
         public void ThroughTheWholeStrike_TheHeadSinksIntoTheTorsoNoDeeperThanAtRest()
         {
@@ -143,7 +134,6 @@ namespace _Project.Code.Tests.Creatures
             }
         }
 
-        /// <remarks>Отменённый замах — <c>EndedEarly</c> в нейтральную фазу: поднятая дубина не падает на плечо за один кадр.</remarks>
         [Test]
         public void CalledOffWindup_LowersTheClubOverTheCancelTicks()
         {
@@ -204,7 +194,6 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(Vector3.Distance(shownFeet, grab.HoldPoint), Is.LessThan(HOLD_POINT_TOLERANCE), "показан в " + shownFeet + ", сервер держит в " + grab.HoldPoint);
         }
 
-        /// <remarks>Шкирка сзади справа, дальше длины руки: кисть всё равно приходит в неё, растягиваясь.</remarks>
         [Test]
         public void GrabbingGoblin_FreeHandReachesTheScruff_EvenBeyondTheArm()
         {
@@ -483,7 +472,6 @@ namespace _Project.Code.Tests.Creatures
             }
         }
 
-        /// <remarks>Упреждение: замах закручивает корпус против будущего вращения; дубину обе руки держат только на раскрутке.</remarks>
         [TestCase("TrollTornado")]
         [TestCase("TrollLongTornado")]
         public void Tornado_WindsUpAgainstTheSpin_AndHoldsTheClubWithBothHandsOnlyWhileSpinning(string action)
@@ -566,7 +554,6 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(clubEnd.y, Is.LessThan(-STUCK_CLUB_MIN_DEPTH), "дубина уходит концом в землю");
         }
 
-        /// <remarks>Точку разлёта ставит <c>MobView.TryGetPointNearBone</c>: кулак плюс смещение в осях тела.</remarks>
         [Test]
         public void SlamScatter_StartsAtTheClubEnd()
         {
@@ -772,7 +759,6 @@ namespace _Project.Code.Tests.Creatures
             AssertInside(PartOf(HEAD_PART).bounds.center, hitbox.Head, "голова после рёва, тик " + tick);
         }
 
-        /// <summary>Тело, голова и дубина не уходят в землю; кисти и стопы опираются о неё и не проверяются.</summary>
         private void AssertAboveTheGround(string when)
         {
             Assert.That(LowestVertexHeightOf(PartOf(TORSO_PART)), Is.GreaterThan(-TOUCH_TOLERANCE), "торс в земле: " + when);
@@ -781,7 +767,7 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(ClubEnd().y, Is.GreaterThan(-CLUB_ON_GROUND), "дубина в земле: " + when);
         }
 
-        /// <remarks>Поворот габарита опускает и пустые углы: низ повязки не занимает всю глубину торса.</remarks>
+        // Bounds include empty corners that dip below the visible mesh when tilted.
         private static float LowestVertexHeightOf(Renderer part)
         {
             MeshFilter filter = part.GetComponent<MeshFilter>();
@@ -797,7 +783,6 @@ namespace _Project.Code.Tests.Creatures
             return lowest;
         }
 
-        /// <param name="ticks">Минус — только постоять до удара.</param>
         private void RunStrikeTicks(int ticks)
         {
             bool isFirstRun = _startTick == 0u;
@@ -817,7 +802,6 @@ namespace _Project.Code.Tests.Creatures
             _stand.RunTicks(ticks, (uint tick, ref MobStandFrame frame) => Stand(speed, ref frame), null);
         }
 
-        /// <summary>Без действия и без цели: взгляд вперёд, как у <c>MobView</c>.</summary>
         private void Stand(float speed, ref MobStandFrame frame)
         {
             const float FAR_AIM = 16f;
@@ -845,7 +829,6 @@ namespace _Project.Code.Tests.Creatures
             throw new InvalidOperationException("Нет части " + name);
         }
 
-        /// <summary>Верхний конец ствола: модель смотрит вверх по своей Y.</summary>
         private Vector3 ClubEnd()
         {
             MeshFilter club = PartOf(CLUB_PIECE).GetComponent<MeshFilter>();
@@ -868,13 +851,11 @@ namespace _Project.Code.Tests.Creatures
             return box != null && box.Type == CombatHitShapeType.YawBox;
         }
 
-        /// <summary>Как глубоко вершины головы ушли под верх коробки торса, вдоль его оси, в метрах.</summary>
         private static float HeadDepthIn(Renderer torso, Renderer head)
         {
             return HeadDepthIn(torso, head, Vector3.zero);
         }
 
-        /// <param name="worldOffset">Виртуальный сдвиг тех же вершин: позволяет сравнить позу без изменения арматуры.</param>
         private static float HeadDepthIn(Renderer torso, Renderer head, Vector3 worldOffset)
         {
             Bounds local = torso.GetComponent<MeshFilter>().sharedMesh.bounds;
@@ -894,7 +875,6 @@ namespace _Project.Code.Tests.Creatures
             return deepest;
         }
 
-        /// <remarks>Череп и свисающая челюсть образуют одну голову: глубина в покое учитывает обе части.</remarks>
         private static float HeadDepthIn(Renderer torso, Renderer[] head)
         {
             float deepest = 0f;
@@ -905,8 +885,6 @@ namespace _Project.Code.Tests.Creatures
             return deepest;
         }
 
-        /// <summary>Насколько глубоко куб кисти зашёл в коробку меша части, в метрах; отрицательное — снаружи.</summary>
-        /// <remarks>Глубина меряется в осях части: наклонённый торс остаётся коробкой, а не раздутыми мировыми границами.</remarks>
         private static float PenetrationOf(Renderer hand, Renderer part)
         {
             Transform frame = part.transform;

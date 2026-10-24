@@ -1,6 +1,6 @@
 # Code comment cleanup and translation plan
 
-Updated: 2026-10-24. Blocks 1–5 are complete. Blocks 6–9 have not started under this plan.
+Updated: 2026-10-24. Blocks 1–9 of the comment cleanup are complete. Live hook loading remains unverified; string translation is separate.
 
 ## Scope and rules
 
@@ -13,11 +13,11 @@ The goal is less commentary and clearer agent documentation, not a literal trans
 - Preserve executable code, identifiers, strings, directives, serialized data, and public contracts.
 - Exclude generated code, third-party code, HTML documentation, and archived documents. User-facing strings and log messages are outside this comment pass.
 
-The user approved implementation of blocks 1–5. The remaining blocks describe proposed work, not permission to start it.
+The user approved implementation of all nine blocks.
 
 ## Logical blocks
 
-Counts and estimates below come from the original inventory. Files are assigned to one block; relevant tests follow their area. Character counts cover Russian comments before cleanup, not total source text.
+Character counts and usage estimates below come from the original inventory; file counts include the reviewed inventory refresh. Files are assigned to one block; relevant tests follow their area. Character counts cover Russian comments before cleanup, not total source text.
 
 | Block | Area and order within the block | Files | Russian comment characters | Original usage estimate | Status |
 |---|---|---:|---:|---:|---|
@@ -26,11 +26,11 @@ Counts and estimates below come from the original inventory. Files are assigned 
 | 3 | Movement: player simulation → movement capabilities, breath and dodge → tests | 75 | 42,912 | 1–3 pp | Done |
 | 4 | Combat: definitions → actions and effects → health, statuses and projectiles → tests | 288 | 137,084 | 4–7 pp | Done |
 | 5 | Networking: contracts and serialization → bridges → replication and prediction → tests | 68 | 26,847 | 1–2 pp | Done |
-| 6 | Mob AI: behavior → packs and spawning → steering → tests | 125 | 49,231 | 2–3 pp | Not started |
-| 7 | Presentation: character/creature rigs → poses and locomotion → combat visuals and effects → tests | 354 | 187,163 | 6–10 pp | Not started |
-| 8 | Editor: content authoring → pose/character tools → world and VOX tools | 102 | 54,128 | 2–4 pp | Not started |
-| 9 | Tools and agent scripts: import/export and generation tools → hook/helper comments | 27 | About 33,000 | 1–2 pp | Not started |
-| Total | All nine blocks | 1,242 | About 606,000 | See cost notes below | 5/9 blocks done |
+| 6 | Mob AI: behavior → packs and spawning → steering → tests | 125 | 49,231 | 2–3 pp | Done |
+| 7 | Presentation: character/creature rigs → poses and locomotion → combat visuals and effects → tests | 354 | 187,163 | 6–10 pp | Done |
+| 8 | Editor: content authoring → pose/character tools → world and VOX tools | 102 | 54,128 | 2–4 pp | Done |
+| 9 | Tools and agent scripts: import/export and generation tools → hook/helper comments | 36 | About 33,000 | 1–2 pp | Done |
+| Total | All nine blocks | 1,251 | About 606,000 | See cost notes below | 9/9 blocks done |
 
 “pp” means percentage points of the weekly usage allowance. These are rough estimates from before the stricter deletion policy and shared hook work. They are not measured costs per block.
 
@@ -110,6 +110,62 @@ Usage, Claude Code counters read by the user: 5-hour 60% → 82% (+22 pp), weekl
 
 Evidence: `Logs/Codex/2026-10-24/comments-block5/`.
 
+### Block 6, 2026-10-24
+
+Three workers reviewed behavior (39 files), mob/pack/spawn/steering (63), and AI tests (23).
+
+| Part | Files | Comment lines before | After |
+|---|---:|---:|---:|
+| Behavior | 39 | 260 | 3 |
+| Mob, packs, spawning, steering | 63 | 289 | 10 |
+| AI tests | 23 | 121 | 3 |
+| Total | 125 | 670 | 16 |
+
+Missing contracts were added to existing behavior, systems, and content rules: intent lifetime, attack distance metrics, attacker clocks, borrowed pack lists, first-row shot checks, spawn indexes/bounds/occupancy, and conservative visibility. The AI cost probe records heap growth, not allocation counts; its final hash is not a replay proof. Duplicate facts, general authoring advice, and fixture-local setup details were not copied into rules. `MobAimPoint` field roles were already covered by combat presentation.
+
+Removed inaccurate comments: unknown reachability can satisfy inverted `TargetInReachConditionData` when a target exists; `SpeedShare` is not limited to one; flyer arrival explicitly checks height. Behavior was preserved.
+
+Evidence: `Logs/Codex/2026-10-24/comments-block6/` (`baseline.json`, `before/`, worker notes, `result.json`, `token-check-result.json`). Numeric usage counters were not supplied. Compilation and combined documentation checks are recorded below for blocks 6–8.
+
+### Block 7, 2026-10-24
+
+Three workers reviewed creature/mob presentation, shared rigs and tests (109 files), character presentation (142), and combat presentation (103). Comment lines: 971 → 12, 1,138 → 18, and 534 → 18; total **2,643 → 48**. The initial line heuristic counted one multiplication continuation as a comment; the corrected count excludes it.
+
+Missing contracts were added to existing presentation rules: rest capture, serialized rig/part identity, independent target channels and axes, planted/rendered foot state, empty-hand targets, clock domains, pose-reference boundaries, bite endpoints, exact action references, bounded visual catch-up, phase-mask compatibility, and mesh crossing assumptions. Zone visual expiry was added to networking. Broad fixture descriptions and already documented ownership rules were omitted. Removed stale claims about pelvis exclusion, draw-call count, a void method returning false, and disk sampling density.
+
+Evidence: `Logs/Codex/2026-10-24/comments-block7/` (`baseline.json`, `before/`, worker notes, `result.json`, `token-check-result.json`).
+
+### Block 8, 2026-10-24
+
+One worker reviewed 102 Editor files: **662 → 13** comment lines. Missing VOX import/cache contracts went to existing art pitfalls; asset ownership labels and config packing to content rules; preview rewind, borrowed worlds, moved roots, handle coordinates, and cosmetic throw limits to presentation rules. Existing tuning, ID reservation, shader, and art-reload contracts were not duplicated.
+
+Evidence: `Logs/Codex/2026-10-24/comments-block8/` (`baseline.json`, `before/`, worker notes, `result.json`, `token-check-result.json`).
+
+### Combined verification, blocks 6–8
+
+- Roslyn comparisons passed for all 581 C# files, including literals, directives, and disabled branches; executable content is unchanged.
+- Fresh Editor compilation completed with zero errors and warnings. Shared, Client, Server, Editor, and Tests assemblies are newer than all selected source edits; timestamps and console evidence are under block 6.
+- Mirror, local-link, HTML navigation, and whitespace checks passed. No gameplay test run, pose-reference regeneration, asset/balance change, or manual gameplay acceptance is claimed.
+- Pose principles remain unchanged: anticipation, timing, arcs, support/center of mass, reach, follow-through, and secondary motion use identical code and data.
+- Numeric usage counters were not supplied; the user reported sufficient allowance. All three blocks took about 9 minutes including inventory, documentation, and validation. This is elapsed work, not an allowance or money measurement.
+
+### Block 9, 2026-10-24
+
+The refreshed inventory contains 36 files rather than the original estimate of 27: nine Blender/VOX Python scripts, ten generator C# files, three PowerShell scripts, eight agent hooks, three Claude helpers, two authored generator projects, and the Jenny launcher. Three files had no comments and remained unchanged. Two workers reviewed art scripts and replication tools; the coordinator reviewed hooks, helpers, and build files.
+
+Comment lines/tokens: **542 → 23** (519 removed). Counts include inline Python comments and XML comments in authored project files; interpreter shebangs are directives and excluded. All retained comments are concise English local reasons. Python docstrings, diagnostics, generated-comment string literals, and all other strings were preserved as executable data.
+
+Useful missing contracts went into existing mirrored networking and art-pitfall sections: Roslyn member order determines codec field order; disconnected procedural bones and disabled exporter leaf bones preserve independent effectors and the authored hierarchy. General art descriptions and existing contracts were not duplicated. No necessary rename/split candidate was established.
+
+Verification:
+
+- All 36 files passed language-appropriate comparisons: Roslyn for ten C# files; Python token/AST/string/directive checks for 18 scripts; PowerShell parser/token/directive checks for three scripts; XML structure checks for two authored projects; exact non-comment-line checks for two shell scripts and the batch launcher. Shell syntax was checked with CRLF normalized in memory; files were not executed.
+- The standalone replication generator built and its existing checks passed. Warning RS1032 also occurs when building the original snapshot; no new warning is claimed. The generator DLL was not copied into Unity; no assets or Unity gameplay sources changed in this block.
+- Hooks matched in 80 before/after subprocess comparisons (160 runs). This proves payload behavior for those cases, not that live agent hosts load or fire hooks; the earlier live-host item remains open.
+- Both documentation checks and whitespace checks passed. Prior block source edits are unchanged; only the selected tools and intended mirrored documentation changed. No Blender generation, asset import, gameplay test run, or commit was performed.
+
+Evidence: `Logs/Codex/2026-10-24/comments-block9/` (`baseline.json`, `before/`, worker/coordinator notes, language-check reports, hook comparison, prior-change check, and `result.json`). Numeric allowance counters were not supplied.
+
 ## Time and usage
 
 The first three blocks took about **14 minutes** with three parallel agents, including audits, shared documentation, hook implementation, and validation. The observed weekly counter changed from **48% to 59%: +11 pp**. This is one combined measurement; no reliable per-block allocation is available. Account readings are rounded and may lag or include concurrent account activity.
@@ -120,7 +176,7 @@ These figures describe allowance usage, not token billing or a cash price. No mo
 
 ## Separate item: Russian string literals
 
-Not started; needs its own approval. The comment pass left string literals alone, but project text must be English. A scan on 2026-10-24 found about 2,200 Russian literals in 263 files outside Generated: mostly test assertion messages, then validator errors, exceptions, logs, debug and Inspector text.
+Not started; needs its own approval. Python docstrings and generator-emitted comments inside string literals also remain in this separate text scope. The comment pass left string literals alone, but project text must be English. A scan on 2026-10-24 found about 2,200 Russian literals in 263 files outside Generated: mostly test assertion messages, then validator errors, exceptions, logs, debug and Inspector text.
 
 - Translate into short plain English; keep meaning, placeholders, and format arguments.
 - Unlike comments, strings are behavior: tests may compare messages, and logs or UI may show them. Find such uses first, then run EditMode tests and compile after each batch.
@@ -137,7 +193,11 @@ All entries below are **suggestions only, not approved or implemented**. Propose
 | 3 | 5 | 4/75 | 5.3% |
 | 4 | 25 | 22/288 | 7.6% |
 | 5 | 12 | 10/68 | 14.7% |
-| Total | 53 | 43/634 | 6.8% |
+| 6 | 12 | 10/125 | 8.0% |
+| 7 | 23 | 19/354 | 5.4% |
+| 8 | 9 | 6/102 | 5.9% |
+| 9 | 0 | 0/36 | 0% |
+| Total | 97 | 78/1,251 | 6.2% |
 
 There are **14 rename candidates and 2 method split candidates**. Seven renames in three files concern field casing only. Excluding these, there are **9 semantic candidates in 8/278 files (2.9%)**. Percentages count distinct affected files, not methods, lines, or all project files.
 
@@ -199,7 +259,57 @@ Block 5 candidates (10 renames, 1 helper extraction, 1 simplification), all sugg
 | EntityReplicationTests.cs | Extract helper in `MirrorPackets_AreAppliedAndSkippedWithoutGarbage` | Second apply is a pool warm-up; `WarmUpComponentPool`. |
 | MobCombatVisualSyncTests.cs | Simplify: `CreateSync` | Builds Server systems by reflection although Tests references Server. |
 
-## Procedure for the remaining blocks
+Block 6 candidates (suggestions only):
+
+| File | Kind and symbols | Reason / possible follow-up |
+|---|---|---|
+| SenseMobTargetsSystem.cs | Rename: `LookHeightShares` | Private static readonly casing: `_lookHeightShares`. |
+| MobSituation.cs | Rename: `IsShotBlocked` | Means all tested lines are blocked by non-enemy bodies; consider `IsShotBlockedByNonEnemy`. |
+| MobBehaviourFeatureComponents.cs | Rename: `MobShotBlockedComponent`, `MobAttackerMemory.Tick` | Distinguish body obstruction and known-position time; requires separate generated API/data review. |
+| PackMembers.cs | Rename: `Of` | Returns a borrowed list; consider `BorrowMembersOf`. |
+| MobSpeciesDefinition.cs | Rename: `MaxTurnSpeed` | Unit is radians per second. |
+| MobSpawn.cs | Rename: `At` | Consider exposing the absence of home; later dynamic pack membership remains possible. |
+| MobSettingsValidator.cs | Split: `MobSettingsValidator` | Separate population, attacks/behavior, and path validation while preserving diagnostics. |
+| MobSpawnLayoutTests.cs | Rename: `WithoutPopulation` | Mutates fixture; consider `ClearTestPopulations`. |
+| MobDecisionCostProbe.cs | Rename: local/parameter `allocatedBytes` | Positive used-heap growth, not allocated bytes; consider `heapGrowthBytes`. |
+| BatPursuitTests.cs | Rename: `DescentTurnMeter.SwungDegreesOf` | Total absolute turn minus absolute net turn; consider `ExcessTurnDegreesOf`. |
+
+Block 7 candidates (suggestions only):
+
+| File | Kind and symbols | Reason / possible follow-up |
+|---|---|---|
+| TrollPresentationTests.cs | Rename/API: `RunStrikeTicks` | Nonpositive ticks settle without running a strike; expose the setup operation. |
+| CharacterPartCatalog.cs | Rename: `PresetAt` | Wraps positive/negative indices; consider `PresetAtWrappedIndex`. |
+| AppearanceSet.cs | Rename: `IsFilled` | Checks main parts only; consider `HasAllMainParts`. |
+| CreatureTestMotion.cs | Rename: `Position`, `RenderedPosition` | Both describe feet; the latter smooths height. |
+| HumanoidPoseRecording.cs | Split: nested `RecordedFrame` persistence/comparison | Separate traversal, text persistence, and comparison only when format work needs it. |
+| TrollPresentationTests.cs | Extract geometry measurement helpers | Consider a test-only helper if measurements gain other consumers. |
+| StrikePlayback.cs | Rename: `StrikePlayback` | Also times bow poses/release; consider `ActionPosePlayback`. |
+| ActionPoseSampler.cs | Split lookup from release policy | Preserve completed/interrupted/canceled/rejected behavior and shared tick math. |
+| FootStepper.cs | Split ground, cadence, and reach calculations | Preserve arithmetic order and one player/creature path. |
+| PoseTrackDraft.cs | Extract anchor/point-space resolution | Keep reusable buffers and allocation behavior. |
+| PoseTrackHands.cs, PoseTrackGrip.cs | Rename: `WithoutWeapon`, `NoHands` | Suppress hand targets rather than pose empty hands; preserve enum values. |
+| PoseClock.cs | Rename: `Now` | Expose unscaled time domain. |
+| FlyingProjectile.cs | Rename: `FlyingProjectile`; optional split later | Also owns resting attachment; consider `ProjectileView`, preserving one state owner. |
+| BodyRestPlacer.cs | Move public `BodyRestPlacement` to its own file | Preserve coordinate contract and consumers. |
+| ActionVisualData.cs | Separate three concrete visual data types | Preserve serialized type names, fields, and references. |
+| CombatantRenderPart.cs | Move `RenderPartKind` to its own file | Preserve values. |
+| CombatantShapeDisplay.cs | Move `CombatantShapeMode` to its own file | Preserve Editor/development boundary. |
+| WeaponAssembly.cs | Extract grip queries if the type grows | Keep placement/lifetime ownership and avoid duplicate state. |
+| ActionMotionFinder.cs | Separate phase clocks from pose lookup | Reuse the existing action resolver. |
+
+Block 8 candidates (suggestions only):
+
+| File | Kind and symbols | Reason / possible follow-up |
+|---|---|---|
+| VoxParser.cs | Rename: `ChildrenEndOf` | Clamps to file length; consider `ChildrenEndWithinFile`. |
+| GeneratedAssetLabel.cs | Rename: `IsOn`, `PutOn` | Consider `IsAppliedTo` / `ApplyTo`; low priority. |
+| VoxelCells.cs | Rename: `RoundedLayer`, `ChamferedBox`, `BoxWithCutVerticalEdges` | These mutate the grid; consider `Fill` prefixes. |
+| PlayerStrikePlay.cs | Rename/API: constructor `index` | Selects either combo strike or ability slot; expose its role in creation calls. |
+| TrollContentBuilder.cs | Split rig/body/gait from action-presentation authoring | Keep one entry workflow, dependency checks, tuned assets, and shared art pipeline. |
+| PoseTrackPreviewWindow.cs | Extract scene/render/camera resources | Keep controls separate while retaining `PoseTrackPreviewRunner` playback ownership. |
+
+## Cleanup procedure
 
 1. Agree on the next batch. Refresh its inventory against current files and assign disjoint file ownership if running in parallel.
 2. Snapshot the selected files and record usage/time before editing. Read all applicable rules.

@@ -3,13 +3,6 @@ using UnityEditor.SceneManagement;
 
 namespace _Project.Code.Editor.Content
 {
-    /// <summary>Возвращает Bootstrap сценой старта Play после каждого запуска редактора.</summary>
-    /// <remarks>
-    /// Gameplay не запускается сама: её SceneContext ждёт ContentStartup из Bootstrap. Unity не хранит
-    /// сцену старта между запусками редактора, и Play из открытой Gameplay даёт мёртвую сцену — H не поднимает хост.
-    /// Назначение повторяется и перед входом в Play: delayCall в фоновом редакторе не срабатывает.
-    /// Чужую выбранную сцену старта не трогает.
-    /// </remarks>
     [InitializeOnLoad]
     public static class PlayModeStartScene
     {

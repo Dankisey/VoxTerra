@@ -4,15 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Таз, корпус, шея, голова и плечи по дорожке.</summary>
-    /// <remarks>
-    /// Корпус наклоняется от таза: поворот таза уносит позвоночник и грудь, а их наклон и скрутка ложатся сверху
-    /// с долями <see cref="TorsoTurn"/>. Шея берёт середину между грудью и головой, когда голову ставит дорожка:
-    /// голова, оставленная ровно над откинутым корпусом, иначе ломалась бы на одном суставе. Голову, которая
-    /// следит за взглядом, дорожка не ставит вовсе, и шея тогда не трогается. Таз с якорем в самом тазу
-    /// (<see cref="PoseAnchor.Hips"/>) остаётся, где его поставила поза под ним, — с покачиванием, приседом и наклоном
-    /// шагателя, — и только доворачивается: так боковой удар крутит тело, не отбирая его у ходьбы.
-    /// </remarks>
     public sealed class TrackTorsoPlacer
     {
         private const float NECK_SHARE = 0.5f;
@@ -28,7 +19,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _points = points;
         }
 
-        /// <returns><c>false</c> и для костей не корпуса: их ставят другие.</returns>
         public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             switch (bone)
@@ -85,10 +75,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        /// <remarks>
-        /// Добавка, а не цель от нынешнего поворота кости: цели собираются до того, как кость встанет в покой,
-        /// и поворот от неё прибавлял бы скрутку к скрутке прошлого кадра — таз крутился бы волчком.
-        /// </remarks>
+        // Add the turn without reading the current bone rotation, which still belongs to the previous frame.
         private BoneTarget HipsTurnOverPoseBeneath(in PoseFrame frame)
         {
             Quaternion body = frame.RigTransform.rotation;
@@ -113,7 +100,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        /// <remarks>В прицеле корпус встаёт на курс прицела и стойки лучника, а не на курс тела.</remarks>
         private Quaternion SpineRotationOf(CreatureBone bone, float share, in PoseFrame frame)
         {
             Quaternion turn = _track.HipsTurn * PartTurn.Of(_track.Torso, share);
@@ -171,7 +157,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        /// <remarks>Сдвиг от покоя в уже поставленной шее: не накапливается и не качается вместе с поворотом головы.</remarks>
         private Vector3 HeadPointOf(in PoseFrame frame)
         {
             Transform head = frame.Rig.BoneOf(CreatureBone.Head);
@@ -181,7 +166,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return rest + offset;
         }
 
-        /// <remarks>Челюсть наследует уже собранную голову, включая её покачивание и наклон корпуса.</remarks>
         private bool TryGetJawTarget(in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
@@ -199,7 +183,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        /// <remarks>Плечо опускается только вдоль корпуса: вбок оно остаётся, иначе сужались бы плечи.</remarks>
         private bool TryGetShoulderTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
@@ -219,7 +202,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        /// <summary>Кость корпуса на укороченном звене: её покой в осях уже поставленного родителя, сжатый по высоте.</summary>
         private Vector3 LoweredPointOf(CreatureBone bone, in PoseFrame frame)
         {
             Transform boneTransform = frame.Rig.BoneOf(bone);

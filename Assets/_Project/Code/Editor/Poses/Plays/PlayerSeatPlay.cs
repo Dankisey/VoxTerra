@@ -5,7 +5,6 @@ using _Project.Code.Shared.Gameplay.Features.Ability;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Игрока с выбранным оружием оглушает на земле: он садится, сидит и встаёт.</summary>
     public sealed class PlayerSeatPlay : PlayerTrackPlay
     {
         private const int STAGGER_TICKS = 60;

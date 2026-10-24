@@ -4,14 +4,12 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Скрутка таза в ударе гуманоида повторяет дорожку и не копится от кадра к кадру.</summary>
     [TestFixture]
     public sealed class StrikeHipsTurnTests
     {
         private const string KATANA_COMBO = "KatanaCombo";
         private const string HIPS_BONE = "Hips";
 
-        /// <summary>Сильнейшая скрутка таза дорожками катаны — 27°; запас на покачивание шагателя.</summary>
         private const float MAX_TRACK_TURN_DEGREES = 35f;
 
         private const float RESTED_TURN_DEGREES = 1f;
@@ -27,7 +25,6 @@ namespace _Project.Code.Tests.Characters
             Assert.That(Mathf.Abs(watcher.LastTurnDegrees), Is.LessThan(RESTED_TURN_DEGREES), "после связки таз не вернулся");
         }
 
-        /// <summary>Курс таза относительно корня арматуры на каждом кадре; ноль — курс первого кадра.</summary>
         private sealed class HipsTurnWatcher : IPoseFrameWatcher
         {
             private bool _hasStart;

@@ -7,20 +7,11 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// Всё снимается с позы покоя, а не задаётся числами: число разъехалось бы со скриптом сборки
-    /// при первой правке пропорций. Ноги идут парами «левая, правая» в порядке конечностей арматуры —
-    /// это стережёт <see cref="CreatureRigValidator"/>. Высоты берутся у левой ноги: арматура симметрична.
-    /// </remarks>
     public static class CreatureLegLayout
     {
         private const int LEGS_PER_PAIR = 2;
         private const float HALF = 0.5f;
 
-        /// <remarks>
-        /// Тело делится между поясами пополам между их суставами: передний несёт всё до кончика морды,
-        /// задний — всё до конца торса.
-        /// </remarks>
         public static LegPairLayout[] PairsOf(
             CreatureRigView rig,
             float scale,
@@ -48,7 +39,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return pairs;
         }
 
-        /// <summary>Сустав пояса в позе покоя, в осях корня: середина между суставами пары.</summary>
         public static Vector3 JointRestOf(CreatureRigView rig, int pair)
         {
             List<CreatureLimb> legs = LegsOf(rig.Definition);

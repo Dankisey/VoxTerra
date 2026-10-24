@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
-    /// <summary>Создаёт объекты кусков оружия по каталогу и вешает их на кости персонажа.</summary>
-    /// <remarks>
-    /// Материал общий с частями тела, а цвет у оружия вершинный, поэтому тонировка не ставится вовсе.
-    /// </remarks>
     public sealed class WeaponAssembler
     {
         private const ushort NO_WEAPON = 0;
@@ -23,10 +19,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             _material = material;
         }
 
-        /// <remarks>
-        /// <c>null</c> при незнакомом номере: такой бывает только при расхождении версий, и лучше остаться
-        /// без модели, чем без персонажа.
-        /// </remarks>
         public WeaponAssembly Assemble(CreatureRigView view, ushort weaponId, CombatantRenderParts renderParts = null)
         {
             if (view == null || _catalog == null)

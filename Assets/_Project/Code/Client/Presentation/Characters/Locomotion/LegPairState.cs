@@ -2,7 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Общая память двух ног и их пояса; порядком обновления владеет шагатель.</summary>
     internal struct LegPairState
     {
         public FootState LeftFoot;

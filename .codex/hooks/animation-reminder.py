@@ -41,14 +41,12 @@ def main():
         return
 
     tool_input = payload.get("tool_input", {})
-    # Обратные косые Windows сводятся к прямым, чтобы один шаблон ловил оба вида путей.
     touches_poses = any(POSE_PATH_PATTERN.search(text.replace("\\", "/")) for text in strings_of(tool_input))
 
     if touches_poses is False:
         return
 
-    # Памятка отдаётся байтами: stdout питона на Windows кодируется в системную
-    # кодировку, и кириллица в ответе хука превращается в мусор.
+    # Write bytes to avoid Windows console re-encoding.
     try:
         sys.stdout.buffer.write(io.open(REMINDER_PATH, "rb").read())
     except Exception:

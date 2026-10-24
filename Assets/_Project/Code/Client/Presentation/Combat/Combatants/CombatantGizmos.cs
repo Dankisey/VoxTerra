@@ -4,7 +4,6 @@ using UnityCamera = UnityEngine.Camera;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Формы ECS в окне сцены; игровое отображение включается через F3+B.</summary>
     [DisallowMultipleComponent]
     public sealed class CombatantGizmos : MonoBehaviour
     {

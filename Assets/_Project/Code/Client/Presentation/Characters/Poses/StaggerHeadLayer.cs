@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Круговое покачивание головы в прерывании — добавка поворота в осях головы поверх любой позы.</summary>
     public sealed class StaggerHeadLayer : IPoseLayer
     {
         private readonly StaggerHeadMotion _motion;

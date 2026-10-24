@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Stagger
 {
-    /// <summary>Косметическое покачивание головы: плавно включается и возвращает обычную позу.</summary>
     public sealed class StaggerHeadMotion
     {
         private const float FULL_TURN = 2f * math.PI;
@@ -49,7 +48,6 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
             _rollDegrees = math.sin(cycleRadians) * settings.RollDegrees * weight;
         }
 
-        /// <summary>Поворот головы в её собственных осях на этот кадр; нет — покачивания нет.</summary>
         public bool TryGetTurn(CreatureRigView rig, out Quaternion turnInHeadAxes)
         {
             turnInHeadAxes = Quaternion.identity;
@@ -66,7 +64,6 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
             return true;
         }
 
-        /// <summary>Сбрасывает часы покачивания; кости изменит только следующая сборка кадра.</summary>
         public void Reset()
         {
             _cycle = 0f;

@@ -74,12 +74,10 @@ namespace _Project.Code.Tests.Creatures
         [TearDown]
         public void TearDown()
         {
-            // WeaponAssembly принадлежит костям: удаление всего тела безопасно и в EditMode.
             _body?.Destroy();
             _objects?.Dispose();
         }
 
-        /// <remarks>Каждый кадр покоя — новый тик. Сначала поза доигрывает отпускание, как у игрока, затем тетива сразу прямая.</remarks>
         [TestCase(0)]
         [TestCase(59)]
         public void TwoShotsThenIdle_RestoresStraightStringRightAfterTheRelease(int framesAfterRelease)
@@ -106,7 +104,6 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void DrawnBow_HeadLooksAtTheTarget_WhileTheBowFollowsTheLeadPoint()
         {
-            // Цель сбоку, упреждение по курсу тела и выше: голова смотрит на цель, а не по курсу и вверх по дуге.
             float3 target = new float3(4f, 1.4f, 10f);
             float3 lead = new float3(0f, 3f, 12f);
             CombatActionState drawing = new CombatActionState
@@ -134,7 +131,6 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void DrawnBow_WhileTheBodyFacesAway_TheHeadStillLooksAtTheTarget()
         {
-            // Отход: корень тела смотрит прочь от цели, грудь с луком довёрнута к ней — голова не должна смотреть назад.
             float3 target = new float3(0f, 1.4f, 10f);
             _body.Rig.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             CombatActionState drawing = new CombatActionState

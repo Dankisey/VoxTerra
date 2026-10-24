@@ -6,11 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Кадр гуманоида повторяет записанные эталоны поз: перенос кода позы не меняет вида.</summary>
-    /// <remarks>
-    /// Эталон перезаписывают только пунктом меню и только когда вид меняют намеренно; тест сам его не
-    /// пишет. Расхождение — сначала искать ошибку переноса, а не расширять допуск.
-    /// </remarks>
     [TestFixture]
     public sealed class HumanoidPoseReferenceTests
     {

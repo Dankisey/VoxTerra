@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Показывает реплицированные статусы и боевую фазу, сохраняя вспышку урона и исходную тонировку.</summary>
     public sealed class MobStatusPresentation
     {
         private static readonly int _statusColorId = Shader.PropertyToID("_StatusColor");

@@ -2,8 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 {
-    /// <summary>Общие допуски точек пути и проекция на горизонталь.</summary>
-    /// <remarks>Статика содержит только константы и чистую формулу, общую для исполнителей земли и полёта.</remarks>
     internal static class MobPathMath
     {
         public const float WAYPOINT_REACH = 0.35f;

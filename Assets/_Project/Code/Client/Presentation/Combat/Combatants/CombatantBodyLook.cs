@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Как должно выглядеть тело бойца в этот кадр: обводка и призрак невидимости.</summary>
     public readonly struct CombatantBodyLook
     {
         private const float NO_OUTLINE = 0f;

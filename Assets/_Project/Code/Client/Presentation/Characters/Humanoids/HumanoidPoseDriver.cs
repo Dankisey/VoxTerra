@@ -9,11 +9,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
-    /// <summary>Строит кадр позы гуманоида из входа кадра: продвигает слои, собирает позу и накладывает остальные слои.</summary>
-    /// <remarks>
-    /// Порядок продвижения — код: шагатель идёт раньше тела, а действие — раньше слоёв, которым нужен его вес.
-    /// Порядок наложения — данные, список слоёв в настройках.
-    /// </remarks>
     public sealed class HumanoidPoseDriver
     {
         private const float PROCEDURAL = BoneBlender.FULL_WEIGHT;
@@ -30,7 +25,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public void Drive(HumanoidPose pose, in HumanoidPoseInput input)
         {
-            // Сглаживание первым: стопы ставятся по разнице позиций арматуры за кадр.
             pose.SmoothRig(input);
 
             CreatureRigView rig = pose.Rig;
@@ -53,7 +47,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
             Transform rigTransform = rig.transform;
 
-            // Масштаб корня выводится из высоты формы и обязан войти в мировые размеры.
             CharacterProportions body = CharacterProportions.Of(rig, rigTransform.lossyScale.y, _settings);
             StrikeLayer strike = pose.StrikeLayer;
             BowLayer bow = pose.BowLayer;
@@ -108,10 +101,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             pose.Equipment.RefreshGliderWing(pose.GlidePose);
         }
 
-        /// <remarks>
-        /// Оружие с ножнами убрано, пока руки на земле, и кисти пусты. Оружие без ножен остаётся в кисти — дубина
-        /// тролля, — и посадка кладёт его своим направлением: иначе оно сохраняло бы угол стойки и торчало вверх.
-        /// </remarks>
         private void ShowStaggerSeat(HumanoidPose pose)
         {
             bool holdsWeapon = pose.Equipment.TryGetPosedPieceOnHand(out CreatureBone holdBone, out Quaternion placement);
@@ -126,7 +115,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             );
         }
 
-        /// <remarks>Таз ещё в позе прошлого кадра: сборщик ставит его ниже, а пружине хватает и этой высоты.</remarks>
         private void AdvanceBelly(HumanoidPose pose, float scale, float deltaTime)
         {
             Transform hips = pose.Rig.BoneOf(CreatureBone.Hips);

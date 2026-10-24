@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Отношение между разными участниками одной фракции.</summary>
     [Serializable]
     public sealed class MobFactionSettings
     {

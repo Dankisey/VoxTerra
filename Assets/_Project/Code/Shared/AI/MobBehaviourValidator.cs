@@ -3,11 +3,6 @@ using _Project.Code.Shared.AI.Activities;
 
 namespace _Project.Code.Shared.AI
 {
-    /// <summary>Проверяет, что граф поведения собран: состояния есть, у каждого есть действие, переходы ведут в существующие состояния.</summary>
-    /// <remarks>
-    /// Переход в неизвестное состояние молча не сработал бы никогда, и существо застряло бы без единой ошибки.
-    /// Статический, как <c>MobSettingsValidator</c>, который его зовёт: чистая проверка данных без состояния.
-    /// </remarks>
     public static class MobBehaviourValidator
     {
         public static void Validate(MobBehaviourDefinition behaviour, string owner, List<string> errors)

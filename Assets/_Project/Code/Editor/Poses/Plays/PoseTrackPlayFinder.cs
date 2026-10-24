@@ -13,7 +13,6 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Находит, кто в игре играет дорожку: удар, способность, выстрел, атаку гоблина, посадку.</summary>
     public sealed class PoseTrackPlayFinder
     {
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
@@ -178,7 +177,6 @@ namespace _Project.Code.Editor.Poses.Plays
             }
         }
 
-        /// <remarks>Телесный жест совместим с любым оружием; вынимающий клинок — с оружием ближнего боя.</remarks>
         private void AddAbilityPlays(PoseTrack track, List<PoseTrackPlay> plays)
         {
             foreach (AbilityDefinition ability in _combat.Definitions.Abilities)
@@ -211,7 +209,6 @@ namespace _Project.Code.Editor.Poses.Plays
             }
         }
 
-        /// <summary>Выстрел лука, который не принадлежит оружию игрока, — атака существа: из стрелков-существ есть гоблин.</summary>
         private void AddCreatureShotPlays(PoseTrack track, List<PoseTrackPlay> plays)
         {
             foreach (ActionPresentation presentation in _presentation.Actions)
@@ -226,7 +223,6 @@ namespace _Project.Code.Editor.Poses.Plays
             }
         }
 
-        /// <summary>Удар, который не принадлежит ни оружию игрока, ни способности, — атака существа: из бьющих гуманоидов есть тролль.</summary>
         private void AddCreatureStrikePlays(PoseTrack track, List<PoseTrackPlay> plays)
         {
             foreach (ActionPresentation presentation in _presentation.Actions)

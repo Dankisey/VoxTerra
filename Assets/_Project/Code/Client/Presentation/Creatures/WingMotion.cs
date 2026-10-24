@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// Взмах несимметричный: вниз крыло идёт расправленным, вверх — сложенным в локте и запястье; одинаковый сгиб
-    /// в обе стороны читался птичьим. Фаза идёт от времени: крыло машет и в зависании.
-    /// </remarks>
     public sealed class WingMotion
     {
         private const float HALF = 0.5f;
@@ -33,10 +29,8 @@ namespace _Project.Code.Client.Presentation.Creatures
                 _wings[index] = wings[index];
         }
 
-        /// <summary>Доля текущего взмаха, от нуля до единицы. Ноль — крыло наверху и идёт вниз.</summary>
         public float Phase => _phase;
 
-        /// <summary>Насколько крылья сложены на земле: ноль — раскрыты в полёте, единица — сложены.</summary>
         public float FoldWeight => _foldWeight;
 
         public void Advance(float flightSpeed, bool isGrounded, float deltaTime)
@@ -50,7 +44,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _foldWeight = FootStepper.SmoothedScalar(_foldWeight, wantedFold, deltaTime, _settings.FoldTimeConstant);
         }
 
-        /// <summary>Поворот кости крыла в осях существа; часы продвигает только Advance.</summary>
         public bool TryGetTurn(CreatureBone bone, out Quaternion turnInCreatureAxes)
         {
             turnInCreatureAxes = Quaternion.identity;
@@ -71,8 +64,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return hasTurn;
         }
 
-        /// <summary>Подъём плеча над позой покоя, в градусах: наверху взмаха — вверх, внизу — глубоко вниз.</summary>
-        /// <remarks>Косинусная доводка у краёв: крыло тормозит перед разворотом, а не отскакивает от него.</remarks>
         public float ShoulderLiftDegrees()
         {
             float downstroke = _settings.DownstrokeShare;
@@ -85,8 +76,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return isGoingDown ? math.lerp(top, bottom, eased) : math.lerp(bottom, top, eased);
         }
 
-        /// <summary>Насколько крыло сложено в полёте: ноль на взмахе вниз, единица в середине взмаха вверх.</summary>
-        /// <remarks>Складывание начинается чуть раньше нижней точки и кончается к верхней — крыло раскрывается под новый взмах вниз.</remarks>
         public float StrokeFold()
         {
             float foldStart = _settings.DownstrokeShare - _settings.FoldLeadShare;
@@ -107,9 +96,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             float back = math.lerp(FlightBackDegreesOf(boneIndex, strokeFold), FoldedBackDegreesOf(boneIndex), _foldWeight);
             float twist = FlightTwistDegreesOf(boneIndex, strokeFold) * (1f - _foldWeight);
 
-            // Подъём — вокруг оси вперёд, заводка назад — вокруг оси вверх, то есть в плоскости крыла,
-            // поворот ладонью вверх — вокруг оси вбок. Для правого крыла положительные углы поднимают
-            // и уводят назад, для левого подъём и заводка зеркальны, а поворот ладонью вверх — нет.
             Quaternion foldedBack = Quaternion.AngleAxis(back * outward, Vector3.up);
             Quaternion lifted = Quaternion.AngleAxis(lift * outward, Vector3.forward);
             Quaternion twisted = Quaternion.AngleAxis(twist, Vector3.right);
@@ -117,7 +103,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             float pitchDegrees = _settings.RootPitchDegrees * (FOLDED - _foldWeight);
             bool hasRootPitch = boneIndex == SHOULDER && pitchDegrees != 0f;
 
-            // Наклон перед взмахом опускает внутреннюю кромку к телу; дети наследуют его от плеча.
             if (hasRootPitch)
                 turn = Quaternion.AngleAxis(pitchDegrees, Vector3.right) * turn;
 
@@ -159,7 +144,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return boneIndex > FOREARM ? _settings.HandTwistDegrees * strokeFold : 0f;
         }
 
-        /// <summary>Сложенное на земле крыло висит вдоль тела: плечо опущено, остальные кости лежат на нём.</summary>
         private float FoldedLiftDegreesOf(int boneIndex)
         {
             return boneIndex == SHOULDER ? -_settings.FoldDroopDegrees : 0f;

@@ -8,7 +8,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 {
-    /// <remarks>Текущее положение определяет выгрузку: преследователь продолжает занимать родное место вдали от лагеря.</remarks>
     public sealed class DespawnMobsSystem : IExecuteSystem
     {
         private readonly List<GameEntity> _mobBuffer = new List<GameEntity>();

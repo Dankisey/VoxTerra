@@ -13,10 +13,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>
-    /// Кадры отрисовки — по два на тик. Пока симуляция держит тело «не на земле»,
-    /// шагатель не должен играть прыжок: поджатые стопы и посадку после.
-    /// </remarks>
     [TestFixture]
     public sealed class StepUpFootPlacementTests
     {
@@ -141,7 +137,6 @@ namespace _Project.Code.Tests.Characters
             });
         }
 
-        /// <remarks>Ногу можно растянуть дальше кости, лишь бы у тела всегда была опора.</remarks>
         [Test]
         public void WalkingUpAStep_AlwaysKeepsAFootOnTheGround()
         {

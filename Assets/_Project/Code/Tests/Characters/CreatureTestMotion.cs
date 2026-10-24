@@ -4,11 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>
-    /// Водит существо по маршруту для проверок походки. Не симуляция: шаг кадровый, столкновений нет. Уступ выше <see cref="CreatureTestMotionSettings.MaxStepUp"/> и обрыв глубже
-    /// <see cref="CreatureTestMotionSettings.MaxStepDown"/> всё же останавливают существо: без этого походку не проверить.
-    /// Летящее держит высоту над самой высокой землёй впереди: поднимается до холма, а не в него.
-    /// </remarks>
     public sealed class CreatureTestMotion
     {
         private const float LINE_END_DISTANCE = 0.5f;
@@ -17,10 +12,8 @@ namespace _Project.Code.Tests.Characters
 
         private const float FLIGHT_PROBE_DOWN = 64f;
 
-        /// <summary>Меньше блока — уступ не проскочит.</summary>
         private const float LOOK_AHEAD_STEP = 0.5f;
 
-        /// <summary>Какая доля скорости остаётся у самой цели: без неё существо подползало бы к ней вечно.</summary>
         private const float ARRIVAL_MIN_SHARE = 0.15f;
 
         private readonly bool _isFlying;
@@ -36,7 +29,6 @@ namespace _Project.Code.Tests.Characters
         private float _speed;
         private bool _hasArrived;
 
-        /// <param name="feet">Где стоят ступни. У летящего — где они висят в воздухе.</param>
         public CreatureTestMotion(float3 feet, float yaw, bool isFlying = false)
         {
             _position = feet;
@@ -47,20 +39,16 @@ namespace _Project.Code.Tests.Characters
 
         public bool IsFlying => _isFlying;
 
-        /// <summary>Где стоят ступни: верхняя грань блока, без сглаживания. У летящего — желаемая высота полёта.</summary>
         public float3 Position => _position;
 
-        /// <summary>Где рисовать корень: по высоте корпус догоняет землю сглаженно.</summary>
         public float3 RenderedPosition => new float3(_position.x, _renderedHeight, _position.z);
 
-        /// <summary>Курс корпуса в радианах.</summary>
         public float Yaw => _yaw;
 
         public quaternion Rotation => quaternion.RotateY(_yaw);
 
         public bool IsBlocked => _isBlocked;
 
-        /// <summary>Начинает режим с текущего места: круг ложится справа, прямая идёт вперёд по курсу.</summary>
         public void Restart(CreatureTestMotionSettings settings)
         {
             _lineDirection = ForwardOf(_yaw);
@@ -69,7 +57,6 @@ namespace _Project.Code.Tests.Characters
             _circleCenter = _position + RightOf(_yaw) * settings.CircleRadius;
         }
 
-        /// <param name="target">Цель режимов «за игроком» и «к прицелу». Остальные её не читают.</param>
         public void Step(
             CreatureTestRoute route,
             float3 target,
@@ -84,8 +71,6 @@ namespace _Project.Code.Tests.Characters
             bool hasDirection = TryDesiredDirection(route, target, settings, out float3 direction);
             float wantedSpeed = hasDirection ? speed * ArrivalShareOf(route, target, settings) : 0f;
 
-            // Скорость меняется разгоном, а не скачком: скачок у самой цели давал частые старты и остановки
-            // и смену походки на каждом.
             _speed = MovedTowards(_speed, wantedSpeed, settings.Acceleration * deltaTime);
 
             if (hasDirection)
@@ -93,7 +78,6 @@ namespace _Project.Code.Tests.Characters
 
             if (_speed > 0f)
             {
-                // Доля считается после поворота: она смотрит на уже довёрнутый курс.
                 float3 heading = hasDirection ? direction : ForwardOf(_yaw);
                 float alignedSpeed = _speed * AlignedShareOf(heading, settings.TurningSpeedShare);
                 Advance(route, alignedSpeed, deltaTime, world, settings);
@@ -109,7 +93,6 @@ namespace _Project.Code.Tests.Characters
             _renderedHeight = FootStepper.SmoothedScalar(_renderedHeight, _position.y, deltaTime, settings.HeightTimeConstant);
         }
 
-        /// <summary>Нет земли в окне поиска — высота полёта.</summary>
         public float HeightAboveGround(IWorld world, CreatureTestMotionSettings settings)
         {
             float3 rendered = RenderedPosition;
@@ -139,8 +122,6 @@ namespace _Project.Code.Tests.Characters
             _renderedHeight = math.max(smoothedHeight, lowestHeight);
         }
 
-        /// <summary>Верх первого не-воздушного блока под точкой, считая воду: над озером летят над водой, а не у дна.</summary>
-        /// <remarks>Нет поверхности в окне поиска — считается, что существо уже на своей высоте.</remarks>
         private static float GroundUnder(IWorld world, float3 point, CreatureTestMotionSettings settings)
         {
             int column = (int)math.floor(point.x);
@@ -182,7 +163,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <summary>Касательная к кругу плюс поправка к его радиусу: сбился с круга — возвращается.</summary>
         private float3 CircleDirection(float radius)
         {
             float3 radial = Flat(_position - _circleCenter);
@@ -210,8 +190,6 @@ namespace _Project.Code.Tests.Characters
             return toEnd / distance;
         }
 
-        /// <summary>Дошедшее существо трогается снова, только когда цель отошла дальше зазора.</summary>
-        /// <remarks>Без зазора игрок, шагнувший на сантиметр, каждый раз будил существо на полный шаг.</remarks>
         private bool TryDirectionTo(float3 target, CreatureTestMotionSettings settings, out float3 direction)
         {
             float3 toTarget = Flat(target - _position);
@@ -243,7 +221,6 @@ namespace _Project.Code.Tests.Characters
             return current + math.clamp(wanted - current, -maxChange, maxChange);
         }
 
-        /// <remarks>Существо, которому надо назад, почти стоит и разворачивается на месте, а не описывает петлю.</remarks>
         private float AlignedShareOf(float3 direction, float turningShare)
         {
             float alignment = math.dot(ForwardOf(_yaw), direction);
@@ -260,10 +237,6 @@ namespace _Project.Code.Tests.Characters
             _yaw = FootStepper.WrappedAngle(_yaw + math.clamp(difference, -limit, limit));
         }
 
-        /// <remarks>
-        /// Идёт туда, куда смотрит, а не туда, куда хочет, — поэтому поворачивает дугой, а не боком.
-        /// Упёрлось — на прямой разворачивается, в остальных режимах стоит и доворачивает.
-        /// </remarks>
         private void Advance(CreatureTestRoute route, float speed, float deltaTime, IWorld world, CreatureTestMotionSettings settings)
         {
             float3 next = _position + ForwardOf(_yaw) * (speed * deltaTime);

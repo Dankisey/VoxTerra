@@ -13,11 +13,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Server.Features.Mobs
 {
-    /// <summary>Создаёт и убирает существо на сервере: сущность симуляции и её сетевой объект.</summary>
-    /// <remarks>
-    /// Номер выдаёт <c>NetworkIdAllocator</c>, и репликатор берёт его <b>до</b> спавна вместе с помеченными
-    /// компонентами. Владельца у объекта нет: существом правит сервер.
-    /// </remarks>
     public sealed class MobFactory : IMobSpawnFactory
     {
         private readonly NetworkManager _network;
@@ -66,12 +61,10 @@ namespace _Project.Code.Server.Features.Mobs
             _spawner.Despawn(entity);
         }
 
-        /// <remarks>Всё, что видят клиенты, у существа едет компонентами через репликатор.</remarks>
         private static void NothingToPrepare(MobNetworkBridge bridge)
         {
         }
 
-        /// <remarks>Проверяется весь подъём: свободная точка над крышей не разрешает пройти сквозь неё.</remarks>
         private void PlaceFlyingMob(GameEntity entity, float3 surfaceFeet)
         {
             MovementBody body = new MovementBody

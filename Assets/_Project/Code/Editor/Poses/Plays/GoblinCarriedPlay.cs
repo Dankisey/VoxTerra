@@ -6,8 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Гоблин в руке тролля, а затем брошенный: висит над землёй и летит дугой вперёд.</summary>
-    /// <remarks>Путь тела — только для вида: в игре его ведёт сервер, здесь — простая дуга под тяжестью.</remarks>
     public sealed class GoblinCarriedPlay : MobTrackPlay
     {
         private const int HANG_TICKS = 60;

@@ -9,13 +9,11 @@ using _Project.Code.Shared.Net.Bridges;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Удар оружия или способность игрока: замах, активная, отход и фиксация по тикам из боевого каталога.</summary>
     public sealed class PlayerStrikePlay : PlayerTrackPlay
     {
         private readonly CombatActionId _kind;
         private readonly byte _index;
 
-        /// <param name="index">Номер удара в связке или слот способности.</param>
         public PlayerStrikePlay(
             string label,
             CombatCatalog combat,

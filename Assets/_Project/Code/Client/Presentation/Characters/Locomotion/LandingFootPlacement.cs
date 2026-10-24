@@ -1,6 +1,5 @@
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Посадка начинает перенос к домам и сразу продолжает общий наземный кадр.</summary>
     internal sealed class LandingFootPlacement : GroundFootPlacement
     {
         private readonly FootPlacementMemory _memory;
@@ -21,7 +20,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public override FootPlacementMode Mode => FootPlacementMode.Landing;
 
-        /// <remarks>Режим воздуха снимается сразу, а стопы доезжают до земли переносом: по близости к дому на бегу он бы не снялся.</remarks>
         protected override void LandIfWasAirborne(in FootPlacementFrame frame)
         {
             if (_memory.WasAirborne == false)

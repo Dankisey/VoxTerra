@@ -4,10 +4,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Одна память ног, поясов и очереди; переход сценария её не пересоздаёт.</summary>
     internal sealed class FootPlacementMemory
     {
-        /// <summary>Левые ноги чётные, правые нечётные.</summary>
         private const int LEFT = 0;
 
         private const int LEGS_PER_PAIR = 2;
@@ -150,7 +148,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return Gaits == null ? LegCount : Gaits[GaitIndex].MaxLegsInAir;
         }
 
-        /// <remarks>Старт быстрой походки — прыжок с места: задняя пара, ждущая переднюю, успевает упереться в длину ног.</remarks>
         public bool IsPastTheAirLimitAllowed()
         {
             return IsStartingUp || IsAnyPairHoppingOrLanding();

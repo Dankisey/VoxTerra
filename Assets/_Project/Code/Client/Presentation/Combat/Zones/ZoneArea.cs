@@ -4,11 +4,6 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.Presentation.Combat.Zones
 {
-    /// <summary>Одна область на экране: кучка кубиков со своим сроком и, может быть, предмет в середине.</summary>
-    /// <remarks>
-    /// Меш у каждой области свой: раскладка кубиков зависит от ключа зоны, а общий меш сделал бы
-    /// все облака одинаковыми.
-    /// </remarks>
     public sealed class ZoneArea
     {
         private const float FULLY_SHOWN = 1f;
@@ -40,7 +35,6 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
             ApplyVisibility(FULLY_SHOWN);
         }
 
-        /// <summary>Возвращает <c>true</c>, когда область пора убрать по своему сроку.</summary>
         public bool IsFinished => _elapsedSeconds >= _lifetimeSeconds;
 
         public void Advance(float deltaTime)
@@ -66,11 +60,6 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
             return AreaMesh.Cloud(message.Radius, message.Height, visual.CubeSize, visual.CubeCount, message.Key);
         }
 
-        /// <remarks>
-        /// Предмет рисуется материалом персонажей, а не области: область — unlit-подсветка,
-        /// а шайба ловушки — вещь в мире. Поднят на половину высоты: пивот модели в середине,
-        /// а позиция зоны — пол.
-        /// </remarks>
         private MeshRenderer CreateProp(Mesh mesh, Material material)
         {
             if (mesh == null || material == null)
@@ -95,7 +84,6 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
             return renderer;
         }
 
-        /// <remarks>Гаснет только в конце: область, тающая с первой секунды, выглядит уже исчезающей.</remarks>
         private float VisibilityNow()
         {
             float fadeSeconds = _lifetimeSeconds * _visual.FadeShare;
@@ -111,10 +99,6 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
             return Mathf.Max(0f, remainingSeconds / fadeSeconds);
         }
 
-        /// <remarks>
-        /// Область гаснет альфой, а предмет — растворением, как персонаж в невидимости: он сплошной,
-        /// и общая альфа сделала бы шайбу призраком.
-        /// </remarks>
         private void ApplyVisibility(float visibility)
         {
             Color color = _visual.Color;

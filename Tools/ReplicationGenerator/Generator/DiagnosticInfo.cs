@@ -2,7 +2,6 @@ using Microsoft.CodeAnalysis;
 
 namespace CubePG.ReplicationGenerator
 {
-    /// <summary>Отказ, найденный при разборе компонента; сообщается после сбора всех компонентов.</summary>
     internal sealed class DiagnosticInfo
     {
         public readonly DiagnosticDescriptor Descriptor;

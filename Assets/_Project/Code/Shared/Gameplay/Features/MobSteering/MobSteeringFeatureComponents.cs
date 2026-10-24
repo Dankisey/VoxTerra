@@ -3,10 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 {
-    /// <remarks>
-    /// Доля скорости меняется разгоном, а не скачком: скачок «стою — бегу» у самой цели давал бы десятки
-    /// стартов и остановок в секунду. Продвижение нужно, чтобы заметить застрявшее существо.
-    /// </remarks>
     [Game]
     public sealed class MobSteeringComponent : IComponent
     {

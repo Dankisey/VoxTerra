@@ -7,12 +7,6 @@ using _Project.Code.Shared.Net.Bridges;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Находит боевое действие, которое сейчас видно на персонаже.</summary>
-    /// <remarks>
-    /// Видимый снимок хранит вид действия и номер в связке или слоте; оружие передаёт вызывающий код.
-    /// Способность берётся из набора этого игрока: набор — его выбор, и выводить его из порядка
-    /// каталога нельзя, иначе на чужом персонаже нарисовалась бы своя способность вместо применённой.
-    /// </remarks>
     public static class VisibleActionDefinitionFinder
     {
         public static bool TryFind(

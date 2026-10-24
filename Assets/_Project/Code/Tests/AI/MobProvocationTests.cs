@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <remarks>Волки и мыши тестовой сцены — одна фракция Creatures, внутри неё нейтральны.</remarks>
     [TestFixture]
     public sealed class MobProvocationTests
     {
@@ -48,7 +47,6 @@ namespace _Project.Code.Tests.AI
                 Assert.That(bystander.hasMobTarget, Is.False, "сосед вмешался в дуэль");
                 Assert.That(hasBystanderAttacked, Is.False);
 
-                // Ответный укус провоцирует обидчика так же, один на один: злиться можно только на укусившего.
                 if (offender.hasMobTarget)
                 {
                     Assert.That(offender.health.Current, Is.LessThan(offender.health.Max), "обидчик злится, хотя его не били");
@@ -69,7 +67,6 @@ namespace _Project.Code.Tests.AI
                 GameEntity second = scene.SpawnWolf(Ground(2f, 0f), 0f);
                 GameEntity third = scene.SpawnWolf(Ground(-2f, 0f), 0f);
 
-                // Дальше входа в бродячую стаю: невраждебный сосед ближе вошёл бы в неё и стал бы своим.
                 GameEntity bat = scene.SpawnBat(Ground(0f, OUTSIDER_DISTANCE), math.PI);
                 scene.RunTicks(2);
                 Assert.That(bat.mobPackId.Value, Is.Not.EqualTo(victim.mobPackId.Value), "мышь в одной стае с волками");
@@ -116,7 +113,6 @@ namespace _Project.Code.Tests.AI
             return new float3(x + 0.5f, MobTestScene.GROUND, z + 0.5f);
         }
 
-        /// <remarks>Обычный запрос урона: его проводит и снимает здоровье тика сцены.</remarks>
         private static void HitOnce(MobTestScene scene, GameEntity target, GameEntity source)
         {
             GameEntity hit = scene.World.Game.CreateEntity();

@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Якорь от владельца позы: точка кадра и поверхность, по которой ограничивается досягаемость.</summary>
     public readonly struct PoseAnchorPoint
     {
         public PoseAnchorPoint(Vector3 position, Vector3 toSurface, bool hasContact = true)

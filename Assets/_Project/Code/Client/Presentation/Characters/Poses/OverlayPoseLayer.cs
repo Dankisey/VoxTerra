@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Слой сборщика для позы поверх собранной: ставит её на позу под слоем и отдаёт итог своих костей.</summary>
     public sealed class OverlayPoseLayer : IPoseBeneathLayer
     {
         private readonly IOverlayPose _pose;
@@ -29,7 +28,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public bool IsShown => _pose.IsShown;
 
-        /// <summary>Сохраняет наследование от родителей, которых верхние слои ещё могут изменить.</summary>
         public OverlayPoseLayer WithParentAxes()
         {
             _usesParentAxes = true;
@@ -56,7 +54,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        /// <remarks>Вес позы уже вошёл в посчитанные точки: они смешаны с позой под слоем.</remarks>
+        // Captured targets already include the overlay weight; do not blend it twice.
         public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);

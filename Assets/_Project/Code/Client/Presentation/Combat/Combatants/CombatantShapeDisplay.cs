@@ -23,7 +23,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         All
     }
 
-    /// <summary>F3+B перебирает формы всех бойцов прямо поверх игры.</summary>
     public sealed class CombatantShapeDisplay : IInitializable, ILateTickable, IDisposable
     {
         private const int VIEW_CAPACITY = 32;
@@ -93,10 +92,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             _view.Show(_lines.Lines);
         }
 
-        /// <remarks>
-        /// Объём ставится от ступней по закреплённому курсу удара — так же его ставит сервер. Всё действие он белый
-        /// и едет за доворотом, в активной фазе — красный.
-        /// </remarks>
         private void AddStrikeVolume(GameEntity body, Transform displayedBody)
         {
             bool hasAction = body.hasCombatActionState && _combat != null;

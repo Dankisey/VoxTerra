@@ -7,11 +7,8 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Creatures
 {
-    /// <summary>Общие шаги сборки арта существ: импорт арматуры без аниматора, префаб увеличенной арматуры, меш части.</summary>
-    /// <remarks>Статика — команды редактора без состояния; одна копия у всех существ, чтобы импорт не разъехался.</remarks>
     public static class CreatureArtAssets
     {
-        /// <remarks>Без аватара и аниматора: с ними на объекте появится <c>Animator</c> и будет спорить с процедурным слоем за кости.</remarks>
         public static void ImportRigModel(string path, string generator)
         {
             AssetDatabase.ImportAsset(path);
@@ -30,8 +27,6 @@ namespace _Project.Code.Editor.Creatures
             importer.SaveAndReimport();
         }
 
-        /// <summary>Сохраняет арматуру как префаб с равным масштабом по осям: пропорции задают кости, масштаб — только размер.</summary>
-        /// <remarks>Временный экземпляр живёт в своей сцене предпросмотра: открытая сцена не меняется.</remarks>
         public static GameObject SaveScaledRig(GameObject source, string prefabPath, string name, float scale)
         {
             Scene previewScene = EditorSceneManager.NewPreviewScene();
@@ -54,7 +49,6 @@ namespace _Project.Code.Editor.Creatures
             }
         }
 
-        /// <summary>Записывает меш в ассет, сохраняя GUID прежнего: ссылки видов на часть не рвутся.</summary>
         public static Mesh SaveMesh(Mesh built, string path)
         {
             Mesh saved = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -70,7 +64,7 @@ namespace _Project.Code.Editor.Creatures
             Object.DestroyImmediate(built);
             EditorUtility.SetDirty(saved);
             AssetDatabase.SaveAssetIfDirty(saved);
-            // CopySerialized не обновляет уже загруженную в видеокарту геометрию: без перезагрузки редактор рисует старый меш.
+            // Reload to refresh GPU geometry after CopySerialized.
             Resources.UnloadAsset(saved);
 
             return AssetDatabase.LoadAssetAtPath<Mesh>(path);

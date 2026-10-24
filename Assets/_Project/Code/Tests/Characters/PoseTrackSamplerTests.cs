@@ -76,7 +76,6 @@ namespace _Project.Code.Tests.Characters
             Assert.That(math.dot(end.WeaponDirection, new float3(0f, 0f, 1f)), Is.GreaterThan(0.999f));
         }
 
-        /// <remarks>Так у лука смешивается ось: кончик с той же дугой, что у кисти, даёт прямую смесь направлений.</remarks>
         [Test]
         public void TipArcEqualToHandArc_BlendsTheWeaponDirectionEvenly()
         {

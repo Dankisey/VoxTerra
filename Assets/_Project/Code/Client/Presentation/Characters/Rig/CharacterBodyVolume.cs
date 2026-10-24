@@ -3,17 +3,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    /// <summary>Грубая коробка тела — торс и голова, — чтобы кисть и клинок не заходили внутрь.</summary>
-    /// <remarks>
-    /// Не форма столкновений, только картинка. Числа сняты с моделей частей: меняешь пропорции — меняй и здесь,
-    /// тест увидит расхождение сразу. Оси персонажа от ступней: X вправо, Y вверх, Z вперёд.
-    /// </remarks>
     public static class CharacterBodyVolume
     {
-        /// <summary>Половина кубика кисти. С этим запасом проверяется её центр.</summary>
         public const float HAND_MARGIN = 0.125f;
 
-        /// <summary>Половина толщины клинка. С этим запасом проверяется его отрезок.</summary>
         public const float BLADE_MARGIN = 0.02f;
 
         private const float OUTSIDE = 0f;
@@ -22,8 +15,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
         private static readonly BodyBox Torso = new BodyBox(0.281f, 0.188f, 0.5f, 1.25f);
         private static readonly BodyBox Head = new BodyBox(0.375f, 0.344f, 1.25f, 2f);
 
-        /// <summary>Ноль — точка снаружи.</summary>
-        /// <param name="margin">Запас: половина габарита того, что проверяем.</param>
         public static float Penetration(float3 point, float margin, float scale)
         {
             float intoTorso = Torso.PenetrationOf(point, margin, scale);
@@ -32,7 +23,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             return math.max(intoTorso, intoHead);
         }
 
-        /// <remarks>Сквозь голову проходит именно середина клинка, пока кисть и кончик снаружи.</remarks>
         public static float SegmentPenetration(float3 from, float3 to, float margin, float scale, int steps)
         {
             float worst = OUTSIDE;

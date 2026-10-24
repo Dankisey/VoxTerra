@@ -5,7 +5,6 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Combat
 {
-    /// <summary>Подключает готовый боевой каталог без сброса его определений и параметров прицеливания.</summary>
     public static class CombatCatalogAssetMenu
     {
         private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";

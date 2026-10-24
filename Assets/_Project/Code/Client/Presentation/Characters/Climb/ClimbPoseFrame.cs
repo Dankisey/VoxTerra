@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    /// <summary>Всё о теле у стены в этом кадре: оси относительно стены, форма, переход и настройки позы.</summary>
     internal readonly struct ClimbPoseFrame
     {
         private const float BODY_INSIDE_MARGIN = 0.1f;
@@ -42,15 +41,12 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
 
         public CharacterClimbPoseSettings Settings { get; }
 
-        /// <summary>Последнее состояние у стены: на отпускании поза гаснет у той же стены.</summary>
         public ClimbState Climb { get; }
 
-        /// <summary>Доля перехода, сглаженная по кадрам: симуляция меняет её раз в тик.</summary>
         public float ShownProgress { get; }
 
         public Vector3 Root { get; }
 
-        /// <summary>Курс тела по горизонтали, единичный вектор: лицом к стене, у угла — в угол.</summary>
         public Vector3 Facing { get; }
 
         public Vector3 Right { get; }
@@ -61,10 +57,8 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
 
         public float Height { get; }
 
-        /// <summary>Как далеко кисть может быть от плеча: дальше кости.</summary>
         public float HandReach { get; }
 
-        /// <summary><c>null</c> — ставить на плоскость стены без проверки.</summary>
         public IWorld World { get; }
 
         public Vector3 BodyCenterAt(float height)

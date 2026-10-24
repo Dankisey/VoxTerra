@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Одна инструкция визуальной дорожки действия: когда сработать и что показать.</summary>
     [Serializable]
     public sealed class ActionVisualInstructionData
     {

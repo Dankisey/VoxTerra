@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Маркеры таза и опор шагателя, сектор текущей атаки; только в редакторе.</summary>
     [DisallowMultipleComponent]
     public sealed class CharacterGizmos : MonoBehaviour
     {
@@ -66,10 +65,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 DrawActiveAttack();
         }
 
-        /// <remarks>
-        /// Оба ограничения ног считаются от таза. Стопа, прижатая к поверхности шара достижимости, значит, что
-        /// тело едет быстрее, чем ноги успевают переставляться.
-        /// </remarks>
         private void DrawHip()
         {
             Vector3 hip = _character.Pose.Feet.Hip;
@@ -171,7 +166,6 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
-        /// <remarks>Дом — куда стопу тянет тело, щуп — где она искала опору; цвет — стоит она или летит.</remarks>
         private void DrawFoot(Vector3 home, Vector3 foot, bool isPlanted)
         {
             Gizmos.color = HomeColor;

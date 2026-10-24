@@ -3,8 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Щупает опору для пояса ног, вынесенного от корня: под его участком тела и рядом на его уровне.</summary>
-    /// <remarks>Двуногого не касается: его пояс над корнем, и опору ему даёт симуляция.</remarks>
     public static class PairGroundProbe
     {
         private const float SEGMENT_PROBE_STEP = 0.25f;
@@ -18,7 +16,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const int RIGHT_EDGE = 1;
         private const float NO_PROBE_UP = 0f;
 
-        /// <summary>Наибольшая опора под участком тела, который несёт пояс: по середине и по краям.</summary>
         public static float SegmentGroundOf(
             float3 root,
             quaternion rotation,
@@ -48,10 +45,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return highest == float.MinValue ? fallback : highest;
         }
 
-        /// <remarks>
-        /// На лестнице пояс часто стоит над нижней ступенью, поднятый к верхней, и лапы до низа не достают. К найденному
-        /// краю добавляется ещё шаг: на самом ребре стопа висела бы половиной в воздухе.
-        /// </remarks>
         public static bool TryFindSupportShift(
             float3 root,
             quaternion rotation,

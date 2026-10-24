@@ -7,13 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 {
-    /// <summary>Просит толчок в себя, которым существо прыгает в замахе: вверх и вперёд по курсу удара.</summary>
-    /// <remarks>
-    /// Тик выбран так, чтобы тело упало к началу активной фазы (<see cref="ActionLeap"/>). Толчок исполняет общая система
-    /// толчков ниже по тику, движение получает его следующим тиком — поэтому запрос уходит за тик до отрыва. Вертикаль
-    /// толчка отрабатывает разом, как прыжок; горизонталь в воздухе не гаснет, а действие держит существо на месте,
-    /// и ходьба её не перебивает.
-    /// </remarks>
     public sealed class LaunchMobLeapsSystem : IteratingSystem
     {
         private const uint REQUEST_LEAD_TICKS = 1u;

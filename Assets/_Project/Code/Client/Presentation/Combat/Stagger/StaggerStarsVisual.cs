@@ -4,7 +4,6 @@ using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Combat.Stagger
 {
-    /// <summary>Кубики ошеломления: размер, круговое движение и затухающий след.</summary>
     [Serializable]
     public sealed class StaggerStarsVisual
     {

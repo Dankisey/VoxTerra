@@ -4,8 +4,6 @@ using UnityEngine.SceneManagement;
 
 namespace _Project.Code.Editor.Content
 {
-    /// <summary>Проверяет условия безопасного запуска команд авторинга.</summary>
-    /// <remarks>Статика — проверки для входов Unity MenuItem и batch executeMethod.</remarks>
     public static class ContentAuthoringGuard
     {
         public static void RequireEditMode()
@@ -14,7 +12,6 @@ namespace _Project.Code.Editor.Content
                 throw new InvalidOperationException("Stop Play Mode before editing content.");
         }
 
-        /// <remarks>Изменённую сцену не трогает: сохранение прихватило бы чужие правки.</remarks>
         public static void RequireCleanScene()
         {
             RequireEditMode();

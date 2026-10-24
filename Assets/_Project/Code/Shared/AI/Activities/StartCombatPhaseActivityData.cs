@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
-    /// <summary>Ждёт свободного действия и очереди, начинает заданную строку и переводит бой в следующую фазу.</summary>
     [Serializable]
     [InspectorNameForType("Start Combat Phase", "Stops, waits for its attack turn, starts the chosen action once and sets the combat phase.")]
     public sealed class StartCombatPhaseActivityData : MobActivityData

@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Плавание гоблина тем же циклическим исполнителем, включая ноги во время выстрела.</summary>
     public sealed class GoblinSwimPlay : MobTrackPlay
     {
         private const int MOTION_TICKS = 120;

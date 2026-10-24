@@ -8,12 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    /// <summary>Один снаряд на экране: меш, дуга, страховочный срок и уходящее смещение от дуги.</summary>
-    /// <remarks>
-    /// Модель направлена вдоль Y, кончик берётся из bounds меша. Дуга идёт теми же подшагами, что и серверный
-    /// снаряд; кадр лишь интерполирует между ними. <see cref="FollowRest"/> зовут после того, как тела встали
-    /// в позу кадра.
-    /// </remarks>
     public sealed class FlyingProjectile
     {
         private const float NO_DEPTH = 0f;
@@ -74,10 +68,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return this;
         }
 
-        /// <remarks>
-        /// Иначе предсказанная стрела пролетает цель, пока не придёт серверный rest, и прыгает назад. Сервер может
-        /// промахнуться: тогда через <paramref name="waitSeconds"/> стрела летит дальше сквозь это тело.
-        /// </remarks>
         public FlyingProjectile WithBodyStop(IProjectileBodyFinder bodies, float waitSeconds)
         {
             _bodies = bodies;
@@ -86,11 +76,9 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return this;
         }
 
-        /// <remarks>Начатое схождение из руки продолжается к новой дуге.</remarks>
         public void Apply(ProjectileVisualMessage message)
         {
-            // Обычный spawn и досылка могут встретиться после rest. Старый снимок полёта
-            // не должен снова выпускать уже воткнувшуюся стрелу.
+            // Late spawn or catch-up messages must not restart an already resting arrow.
             if (_isResting)
                 return;
 
@@ -106,7 +94,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             Show();
         }
 
-        /// <param name="bone">Кость, с которой снаряд дальше движется; <c>null</c> — следует поверхности.</param>
         public void ApplyRest(ProjectileRestMessage message, Transform surface, Transform bone)
         {
             bool isOnSurface = HasSurface(message, surface);
@@ -117,7 +104,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             StartResting(message, contact + direction * _restEmbedDepth, rotation, surface, bone);
         }
 
-        /// <summary>Ставит снаряд по косметической позе в осях тела, а не в серверную точку.</summary>
         public void ApplyBodyRest(ProjectileRestMessage message, Transform surface, Transform bone, BodyRestPlacement placement)
         {
             if (HasSurface(message, surface) == false)
@@ -140,7 +126,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             Show();
         }
 
-        /// <summary>Возвращает <c>true</c>, когда снаряд пора убрать: по страховочному сроку полёта или по сроку отдыха.</summary>
         public bool IsFinishedAt(uint tick)
         {
             return _isResting ? tick >= _rest.UntilTick : _remainingSeconds <= 0f;
@@ -232,7 +217,6 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             _pendingSeconds = 0f;
         }
 
-        /// <remarks>Прямой участок отсчитывается целыми тиками дуги, как у сервера (<see cref="ProjectileFall"/>).</remarks>
         private void AdvanceFlightTick(IWorld world, uint tick)
         {
             bool isStraight = _straightTicksLeft > 0;
@@ -324,10 +308,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return true;
         }
 
-        /// <remarks>
-        /// Держится наконечник, а не начало меша: торс гуманоида растягивается по длине, и начало меша
-        /// далеко от тела уводило бы наконечник из модели.
-        /// </remarks>
+        // Anchor the tip so torso stretching cannot pull it out of the mesh.
         private void HoldOn(Transform bone)
         {
             _bone = bone;
@@ -359,10 +340,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             return Quaternion.AngleAxis(rollDegrees, forward) * Quaternion.FromToRotation(Vector3.up, forward);
         }
 
-        /// <remarks>
-        /// Снаряд смотрит по дуге, а не по пути схождения: так он вылетает из лука под тем же углом,
-        /// под которым лежал на тетиве, а не доворачивается к груди.
-        /// </remarks>
+        // Follow arc velocity so hand-offset convergence does not turn the arrow toward the chest.
         private void Show()
         {
             if (_isWaitingAtBlock)

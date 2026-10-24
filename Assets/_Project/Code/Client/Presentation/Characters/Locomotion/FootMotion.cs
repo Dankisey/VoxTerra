@@ -4,10 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <remarks>
-    /// Опорная стопа не двигается и не сглаживается — проскальзывание невозможно по построению. Переносимая в конце
-    /// встаёт точно в цель.
-    /// </remarks>
     public static class FootMotion
     {
         private const float PHASE_START = 0f;
@@ -15,7 +11,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const float FLAT = 0f;
         private const float NO_ARC = 0f;
 
-        /// <summary>Сколько подтягивания отрисовки к пределу ноги ещё не повод шагать: на доли миллиметра тянет почти всегда.</summary>
         private const float ALLOWED_PULL = 0.01f;
 
         public static void Plant(ref FootState foot, float3 point, float yaw)
@@ -31,7 +26,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.SettleHeight = 0f;
         }
 
-        /// <remarks>Переносом, а не догоном: он кончается точной постановкой. Без дуги — подъём по пути читался бы подскоком.</remarks>
         public static void StartLanding(ref FootState foot, float3 home, float bodyYaw, float swingSeconds)
         {
             BeginSwingFromRendered(ref foot);
@@ -68,7 +62,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.Mode = FootMode.Stepping;
         }
 
-        /// <remarks>По прямой стопа прошла бы сквозь угол блока. Ниже таза её держит общее ограничение ноги.</remarks>
         public static void StartLedgeStep(ref FootState foot, float3 target, float targetYaw, float swingSeconds, CharacterAnimationSettings settings)
         {
             BeginSwingFromRendered(ref foot);
@@ -82,7 +75,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.Mode = FootMode.Stepping;
         }
 
-        /// <summary>Сглаженно тянет стопу к желаемой точке, и её логическая точка едет вместе с отрисовкой.</summary>
         public static void Chase(ref FootState foot, float3 desired, float bodyYaw, float deltaTime, float timeConstant)
         {
             foot.Mode = FootMode.Chasing;
@@ -124,10 +116,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.RenderedYaw = foot.SwingFromYaw + FootStepper.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.SwingProgress);
         }
 
-        /// <remarks>
-        /// В переносе — напрямую: за несколько тиков переноса сглаживание не доходит до угла. Приземление разворачивает
-        /// носок из воздушного угла в плоскую стопу одним движением, без угла отталкивания.
-        /// </remarks>
         public static void ApplyPitch(ref FootState foot, float deltaTime, CharacterAnimationSettings settings)
         {
             if (foot.Mode == FootMode.Stepping)
@@ -145,10 +133,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.Pitch = FootStepper.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.Legs.PitchTimeConstant);
         }
 
-        /// <remarks>
-        /// Правится только высота отрисовки, точка постановки не двигается — проскальзывания нет. Нужно потому,
-        /// что точка ставится от сглаженного корня, который в момент касания ещё не осел.
-        /// </remarks>
+        // Settle only the rendered height; moving the planted point would cause sliding.
         public static void SettleOnGround(
             ref FootState foot,
             float3 root,
@@ -169,10 +154,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.Rendered.y = foot.Position.y + foot.SettleHeight;
         }
 
-        /// <remarks>
-        /// Меряется тем же ограничением, каким правится отрисовка, а не расстоянием до таза: сфера ещё цела,
-        /// а поперечный вылет уже съел продольный запас, и стопу тянуло рывком.
-        /// </remarks>
         public static bool IsOutOfReach(in FootState foot, float3 hip, quaternion rotation, in CharacterProportions body)
         {
             float3 constrained = FootStepper.ConstrainedToJoint(

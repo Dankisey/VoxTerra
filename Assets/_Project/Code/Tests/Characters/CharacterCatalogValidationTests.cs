@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>Проверяется, что проверка вообще срабатывает: правило, которое ничего не ловит, выглядит как правило, которое ловит всё.</remarks>
     [TestFixture]
     public sealed class CharacterCatalogValidationTests
     {
@@ -66,7 +65,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
-        /// <remarks>Часть шире коробки столкновений ничего заметно не ломает, но персонаж начинает задевать стены.</remarks>
         [Test]
         public void Validate_TooWidePart_Fails()
         {
@@ -76,7 +74,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
-        /// <remarks>Волосы и шляпы не физичны и выходят за силуэт.</remarks>
         [Test]
         public void Validate_WideAttachment_Passes()
         {
@@ -167,7 +164,6 @@ namespace _Project.Code.Tests.Characters
             return new CharacterPreset("Тест", slotParts, attachments, tints);
         }
 
-        /// <summary>Вершины не важны: проверка смотрит только на границы.</summary>
         private Mesh MeshOf(float width)
         {
             Mesh mesh = new Mesh();

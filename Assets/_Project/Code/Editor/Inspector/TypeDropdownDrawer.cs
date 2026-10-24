@@ -7,12 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Inspector
 {
-    /// <summary>Рисует поле <c>[SerializeReference]</c> одной строкой выбора типа и полями выбранного типа под ней.</summary>
-    /// <remarks>
-    /// Без заголовков, сворачиваний и служебных подписей: в инспекторе видно «что выбрано» и «какие у него числа».
-    /// Список типов — все не абстрактные <c>[Serializable]</c>-наследники типа поля; имя и подсказку
-    /// даёт <see cref="InspectorNameForTypeAttribute"/>, иначе — имя класса без хвоста «Data».
-    /// </remarks>
     [CustomPropertyDrawer(typeof(TypeDropdownAttribute))]
     public sealed class TypeDropdownDrawer : PropertyDrawer
     {

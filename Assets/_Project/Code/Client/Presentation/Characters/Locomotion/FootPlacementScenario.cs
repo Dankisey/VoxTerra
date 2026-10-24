@@ -7,7 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Сценарий продвигает ноги до сборки; запрос цели читает текущую позу без переходов.</summary>
     internal abstract class FootPlacementScenario : IPoseLayer
     {
         private readonly FootPlacementMemory _memory;

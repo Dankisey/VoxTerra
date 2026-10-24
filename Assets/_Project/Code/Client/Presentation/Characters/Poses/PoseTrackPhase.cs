@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Одна фаза дорожки: движения частей тела и общая форма хода во времени.</summary>
-    /// <remarks>Ход общий на все части: кисть и клинок, разогнанные по-разному, расходились посреди реза.</remarks>
     [Serializable]
     public sealed class PoseTrackPhase
     {

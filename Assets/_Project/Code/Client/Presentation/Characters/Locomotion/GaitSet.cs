@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <remarks>
-    /// Переключение с запасом: скорость считается по смещению сглаженного тела и на последнем знаке гуляет
-    /// всегда, и без запаса существо на пороговой скорости дёргалось бы между походками каждый кадр.
-    /// </remarks>
     [Serializable]
     public sealed class GaitSet
     {
@@ -35,11 +31,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float SwitchMargin => _switchMargin;
         public Gait this[int index] => _gaits[index];
 
-        /// <summary>Какая походка идёт при этой скорости, если сейчас идёт <paramref name="current"/>.</summary>
-        /// <remarks>
-        /// Вверх — по порогу, вниз — по порогу минус запас. Пропускать походки можно разом в обе
-        /// стороны: сорвавшийся в галоп не обязан кадр идти шагом.
-        /// </remarks>
         public int Select(int current, float speed)
         {
             if (_gaits.Count == 0)

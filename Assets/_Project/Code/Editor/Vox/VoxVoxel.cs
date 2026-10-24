@@ -1,6 +1,5 @@
 namespace _Project.Code.Editor.Vox
 {
-    /// <remarks>Оси файловые — вверх смотрит Z. В оси Unity перекладывает только <see cref="VoxMeshBuilder"/>.</remarks>
     public readonly struct VoxVoxel
     {
         public readonly byte X;

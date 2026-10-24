@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 {
-    /// <summary>Данные одного тика без ссылки на изменяемую сущность.</summary>
     public readonly struct MobSteeringInput
     {
         public readonly IWorld World;

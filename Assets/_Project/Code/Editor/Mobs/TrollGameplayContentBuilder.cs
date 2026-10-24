@@ -13,11 +13,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>Собирает игровую часть крупного монстра: вид, путь, поведение, удар сверху из боевого каталога и его отображение.</summary>
-    /// <remarks>
-    /// Числа ставятся только новому ассету; подобранные в инспекторе потом не переписываются.
-    /// Мир ставит тролля только вожаком лагеря (<see cref="MobCampContentBuilder"/>); отдельно — отладочная клавиша.
-    /// </remarks>
     public static class TrollGameplayContentBuilder
     {
         private const ushort SPECIES_ID = 4;
@@ -37,10 +32,8 @@ namespace _Project.Code.Editor.Mobs
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string TROLL_DEPENDENCY = "зависимость контента тролля";
 
-        /// <summary>Чуть уже трёх блоков: тело проходит в проём шириной три блока.</summary>
         private const float MOVEMENT_RADIUS = 1.45f;
 
-        /// <summary>На арт-воксель ниже модели в четыре блока, как у игрока: проходит под потолком в четыре блока.</summary>
         private const float MOVEMENT_HEIGHT = 3.9375f;
 
         private const float MOVE_SPEED = 4f;
@@ -52,7 +45,6 @@ namespace _Project.Code.Editor.Mobs
         private const float HEAD_DAMAGE_MULTIPLIER = 1.5f;
         private const int PACK_ATTACK_LIMIT = 1;
 
-        /// <summary>Тролль занимает два места очереди: пока он бьёт, рядом атакует меньше гоблинов.</summary>
         private const int PACK_TURN_COST = 2;
         private const float STRIKE_MIN_DISTANCE = 3.75f;
         private const float STRIKE_REACH = 6.75f;
@@ -81,15 +73,12 @@ namespace _Project.Code.Editor.Mobs
         private const float LATER_PHASE_COOLDOWN_SHARE = 0.75f;
         private const int THROW_MAX_LEAD_TICKS = 30;
 
-        /// <summary>Ждёт очереди вплотную, а место берёт издали: бросок своего начинается с 18 м.</summary>
         private const float ATTACK_WAIT_DISTANCE = 4f;
         private const float ATTACK_APPROACH_DISTANCE = 18f;
 
-        // Коробки в позе покоя: толстый корпус над короткими ногами и маленькая голова над ним.
         private static readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 1.95f, 0.05f), new float3(2.5f, 2.4f, 2f));
         private static readonly BodyBox _headBox = new BodyBox(new float3(0f, 3.5f, 0.35f), new float3(0.8f, 0.8f, 0.8f));
 
-        // Оглушённый, он сидит, сильно откинувшись назад и запрокинув голову: голова ниже и позади тела. Сняты с модели в посадке тролля.
         private static readonly BodyBox _staggerTorsoBox = new BodyBox(new float3(0f, 1.3f, -0.9f), new float3(2.5f, 2.6f, 3f));
         private static readonly BodyBox _staggerHeadBox = new BodyBox(new float3(0f, 2.5f, -2.1f), new float3(0.8f, 0.8f, 0.8f));
 
@@ -160,12 +149,6 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssetIfDirty(visuals);
         }
 
-        /// <remarks>
-        /// Удар сверху — издали, размах — вплотную, плюх — на ближнем подходе, оба торнадо — на подходе; до фаз боя торнадо выпадают редко.
-        /// Удары дубиной начинаются, только если объём достаёт врага: с уступа над ним тролль не машет, а спускается.
-        /// Плюх прыгает к месту удара, а торнадо идёт к цели само — их досягаемость от места старта не проверяется.
-        /// Бросок своего — дальше любого удара, и только когда под рукой есть гоблин шайки.
-        /// </remarks>
         private static MobAttackOption[] Attacks(CombatActionDefinition strike)
         {
             return new[]
@@ -221,7 +204,6 @@ namespace _Project.Code.Editor.Mobs
             return club;
         }
 
-        /// <remarks>Тяжёлое тело не прыгает и не карабкается: уступ выше ступени и разрыв для него — стена.</remarks>
         private static MobPathSettings LoadOrCreatePaths()
         {
             MobPathSettings paths = AssetDatabase.LoadAssetAtPath<MobPathSettings>(PATHS_PATH);

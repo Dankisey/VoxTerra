@@ -8,7 +8,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Выстрел гоблина: его атака существа с замахом, активной фазой и отходом по тикам из каталога.</summary>
     public sealed class GoblinShotPlay : MobTrackPlay
     {
         public const ushort SHOT_ID = 302;

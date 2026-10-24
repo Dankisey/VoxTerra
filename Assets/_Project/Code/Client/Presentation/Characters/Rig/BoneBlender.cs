@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    /// <summary>Ставит кость в целевую позу с весом: единица — точно в цель, меньше — смесь с тем, что на кости уже стоит.</summary>
-    /// <remarks>Смесь идёт от текущей позы кости, поэтому поза действия ложится поверх процедурной и уходит с неё плавно.</remarks>
     public static class BoneBlender
     {
         public const float FULL_WEIGHT = 1f;
@@ -30,7 +28,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             bone.rotation = weight >= FULL_WEIGHT ? rotation : Quaternion.Slerp(bone.rotation, rotation, weight);
         }
 
-        /// <remarks>Наклон носка — до позы покоя, в осях персонажа: в осях кости его пришлось бы искать вручную.</remarks>
         public static void PlaceTowards(CreatureRigView rig, CreatureBone bone, float3 point, float yaw, float pitch, float weight)
         {
             Transform boneTransform = rig.BoneOf(bone);

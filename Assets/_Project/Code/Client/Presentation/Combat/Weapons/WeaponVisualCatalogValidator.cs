@@ -3,11 +3,6 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
-    /// <summary>Проверяет каталог оружия и собирает все ошибки разом.</summary>
-    /// <remarks>
-    /// Ловит тихие ошибки ручного набора — те, что на экране выглядят как «оружия почему-то нет»:
-    /// кусок без модели, повтор номера, кусок, невидимый в обоих состояниях.
-    /// </remarks>
     public static class WeaponVisualCatalogValidator
     {
         private const ushort NO_WEAPON_ID = 0;

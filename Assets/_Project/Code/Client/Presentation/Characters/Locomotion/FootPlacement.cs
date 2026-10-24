@@ -8,8 +8,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Общий шагатель гуманоидов и существ: готовит кадр и передаёт его текущему сценарию.</summary>
-    /// <remarks>Переходы и часы меняются только в Update. Сборщик читает цели через тот же интерфейс, что у остальных слоёв.</remarks>
     public sealed class FootPlacement : IPoseLayer
     {
         private const float INITIAL_REST_SECONDS = 10f;
@@ -63,7 +61,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public PoseLayerKind Kind => PoseLayerKind.Stepper;
 
-        /// <summary>Сценарий последнего кадра; следующий переход произойдёт только в Update.</summary>
         public FootPlacementMode Mode => _scenario.Mode;
 
         public int LegCount => _memory.LegCount;
@@ -72,7 +69,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public int GaitIndex => _memory.GaitIndex;
 
-        /// <summary>Щиколотка левой стопы первой пары.</summary>
         public float3 LeftFoot => FootOf(LEFT);
 
         public float3 RightFoot => FootOf(RIGHT);
@@ -81,13 +77,10 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float LeftPitch => FootPitchOf(LEFT);
         public float RightPitch => FootPitchOf(RIGHT);
 
-        /// <summary>Фаза походки, защёлкнутая на отрывах ног, чтобы не жить своей жизнью: от неё идут мах рук и качание корпуса.</summary>
         public float GaitPhase => _memory.GaitPhase;
 
-        /// <summary>Скорость видимого тела по смещению корня за кадр: вторичное движение отвечает экрану, а не симуляции.</summary>
         public float3 BodyVelocity => _memory.BodyVelocity;
 
-        /// <summary>Насколько тело идёт: 0 — стоит, 1 — идёт; сглажено, чтобы стопа позы не дёргалась на каждом шаге.</summary>
         public float WalkingShare => _memory.WalkingShare;
 
         public bool IsAirborne => _memory.WasAirborne;
@@ -120,7 +113,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return _memory.StateOf(leg).RenderedYaw;
         }
 
-        /// <summary>Угол носка стопы вниз, радианы.</summary>
         public float FootPitchOf(int leg)
         {
             return _memory.StateOf(leg).Pitch;
@@ -131,7 +123,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return _memory.StateOf(leg).Mode == FootMode.Planted;
         }
 
-        /// <summary>Дом стопы — точка, к которой её тянет тело.</summary>
         public float3 FootHomeOf(int leg)
         {
             return _memory.HomeOf(leg);
@@ -142,14 +133,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return _memory.Pairs[pair].IsHopping;
         }
 
-        /// <summary>Сустав пояса в мире — таз или плечи.</summary>
         public float3 HipOf(int pair)
         {
             return _memory.Pairs[pair].Hip;
         }
 
-        /// <summary>Кадр двуногого. Корень — ступни, поворот — курс корпуса.</summary>
-        /// <param name="isGrounded">Флаг опоры из симуляции: щуп объявлял приземление задолго до касания.</param>
         public void Update(
             float3 root,
             quaternion rotation,
@@ -165,7 +153,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             Place(root, rotation, _singlePair, SupportOf(isGrounded), deltaTime, world, settings);
         }
 
-        /// <summary>Кадр двуногого, который всходит на ступень: симуляция держит его не на земле, но это и не полёт.</summary>
         public void UpdateSteppingUp(
             float3 root,
             quaternion rotation,
@@ -182,7 +169,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             Place(root, rotation, _singlePair, BodySupport.StepUp, deltaTime, world, settings);
         }
 
-        /// <param name="pairs">Пояса спереди назад; их число обязано совпадать с <see cref="PairCount"/>.</param>
         public void Update(
             float3 root,
             quaternion rotation,
@@ -290,10 +276,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _scenario.Advance(frame);
         }
 
-        /// <remarks>
-        /// Двуногий берёт мгновенный разворот. У поясов, вынесенных от корня, рывок курса на один кадр сокращал
-        /// период, и лапы начинали семенить.
-        /// </remarks>
         private float PacingTurnRateOf(float turnRate)
         {
             return _memory.PairCount > BIPED_PAIR_COUNT ? _memory.SteadyTurn.TurnRate : turnRate;

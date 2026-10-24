@@ -7,7 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Вход лазания из настоящих тиков, с привычным выбором модели оружия и штатным исполнителем кадра.</summary>
     public sealed class PlayerClimbPlay : PlayerTrackPlay
     {
         private readonly PoseClimbCourse _course;

@@ -5,11 +5,6 @@ using Microsoft.CodeAnalysis;
 
 namespace CubePG.ReplicationGenerator.Checks
 {
-    /// <summary>Проверки генератора: правильный набор компилируется, каждый запрет даёт свою ошибку.</summary>
-    /// <remarks>
-    /// Код выхода не ноль — хотя бы одна проверка провалена; build.ps1 тогда не копирует DLL в Unity.
-    /// С ключом --print печатает код, созданный для правильного набора.
-    /// </remarks>
     internal static class Program
     {
         private const string PRINT_KEY = "--print";
@@ -74,7 +69,6 @@ namespace Game.Sample
 }
 ";
 
-        // 46 байт чисел + Inner (1 + 12 + 1) + Buffer (8 + 16 + 1 + Inner 14).
         private const int EVERYTHING_LENGTH = 99;
         private const int BUFFER_LENGTH = 39;
 
@@ -144,7 +138,6 @@ namespace Game.Sample
             Expect(result.Diagnostics.Count == 0, NAME, "ошибки вне Shared: " + Describe(result.Diagnostics));
         }
 
-        /// <remarks>Новый компонент ещё не прошёл через Jenny: сборка обязана пройти, иначе Jenny нечего читать.</remarks>
         private static void CheckWaitingForJenny(GeneratorHarness harness)
         {
             const string NAME = "компонента нет в GameComponentsLookup";

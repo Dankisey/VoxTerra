@@ -16,13 +16,8 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <remarks>
-    /// Как и реестр персонажей, работает и на хосте: тело нужно везде, где есть экран. Существо
-    /// узнаётся по метке <see cref="MobNetworkBridge"/>, а его данные вью берёт из компонентов сущности.
-    /// </remarks>
     public sealed class MobViewRegistry : IInitializable, IDisposable, ILateTickable
     {
-        /// <summary>Приходит перед уничтожением вью: держащееся за тело ещё можно убрать.</summary>
         public event Action<MobView> Removed;
 
         private readonly NetworkManager _network;
@@ -92,7 +87,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             uint tick = _network.TimeManager.Tick;
             float alpha = (float)_network.TimeManager.GetTickPercentAsDouble();
 
-            // До поз: кисть держащего тянется к телу в руке ещё в своей позе.
             foreach (MobView view in _views.Items)
             {
                 if (TryGetHolderOf(view, out MobView holder))
@@ -102,7 +96,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             foreach (MobView view in _views.Items)
                 view.Update(deltaTime, tick, alpha);
 
-            // После поз всех: кисть держащего должна уже стоять в этом кадре.
+            // Attach only after every holder hand has its current-frame pose.
             foreach (MobView view in _views.Items)
             {
                 TryGetHolderOf(view, out MobView holder);

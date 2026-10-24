@@ -14,7 +14,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Actions
 {
-    /// <summary>Вход действия игрока для общей позы и вспышка его частей.</summary>
     public sealed class CharacterActionPresentation
     {
         private readonly PlayerNetworkBridge _bridge;
@@ -103,7 +102,6 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             };
         }
 
-        /// <remarks>Зрителю команды не приезжают: точку под перекрестием заменяет луч взгляда по блокам.</remarks>
         private InputCommand AimCommand()
         {
             if (_bridge.TryGetFreshInput(out InputCommand input))

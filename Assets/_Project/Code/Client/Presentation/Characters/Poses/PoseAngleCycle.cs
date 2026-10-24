@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Точная циклическая добавка к наклону или повороту части.</summary>
     [Serializable]
     public sealed class PoseAngleCycle
     {
@@ -65,7 +64,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return this;
         }
 
-        /// <summary>Волна — импульс: синусоида на <paramref name="share"/> периода, дальше ноль до следующего.</summary>
         public PoseAngleCycle WithPulse(float share)
         {
             _wave = PoseCycleWave.Pulse;

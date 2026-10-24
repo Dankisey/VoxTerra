@@ -18,7 +18,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Creatures
 {
-    /// <summary>Контракты общего сборщика на настоящих крыльях, полёте и опорах мыши.</summary>
     [TestFixture]
     public sealed class FlyingCreaturePoseComposerTests
     {

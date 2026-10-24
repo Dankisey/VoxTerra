@@ -34,20 +34,16 @@ namespace _Project.Code.Tests.Characters
         private const int CYCLE_FRAMES = 90;
         private const int WALL_FACE_Z = 1;
 
-        /// <summary>Насколько свисающая стопа отстоит от плоскости стены: не стоит на ней.</summary>
         private const float HANGING_GAP = 0.15f;
 
         private static readonly CreatureBone[] _feet = { CreatureBone.LeftFoot, CreatureBone.RightFoot };
 
-        /// <summary>Сколько от кости головы до стены нужно, чтобы лицо в неё не уходило: полголовы и запас.</summary>
         private const float HEAD_CLEARANCE = 0.2f;
 
-        /// <summary>Корень вплотную к обеим стенам вогнутого угла: бок и перед тела касаются их.</summary>
         private const float IN_THE_CORNER = 0.6f;
 
         private const int SIDE_WALL_X = 1;
 
-        /// <summary>Курс в диагональ угла: так его доворачивает симуляция вплотную к боковой стене.</summary>
         private const float CORNER_DIAGONAL_DEGREES = 45f;
 
         private const float TURN_ON_THE_SPOT_DEGREES = 30f;

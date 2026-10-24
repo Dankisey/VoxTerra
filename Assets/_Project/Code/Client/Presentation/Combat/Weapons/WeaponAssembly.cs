@@ -9,11 +9,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
-    /// <summary>Собранное на персонаже оружие: объекты кусков и их переключение «в руке» ↔ «убрано».</summary>
-    /// <remarks>
-    /// Переключение — перевешивание куска на другую кость, а не второй комплект объектов. Состояние
-    /// запоминается только чтобы не трогать трансформы каждый кадр: истину ведёт симуляция.
-    /// </remarks>
     public sealed class WeaponAssembly
     {
         private static readonly Func<WeaponVisualPiece, bool> IsTwoHanded = piece => piece.IsTwoHanded;
@@ -61,10 +56,8 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
         public bool IsStowed => _isStowed;
 
-        /// <summary>Держит ли вторая кисть оружие и в стойке, а не только в двуручном ударе.</summary>
         public bool IsTwoHandedInGuard => _isTwoHandedInGuard;
 
-        /// <summary>Поворот тела к стороне оружия в стойке, градусы; плюс — вправо.</summary>
         public float GuardStanceDegrees => _guardStanceDegrees;
 
         public CombatActionPhase Phase => _phase;
@@ -77,11 +70,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             return this;
         }
 
-        /// <remarks>
-        /// «Вооружён» решает стойку, хват и чью кость ведёт удар, «в ножнах» — куда повешен клинок: замах первого
-        /// удара идёт при клинке в ножнах, и общий флаг гасил бы позу удара. Фаза нужна кускам, живущим не всё
-        /// время, — стреле на тетиве.
-        /// </remarks>
+        // The first draw windup needs an armed pose while the blade is still sheathed.
         public void SetState(bool isDrawn, bool isStowed, CombatActionPhase phase)
         {
             bool isSameState = _hasApplied && _isDrawn == isDrawn && _isStowed == isStowed && _phase == phase;
@@ -106,7 +95,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
                 _bowString?.Reset();
         }
 
-        /// <summary>Сводит тянущую кисть, середину тетивы и хвост стрелы в одну мировую точку.</summary>
         public void ApplyBowPose(Vector3 stringHandPosition, Vector3 aimDirection)
         {
             _bowString?.Apply(stringHandPosition, aimDirection);
@@ -122,10 +110,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             _bowString?.Release(share);
         }
 
-        /// <remarks>
-        /// Считается по трансформу куска: рукоять идёт вниз по его собственной оси Y, а кость про это
-        /// не знает. У убранного оружия хвата нет — держать рукоять за спиной незачем.
-        /// </remarks>
         public bool TryGetOffHandGrip(out WeaponGrip grip)
         {
             grip = default;
@@ -143,7 +127,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             return true;
         }
 
-        /// <remarks>Поза задаёт направление оружия, а повернуть надо кисть — без доворота одно из другого не получить.</remarks>
         public bool TryGetHeldPiece(out CreatureBone bone, out Quaternion placementRotation)
         {
             bone = CreatureBone.RightHand;
@@ -159,7 +142,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             return true;
         }
 
-        /// <summary>Висит ли кусок с позой сейчас на кисти — в руке или убранный в неё, как дубина существа без ножен.</summary>
         public bool TryGetPosedPieceOnHand(out CreatureBone bone, out Quaternion placementRotation)
         {
             bone = CreatureBone.RightHand;
@@ -181,11 +163,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             return true;
         }
 
-        /// <param name="preferStowed">
-        /// Считать стойкой хват убранного оружия, даже если клинок ещё в руке: кисть едет сразу
-        /// к ножнам, а не через центр тела. Только у оружия, которое в стойке убрано: остальное в стойке в руке.
-        /// </param>
-        /// <param name="localPosition">В осях персонажа от ступней, в обычном росте.</param>
         public bool TryGetGuard(bool preferStowed, out Vector3 localPosition, out CreatureBone holdingBone)
         {
             localPosition = Vector3.zero;
@@ -208,7 +185,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             return true;
         }
 
-        /// <remarks>Убранное оружие без ножен остаётся в кисти, и кисть держит его в своей точке, как дубину на плече.</remarks>
         private bool TryGetCalmGrip(out Vector3 localPosition, out CreatureBone holdingBone)
         {
             localPosition = Vector3.zero;
@@ -262,11 +238,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             _pieces.Clear();
         }
 
-        /// <remarks>
-        /// По трансформу самого клинка, а не числом в каталоге: начало модели и есть точка хвата,
-        /// и в ножнах она уже стоит где надо. Делится на масштаб арматуры: стойка задаётся в обычном росте,
-        /// и поза умножит её на него сама.
-        /// </remarks>
+        // Remove rig scale here because pose placement applies it again.
         private bool TryGetStowedGrip(out Vector3 localPosition, out CreatureBone holdingBone)
         {
             localPosition = Vector3.zero;
@@ -298,7 +270,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             return false;
         }
 
-        /// <remarks>Вычисляется, а не задаётся в каталоге: второе поле для того же разошлось бы с первым.</remarks>
         private static CreatureBone OppositeHandOf(CreatureBone holdingBone)
         {
             return holdingBone == CreatureBone.LeftHand ? CreatureBone.RightHand : CreatureBone.LeftHand;

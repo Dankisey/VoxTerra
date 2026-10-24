@@ -3,20 +3,8 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
 {
-    /// <summary>
-    /// Стартовая дорожка удара сверху: дубина медленно поднимается с плеча над голову, обрушивается перед собой
-    /// и уходит концом в землю — тролль, согнувшись, дёргает её раз слабо и раз сильно и из второго рывка выдёргивает.
-    /// Вес дубины: поднятая, она откидывает корпус назад, левая нога отрывается от земли и на ударе топает вперёд —
-    /// только стоя: на ходу стопы ведёт шагатель, и тело не едет на одной ноге.
-    /// </summary>
-    /// <remarks>
-    /// Точки в обычном росте и в осях тела от ступней: X вправо, Y вверх, Z вперёд; арматура тролля увеличивает их сама.
-    /// Начало и конец — стойка с дубиной на плече из каталога моделей оружия. Тролль гнётся в тазу при прямой спине:
-    /// цельный торс — жёсткий меш от таза до груди, и согнутый позвоночник уводил голову внутрь него.
-    /// </remarks>
     public static class TrollStrikeTrack
     {
-        /// <summary>Доля замаха, за которую дубина доходит до верха: остаток — фиксация курса, дубина замирает.</summary>
         private const float RAISE_END_SHARE = 0.8f;
 
         private const float ACTIVE_EASE = 0.6f;
@@ -29,8 +17,6 @@ namespace _Project.Code.Editor.Mobs
         private const float HEAD_UP = -6f;
         private const float HEAD_FORWARD = -6f;
 
-        // Рывки застрявшей дубины — импульсы на доле отхода: корпус и кулаки резко тянут назад и вверх.
-        // Первый слабее, посреди отхода, с откатом; второй сильнее и кончается с отходом — из него дубину выдёргивают.
         private const float FIRST_TUG_START = 0.375f;
         private const float FIRST_TUG_SHARE = 0.25f;
         private const float FIRST_TUG_LEAN = 5f;
@@ -54,12 +40,9 @@ namespace _Project.Code.Editor.Mobs
         private static readonly Vector3 _slammedHand = new Vector3(0.2f, 0.4f, 1.55f);
         private static readonly Vector3 _slammedClub = new Vector3(0f, -0.314f, 0.949f);
 
-        // К рукояти вторую кисть ведёт хват (время подхода — в позе удара), а с рукояти она уходит своей дугой:
-        // мгновенный уход — прыжок кулака через всё тело. Точки — где хват держит её на застрявшей дубине и где она висит.
         private static readonly Vector3 _freeHandOnSlammedClub = new Vector3(0.2f, 0.544f, 1.287f);
         private static readonly Vector3 _freeHandLetGoArc = new Vector3(-0.65f, 0.2f, 0.6f);
 
-        // Дуги проводят кулак и конец дубины над головой, а не сквозь тело.
         private static readonly Vector3 _raiseHandArc = new Vector3(0f, 0.2f, 0.1f);
         private static readonly Vector3 _raiseTipArc = new Vector3(0f, 0.6f, 0f);
         private static readonly Vector3 _slamHandArc = new Vector3(0f, 0.55f, 0.6f);
@@ -100,7 +83,6 @@ namespace _Project.Code.Editor.Mobs
                 .WithEase(ACTIVE_EASE);
         }
 
-        /// <remarks>Поза стоит, двигаются только рывки: дубина концом в земле, обе руки на ней.</remarks>
         private static PoseTrackPhase Recovery()
         {
             return PoseTrackPhase.Create(
@@ -130,7 +112,6 @@ namespace _Project.Code.Editor.Mobs
                 .WithEase(FINISH_EASE);
         }
 
-        /// <summary>Слабый рывок посреди отхода и откат мельче него.</summary>
         private static PosePointCycle FirstTug(Vector3 pull)
         {
             return PosePointCycle.Create(pull)
@@ -147,11 +128,7 @@ namespace _Project.Code.Editor.Mobs
                 .WithOffset(-FIRST_TUG_START);
         }
 
-        /// <summary>Сильный рывок без отката: его полуволна кончается с отходом, и дубину сразу выдёргивают.</summary>
-        /// <remarks>
-        /// Откат обнулён: импульс заходит за конец отхода, и его вторая половина, перенесённая циклом
-        /// в начало отхода, качнула бы тролля, едва дубина вошла в землю.
-        /// </remarks>
+        // Suppress recoil so pulse wrapping cannot move the body at recovery start.
         private static PosePointCycle LastTug(Vector3 pull)
         {
             return PosePointCycle.Create(pull)

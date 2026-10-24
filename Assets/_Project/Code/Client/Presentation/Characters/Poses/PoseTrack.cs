@@ -3,11 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Поза во времени: фазы, в каждой — ключи частей тела от тела или от якорей кода.</summary>
-    /// <remarks>
-    /// Время фазы дорожке даёт тот, кто её играет: фаза действия по тику, вес посадки, доля перехода. Сама
-    /// дорожка о времени игры ничего не знает, поэтому одна и та же играется и в игре, и в предпросмотре.
-    /// </remarks>
     [CreateAssetMenu(fileName = "PoseTrack", menuName = "CubePG/Characters/Animation/Pose Track")]
     public sealed class PoseTrack : ScriptableObject
     {

@@ -11,10 +11,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// У игрока вью лежит в сетевом префабе, а существо собирается кодом, поэтому вью привязывается к арматуре явно,
-    /// когда модель уже легла внутрь.
-    /// </remarks>
     public sealed class CreatureAssembler
     {
         private const float NATURAL_SCALE = 1f;
@@ -130,7 +126,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return wings;
         }
 
-        /// <summary>Середина между плечевыми суставами крыльев в позе покоя: вокруг неё кренится корпус в полёте.</summary>
         private static Vector3 WingRootsMiddleOf(CreatureRigView rig, List<CreatureLimb> wings)
         {
             Vector3 sum = Vector3.zero;
@@ -141,7 +136,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return sum / wings.Count;
         }
 
-        /// <remarks>Цвет — через <see cref="MaterialPropertyBlock"/>: тонировка у материала персонажа instanced.</remarks>
         private MeshRenderer CreatePart(CreatureRigView rig, CreaturePart part, CombatantRenderParts renderParts)
         {
             Transform bone = rig.BoneOf(part.Bone);

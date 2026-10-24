@@ -15,11 +15,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Poses.Preview
 {
-    /// <summary>Ведёт стенд игрока или гоблина до нужного кадра действия, которое играет дорожку.</summary>
-    /// <remarks>
-    /// Поза зависит от всех прошлых кадров — шагатель, сглаживание, вес, — поэтому назад стенд не отматывается:
-    /// он собирается заново и проходит путь от стойки. Правка дорожки так же требует пройти путь заново.
-    /// </remarks>
     public sealed class PoseTrackPreviewRunner : IDisposable
     {
         private const int SETTLE_FRAMES = PoseTrackPlay.SETTLE_TICKS * HumanoidPoseStand.FRAMES_PER_TICK;
@@ -47,17 +42,14 @@ namespace _Project.Code.Editor.Poses.Preview
             public PoseTrackPreviewTime[] Timeline;
         }
 
-        /// <param name="place">Переносит тело в сцену, где его рисуют; удаляет тело проигрыватель.</param>
         public PoseTrackPreviewRunner(PoseTrackPlay play, Action<GameObject> place)
         {
             _play = play;
             _place = place;
         }
 
-        /// <summary>Сколько кадров видно на шкале: всё действие и возврат в стойку.</summary>
         public int ShownFrames => _play.ShownTicks * HumanoidPoseStand.FRAMES_PER_TICK;
 
-        /// <summary>Куда смотрит камера: середина тела.</summary>
         public Vector3 FocusPoint => (_root == null ? Vector3.zero : _root.transform.position)
             + new Vector3(0f, _play.PreviewFocusHeight, 0f);
 
@@ -139,7 +131,6 @@ namespace _Project.Code.Editor.Poses.Preview
             }
         }
 
-        /// <param name="frame">Кадр от начала действия.</param>
         public void ShowFrame(int frame)
         {
             _ground.HasWater = _play.MotionKind == PosePreviewMotionKind.Swim;
@@ -156,7 +147,6 @@ namespace _Project.Code.Editor.Poses.Preview
             _shownFrame = frame;
         }
 
-        /// <summary>Оси ключей снимаются с настоящего кадра и общей геометрии лука, а не с отдельной позы редактора.</summary>
         public PoseTrackPreviewSpace SpaceOf(PoseTrack track, PosePartMotion motion)
         {
             HumanoidPose pose = _stand.Pose;
@@ -244,7 +234,6 @@ namespace _Project.Code.Editor.Poses.Preview
             return false;
         }
 
-        /// <summary>Следующий показ соберёт стенд заново: дорожку поправили.</summary>
         public void Restart()
         {
             Clear();
@@ -300,7 +289,6 @@ namespace _Project.Code.Editor.Poses.Preview
             }
         }
 
-        /// <remarks>Кадровые часы читаются с настоящего владельца. Rise, Forward и сглаживание перехода редактор не повторяет.</remarks>
         private void RecordClimbClocks()
         {
             int frames = SETTLE_FRAMES + ShownFrames;
@@ -346,7 +334,6 @@ namespace _Project.Code.Editor.Poses.Preview
             _ranFrames++;
         }
 
-        /// <remarks>Тело перенесено из сцены стенда, поэтому закрытие её сцены его не удаляет.</remarks>
         private void Clear()
         {
             ClearStand();

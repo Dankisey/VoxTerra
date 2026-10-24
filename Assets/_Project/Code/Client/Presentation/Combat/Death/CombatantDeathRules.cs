@@ -4,10 +4,8 @@ using _Project.Code.Shared.Gameplay.PlayerSimulation;
 
 namespace _Project.Code.Client.Presentation.Combat.Death
 {
-    /// <summary>Мёртв ли боец глазами косметики.</summary>
     public static class CombatantDeathRules
     {
-        /// <summary>Свой персонаж читает предсказанное состояние, чужой боец — зеркало сервера, хост — серверную сущность.</summary>
         public static bool IsDead(ICombatantView view, GameEntity combatant)
         {
             CharacterView character = view as CharacterView;

@@ -20,15 +20,12 @@ using UnityEngine.SceneManagement;
 
 namespace _Project.Code.Editor.Poses.Stands
 {
-    /// <summary>Что моб знает о себе в кадре: всё, что отображению моба даёт сеть.</summary>
     public struct MobStandFrame
     {
         public CombatActionState Action;
 
-        /// <summary>Серверная точка прицела: упреждение и навес уже в ней.</summary>
         public float3 AimPoint;
 
-        /// <summary>Сама цель: на неё смотрит голова.</summary>
         public float3 LookPoint;
 
         public bool IsGrounded;
@@ -36,22 +33,17 @@ namespace _Project.Code.Editor.Poses.Stands
         public float3 StepUpDirection;
         public bool IsSwimming;
 
-        /// <summary>У моба есть враг: оружие наготове. Стенд показывает боевые позы, поэтому по умолчанию наготове.</summary>
         public bool IsAlert;
 
         public ClimbState Climb;
         public bool IsHeld;
         public bool IsThrown;
 
-        /// <summary>Куда тянется свободная кисть: к телу, которое моб хватает.</summary>
         public HandReach FreeHandReach;
 
-        /// <summary>Пустой кадр моба наготове — с него начинаются сценарии боевых поз.</summary>
         public static MobStandFrame Ready => new MobStandFrame { IsAlert = true };
     }
 
-    /// <summary>Настоящий гуманоидный моб из каталога, которого кадр за кадром ведёт отображение моба.</summary>
-    /// <remarks>Сцена своя, а не открытая в редакторе. Два кадра на тик, как при 60 кадрах в секунду.</remarks>
     public sealed class MobPoseStand : IDisposable
     {
         public const int FRAMES_PER_TICK = 2;
@@ -62,7 +54,6 @@ namespace _Project.Code.Editor.Poses.Stands
         private const string MATERIAL_PATH = "Assets/_Project/Art/Materials/Character.mat";
         private const uint START_TICK = 1000u;
 
-        /// <summary>Не ноль: время без масштаба в игре никогда не начинается с нуля.</summary>
         private const float START_TIME = 10f;
 
         private readonly Scene _scene;
@@ -130,7 +121,6 @@ namespace _Project.Code.Editor.Poses.Stands
                 RunFrame(change, watcher);
         }
 
-        /// <summary>Один кадр; на первом кадре тика хозяин меняет то, что моб знает о себе.</summary>
         public void RunFrame(FrameChange change, IPoseFrameWatcher watcher)
         {
             int frameInTick = _frameIndex % FRAMES_PER_TICK;

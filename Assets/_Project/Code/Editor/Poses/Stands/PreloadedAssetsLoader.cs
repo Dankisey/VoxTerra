@@ -5,7 +5,6 @@ using Cysharp.Threading.Tasks;
 
 namespace _Project.Code.Editor.Poses.Stands
 {
-    /// <summary>Загрузчик для стендов и тестов отображения: ассеты уже загружены, загрузка по адресу — ошибка.</summary>
     public sealed class PreloadedAssetsLoader : IAssetsLoader
     {
         public UniTask<AssetLease<TAsset>> LoadAsync<TAsset>(string address, CancellationToken cancellationToken = default)

@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Корпус коротко отклоняется от попадания — добавкой поверх любой позы под ним.</summary>
     public sealed class DamageLeanLayer : IPoseLayer
     {
         private readonly CharacterHitReaction _hitReaction;
@@ -20,7 +19,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public PoseLayerKind Kind => PoseLayerKind.DamageLean;
 
-        /// <remarks>Ось — поперёк направления удара; удар сверху оси не даёт, и корпус клонится вбок.</remarks>
         public void Advance(float now)
         {
             _isLeaning = _hitReaction.TryGetLean(now, out Vector3 direction, out float leanDegrees);

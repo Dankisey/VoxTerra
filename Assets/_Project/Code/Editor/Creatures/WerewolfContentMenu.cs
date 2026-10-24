@@ -17,17 +17,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Creatures
 {
-    /// <summary>Собирает волколака из сгенерированного арта: импорт, арматуру, вид, позу укуса и связи с мобом «волк».</summary>
-    /// <remarks>
-    /// Одной командой, чтобы импорт частей, описание арматуры, вид, каталоги и поза не разъехались.
-    /// Перед ней запускаются генераторы: <c>Tools/Vox/build_werewolf_parts.py</c> и
-    /// <c>Tools/Blender/build_werewolf_rig.py</c>. Повторный запуск безопасен: то, что выводится
-    /// из арта, — точки крепления, кости, части, габарит тела — переписывается, а подобранное
-    /// в инспекторе — походки, дыхание, хвост, числа позы укуса — остаётся.
-    ///
-    /// Точки крепления частей приходят из таблицы, которую пишет генератор: размер части и её точка
-    /// крепления меняются только вместе (<c>.claude/pitfalls/character-art.md</c>).
-    /// </remarks>
     public static class WerewolfContentMenu
     {
         private const string SETTINGS_ROOT = "Assets/_Project/Settings";
@@ -49,15 +38,12 @@ namespace _Project.Code.Editor.Creatures
         private const string RIG_NAME = "Werewolf";
         private const byte RIG_ID = 4;
 
-        /// <summary>Кончик носа, метры вперёд от корня: под ним передний пояс ищет опору.</summary>
         private const float BODY_FRONT = 1.375f;
 
-        /// <summary>Круп — хвост не считается: он не физичный и может задевать уступ.</summary>
         private const float BODY_BACK = -0.75f;
 
         private const float BODY_HALF_WIDTH = 0.3125f;
 
-        /// <summary>Тонировка глаз ярче белого: материал без свечения, и так глаза горят и в тени.</summary>
         private const float EYE_GLOW = 2.5f;
 
         private const string TROT_NAME = "Trot";
@@ -91,7 +77,6 @@ namespace _Project.Code.Editor.Creatures
             Debug.Log("Werewolf content built: " + SPECIES_PATH + ", " + RIG_PATH + ", " + BITE_POSE_PATH + ".");
         }
 
-        /// <summary>Ставит каждой части кратность и точку крепления из таблицы генератора и переимпортирует изменённые.</summary>
         private static void ImportParts()
         {
             AssetDatabase.ImportAsset(PARTS_FOLDER, ImportAssetOptions.ImportRecursive);
@@ -127,7 +112,6 @@ namespace _Project.Code.Editor.Creatures
             return rig;
         }
 
-        /// <remarks>Имена — кости <c>Tools/Blender/build_werewolf_rig.py</c>.</remarks>
         private static List<CreatureRigSlot> RigSlots()
         {
             CreatureBone[] bones =
@@ -148,7 +132,6 @@ namespace _Project.Code.Editor.Creatures
             return slots;
         }
 
-        /// <remarks>Шагатель раскладывает ноги парами «левая, правая» от переднего пояса к заднему.</remarks>
         private static List<CreatureLimb> RigLimbs()
         {
             return new List<CreatureLimb>
@@ -165,11 +148,6 @@ namespace _Project.Code.Editor.Creatures
             return new CreatureLimb(name, CreatureLimbKind.Leg, side, bones);
         }
 
-        /// <remarks>
-        /// Настройки ног и походки задаются один раз, при создании: дальше их подбирают в инспекторе,
-        /// и повторный запуск их не трогает. Настройки ног — свой ассет вида, их числа взяты у отладочного
-        /// четвероногого: ноги волколака совпадают с его ногами число в число.
-        /// </remarks>
         private static CreatureSpecies BuildSpecies(CreatureRigDefinition rig)
         {
             ContentAssetStore.EnsureFolder(SPECIES_FOLDER);
@@ -193,8 +171,6 @@ namespace _Project.Code.Editor.Creatures
             return species;
         }
 
-        /// <summary>Рысь с места и галоп с трёх метров в секунду: диагонали вместе, потом передние вместе и задние вместе.</summary>
-        /// <remarks>Ноги по порядку конечностей арматуры: передняя левая, передняя правая, задняя левая, задняя правая.</remarks>
         private static GaitSet DefaultGaits()
         {
             Gait trot = new Gait(TROT_NAME, TROT_MIN_SPEED, GAIT_SWING_SHARE, GAIT_MAX_LEGS_IN_AIR, LIFT_AT_CYCLE_START, LIFT_AT_CYCLE_MIDDLE, LIFT_AT_CYCLE_MIDDLE, LIFT_AT_CYCLE_START);
@@ -204,7 +180,6 @@ namespace _Project.Code.Editor.Creatures
             return new GaitSet(GAIT_SWITCH_MARGIN, trot, bound);
         }
 
-        /// <remarks>Каждая часть висит ровно в начале своей кости: смещение и поворот нулевые, точку держит импорт.</remarks>
         private static List<CreaturePart> Parts()
         {
             Color glow = new Color(EYE_GLOW, EYE_GLOW, EYE_GLOW, 1f);
@@ -225,7 +200,6 @@ namespace _Project.Code.Editor.Creatures
             };
         }
 
-        /// <summary>Поза укуса создаётся с числами по умолчанию из кода; подобранные в инспекторе не перезаписываются.</summary>
         private static void BuildBitePose()
         {
             CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "восстанови боевой ассет укуса и добавь его в CombatCatalog");
@@ -236,10 +210,6 @@ namespace _Project.Code.Editor.Creatures
             EditorUtility.SetDirty(presentation);
         }
 
-        /// <remarks>
-        /// Без моба «волк» команда всё равно собирает существо: на чистом проекте его заведёт
-        /// <c>CubePG > Mobs > Create Mob Content</c>, и тело он возьмёт уже волколачье.
-        /// </remarks>
         private static void LinkToTheWolf(CreatureSpecies werewolf)
         {
             MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
@@ -278,7 +248,6 @@ namespace _Project.Code.Editor.Creatures
             return PARTS_FOLDER + "/" + partName + ".vox";
         }
 
-        /// <summary>Строка таблицы генератора: имя части и её точка крепления в вокселях модели, в осях Unity.</summary>
         [Serializable]
         private sealed class WerewolfPartImport
         {

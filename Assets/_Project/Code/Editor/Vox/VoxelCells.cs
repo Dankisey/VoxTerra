@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Vox
 {
-    /// <summary>Сетка вокселей части, которую рисует скрипт: блоки, срезы рёбер, перекраска и сборка меша.</summary>
-    /// <remarks>Оси Unity: X вправо, Y вверх, Z вперёд. Нулевой цвет — пустая клетка.</remarks>
     public sealed class VoxelCells
     {
         private const int EDGE_SIDES = 2;
@@ -35,7 +33,6 @@ namespace _Project.Code.Editor.Vox
             }
         }
 
-        /// <summary>Блок без вокселей на рёбрах и углах: срез в один воксель, как у головы игрока.</summary>
         public void ChamferedBox(int x, int y, int z, int width, int height, int depth, byte color)
         {
             for (int vx = x; vx < x + width; vx++)
@@ -54,7 +51,6 @@ namespace _Project.Code.Editor.Vox
             }
         }
 
-        /// <summary>Блок без вокселей только на вертикальных рёбрах: верх и низ плоские, как у торса игрока.</summary>
         public void BoxWithCutVerticalEdges(int x, int y, int z, int width, int height, int depth, byte color)
         {
             for (int vx = x; vx < x + width; vx++)
@@ -73,8 +69,6 @@ namespace _Project.Code.Editor.Vox
             }
         }
 
-        /// <summary>Один горизонтальный слой — прямоугольник со скруглёнными углами радиусом <paramref name="round"/> вокселей.</summary>
-        /// <param name="right">Граница справа, не включая её; так же <paramref name="front"/>.</param>
         public void RoundedLayer(int y, int left, int right, int back, int front, int round, byte color)
         {
             float radius = round;
@@ -93,7 +87,6 @@ namespace _Project.Code.Editor.Vox
             }
         }
 
-        /// <summary>Перекрашивает только уже заполненные воксели: срезанные рёбра остаются пустыми.</summary>
         public void Paint(int x, int y, int z, int width, int height, int depth, byte color)
         {
             for (int vx = x; vx < x + width; vx++)
@@ -109,7 +102,6 @@ namespace _Project.Code.Editor.Vox
             }
         }
 
-        /// <param name="pivot">Точка крепления в вокселях этой сетки.</param>
         public Mesh Build(string name, Vector3 pivot)
         {
             List<VoxVoxel> voxels = Voxels();

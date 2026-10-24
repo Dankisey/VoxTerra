@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Часы спокойного движения и добавки позы в осях костей.</summary>
     public sealed class CreatureIdleMotion
     {
         private const float FULL_TURN = 2f * math.PI;
@@ -53,7 +52,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _tailCycle = AdvancedCycle(_tailCycle, frameSeconds, settings.TailSwingSeconds);
         }
 
-        /// <summary>Готовит смещение и повороты текущего кадра, не меняя кости.</summary>
         public void PreparePose(CreatureBody body)
         {
             CreatureRigView rig = body.Rig;
@@ -84,7 +82,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _tailTurn = TurnInBoneAxes(rig, CreatureBone.Tail, Quaternion.AngleAxis(tailYaw, Vector3.up));
         }
 
-        /// <summary>Читает готовую добавку в осях родителя и самой кости.</summary>
         public bool TryGetLocalPose(
             CreatureBone bone,
             CreatureRigView rig,
@@ -134,7 +131,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        /// <summary>Сбрасывает часы и готовые добавки, не меняя замороженную позу тела.</summary>
         public void Reset()
         {
             _weight = NO_WEIGHT;

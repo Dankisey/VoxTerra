@@ -18,11 +18,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Poses.Stands
 {
-    /// <summary>Настоящая арматура игрока с оружием и крылом, которую кадр за кадром ведёт исполнитель позы.</summary>
-    /// <remarks>
-    /// Сцена своя, а не открытая в редакторе: стенд не делает её изменённой. Вход задаёт хозяин стенда, время —
-    /// стенд: два кадра на тик, как при 60 кадрах в секунду. Мир даёт хозяин и сам его освобождает.
-    /// </remarks>
     public sealed class HumanoidPoseStand : IDisposable
     {
         public const int FRAMES_PER_TICK = 2;
@@ -38,7 +33,6 @@ namespace _Project.Code.Editor.Poses.Stands
         private const string MATERIAL_PATH = "Assets/_Project/Art/Materials/Character.mat";
         private const uint START_TICK = 1000u;
 
-        /// <summary>Не ноль: время без масштаба в игре никогда не начинается с нуля.</summary>
         private const float START_TIME = 10f;
 
         private readonly Scene _scene;
@@ -91,7 +85,6 @@ namespace _Project.Code.Editor.Poses.Stands
 
         public ActionPresentationCatalog Presentation { get; }
 
-        /// <summary>Корень тела: его можно перенести в другую сцену предпросмотра, тогда удаляет его хозяин.</summary>
         public GameObject Root { get; }
 
         public HumanoidPose Pose => _pose;
@@ -114,8 +107,6 @@ namespace _Project.Code.Editor.Poses.Stands
 
         public float Now => _now;
 
-        /// <summary>Надевает видимое тело — голову, торс, кисти и стопы штатного набора.</summary>
-        /// <remarks>Тесты эталонов тела не надевают: записывается вся иерархия, и части изменили бы эталон.</remarks>
         public void AssembleBody()
         {
             CharacterPartCatalog parts = AssetDatabase.LoadAssetAtPath<CharacterPartCatalog>(PARTS_PATH);
@@ -123,14 +114,12 @@ namespace _Project.Code.Editor.Poses.Stands
             _body = new CharacterAssembler(parts, material).Assemble(_rig, AppearanceSet.FromPreset(parts.DefaultPreset), _pose.Equipment.RenderParts);
         }
 
-        /// <summary>Идёт заданное число тиков; перед каждым хозяин меняет вход.</summary>
         public void RunTicks(int ticks, InputChange change, IPoseFrameWatcher watcher)
         {
             for (int index = 0; index < ticks * FRAMES_PER_TICK; index++)
                 RunFrame(change, watcher);
         }
 
-        /// <summary>Один кадр; на первом кадре тика хозяин меняет вход.</summary>
         public void RunFrame(InputChange change, IPoseFrameWatcher watcher)
         {
             int frameInTick = _frame % FRAMES_PER_TICK;
@@ -152,7 +141,6 @@ namespace _Project.Code.Editor.Poses.Stands
             _now += FRAME_SECONDS;
         }
 
-        /// <remarks>Оружие и крыло уходят вместе со сценой: их собственное удаление рассчитано на игру, не на редактор.</remarks>
         public void Dispose()
         {
             EditorSceneManager.ClosePreviewScene(_scene);

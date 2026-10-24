@@ -11,11 +11,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Показывает визуалы действий на теле персонажа и убирает их, когда кончился срок.</summary>
-    /// <remarks>
-    /// Визуал встаёт в точку кости в момент срабатывания и за костью дальше не следует: это вспышка
-    /// или след момента, а не часть тела.
-    /// </remarks>
     public sealed class ActionVisualPlayer
     {
         private readonly Material _burstMaterial;
@@ -30,8 +25,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private readonly List<ShownPrefab> _prefabs = new List<ShownPrefab>();
         private readonly Dictionary<float, Mesh> _burstCubes = new Dictionary<float, Mesh>();
 
-        /// <param name="scatterMaterial">Материал с цветом вершин: им рисуется разлёт вокселей.</param>
-        /// <param name="blocks">По ним разлёт из земли находит блок под точкой и берёт его цвет, а кубики падают на блоки.</param>
         public ActionVisualPlayer(Material burstMaterial, Material scatterMaterial, GameObjectPool prefabPool, IBlockReader blocks)
         {
             _burstMaterial = burstMaterial;
@@ -142,10 +135,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             _bursts.Add(new SparkBurst(position, seed, burst, burst.Color, CubeOf(burst.CubeSize), _burstMaterial));
         }
 
-        /// <remarks>
-        /// Разлёт встаёт на первый непустой блок под точкой: на твёрдом — кубики цвета блока, на воде — брызги
-        /// на её поверхности. Под точкой пусто в пределах поиска — удар пришёлся над обрывом, разлёта нет.
-        /// </remarks>
         private void ShowGroundScatter(GroundScatterActionVisualData visual, ICombatantView character, uint seed)
         {
             bool canScatter = visual.Point != null && visual.Motion != null && _blocks != null;
@@ -192,7 +181,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return false;
         }
 
-        /// <remarks>Конец дубины может уйти под воду: брызги встают на верх водяного столба, а не на дно.</remarks>
         private int WaterTopOf(int3 cell)
         {
             int3 above = cell + new int3(0, 1, 0);
@@ -206,7 +194,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return cell.y;
         }
 
-        /// <remarks>Меш один на размер кубика: возят его трансформы искр, а сам он не меняется.</remarks>
         private Mesh CubeOf(float size)
         {
             if (_burstCubes.TryGetValue(size, out Mesh cube))

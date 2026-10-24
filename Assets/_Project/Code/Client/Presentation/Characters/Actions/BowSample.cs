@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Actions
 {
-    /// <summary>Поза лука на заданной доле фазы: обе кисти, ось лука и корпус.</summary>
     public readonly struct BowSample
     {
         public readonly float3 BowHand;
@@ -33,7 +32,6 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             HeadPitch = headPitch;
         }
 
-        /// <summary>Лук из выборки дорожки: кисть с луком и его осью, тянущая кисть, корпус и голова.</summary>
         public static BowSample Of(in PosePartSample bowHand, in PosePartSample stringHand, in PosePartSample torso, in PosePartSample head)
         {
             return new BowSample(

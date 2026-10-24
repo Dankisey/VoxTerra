@@ -352,7 +352,7 @@ namespace _Project.Code.Tests.AI
 
             float3 point = ProjectileLeadAim.PointOf(new EmptyWorld(), shooter, target, _targeting);
 
-            // Движение вбок удлиняет полёт: 12 / sqrt(30² − (6 × 0.5)²), затем половина времени × 6.
+            // Expected lead includes the longer flight caused by lateral target motion.
             AssertPoint(point, new float3(1.206045f, 1.3f, TARGET_DISTANCE));
         }
 
@@ -502,7 +502,6 @@ namespace _Project.Code.Tests.AI
             GameEntity target = CreateTarget();
             _aim.Execute();
             float3 initialPoint = shooter.mobAimPoint.Value;
-            // Без скорости цели точка прицела и есть выбранная точка на теле; упреждение дальше считается от неё.
             float3 bodyPoint = initialPoint;
             target.AddVelocity(new float3(6f, 0f, 0f));
             SetTick(START_TICK + 1u);
@@ -871,7 +870,6 @@ namespace _Project.Code.Tests.AI
             _contexts.game.ReplaceSimulationTick((int)tick);
         }
 
-        /// <remarks>Цель в тесте не повёрнута: оси коробки совпадают с осями мира, сдвиг только вбок и вверх.</remarks>
         private static bool IsInsideOffsetBox(float3 local, BodyBox box)
         {
             float3 offset = local - box.Center;

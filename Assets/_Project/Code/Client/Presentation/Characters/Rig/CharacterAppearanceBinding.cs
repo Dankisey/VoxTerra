@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    /// <summary>Масштаб и части внешности одного персонажа; арматура и экипировка живут независимо.</summary>
     public sealed class CharacterAppearanceBinding
     {
         private readonly CombatantRenderParts _renderParts;
@@ -62,7 +61,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             _rig.transform.localScale = Vector3.one * CharacterRigConstants.ScaleFor(height);
         }
 
-        /// <remarks>Пустой набор в первых кадрах означает, что внешность ещё не приехала.</remarks>
         private void ApplyAppearance(in AppearanceSet appearance)
         {
             if (appearance.IsFilled() == false)

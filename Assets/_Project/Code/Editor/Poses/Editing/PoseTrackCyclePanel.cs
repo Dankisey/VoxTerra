@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Editing
 {
-    /// <summary>Каналы циклов выбранной части: правит тот же ассет через SerializedProperty и его Undo.</summary>
     public sealed class PoseTrackCyclePanel
     {
         private const float BUTTON_WIDTH = 26f;

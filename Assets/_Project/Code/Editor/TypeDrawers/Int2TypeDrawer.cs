@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.TypeDrawers
 {
-    /// <summary>Две целые координаты без рекурсивного раскрытия swizzle-свойств Mathematics.</summary>
     public sealed class Int2TypeDrawer : ITypeDrawer
     {
         public bool HandlesType(Type type)

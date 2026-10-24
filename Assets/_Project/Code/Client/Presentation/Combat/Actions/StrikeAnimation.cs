@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Удар или телесная способность: дорожка позы по фазам действия и то, что удар делает с оружием.</summary>
     [CreateAssetMenu(fileName = "StrikeAnimation", menuName = "CubePG/Combat/Animation/Strike")]
     public sealed class StrikeAnimation : ActionAnimation
     {
@@ -54,7 +53,6 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return this;
         }
 
-        /// <summary>Держит ли вторая кисть рукоять в этой фазе.</summary>
         public bool IsTwoHandedIn(CombatActionPhase phase)
         {
             return _isTwoHandedGrip && CombatActionPhases.Contains(_oneHandedPhases, phase) == false;

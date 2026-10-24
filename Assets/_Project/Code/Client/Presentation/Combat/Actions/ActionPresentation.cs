@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Как боевое действие выглядит на экране: его поза, визуальные инструкции и метка удара на земле.</summary>
     [Serializable]
     public sealed class ActionPresentation
     {

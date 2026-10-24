@@ -4,10 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.Stats;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Выбирает, какую обводку показать на бойце, по его компонентам.</summary>
-    /// <remarks>
-    /// Порядок — по важности для смотрящего: показать два состояния сразу можно было бы только миганием.
-    /// </remarks>
     public static class CombatantOutlinePicker
     {
         public static CombatantOutline Pick(GameEntity combatant, CombatCatalogData definitions, uint tick)

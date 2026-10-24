@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Conditions
 {
-    /// <remarks>
-    /// Число бросается потоком <see cref="RandomStream.DecisionJitter"/> от тика входа: за одно пребывание
-    /// в состоянии оно одно и то же, а соседи по стае не встают с места в один тик.
-    /// </remarks>
     [Serializable]
     [InspectorNameForType("Time In State", "Has been in this state for a random time between the two numbers.")]
     public sealed class TimeInStateConditionData : MobConditionData

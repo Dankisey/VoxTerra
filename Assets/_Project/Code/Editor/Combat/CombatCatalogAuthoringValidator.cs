@@ -6,7 +6,6 @@ using UnityEditor;
 
 namespace _Project.Code.Editor.Combat
 {
-    /// <summary>Дополняет проверку боя проверкой сохранённых ссылок и постоянных номеров авторских ассетов.</summary>
     public sealed class CombatCatalogAuthoringValidator
     {
         private readonly CombatIdRegistry _registry;

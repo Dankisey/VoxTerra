@@ -7,8 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Стопы там, где их держит шагатель; в рывке задняя отстаёт.</summary>
-    /// <remarks>Курс стопы — от шагателя, а не от корпуса: опорная стопа держит курс, с которым встала, иначе выглядит приклеенной.</remarks>
     public sealed class StepperLayer : IPoseLayer
     {
         private readonly FootPlacement _feet;
@@ -22,7 +20,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public PoseLayerKind Kind => PoseLayerKind.Stepper;
 
-        /// <param name="rotation">Поворот тела с доворотом в стойку лучника: стопы считаются в нём.</param>
         public void Advance(in HumanoidPoseInput input, float3 root, quaternion rotation, in CharacterProportions body, IWorld world)
         {
             float deltaTime = input.Clock.DeltaTime;

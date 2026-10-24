@@ -20,7 +20,6 @@ namespace _Project.Code.Client.Presentation.Mobs
         public MobStatusLook Look => _look;
     }
 
-    /// <summary>Цвет тела и редкие восходящие кубики на срок статуса.</summary>
     [Serializable]
     public sealed class MobStatusLook
     {
@@ -44,7 +43,6 @@ namespace _Project.Code.Client.Presentation.Mobs
         public float SparkRiseSpeed => _sparkRiseSpeed;
     }
 
-    /// <summary>Цвет тела начиная с указанной боевой фазы.</summary>
     [Serializable]
     public sealed class MobPhaseLook
     {

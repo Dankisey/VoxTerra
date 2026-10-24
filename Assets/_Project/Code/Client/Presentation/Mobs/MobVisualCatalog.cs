@@ -8,10 +8,6 @@ using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <remarks>
-    /// Клиентский: в хэш боевого контента не входит, и выделенный сервер его не тащит. Вид назван
-    /// ссылкой на свой ассет, а тело — ассетом вида существа: одно и то же тело могут носить разные виды.
-    /// </remarks>
     [CreateAssetMenu(fileName = "MobVisualCatalog", menuName = "CubePG/Mobs/Mob Visual Catalog")]
     public sealed class MobVisualCatalog : ScriptableObject
     {
@@ -80,7 +76,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             return false;
         }
 
-        /// <summary>Как над видом выглядит полоска здоровья; у видов без записи — обычная.</summary>
         public MobHealthBarLook HealthBarOf(ushort speciesId)
         {
             foreach (MobVisual visual in _visuals)
@@ -111,7 +106,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             return false;
         }
 
-        /// <summary>Только для авторинга: заменяет прежнее тело.</summary>
         public MobVisual ApplyVisualForAuthoring(MobSpeciesDefinition species, CreatureSpecies body, MobWeaponVisual weapon = null)
         {
             MobVisual visual = new MobVisual(species, body, weapon);
@@ -168,7 +162,6 @@ namespace _Project.Code.Client.Presentation.Mobs
         }
     }
 
-    /// <remarks>Обычная полоска гаснет вскоре после удара; у крупного монстра она остаётся, пока он ранен.</remarks>
     [Serializable]
     public sealed class MobHealthBarLook
     {
@@ -195,11 +188,6 @@ namespace _Project.Code.Client.Presentation.Mobs
         }
     }
 
-    /// <remarks>
-    /// Поза атаки — функция от тика, и догонять её незачем, пока фаза идёт. Сглаживание нужно на стыках, которых
-    /// поза не рисует: прерывание посреди замаха, фаза, увиденная с опозданием. Поэтому оно короткое — иначе съело бы
-    /// захлопывание пасти за короткую активную фазу.
-    /// </remarks>
     [Serializable]
     public sealed class MobAttackPoseSettings
     {

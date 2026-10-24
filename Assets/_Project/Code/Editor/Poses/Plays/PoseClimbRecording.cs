@@ -17,7 +17,6 @@ using Zenject;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Результаты настоящей симуляции и наблюдённые границы режимов; между кадрами играется только их отображение.</summary>
     public sealed class PoseClimbRecording
     {
         private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";

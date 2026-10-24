@@ -4,7 +4,6 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Черновик полёта удерживает горизонт головы на уже собранной основе.</summary>
     public sealed class CreatureFlightPose : IOverlayPose
     {
         private readonly CreatureBody _body;

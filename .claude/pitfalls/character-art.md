@@ -34,6 +34,8 @@ The pose sets WeaponRotation even for a body ability. Check **whether a weapon i
 
 FBX_SCALE_NONE puts meter/centimeter conversion in local transforms; the child mesh grows 100 times. Export with FBX_SCALE_ALL for unit root/bone scale.
 
+Keep procedural rig bones disconnected (`use_connect = False`) so effectors can move independently. Export with `add_leaf_bones = False` to avoid synthetic end children.
+
 <a id="bake-axis-conversion-зеркалит"></a>
 
 ## Bake Axis Conversion mirrors the rig
@@ -51,6 +53,8 @@ The torso bottom is at Hips; the mesh has a fixed height to the head. When chang
 ## .vox lies sideways or is mirrored
 
 File up axis is Z; Unity uses Y. Swapping Y/Z changes handedness without another reflection. Use one conversion: VoxMeshBuilder.ToUnityAxes and its inverse. Check with AxisProbe.vox, which has colored rays of different lengths.
+
+`VoxParser` reads direct MAIN children and takes the first model and palette. Missing RGBA gives white colors for tinting. File sizes and voxel coordinates remain in file axes until mesh construction; keep file-derived size arithmetic wide before bounds checks. Increment `VoxImporter.IMPORTER_VERSION` when parsing or mesh output changes to invalidate imported meshes.
 
 <a id="палитра-сдвинута-на-один"></a>
 

@@ -18,7 +18,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Переходы сценариев и независимость походки от запросов сборщика кадра.</summary>
     [TestFixture]
     public sealed class FootPlacementScenarioTests
     {

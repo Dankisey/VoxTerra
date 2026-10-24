@@ -5,12 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// Углы — поверх позы покоя каждой кости, вокруг оси вправо в осях существа: плюс опускает нос,
-    /// у челюсти плюс открывает пасть. Нулевая поза — стойка. Кости ведутся цепочкой: наклон груди
-    /// уносит шею, наклон шеи — голову, поэтому голову, которая должна смотреть ровно, доворачивают
-    /// обратно её собственным числом.
-    /// </remarks>
     [Serializable]
     public struct CreatureActionPose
     {
@@ -65,7 +59,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             );
         }
 
-        /// <remarks>Нужен на стыках, которых поза не рисует: прерывание посреди замаха, фаза, увиденная с опозданием.</remarks>
         public static CreatureActionPose Smoothed(CreatureActionPose current, CreatureActionPose wanted, float deltaTime, float timeConstant)
         {
             return new CreatureActionPose(

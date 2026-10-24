@@ -4,7 +4,6 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Смешивает корпус летуна с падением и низкой посадкой на нижней позе.</summary>
     public sealed class CreatureFlyingStaggerPose : IOverlayPose
     {
         private readonly CreatureBody _body;

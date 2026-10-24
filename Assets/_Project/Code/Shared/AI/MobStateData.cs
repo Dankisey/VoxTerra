@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI
 {
-    /// <summary>Одно состояние поведения: что делать, как часто решать заново и куда переходить.</summary>
     [Serializable]
     public sealed class MobStateData
     {
@@ -27,14 +26,12 @@ namespace _Project.Code.Shared.AI
 
         public string Name => _name;
 
-        /// <summary>Устойчивый ключ, на который ссылаются переходы. Задаётся один раз и не меняется.</summary>
         public string Key => _key;
 
         public int DecisionPeriodTicks => _decisionPeriodTicks;
         public MobActivityData Activity => _activity;
         public IReadOnlyList<MobTransitionData> Transitions => _transitions;
 
-        /// <summary>Состояние, собранное кодом; ключ совпадает с именем. Для авторинга и тестов.</summary>
         public static MobStateData Create(string name, MobActivityData activity, params MobTransitionData[] transitions)
         {
             return new MobStateData
@@ -53,7 +50,6 @@ namespace _Project.Code.Shared.AI
             return this;
         }
 
-        /// <summary>Выдаёт новый ключ. Только для редактора: пустой или повторившийся ключ после копирования состояния.</summary>
         public void AssignKeyForAuthoring(string key)
         {
             _key = key;

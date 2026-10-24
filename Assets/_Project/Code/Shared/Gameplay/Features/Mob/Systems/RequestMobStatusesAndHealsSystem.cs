@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 {
-    /// <remarks>
-    /// Поведение решает после статусов и здоровья, и его обычный запрос сняла бы очистка того же тика.
-    /// Источник — само существо: свой статус союзен, очистка врага его не снимает.
-    /// </remarks>
     public sealed class RequestMobStatusesAndHealsSystem : IteratingSystem
     {
         private const float FULL_POTENCY = 1f;

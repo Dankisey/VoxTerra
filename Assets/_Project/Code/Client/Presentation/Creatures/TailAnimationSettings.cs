@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Как ходит хвост: поднимается на бегу, отстаёт на развороте и покачивается в такт шагу.</summary>
-    /// <remarks>Читает только существо с костью хвоста. Хвост не физичный: в тело он может заходить.</remarks>
     [Serializable]
     public sealed class TailAnimationSettings
     {

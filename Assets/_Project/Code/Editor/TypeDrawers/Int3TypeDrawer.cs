@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.TypeDrawers
 {
-    /// <summary>Рисует координату чанка без рекурсивного обхода swizzle-свойств Mathematics.</summary>
     public sealed class Int3TypeDrawer : ITypeDrawer
     {
         public bool HandlesType(Type type)

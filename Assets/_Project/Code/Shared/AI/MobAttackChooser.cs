@@ -4,16 +4,10 @@ using _Project.Code.Shared.Randomness;
 
 namespace _Project.Code.Shared.AI
 {
-    /// <summary>Выбирает строку таблицы атак: из готовых и подходящих по дистанции — бросок по весам.</summary>
-    /// <remarks>
-    /// Статический: кирпичи поведения — данные ассета без сервисов, а выбор — чистый расчёт над снимком.
-    /// Бросок привязан к существу и тику решения, поэтому повтор того же решения выбирает то же.
-    /// </remarks>
     public static class MobAttackChooser
     {
         private const int NO_ATTACK = -1;
 
-        /// <param name="distance">Дистанция до врага, измеренная кирпичом его способом.</param>
         public static bool TryChoose(in MobSituation situation, float distance, out int index)
         {
             index = NO_ATTACK;
@@ -39,11 +33,10 @@ namespace _Project.Code.Shared.AI
                     return true;
             }
 
-            // Бросок у самой верхней границы веса: остаётся последняя подходящая строка.
+            // Rounding at the upper weight boundary keeps the last fitting row.
             return true;
         }
 
-        /// <summary>Есть ли готовая строка, которой подходит эта дистанция.</summary>
         public static bool HasReadyFitting(in MobSituation situation, float distance)
         {
             return TotalWeightOfFitting(situation, distance) > 0;

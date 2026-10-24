@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Переводит точку ключа в мир по её пространству: тело, земля под точкой, стойка стопы, прицел.</summary>
     public sealed class TrackPointFinder
     {
         private const float GROUND_PROBE_DOWN = 0.5f;
@@ -21,7 +20,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _aim = default(PoseTrackAim);
         }
 
-        /// <param name="side">Сторона части: по ней ищется место стопы в стойке.</param>
         public Vector3 PointOf(in PosePartSample sample, float side, in PoseFrame frame)
         {
             Vector3 authored = sample.Point;
@@ -52,7 +50,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return _aim.IsSet ? _aim.Yaw : frame.BodyYaw;
         }
 
-        /// <summary>Мировая точка, повёрнутая вокруг плеч на прицел: плечи — ось, вокруг которой поза доворачивается.</summary>
         public Vector3 AimedPoint(Vector3 point, in PoseFrame frame)
         {
             if (_aim.IsSet == false)
@@ -65,7 +62,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return shoulder + aimTurn * (point - shoulder);
         }
 
-        /// <remarks>Земля ищется недалеко вниз от самой точки; не нашлась — высотой служат ступни.</remarks>
         private static Vector3 GroundPointOf(Vector3 authored, in PoseFrame frame)
         {
             Vector3 point = frame.PosePoint(authored);
@@ -80,7 +76,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return point;
         }
 
-        /// <summary>Место стопы в обычной стойке в осях тела, для обычного роста.</summary>
         private static Vector3 StanceFootOf(float side, in PoseFrame frame)
         {
             CharacterProportions body = frame.Body;

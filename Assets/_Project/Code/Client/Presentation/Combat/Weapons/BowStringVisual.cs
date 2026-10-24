@@ -5,8 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
-    /// <summary>Тетива следует за кистью при натяжении и сама возвращается после отпускания; стрела следует ноку.</summary>
-    /// <remarks>Тетива не запечена в меш лука: натянутой её строят здесь, из двух вытянутых кубов.</remarks>
     public sealed class BowStringVisual
     {
         private const float STRING_THICKNESS = CharacterCatalogLimits.ART_VOXEL_SIZE * 0.5f;
@@ -50,7 +48,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             Reset();
         }
 
-        /// <summary>Возвращает <c>null</c>, если у оружия нет лука со стрелой: тетива нужна только луку.</summary>
         public static BowStringVisual Create(IReadOnlyList<WeaponPieceObject> pieces, Material material, CombatantRenderParts renderParts = null)
         {
             Transform bow = null;
@@ -98,7 +95,6 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             PlaceSegment(_lowerString, _lowerTip, _relaxedNock);
         }
 
-        /// <summary>Возвращает обе половины из последней точки натяжения; кисть после выпуска их больше не ведёт.</summary>
         public void Release(float share)
         {
             Vector3 nock = Vector3.Lerp(_drawnNock, _relaxedNock, Mathf.Clamp01(share));

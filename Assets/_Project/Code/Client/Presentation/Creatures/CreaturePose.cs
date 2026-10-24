@@ -10,7 +10,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Состояние позы существа: часы, слои и единый сборщик от покоя.</summary>
     public sealed class CreaturePose
     {
         private readonly CreatureBody _body;
@@ -93,7 +92,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _body.FitTorso();
         }
 
-        /// <summary>Мёртвое тело сохраняет кадр; снимается только покачивание головы тем же сборщиком.</summary>
         public void ResetStaggerHead()
         {
             _body.HeadStagger.Reset();
@@ -102,7 +100,6 @@ namespace _Project.Code.Client.Presentation.Creatures
                 _composer.ComposeSingleBone(CreatureBone.Head, _layers, _lastFrame);
         }
 
-        /// <summary>Снимает живую посадку с замороженного тела, не двигая часы и остальные кости.</summary>
         public void ResetStaggerPose()
         {
             if (_body.HasWings == false)

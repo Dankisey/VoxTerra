@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <remarks>
-    /// Отдельный ассет, а не поля вида: одни и те же правила годятся многим видам — все наземные звери
-    /// обходят воду одинаково. Габариты и ступень берутся из вида: путь обязан совпадать с движением.
-    /// </remarks>
     [CreateAssetMenu(fileName = "MobPathSettings", menuName = "CubePG/Mobs/Mob Path Settings")]
     public sealed class MobPathSettings : ScriptableObject
     {

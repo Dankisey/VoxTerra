@@ -4,7 +4,6 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.Presentation.Combat.Actions
 {
-    /// <summary>Одно короткое расширяющееся кольцо визуальной инструкции.</summary>
     public sealed class ActionShockwave
     {
         private const int CUBES = 80;

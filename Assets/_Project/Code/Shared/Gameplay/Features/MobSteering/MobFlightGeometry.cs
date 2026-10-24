@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 {
-    /// <summary>Высота воздушной цели и свободный вертикальный ход.</summary>
     public sealed class MobFlightGeometry
     {
         private const float HEIGHT_LOOK_AHEAD = 1f;
@@ -57,11 +56,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             return input.HasFlight ? input.Species.FlightNavigation.LevelTolerance : MobPathMath.GROUND_LEVEL_HEIGHT;
         }
 
-        /// <summary>Высота наклонного отрезка пути немного впереди тела: по ней полёт меняет высоту на ходу.</summary>
-        /// <remarks>
-        /// Цель — точка впереди, а не конец отрезка: иначе вертикаль набиралась бы быстрее горизонтали, и на
-        /// пологом спуске тело ушло бы ниже проверенной прямой. Запас вперёд покрывает отставание разгона.
-        /// </remarks>
+        // A distant endpoint would pull descending bodies below the checked slope.
         public float HeightAlongLeg(in MobSteeringInput input, PathWaypoint[] waypoints, int index)
         {
             float3 from = waypoints[index - 1].Feet;
@@ -77,7 +72,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             return math.lerp(from.y, to.y, math.saturate(travelled / length));
         }
 
-        /// <summary>Доля горизонтальной скорости, при которой вертикаль успевает за крутым отрезком; на пологом — вся.</summary>
         public float SpeedShareAlongLeg(in MobSteeringInput input, PathWaypoint[] waypoints, int index)
         {
             float3 from = waypoints[index - 1].Feet;
@@ -101,10 +95,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             return FlightStepRules.HasVerticalRoom(input.World, input.Position, toHeight, radius, height, clearance);
         }
 
-        /// <remarks>
-        /// Почти отвесный наклонный ход — тоже вертикаль: сдвиг по горизонтали в пределах точки пути рулёжка не
-        /// ведёт, иначе нормированный остаток в сантиметры разворачивал бы корпус каждый тик.
-        /// </remarks>
+        // Treat tiny horizontal shifts as vertical to avoid turning on normalized leftovers.
         private bool IsVerticalLeg(PathWaypoint from, PathWaypoint to)
         {
             bool isFlight = from.Move == PathMove.Fly && to.Move == PathMove.Fly;

@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Editing
 {
-    /// <summary>Траектория выбранной части, выбранная общим игровым sampler с теми же часами и смесью.</summary>
     public sealed class PoseTrackCycleCurve
     {
         private const int CURVE_SEGMENTS = 64;

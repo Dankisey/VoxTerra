@@ -3,26 +3,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Чистые функции без Unity-объектов: части тела на доле фазы.</summary>
-    /// <remarks>Статика — общая формула для слоя дорожки, предпросмотра и тестов; состояние ей не нужно.</remarks>
     public static class PoseTrackSampler
     {
-        /// <summary>Сколько частей у дорожки: по одной выборке на каждую.</summary>
         public static readonly int PartCount = Enum.GetValues(typeof(PosePart)).Length;
 
-        /// <summary>
-        /// Расстояние от кисти до кончика оружия, по которому дуга кончика переводится в направление.
-        /// </summary>
-        /// <remarks>Длина клинка катаны от точки хвата до кончика: по ней авторятся дуги кончика ударов.</remarks>
         public const float WEAPON_TIP_DISTANCE = 1.469f;
 
-        /// <summary>Самый короткий импульс волны: короче него рывок схлопнулся бы в скачок за кадр.</summary>
         public const float MIN_PULSE_SHARE = 0.01f;
 
         private const float MIN_DIRECTION_LENGTH = 1e-4f;
 
-        /// <param name="phaseShare">Доля фазы от нуля до единицы.</param>
-        /// <param name="samples">По индексу части; части, которых в фазе нет, остаются не поставленными.</param>
         public static void Sample(PoseTrackPhase phase, float phaseShare, PosePartSample[] samples)
         {
             Sample(phase, phaseShare, new PoseCycleTime(phaseShare, phaseShare), samples);
@@ -96,7 +86,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        /// <param name="pulseShare">Доля периода под импульсом; другим волнам не нужна.</param>
         public static float WaveAt(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset, float pulseShare, in PoseCycleTime clocks)
         {
             float turns = clocks.Of(clock) * frequency + offset;
@@ -109,7 +98,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             };
         }
 
-        /// <remarks>Синусоида сжата в начало периода: положительная полуволна — рывок, отрицательная — откат, дальше покой.</remarks>
         private static float PulseAt(float turns, float pulseShare)
         {
             float share = math.max(pulseShare, MIN_PULSE_SHARE);

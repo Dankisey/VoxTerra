@@ -4,11 +4,6 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// Ни одна из этих ошибок не ломает сборку громко: часть на чужой кости просто не появляется,
-    /// а лишняя нога в походке выглядит ошибкой шагателя. Зовут его тест на настоящем ассете
-    /// и отладочный водитель перед спавном.
-    /// </remarks>
     public static class CreatureSpeciesValidator
     {
         private const float NO_PREVIOUS_SPEED = -1f;
@@ -85,7 +80,6 @@ namespace _Project.Code.Client.Presentation.Creatures
                 errors.Add(title + ": цельный гуманоидный торс должен быть один");
         }
 
-        /// <remarks>Крылья без настроек взмаха просто висят расправленными, а настройки без крыльев не делают ничего.</remarks>
         private static void ValidateWings(CreatureSpecies species, string title, List<string> errors)
         {
             bool hasWingLimbs = CreatureAssembler.WingsOf(species.Rig).Count > 0;

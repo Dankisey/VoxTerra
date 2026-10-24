@@ -84,7 +84,6 @@ namespace _Project.Code.Tests.Creatures
 
             try
             {
-                // Меняем только копию вида: общий debug-путь должен поддерживать спокойную позу гуманоидного торса.
                 SerializedObject authoring = new SerializedObject(species);
                 SerializedProperty enabled = authoring.FindProperty("_idle._isEnabled");
                 Assert.That(enabled, Is.Not.Null);

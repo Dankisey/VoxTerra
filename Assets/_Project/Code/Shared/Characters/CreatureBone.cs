@@ -1,13 +1,6 @@
 namespace _Project.Code.Shared.Characters
 {
-    /// <summary>
-    /// Слот кости в арматуре существа — имя, по которому кость спрашивают код и конфиги.
-    /// Какая кость иерархии в нём стоит, говорит <see cref="CreatureRigDefinition"/> вида.
-    /// </summary>
-    /// <remarks>
-    /// Перечисление общее на все виды, незаполненные слоты — норма. Значения явные и не переиспользуются:
-    /// слот лежит в ассетах. Тип не байтовый: массив байтовых enum Unity пишет в ассет нечитаемой строкой.
-    /// </remarks>
+    // Keep the default enum storage: Unity serializes byte-enum arrays as opaque strings.
     public enum CreatureBone
     {
         None = 0,
@@ -33,8 +26,6 @@ namespace _Project.Code.Shared.Characters
         RightFoot = 20,
         WeaponSocket = 21,
 
-        // Передние ноги четвероногого. Задние занимают слоты ног двуногого: это тоже ноги
-        // от таза, и второе имя им незачем.
         LeftFrontUpperLeg = 22,
         LeftFrontLowerLeg = 23,
         LeftFrontFoot = 24,
@@ -43,8 +34,6 @@ namespace _Project.Code.Shared.Characters
         RightFrontFoot = 27,
         Tail = 28,
 
-        // Крылья: три кости по передней кромке — плечо, предплечье, кисть с пальцами. Отдельные
-        // от рук слоты, чтобы у одного существа были и руки или передние лапы, и крылья.
         LeftWingUpper = 29,
         LeftWingLower = 30,
         LeftWingTip = 31,
@@ -52,12 +41,8 @@ namespace _Project.Code.Shared.Characters
         RightWingLower = 33,
         RightWingTip = 34,
 
-        // Нижняя челюсть: ребёнок головы, шарнир у основания черепа. Пасть открывается
-        // поворотом этой кости, и меш челюсти — своя часть на ней, а не кусок головы.
         Jaw = 35,
 
-        // Пузо: ребёнок таза перед корпусом. Своя кость, чтобы пузо подпрыгивало при ходьбе,
-        // не утаскивая за собой торс.
         Belly = 36
     }
 }

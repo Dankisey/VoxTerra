@@ -11,7 +11,6 @@ namespace _Project.Code.Editor.Poses.Preview
         Climb = 3
     }
 
-    /// <summary>Условия на стенде: меняют вход настоящего исполнителя, не числа игровой дорожки.</summary>
     [Serializable]
     public sealed class PoseMotionPreview
     {

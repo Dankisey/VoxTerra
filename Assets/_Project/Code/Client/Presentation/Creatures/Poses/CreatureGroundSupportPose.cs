@@ -4,7 +4,6 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Опора крыльями и листовыми стопами на окончательном положении корпуса.</summary>
     public sealed class CreatureGroundSupportPose : IPartialOverlayPose
     {
         private readonly CreatureBody _body;

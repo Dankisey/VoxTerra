@@ -2,12 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Scatter
 {
-    /// <summary>Начало пути кубика разлёта: скорость в стороны от середины и вверх, и срок жизни.</summary>
-    /// <remarks>
-    /// Статика — общая чистая формула для разлёта тела и разлёта земли; состояние ей не нужно.
-    /// Каналы бросков <see cref="OUTWARD_SPEED_CHANNEL"/>, <see cref="UP_SPEED_CHANNEL"/>, <see cref="LIFETIME_CHANNEL"/>
-    /// и <see cref="ANGLE_CHANNEL"/> заняты здесь: тот, кто ставит кубики, берёт для точки другие.
-    /// </remarks>
     public static class ScatterLaunch
     {
         public const int OUTWARD_SPEED_CHANNEL = 4;
@@ -18,7 +12,6 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
         private const float FULL_TURN = Mathf.PI * 2f;
         private const float MIN_SIDEWAYS_SQR_LENGTH = 0.0001f;
 
-        /// <remarks>В стороны от середины и вверх, а не шаром: половина шара сразу ушла бы в землю.</remarks>
         public static Vector3 VelocityOf(Vector3 position, Vector3 center, uint seed, int index, VoxelScatterMotion motion)
         {
             Vector3 sideways = position - center;

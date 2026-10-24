@@ -4,14 +4,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Поиск уступа и последовательный перенос ведущей и задней стоп.</summary>
     internal sealed class LedgeFootPlacement
     {
         private const int NO_LEG = -1;
 
         private const float LEDGE_SEARCH_STEP = 0.1f;
 
-        /// <summary>Щуп кромки идёт от высоты над телом до той же глубины под ним: тело может быть и внизу, и уже наверху.</summary>
         private const float LEDGE_PROBE_SPANS = 2f;
 
         private readonly FootPlacementMemory _memory;
@@ -43,7 +41,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return true;
         }
 
-        /// <remarks>Растянутая нога вернула бы её к старой точке постановки — стопа прыгнула бы назад.</remarks>
         private void ReplantWhereDrawn()
         {
             for (int leg = 0; leg < _memory.LegCount; leg++)

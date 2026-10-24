@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI
 {
-    /// <summary>Поведение вида существа: как оно видит, сколько помнит врага и граф состояний.</summary>
-    /// <remarks>
-    /// Лагерный моб или бродячий — решает спавн, а не этот ассет: без дома условия про дом не срабатывают.
-    /// </remarks>
     [CreateAssetMenu(fileName = "MobBehaviour", menuName = "CubePG/Mobs/Mob Behaviour")]
     public sealed class MobBehaviourDefinition : ScriptableObject
     {
@@ -60,7 +56,6 @@ namespace _Project.Code.Shared.AI
             return index >= 0 && index < _states.Count;
         }
 
-        /// <summary>Номер состояния с этим ключом в нынешнем списке или <see cref="NO_STATE"/>.</summary>
         public int IndexOfKey(string key)
         {
             if (string.IsNullOrEmpty(key))
@@ -71,7 +66,6 @@ namespace _Project.Code.Shared.AI
             return _indexByKey.TryGetValue(key, out int index) ? index : NO_STATE;
         }
 
-        /// <summary>Поведение, собранное кодом. Для авторинга и тестов.</summary>
         public static MobBehaviourDefinition Create(params MobStateData[] states)
         {
             MobBehaviourDefinition behaviour = CreateInstance<MobBehaviourDefinition>();
@@ -109,17 +103,12 @@ namespace _Project.Code.Shared.AI
             return this;
         }
 
-        /// <summary>Заменяет весь список состояний. Только для авторинга.</summary>
         public void ApplyStatesForAuthoring(List<MobStateData> states)
         {
             _states = states;
             _indexByKey = null;
         }
 
-        /// <remarks>
-        /// Правка в инспекторе меняет список: старый индекс ключей больше не верен. Новое состояние
-        /// инспектор создаёт копией последнего, с тем же ключом, — копия получает свой.
-        /// </remarks>
         private void OnValidate()
         {
 #if UNITY_EDITOR

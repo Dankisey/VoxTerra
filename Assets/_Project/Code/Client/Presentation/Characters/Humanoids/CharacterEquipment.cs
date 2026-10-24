@@ -12,8 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
-    /// <summary>Оружие и планер гуманоида: экземпляры, хваты и состояние показа.</summary>
-    /// <remarks>Меши и материалы принадлежат каталогам; освобождаются только собранные объекты.</remarks>
     public sealed class CharacterEquipment
     {
         private const float NO_WEIGHT = 0f;
@@ -56,15 +54,10 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public CombatantRenderParts RenderParts => _renderParts;
 
-        /// <summary>Держит ли кисть оружие прямо сейчас, а не просто «персонаж вооружён».</summary>
-        /// <remarks>Катана в бою «взята», но на телесной способности лежит в ножнах: пустую кисть по клинку не доворачивать.</remarks>
         public bool IsHoldingWeapon => _weapon != null && _weapon.IsDrawn && _weapon.IsStowed == false;
 
-        /// <summary>Держит ли идущая способность оружие в ведущей кисти — как парирование, которое вынимает клинок.</summary>
-        /// <remarks>Ножны спрашиваются отдельно: лук в руке всегда, и иначе любая способность лучника уехала бы в кисть с луком.</remarks>
         private bool IsAbilityArmed => _weapon != null && _weapon.IsStowedInGuard && IsHoldingWeapon;
 
-        /// <summary>Телесное ли действие идёт: у него ведущая кисть всегда правая — позы нарисованы для неё.</summary>
         public bool IsBodyAction(in HumanoidActionInput action)
         {
             return action.HasVisibleAction
@@ -103,10 +96,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             return _weapon != null && _weapon.TryGetPosedPieceOnHand(out bone, out placementRotation);
         }
 
-        /// <remarks>
-        /// На возврате из финальной позы стойкой считается хват убранного оружия: иначе кисть едет
-        /// через центр тела, и клинок мелькает посреди него.
-        /// </remarks>
         public bool TryGetGuard(out Vector3 localPosition, out CreatureBone holdingBone)
         {
             localPosition = Vector3.zero;
@@ -115,8 +104,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             return _weapon != null && _weapon.TryGetGuard(_actions.Strike.IsReleasing, out localPosition, out holdingBone);
         }
 
-        /// <summary>На сколько тело стоит повёрнутым к стороне оружия, пока оно в руке, — и в стойке, и в ударе.</summary>
-        /// <remarks>Удары с таким оружием авторятся от повёрнутой стойки: иначе тело разворачивалось бы на каждом замахе.</remarks>
         public float GuardStanceDegreesOf()
         {
             return IsHoldingWeapon ? _weapon.GuardStanceDegrees : 0f;
@@ -127,19 +114,15 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             if (_weapon == null || _weapon.IsStowed)
                 return false;
 
-            // Действия нет — клинок уже в ножнах, и вторая кисть лежит на них; копьё наготове держат двумя руками.
             if (action.HasVisibleAction == false)
                 return _weapon.IsTwoHandedInGuard;
 
             if (TryFindStrike(action, out StrikeAnimation strike) == false)
                 return true;
 
-            // Кисть сходит с рукояти ровно тогда, когда клинок поехал в ножны: отпущенный раньше хват выглядит
-            // брошенным, а по одной фазе кисть прыгает с ножен на рукоять и обратно.
             return strike.IsTwoHandedIn(action.VisiblePhase) && IsCarryingToSheath(action, strike) == false;
         }
 
-        /// <summary>Поза удара видимого действия: из неё хват берёт, как вторая кисть идёт к рукояти.</summary>
         public bool TryGetStrikePose(in HumanoidActionInput action, out StrikeAnimation strike)
         {
             strike = null;
@@ -162,8 +145,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             _weapon?.ReleaseBowString(share);
         }
 
-        /// <summary>Собирает оружие по номеру и ставит его состояние: освобождает руки слоям и возвращает перед атакой.</summary>
-        /// <remarks>Пересборка — на смену номера; состояние ставится каждый кадр, повторы отсекает сама сборка.</remarks>
         public void RefreshWeapon(in HumanoidActionInput action, bool isArmed)
         {
             ushort weaponId = action.EquippedWeaponId;
@@ -186,7 +167,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             _weapon.SetState(isArmed, isStowed, action.VisiblePhase);
         }
 
-        /// <remarks>Зовётся после постановки позы: крыло и кисти берутся из одной её точки.</remarks>
         public void RefreshGliderWing(CharacterGlidePose glide)
         {
             float weight = glide.Weight;
@@ -229,22 +209,15 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             _appliedGliderModel = null;
         }
 
-        /// <remarks>
-        /// Выводится из текущего действия без истории, поэтому зритель видит то же, что владелец, без сетевого поля.
-        /// Защёлка «вынул и держит» оставила бы стойку после первого удара с обнажённым клинком.
-        /// </remarks>
         private bool IsBladeStowed(in HumanoidActionInput action)
         {
             bool stowsInGuard = _weapon != null && _weapon.IsStowedInGuard;
             StrikeAnimation strike = null;
             bool hasStrike = action.HasVisibleAction && TryFindStrike(action, out strike);
 
-            // В стойке — как велит каталог моделей: катана в ножнах, у лука ножен нет.
             if (hasStrike == false)
                 return stowsInGuard;
 
-            // У способности флаг читается наоборот: связки нет, и «не вынимает» значит «остаётся в ножнах».
-            // Парирование вынимает клинок само и держит его всё действие.
             if (action.VisibleAction.ActionId == (ushort)CombatActionId.Ability)
                 return stowsInGuard && strike.DrawsFromSheath == false;
 
@@ -253,7 +226,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 && action.VisiblePhase == CombatActionPhase.Windup;
         }
 
-        /// <summary>Идёт ли сейчас перенос клинка в ножны — последняя доля фиксации, по тому же числу, что ведёт дугу.</summary>
         private bool IsCarryingToSheath(in HumanoidActionInput action, StrikeAnimation strike)
         {
             StrikePlayback playback = _actions.Strike;

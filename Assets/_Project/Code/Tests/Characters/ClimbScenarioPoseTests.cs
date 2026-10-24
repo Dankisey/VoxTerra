@@ -15,10 +15,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>
-    /// Ловит то, что видно только вместе: неконечные числа в корне или костях, от которых улетает камера
-    /// и сыплются ошибки AABB.
-    /// </remarks>
     [TestFixture]
     public sealed class ClimbScenarioPoseTests
     {
@@ -43,19 +39,15 @@ namespace _Project.Code.Tests.Characters
         private const int SETTLE_TICKS = 10;
         private const int HANG_TICKS = 30;
 
-        /// <summary>Доля срыва, до которой тело дожимают: почти горизонталь.</summary>
         private const float DEEP_TILT = 0.8f;
         private const int SEARCH_BLOCKS = 2;
 
-        /// <summary>Дальше этого от блока кисть держится за воздух. Перехват с грани на грань в углу идёт хордой и отходит от граней, но не дальше этого.</summary>
         private const float MAX_HAND_GAP = 0.35f;
 
         private const float MIN_FEET_APART = 0.2f;
 
-        /// <summary>Сдвиг стопы за тик меньше этого — она стоит, а не едет.</summary>
         private const float STILL_STEP = 0.005f;
 
-        /// <summary>Какую долю тиков стопа обязана стоять: меньше доли стояния в цикле, тики на перехвате не в счёт.</summary>
         private const float MIN_STILL_SHARE = 0.6f;
 
         private static readonly float2 Forward = new float2(0f, 1f);
@@ -192,7 +184,6 @@ namespace _Project.Code.Tests.Characters
                 Assert.That(DistanceToNearestBlock(_rig.BoneOf(hand).position), Is.LessThan(MAX_HAND_GAP), $"{hand} не держится за карниз");
         }
 
-        /// <remarks>Кнопку вбок жмут по тику с паузами: тело надолго застывает в промежуточных положениях у ребра.</remarks>
         [TestCase(1f)]
         [TestCase(-1f)]
         public void CornersWithTappedInput_HandsAlwaysHoldBlocksAndFeetNeverMeet(float direction)
@@ -318,7 +309,6 @@ namespace _Project.Code.Tests.Characters
             return 1f / 60f;
         }
 
-        /// <summary>Верх головы — от кости головы по её «вверх» в позе покоя на высоту головы.</summary>
         private void AssertHeadOutOfBlocks(float headSize, int tick)
         {
             Transform head = _rig.BoneOf(CreatureBone.Head);
@@ -339,7 +329,6 @@ namespace _Project.Code.Tests.Characters
             return positions;
         }
 
-        /// <summary>Стена с выгнутым углом справа (её конец) и вогнутым слева (поперечная стена).</summary>
         private void PlaceBothCorners()
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
@@ -347,7 +336,6 @@ namespace _Project.Code.Tests.Characters
             _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH - 4, bottom, -WALL_HALF_WIDTH), new int3(-WALL_HALF_WIDTH - 1, bottom + WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
         }
 
-        /// <summary>Расстояние от точки до ближайшего твёрдого блока, в метрах; дальше двух блоков не ищется.</summary>
         private float DistanceToNearestBlock(Vector3 point)
         {
             int3 center = (int3)math.floor((float3)point);

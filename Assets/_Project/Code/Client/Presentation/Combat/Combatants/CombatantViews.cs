@@ -5,13 +5,9 @@ using _Project.Code.Client.Presentation.Mobs;
 
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Все, по кому можно попасть, на экране: персонажи и существа одним списком.</summary>
-    /// <remarks>
-    /// Реестры живут столько же, сколько этот список, поэтому подписка на них не снимается.
-    /// </remarks>
+    // The source registries share this view registry lifetime, so subscriptions need no teardown.
     public sealed class CombatantViews
     {
-        /// <summary>Приходит перед уничтожением вью персонажа или существа.</summary>
         public event Action<ICombatantView> Removed;
 
         private readonly CharacterViewRegistry _characters;

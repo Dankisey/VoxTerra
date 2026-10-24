@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>Каталог набирают в осях персонажа: «на 10 см вправо» обязано значить вправо и у кисти, и у бедра, как бы ни была повёрнута кость в покое.</remarks>
     [TestFixture]
     public sealed class BonePlacementTests
     {
@@ -63,7 +62,6 @@ namespace _Project.Code.Tests.Characters
             Assert.That(Quaternion.Angle(_target.transform.rotation, firstRotation), Is.LessThan(TOLERANCE));
         }
 
-        /// <remarks>Перевод считается от позы покоя, а не от текущего поворота кости.</remarks>
         [Test]
         public void Apply_FollowsBoneAwayFromRest()
         {

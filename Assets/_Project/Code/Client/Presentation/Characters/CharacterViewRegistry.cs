@@ -15,12 +15,8 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <remarks>
-    /// В отличие от зеркала сущностей, работает и на хосте: персонажа надо собрать везде, где есть экран.
-    /// </remarks>
     public sealed class CharacterViewRegistry : IInitializable, IDisposable, ILateTickable
     {
-        /// <summary>Приходит перед уничтожением вью: держащееся за тело ещё можно убрать.</summary>
         public event Action<CharacterView> Removed;
 
         private readonly NetworkManager _network;
@@ -95,7 +91,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 view.Update(tick);
         }
 
-        /// <remarks>Тестам: подкладывает собранную вью без сети.</remarks>
         internal void Add(int objectId, CharacterView view)
         {
             _views.Add(objectId, view);
@@ -130,8 +125,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return true;
         }
 
-        /// <summary>Вешает на арматуру отладочные гизмо — только в редакторе.</summary>
-        /// <remarks>Компонентом, потому что <c>OnDrawGizmos</c> есть только у <c>MonoBehaviour</c>; в рантайме, чтобы не ехать в билд.</remarks>
         private void AttachGizmos(CreatureRigView rig, CharacterView view)
         {
 #if UNITY_EDITOR

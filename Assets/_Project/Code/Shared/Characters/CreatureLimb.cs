@@ -3,14 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    /// <summary>
-    /// Конечность существа: цепочка костей от основания к концу и её роль в походке.
-    /// </summary>
-    /// <remarks>
-    /// Первая кость — сустав, от которого считается предел вылета: у ноги бедро, у руки плечо, поэтому
-    /// ключица в цепочку руки не входит. Фазы у конечности нет: её задаёт походка вида (<c>GaitSet</c>),
-    /// а у одного существа походок несколько.
-    /// </remarks>
     [Serializable]
     public sealed class CreatureLimb
     {
@@ -44,13 +36,10 @@ namespace _Project.Code.Shared.Characters
 
         public CreatureBodySide Side => _side;
 
-        /// <summary>Кости от основания к концу.</summary>
         public CreatureBone[] Bones => _bones;
 
-        /// <summary>Стопа, кисть или кончик крыла.</summary>
         public CreatureBone Tip => HasBones ? _bones[_bones.Length - 1] : CreatureBone.None;
 
-        /// <summary>Кость, которой конечность крепится к корпусу.</summary>
         public CreatureBone Root => HasBones ? _bones[0] : CreatureBone.None;
 
         private bool HasBones => _bones != null && _bones.Length > 0;

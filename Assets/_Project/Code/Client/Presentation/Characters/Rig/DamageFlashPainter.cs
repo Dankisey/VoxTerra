@@ -3,11 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    /// <summary>Добавляет к тонировке частей тела краткую вспышку урона, не создавая материалов.</summary>
-    /// <remarks>
-    /// Одна на персонажей и существ: тела у них собираются по-разному, а вспышка — свойство
-    /// общего материала, и красный обязан выглядеть одинаково, по кому бы ни попали.
-    /// </remarks>
     public static class DamageFlashPainter
     {
         private static readonly int DamageFlashId = Shader.PropertyToID("_DamageFlash");

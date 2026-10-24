@@ -11,11 +11,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
-    /// <summary>Показывает удавшееся парирование: искры в точке встречи и отдачу атакующему.</summary>
-    /// <remarks>
-    /// Без вспышки погашенный удар неотличим от промаха. Отдача нужна атакующему: прерывание
-    /// гасит его позу посреди замаха, и только толчок с hit-stop говорят, что удар отбили.
-    /// </remarks>
     public sealed class ParrySparkPresentationService : IInitializable, IDisposable, ITickable
     {
         private const float MIN_DIRECTION_SQR_LENGTH = 0.0001f;
@@ -84,10 +79,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             }
         }
 
-        /// <remarks>
-        /// Окно парирования цели реплицируется, поэтому атакующий показывает отбитый удар сразу;
-        /// ошибка даёт лишнюю вспышку, как у предсказанного попадания катаны.
-        /// </remarks>
         public void PredictParry(CombatParryMessage message)
         {
             Present(message);
@@ -109,10 +100,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             ShowSparks(message);
         }
 
-        /// <remarks>
-        /// То же движение, что у реакции на урон, но без красной вспышки: красный значит
-        /// «мне прошёл урон», а урон погашен.
-        /// </remarks>
         private void PushAttackerBack(CombatParryMessage message)
         {
             if (_characters == null || _presentationCatalog == null)
@@ -158,7 +145,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             _bursts.Add(new SparkBurst(message.Position, SeedOf(message), visual, visual.Color, _mesh, _material));
         }
 
-        /// <remarks>Из обоих участников: разные пары выглядят по-разному, одна пара — одинаково у всех.</remarks>
         private static uint SeedOf(CombatParryMessage message)
         {
             return message.ParrierNetworkId * PAIR_SEED_MULTIPLIER + message.SourceNetworkId;

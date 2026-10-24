@@ -4,7 +4,6 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Creatures.Poses
 {
-    /// <summary>Поднимает черновик над опорой; финальная проверка сохраняет весь движущийся с тазом кадр.</summary>
     public sealed class CreatureGroundClearancePose : IOverlayPose
     {
         private readonly CreatureBody _body;

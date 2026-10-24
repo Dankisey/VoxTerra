@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <remarks>
-    /// Ловится валидатор, переставший что-то замечать: на исправном настоящем ассете такую поломку не увидеть.
-    /// Описания собираются рефлексией, потому что их поля приватные и сериализуемые.
-    /// </remarks>
     [TestFixture]
     public sealed class CreatureRigValidationTests
     {
@@ -87,14 +83,12 @@ namespace _Project.Code.Tests.Characters
         {
             CreatureRigDefinition rig = Biped();
 
-            // Рука, а не нога: нога без пары отвергается ещё и правилом пар, и тест перестал
-            // бы замечать, что проверка пустой цепочки сломалась.
+            // Use an arm so leg-pair validation cannot hide a broken empty-chain check.
             Limbs(rig).Add(new CreatureLimb("Пустая", CreatureLimbKind.Arm, CreatureBodySide.Center, new CreatureBone[0]));
 
             Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
-        /// <remarks>Нога со ссылкой на чужую кость молча перестаёт шагать, и это выглядит поломкой шагателя.</remarks>
         [Test]
         public void Limb_PointingAtAMissingSlot_IsRejected()
         {
@@ -110,7 +104,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
-        /// <remarks>Шагатель берёт ноги парами «левая, правая»; перепутанная пара без всякой ошибки меняет стопы местами.</remarks>
         [Test]
         public void Legs_WrittenRightBeforeLeft_AreRejected()
         {

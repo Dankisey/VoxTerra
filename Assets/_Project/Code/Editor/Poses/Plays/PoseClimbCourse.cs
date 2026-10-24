@@ -13,7 +13,6 @@ namespace _Project.Code.Editor.Poses.Plays
         Slip = 3
     }
 
-    /// <summary>Воксели стенда лазания: один набор прямоугольников читают симуляция, контакты позы и отображение.</summary>
     public sealed class PoseClimbCourse : IWorld
     {
         public const int WALL_Z = 2;

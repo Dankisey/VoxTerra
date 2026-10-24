@@ -3,11 +3,6 @@ using _Project.Code.Shared.Net.Messages;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
-    /// <summary>Не даёт серверному подтверждению повторить вспышку, которую владелец уже предсказал.</summary>
-    /// <remarks>
-    /// Ключ — кто парировал, кто бил и тик удара. Тик берётся из удара, а не из момента доставки,
-    /// поэтому предсказание и подтверждение сходятся.
-    /// </remarks>
     public sealed class ParryDeduplicator
     {
         private const int CAPACITY = 64;

@@ -1,6 +1,5 @@
 namespace _Project.Code.Editor.Vox
 {
-    /// <summary>Заголовок чанка <c>.vox</c>: идентификатор, длина содержимого и длина детей.</summary>
     public readonly struct VoxChunk
     {
         public const int HEADER_SIZE = 12;
@@ -30,11 +29,6 @@ namespace _Project.Code.Editor.Vox
             return new VoxChunk(id, offset + HEADER_SIZE, contentSize, childrenSize);
         }
 
-        /// <summary>Содержимое и дети чанка целиком лежат до <paramref name="end"/>.</summary>
-        /// <remarks>
-        /// Сумма считается в long: длины приходят из файла, и огромная длина в int переполнилась бы
-        /// в отрицательное число и прошла проверку. После неё <see cref="NextOffset"/> безопасен.
-        /// </remarks>
         public bool IsInside(int end)
         {
             bool hasValidSizes = ContentSize >= 0 && ChildrenSize >= 0;

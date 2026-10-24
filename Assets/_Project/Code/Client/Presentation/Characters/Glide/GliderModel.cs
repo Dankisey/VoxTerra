@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Glide
 {
-    /// <summary>Заменяемая модель планера: начало в середине крыла, хват задают дочерние точки префаба.</summary>
     public sealed class GliderModel : MonoBehaviour
     {
         [SerializeField] private Transform _leftGrip;

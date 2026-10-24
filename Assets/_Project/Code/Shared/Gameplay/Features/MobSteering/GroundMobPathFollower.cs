@@ -2,7 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 {
-    /// <summary>Следование наземному пути и запрос отрыва.</summary>
     public sealed class GroundMobPathFollower
     {
         private readonly MobPathProgress _progress;
@@ -31,8 +30,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 
             if (result.WaypointIndex >= input.Waypoints.Length)
             {
-                // Пути до самой цели нет — ближе подойти нельзя, и стоящий у края не застрял: искать заново незачем,
-                // пока цель не сдвинется. Путь есть — последний отрезок прямо к цели, она могла сдвинуться.
                 if (input.PathReachesGoal == false)
                 {
                     result.IsArrived = true;
@@ -45,8 +42,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
                 float flatDistance = math.length(towardsGoal);
                 bool isWithinStop = flatDistance <= input.GoalStopDistance;
 
-                // Цель в воздухе путь опускает до земли под ней: стоящий под ней по горизонтали уже пришёл,
-                // иначе он ждал бы той же высоты вечно.
                 if (isWithinStop)
                 {
                     result.IsArrived = true;

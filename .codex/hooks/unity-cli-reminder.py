@@ -33,8 +33,7 @@ def main():
     if COMMAND_PATTERN.search(command) is None:
         return
 
-    # Памятка отдаётся байтами: stdout питона на Windows кодируется в системную
-    # кодировку, и кириллица в ответе хука превращается в мусор.
+    # Write bytes to avoid Windows console re-encoding.
     try:
         sys.stdout.buffer.write(io.open(REMINDER_PATH, "rb").read())
     except Exception:

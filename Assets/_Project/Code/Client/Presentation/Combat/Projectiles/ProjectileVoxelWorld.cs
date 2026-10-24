@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
-    /// <summary>Косметика видит известные блоки, не подставляя стену вместо отсутствующего чанка.</summary>
     internal sealed class ProjectileVoxelWorld : IWorld
     {
         private readonly IWorld _world;

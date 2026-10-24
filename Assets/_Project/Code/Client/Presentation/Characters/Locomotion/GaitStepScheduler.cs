@@ -3,10 +3,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
-    /// <summary>Общая фаза, очередь отрывов, старт и возврат после остановки.</summary>
     internal sealed class GaitStepScheduler
     {
-        /// <summary>Левые ноги чётные, правые нечётные.</summary>
         private const int LEFT = 0;
 
         private const int RIGHT = 1;
@@ -25,12 +23,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private const bool NOT_FORCED = false;
 
-        /// <summary>Запас сравнения фазы с воротами очереди: доля периода накапливается сложением и гуляет в последнем бите.</summary>
+        // Accumulated phase can drift across a gate through rounding.
         private const float PHASE_GATE_TOLERANCE = 0.0001f;
 
         private const float RETURNED_HOME_DRIFT = 0.01f;
 
-        /// <summary>Наименьшая доля полушага для отрыва на старте: иначе нога отрывалась от миллиметра сглаживания.</summary>
         private const float STARTUP_MIN_DRIFT_SHARE = 0.1f;
 
         private readonly FootPlacementMemory _memory;
@@ -44,10 +41,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _constraints = constraints;
         }
 
-        /// <remarks>
-        /// Очередь переходит на фазы новой походки без нового цикла. Прошлый отрыв забывается: его фаза — старой
-        /// походки, мерить от неё значит мерить чужой линейкой.
-        /// </remarks>
         public void SelectGait(float bodySpeed)
         {
             if (_memory.Gaits == null)
@@ -63,8 +56,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _memory.LastLeg = NO_LEG;
         }
 
-        /// <summary>Отрывает вместе с ногой все опорные ноги той же фазы — пару в быстрой походке, диагональ в рыси.</summary>
-        /// <remarks>Отрываясь поодиночке, группа после смены походки на развороте не собиралась. У двуногого групп нет — фазы разные.</remarks>
         private void LiftPhaseGroup(int leg, in FootPlacementFrame frame)
         {
             for (int mate = 0; mate < _memory.LegCount; mate++)
@@ -83,7 +74,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
         }
 
-        /// <remarks>Обычная фаза на нулевой скорости медленная и надолго держала бы стопы в беговой позе.</remarks>
         public bool UpdateStoppingRecovery(
             bool justStopped,
             float previousBodySpeed,
@@ -138,7 +128,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
         }
 
-        /// <remarks>Стопы прыгающего пояса висят в воздухе: вернуть их домой переносом — сорвать прыжок.</remarks>
         private int FarthestFromHome(out float farthestDrift)
         {
             int farthest = 0;
@@ -161,7 +150,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return farthest;
         }
 
-        /// <remarks>Ноги одной фазы обязаны оторваться в одном кадре. У двуногого за отрывом всегда полупериод ожидания.</remarks>
         public void StartDueSteps(in FootPlacementFrame frame, float3 velocity, float gaitPeriod, float deltaTime)
         {
             if (_memory.HasStepSequence == false)
@@ -176,13 +164,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
         }
 
-        /// <remarks>Расстояние и угол только говорят, что назначенной ноге пора; очередь и интервал — у общей фазы.</remarks>
         private bool TryStartScheduledStep(in FootPlacementFrame frame, float3 velocity, float gaitPeriod, float deltaTime)
         {
             if (TrySkipHoppingLegs() == false)
                 return false;
 
-            // Шагнувшая вне очереди нога свою очередь пропускает: ждать, пока отстанет снова, — держать всю очередь.
             if (_memory.OutOfTurnOf(_memory.NextLeg))
             {
                 _memory.OutOfTurnOf(_memory.NextLeg) = false;
@@ -193,12 +179,10 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             GiveTurnToPartnerOnDiagonal(frame, velocity);
 
-            // Очередная нога уже упёрлась в длину — ждать фазы ей незачем. Двуногого не касается.
             bool isNextPlanted = _memory.StateOf(_memory.NextLeg).Mode != FootMode.Stepping;
             bool isUrgent = _memory.PairCount > 1 && isNextPlanted && _constraints.IsOutOfReach(_memory.NextLeg, frame.Pairs[FootLegIndices.PairOf(_memory.NextLeg)].Body);
 
-            // Упёршаяся вбок ждать фазы тоже не обязана, но потолок ног в воздухе не пробивает: на развороте
-            // так упирается почти каждая лапа, и с пробоем в воздух уходили все четыре.
+            // Sideways crowding must respect the air limit to keep some paws planted.
             bool isCramped = isNextPlanted && _constraints.IsPastSidewaysRoom(_memory.NextLeg, frame.Pairs);
             float phaseGate = math.max(GapToNextLift() - deltaTime / math.max(gaitPeriod, math.EPSILON), 0f);
             bool isGateOpenEarly = isUrgent || isCramped || _memory.IsStartingUp;
@@ -207,7 +191,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             if (isGateClosed)
                 return false;
 
-            // Упёршаяся нога пробивает потолок ног в воздухе: опорная лапа не должна скользить.
             bool isAirFull = _memory.CountStepping() >= _memory.MaxLegsInAir() && isUrgent == false;
 
             if (isAirFull)
@@ -252,10 +235,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _memory.NextLeg = NextInCycle(leg);
         }
 
-        /// <remarks>
-        /// Нога четвероногого, ждущая фазы, упирается в длину раньше своей очереди. Очередь не сдвигается —
-        /// её место потом пропускается.
-        /// </remarks>
         private void StartStretchedStepIfAny(in FootPlacementFrame frame)
         {
             bool isAirFull = _memory.CountStepping() >= _memory.MaxLegsInAir() && _memory.IsPastTheAirLimitAllowed() == false;
@@ -265,7 +244,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             int leg = _memory.PairCount == 1 ? NO_LEG : StretchedLegOf(frame.Pairs);
 
-            // Упёрлась сама очередная — её отпустит очередь; шагни другая, заняла бы потолок.
             if (leg == NO_LEG || leg == _memory.NextLeg)
                 return;
 
@@ -295,7 +273,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return stretched;
         }
 
-        /// <summary>Ложь — прыгают все, шагать некому.</summary>
         private bool TrySkipHoppingLegs()
         {
             for (int attempt = 0; attempt < _memory.LegCount; attempt++)
@@ -309,7 +286,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return false;
         }
 
-        /// <remarks>Та же нога второй раз подряд (очередь отдана соседке) ждёт наименьший интервал, а не цикл.</remarks>
         private float GapToNextLift()
         {
             if (_memory.LastLeg == NO_LEG)
@@ -404,10 +380,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 _memory.GaitPhase -= math.floor(_memory.GaitPhase);
         }
 
-        /// <summary>Начинает цикл с места: первый круг ноги отрываются раньше своей фазы и шагают короче.</summary>
-        /// <remarks>
-        /// Из покоя отстают все стопы разом, и нога, ждущая своей фазы, тянулась по земле. Двуногого не касается.
-        /// </remarks>
         private void BeginStartup(int leadingLeg)
         {
             BeginStepSequence(leadingLeg);

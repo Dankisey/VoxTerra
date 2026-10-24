@@ -1,10 +1,5 @@
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Число от нуля до единицы из целочисленного хэша: одинаковое на всех машинах.</summary>
-    /// <remarks>
-    /// Вместо <c>Random</c> там, где одно событие видят несколько зрителей — облако зоны,
-    /// вспышка парирования, — и выглядеть оно обязано у всех одинаково.
-    /// </remarks>
     public static class SeededFraction
     {
         private const uint SEED_MULTIPLIER = 747796405u;

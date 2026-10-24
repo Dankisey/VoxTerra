@@ -2,14 +2,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.AI
 {
-    /// <summary>Что существо решило: в каком оно теперь состоянии, куда идти, бить ли и помнить ли врага.</summary>
-    /// <remarks>
-    /// Пустое решение движения ничего не меняет — существо продолжает идти туда же, куда шло.
-    /// Взгляд задаётся заново при каждом решении.
-    /// </remarks>
     public struct MobDecision
     {
-        /// <summary>Точка прямого бега — далеко за любым рывком: до неё не добегают, курс от неё не плывёт.</summary>
         private const float STRAIGHT_GOAL_DISTANCE = 100f;
 
         public int StateIndex;
@@ -18,13 +12,10 @@ namespace _Project.Code.Shared.AI
 
         public MobMoveOrder Move;
 
-        /// <summary>Куда идти при <see cref="MobMoveOrder.GoTo"/>.</summary>
         public float3 Goal;
 
-        /// <summary>Доля полной скорости бега, от 0 до 1.</summary>
         public float SpeedShare;
 
-        /// <summary>На каком расстоянии от цели можно остановиться, метры.</summary>
         public float StopDistance;
 
         public bool HasLookGoal;
@@ -33,18 +24,14 @@ namespace _Project.Code.Shared.AI
 
         public bool WantsAttack;
 
-        /// <summary>Курс атаки в радианах.</summary>
         public float AttackYaw;
 
-        /// <summary>Строка таблицы атак вида.</summary>
         public int AttackIndex;
 
         public bool ForgetsTarget;
 
-        /// <summary>Свой статус, который наложить на себя; ноль — никакой.</summary>
         public ushort ApplyStatusId;
 
-        /// <summary>Свой статус, который снять с себя; ноль — никакой.</summary>
         public ushort DispelStatusId;
 
         public bool HealsFully;
@@ -52,7 +39,6 @@ namespace _Project.Code.Shared.AI
         public bool ChangesCombatPhase;
         public byte CombatPhase;
 
-        /// <summary>Какого врага перестать замечать и на сколько тиков; ноль — никого.</summary>
         public uint IgnoredTargetId;
 
         public int IgnoreTicks;
@@ -65,7 +51,6 @@ namespace _Project.Code.Shared.AI
             StopDistance = stopDistance;
         }
 
-        /// <remarks>Курс берётся по горизонтали; точка далеко впереди, чтобы бег не кончался «приходом».</remarks>
         public void RunStraight(float3 position, float3 course, float speedShare)
         {
             Move = MobMoveOrder.RunStraight;

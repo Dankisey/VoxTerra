@@ -9,15 +9,6 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 {
-    /// <remarks>
-    /// У игрока это делает шаг владельца в конце своего тика, у существа — эта система: его никто
-    /// не предсказывает, и состояние лежит в компоненте. Атака, которая копит заряд, у существа
-    /// кончается сразу: держать кнопку некому. Замах, который следит за целью, система же и отменяет,
-    /// если строка таблицы атак проверяет досягаемость, а враг ушёл из объёма удара до фиксации курса.
-    /// Попадание в активной фазе переводит в ответное действие (<see cref="CombatActionDefinition.HitFollowUp"/>)
-    /// новым запуском: его фазы считаются от своего начала, и клиент видит, чем кончился удар.
-    /// Рука, не нашедшая своего, обрывает замах; схваченного убили до броска — существо переходит в действие пустой руки.
-    /// </remarks>
     public sealed class AdvanceMobActionsSystem : IteratingSystem
     {
         private const uint NOTHING_HELD = 0u;
@@ -42,7 +33,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 
             if (CombatActionStateMachine.IsStaggered(action))
             {
-                // Поздний ИИ стартует в этом же тике; шаг игрока начинает следующее действие только в следующем.
                 if (tick >= action.PhaseEndsAtTick)
                     entity.ReplaceCombatActionState(CombatActionStateMachine.AdvanceStagger(action, tick));
 
@@ -79,7 +69,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
                 return;
             }
 
-            // Пока замах следит за целью, курс удара едет за доворотом корпуса; после фиксации замирает.
             if (entity.hasRotation && WindupTracking.IsTracking(action, definition, tick))
             {
                 if (IsOutOfReach(entity, definition))
@@ -106,7 +95,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
             return ActionEventRules.HasHappened(ActionEvent.HitTarget, ActionEventRecorder.MemoryOf(mob));
         }
 
-        /// <remarks>Своего под рукой не нашлось — бросать нечего, и замах тихо обрывается.</remarks>
         private static bool HasGrabbedNothing(GameEntity mob, CombatActionState action)
         {
             bool holdsInThisAction = mob.hasHoldingBody && mob.holdingBody.ActionInstanceId == action.ActionInstanceId;
@@ -131,7 +119,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
             return emptyHand != null;
         }
 
-        /// <remarks>Врага не стало — бить некого; отменяет только строка, которая проверяет досягаемость.</remarks>
         private bool IsOutOfReach(GameEntity mob, CombatActionDefinition definition)
         {
             if (IsReachChecked(mob, definition) == false)

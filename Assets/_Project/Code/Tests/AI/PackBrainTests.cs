@@ -606,7 +606,6 @@ namespace _Project.Code.Tests.AI
             return pack;
         }
 
-        /// <remarks>Как <c>NoticeMobAttackersSystem</c>: удар попадает и в личных нападавших, и в оповещение стаи.</remarks>
         private static void RecordHit(GameEntity mob, uint attackerId, float3 position, uint tick)
         {
             MobAttackerMemory hit = new MobAttackerMemory

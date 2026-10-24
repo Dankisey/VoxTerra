@@ -2,13 +2,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
-    /// <remarks>
-    /// Без него шагатель видел скорость тела скачками и дёргал ноги. Отстаёт на тик, как смузер владельца: иначе
-    /// пришлось бы гадать о чужом вводе.
-    /// </remarks>
     public sealed class RigSmoothing
     {
-        /// <summary>Дальше этого скачка положение ставится сразу: респавн — не движение. То же число, что в префабе.</summary>
         private const float TELEPORT_DISTANCE = 3f;
 
         private float3 _previousPosition;
@@ -20,7 +15,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
         public bool HasSample => _hasSample;
 
-        /// <summary>В пределах тика ничего не делает.</summary>
         public void Sample(uint tick, float3 position, quaternion rotation)
         {
             bool isSameTick = _hasSample && tick == _sampledTick;

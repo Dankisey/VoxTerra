@@ -3,14 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    /// <summary>
-    /// Все части тела, которые бывают у персонажей, и готовые наборы внешности.
-    /// </summary>
-    /// <remarks>
-    /// Лежит в <c>Shared</c>, потому что читают оба: клиент собирает персонажа, сервер проверяет
-    /// запрос смены внешности. Меши попадут и в headless-билд — это дешевле двух каталогов,
-    /// которые однажды разъедутся номерами. Поиск перебором: частей десятки, а не тысячи.
-    /// </remarks>
     [CreateAssetMenu(fileName = "CharacterPartCatalog", menuName = "CubePG/Character Part Catalog")]
     public sealed class CharacterPartCatalog : ScriptableObject
     {
@@ -24,7 +16,6 @@ namespace _Project.Code.Shared.Characters
 
         public IReadOnlyList<CharacterPreset> Presets => _presets;
 
-        /// <summary>Внешность игрока без сохранения — первый пресет каталога.</summary>
         public CharacterPreset DefaultPreset => _presets.Count > 0 ? _presets[0] : null;
 
         public bool TryGetPart(byte id, out CharacterPart part)
@@ -44,7 +35,6 @@ namespace _Project.Code.Shared.Characters
             return false;
         }
 
-        /// <summary>Пресет по кругу — для отладочной клавиши смены внешности.</summary>
         public CharacterPreset PresetAt(int index)
         {
             int presetCount = _presets.Count;

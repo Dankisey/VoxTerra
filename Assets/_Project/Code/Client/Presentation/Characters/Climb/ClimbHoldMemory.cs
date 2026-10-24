@@ -2,8 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Climb
 {
-    /// <summary>Опоры конечностей на стене: стоящая держит свою точку в мире, перенос идёт от неё, потерянная перехватывается.</summary>
-    /// <remarks>Пока конечность стоит, она не едет вместе с телом — ни при повороте корпуса, ни при смене стены.</remarks>
     internal sealed class ClimbHoldMemory
     {
         public const int LIMB_COUNT = 4;
@@ -11,7 +9,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
         private const float FULL_WEIGHT = 1f;
         private const float REGRAB_SECONDS = 0.12f;
 
-        /// <summary>Дальше этого от своего места опора забывается, в метрах: тело ушло рывком, например по reconcile.</summary>
         private const float FORGET_HOLD_DISTANCE = 0.8f;
 
         private const float RELEASE_REACH_SHARE = 1.15f;
@@ -39,9 +36,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
                 _regrabSecondsLeft[limb] = Mathf.Max(0f, _regrabSecondsLeft[limb] - Mathf.Max(deltaTime, 0f));
         }
 
-        /// <summary>Стоящая конечность держит запомненную опору; переносимая идёт от прошлой опоры к новой цели.</summary>
-        /// <param name="start">Место конечности по циклу: опора дальше <see cref="FORGET_HOLD_DISTANCE"/> от него забывается.</param>
-        /// <param name="swingShare">Пройденная доля переноса, 0…1.</param>
         public ClimbHold Follow(int limb, Vector3 start, bool hasNewHold, ClimbHold newHold, ClimbHold aim, bool isPlanted, float swingShare)
         {
             bool isHoldLost = _hasHolds[limb] && Vector3.Distance(_holds[limb].Point, start) > FORGET_HOLD_DISTANCE;
@@ -75,7 +69,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return ClimbHold.Between(_swingStarts[limb], aim, Mathf.SmoothStep(0f, 1f, swingShare));
         }
 
-        /// <summary>Отпущенная конечность за короткое время перехватывается с места, где её отпустили.</summary>
         public ClimbHold WithRegrab(int limb, ClimbHold aim)
         {
             if (_regrabSecondsLeft[limb] <= 0f)
@@ -87,7 +80,6 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
             return ClimbHold.Between(released, aim, Mathf.SmoothStep(0f, 1f, regrab));
         }
 
-        /// <remarks>Тело ушло от опоры, например за ребро угла: не дотягиваясь, конечность скользила бы по продолжению грани в пустоту.</remarks>
         public void ReleaseIfOutOfReach(int limb, Vector3 hold, Vector3 joint, float reach, Vector3 placed)
         {
             bool isOutOfReach = Vector3.Distance(hold, joint) > reach * RELEASE_REACH_SHARE;

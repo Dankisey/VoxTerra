@@ -7,7 +7,6 @@ using _Project.Code.Shared.Gameplay.PlayerSimulation;
 
 namespace _Project.Code.Client.Presentation.Combat.Stagger
 {
-    /// <summary>Одна граница показа ошеломления для звёзд и покачивания головы.</summary>
     public static class StaggerPresentationRules
     {
         public static bool IsActiveAt(ICombatantView view, GameEntity combatant, uint tick)
@@ -15,7 +14,6 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
             return IsActiveAt(view, combatant, tick, out _);
         }
 
-        /// <summary>Своя косметика читает предсказанное состояние, чужая — зеркало сервера.</summary>
         public static bool IsActiveAt(ICombatantView view, GameEntity combatant, uint tick, out bool isDead)
         {
             isDead = CombatantDeathRules.IsDead(view, combatant);

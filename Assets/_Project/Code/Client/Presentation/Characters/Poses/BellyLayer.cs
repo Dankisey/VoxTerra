@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Подпрыгивающее пузо — сдвиг кости пуза вверх-вниз поверх любой позы.</summary>
-    /// <remarks>Сдвиг вертикальный в мире: наклонённый корпус несёт пузо с собой, а качается оно всё равно вверх-вниз.</remarks>
     public sealed class BellyLayer : IPoseLayer
     {
         private readonly BellyMotion _motion;

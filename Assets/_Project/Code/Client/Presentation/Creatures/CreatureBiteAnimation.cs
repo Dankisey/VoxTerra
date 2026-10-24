@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>
-    /// Длительности фаз принадлежат бою; здесь только то, куда тело приходит к концу каждой фазы. Отход
-    /// и фиксация возвращают в стойку, иначе следующий укус начинался бы рывком из чужой позы.
-    /// </remarks>
     [CreateAssetMenu(fileName = "CreatureBite", menuName = "CubePG/Combat/Animation/Creature Bite")]
     public sealed class CreatureBiteAnimation : ActionAnimation
     {
@@ -61,12 +57,10 @@ namespace _Project.Code.Client.Presentation.Creatures
         public CreatureBitePhase Active => _active;
         public CreatureBitePhase Recovery => _recovery;
 
-        /// <summary>Сама фиксация всегда кончается стойкой.</summary>
         public float FinishEase => _finishEase < MIN_EASE ? EVEN_EASE : _finishEase;
 
         public float FinishHoldShare => _finishHoldShare <= 0f ? 0f : Mathf.Min(_finishHoldShare, MAX_HOLD_SHARE);
 
-        /// <summary>Пустой ассет — замах и бросок в стойке — рисовать нечем.</summary>
         public override bool HasMotion
         {
             get
@@ -77,7 +71,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        /// <summary>Для тестов.</summary>
         public static CreatureBiteAnimation Create(CreatureBitePhase windup, CreatureBitePhase active, CreatureBitePhase recovery)
         {
             CreatureBiteAnimation animation = CreateInstance<CreatureBiteAnimation>();

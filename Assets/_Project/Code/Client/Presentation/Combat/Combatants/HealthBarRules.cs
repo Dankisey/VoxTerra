@@ -1,10 +1,5 @@
 namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
-    /// <summary>Видна ли полоска здоровья над бойцом и насколько она полна — по его компонентам.</summary>
-    /// <remarks>
-    /// Полоска — у недавно ударенного: в зачистке видно, кого добивать, а экран не заставлен полосками
-    /// всего лагеря.
-    /// </remarks>
     public static class HealthBarRules
     {
         private const uint NEVER_DAMAGED = 0u;
@@ -27,7 +22,6 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             return wasEverHit && tick < lastDamagedTick + (uint)shownTicks;
         }
 
-        /// <summary>Жив и потерял часть здоровья: так видно, что крупный монстр ещё не вылечился.</summary>
         public static bool IsWounded(GameEntity combatant)
         {
             bool hasHealth = combatant != null && combatant.isEnabled && combatant.hasHealth && combatant.health.Max > NO_HEALTH;

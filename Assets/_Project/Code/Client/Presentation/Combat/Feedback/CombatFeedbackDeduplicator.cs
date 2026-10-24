@@ -4,11 +4,6 @@ using _Project.Code.Shared.Net.Messages;
 
 namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
-    /// <summary>Не даёт серверному подтверждению повторить уже показанную косметику владельца.</summary>
-    /// <remarks>
-    /// Предсказание узнаёт множители урона с задержкой сети и на старте бафа может ошибиться в числе.
-    /// Тогда подтверждение правит цифру, а не рисует попадание второй раз.
-    /// </remarks>
     public sealed class CombatFeedbackDeduplicator
     {
         private const int DEFAULT_CAPACITY = 128;

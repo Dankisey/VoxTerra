@@ -1,6 +1,5 @@
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <remarks>Чистые правила общие для серверного поведения и клиентского подбора целей.</remarks>
     public static class MobFactionRules
     {
         public static MobFaction FactionOf(GameEntity entity)
@@ -14,7 +13,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return entity.hasMobFaction ? entity.mobFaction.Value : MobFaction.None;
         }
 
-        /// <summary>Другое существо той же известной фракции; игроки и сам источник сюда не входят.</summary>
         public static bool AreSameFaction(GameEntity source, GameEntity candidate)
         {
             bool areOtherCreatures = source != null && candidate != null && source != candidate

@@ -517,7 +517,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(_errors, Has.Some.Contains("появления мобов"));
         }
 
-        /// <summary>Виды теста неполные для проверки настроек; проверяемые здесь числа от составов не зависят.</summary>
+        // Omit incomplete test populations so validation isolates spawn layout settings.
         private void WithoutPopulation()
         {
             _settings.WithCamps().WithWanderers();

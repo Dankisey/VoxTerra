@@ -2,14 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Characters
 {
-    /// <summary>
-    /// Внешность персонажа: часть и цвет в каждом основном слоте плюс навесные части.
-    /// Ноль в номере части означает «части нет».
-    /// </summary>
-    /// <remarks>
-    /// Буферы фиксированного размера, а не массивы: массив — ссылка, и снапшот сохранил бы её, а не содержимое.
-    /// Цвет упакован в <c>uint</c>: тонировке не нужна точность float. Раскладку полей не менять — по ней едет сеть.
-    /// </remarks>
     public unsafe struct AppearanceSet
     {
         private const int GREEN_SHIFT = 8;
@@ -29,10 +21,6 @@ namespace _Project.Code.Shared.Characters
 
         public int AttachmentCount => _attachmentCount;
 
-        /// <remarks>
-        /// Лишнее в пресете молча отбрасывается: целостность пресета проверяет
-        /// <see cref="CharacterCatalogValidator.TryValidatePreset"/>, а не тот, кто им пользуется.
-        /// </remarks>
         public static AppearanceSet FromPreset(CharacterPreset preset)
         {
             AppearanceSet set = default(AppearanceSet);
@@ -100,7 +88,6 @@ namespace _Project.Code.Shared.Characters
             return _attachments[index];
         }
 
-        /// <returns><c>false</c>, если предел навесных частей уже набран.</returns>
         public bool TryAddAttachment(byte id)
         {
             if (_attachmentCount >= CharacterCatalogLimits.MAX_ATTACHMENTS)
@@ -117,7 +104,6 @@ namespace _Project.Code.Shared.Characters
             _attachmentCount = 0;
         }
 
-        /// <remarks>Нужно только сериализатору.</remarks>
         public uint PackedTint(int slot)
         {
             if (IsMainSlot(slot) == false)
@@ -134,7 +120,6 @@ namespace _Project.Code.Shared.Characters
             _mainTints[slot] = packed;
         }
 
-        /// <remarks>По этому сравнению клиент решает, пересобирать ли модель.</remarks>
         public bool SameAs(AppearanceSet other)
         {
             if (_attachmentCount != other._attachmentCount)
@@ -158,7 +143,6 @@ namespace _Project.Code.Shared.Characters
             return true;
         }
 
-        /// <remarks>Незаполненный набор означает «сервер ещё не прислал».</remarks>
         public bool IsFilled()
         {
             for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)

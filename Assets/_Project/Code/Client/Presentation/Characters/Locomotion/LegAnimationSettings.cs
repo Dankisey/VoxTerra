@@ -127,41 +127,26 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("How long a leg may stretch from the hip, in meters, while the body walks up a step: the foot below keeps its support, the foot going up reaches for the ledge. There are no visible thighs or shins, so a leg may stretch far past its bones.")]
         [SerializeField, Min(0.1f)] private float _stepUpLegReach = 2.5f;
 
-        /// <remarks>Число — ощущение походки, а не размер арматуры.</remarks>
         public float StanceHalfWidth => _stanceHalfWidth;
 
-        /// <remarks>
-        /// Граница по второй стопе, а не по средней линии, иначе ходьба боком невозможна. Больше полной ширины стойки
-        /// нельзя: страховка от слияния начала бы растаскивать стоящего персонажа.
-        /// </remarks>
         public float MinFootSeparation => _minFootSeparation;
 
         public float MaxFootSideways => _maxFootSideways;
 
-        /// <summary>Длина ноги для анимации: предел от таза до щиколотки долей высоты таза. Из неё выводится шаг.</summary>
         public float LegReachShare => _legReachShare;
 
-        /// <summary>Насколько ниже таза обязана оставаться щиколотка, безусловно.</summary>
         public float FootClearanceShare => _footClearanceShare;
 
-        /// <summary>Потолок частоты шагов, а не желаемая частота: частота выводится из скорости и длины шага.</summary>
-        /// <remarks>
-        /// По скорости он не срабатывает ни у одного вида. Работает на разворотах: угловой период — два предела поворота
-        /// стопы на скорость разворота, и при быстром развороте корпуса за камерой шаги без потолка мелькали бы.
-        /// </remarks>
         public float MaxStepsPerSecond => _maxStepsPerSecond;
 
         public float MinStepsPerSecond => _minStepsPerSecond;
 
         public float StepReachUseShare => _stepReachUseShare;
 
-        /// <summary>Наименьшая половина шага: ниже неё стопа не перешагивает.</summary>
         public float MinHalfStepLength => _minHalfStepLength;
 
-        /// <summary>Насколько вперёд по скорости ставится цель переноса, долей пути тела за перенос.</summary>
         public float StepLeadShare => _stepLeadShare;
 
-        /// <summary>Во сколько порогов шага стопа должна отстать, чтобы пойти в перенос, пока другая ещё в нём.</summary>
         public float FlightThresholdShare => _flightThresholdShare;
 
         public float SwingShare => _swingShare;
@@ -170,7 +155,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float SwingArcHeight => _swingArcHeight;
 
-        /// <summary>Насколько ниже опоры тела искать опору стопы: на краю блока обе стопы стоят на этом же блоке.</summary>
         public float MaxFootGroundDrop => _maxFootGroundDrop;
 
         public float MaxFootYawDrift => _maxFootYawDrift;
@@ -181,10 +165,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float GroundSettleTimeConstant => _groundSettleTimeConstant;
 
-        /// <summary>Насколько выше точки поиска смотрит щуп. Почти ноль: дальше щуп находит потолок.</summary>
         public float GroundProbeUp => _groundProbeUp;
 
-        /// <summary>Насколько ниже смотрит щуп. Ищет только высоту опоры; флаг «в воздухе» приходит из симуляции.</summary>
         public float GroundProbeDown => _groundProbeDown;
 
         public float AirToePitchDegrees => _airToePitchDegrees;
@@ -203,7 +185,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float GirdleHopHeight => _girdleHopHeight;
 
-        /// <summary>Догон поджатой стопы прыгающего пояса: быстрее обычного, иначе на лестнице лапы висели в воздухе.</summary>
         public float HopChaseTimeConstant => _hopChaseTimeConstant;
 
         public float SteadyTurnTimeConstant => _steadyTurnTimeConstant;

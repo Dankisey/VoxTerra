@@ -6,11 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
 {
-    /// <summary>Выбирает, какого врага существу помнить, из зрения, личных нападавших, сигнала стаи и прежней памяти.</summary>
-    /// <remarks>
-    /// Только читает сущности и отвечает выбором: память пишет <c>DecideMobBehaviourSystem</c>.
-    /// Личная провокация живёт в нападавших до полного лечения, стайная — по обычному сроку памяти.
-    /// </remarks>
     public sealed class MobTargetSelector
     {
         private readonly GameContext _game;
@@ -20,7 +15,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             _game = game;
         }
 
-        /// <summary>Можно ли держать нынешнюю память: враг жив в той же жизни и всё ещё враг.</summary>
         public bool CanKeepCurrentTarget(GameEntity mob)
         {
             if (mob.hasMobTarget == false)
@@ -33,10 +27,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             return isAlive && TeamRelation.AreEnemies(mob, target);
         }
 
-        /// <remarks>
-        /// Порядок: видимый нападавший, нападавший по памяти, видимый враг, сигнал стаи, прежняя память.
-        /// Отметка удара переживает забывание места, поэтому вновь увиденный нападавший снова первый.
-        /// </remarks>
         public MobTargetChoice Choose(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
             GameEntity seenEnemy = SeenEnemyOf(mob, behaviour);
@@ -114,7 +104,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             return true;
         }
 
-        /// <remarks>Игнор бросившего искать существа снимает только удар, нанесённый уже после входа в нынешнее состояние.</remarks>
         private bool CanChooseAttacker(GameEntity mob, MobBehaviourDefinition behaviour, uint tick, MobAttackerMemory memory)
         {
             GameEntity attacker = LivingEntityFinder.Find(_game, memory.NetworkId);
@@ -129,7 +118,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 && MobChaseRange.IsWithinDistance(mob, attacker, behaviour);
         }
 
-        /// <remarks>Оповещение сохраняет тик исходного взгляда: чтение соседями не продлевает память всей стаи.</remarks>
         private bool TryChoosePackAlert(GameEntity mob, MobBehaviourDefinition behaviour, uint tick, out MobTargetChoice choice)
         {
             choice = MobTargetChoice.Keep;
@@ -176,8 +164,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             if (hunted == null || isForgotten || isInChaseRange == false || TeamRelation.AreEnemies(mob, hunted) == false)
                 return MobTargetChoice.Forget;
 
-            // Короткое чутьё: только что потерянного за углом врага существо ещё знает,
-            // где он на самом деле. Срок забывания считается от взгляда, а не от чутья.
             bool isStillTracked = ticksUnseen <= (uint)behaviour.TrackLostTargetTicks && hunted.hasPosition;
 
             if (isStillTracked)
@@ -192,10 +178,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 && tick < mob.mobIgnoredTarget.UntilTick;
         }
 
-        /// <remarks>
-        /// Провокация: удар или оповещение стаи о нейтральном обидчике делает его врагом
-        /// и без вражды фракций; союзника и себя — нет.
-        /// </remarks>
         private static bool IsHostile(GameEntity mob, GameEntity other, bool isProvoked)
         {
             if (isProvoked)
@@ -204,7 +186,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             return TeamRelation.AreEnemies(mob, other);
         }
 
-        /// <summary>Враг не по сторонам — значит, по провокации: память держит его, пока не забудет.</summary>
         private static bool IsProvokedBy(GameEntity mob, GameEntity enemy)
         {
             return TeamRelation.AreEnemiesBySide(mob, enemy) == false;

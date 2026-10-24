@@ -3,14 +3,8 @@ using _Project.Code.Shared.Combat.Actions;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Чистые функции без Unity-объектов.</summary>
-    /// <remarks>
-    /// Поза — функция от тика, а не накопление по кадрам: зритель, увидевший фазу позже, видит тот же
-    /// укус позже, а не другой. Фазы, которых у укуса нет, — прерывание, смерть, — дают стойку.
-    /// </remarks>
     public static class CreatureBiteMotion
     {
-        /// <summary>Остальные фазы действия рисуются стойкой.</summary>
         public static bool IsShownIn(CombatActionPhase phase)
         {
             return phase == CombatActionPhase.Windup
@@ -19,7 +13,6 @@ namespace _Project.Code.Client.Presentation.Creatures
                 || phase == CombatActionPhase.Finish;
         }
 
-        /// <summary>Поза на доле <paramref name="progress"/> указанной фазы, от нуля до единицы.</summary>
         public static CreatureActionPose Evaluate(CreatureBiteAnimation bite, CombatActionPhase phase, float progress)
         {
             if (bite == null || IsShownIn(phase) == false)
@@ -58,7 +51,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        /// <summary>Фаза начинается там, где кончилась предыдущая; замах — со стойки.</summary>
         private static CreatureActionPose StartOf(CreatureBiteAnimation bite, CombatActionPhase phase)
         {
             switch (phase)

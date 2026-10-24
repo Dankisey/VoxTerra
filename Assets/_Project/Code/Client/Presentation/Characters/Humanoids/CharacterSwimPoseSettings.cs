@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Humanoids
 {
-    /// <summary>Часы, переходы и реакция плавания на движение. Авторские ключи и циклы лежат в дорожке.</summary>
     [Serializable]
     public sealed class CharacterSwimPoseSettings
     {

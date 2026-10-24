@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Как плывёт четвероногое: нос над водой, лапы ходят вперёд-назад почти на одной высоте и отгибаются против хода.</summary>
     [Serializable]
     public sealed class CreatureSwimSettings
     {

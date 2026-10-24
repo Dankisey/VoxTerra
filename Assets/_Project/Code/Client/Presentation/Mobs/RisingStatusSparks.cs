@@ -5,7 +5,6 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Ограниченный набор кубиков поднимается вдоль тела и переиспользуется до конца статуса.</summary>
     public sealed class RisingStatusSparks
     {
         private const float FULL_TURN = Mathf.PI * 2f;

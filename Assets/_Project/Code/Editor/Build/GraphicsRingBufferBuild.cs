@@ -9,7 +9,6 @@ using UnityEditor.Build.Reporting;
 
 namespace _Project.Code.Editor.Build
 {
-    /// <summary>Задаёт запас памяти для передачи графических команд Windows-клиента.</summary>
     public sealed class GraphicsRingBufferBuild : IPostprocessBuildWithReport
     {
         private const string BUFFER_KEY_PREFIX = "gfx-ring-buffer-size=";
@@ -37,7 +36,6 @@ namespace _Project.Code.Editor.Build
 
             lines.RemoveAll(line => line.StartsWith(BUFFER_KEY_PREFIX, StringComparison.Ordinal));
 
-            // Unity 6000.3 читает байты; штатных 16 МиБ не хватает при старте клиента рядом с Editor-host.
             string bufferSize = BUFFER_SIZE_BYTES.ToString(CultureInfo.InvariantCulture);
             string bufferEntry = $"{BUFFER_KEY_PREFIX}{bufferSize}";
             lines.Add(bufferEntry);

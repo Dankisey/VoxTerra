@@ -11,7 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Poses.Plays
 {
-    /// <summary>Плавание или планер игрока: циклы играются штатным кадром, условия стенда задают скорость и углы.</summary>
     public sealed class PlayerMotionPlay : PlayerTrackPlay
     {
         private const int MOTION_TICKS = 120;
