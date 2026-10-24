@@ -12,10 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>
-    /// Настоящие ассеты проверяются здесь, потому что ошибки в них тихие: длина движения, разошедшаяся
-    /// с длиной действия, на экране читается как кривая анимация, а не как ошибка данных.
-    /// </remarks>
     [TestFixture]
     public sealed class ActionMotionFinderTests
     {
@@ -32,10 +28,6 @@ namespace _Project.Code.Tests.Combat
         private const int ABILITY_ACTIVE_TICKS = 3;
         private const int ABILITY_RECOVERY_TICKS = 11;
 
-        /// <remarks>
-        /// По сети едет номер слота, а не способности. Проверка идёт по второму слоту нарочно:
-        /// с первым ошибка «взяли не тот слот» не видна.
-        /// </remarks>
         [Test]
         public void FindMotion_TakesAbilityFromSlotAndLengthFromItsDefinition()
         {
@@ -58,10 +50,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(phaseDurationTicks, Is.EqualTo(ABILITY_WINDUP_TICKS));
         }
 
-        /// <remarks>
-        /// Набор задан обратным каталогу: отображение, выводящее набор из каталога, рисовало бы
-        /// на чужом персонаже свою способность вместо применённой.
-        /// </remarks>
         [Test]
         public void FindMotion_FollowsPlayerSlotsRatherThanCatalogOrder()
         {
@@ -84,7 +72,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(phaseDurationTicks, Is.EqualTo(ABILITY_WINDUP_TICKS));
         }
 
-        /// <remarks>Спроси отображение у способности фиксацию — и её поза бросалась бы на одном кадре.</remarks>
         [Test]
         public void FinalPhase_IsRecoveryForAbilityAndFinishForStrike()
         {
@@ -98,7 +85,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <remarks>Пустой слот — обычное состояние, а не ошибка: до приезда набора зритель видит ровно такие слоты.</remarks>
         [Test]
         public void FindMotion_RefusesEmptyAbilitySlot()
         {
@@ -132,11 +118,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <summary>Набор игрока: первый слот без рисунка, второй с рисунком, третий пустой.</summary>
-        /// <remarks>
-        /// Способность передаётся тем же экземпляром, что лёг в каталог отображения: поза ищется
-        /// по ссылке на ассет, и второй такой же объект для поиска уже чужой.
-        /// </remarks>
         private static AbilitySlots Loadout(AbilityDefinition drawn)
         {
             return new AbilitySlots(FirstAbility(), drawn, null);

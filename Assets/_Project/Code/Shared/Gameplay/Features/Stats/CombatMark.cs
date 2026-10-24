@@ -6,10 +6,6 @@ using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats
 {
-    /// <remarks>
-    /// Метка — не отдельная механика, а чужой статус, поднимающий получаемый урон, поэтому обводку зажжёт
-    /// и любой дебафф уязвимости. Статус от самой цели не считается — метку ставит кто-то другой.
-    /// </remarks>
     public static class CombatMark
     {
         private const float NEUTRAL_MULTIPLIER = 1f;
@@ -21,7 +17,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats
             return tick < UntilTick(entity, definitions);
         }
 
-        /// <summary>Ноль — не помечена.</summary>
         public static uint UntilTick(GameEntity entity, CombatCatalogData definitions)
         {
             if (LastingEffectFinder.CanCarryStatuses(entity) == false || definitions == null)

@@ -4,7 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
-    /// <remarks>Неуязвимость здесь не проверяется: чужое прерывание на неуязвимого не ложится ещё в <c>CombatEffectEmitter</c>.</remarks>
     public static class StaggerRules
     {
         public static void StaggerIfAlive(GameEntity target, int durationTicks, uint tick)

@@ -6,7 +6,6 @@ using _Project.Code.Shared.Combat.Triggers;
 
 namespace _Project.Code.Shared.Combat.InputRules
 {
-    /// <summary>Проверка, хэш и ответы отпускания; отмену и переход выполняет владелец действия.</summary>
     public abstract class ActionReleaseRuleModule : ActionInputRuleModule
     {
         public abstract void Validate(ActionReleaseRuleData rule, CombatActionDefinition action, int index, string owner, List<string> errors);

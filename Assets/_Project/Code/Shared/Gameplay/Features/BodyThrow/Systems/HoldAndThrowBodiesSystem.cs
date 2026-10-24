@@ -11,12 +11,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
 {
-    /// <summary>Единственный владелец того, кто кого держит: хватает по запросу, роняет при смене действия, бросает по запросу.</summary>
-    /// <remarks>
-    /// Сначала отпускает тех, чей держащий бросил действие (прерван, умер, перешёл в другое), — запрос захвата в том же тике
-    /// уже не встретит старую хватку. Бросок — свой толчок тела: тяжесть и ход ведёт обычное движение, а толчок, накопленный
-    /// в руке, вычитается, чтобы дуга вышла ровно рассчитанной. Цель ушла — тело просто падает из руки.
-    /// </remarks>
     public sealed class HoldAndThrowBodiesSystem : IExecuteSystem
     {
         private const uint NOTHING = 0u;
@@ -64,7 +58,6 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
             }
         }
 
-        /// <remarks>Держащего выгрузили — его хватку снять некому.</remarks>
         private void DropBodiesWithoutHolders()
         {
             foreach (GameEntity body in _heldBodies.GetEntities(_buffer))
@@ -91,10 +84,6 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
             }
         }
 
-        /// <remarks>
-        /// Тело выбирается сразу и ждёт руку на месте: иначе за то время, пока она тянется, оно уходило бы из досягаемости.
-        /// Рука, не нашедшая никого, тоже держит — пустоту: так существо узнаёт, что осталось ни с чем.
-        /// </remarks>
         private void GrabIfFree(GrabBodyRequestComponent request, uint tick)
         {
             GameEntity holder = LivingEntityFinder.Find(_game, request.HolderNetworkId);
@@ -150,12 +139,6 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
             _game.CreateEntity().AddKnockbackRequest(self, self, math.normalizesafe(push), math.length(push));
         }
 
-        /// <remarks>
-        /// Середина летящего тела должна пройти через середину торса цели. Упреждение — путь цели по земле за время полёта,
-        /// посчитанное по месту без упреждения: второй круг уточнения почти ничего не меняет. Курс броска зафиксирован в замахе,
-        /// поэтому точка берётся на линии курса держащего на дистанции цели: шаг вбок после фиксации спасает, а рука сбоку
-        /// от тела не уводит дугу параллельно мимо цели.
-        /// </remarks>
         private float3 LaunchVelocityOf(GameEntity holder, GameEntity body, GameEntity target, ThrowHeldBodyRequestComponent request)
         {
             float3 lockedCourse = math.mul(quaternion.RotateY(holder.combatActionState.Value.LockedYaw), new float3(0f, 0f, 1f));

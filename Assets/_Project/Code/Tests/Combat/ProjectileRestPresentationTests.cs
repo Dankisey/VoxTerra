@@ -174,7 +174,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(flying.SurfaceNetworkId, Is.EqualTo(SURFACE_ID));
         }
 
-        /// <remarks>Тела встают в позу кадра в LateTick: стрела, следующая телу в Tick, стояла бы по позе прошлого кадра.</remarks>
         [Test]
         public void RestingArrow_FollowsTheBodyPoseOfThisFrame_InLateTick()
         {
@@ -188,7 +187,6 @@ namespace _Project.Code.Tests.Combat
             DeliverTo(service, "OnProjectileRested", rest);
 
             body.SetPositionAndRotation(new Vector3(5f, 1f, -2f), Quaternion.Euler(0f, 90f, 0f));
-            // Тесты не видят Zenject: интерфейс проверяется по имени, кадр вызывается так же, как его зовёт LateTickableManager.
             bool isLateTickable = Array.Exists(typeof(ProjectilePresentationService).GetInterfaces(), type => type.Name == "ILateTickable");
             Assert.That(isLateTickable, Is.True, "застрявшие стрелы обязаны следовать телам после их позы, в LateTick");
             typeof(ProjectilePresentationService).GetMethod("LateTick").Invoke(service, null);
@@ -302,8 +300,6 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(flying.IsFinishedAt(0u), Is.False);
             }
 
-            // В начале следующего кадра alpha=0: показывается предыдущий полный тик.
-            // Сама дуга уже на тик впереди и берёт ту же формулу, что сервер.
             AssertPosition(VisualTransform().position, position);
         }
 
@@ -374,8 +370,6 @@ namespace _Project.Code.Tests.Combat
             return new CombatantViews(characters, mobs);
         }
 
-        // Доставляется готовое сообщение непосредственно обработчику: сетевой движок
-        // не запускается, а создание и дедупликация выполняются настоящим сервисом.
         private void DeliverTo<TMessage>(ProjectilePresentationService service, string handlerName, TMessage message)
         {
             MethodInfo handler = typeof(ProjectilePresentationService).GetMethod(handlerName, BindingFlags.Instance | BindingFlags.NonPublic);

@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Aiming
 {
-    /// <summary>DDA-обход воксельной сетки для камеры, прицела и снарядов.</summary>
     public static class VoxelRaycast
     {
         private const float DIRECTION_EPSILON = 0.000001f;
@@ -14,8 +13,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return TryFirstSolid(world, origin, direction, maxDistance, out distance, out _);
         }
 
-        /// <summary>То же, что и без нормали, плюс грань, через которую луч вошёл в клетку.</summary>
-        /// <param name="faceNormal">Нормаль этой грани, смотрит навстречу лучу; нулевая, если начало луча уже в твёрдой клетке.</param>
         public static bool TryFirstSolid(
             IWorld world,
             float3 origin,

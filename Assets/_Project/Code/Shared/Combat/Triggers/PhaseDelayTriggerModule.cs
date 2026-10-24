@@ -14,7 +14,6 @@ namespace _Project.Code.Shared.Combat.Triggers
 
         public override byte HashTag => HASH_TAG;
 
-        /// <summary>Общая чистая проверка для валидации, подсчёта и часов срабатывания.</summary>
         public static bool IsInsideItsPhase(PhaseDelayActionTriggerData trigger, CombatActionDefinition definition)
         {
             bool hasPhase = CombatActionTimeline.HasPhase(definition, trigger.Phase);

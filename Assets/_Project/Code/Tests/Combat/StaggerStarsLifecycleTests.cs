@@ -66,7 +66,6 @@ namespace _Project.Code.Tests.Combat
                 _stars.Show(Vector3.up, BODY_SCALE, FRAME_SECONDS, FULL_OPACITY);
 
             Assert.That(_root.activeSelf, Is.EqualTo(wasShown));
-            // Unity unloads the standalone effect before the dependency container disposes its service.
             Object.DestroyImmediate(_root);
             Assert.That(_root == null, Is.True);
 

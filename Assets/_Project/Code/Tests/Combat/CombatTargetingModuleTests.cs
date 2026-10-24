@@ -71,7 +71,6 @@ namespace _Project.Code.Tests.Combat
             _owned.Clear();
         }
 
-        /// <remarks>Поиск типов нужен только тесту: новые данные не должны остаться без поддержки в реестре.</remarks>
         [Test]
         public void EveryConcreteTargetingInShared_HasOneModuleAndAUniqueNonzeroTag()
         {

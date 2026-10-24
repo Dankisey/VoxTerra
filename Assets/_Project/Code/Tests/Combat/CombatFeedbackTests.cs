@@ -24,7 +24,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(deduplicator.Decide(message), Is.EqualTo(CombatFeedbackDecision.Skip));
         }
 
-        /// <remarks>Предсказание могло не знать свежего бафа: множители едут зрителю с задержкой сети.</remarks>
         [Test]
         public void Deduplicator_AuthoritativeWithDifferentAmount_CorrectsTheShownNumberOnce()
         {
@@ -45,10 +44,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(deduplicator.Decide(Message(targetNetworkId: 3u, effectId: 1)), Is.EqualTo(CombatFeedbackDecision.Present));
         }
 
-        /// <remarks>
-        /// Номера действий и снарядов живут в разных пространствах и пересекаются: без вида источника стрела
-        /// в тот же тик по той же цели схлопнулась бы с ударом катаны и не показалась бы.
-        /// </remarks>
         [Test]
         public void Deduplicator_SameIdFromActionAndProjectile_RemainsDistinct()
         {

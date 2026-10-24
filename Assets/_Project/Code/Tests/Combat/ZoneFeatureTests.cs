@@ -13,7 +13,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>Урон входа и урон пребывания — разные числа: по запросам урона видно, какой список сработал.</remarks>
     [TestFixture]
     public sealed class ZoneFeatureTests
     {
@@ -92,7 +91,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(cameBack.Enters, Is.EqualTo(1), "вернувшийся не получил вход снова");
         }
 
-        /// <remarks>Вход ждал бы периода — и вбежавший с выбежавшим между срабатываниями не получили бы ничего.</remarks>
         [Test]
         public void Enter_IsCheckedEveryTickNotOnlyOnTheStayPeriod()
         {

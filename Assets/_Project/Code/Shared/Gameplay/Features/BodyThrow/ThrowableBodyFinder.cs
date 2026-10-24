@@ -9,11 +9,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
 {
-    /// <summary>Находит своего из стаи, которого рука существа может схватить и бросить.</summary>
-    /// <remarks>
-    /// Хватает только свободного: занятый ударом или оглушённый не годится, держащий его вожак его же не ждёт.
-    /// Из годных — ближайший к руке, при равенстве меньший <c>NetworkId</c>: обход группы порядка не задаёт.
-    /// </remarks>
     public sealed class ThrowableBodyFinder
     {
         private const uint NO_PACK = 0u;
@@ -29,8 +24,6 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
             );
         }
 
-        /// <summary>Захват действия, если оно хватает своего; иначе действию никто не нужен.</summary>
-        /// <remarks>Статически: чистое чтение данных действия, общее для снимка решения и тестов.</remarks>
         public static bool TryGetGrab(CombatActionDefinition action, out GrabPackMemberCombatEffectData grab)
         {
             grab = null;

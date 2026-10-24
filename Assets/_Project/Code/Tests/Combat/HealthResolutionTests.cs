@@ -180,7 +180,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <remarks>У каждого бойца своя PvP-команда со взаимным PvP: урон между ними разрешён.</remarks>
         private GameEntity CreateCombatant(uint networkId, float health)
         {
             GameEntity entity = Game.CreateEntity();

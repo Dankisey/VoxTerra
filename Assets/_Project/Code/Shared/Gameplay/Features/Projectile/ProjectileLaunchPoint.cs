@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <remarks>Чистая формула без состояния, общая для систем, шага владельца и косметики, поэтому статическая.</remarks>
     public static class ProjectileLaunchPoint
     {
         private const float CHEST_HEIGHT_SHARE = 0.65f;
@@ -20,11 +19,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return feet + new float3(0f, bodyHeight * CHEST_HEIGHT_SHARE, 0f);
         }
 
-        /// <summary>Грудь плюс смещение снаряда, повёрнутое за направлением <paramref name="aimForward"/>.</summary>
-        /// <remarks>
-        /// Если путь от груди к стороне лука перекрыт блоком, снаряд выходит из груди: иначе он родился бы
-        /// по ту сторону стены.
-        /// </remarks>
         public static float3 Of(IWorld world, ProjectileDefinition projectile, float3 feet, float bodyHeight, float3 aimForward)
         {
             float3 chest = AtChestOf(feet, bodyHeight);
@@ -40,10 +34,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return isBehindABlock ? chest : chest + offset;
         }
 
-        /// <remarks>
-        /// Оси: вперёд — направление прицела, вправо — горизонталь поперёк него, вверх — их общий перпендикуляр.
-        /// Так смещение наклоняется вместе с луком, а не остаётся горизонтальным при выстреле вверх.
-        /// </remarks>
         private static float3 OffsetOf(ProjectileDefinition projectile, float bodyHeight, float3 aimForward)
         {
             float3 local = projectile.LaunchOffset * CharacterRigConstants.ScaleFor(bodyHeight);

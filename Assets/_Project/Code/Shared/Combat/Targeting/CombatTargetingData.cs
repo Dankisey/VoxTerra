@@ -5,19 +5,15 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Targeting
 {
-    /// <summary>Кого способность считает своей целью.</summary>
-    /// <remarks>Без стороны лечащая или усиливающая способность раздавала бы бафф противнику.</remarks>
     public enum CombatTargetSide : byte
     {
         Enemies,
         Allies,
         Everyone,
 
-        /// <summary>Другие существа той же фракции, что и источник, — даже нейтральные друг к другу, как гоблины и тролль.</summary>
         SameFaction
     }
 
-    /// <summary>Куда универсальная система направляет эффект способности.</summary>
     [Serializable]
     public abstract class CombatTargetingData
     {
@@ -158,12 +154,6 @@ namespace _Project.Code.Shared.Combat.Targeting
         public bool IncludesSelf => _includesSelf;
     }
 
-    /// <summary>Все, кого задел объём удара, там, где их видел атакующий в тик этого шага удара.</summary>
-    /// <remarks>
-    /// Отдельно от <see cref="TargetsInVolumeCombatTargetingData"/>: удар судится лаг-компенсацией строго —
-    /// цель без кадра истории на тик шага не задета. Стороны и лимита у удара нет: кого можно ранить,
-    /// решают фильтры урона.
-    /// </remarks>
     [Serializable]
     public sealed class StrikeVolumeCombatTargetingData : CombatTargetingData
     {
@@ -182,11 +172,6 @@ namespace _Project.Code.Shared.Combat.Targeting
         public CombatHitShapeDefinition Volume => _volume;
     }
 
-    /// <summary>Одна цель — тот, кто стоял под перекрестием в тик старта.</summary>
-    /// <remarks>
-    /// Без цели такая способность не стартует вовсе: промах мимо цели не тратит заряд.
-    /// Цель называет клиент лучом из своей камеры, сервер её проверяет.
-    /// </remarks>
     [Serializable]
     public sealed class AimedTargetCombatTargetingData : CombatTargetingData
     {

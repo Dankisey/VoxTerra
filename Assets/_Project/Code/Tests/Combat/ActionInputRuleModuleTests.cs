@@ -110,7 +110,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(writer.Hash, Is.EqualTo(expectedHash));
         }
 
-        /// <remarks>Поиск типов нужен только тесту: новый вид данных не должен остаться без явной поддержки.</remarks>
         [Test]
         public void EveryConcreteInputRuleInShared_HasTheRightFamilyAndAUniqueNonzeroTag()
         {

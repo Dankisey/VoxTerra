@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Боевое действие: фазы и инструкции, которые срабатывают по ним.</summary>
     [CreateAssetMenu(fileName = "CombatAction", menuName = "CubePG/Combat/Combat Action")]
     public class CombatActionDefinition : CombatDefinition
     {
@@ -103,7 +102,6 @@ namespace _Project.Code.Shared.Combat.Definitions
         public int ActiveTicks => _activeTicks;
         public int RecoveryTicks => _recoveryTicks;
 
-        /// <summary>Сколько тиков держится финальная поза; ноль — действие кончается отходом.</summary>
         public int FinishTicks => _finishTicks;
 
         public IReadOnlyList<ActionPressRuleData> PressRules => _pressRules;
@@ -112,15 +110,12 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         public IReadOnlyList<ActionInstructionData> Instructions => _instructions;
 
-        /// <summary>Может ли пловец начать это действие.</summary>
         public bool IsUsableInWater => _isUsableInWater;
 
         public IReadOnlyList<ActionPhaseHitbox> PhaseHitboxes => _phaseHitboxes;
 
-        /// <summary>Доворачивается ли существо за целью в замахе до фиксации курса.</summary>
         public bool TracksTargetInWindup => _tracksTargetInWindup;
 
-        /// <summary>За сколько тиков до активной фазы курс удара фиксируется.</summary>
         public int CourseLockTicks => _courseLockTicks;
         public CombatActionPhaseMask RootedPhases => _rootedPhases;
         public CombatActionPhaseMask ChasePhases => _chasePhases;
@@ -135,19 +130,15 @@ namespace _Project.Code.Shared.Combat.Definitions
         public float LeapDistance => _leapDistance;
         public float LeapHeight => _leapHeight;
 
-        /// <summary>Прыгает ли существо в замахе к месту удара.</summary>
         public bool HasLeap => _leapDistance > 0f && _leapHeight > 0f;
 
-        /// <summary>Не ловится окном парирования.</summary>
         public bool IsUnparryable => _isUnparryable;
 
-        /// <summary>Держит ли действие исполнителя на месте в этой фазе.</summary>
         public bool IsRootedIn(CombatActionPhase phase)
         {
             return CombatActionPhases.Contains(_rootedPhases, phase);
         }
 
-        /// <summary>Идёт ли существо в этой фазе: полным ходом или замедляясь; ноль доли значит «нет».</summary>
         public bool ChasesIn(CombatActionPhase phase)
         {
             bool isChasePhase = CombatActionPhases.Contains(_chasePhases, phase) || SlowsChaseIn(phase);
@@ -155,13 +146,11 @@ namespace _Project.Code.Shared.Combat.Definitions
             return _chaseSpeedShare > 0f && isChasePhase;
         }
 
-        /// <summary>Гаснет ли ход к концу этой фазы.</summary>
         public bool SlowsChaseIn(CombatActionPhase phase)
         {
             return CombatActionPhases.Contains(_chaseSlowdownPhases, phase);
         }
 
-        /// <summary>Крутится ли существо в этой фазе: полным ходом или замедляясь.</summary>
         public bool SpinsIn(CombatActionPhase phase)
         {
             bool isSpinPhase = CombatActionPhases.Contains(_spinPhases, phase) || SlowsSpinIn(phase);
@@ -169,13 +158,11 @@ namespace _Project.Code.Shared.Combat.Definitions
             return _spinDegreesPerSecond != 0f && isSpinPhase;
         }
 
-        /// <summary>Гаснет ли вращение к концу этой фазы.</summary>
         public bool SlowsSpinIn(CombatActionPhase phase)
         {
             return CombatActionPhases.Contains(_spinSlowdownPhases, phase);
         }
 
-        /// <summary>Окно прерывания: в этой фазе оглушение достаёт и того, кто прерывается только в окнах.</summary>
         public bool IsInterruptibleIn(CombatActionPhase phase)
         {
             return CombatActionPhases.Contains(_interruptiblePhases, phase);
@@ -198,8 +185,6 @@ namespace _Project.Code.Shared.Combat.Definitions
             return false;
         }
 
-        /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
-        /// <remarks>Без правил ввода нажатие начинает действие, а удержание и отпускание ничего не значат.</remarks>
         public static CombatActionDefinition Create(ushort id, params ActionInstructionData[] instructions)
         {
             CombatActionDefinition definition = CreateInstance<CombatActionDefinition>();

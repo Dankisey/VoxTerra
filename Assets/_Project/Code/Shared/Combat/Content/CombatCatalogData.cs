@@ -5,15 +5,9 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Content
 {
-    /// <summary>Все данные симуляции боя в одном сериализуемом блоке.</summary>
-    /// <remarks>
-    /// Это не каталог отображения: здесь намеренно нет клипов, моделей и VFX. Один и тот
-    /// же блок читает сервер и клиентское предсказание, а его хэш участвует в рукопожатии.
-    /// </remarks>
     [Serializable]
     public sealed class CombatCatalogData
     {
-        /// <summary>Буфер ввода для ассета, в котором поле не задано.</summary>
         public const int DEFAULT_INPUT_BUFFER_TICKS = 15;
 
         private const int MIN_INPUT_BUFFER_TICKS = 1;
@@ -51,10 +45,6 @@ namespace _Project.Code.Shared.Combat.Content
         [Tooltip("Health, regeneration and respawn. One for everybody, so it is not a separate asset.")]
         [SerializeField] private HealthDefinition _health = HealthDefinition.Default;
 
-        /// <remarks>
-        /// Без длинного буфера остаётся одна рабочая стратегия — спам.
-        /// Плата — заранее нажатый рывок тоже подождёт.
-        /// </remarks>
         [Tooltip("How long a button press waits for a window in which it may run, in ticks. Long on purpose: the combo window opens at the very end of a strike, and a press made at its start must wait rather than vanish.")]
         [SerializeField, Min(1)] private int _inputBufferTicks = DEFAULT_INPUT_BUFFER_TICKS;
 
@@ -87,7 +77,6 @@ namespace _Project.Code.Shared.Combat.Content
 
         public IReadOnlyList<AbilityDefinition> Abilities => _abilities;
 
-        /// <summary>Боевые действия, которые не способности: удары и выстрелы оружия, атаки существ.</summary>
         public IReadOnlyList<CombatActionDefinition> Actions => _actions;
         public IReadOnlyList<StatusDefinition> Statuses => _statuses;
         public IReadOnlyList<StatDefinition> Stats => _stats;
@@ -99,16 +88,13 @@ namespace _Project.Code.Shared.Combat.Content
         public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
         public HealthDefinition Health => _health ?? HealthDefinition.Default;
 
-        /// <summary>Сколько тиков живёт нажатие, ожидающее разрешённого окна.</summary>
         public int InputBufferTicks => _inputBufferTicks < MIN_INPUT_BUFFER_TICKS ? DEFAULT_INPUT_BUFFER_TICKS : _inputBufferTicks;
 
-        /// <summary>Оружие ближнего боя под этим номером, или null, если номер не его.</summary>
         public MeleeWeaponDefinition MeleeWeaponById(ushort id)
         {
             return WeaponById(id) as MeleeWeaponDefinition;
         }
 
-        /// <summary>Лук под этим номером, или null, если номер не его.</summary>
         public BowWeaponDefinition BowWeaponById(ushort id)
         {
             return WeaponById(id) as BowWeaponDefinition;
@@ -139,8 +125,6 @@ namespace _Project.Code.Shared.Combat.Content
             return FindById(_abilities, id);
         }
 
-        /// <summary>Любое боевое действие под этим номером — удар оружия или способность.</summary>
-        /// <remarks>Номера ударов и способностей не пересекаются, это стережёт валидатор.</remarks>
         public CombatActionDefinition ActionById(ushort id)
         {
             CombatActionDefinition action = FindById(_actions, id);

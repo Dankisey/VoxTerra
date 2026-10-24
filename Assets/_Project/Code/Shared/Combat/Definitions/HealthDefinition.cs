@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Серверно разделяемые базовые числа здоровья, смерти и возрождения.</summary>
     [Serializable]
     public sealed class HealthDefinition
     {
@@ -34,10 +33,6 @@ namespace _Project.Code.Shared.Combat.Definitions
         public int RespawnTicks => _respawnTicks;
         public StatusDefinition SpawnProtectionStatus => _spawnProtectionStatus;
 
-        /// <remarks>
-        /// Каждый раз новый, а не общий: Unity загружает сериализованный блок каталога прямо
-        /// в объект из инициализатора поля, и общий экземпляр получал чужие ссылки на статусы.
-        /// </remarks>
         public static HealthDefinition Default => new HealthDefinition();
 
         public HealthDefinition WithSpawnProtectionStatus(StatusDefinition spawnProtectionStatus)

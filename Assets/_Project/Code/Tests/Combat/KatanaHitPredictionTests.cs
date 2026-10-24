@@ -140,7 +140,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        // Крыло мыши не попадается (коробки только торса и головы), и предсказание обязано промахнуться так же.
         [TestCase(BAT_PATH, 1.2f, 0.3f, 0f, 0f, false)]
         [TestCase(BAT_PATH, 0f, 0.3f, -1.2f, 90f, false)]
         [TestCase(BAT_PATH, 0f, 0.3f, 0f, 0f, true)]
@@ -233,7 +232,6 @@ namespace _Project.Code.Tests.Combat
                 tracker.WriteEverything(packet);
                 GameEntity mirror = _game.CreateEntity();
                 mirror.AddNetworkId(TARGET_ID);
-                // Курс зеркала приходит от сетевого Transform, отдельно от репликации формы.
                 mirror.AddRotation(rotation);
                 ReplicatedChangeApplier.Apply(packet.Written, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
                 Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(past.Hitbox));
@@ -394,8 +392,6 @@ namespace _Project.Code.Tests.Combat
             return new CombatHitShapeDefinition(CombatHitShapeType.Sphere, Vector3.zero, 1f, 0f, 0f, WHOLE_BODY, FULL_DAMAGE);
         }
 
-        // Вход Predict зависит от сцены и владельца FishNet. Здесь вызывается его реальная проверка
-        // геометрии: тесту не нужен сетевой сеанс, но отдельной копии формулы попадания у него нет.
         private bool PredictGeometry(CombatHitShape attack, ICombatantView target)
         {
             Type contextType = typeof(KatanaHitPredictor).GetNestedType("StrikeContext", BindingFlags.NonPublic);

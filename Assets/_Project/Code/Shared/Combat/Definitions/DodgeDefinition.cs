@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Числа скользящего рывка из серверно разделяемого боевого каталога.</summary>
     [Serializable]
     public sealed class DodgeDefinition
     {
@@ -48,10 +47,6 @@ namespace _Project.Code.Shared.Combat.Definitions
         public float StaminaRegenPerTick => _staminaRegenPerTick;
         public int StaminaRegenBlockTicks => _staminaRegenBlockTicks;
 
-        /// <remarks>
-        /// Каждый раз новый, а не общий: Unity загружает сериализованный блок каталога прямо
-        /// в объект из инициализатора поля, и общий экземпляр получал чужие ссылки на статусы.
-        /// </remarks>
         public static DodgeDefinition Default => new DodgeDefinition();
 
         public DodgeDefinition WithIframeStatus(StatusDefinition iframeStatus)

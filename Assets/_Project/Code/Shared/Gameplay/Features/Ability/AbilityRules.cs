@@ -7,7 +7,6 @@ using _Project.Code.Shared.Net.Input;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    /// <summary>Слот, заряды и откат способности; считают и владелец, и сервер.</summary>
     public static class AbilityRules
     {
         public const int NO_SLOT = -1;
@@ -116,10 +115,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return ability != null && CharacterCapabilityRules.CanStart(capabilities, ability) && Charges(state, slot) > 0;
         }
 
-        /// <remarks>
-        /// Идущее восстановление трата не продлевает — иначе запас восстанавливался бы тем медленнее,
-        /// чем чаще им пользуются. Полный запас держит срок нулевым, поэтому трата из него всегда заводит откат.
-        /// </remarks>
         public static PlayerSimulationState Use(PlayerSimulationState state, AbilityDefinition definition, int slot, uint tick)
         {
             uint readyAtTick = ReadyAtTickWhenRecharging(ReadyAtTick(state, slot), definition, tick);
@@ -129,7 +124,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return WithReadyAtTick(state, slot, readyAtTick);
         }
 
-        /// <remarks>Одно правило и для траты, и для смены способности в слоте: разойдясь, они дали бы разный откат.</remarks>
         public static uint ReadyAtTickWhenRecharging(uint readyAtTick, AbilityDefinition definition, uint tick)
         {
             bool isRechargeIdle = tick >= readyAtTick;
@@ -137,10 +131,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return isRechargeIdle ? tick + (uint)definition.CooldownTicks : readyAtTick;
         }
 
-        /// <remarks>
-        /// В шаге, а не эффектом: эффект доехал бы до владельца через ping, и прыжок читался бы
-        /// телепортом. Вертикаль задана долей, чтобы высота не зависела от наклона взгляда.
-        /// </remarks>
         public static PlayerSimulationState WithSelfImpulse(PlayerSimulationState state, AbilitySlots slots, InputCommand input)
         {
             if (state.Action.ActionId != (ushort)CombatActionId.Ability)
@@ -161,10 +151,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return state;
         }
 
-        /// <remarks>
-        /// По одному заряду, циклом: после отката предсказания тик может прийти сильно позже срока.
-        /// В пределах тика вызов идемпотентен.
-        /// </remarks>
         public static PlayerSimulationState Recharge(PlayerSimulationState state, AbilitySlots slots, uint tick)
         {
             for (int slot = 0; slot < AbilitySlots.CAPACITY; slot++)

@@ -4,14 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Когда снаряд начинает падать и насколько он опустится за время полёта.</summary>
-    /// <remarks>
-    /// Прямой участок переводится в целые тики по скорости вылета, поэтому одинаков у сервера, догона,
-    /// владельца и зрителя. В воде снаряд падает всегда: иначе стрела, погашенная водой, висела бы в ней
-    /// до конца прямого участка.
-    ///
-    /// Чистая формула без состояния, общая для полёта, клиентской дуги и прицела существа, — поэтому статика.
-    /// </remarks>
     public static class ProjectileFall
     {
         private const float MIN_TICK_DISTANCE = 0.0001f;
@@ -28,8 +20,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return (int)math.floor(definition.StraightDistance / tickDistance);
         }
 
-        /// <summary>Первый тик, на котором летящий снаряд уже падает.</summary>
-        /// <remarks>Отражённый парированием снаряд падает сразу: медленная стрела, летящая прямо, выглядит плывущей.</remarks>
         public static uint StartTickOf(ProjectileDefinition definition, GameEntity projectile)
         {
             ProjectileComponent state = projectile.projectile;
@@ -45,18 +35,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return isInWater || tick >= StartTickOf(definition, projectile);
         }
 
-        /// <summary>На сколько тяжесть сдвинет снаряд по вертикали за <paramref name="seconds"/> полёта; падение отрицательно.</summary>
-        /// <remarks>
-        /// Скорость получает тяжесть целым тиком и только потом двигает снаряд, поэтому за <c>m</c> тиков падения
-        /// сдвиг равен <c>g·dt²·m(m+1)/2</c>, а не непрерывным <c>g·t²/2</c>. Вода и поток здесь не учитываются:
-        /// это оценка для прицела, а не полёт.
-        /// </remarks>
         public static float VerticalShiftAfter(ProjectileDefinition definition, float speed, float seconds)
         {
             float flightTicks = seconds / SimulationTime.TICK_DELTA;
             float fallingTicks = math.max(0f, flightTicks - StraightTicksOf(definition, speed));
             float tickSquared = SimulationTime.TICK_DELTA * SimulationTime.TICK_DELTA;
 
+            // Gravity changes velocity before each tick's move, so m falling ticks drop g·dt²·m(m+1)/2, not g·t²/2.
             return definition.Gravity * tickSquared * fallingTicks * (fallingTicks + 1f) * HALF;
         }
     }

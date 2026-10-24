@@ -5,7 +5,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    /// <summary>Проверяет оружие по его виду: связку ударов у ближнего боя, выстрел у лука; у оружия существа проверять нечего.</summary>
     public static class CombatWeaponValidator
     {
         public static void Validate(WeaponDefinition weapon, CombatCatalogKnownIds knownIds, List<string> errors)
@@ -23,7 +22,6 @@ namespace _Project.Code.Shared.Combat.Validation
                     ValidateMelee(melee, knownIds, errors);
                     break;
 
-                // Модель в руке существа: своих ударов и выстрела нет, проверять нечего.
                 case CreatureWeaponDefinition:
                     break;
 
@@ -53,10 +51,6 @@ namespace _Project.Code.Shared.Combat.Validation
             }
         }
 
-        /// <remarks>
-        /// Само боевое действие удара проверяется в списке действий каталога, как любое другое.
-        /// Здесь — только то, что делает его ударом связки: он обязан бить и оставлять окно внутри фиксации.
-        /// </remarks>
         private static void ValidateStrike(
             ComboStrike strike,
             int index,
@@ -76,15 +70,12 @@ namespace _Project.Code.Shared.Combat.Validation
             if (action.ActiveTicks <= 0)
                 errors.Add("Оружие " + weaponId + ": неверные фазы удара " + index);
 
-            // Окно шире фиксации означало бы следующий удар раньше, чем персонаж пришёл
-            // в финальную позу, — то есть невидимую фиксацию, ради которой её и завели.
             bool isContinueWindowOutsideFinish = strike.ContinueWindowTicks < 0 || strike.ContinueWindowTicks > action.FinishTicks;
 
             if (isContinueWindowOutsideFinish)
                 errors.Add("Оружие " + weaponId + ": окно продолжения вне фиксации в ударе " + index);
         }
 
-        /// <remarks>Само боевое действие выстрела проверяется в списке действий каталога, как любое другое.</remarks>
         private static void ValidateBow(BowWeaponDefinition bow, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             CombatEffectsValidator.ValidateReference(bow.Shot, "боевое действие выстрела", "Оружие " + bow.Id, knownIds.Actions, errors);

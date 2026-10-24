@@ -5,7 +5,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.InputRules
 {
-    /// <summary>Проверка, хэш и ответ правила нажатия без изменения состояния действия.</summary>
     public abstract class ActionPressRuleModule : ActionInputRuleModule
     {
         public virtual bool StartsOnPress => false;

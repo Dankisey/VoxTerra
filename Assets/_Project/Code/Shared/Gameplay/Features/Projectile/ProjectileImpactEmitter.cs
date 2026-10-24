@@ -6,12 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Отдаёт эффекты попадания снаряда общему эмиттеру вместе с силой натяжения.</summary>
-    /// <remarks>
-    /// Цель может отсутствовать: снаряд в блоке приходит с <see cref="NO_TARGET"/>, и урон со статусами
-    /// просто не находят, на кого лечь, а зона ставится. Истёкший в воздухе снаряд сюда не приходит:
-    /// иначе ловушка, кинутая с обрыва, ставила бы зону посреди воздуха.
-    /// </remarks>
     public static class ProjectileImpactEmitter
     {
         public const uint NO_TARGET = 0u;

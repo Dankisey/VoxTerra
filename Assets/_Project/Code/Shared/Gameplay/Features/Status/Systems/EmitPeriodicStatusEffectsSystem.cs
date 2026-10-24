@@ -10,10 +10,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
-    /// <remarks>
-    /// Периодический эффект — обычная эмиссия в общий конвейер. Носители обходятся по <c>NetworkId</c>,
-    /// статусы — по слотам: от этого зависит порядок запросов. Сила умножается на число стеков.
-    /// </remarks>
     public sealed class EmitPeriodicStatusEffectsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;

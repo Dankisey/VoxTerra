@@ -15,10 +15,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>
-    /// Определения связаны ссылками, поэтому каждая фикстура сначала заводит анимации, тип урона
-    /// и статы, а потом то, что на них ссылается.
-    /// </remarks>
     [TestFixture]
     public sealed class CombatCatalogValidationTests
     {
@@ -119,7 +115,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(JoinErrors(), Does.Contain("эффект 0 потерян или не задан"));
         }
 
-        /// <remarks>Ассет, не перечисленный в каталоге, для сети не существует, даже если ссылка на него есть.</remarks>
         [Test]
         public void Validate_ReferenceOutsideCatalog_Fails()
         {
@@ -139,7 +134,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(JoinErrors(), Does.Contain("ссылка на стат 999 не перечислена в каталоге"));
         }
 
-        /// <remarks>Заполненной ссылки мало: зону вне списков каталога сервер не найдёт по номеру.</remarks>
         [Test]
         public void Validate_SpawnedZoneOutsideCatalog_Fails()
         {
@@ -157,10 +151,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(JoinErrors(), Does.Contain("ссылка на зону 7 не перечислена в каталоге"));
         }
 
-        /// <remarks>
-        /// Ключ предсказания хранит номер снаряда в действии тремя битами: девятый снаряд получил бы
-        /// ключ первого, и сервер подтвердил бы не ту стрелу.
-        /// </remarks>
         [Test]
         public void Validate_AbilityWithMoreProjectilesThanPredictionKeysHold_Fails()
         {
@@ -203,7 +193,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
         }
 
-        /// <remarks>Объём выбирает цели для любых эффектов: способность с одним толчком молча не нашла бы никого.</remarks>
         [Test]
         public void Validate_TargetingVolumeOfZeroRadius_FailsWithoutDamageEffects()
         {
@@ -230,7 +219,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(JoinErrors(), Does.Contain("неверные размеры или множитель фигуры попадания"));
         }
 
-        /// <remarks>Ошибка обязана называть всё, что ловит: иначе нулевой срок жизни ищут в скорости.</remarks>
         [Test]
         public void Validate_ProjectileWithoutLifetime_NamesLifetimeInError()
         {
@@ -275,8 +263,6 @@ namespace _Project.Code.Tests.Combat
         {
             Fixture fixture = new Fixture();
 
-            // Ноль активных тиков — неверные фазы; окно продолжения длиннее фиксации —
-            // следующий удар начался бы раньше, чем персонаж пришёл в финальную позу.
             CombatActionDefinition strike = CombatActionDefinition.Create(101)
                 .WithWindupTicks(4)
                 .WithActiveTicks(0)
@@ -361,7 +347,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
         }
 
-        /// <remarks>Пойманный удар снимает статус целиком, и второе окно ушло бы вместе с первым, ничего не поймав.</remarks>
         [Test]
         public void Validate_TwoParryWindowsInOneStatus_Fails()
         {
@@ -461,7 +446,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <remarks>Тот же эффект на входе и на пребывании — разный контент.</remarks>
         [Test]
         public void Hash_ZoneEffectMovedFromStayToEnterChangesHash()
         {
@@ -519,10 +503,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <remarks>
-        /// У очистки нет чисел: без своей метки она писалась бы в отпечаток как потерянный эффект,
-        /// и клиент с пустой ссылкой на её месте сходился бы с сервером в хэше.
-        /// </remarks>
         [Test]
         public void Hash_CleanseDiffersFromLostEffect()
         {
@@ -584,7 +564,6 @@ namespace _Project.Code.Tests.Combat
             return AbilityDefinition.Create(1, new SelfCombatTargetingData(), effects);
         }
 
-        /// <summary>Минимальный связный каталог, вокруг которого фикстуры ломают что-то одно.</summary>
         private sealed class Fixture
         {
             private const int STRIKE_CONTINUE_WINDOW_TICKS = 4;

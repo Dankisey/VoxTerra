@@ -7,22 +7,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Попадание снаряда в персонажа на отрезке подшага.</summary>
     public readonly struct ProjectileHit
     {
         public readonly GameEntity Target;
 
-        /// <summary>Доля отрезка подшага до касания.</summary>
         public readonly float Fraction;
 
-        /// <summary>Точка входа на поверхности задетой зоны.</summary>
         public readonly float3 ContactPoint;
 
-        /// <summary>Поза цели, по которой судили попадание: нынешняя или из истории.</summary>
-        /// <remarks>К ней крепится застрявшая стрела: в догоне нынешняя поза уже уехала от точки попадания.</remarks>
         public readonly RigidTransform TargetPose;
 
-        /// <summary>Множитель урона задетой зоны: у слабого места больше единицы.</summary>
         public readonly float ZoneDamageMultiplier;
 
         public ProjectileHit(GameEntity target, float fraction, float3 contactPoint, RigidTransform targetPose, float zoneDamageMultiplier)
@@ -35,11 +29,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         }
     }
 
-    /// <summary>Находит персонажа, которого шар снаряда касается раньше всех на отрезке подшага.</summary>
-    /// <remarks>
-    /// Цели приходят уже отсортированными по <c>NetworkId</c>: при равном касании побеждает меньший, и выбор
-    /// один и тот же на сервере и в повторе.
-    /// </remarks>
     public sealed class ProjectileTargetFinder
     {
         private const int ZONES_PER_BODY = 2;
@@ -65,9 +54,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return TryFind(start, end, radius, sourceNetworkId, targets, CombatPoseTime.AtPresent(tick), out hit);
         }
 
-        /// <remarks>
-        /// Прошлый тик требует запись в допустимом окне; мёртвая или неуязвимая в тот тик цель не задевается.
-        /// </remarks>
         public bool TryFindInPast(
             float3 start,
             float3 end,

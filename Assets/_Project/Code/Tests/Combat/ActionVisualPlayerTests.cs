@@ -51,10 +51,6 @@ namespace _Project.Code.Tests.Combat
             LogAssert.NoUnexpectedReceived();
         }
 
-        /// <remarks>
-        /// Поиск типов только в тесте. Пустые поля отключают создание объектов: проверяется поддержка типа,
-        /// а не содержимое визуала. Новый тип без ветки Show даст неожиданную ошибку и остановит тест.
-        /// </remarks>
         [TestCaseSource(nameof(ConcreteVisualTypes))]
         public void EveryConcreteRuntimeVisualReachesItsHandlerWithoutAnUnsupportedTypeError(Type dataType)
         {

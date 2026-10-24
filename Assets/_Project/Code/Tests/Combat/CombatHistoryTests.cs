@@ -65,7 +65,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(history.CanRewindTo(SERVER_TICK, OLDEST_REWINDABLE_TICK - 1u), Is.False);
         }
 
-        /// <remarks>Вторая запись той же сущности в тике — не повод ронять сервер: остаётся последняя.</remarks>
         [Test]
         public void Record_SameEntityTwiceInOneTick_KeepsTheLatestPose()
         {
@@ -96,7 +95,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(newest.Position.x, Is.EqualTo(33f));
         }
 
-        /// <remarks>Без забывания запись уничтоженной сущности жила бы до конца сервера: <c>NetworkId</c> не переиспользуются.</remarks>
         [Test]
         public void DestroyedEntity_IsForgottenByTheHistory()
         {

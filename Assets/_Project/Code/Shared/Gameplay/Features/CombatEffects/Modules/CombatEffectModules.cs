@@ -3,8 +3,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 {
-    /// <summary>Явная регистрация поддержки атомарных эффектов без поиска типов в игровом тике.</summary>
-    /// <remarks>Default содержит только неизменяемую инфраструктуру типов; состояние боя остаётся в ECS.</remarks>
     public sealed class CombatEffectModules
     {
         private static readonly CombatEffectModules _default = new(

@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Targeting
 {
-    /// <summary>Результат targeting без массивов: точка, направление и стабильные <c>NetworkId</c> целей.</summary>
     public unsafe struct AbilityTargetBuffer
     {
         private const uint NO_TARGET = 0u;

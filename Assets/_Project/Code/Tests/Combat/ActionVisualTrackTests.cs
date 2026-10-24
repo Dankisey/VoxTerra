@@ -47,7 +47,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(visualTicks, Is.EqualTo(combatTicks));
         }
 
-        /// <remarks>Зритель не знает тика старта чужого действия, и момент он выводит из смены фаз.</remarks>
         [Test]
         public void PhaseDelayVisual_FiresOnSameTickAsCombatInstruction_ForViewer()
         {
@@ -67,10 +66,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(visualTicks, Is.EqualTo(new[] { EXPECTED_FIRING_TICK }));
         }
 
-        /// <remarks>
-        /// Кадр бывает реже тика: зритель увидел замах, а следующий взгляд застал уже отход. Начало
-        /// пропущенной активной фазы выводится из длин definition, и её визуал не теряется.
-        /// </remarks>
         [Test]
         public void SkippedPhase_IsRebuiltFromDefinition()
         {
@@ -151,7 +146,6 @@ namespace _Project.Code.Tests.Combat
             return new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, DELAY_TICKS);
         }
 
-        /// <summary>Владелец: тик старта и границы фазы известны из своего состояния.</summary>
         private static VisibleCombatAction OwnerActionAt(CombatActionDefinition definition, uint tick)
         {
             ActionTriggerPhase phase = PhaseAt(definition, tick);
@@ -170,7 +164,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <summary>Зритель: видна только фаза, а тиков старта и границ нет.</summary>
         private static VisibleCombatAction ViewerActionAt(CombatActionDefinition definition, uint tick)
         {
             return new VisibleCombatAction(

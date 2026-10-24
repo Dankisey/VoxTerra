@@ -4,8 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Hitboxes
 {
-    /// <summary>Общие преобразования боевого тела для попадания и крепления снаряда.</summary>
-    /// <remarks>Буфер зон принадлежит вызывающему; чистые преобразования общие для сервера и косметики владельца.</remarks>
     public static class CombatPoseGeometry
     {
         private const byte WHOLE_BODY_ZONE = 0;
@@ -19,7 +17,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return new HitboxPose(networkId, zones);
         }
 
-        /// <remarks>Незаписанный поворот допустим для геометрии, но якорь стрелы требует единичного кватерниона.</remarks>
         public static RigidTransform ToRigidTransform(in CombatHistoryPose pose)
         {
             bool hasRotation = math.lengthsq(pose.Rotation.value) > 0f;

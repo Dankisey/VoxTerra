@@ -5,12 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status
 {
-    /// <remarks>
-    /// Зовут его и процессор запросов, и те, кто вешает статус сам в свой тик: рывок, появление,
-    /// возрождение. Запрос для них опоздал бы — процессор стоит выше по тику, и статус лёг бы
-    /// следующим тиком, со сроком, сдвинутым на тик. Переполнение не молчит и отбрасывает
-    /// только новый статус.
-    /// </remarks>
     public static class StatusApplier
     {
         private const uint NO_NETWORK_ID = 0u;

@@ -8,7 +8,6 @@ using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <summary>Одно правило расходования окна для ближнего удара и отражения летящего снаряда.</summary>
     public sealed class ParryGuard
     {
         private readonly CombatCatalogData _definitions;

@@ -14,10 +14,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
-    /// <remarks>
-    /// Инструкцию выстрела лука исполняет эта система, а не общий выпуск эффектов: скорость и сила стрелы
-    /// берутся из заряда, которого у эмиттера нет.
-    /// </remarks>
     public sealed class LaunchChargedShotsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
@@ -84,10 +80,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             }
         }
 
-        /// <remarks>
-        /// Номер выстрела в действии — его место среди выстрелов инструкций, срабатывающих в этот тик,
-        /// в порядке инструкций и их эффектов: так же их нумерует владелец.
-        /// </remarks>
         private int CollectFiringShots(CombatActionDefinition definition, CombatActionState action, uint releaseTick)
         {
             _firingShots.Clear();
@@ -110,10 +102,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             return _firingShots.Count;
         }
 
-        /// <remarks>
-        /// Порядок проверок важен: <c>TryAcceptAction</c> запоминает принятое действие,
-        /// поэтому зовётся только после того, как выпуск прошёл дешёвые проверки.
-        /// </remarks>
         private bool TryAcceptRelease(GameEntity source, CombatActionDefinition definition, uint releaseTick, uint tick)
         {
             CombatActionState action = source.combatActionState.Value;
@@ -135,11 +123,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             return _history.TryGetPose(releaseTick, sourceNetworkId, out _);
         }
 
-        /// <remarks>
-        /// Стрелок стоит там, где его оставил шаг этой самой команды, — ровно там, где его
-        /// видел владелец. Поза из истории на тике выпуска для него не годится: она снята
-        /// по команде, пришедшей раньше, и у идущего лучника уводила бы точку вылета назад.
-        /// </remarks>
         private GameEntity CreateShot(GameEntity source, ChargedShotCombatEffectData shot, float charge, int ordinal, uint releaseTick)
         {
             CombatActionState action = source.combatActionState.Value;

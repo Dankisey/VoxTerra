@@ -31,7 +31,6 @@ namespace _Project.Code.Tests.Combat
         private const float TARGET_HEIGHT = 1.6875f;
         private const float PROJECTILE_DAMAGE_MULTIPLIER = 1f;
 
-        /// <summary>Ноль выключает зависимость урона от скорости.</summary>
         private const float NO_LAUNCH_SPEED = 0f;
         private const uint SHOOTER_ID = 1u;
         private const uint TARGET_ID = 2u;
@@ -121,10 +120,6 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        /// <remarks>
-        /// Заявленный тик уже в общей оси сети, поэтому начало фазы и тик ввода совпадают,
-        /// а разницу с более поздним серверным тиком отрабатывает догон.
-        /// </remarks>
         public void SpawnRelease_FastForwardMatchesSteppingFromTheClaimedTick_WhenSimulationTickDiffers()
         {
             Systems systems = new Systems();
@@ -197,10 +192,6 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <remarks>
-        /// Иначе сообщение сервера переставляло бы показанную стрелу на другую дугу.
-        /// Противник у сервера стоит на метр дальше, чем на экране стрелка.
-        /// </remarks>
         [Test]
         public void ServerArrow_FliesAtThePointTheShooterSawUnderTheCrosshair()
         {
@@ -248,10 +239,6 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <remarks>
-        /// История на тике выпуска снята по более ранней команде клиента, и у идущего лучника
-        /// точка вылета уезжала назад от той, из которой владелец уже показал стрелу.
-        /// </remarks>
         [Test]
         public void ServerArrow_LeavesFromWhereTheReleaseCommandLeftTheShooter()
         {
@@ -297,7 +284,6 @@ namespace _Project.Code.Tests.Combat
             AssertClose(point, new float3(0.5f, 1.5f, 6f), POINT_TOLERANCE);
         }
 
-        /// <remarks>Даже если за точкой стена.</remarks>
         [Test]
         public void ClaimedAimPoint_OnTheCrosshairRay_IsTaken()
         {
@@ -306,7 +292,6 @@ namespace _Project.Code.Tests.Combat
             AssertClose(point, new float3(0.5f, 1.5f, 3f), POINT_TOLERANCE);
         }
 
-        /// <remarks>Клиент щупает дальше любого выстрела.</remarks>
         [Test]
         public void ClaimedAimPoint_BeyondTheRange_StopsAtTheRange()
         {
@@ -324,7 +309,6 @@ namespace _Project.Code.Tests.Combat
             AssertClose(point, new float3(0.5f, 1.5f, 6f), POINT_TOLERANCE);
         }
 
-        /// <remarks>Лук здесь стреляет снарядом, который ставит зону: по ней видно, что эффекты вышли.</remarks>
         [Test]
         public void CatchUpArrow_StuckInABlock_EmitsImpactEffects()
         {
@@ -382,10 +366,6 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <remarks>
-        /// Камера стоит правее стороны лука: стрела, параллельная лучу прицела, всегда шла бы левее перекрестия.
-        /// Положение камеры приходит в команде — формула врёт, пока камера едет к плечу.
-        /// </remarks>
         [Test]
         public void PlayerArrow_CorrectsShoulderCameraOffset()
         {
@@ -500,7 +480,6 @@ namespace _Project.Code.Tests.Combat
             return closest;
         }
 
-        /// <remarks>Зона обязана встать ровно в точке касания: игрок видит, куда она легла.</remarks>
         [Test]
         public void Advance_ProjectileThatHitsABlock_FiresItsTargetlessEffects()
         {
@@ -548,7 +527,6 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <remarks>Объём зоны растёт от точки постановки вверх: зона на груди цели накрыла бы воздух над её головой.</remarks>
         [Test]
         public void Advance_TrapDart_FliesThroughCharacters()
         {
@@ -575,10 +553,6 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <remarks>
-        /// Дым прячет надолго, а прикрывает коротко; облако показывает защиту, и разошедшиеся сроки
-        /// глазами не заметить.
-        /// </remarks>
         [Test]
         public void SmokeScreen_CloudLastsExactlyAsLongAsItsInvulnerability()
         {
@@ -615,10 +589,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(invisibleTicks, Is.GreaterThan(invulnerableTicks), "прятать дым обязан дольше, чем прикрывать");
         }
 
-        /// <remarks>
-        /// Не по точкам на границах тиков: стрела летит по метру за тик, и ближайшая к цели точка дуги
-        /// лежит внутри тика — это дало бы полметра «промаха» при попадании ровно в цель.
-        /// </remarks>
         private static float DistanceToSegment(float3 point, float3 from, float3 to)
         {
             float3 segment = to - from;
@@ -678,7 +648,6 @@ namespace _Project.Code.Tests.Combat
                 .WithHitsCharacters(hitsCharacters);
         }
 
-        /// <remarks>Выстрел — копия настоящего лука с другим снарядом: догон проверяется на любом снаряде.</remarks>
         private CombatCatalog CatalogWithBowShooting(ProjectileDefinition projectile)
         {
             CombatActionDefinition realShot = _bow.Shot;

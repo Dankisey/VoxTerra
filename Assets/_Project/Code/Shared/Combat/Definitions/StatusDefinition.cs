@@ -7,10 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <remarks>
-    /// <see cref="ExtendDuration"/> прибавляет свою длительность к оставшемуся сроку, а не начинает
-    /// срок заново. Новые значения добавляются в конец: номер значения входит в хэш контента.
-    /// </remarks>
     public enum StatusStackPolicy : byte
     {
         RefreshDuration,
@@ -19,18 +15,12 @@ namespace _Project.Code.Shared.Combat.Definitions
         ExtendDuration
     }
 
-    /// <summary>Считается ли стопка общей или отдельной на каждый источник.</summary>
     public enum StatusStackScope : byte
     {
         Global,
         PerSource
     }
 
-    /// <summary>Контейнер эффектов, которые живут на цели заданное число тиков.</summary>
-    /// <remarks>
-    /// Наборы статусов ограничены (<see cref="CombatRuntimeLimits"/>), потому что целиком входят
-    /// в состояние: снапшот обязан сниматься без коллекций переменной длины.
-    /// </remarks>
     [CreateAssetMenu(fileName = "Status", menuName = "CubePG/Combat/Status")]
     public sealed class StatusDefinition : CombatDefinition
     {
@@ -76,7 +66,6 @@ namespace _Project.Code.Shared.Combat.Definitions
         public IReadOnlyList<CombatEffectData> PeriodicEffects => _periodicEffects;
         public IReadOnlyList<LastingEffectData> LastingEffects => _lastingEffects;
 
-        /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         public static StatusDefinition Create(
             ushort id,
             int durationTicks,
@@ -93,13 +82,11 @@ namespace _Project.Code.Shared.Combat.Definitions
             return definition;
         }
 
-        /// <summary>Лежит ли в статусе длящийся эффект этого вида.</summary>
         public bool Carries<T>() where T : LastingEffectData
         {
             return TryGetLastingEffect(out T _);
         }
 
-        /// <summary>Первый длящийся эффект этого вида; вида может не быть вовсе.</summary>
         public bool TryGetLastingEffect<T>(out T effect) where T : LastingEffectData
         {
             int index = IndexOfLastingEffect<T>();

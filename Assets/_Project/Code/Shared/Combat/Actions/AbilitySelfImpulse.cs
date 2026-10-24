@@ -7,12 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Actions
 {
-    /// <summary>Толчок, который способность даёт самому исполнителю.</summary>
-    /// <remarks>
-    /// Поле definition, а не эффект в списке, ради предсказания: эффект доехал бы до владельца только
-    /// с reconcile, спустя ping, и читался бы телепортом. Толчок чужой цели остаётся обычным
-    /// <see cref="KnockbackCombatEffectData"/> — предсказывать за неё нечего.
-    /// </remarks>
     [Serializable]
     public sealed class AbilitySelfImpulse
     {
@@ -36,18 +30,12 @@ namespace _Project.Code.Shared.Combat.Actions
             _awayFromAim = awayFromAim;
         }
 
-        /// <summary>Сила толчка в метрах за секунду. Ноль — способность никого не двигает.</summary>
         public float Speed => _speed;
 
         public float LiftShare => _liftShare;
 
         public bool AwayFromAim => _awayFromAim;
 
-        /// <summary>Вектор толчка для взгляда с этим курсом и наклоном.</summary>
-        /// <remarks>
-        /// Вертикаль берётся из числа, а не из прицела: иначе высота прыжка зависела бы от того,
-        /// куда смотрит игрок, и отскок с задранной камерой уносил бы его в потолок.
-        /// </remarks>
         public float3 Of(float yaw, float pitch)
         {
             float3 horizontal = HorizontalAimOf(yaw, pitch);

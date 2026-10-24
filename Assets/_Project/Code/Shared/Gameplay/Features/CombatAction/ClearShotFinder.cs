@@ -19,10 +19,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
     {
         public readonly float3 AimPoint;
 
-        /// <summary>Ко всем точкам на теле цели линию огня закрывает не-враг, а не только блоки.</summary>
         public readonly bool IsBlockedByFriend;
 
-        /// <summary>Единичное направление по земле прочь от мешающего; ноль, если мешают только блоки.</summary>
         public readonly float3 StepAside;
 
         public MobShot(float3 aimPoint, bool isBlockedByFriend, float3 stepAside)
@@ -33,10 +31,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         }
     }
 
-    /// <remarks>
-    /// Упреждение и подъём считаются один раз, для случайной точки; запасные сдвигаются на тот же вектор:
-    /// точки одного тела отличаются временем полёта на миллисекунды, а полный расчёт на каждую утроил бы тик.
-    /// </remarks>
     public sealed class ClearShotFinder
     {
         private const float FRACTION_SPAN = 2f;
@@ -53,7 +47,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
         private const float MAX_FRIEND_PATH_DURING_FLIGHT = 1f;
 
-        /// <summary>В долях полуразмера коробки.</summary>
         private static readonly float2[] SpareOffsets =
         {
             float2.zero,
@@ -91,7 +84,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             );
         }
 
-        /// <remarks>Чистый поиск по определению действия: его делят прицел и проверка линии огня.</remarks>
         public static TrackedProjectileCombatTargetingData TargetingOf(CombatActionDefinition definition)
         {
             if (definition == null)
@@ -106,7 +98,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return null;
         }
 
-        /// <summary>Прицел в случайную точку выстрела без проверки линии: им натягивающий держит позу.</summary>
         public float3 RandomAimOf(GameEntity shooter, GameEntity target, TrackedProjectileCombatTargetingData targeting, uint shotTick)
         {
             float3 randomPoint = RandomBodyPointOf(shooter, target, targeting, shotTick, out _);
@@ -161,10 +152,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return new MobShot(randomAim, true, stepAside);
         }
 
-        /// <remarks>
-        /// Голова или торс и сдвиг в долях коробки выбираются один раз на выстрел: ключ — стрелок и начало действия,
-        /// поэтому прицел не дрожит при натяжении, а точка едет вместе с телом цели.
-        /// </remarks>
         private float3 RandomBodyPointOf(
             GameEntity shooter,
             GameEntity target,
@@ -223,7 +210,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
-        /// <remarks>Ближайший к стрелку на отрезке; равное касание разводит меньший <c>NetworkId</c>, не порядок группы.</remarks>
         private GameEntity FindFriendInTheWay(
             GameEntity shooter,
             GameEntity target,
@@ -275,7 +261,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             quaternion rotation = BodyHitboxFinder.RotationOf(character);
             hitbox.BoundsOf(feet, rotation, out float3 minimum, out float3 maximum);
 
-            // Дешёвый отсев: точная проверка зон дорогая, а почти все тела далеко от линии.
             if (SegmentTouchesBox(start, end, minimum - radius, maximum + radius) == false)
                 return false;
 
@@ -323,10 +308,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return true;
         }
 
-        /// <remarks>
-        /// Прочь от мешающего — в сторону, противоположную его сдвигу от линии. Мешающий ровно на линии
-        /// не подсказывает сторону; её даёт чётность номера стрелка, чтобы соседи не шагали одинаково.
-        /// </remarks>
         private static float3 StepAsideFrom(GameEntity shooter, ShotLine line, float3 aimPoint)
         {
             float3 flatPath = aimPoint - line.Launch;

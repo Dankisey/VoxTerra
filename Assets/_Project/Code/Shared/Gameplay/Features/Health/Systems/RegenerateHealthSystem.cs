@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Восстанавливает здоровье только вне боя и после задержки от последнего урона.</summary>
     public sealed class RegenerateHealthSystem : IteratingSystem
     {
         private readonly GameContext _game;

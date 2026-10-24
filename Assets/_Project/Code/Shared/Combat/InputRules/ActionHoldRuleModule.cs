@@ -5,7 +5,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.InputRules
 {
-    /// <summary>Проверка, хэш и ответы правила удержания; заряд считает общий ActionCharge.</summary>
     public abstract class ActionHoldRuleModule : ActionInputRuleModule
     {
         public virtual bool ContinuesComboOnHold => false;

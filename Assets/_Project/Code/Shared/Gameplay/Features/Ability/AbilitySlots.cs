@@ -3,7 +3,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    /// <summary>Definition трёх способностей в порядке кнопок; пустой слот — null.</summary>
     public readonly struct AbilitySlots
     {
         public const int CAPACITY = 3;

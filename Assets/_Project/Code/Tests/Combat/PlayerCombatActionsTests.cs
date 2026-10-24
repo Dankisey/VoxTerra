@@ -250,8 +250,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
             Assert.That(state.Action.PhaseEndsAtTick, Is.EqualTo(30u), "фиксация первого удара кончается не там");
 
-            // Окно продолжения открывается позже входа в фиксацию: до него
-            // персонаж обязан простоять в финальной позе, и нажатие ждёт.
             state = PlayerCombatActions.AcceptInput(
                 state,
                 Command(14u, PlayerInputButtons.PrimaryAttack),
@@ -294,7 +292,6 @@ namespace _Project.Code.Tests.Combat
             };
         }
 
-        /// <remarks>Нажатие в открытом окне продолжения обязано дать второй удар, а не первый заново.</remarks>
         [Test]
         public void TryStartBufferedAction_ContinuesComboInsideFinishWindow()
         {
@@ -317,7 +314,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ComboIndex, Is.EqualTo(1));
         }
 
-        /// <remarks>Нажатие при этом не пропадает, а ждёт в буфере до открытия окна.</remarks>
         [Test]
         public void TryStartBufferedAction_HoldsTheFinishPoseBeforeTheWindowOpens()
         {
@@ -386,7 +382,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ComboIndex, Is.EqualTo(0));
         }
 
-        /// <remarks>Иначе после переката игрок получил бы следующий удар связки на ровном месте.</remarks>
         [Test]
         public void Dodge_CancelsTheFinishPoseAndForgetsTheCombo()
         {
@@ -404,10 +399,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ComboIndex, Is.EqualTo(0));
         }
 
-        /// <remarks>
-        /// Фазы первого удара задаёт <c>Katana()</c>: нажатие до конца фиксации даёт второй удар внутри окна продолжения,
-        /// но не раньше его открытия.
-        /// </remarks>
         [Test]
         public void ComboTimeline_AcceptsEarlyAndLatePressesButNeverStartsBeforeTheWindow()
         {
@@ -423,7 +414,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(SecondStrikeTick(22u), Is.EqualTo(uint.MaxValue), "Действие не кончилось вовремя");
         }
 
-        /// <returns><see cref="uint.MaxValue"/>, если связка не продолжилась.</returns>
         private static uint SecondStrikeTick(uint pressTick)
         {
             MeleeWeaponDefinition katana = Katana();
@@ -570,7 +560,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ComboIndex, Is.EqualTo(1), "связка не продолжилась удержанием");
         }
 
-        /// <remarks>У лука то же удержание означает натяжение: продолжение по удержанию заставило бы его стрелять самого.</remarks>
         [Test]
         public void HeldAttack_StartsNothingOnItsOwn()
         {
@@ -599,10 +588,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None), "удержание начало удар само");
         }
 
-        /// <remarks>
-        /// Кнопка зажата ещё несколько тиков после клика: полные двенадцать тиков удержания в буфере
-        /// дотянули бы до окна связки, и клик проиграл бы два удара.
-        /// </remarks>
         [Test]
         public void ShortClick_PlaysExactlyOneStrike()
         {
@@ -650,10 +635,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ActionInstanceId, Is.EqualTo(1u), "одиночный клик дал больше одного удара");
         }
 
-        /// <remarks>
-        /// Прерывание ставит фазу <c>Stagger</c> и снимает действие: проверка, смотрящая только на действие,
-        /// дала бы отбитому парированием атакующему бить снова следующим же тиком.
-        /// </remarks>
         [Test]
         public void StaggeredPlayer_StartsNoStrikeUntilTheStaggerEnds()
         {

@@ -21,11 +21,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         }
     }
 
-    /// <remarks>
-    /// Луч идёт по взгляду в тик применения, а не по курсу нажатия: точку клиент искал по экрану этого тика.
-    /// Дальность отмеряется от персонажа, поэтому луч из камеры длиннее на расстояние до неё и потом обрезается.
-    /// Статика: ту же точку считают сервер и владелец, показывающий снаряд сразу.
-    /// </remarks>
     public sealed class AbilityAimPointFinder
     {
         private const float MIN_DISTANCE = 0.0001f;
@@ -62,10 +57,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             return new AbilityAim(point, direction);
         }
 
-        /// <returns>
-        /// <c>false</c>, если точку знает только сервер: у способности с целью под прицелом она
-        /// лежит на теле цели, а тело цели владелец видит не там, где сервер.
-        /// </returns>
         public static bool TryAimOf(
             IWorld world,
             CombatAimParams aim,

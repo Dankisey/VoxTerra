@@ -8,10 +8,6 @@ using NUnit.Framework;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>
-    /// Границы печатаются остатком тиков: в проекте три оси времени, и номера, вычитаемые глазами, путают.
-    /// Панель рисуется по заявленному числу строк, и при расхождении обрезает последнюю — причину отказа.
-    /// </remarks>
     [TestFixture]
     public sealed class CombatDebugTextTests
     {
@@ -38,10 +34,6 @@ namespace _Project.Code.Tests.Combat
             Assert.AreEqual(CombatDebugText.LINE_COUNT, text.Split('\n').Length);
         }
 
-        /// <remarks>
-        /// Каждая граница снимка — круглое большое число: его появление в строке значит, что напечатан тик
-        /// вместо остатка. Заявленный тик — исключение, его проверяет отдельный тест.
-        /// </remarks>
         [Test]
         public void Build_ShowsBoundariesAsRemainingTicks_NotAbsoluteNumbers()
         {
@@ -97,7 +89,6 @@ namespace _Project.Code.Tests.Combat
             Assert.IsTrue(text.Contains("team " + CombatDebugText.NO_VALUE));
         }
 
-        /// <remarks>Клич и метка не заводят статуса и не трогают здоровье: их единственный след — множитель стата.</remarks>
         [Test]
         public void Build_WithStats_ShowsDamageMultipliers()
         {
@@ -113,10 +104,6 @@ namespace _Project.Code.Tests.Combat
             Assert.IsTrue(text.Contains("modifiers 2"), "Не видно, сколько модификаторов висит");
         }
 
-        /// <remarks>
-        /// У чистого клиента множители приезжают полями моста, а набора модификаторов нет вовсе:
-        /// бафы обязаны быть видны, а про модификаторы строка говорит, что знает о них только сервер.
-        /// </remarks>
         [Test]
         public void Build_OnPureClient_ShowsMultipliersAndMarksModifiersServerSide()
         {

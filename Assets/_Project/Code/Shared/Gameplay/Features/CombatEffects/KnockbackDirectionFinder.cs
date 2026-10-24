@@ -3,10 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
-    /// <remarks>
-    /// Вертикаль добавляется числом, а не наклоном взгляда: иначе высота скачка зависела бы
-    /// от того, куда смотрит игрок.
-    /// </remarks>
     public static class KnockbackDirectionFinder
     {
         private const uint NO_SOURCE = 0u;

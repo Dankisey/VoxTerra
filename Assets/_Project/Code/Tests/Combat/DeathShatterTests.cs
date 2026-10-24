@@ -174,7 +174,6 @@ namespace _Project.Code.Tests.Combat
                 Vector3 sidewaysVelocity = new Vector3(cube.Velocity.x, 0f, cube.Velocity.z);
                 Assert.That(cube.Velocity.y, Is.GreaterThanOrEqualTo(_visual.Motion.MinUpSpeed - POSITION_TOLERANCE));
 
-                // Над самой серединой тела направление в сторону случайное.
                 if (sideways.magnitude > MIN_SIDEWAYS_OFFSET)
                     Assert.That(Vector3.Dot(sideways, sidewaysVelocity), Is.GreaterThanOrEqualTo(0f));
             }

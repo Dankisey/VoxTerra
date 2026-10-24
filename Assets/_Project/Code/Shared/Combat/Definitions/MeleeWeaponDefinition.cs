@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Оружие ближнего боя: связка ударов, идущих один за другим.</summary>
-    /// <remarks>
-    /// Порядок в списке и есть порядок связки. Фазы, объём удара и эффекты живут в боевом
-    /// действии каждого удара, а не в оружии: у каждого удара связки они свои.
-    /// </remarks>
     [CreateAssetMenu(fileName = "MeleeWeapon", menuName = "CubePG/Combat/Weapon/Melee")]
     public sealed class MeleeWeaponDefinition : WeaponDefinition
     {
@@ -17,7 +12,6 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         public IReadOnlyList<ComboStrike> Strikes => _strikes;
 
-        /// <summary>Боевое действие удара с этим номером в связке, или null, если такого удара нет.</summary>
         public CombatActionDefinition StrikeActionAt(int comboIndex)
         {
             bool hasStrike = comboIndex >= 0 && comboIndex < _strikes.Count && _strikes[comboIndex] != null;
@@ -25,7 +19,6 @@ namespace _Project.Code.Shared.Combat.Definitions
             return hasStrike ? _strikes[comboIndex].Action : null;
         }
 
-        /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         public static MeleeWeaponDefinition Create(ushort id, params ComboStrike[] strikes)
         {
             MeleeWeaponDefinition definition = CreateInstance<MeleeWeaponDefinition>();

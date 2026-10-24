@@ -29,7 +29,6 @@ namespace _Project.Code.Tests.Combat
         private const float FULL = 1f;
         private const uint TARGET_ID = 5u;
 
-        /// <summary>Допуск совпадения коробки с частью модели: воксельные срезы и кончики ушей.</summary>
         private const float PART_TOLERANCE = 0.1f;
 
         [Test]
@@ -129,7 +128,6 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Sector_HitsABoxCrossingItsEdge_WithNoCornerInside()
         {
-            // Узкая доска справа вдоль курса: ближайшая точка под 90°, углы дальше радиуса — достаёт только луч края сектора.
             BodyHitbox plank = new BodyHitbox(new BodyBox(new float3(1f, 0.5f, 1.5f), new float3(0.2f, 1f, 3f)), default);
             CombatHitShape narrowSector = new CombatHitShape(CombatHitShapeType.YawSector, float3.zero, 0f, 2f, 1f, math.radians(30f), ZONE, FULL);
             CombatHitShape sectorLookingAway = new CombatHitShape(CombatHitShapeType.YawSector, float3.zero, math.PI, 2f, 1f, math.radians(30f), ZONE, FULL);
@@ -163,13 +161,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(maximum.x, Is.LessThanOrEqualTo(part.max.x + PART_TOLERANCE), name + ": не шире части");
         }
 
-        /// <remarks>Торс — часть с этим именем: хвост и перепонка на той же кости в коробку не входят.</remarks>
         private static Bounds TorsoBoundsOf(CreatureBody body, CreatureSpecies species)
         {
             return PartBoundsOf(body, species, part => part.Name.StartsWith("Torso"));
         }
 
-        /// <remarks>Голова вместе с челюстью: укус открывает пасть ниже черепа.</remarks>
         private static Bounds HeadBoundsOf(CreatureBody body, CreatureSpecies species)
         {
             return PartBoundsOf(body, species, part => part.Bone == CreatureBone.Head || part.Bone == CreatureBone.Jaw);

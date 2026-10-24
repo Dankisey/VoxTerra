@@ -6,15 +6,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <remarks>Те же правила у живого полёта, догона и клиентской дуги.</remarks>
     public static class ProjectileMotion
     {
         private const float MIN_SUBSTEP = 0.0001f;
         private const float MAX_SUBSTEP = 0.9f;
 
-        /// <summary>Переносит снаряд на тик целиком или останавливает у первого твёрдого блока.</summary>
-        /// <param name="isFalling">Действует ли в этом тике тяжесть (<see cref="ProjectileFall"/>).</param>
-        /// <returns><c>true</c>, если снаряд упёрся в блок; точка упора — в <paramref name="impactPosition"/>.</returns>
         public static bool MoveThroughVoxels(
             IWorld world,
             ProjectileDefinition definition,
@@ -46,14 +42,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return false;
         }
 
-        /// <summary>Начинает целый симуляционный тик: вода и гравитация, затем безопасное разбиение времени полёта.</summary>
-        /// <param name="isFalling">Кончился ли прямой участок полёта или снаряд в воде (<see cref="ProjectileFall.IsFallingAt"/>).</param>
-        /// <param name="substepTicks">Доля одного тика на подшаг, не секунды.</param>
-        /// <remarks>
-        /// Верхняя граница скорости учитывает весь возможный подъём внутри потока за этот тик.
-        /// Поэтому последующее ускорение не удлиняет сдвиг сверх настройки; чтений мира столько,
-        /// сколько коротких подшагов, без отдельного поиска столбцов воздуха.
-        /// </remarks>
         public static int BeginSubsteps(
             ProjectileDefinition definition,
             bool isInWater,
@@ -80,9 +68,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return substeps;
         }
 
-        /// <summary>Спрашивает поток в нынешней точке и получает сдвиг одного короткого подшага.</summary>
-        /// <param name="substepTicks">Доля симуляционного тика из <see cref="BeginSubsteps"/>, не секунды.</param>
-        /// <remarks>Один и тот же цикл нужен живому полёту, догону и клиентскому отображению.</remarks>
         public static float3 CalculateSubstep(
             IWorld world,
             float3 position,
@@ -101,8 +86,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return world.GetBlock((int3)math.floor(position)) == BlockType.Water;
         }
 
-        /// <summary>Сдвигает снаряд на один подшаг, если на пути нет твёрдого блока.</summary>
-        /// <returns><c>false</c>, если блок встал на пути: тогда снаряд остановлен вплотную к нему.</returns>
         public static bool TryMoveFreely(IWorld world, ref float3 position, float3 substep, float substepDistance)
         {
             bool hasHitWall = VoxelRaycast.TryFirstSolid(world, position, substep, substepDistance, out float wallDistance);

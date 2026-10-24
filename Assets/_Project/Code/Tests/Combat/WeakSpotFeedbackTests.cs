@@ -11,7 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Признак слабого места проходит от попадания до цифры над целью.</summary>
     [TestFixture]
     public sealed class WeakSpotFeedbackTests
     {

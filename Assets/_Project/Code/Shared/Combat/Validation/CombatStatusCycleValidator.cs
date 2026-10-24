@@ -4,7 +4,6 @@ using _Project.Code.Shared.Combat.Effects;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    /// <summary>Ищет статусы, которые через свои периодические эффекты накладывают сами себя по кругу.</summary>
     public static class CombatStatusCycleValidator
     {
         public static void Validate(IReadOnlyList<StatusDefinition> statuses, List<string> errors)
@@ -17,7 +16,6 @@ namespace _Project.Code.Shared.Combat.Validation
                 Visit(pair.Key, pair.Value, statusesById, visited, visiting, errors);
         }
 
-        /// <remarks>Повторный номер пропускается: о нём уже сказала проверка номеров.</remarks>
         private static Dictionary<ushort, StatusDefinition> IndexById(IReadOnlyList<StatusDefinition> statuses)
         {
             Dictionary<ushort, StatusDefinition> statusesById = new Dictionary<ushort, StatusDefinition>();

@@ -1,6 +1,5 @@
 namespace _Project.Code.Shared.Combat.Hitboxes
 {
-    /// <summary>Тик проверяемого тела и нынешний серверный тик в одной оси времени.</summary>
     public readonly struct CombatPoseTime
     {
         public readonly ICombatHistory History;

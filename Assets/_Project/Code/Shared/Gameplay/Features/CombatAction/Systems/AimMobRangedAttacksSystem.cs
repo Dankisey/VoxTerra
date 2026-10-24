@@ -8,10 +8,6 @@ using _Project.Code.Shared.World;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
-    /// <remarks>
-    /// Линию огня проверяет только тик выпуска: при натяжении точка нужна позе, а поиск по точкам тела дорог.
-    /// Если на выпуске своим закрыты все точки, точка снимается, и снаряд без неё не рождается.
-    /// </remarks>
     public sealed class AimMobRangedAttacksSystem : IteratingSystem
     {
         private readonly GameContext _game;

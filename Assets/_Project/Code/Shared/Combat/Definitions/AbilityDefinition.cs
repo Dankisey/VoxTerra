@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Игровая способность: боевое действие, у которого есть откат, заряды и свой толчок.</summary>
     [CreateAssetMenu(fileName = "Ability", menuName = "CubePG/Combat/Ability")]
     public sealed class AbilityDefinition : CombatActionDefinition
     {
@@ -25,16 +24,10 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         public int CooldownTicks => _cooldownTicks;
 
-        /// <remarks>
-        /// Откат восстанавливает <b>один</b> заряд, а не весь запас: иначе способность
-        /// с тремя зарядами отличалась бы от способности с одним только силой залпа.
-        /// </remarks>
         public int MaxCharges => _maxCharges < SINGLE_CHARGE ? SINGLE_CHARGE : _maxCharges;
 
-        /// <summary>Толчок, который способность даёт самому исполнителю.</summary>
         public AbilitySelfImpulse SelfImpulse => _selfImpulse ?? (_selfImpulse = new AbilitySelfImpulse());
 
-        /// <summary>Способность с одной инструкцией: в начале активной фазы взять цели и применить эффекты.</summary>
         public static AbilityDefinition Create(
             ushort id,
             CombatTargetingData targeting,

@@ -1,10 +1,5 @@
 namespace _Project.Code.Shared.Combat.LastingEffects
 {
-    /// <summary>Единственное место, где сила длящегося эффекта зависит от числа стаков статуса.</summary>
-    /// <remarks>
-    /// Степень считается умножением в цикле, а не <c>pow</c>: число стаков маленькое, а результат
-    /// обязан совпасть до бита у сервера и у переигрывающего клиента.
-    /// </remarks>
     public static class LastingEffectStackScaler
     {
         private const int SINGLE_STACK = 1;

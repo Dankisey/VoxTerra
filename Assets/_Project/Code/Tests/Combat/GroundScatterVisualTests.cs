@@ -17,7 +17,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Разлёт вокселей от удара: кубики встают на верх блока под точкой — земли или воды, — берут его цвет и летят от точки.</summary>
     [TestFixture]
     public sealed class GroundScatterVisualTests
     {
@@ -45,7 +44,6 @@ namespace _Project.Code.Tests.Combat
             _player = new ActionVisualPlayer(null, null, _pool, _world);
         }
 
-        /// <remarks>Обычная очистка проигрывателя зовёт <c>Destroy</c>, а в редакторе вне игры нужен <c>DestroyImmediate</c>.</remarks>
         [TearDown]
         public void TearDown()
         {
@@ -212,7 +210,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <summary>Боец, у которого любая кость стоит в одной точке.</summary>
         private sealed class PointView : ICombatantView
         {
             private readonly Vector3 _point;

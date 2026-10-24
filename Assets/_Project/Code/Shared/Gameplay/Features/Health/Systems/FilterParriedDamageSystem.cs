@@ -9,10 +9,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <remarks>
-    /// Эффекты ответа отсюда не выпускаются: процессоры стоят выше по тику, а очистка снесла бы запрос.
-    /// Ответ выпускает <c>EmitParryRepliesSystem</c> следующим тиком. Стоит до неуязвимости — иначе ответ потерялся бы.
-    /// </remarks>
     public sealed class FilterParriedDamageSystem : IExecuteSystem
     {
         private const uint NO_SOURCE = 0u;
@@ -86,11 +82,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 DeferReply(target, attacker, replyEffectSetId);
         }
 
-        /// <remarks>
-        /// Запрос удара несёт вид действия, а не его определение: определение — у нынешнего действия атакующего,
-        /// который бьёт в этот же тик. Окно не тратится: следующий парируемый удар оно ещё поймает.
-        /// Брошенное тело не парируется никогда: бросивший к этому тику уже занят другим.
-        /// </remarks>
         private bool IsUnparryable(DamageRequestComponent request, GameEntity attacker)
         {
             if (request.SourceKind == CombatSourceKind.ThrownBody)

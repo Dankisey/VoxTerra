@@ -4,12 +4,6 @@ using _Project.Code.Shared.Combat.Targeting;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone
 {
-    /// <summary>Кто стоял в зоне на прошлой проверке: номера без ссылок и аллокаций.</summary>
-    /// <remarks>
-    /// Ёмкость та же, что у выборки целей: внутри считаются ровно те, кого взяла выборка,
-    /// и больше в буфер не попадёт никогда. Вышедший из выборки выпадает и отсюда — поэтому
-    /// вернувшийся снова считается вошедшим.
-    /// </remarks>
     public unsafe struct ZoneOccupantBuffer
     {
         private fixed uint _networkIds[CombatRuntimeLimits.TARGET_CAPACITY];
@@ -39,8 +33,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone
             return false;
         }
 
-        /// <summary>Те из стоящих внутри, кого на прошлой проверке здесь не было.</summary>
-        /// <remarks>Порядок выборки сохраняется: от него зависит порядок созданных запросов.</remarks>
         public AbilityTargetBuffer ArrivalsAmong(in AbilityTargetBuffer inside)
         {
             AbilityTargetBuffer arrivals = default(AbilityTargetBuffer);

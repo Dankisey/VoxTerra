@@ -4,14 +4,11 @@ using _Project.Code.Shared.Combat.Triggers;
 
 namespace _Project.Code.Shared.Combat.Triggers
 {
-    /// <summary>Общие часы инструкций для сервера, предсказания владельца и визуальной дорожки.</summary>
-    /// <remarks>Timeline считает начало фазы, модуль триггера — момент внутри неё. Событие исполняется по памяти действия.</remarks>
     public static class ActionTriggerClock
     {
         private const uint ACTION_START = 0u;
         private const int NEVER = 0;
 
-        /// <remarks>Для действия с зарядом фазы идут от отпускания — нужна перегрузка с состоянием.</remarks>
         public static bool FiresAt(ActionTriggerData trigger, CombatActionDefinition definition, uint actionStartedAtTick, uint tick)
         {
             if (TryGetModule(trigger, out ActionTriggerModule module) == false)
@@ -25,7 +22,6 @@ namespace _Project.Code.Shared.Combat.Triggers
             return module.FiresInPhaseStartedAt(trigger, definition, phaseStartTick, tick);
         }
 
-        /// <summary>Срабатывает ли триггер в этот тик этого запуска действия — с зарядом или без.</summary>
         public static bool FiresAt(ActionTriggerData trigger, CombatActionDefinition definition, CombatActionState action, uint tick)
         {
             if (TryGetModule(trigger, out ActionTriggerModule module) == false)
@@ -59,7 +55,6 @@ namespace _Project.Code.Shared.Combat.Triggers
             return TryGetModule(trigger, out ActionTriggerModule module) && module.TryGetPhaseOf(trigger, out phase);
         }
 
-        /// <summary>Лежит ли момент срабатывания внутри своей фазы.</summary>
         public static bool IsInsideItsPhase(PhaseDelayActionTriggerData trigger, CombatActionDefinition definition)
         {
             return PhaseDelayTriggerModule.IsInsideItsPhase(trigger, definition);
@@ -70,13 +65,11 @@ namespace _Project.Code.Shared.Combat.Triggers
             return TryGetModule(trigger, out ActionTriggerModule module) ? module.FiringCountOf(trigger, definition) : NEVER;
         }
 
-        /// <summary>Первый тик срабатывания, отсчитанный от старта действия.</summary>
         public static uint FirstFiringOffsetOf(ActionTriggerData trigger, CombatActionDefinition definition)
         {
             return TryGetModule(trigger, out ActionTriggerModule module) ? module.FirstFiringOffsetOf(trigger, definition) : ACTION_START;
         }
 
-        /// <remarks>Зритель знает начало наблюдённой фазы; правило срабатывания общее с сервером и владельцем.</remarks>
         public static bool FiresInPhaseStartedAt(ActionTriggerData trigger, CombatActionDefinition definition, uint phaseStartTick, uint tick)
         {
             return TryGetModule(trigger, out ActionTriggerModule module)

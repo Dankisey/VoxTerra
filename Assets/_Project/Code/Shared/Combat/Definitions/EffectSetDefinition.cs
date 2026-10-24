@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Именованный набор эффектов, на который ссылаются другие определения.</summary>
-    /// <remarks>
-    /// Нужен там, где эффекты срабатывают позже и не там, где их задали: состояние на сущности
-    /// хранит только номер набора, как номер статуса, и по нему находит эффекты в каталоге.
-    /// </remarks>
     [CreateAssetMenu(fileName = "EffectSet", menuName = "CubePG/Combat/Effect Set")]
     public sealed class EffectSetDefinition : CombatDefinition
     {
@@ -18,7 +13,6 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         public IReadOnlyList<CombatEffectData> Effects => _effects;
 
-        /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         public static EffectSetDefinition Create(ushort id, params CombatEffectData[] effects)
         {
             EffectSetDefinition definition = CreateInstance<EffectSetDefinition>();

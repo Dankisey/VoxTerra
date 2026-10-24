@@ -1,9 +1,5 @@
 namespace _Project.Code.Shared.Gameplay.Features.Zone
 {
-    /// <remarks>
-    /// От порядка зон зависит порядок созданных запросов урона, поэтому он обязан совпадать
-    /// на сервере и при переигрывании. Сначала поставленные раньше, равные разводит позиция.
-    /// </remarks>
     public static class ZoneFiringOrder
     {
         public static int Compare(GameEntity left, GameEntity right)

@@ -6,33 +6,22 @@ using _Project.Code.Shared.Combat.Targeting;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
-    /// <summary>Рецепты способностей, их снарядов и зон.</summary>
     internal sealed class CombatAbilityDefaults
     {
         private const float KNIFE_DAMAGE = 18f;
 
-        /// <summary>Вылет прямой, без поправки, поэтому нож быстрый и почти плоский.</summary>
         private const float KNIFE_SPEED = 30f;
         private const float KNIFE_GRAVITY = -4f;
         private const float KNIFE_RADIUS = 0.05f;
         private const int KNIFE_LIFETIME_TICKS = 144;
         private const float KNIFE_MAX_SUBSTEP = 0.5f;
 
-        /// <remarks>
-        /// Фазы способностей — по правилу ударов катаны: за треть секунды на всё действие поза не читается.
-        /// Отход длиннее замаха у всех — именно он делает способность коммитной.
-        /// </remarks>
         private const int KICK_WINDUP_TICKS = 5;
         private const int KICK_ACTIVE_TICKS = 2;
         private const int KICK_RECOVERY_TICKS = 12;
         private const int KICK_COOLDOWN_TICKS = 120;
         private const int KICK_CHARGES = 1;
 
-        /// <remarks>
-        /// Конус чуть дальше выноса стопы: цель засчитывается объёмом, и конус по самой стопе
-        /// дал бы пинок сквозь стоящего вплотную. Покрытие конуса движением стопы стережёт тест.
-        /// Высота ниже, чем у катаны: пинают в корпус.
-        /// </remarks>
         private const float KICK_REACH = 1.4f;
         private const float KICK_ANGLE_DEGREES = 70f;
         private const float KICK_HIT_HEIGHT = 1.4f;
@@ -40,9 +29,6 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int KICK_STAGGER_TICKS = 12;
         private const int KICK_MAX_TARGETS = 2;
 
-        /// <remarks>
-        /// Самое сильное отталкивание в наборе: классу с луком пинок разрывает дистанцию.
-        /// </remarks>
         private const float KICK_KNOCKBACK = 23f;
         private const int KNIFE_THROW_WINDUP_TICKS = 6;
         private const int KNIFE_THROW_ACTIVE_TICKS = 1;
@@ -50,10 +36,6 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int KNIFE_THROW_COOLDOWN_TICKS = 60;
         private const int KNIFE_THROW_CHARGES = 2;
 
-        /// <remarks>
-        /// Дальность прицела, а не предел броска: за близкой точкой нож уходит вбок от луча прицела.
-        /// Двадцать пять метров держат линию броска почти параллельной лучу и лежат в пределах полёта ножа.
-        /// </remarks>
         private const float KNIFE_THROW_DISTANCE = 25f;
         private const int BATTLE_CRY_WINDUP_TICKS = 8;
         private const int BATTLE_CRY_ACTIVE_TICKS = 1;
@@ -62,10 +44,6 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int BATTLE_CRY_CHARGES = 1;
         private const bool BATTLE_CRY_INCLUDES_SELF = true;
 
-        /// <remarks>
-        /// Восемь метров — примерно длина боевой площадки. Десять секунд: короче — союзник не успеет
-        /// воспользоваться, длиннее — клич перестаёт быть моментом, ради которого его берегут.
-        /// </remarks>
         private const float BATTLE_CRY_RADIUS = 8f;
         private const int SECOND_WIND_WINDUP_TICKS = 7;
         private const int SECOND_WIND_ACTIVE_TICKS = 1;
@@ -79,27 +57,14 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int MARK_COOLDOWN_TICKS = 240;
         private const int MARK_CHARGES = 1;
 
-        /// <remarks>
-        /// Метка берёт цель под перекрестием, а не узким сектором от ступней по курсу: камера сидит у плеча,
-        /// и цель под прицелом в такой сектор не попадает.
-        /// </remarks>
         private const float MARK_REACH = 12f;
 
-        /// <remarks>
-        /// У скачка замах короткий: это движение спасения. Отход длинный, потому что персонаж
-        /// всё это время ещё летит.
-        /// </remarks>
         private const int LEAP_WINDUP_TICKS = 4;
         private const int LEAP_ACTIVE_TICKS = 1;
         private const int LEAP_RECOVERY_TICKS = 12;
         private const int LEAP_COOLDOWN_TICKS = 240;
         private const int LEAP_CHARGES = 1;
 
-        /// <remarks>
-        /// Назад от прицела — уходят, глядя на противника; высоко — плоский уход читается рывком по земле.
-        /// В воздухе горизонталь не затухает: апогей <c>(speed · lift)² / (2 · |g|)</c>, унос <c>2 · lift · speed² / |g|</c>.
-        /// Неуязвимость на половину подъёма: без неё отскок опаздывает на удар.
-        /// </remarks>
         private const float LEAP_SPEED = 14f;
         private const float LEAP_LIFT_SHARE = 0.75f;
         private const bool LEAP_AWAY_FROM_AIM = true;
@@ -109,10 +74,6 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int SMOKE_SCREEN_COOLDOWN_TICKS = 360;
         private const int SMOKE_SCREEN_CHARGES = 1;
 
-        /// <remarks>
-        /// Облако — зона без эффектов, индикатор окна неуязвимости. Зоной, а не клиентской вспышкой:
-        /// зрители видят облако там, где оно стоит, а не там, где исполнитель.
-        /// </remarks>
         private const float SMOKE_RADIUS = 2.5f;
         private const float SMOKE_HEIGHT = 2.5f;
         private const bool SMOKE_FIRES_ON_SPAWN = false;
@@ -123,10 +84,6 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int TRAP_COOLDOWN_TICKS = 300;
         private const int TRAP_CHARGES = 2;
 
-        /// <remarks>
-        /// Ловушка не про урон, а про то, чтобы через неё не пошли: замедление держится чуть дольше периода зоны,
-        /// и вышедший восстанавливает скорость сам. Урон непрямой — невидимость он не снимает.
-        /// </remarks>
         private const float TRAP_RADIUS = 2f;
         private const float TRAP_HEIGHT = 2f;
         private const int TRAP_LIFETIME_TICKS = 300;
@@ -134,13 +91,8 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const float TRAP_DAMAGE = 6f;
         private const bool TRAP_DAMAGE_IS_INDIRECT = true;
 
-        /// <remarks>
-        /// Ловушка не ставится в точку под прицелом, а бросается снарядом и становится зоной там, куда упала.
-        /// Дальность нужна лишь ради направления и на полёт не влияет.
-        /// </remarks>
         private const float TRAP_THROW_DISTANCE = 10f;
 
-        /// <summary>Вылет прямой, поэтому падение на всю дальность броска едва заметно.</summary>
         private const float TRAP_DART_SPEED = 20f;
         private const float TRAP_DART_GRAVITY = -4f;
         private const float TRAP_DART_RADIUS = 0.1f;
@@ -148,17 +100,9 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const float TRAP_DART_MAX_SUBSTEP = 0.5f;
         private const bool TRAP_DART_HITS_CHARACTERS = false;
 
-        /// <remarks>
-        /// Замах короткий — это ответ на чужой удар, — но не короче шести тиков: за три клинок
-        /// выбрасывается перед собой за десятую долю секунды и читается телепортом кисти.
-        /// </remarks>
         private const int PARRY_WINDUP_TICKS = 6;
         private const int PARRY_ACTIVE_TICKS = 1;
 
-        /// <remarks>
-        /// Стойка держится ровно столько, сколько открыто окно: активная фаза плюс отход.
-        /// Доля стояния позы (<c>HoldShare</c> в <c>Parry.asset</c>) ходит парой с длиной отхода.
-        /// </remarks>
         private const int PARRY_RECOVERY_TICKS = 29;
         private const int PARRY_COOLDOWN_TICKS = 180;
         private const int PARRY_CHARGES = 1;

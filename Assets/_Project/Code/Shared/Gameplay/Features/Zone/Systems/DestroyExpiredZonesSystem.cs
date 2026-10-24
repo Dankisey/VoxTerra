@@ -3,10 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 {
-    /// <remarks>
-    /// Отдельной системой, а не проверкой внутри срабатывания: зона без эффектов тоже обязана
-    /// исчезать, иначе простоявшая свой срок молча жила бы вечно.
-    /// </remarks>
     public sealed class DestroyExpiredZonesSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;

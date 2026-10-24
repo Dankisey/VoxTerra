@@ -8,11 +8,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 {
-    /// <remarks>
-    /// Следующее срабатывание сдвигается прибавлением периода, а не «текущий тик плюс период»:
-    /// иначе зона, пропустившая тик, съезжала бы со своей сетки, и переигранный отрезок дал бы
-    /// другое число срабатываний.
-    /// </remarks>
     public sealed class EmitZoneStayEffectsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;

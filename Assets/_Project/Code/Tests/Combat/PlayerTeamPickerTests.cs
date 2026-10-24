@@ -16,10 +16,6 @@ namespace _Project.Code.Tests.Combat
             _teams = new PlayerTeamPicker(_contexts);
         }
 
-        /// <remarks>
-        /// В общей команде союзником считался бы любой: пинок и метка второго игрока
-        /// не видели бы, а клич раздавал бы ему бафы.
-        /// </remarks>
         [Test]
         public void EveryNewPlayer_GetsATeamOfItsOwn()
         {

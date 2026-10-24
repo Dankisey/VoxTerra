@@ -13,7 +13,6 @@ namespace _Project.Code.Shared.Combat.Targeting
         YawBox = 3
     }
 
-    /// <summary>Одна фигура в мировых координатах; индекс зоны и множитель принадлежат данным, не ригу.</summary>
     public readonly struct CombatHitShape
     {
         public readonly CombatHitShapeType Type;
@@ -25,7 +24,6 @@ namespace _Project.Code.Shared.Combat.Targeting
         public readonly byte ZoneIndex;
         public readonly float DamageMultiplier;
 
-        /// <summary>Полуразмеры коробки в её осях; у других форм нули.</summary>
         public readonly float3 HalfSize;
 
         public CombatHitShape(
@@ -63,7 +61,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             HalfSize = halfSize;
         }
 
-        /// <remarks>Форма зоны цели и коробка удара: полоса тяжёлого удара перед телом.</remarks>
         public static CombatHitShape YawBox(float3 center, float yaw, float3 halfSize, byte zoneIndex, float damageMultiplier)
         {
             return new CombatHitShape(center, yaw, halfSize, zoneIndex, damageMultiplier);
@@ -86,11 +83,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             );
         }
 
-        /// <summary>Та же фигура, шире на запас по горизонтали: дальше вперёд и в стороны.</summary>
-        /// <remarks>
-        /// Высота прежняя: цель под уступом, до которой удар не опустится, не должна казаться досягаемой.
-        /// Шар растёт во все стороны — разделить его по осям нельзя.
-        /// </remarks>
         public CombatHitShape GrownSideways(float margin)
         {
             if (Type == CombatHitShapeType.YawBox)
@@ -128,17 +120,14 @@ namespace _Project.Code.Shared.Combat.Targeting
         }
     }
 
-    /// <summary>Самое раннее касание летящего шара с зоной цели на отрезке его пути.</summary>
     public readonly struct CombatSweepHit
     {
         public readonly uint TargetNetworkId;
         public readonly byte ZoneIndex;
         public readonly float DamageMultiplier;
 
-        /// <summary>Доля отрезка от начала до касания: 0 — шар касался зоны уже в начале.</summary>
         public readonly float Fraction;
 
-        /// <summary>Точка входа на поверхности зоны; если шар начал внутри — его центр.</summary>
         public readonly float3 ContactPoint;
 
         public CombatSweepHit(uint targetNetworkId, byte zoneIndex, float damageMultiplier, float fraction, float3 contactPoint)
@@ -151,7 +140,6 @@ namespace _Project.Code.Shared.Combat.Targeting
         }
     }
 
-    /// <summary>Чистая проверка попадания, одинаковая для сервера и клиентской косметики.</summary>
     public static class CombatHitQuery
     {
         private const float MIN_RADIUS = 0.0001f;
@@ -159,7 +147,6 @@ namespace _Project.Code.Shared.Combat.Targeting
         private const float HALF = 0.5f;
         private const uint NO_TARGET = 0u;
 
-        /// <summary>Шагов поиска ближайшего к зоне места на отрезке: сужение в 1.5 раза за шаг, до долей миллиметра на метре.</summary>
         private const int CLOSEST_SEARCH_STEPS = 40;
 
         private const int ENTRY_SEARCH_STEPS = 30;
@@ -167,7 +154,6 @@ namespace _Project.Code.Shared.Combat.Targeting
         private const float THIRD = 1f / 3f;
         private const float NO_ZONE_GAP = float.MaxValue;
 
-        /// <remarks>Из нескольких задетых зон берётся с большим множителем, при равных — с меньшим индексом.</remarks>
         public static bool TryHit(CombatHitShape attack, HitboxPose target, out CombatHitResult result)
         {
             result = default;
@@ -204,11 +190,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             return true;
         }
 
-        /// <remarks>
-        /// Судится весь путь подшага, а не шар в его конце: иначе тонкое тело между концами подшага пролетает насквозь.
-        /// Зазор до выпуклой зоны вдоль отрезка выпуклый: сначала ближайшее место, затем пополам — первое касание.
-        /// Число шагов поиска фиксировано, поэтому сервер и повтор получают одно и то же.
-        /// </remarks>
         public static bool TrySweepSphere(float3 start, float3 end, float radius, HitboxPose target, out CombatSweepHit hit)
         {
             hit = default;
@@ -256,10 +237,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             return HasVoxelVisibility(world, attack.Position, hit.TargetPoint);
         }
 
-        /// <remarks>
-        /// Смотреть можно не из начала фигуры удара: у фигуры способности начало в ступнях,
-        /// и луч от них режется ступенькой, поверх которой исполнитель цель видит.
-        /// </remarks>
         public static bool HasVoxelVisibility(IWorld world, float3 sightOrigin, float3 targetPoint)
         {
             float3 offset = targetPoint - sightOrigin;
@@ -363,7 +340,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             return delta <= math.max(0f, sector.HalfAngleRadians) + angularPadding;
         }
 
-        /// <remarks>Обе коробки повёрнуты только вокруг вертикали: перекрытие высоты и разделяющие оси прямоугольников.</remarks>
         private static bool BoxIntersects(CombatHitShape box, CombatHitShape target)
         {
             bool overlapsHeight = BottomOf(target) <= TopOf(box) && BottomOf(box) <= TopOf(target);
@@ -421,7 +397,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             return math.lengthsq(local - closest) <= radius * radius;
         }
 
-        /// <remarks>Капсула удара вертикальна: круг по горизонтали и перекрытие по высоте.</remarks>
         private static bool CapsuleTouchesBox(CombatHitShape capsule, CombatHitShape box)
         {
             if (OverlapsBoxHeight(capsule, box) == false)
@@ -434,10 +409,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             return math.lengthsq(local - closest) <= radius * radius;
         }
 
-        /// <remarks>
-        /// Горизонтальный сектор против прямоугольника: попадание, если в сектор входит ближайшая точка или угол
-        /// прямоугольника либо прямоугольник пересекает луч края или середины сектора.
-        /// </remarks>
         private static bool SectorTouchesBox(CombatHitShape sector, CombatHitShape box)
         {
             if (OverlapsBoxHeight(sector, box) == false)
@@ -577,7 +548,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             return true;
         }
 
-        /// <summary>Зазор между шаром в точке отрезка и зоной; ноль и меньше — касание.</summary>
         private static float GapAt(float3 start, float3 end, float fraction, float radius, CombatHitShape zone)
         {
             float3 center = math.lerp(start, end, fraction);
@@ -585,8 +555,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             return DistanceToZone(center, zone) - radius;
         }
 
-        /// <summary>Расстояние от точки до объёма зоны; внутри — ноль.</summary>
-        /// <remarks>Шар и капсула цели — вертикальные объёмы, как в <see cref="SphereIntersects"/>.</remarks>
         private static float DistanceToZone(float3 point, CombatHitShape zone)
         {
             switch (zone.Type)
@@ -608,7 +576,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             }
         }
 
-        /// <summary>Точка поверхности зоны, ближайшая к центру шара; внутри зоны — сам центр.</summary>
         private static float3 SurfacePointOf(float3 center, CombatHitShape zone)
         {
             if (zone.Type == CombatHitShapeType.YawBox)
@@ -628,7 +595,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             return isInside ? center : axisPoint + offset / distance * zoneRadius;
         }
 
-        /// <summary>Дешёвый отсев: отрезок не подходит к описанному шару зоны ближе радиуса снаряда.</summary>
         private static bool IsSegmentFarFrom(float3 start, float3 end, float radius, CombatHitShape zone)
         {
             BoundingSphereOf(zone, out float3 center, out float boundRadius);

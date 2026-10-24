@@ -4,10 +4,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
-    /// <remarks>
-    /// Ключ набора — статус и его область: у <c>Global</c> источник обнуляется, у <c>PerSource</c>
-    /// каждый источник занимает свой слот. Сама постановка и переполнение — в <see cref="StatusApplier"/>.
-    /// </remarks>
     public sealed class ApplyStatusRequestsSystem : IteratingSystem
     {
         private readonly GameContext _game;

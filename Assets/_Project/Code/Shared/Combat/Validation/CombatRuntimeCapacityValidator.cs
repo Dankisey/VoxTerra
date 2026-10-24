@@ -5,11 +5,6 @@ using _Project.Code.Shared.Combat.LastingEffects;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    /// <summary>Проверяет заранее, что достижимые наборы статусов и модификаторов влезут в пределы состояния.</summary>
-    /// <remarks>
-    /// Пределы жёсткие (<see cref="CombatRuntimeLimits"/>), потому что наборы целиком входят
-    /// в снапшот. Переполнение в игре не молчит, но лучше не допустить его ещё до сессии.
-    /// </remarks>
     public static class CombatRuntimeCapacityValidator
     {
         private const int GLOBAL_STATUS_INSTANCES = 1;
@@ -50,7 +45,6 @@ namespace _Project.Code.Shared.Combat.Validation
             return count;
         }
 
-        /// <remarks>Модификаторы выводятся из статусов: каждый экземпляр статуса несёт все свои.</remarks>
         private static int CountModifiers(IReadOnlyList<StatusDefinition> statuses)
         {
             int count = 0;

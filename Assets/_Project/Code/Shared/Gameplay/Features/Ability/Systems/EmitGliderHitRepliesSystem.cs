@@ -12,10 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
-    /// <remarks>
-    /// Исполнитель — тот, кто попал: защиты и союзность работают как у любого эффекта.
-    /// Запросы сортируются по пилоту: их порядок задаёт порядок эффектов.
-    /// </remarks>
     public sealed class EmitGliderHitRepliesSystem : IExecuteSystem
     {
         private const float FULL_POTENCY = 1f;
@@ -51,7 +47,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             }
         }
 
-        /// <remarks>Пустая ссылка выключает ответ планера на попадание.</remarks>
         private EffectSetDefinition FindHitEffects()
         {
             EffectSetDefinition hitEffects = _movement.Glide != null ? _movement.Glide.HitEffects : null;

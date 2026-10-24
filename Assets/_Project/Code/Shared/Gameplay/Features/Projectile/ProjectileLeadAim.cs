@@ -8,17 +8,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Упреждение по нынешней скорости цели и времени общей баллистической дуги.</summary>
-    /// <remarks>
-    /// Время полёта считается от той же стороны лука, откуда стрела уйдёт (<see cref="ProjectileLaunchPoint.Of"/>):
-    /// от груди оно короче на долю тика, и на высокой или дальней цели упреждение промахивалось бы на сантиметры.
-    /// </remarks>
     public static class ProjectileLeadAim
     {
         private const int INTERCEPT_ITERATIONS = 8;
         private const float MIN_SPEED = 0.0001f;
 
-        /// <summary>Упреждение от середины торса цели.</summary>
         public static float3 PointOf(IWorld world, GameEntity shooter, GameEntity target, TrackedProjectileCombatTargetingData targeting)
         {
             BodyHitbox hitbox = BodyHitboxFinder.Of(target);
@@ -27,7 +21,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return PointFrom(world, shooter, target, targeting, hitbox.CenterOf(target.position.Value, rotation));
         }
 
-        /// <summary>Упреждение от выбранной точки на теле цели: она движется вместе с целью.</summary>
         public static float3 PointFrom(IWorld world, GameEntity shooter, GameEntity target, TrackedProjectileCombatTargetingData targeting, float3 center)
         {
             float height = shooter.hasCapsuleShape ? shooter.capsuleShape.Height : 0f;
@@ -45,7 +38,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float flightSeconds = math.distance(launch, center) / projectile.Speed;
             float3 point = center;
 
-            // Будущая точка меняет саму дальность и дугу. Ограниченное уточнение не требует поиска по миру.
             for (int iteration = 0; iteration < INTERCEPT_ITERATIONS; iteration++)
             {
                 float leadSeconds = math.min(flightSeconds * targeting.LeadShare, maximumSeconds);

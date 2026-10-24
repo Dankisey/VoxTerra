@@ -4,17 +4,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Aiming
 {
-    /// <summary>Что попадается лучу прицела: блок мира или коробка персонажа.</summary>
-    /// <remarks>
-    /// Сервер ищет лишь блоки: персонажей он видит не там, где стрелок, и его точка развела бы
-    /// стрелу стрелка с серверной. Персонажей проверяет клиент и присылает точку в команде.
-    /// </remarks>
     public static class CombatAimRayCast
     {
         private const float MIN_DIRECTION = 0.0001f;
         private const int AXIS_COUNT = 3;
 
-        /// <summary>Расстояние до первого твёрдого блока вдоль луча. Без блоков — заданный предел.</summary>
         public static float DistanceToFirstBlock(IWorld world, CombatAimRay ray, float maxDistance)
         {
             bool hasHitBlock = VoxelRaycast.TryFirstSolid(world, ray.Origin, ray.Direction, maxDistance, out float blockDistance);
@@ -22,12 +16,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return hasHitBlock ? blockDistance : maxDistance;
         }
 
-        /// <summary>Пересечение луча с коробкой персонажа: обычный slab-тест.</summary>
-        /// <remarks>
-        /// Коробка, а не капсула: это выбор точки прицела, попадание потом считает сам снаряд.
-        /// Она растёт от ступней вверх на высоту и в стороны на радиус. Луч, начавшийся внутри,
-        /// засчитывается нулевым расстоянием: камера уже стоит в цели.
-        /// </remarks>
         public static bool TryHitCharacterBox(
             CombatAimRay ray,
             float3 feet,
@@ -43,8 +31,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return TryHitBox(ray, minimum, maximum, maxDistance, out distance);
         }
 
-        /// <summary>Отрезок луча внутри коробки зоны, повёрнутой вокруг вертикали (<see cref="CombatHitShape.YawBox"/>).</summary>
-        /// <remarks>Луч, начавшийся внутри, входит на нулевом расстоянии.</remarks>
         public static bool TryCrossYawBox(CombatAimRay ray, CombatHitShape box, float maxDistance, out float entry, out float exit)
         {
             quaternion toBox = quaternion.RotateY(-box.Yaw);
@@ -55,8 +41,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return TryCrossBox(localRay, -box.HalfSize, box.HalfSize, maxDistance, out entry, out exit);
         }
 
-        /// <summary>Пересечение луча с коробкой по осям мира, заданной углами: slab-тест.</summary>
-        /// <remarks>Коробка лежачей формы попадания вписывает её целиком — для выбора точки прицела этого хватает.</remarks>
         public static bool TryHitBox(CombatAimRay ray, float3 minimum, float3 maximum, float maxDistance, out float distance)
         {
             return TryCrossBox(ray, minimum, maximum, maxDistance, out distance, out _);

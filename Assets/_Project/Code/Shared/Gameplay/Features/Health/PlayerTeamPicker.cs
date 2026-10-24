@@ -3,7 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <summary>Выбирает игроку команду: свою при появлении и следующую по отладочной клавише.</summary>
     public sealed class PlayerTeamPicker
     {
         private const int TEAM_NUMBER_COUNT = byte.MaxValue + 1;
@@ -25,10 +24,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             return FirstFreeTeam();
         }
 
-        /// <summary>
-        /// Следующая по кругу из команд других игроков и одной свободной — чтобы можно было
-        /// и встать к любому игроку, и вернуться в команду, где ты один.
-        /// </summary>
         public byte NextTeamFor(GameEntity player)
         {
             MarkTeamsTakenByPlayersOtherThan(player);
@@ -66,7 +61,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             }
         }
 
-        /// <remarks>Все номера заняты, только если игроков разом почти столько же, сколько значений в байте; тогда лишние делят последнюю команду.</remarks>
         private byte FirstFreeTeam()
         {
             for (int team = 0; team < TEAM_NUMBER_COUNT; team++)

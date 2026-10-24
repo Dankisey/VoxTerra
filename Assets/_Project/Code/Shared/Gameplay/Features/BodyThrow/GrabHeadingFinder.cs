@@ -6,12 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.BodyThrow
 {
-    /// <summary>Куда смотреть существу, пока его рука тянется к выбранному телу: так, чтобы тело оказалось под рукой.</summary>
-    /// <remarks>
-    /// Тело может стоять сбоку и сзади, а рука захвата опускается в свою сторону: поворот приводит тело на линию от
-    /// существа к точке руки. Сколько повернуться успеет, решает предел поворота вида; остаток добирает растянутая рука.
-    /// С захвата курс снова ведёт цель.
-    /// </remarks>
     public sealed class GrabHeadingFinder
     {
         private readonly GameContext _game;

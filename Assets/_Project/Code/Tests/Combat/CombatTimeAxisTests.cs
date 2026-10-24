@@ -10,10 +10,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>
-    /// Числа нарочно разведены далеко: локальный тик маленький, заявленный — большой. Так тест падает
-    /// при любой попытке взять «сейчас» из <c>InputCommand.Tick</c>.
-    /// </remarks>
     [TestFixture]
     public sealed class CombatTimeAxisTests
     {
@@ -55,7 +51,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(contexts.game.simulationTick.Value, Is.EqualTo((int)(NETWORK_TICK + 5u)));
         }
 
-        /// <remarks>Часов нет только в edit-mode тестах.</remarks>
         [Test]
         public void SimulationTick_WithoutClock_KeepsCounting()
         {
@@ -100,7 +95,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <summary>Намерение с маленьким локальным номером и большим заявленным тиком.</summary>
         private static InputCommand Command(PlayerInputButtons pressed = PlayerInputButtons.None)
         {
             return new InputCommand(

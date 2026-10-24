@@ -6,10 +6,6 @@ using _Project.Code.Shared.Combat.LastingEffects;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status
 {
-    /// <remarks>
-    /// Снимается статус целиком, а не его эффект: длящийся эффект своей жизни не имеет, и статус
-    /// с двумя эффектами после снятия одного разошёлся бы с собственным определением.
-    /// </remarks>
     public static class StatusRemover
     {
         public static bool RemoveCarrying<T>(

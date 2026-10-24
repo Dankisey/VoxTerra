@@ -21,7 +21,6 @@ namespace _Project.Code.Tests.Combat
         private const int SAMPLES = 120;
         private const float SCALE = 1f;
 
-        /// <summary>Мельче этого задевание тела незаметно на глаз.</summary>
         private const float ALLOWED_PENETRATION = 0.03f;
 
         private const float MAX_CHAIN_HAND_GAP = 0.01f;
@@ -36,18 +35,10 @@ namespace _Project.Code.Tests.Combat
 
         private const float MIN_FINISH_SPREAD_DEGREES = 30f;
 
-        /// <remarks>
-        /// Те же числа, что <c>CharacterProportions</c> выводит из позы покоя арматуры штатного персонажа:
-        /// арматуры в edit-mode тесте нет, поэтому они продублированы здесь.
-        /// </remarks>
         private const float HIP_HEIGHT = 0.5f;
         private const float LEG_REACH = HIP_HEIGHT * 1.85f;
         private const float FOOT_CLEARANCE = HIP_HEIGHT * 0.35f;
 
-        /// <remarks>
-        /// Не единица: конус меряется от центра персонажа, а конечность выходит из плеча или таза.
-        /// Точное совпадение у оружия проверяет <see cref="Asset_HitConeMatchesBladeReach"/>.
-        /// </remarks>
         private const float MIN_REACH_SHARE = 0.6f;
 
         private const float MIN_SHEATHE_HOLD_SHARE = 0.25f;
@@ -81,10 +72,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>
-        /// Драйвер и так обрезает ногу, но поза, которая в предел не помещается, рисуется не так, как задумана.
-        /// Правила «стопа ниже таза» здесь нет: оно для ходьбы, а пинок законно заходит за таз.
-        /// </remarks>
         [Test]
         public void Asset_DrivenFootStaysWithinTheLeg()
         {
@@ -112,7 +99,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Расхождение видно на экране прыжком кисти за кадр, и связка перестаёт читаться одним движением.</remarks>
         [Test]
         public void Asset_PhasesChainWithoutJumps()
         {
@@ -141,15 +127,10 @@ namespace _Project.Code.Tests.Combat
                 }
             }
 
-            // Связка начинается заново: замах первого удара обязан стартовать там, где кончился последний.
             StrikeAnimation first = StrikeOf(presentation, katana, 0);
             AssertSamePose(previous, StartOf(first, CombatActionPhase.Windup), previousName + " -> связка заново");
         }
 
-        /// <remarks>
-        /// Перезапуск связки открыт уже в фиксации последнего удара, а первый начинается из ножен:
-        /// не убранный заранее клинок телепортируется в ножны на первом кадре нового замаха.
-        /// </remarks>
         [Test]
         public void Asset_OnlyTheLastStrikeSheathesTheBlade()
         {
@@ -166,7 +147,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Одинаковые финальные позы превращают связку в три одинаковых взмаха.</remarks>
         [Test]
         public void Asset_EveryStrikeFinishesInItsOwnPose()
         {
@@ -197,10 +177,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>
-        /// У удара с ното фиксация движется законно; у него проверяется, что поза сперва стоит:
-        /// клинок, убранный сразу, гасит удар раньше, чем тот успевает прочитаться.
-        /// </remarks>
         [Test]
         public void Asset_FinishHoldsThePoseBeforeAnythingMoves()
         {
@@ -234,7 +210,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Доля стояния проверяется в тиках при длине фиксации из каталога: меньше трети секунды поза не читается.</remarks>
         [Test]
         public void Asset_SheathingStrikeHoldsItsPoseLongEnough()
         {
@@ -271,10 +246,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(finish.WeaponDirection.y, Is.GreaterThan(0.95f), "катана в финальной позе не смотрит вверх");
         }
 
-        /// <remarks>
-        /// Пустая анимация — тихая ошибка данных: способность игралась бы стойкой, и применение
-        /// снаружи не отличалось бы от бездействия.
-        /// </remarks>
         [Test]
         public void Asset_EveryAbilityHasItsOwnMotion()
         {
@@ -293,10 +264,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>
-        /// Иначе кисть прыгает на входе в способность и на выходе: возврат к стойке короткий.
-        /// Фиксацию способности никто не играет, но её данные проходят проверку тела, поэтому повторяют конец отхода.
-        /// </remarks>
         [Test]
         public void Asset_AbilityStartsAndEndsInTheGuardPose()
         {
@@ -325,7 +292,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Проверяется вся активная фаза: это окно парирования, и стойка обязана читаться каждый его тик.</remarks>
         [Test]
         public void Asset_ParryHoldsTheBladeAcrossTheFrontWithBothHands()
         {
@@ -369,10 +335,6 @@ namespace _Project.Code.Tests.Combat
             return math.distance(point, hand.Point + blade * t);
         }
 
-        /// <remarks>
-        /// Направленный объём метки — дальность выбора цели взглядом, а не вынос руки, поэтому
-        /// берутся только удары оружия и способности, которые бьют ведомой ногой.
-        /// </remarks>
         private static Dictionary<StrikeAnimation, float> ConeRadiiOfDirectedStrikes(
             CombatCatalog combat,
             ActionPresentationCatalog presentation
@@ -435,13 +397,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(degrees, Is.LessThan(MAX_CHAIN_BLADE_DEGREES), where + ": клинок прыгает между фазами");
         }
 
-        /// <summary>Ведущая кисть в начале фазы — её ключ «от».</summary>
         private static PosePartSample StartOf(StrikeAnimation animation, CombatActionPhase phase)
         {
             return ActionTrackPoses.SampleStrike(animation.Track, phase, 0f)[(int)PosePart.WeaponHand];
         }
 
-        /// <summary>Ведущая кисть в конце фазы — её ключ «до».</summary>
         private static PosePartSample EndOf(StrikeAnimation animation, CombatActionPhase phase)
         {
             return ActionTrackPoses.SampleStrike(animation.Track, phase, 1f)[(int)PosePart.WeaponHand];
@@ -452,10 +412,6 @@ namespace _Project.Code.Tests.Combat
             return math.degrees(math.acos(math.clamp(math.dot(left, right), -1f, 1f)));
         }
 
-        /// <remarks>
-        /// Клинок, уехавший вбок от конуса, — расхождение видимого удара с реальным. У волны вокруг себя
-        /// и лечения передней стороны нет, поэтому берутся только направленные объёмы.
-        /// </remarks>
         [Test]
         public void Asset_ActivePhasePointsForward()
         {
@@ -497,7 +453,6 @@ namespace _Project.Code.Tests.Combat
                 if (hasDrivenFoot == false)
                     continue;
 
-                // Нога, торчащая за свой конус, — пинок сквозь цель без урона.
                 Assert.That(
                     pair.Value,
                     Is.GreaterThanOrEqualTo(reach),
@@ -506,7 +461,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Конус короче — меч проходит сквозь цель без урона; длиннее — цель получает урон от воздуха.</remarks>
         [Test]
         public void Asset_HitConeMatchesBladeReach()
         {
@@ -550,10 +504,6 @@ namespace _Project.Code.Tests.Combat
             return reach;
         }
 
-        /// <remarks>
-        /// Только удары игрока: числа тестов — тело человека. Удар существа играет его собственное тело,
-        /// его проверяют на настоящей модели (<c>TrollPresentationTests</c>).
-        /// </remarks>
         private static IEnumerable<StrikeAnimation> AllStrikes(ActionPresentationCatalog presentation)
         {
             CombatCatalog combat = LoadCombat();

@@ -13,20 +13,12 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
 {
-    /// <summary>Ведёт полёт брошенного тела: бьёт первого задетого врага и кончает полёт на земле или в воде.</summary>
-    /// <remarks>
-    /// Тело само летит обычным движением; здесь только суд. Путь тика — шар в середине тела против зон врагов тем же
-    /// поиском, что у снарядов: отрезок от места до движения этого тика к нынешнему. Попав, тело гасит свой ход
-    /// встречным толчком и падает рядом с целью. Своих оно пролетает. Приземление — набор эффектов самому себе:
-    /// от своего урона существо не обидится на бросившего.
-    /// </remarks>
     public sealed class FlyThrownBodiesSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
         private const float FULL_POTENCY = 1f;
         private const float MIDDLE_HEIGHT_SHARE = 0.5f;
 
-        /// <summary>Тело, которое так и не коснулось земли, — застряло; полёт снимается без эффектов.</summary>
         private const uint MAX_FLIGHT_TICKS = 300u;
 
         private readonly GameContext _game;
@@ -70,7 +62,6 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
                 return;
             }
 
-            // Толчок броска движение отработает только в следующем тике: до него тело ещё в руке.
             if (tick <= thrown.LaunchedAtTick)
                 return;
 
@@ -125,7 +116,6 @@ namespace _Project.Code.Shared.Gameplay.Features.BodyThrow.Systems
             StopFlightAlongGround(body);
         }
 
-        /// <remarks>Встречный толчок самому себе: ход по земле кончается, вертикаль остаётся тяжести.</remarks>
         private void StopFlightAlongGround(GameEntity body)
         {
             float3 pending = body.hasPendingImpulse ? body.pendingImpulse.Value : float3.zero;

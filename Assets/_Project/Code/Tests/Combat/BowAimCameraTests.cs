@@ -42,7 +42,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(BowDrawRule.IsDrawn(action), Is.False);
         }
 
-        /// <remarks>Камера прицела стоит метрами за глазами и у плеча, на любом зуме одинаково.</remarks>
         [TestCase(0f, 0f)]
         [TestCase(35f, -40f)]
         [TestCase(-120f, 30f)]
@@ -93,7 +92,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(back, Is.EqualTo(0f).Within(TOLERANCE));
         }
 
-        /// <remarks>Выпуск посреди подхода к плечу начинает обратный путь с текущего веса: камера не прыгает.</remarks>
         [Test]
         public void Transition_ReleasedHalfWay_StartsBackFromTheCurrentWeight()
         {

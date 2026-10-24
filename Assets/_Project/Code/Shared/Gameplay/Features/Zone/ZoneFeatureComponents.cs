@@ -4,10 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone
 {
-    /// <remarks>
-    /// Секунд здесь нет, только целые тики: иначе переигранный тик дал бы другое число срабатываний.
-    /// Кто внутри, зона помнит номерами, а не ссылками: иначе её не снять снапшотом.
-    /// </remarks>
     [Game]
     public sealed class ZoneComponent : IComponent
     {

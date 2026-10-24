@@ -64,10 +64,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        /// <remarks>
-        /// Курс, запомненный на нажатии, здесь нарочно другой, чем курс взгляда в тик броска:
-        /// луч прицела обязан идти по взгляду этого тика и у сервера, и у владельца.
-        /// </remarks>
         [Test]
         public void OwnerKnife_LeavesAlongTheServerKnife_FromTheSameCommand()
         {
@@ -99,10 +95,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(serverKnife.projectile.PredictionKey, Is.EqualTo(ProjectilePredictionKey.OfAction(FIRST_ACTION, 0)));
         }
 
-        /// <remarks>
-        /// С общим ключом второй снаряд не показывался бы никому, а отмена первого
-        /// не уходила бы, пока жив второй.
-        /// </remarks>
         [Test]
         public void TwoAbilityProjectilesOfOnePlayer_HaveDifferentKeys()
         {
@@ -204,7 +196,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <summary>Команда тика броска с точкой под перекрестием на луче из камеры.</summary>
         private static InputCommand ThrowCommand(uint tick)
         {
             float3 camera = _casterFeet + _cameraOffset;

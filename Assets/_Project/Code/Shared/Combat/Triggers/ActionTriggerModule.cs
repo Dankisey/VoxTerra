@@ -5,8 +5,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.Triggers
 {
-    /// <summary>Проверка, хэш и правила срабатывания одного вида триггера.</summary>
-    /// <remarks>Начало фазы считает общий Timeline; память событий и попаданий остаётся в ECS.</remarks>
     public abstract class ActionTriggerModule
     {
         public abstract Type DataType { get; }

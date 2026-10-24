@@ -4,8 +4,6 @@ using UnityEditor;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
-    /// <summary>Готовит изолированный боевой каталог для тестового сценария.</summary>
-    /// <remarks>Статическая фабрика собирает тестовые данные без загрузки рабочего баланса из ассетов.</remarks>
     public static class CombatCatalogTestFactory
     {
         public static void ApplyBaseline(CombatCatalog catalog)

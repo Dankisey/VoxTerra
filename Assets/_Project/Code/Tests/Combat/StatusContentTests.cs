@@ -7,7 +7,6 @@ using NUnit.Framework;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>Пересобранный контент не имеет права незаметно поменять ни одной длительности или множителя.</remarks>
     [TestFixture]
     public sealed class StatusContentTests
     {
@@ -145,7 +144,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(invulnerability.IsBrokenByAttacking, Is.False);
         }
 
-        /// <remarks>Очистка отличает своё по источнику статуса, а общий слот источник стирает: второе дыхание сняло бы свой клич.</remarks>
         [Test]
         public void EveryStatus_IsKeptPerSource()
         {

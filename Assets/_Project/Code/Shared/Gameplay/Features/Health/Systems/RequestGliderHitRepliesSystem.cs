@@ -3,10 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <remarks>
-    /// Читает однотиковый DamageApplied, поэтому стоит сразу после списания урона. На пилота — один запрос,
-    /// даже от залпа.
-    /// </remarks>
     public sealed class RequestGliderHitRepliesSystem : IteratingSystem
     {
         private readonly GameContext _game;

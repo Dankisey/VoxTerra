@@ -3,10 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <remarks>
-    /// Защита — обычный статус из <see cref="HealthDefinition"/>, наложенный самим носителем:
-    /// очистка его не снимает, а метка его не видит, потому что источник свой.
-    /// </remarks>
     public static class SpawnProtectionGiver
     {
         private const float FULL_POTENCY = 1f;

@@ -24,13 +24,6 @@ using _Project.Code.Shared.Gameplay.Features.Zone;
 
 namespace _Project.Code.Shared.Gameplay.Features
 {
-    /// <summary>Состав и порядок фич серверного тика, кроме сетевой синхронизации.</summary>
-    /// <remarks>
-    /// Порядок — часть поведения: источники эффектов, затем статусы, затем статы, затем процессоры
-    /// эффектов и последним здоровье. Список живёт в Shared, чтобы тесты собирали тот же тик, а не
-    /// его копию. Синхронизация серверная: её добавляет сборка композиции последней.
-    /// Фича разрешений стоит трижды, и все три места исполняет один её экземпляр.
-    /// </remarks>
     public sealed class SimulationFeatureOrder
     {
         private static readonly Type[] _order =
@@ -73,7 +66,6 @@ namespace _Project.Code.Shared.Gameplay.Features
             return Create(featureType => true);
         }
 
-        /// <summary>Только названные фичи, в боевом порядке.</summary>
         public List<Feature> CreateOnly(params Type[] featureTypes)
         {
             RequireKnown(featureTypes);
@@ -110,7 +102,6 @@ namespace _Project.Code.Shared.Gameplay.Features
             return features;
         }
 
-        /// <remarks>Опечатка в типе иначе молча собрала бы другой состав.</remarks>
         private static void RequireKnown(Type[] featureTypes)
         {
             foreach (Type featureType in featureTypes)

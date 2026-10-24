@@ -1,6 +1,5 @@
 namespace _Project.Code.Shared.Combat.Content
 {
-    /// <summary>Стабильные ID стартового боевого контента по пространствам каталога.</summary>
     public static class CombatContentIds
     {
         public static class Stats
@@ -59,7 +58,6 @@ namespace _Project.Code.Shared.Combat.Content
             public const ushort GLIDER_HIT_STAGGER = 2;
         }
 
-        /// <remarks>Способности и остальные действия имеют общее пространство ID: ActionById ищет в обоих списках.</remarks>
         public static class Actions
         {
             public static class Abilities

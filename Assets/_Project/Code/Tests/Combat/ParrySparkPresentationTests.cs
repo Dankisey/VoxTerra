@@ -55,7 +55,6 @@ namespace _Project.Code.Tests.Combat
             ClientManager client = networkRoot.AddComponent<ClientManager>();
             SetProperty(network, nameof(NetworkManager.ClientManager), client);
             SetProperty(client, nameof(ClientManager.NetworkManager), network);
-            // FishNet сравнивает соединения по ClientId: даже тот же экземпляр с -1 не считается локальным.
             NetworkConnection owner = new NetworkConnection { ClientId = OWNER_CONNECTION_ID };
             SetProperty(owner, nameof(NetworkConnection.NetworkManager), network);
             client.Connection = owner;
@@ -76,7 +75,6 @@ namespace _Project.Code.Tests.Combat
         [TearDown]
         public void TearDown()
         {
-            // Сервис создан без игрового кадра: временную геометрию удаляем сразу, до его Dispose.
             DestroySparkObjects();
             _sparks?.Dispose();
             _sparks = null;
@@ -156,7 +154,7 @@ namespace _Project.Code.Tests.Combat
             entity.AddNetworkId(networkId);
             bridge.LinkEntity(entity, contexts.game, null, null, _combat);
 
-            // Поля собственности задаём после привязки, чтобы не запускать prediction или сетевые callbacks.
+            // Set ownership after linking so prediction and network callbacks do not start.
             if (owner != null)
             {
                 SetProperty(networkObject, nameof(NetworkObject.Owner), owner);
@@ -242,7 +240,6 @@ namespace _Project.Code.Tests.Combat
             foreach (SparkBurst burst in bursts)
                 Object.DestroyImmediate((GameObject)rootField.GetValue(burst));
 
-            // Dispose должен снять подписку, но не вызывать игровой Destroy повторно в Edit Mode.
             bursts.Clear();
             Object.DestroyImmediate((Mesh)meshField.GetValue(_sparks));
             meshField.SetValue(_sparks, null);

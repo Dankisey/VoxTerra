@@ -3,10 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Projectile.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <remarks>
-    /// Источник эффектов после ближнего боя и до статусов: запросы урона и статусов разбирают <c>Status</c>
-    /// и <c>Health</c> ниже. Спавн стоит до движения снарядов, иначе созданный снаряд простоял бы лишний тик.
-    /// </remarks>
     public sealed class ProjectileFeature : Feature
     {
         public ProjectileFeature(SystemsFactory systems) : base(nameof(ProjectileFeature))

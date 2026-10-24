@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Летящий снаряд: как он движется и что делает при попадании.</summary>
     [CreateAssetMenu(fileName = "Projectile", menuName = "CubePG/Combat/Projectile")]
     public sealed class ProjectileDefinition : CombatDefinition
     {
@@ -17,7 +16,6 @@ namespace _Project.Code.Shared.Combat.Definitions
         private const float DEFAULT_UPDRAFT_ACCELERATION = 30f;
         private const float DEFAULT_UPDRAFT_RISE_SPEED = 9f;
         private const float DEFAULT_PARRY_SPEED_SHARE = 0.65f;
-        /// <summary>Доля скорости, которую вода оставляет за тик: при смене частоты тика её пересчитывают.</summary>
         private const float DEFAULT_WATER_SPEED_KEPT_PER_TICK = 0.711f;
 
         private const float UNTOUCHED_BY_WATER = 1f;
@@ -72,8 +70,6 @@ namespace _Project.Code.Shared.Combat.Definitions
         public float Speed => _speed;
         public float Gravity => _gravity;
 
-        /// <summary>Сколько метров снаряд летит прямо, прежде чем на него начнёт действовать тяжесть.</summary>
-        /// <remarks>В пределах этой дальности стрела приходит точно в перекрестие.</remarks>
         public float StraightDistance => _straightDistance;
         public float Radius => _radius;
         public int LifetimeTicks => _lifetimeTicks;
@@ -85,23 +81,13 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         public float MaxSubstep => _maxSubstep;
 
-        /// <summary>Откуда снаряд выходит относительно точки груди, в осях прицела стрелка: вправо, вверх, вперёд.</summary>
-        /// <remarks>
-        /// Живёт у снаряда, а не у лука: гоблин стреляет той же стрелой без определения оружия,
-        /// и сторона лука у них обязана быть одна.
-        /// </remarks>
         public float3 LaunchOffset => _launchOffset;
 
-        /// <remarks>
-        /// Ловушка в персонажа не попадает: объём её зоны растёт от точки постановки вверх,
-        /// и, прилипнув к груди противника, она накрывала бы небо над головой, а не пол.
-        /// </remarks>
         public bool HitsCharacters => _hitsCharacters;
         public IReadOnlyList<CombatEffectData> ImpactEffects => _impactEffects;
 
         public float WaterSpeedKeptPerTick => _waterSpeedKeptPerTick;
 
-        /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         public static ProjectileDefinition Create(
             ushort id,
             float speed,
@@ -184,7 +170,6 @@ namespace _Project.Code.Shared.Combat.Definitions
             return this;
         }
 
-        /// <summary>Вода не тормозит снаряд, и урон из неё полный. Например, гарпун.</summary>
         public ProjectileDefinition WithoutWaterDrag()
         {
             _waterSpeedKeptPerTick = UNTOUCHED_BY_WATER;

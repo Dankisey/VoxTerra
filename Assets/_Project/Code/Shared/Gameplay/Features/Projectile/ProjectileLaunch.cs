@@ -10,15 +10,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Откуда и с какой скоростью уходит снаряд.</summary>
-    /// <remarks>
-    /// Одна формула на снаряд, который владелец видит сразу, на серверный и на позу лука: при двух формулах
-    /// показанная стрела перескакивает на другую дугу. Навес и упреждение существа закладывает его прицел
-    /// (<see cref="ProjectileArcAim"/>), а не вылет.
-    /// </remarks>
     public readonly struct ProjectileLaunch
     {
-        /// <summary>Ближе этого точка прицела считается несчитанной.</summary>
         private const float MIN_AIM_DISTANCE_SQUARED = 0.01f;
 
         private const float MIN_AIM_FORWARD_DOT = 0.1f;
@@ -34,13 +27,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             Velocity = velocity;
         }
 
-        /// <summary>Снаряд стрелка с телом: со стороны оружия прямо в точку прицела, а если она не годится — по направлению.</summary>
-        /// <param name="bodyHeight">Рост его формы: от него грудь и масштаб стороны оружия.</param>
-        /// <param name="aimDirection">Куда стрелок целится, если точки нет или она не годится.</param>
-        /// <remarks>
-        /// Оси стороны оружия берутся по направлению «грудь → точка прицела»: так их одинаково получают
-        /// сервер, владелец, поза и прицел существа, которому нужно заранее знать, откуда уйдёт его стрела.
-        /// </remarks>
         public static ProjectileLaunch FromBody(
             IWorld world,
             ProjectileDefinition projectile,
@@ -58,13 +44,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return Toward(position, aimPoint, forward, speed);
         }
 
-        /// <summary>Снаряд из готовой точки прямо в точку прицела, а если она не годится — по направлению.</summary>
-        /// <remarks>
-        /// <b>Точка годится не всякая.</b> Targeting, который её не считал, кладёт в неё ступни
-        /// самого исполнителя, то есть метр под рукой, — и снаряд, честно нацеленный туда,
-        /// уходит в землю. Поэтому точка принимается, только если она лежит впереди
-        /// по направлению; иначе остаётся само направление.
-        /// </remarks>
         public static ProjectileLaunch Toward(float3 position, float3 aimPoint, float3 aimDirection, float speed)
         {
             float3 direction = math.normalizesafe(aimDirection, _forward);
@@ -74,13 +53,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return new ProjectileLaunch(position, flight * speed);
         }
 
-        /// <summary>Выстрел из заряда: скорость из заряда, точка — под перекрестием в пределах полёта стрелы.</summary>
-        /// <param name="charge">Сила заряда, с которым отпустили, от 0 до 1.</param>
-        /// <param name="shooterFeet">Ступни стрелка сразу после шага команды выпуска.</param>
-        /// <remarks>
-        /// Луч прицела ограничен тем, сколько стрела пролетит за срок жизни: дальше точка только меняла бы
-        /// направление ради цели, до которой стрела не доживёт.
-        /// </remarks>
         public static ProjectileLaunch OfChargedShot(
             IWorld world,
             CombatAimParams aim,
@@ -100,11 +72,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return FromBody(world, projectile, shooterFeet, shooterHeight, aimPoint, aimDirection, speed);
         }
 
-        /// <summary>Снаряд инструкции боевого действия так, как его выпустит сервер по этой команде.</summary>
-        /// <returns><c>false</c>, если точку прицела знает только сервер (<see cref="AbilityAimPointFinder.TryAimOf"/>).</returns>
-        /// <param name="targeting">Выбор целей той инструкции, эффектом которой вылетает снаряд.</param>
-        /// <param name="casterFeet">Ступни исполнителя сразу после шага команды, в которой сработала инструкция.</param>
-        /// <param name="lockedYaw">Курс, запомненный действием на старте.</param>
         public static bool TryOfAction(
             IWorld world,
             CombatAimParams aim,
@@ -129,7 +96,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return true;
         }
 
-        /// <summary>Направление осей стороны оружия: на точку прицела от груди, а если точка не годится — прицел.</summary>
         public static float3 AimForwardOf(float3 chest, float3 aimPoint, float3 aimDirection)
         {
             float3 direction = math.normalizesafe(aimDirection, _forward);

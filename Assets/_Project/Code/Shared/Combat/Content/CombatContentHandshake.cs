@@ -4,7 +4,6 @@ using _Project.Code.Shared.Net.Messages;
 
 namespace _Project.Code.Shared.Combat.Content
 {
-    /// <summary>Проверяет, что клиент предсказывает бой по тем же данным, что и сервер.</summary>
     public static class CombatContentHandshake
     {
         public static bool TryValidateClient(CombatCatalog localCatalog, CombatContentMessage serverMessage, out string error)

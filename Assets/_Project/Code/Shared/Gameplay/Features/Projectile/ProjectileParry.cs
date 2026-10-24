@@ -11,7 +11,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Отражает снаряд по текущему прицелу защитника, снижая скорость и сохраняя оставшийся срок полёта.</summary>
     public sealed class ProjectileParry
     {
         private readonly GameContext _game;
@@ -50,7 +49,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return true;
         }
 
-        /// <summary>Отражение уже пойманного фильтром урона контакта, если окно открылось в текущем тике.</summary>
         public void ReflectCaught(GameEntity projectile, GameEntity target)
         {
             uint tick = (uint)_game.simulationTick.Value;
@@ -86,7 +84,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             CombatAimRay ray = new CombatAimRay(origin, direction);
             float3 contact = projectile.position.Value;
 
-            // Дальность начинается у контакта: вынесенная назад камера не должна выбирать точку позади медленной стрелы.
             float fromCameraToContact = math.max(0f, math.dot(contact - origin, direction));
             float3 point = ClaimedAimPoint.Resolve(_world, ray, remainingDistance + fromCameraToContact, input.AimPoint);
             float pointDistance = math.dot(point - origin, direction);
@@ -101,7 +98,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             if (target.hasInput)
                 return target.input.Value;
 
-            // Без команды (например, у моба) взгляд берётся из нынешнего тела, а не из курса чужой стрелы.
             float yaw = target.hasRotation ? MovementStep.YawOf(target.rotation.Value) : 0f;
 
             return new InputCommand { Yaw = yaw };

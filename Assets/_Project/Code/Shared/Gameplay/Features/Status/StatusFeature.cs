@@ -3,11 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Status.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status
 {
-    /// <remarks>
-    /// Стоит после источников статусов и до статов: модификаторы статов выводятся из набора статусов.
-    /// Порядок — часть правил: только что наложенный статус уже виден, периодический эффект успевает
-    /// в урон того же тика, а снятие идёт последним, чтобы статус не потерял свой последний тик.
-    /// </remarks>
     public sealed class StatusFeature : Feature
     {
         public StatusFeature(SystemsFactory systems) : base(nameof(StatusFeature))

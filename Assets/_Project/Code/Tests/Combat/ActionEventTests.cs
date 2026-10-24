@@ -21,10 +21,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>
-    /// Действия здесь тестовые: в игровом контенте событий нет. Опору исполнителю тест ставит сам
-    /// по расписанию, чтобы проверять правило события, а не движение.
-    /// </remarks>
     [TestFixture]
     public sealed class ActionEventTests
     {
@@ -57,17 +53,14 @@ namespace _Project.Code.Tests.Combat
 
         private const uint TICKS_AFTER_ACTION = 5u;
 
-        /// <summary>Обе посадки — внутри отхода.</summary>
         private const uint FIRST_TAKEOFF_TICK = 22u;
         private const uint FIRST_LANDING_TICK = 27u;
         private const uint SECOND_TAKEOFF_TICK = 30u;
         private const uint SECOND_LANDING_TICK = 33u;
 
-        /// <summary>Посадка уже после конца действия.</summary>
         private const uint LATE_TAKEOFF_TICK = 38u;
         private const uint LATE_LANDING_TICK = 43u;
 
-        /// <summary>Отход длиннее полёта, чтобы действие шло до приземления.</summary>
         private const float LEAP_SPEED = 12f;
         private const float LEAP_LIFT_SHARE = 0.5f;
         private const int LEAP_RECOVERY_TICKS = 60;
@@ -136,10 +129,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(firedTicks, Is.Empty);
         }
 
-        /// <remarks>
-        /// Инструкция на событие стоит в списке первой, а срабатывает всё равно в тик попадания:
-        /// события разбираются после инструкций по фазам.
-        /// </remarks>
         [Test]
         public void HitTargetEvent_FiresOnTheTickOfTheFirstHitAndOnlyOnce()
         {
@@ -164,7 +153,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(firedTicks, Is.Empty);
         }
 
-        /// <remarks>Бафф на себя — не попадание: иначе любое действие с ним «попадало» бы в тот же тик.</remarks>
         [Test]
         public void HitTargetEvent_DoesNotCountThePerformerItself()
         {
@@ -232,7 +220,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(damagedTargets, Is.EqualTo(new List<uint> { TARGET_ID }), "удар при приземлении задел не того");
         }
 
-        /// <remarks>Владелец показывает свои снаряды сразу, а тика события не знает — такой снаряд остался бы без предсказания.</remarks>
         [Test]
         public void Validator_RejectsAProjectileLaunchedOnAnEvent()
         {
@@ -325,7 +312,6 @@ namespace _Project.Code.Tests.Combat
             return action;
         }
 
-        /// <summary>Скачок с уроном при приземлении: своего урона на старте у него нет, только толчок и событие.</summary>
         private AbilitySlots UseLeapSlam()
         {
             ActionInstructionData slamOnLanding = new ActionInstructionData(
@@ -358,8 +344,6 @@ namespace _Project.Code.Tests.Combat
             _systems.Initialize();
         }
 
-        /// <returns>Тики, в которые появились запросы.</returns>
-        /// <remarks>Запросы снимаются после тика, как их снял бы cleanup.</remarks>
         private List<uint> RunWholeAction(IMatcher<GameEntity> requestMatcher, GameEntity actor, System.Func<uint, bool> isGroundedAt)
         {
             List<uint> firedTicks = new List<uint>();
@@ -386,7 +370,6 @@ namespace _Project.Code.Tests.Combat
             return firedTicks;
         }
 
-        /// <remarks>Команды у исполнителя нет — он живёт в тике сервера, как будущий моб.</remarks>
         private GameEntity CreateActor()
         {
             GameEntity actor = _contexts.game.CreateEntity();
@@ -429,7 +412,6 @@ namespace _Project.Code.Tests.Combat
             return target;
         }
 
-        /// <summary>Кладёт в сущность то же, что кладёт мост после шага владельца.</summary>
         private static void WriteOwnerState(GameEntity entity, PlayerSimulationState state, InputCommand input)
         {
             entity.ReplaceInput(input);

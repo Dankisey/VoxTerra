@@ -6,7 +6,6 @@ using _Project.Code.Shared.Combat.Validation;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 {
-    /// <remarks>Хватает исполнитель, цель инструкции не читается: кого схватить, решает досягаемость его руки.</remarks>
     public sealed class GrabPackMemberEffectModule : CombatEffectModule<GrabPackMemberCombatEffectData>
     {
         private const byte HASH_TAG = 18;

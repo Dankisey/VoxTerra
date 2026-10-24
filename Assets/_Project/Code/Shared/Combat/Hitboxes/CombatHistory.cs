@@ -3,14 +3,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Hitboxes
 {
-    /// <summary>Снимок одной цели для проверки попадания в прошлом тике.</summary>
     public struct CombatHistoryPose
     {
         public uint NetworkId;
         public float3 Position;
         public quaternion Rotation;
 
-        /// <summary>Форма, по которой в бойца попадают на этом тике: поза меняет её — в воде и на планере он лежит.</summary>
         public BodyHitbox Hitbox;
         public bool IsAlive;
         public bool IsInvulnerable;
@@ -35,10 +33,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
         void Forget(uint sourceNetworkId);
     }
 
-    /// <summary>
-    /// Ограниченная история lag-compensation. Это кэш состояния ECS, а не второй хозяин
-    /// игрового состояния: каждый тик перезаписывает свой кадр целиком.
-    /// </summary>
     public sealed class CombatHistory : ICombatHistory
     {
         public const uint MAX_REWIND_TICKS = 15u;
@@ -59,7 +53,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             frame.Poses.Clear();
         }
 
-        /// <remarks>Повторная запись той же сущности в тике заменяет прежнюю: кадр — снимок, а не журнал.</remarks>
         public void Record(CombatHistoryPose pose)
         {
             _frames[_currentFrameIndex].Poses[pose.NetworkId] = pose;
@@ -80,19 +73,11 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return frame.Poses.TryGetValue(networkId, out pose);
         }
 
-        /// <remarks>
-        /// Спрашивается на каждом шаге, который судят в прошлом, а не один раз на действие:
-        /// каждый шаг заявляет свой тик, и принятый старт не делает законным любой следующий.
-        /// </remarks>
         public bool CanRewindTo(uint serverTick, uint tick)
         {
             return TickRejectReasonOf(serverTick, tick) == CombatLagCompensationRejectReason.None;
         }
 
-        /// <remarks>
-        /// Решение принимается один раз на экземпляр действия: повторный вопрос про то же действие
-        /// получает прежний ответ и не проверяет request ID заново.
-        /// </remarks>
         public bool TryAcceptAction(uint serverTick, uint sourceNetworkId, uint actionInstanceId, uint claimedTick, ushort requestId)
         {
             bool hasPrevious = _acceptedActions.TryGetValue(sourceNetworkId, out AcceptedAction previous);
@@ -122,10 +107,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
                 : CombatLagCompensationRejectReason.None;
         }
 
-        /// <remarks>
-        /// <c>NetworkId</c> не переиспользуются, поэтому без этого вызова запись ушедшей сущности жила бы
-        /// до конца сервера. Позы не трогаются: их кадры перезаписываются сами.
-        /// </remarks>
         public void Forget(uint sourceNetworkId)
         {
             _acceptedActions.Remove(sourceNetworkId);
@@ -158,7 +139,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
                 : CombatLagCompensationRejectReason.None;
         }
 
-        /// <summary>Сравнение с переполнением: ID идёт по кругу, «новее» — не дальше половины круга вперёд.</summary>
         private static bool IsNewer(ushort candidate, ushort previous)
         {
             ushort difference = (ushort)(candidate - previous);

@@ -3,11 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    /// <summary>Кого повторяющаяся инструкция уже задела в этом запуске действия.</summary>
-    /// <remarks>
-    /// Буфер снимается раз в тик и пополняется новыми записями сразу: цель, задетая в начале прохода,
-    /// в том же проходе второй раз не задевается.
-    /// </remarks>
     public sealed class ActionHitRecords
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;

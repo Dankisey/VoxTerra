@@ -5,7 +5,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.Triggers
 {
-    /// <remarks>Событие выбирает исполнитель инструкций по памяти действия; фазовые часы его не запускают.</remarks>
     public sealed class EventTriggerModule : ActionTriggerModule<EventActionTriggerData>
     {
         private const byte HASH_TAG = 3;

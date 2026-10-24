@@ -3,12 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Targeting
 {
-    /// <summary>Что ищет <see cref="CombatTargetPicker"/>: объём, чей он, кого берёт, откуда смотрят и в какой момент.</summary>
-    /// <remarks>
-    /// По умолчанию смотрят из начала фигуры, а цели стоят там, где стоят сейчас: так выбирают
-    /// зоны. Способности смотрят глазами исполнителя и откатывают цели к тику, в который тот
-    /// применил способность, — это две добавки поверх, а не отдельный способ выбора.
-    /// </remarks>
     public readonly struct CombatTargetQuery
     {
         public readonly CombatHitShape Shape;

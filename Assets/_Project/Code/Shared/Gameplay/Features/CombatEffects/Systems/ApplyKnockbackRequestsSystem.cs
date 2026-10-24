@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
 {
-    /// <remarks>Не в скорость: шаг владельца пересчитывает её каждый тик и стёр бы толчок.</remarks>
     public sealed class ApplyKnockbackRequestsSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -28,7 +27,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
             if (isAliveTarget == false)
                 return;
 
-            // Свой толчок — прыжок действия: тяжесть тела в него уже заложена.
             bool isOwnPush = request.SourceNetworkId == request.TargetNetworkId;
             float share = target.hasKnockbackShare && isOwnPush == false ? target.knockbackShare.Value : 1f;
             float3 impulse = request.Direction * (request.Force * share);

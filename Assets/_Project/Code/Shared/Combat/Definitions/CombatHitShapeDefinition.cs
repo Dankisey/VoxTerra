@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Авторская форма удара в локальных координатах исполнителя.</summary>
     [Serializable]
     public sealed class CombatHitShapeDefinition
     {
@@ -59,7 +58,6 @@ namespace _Project.Code.Shared.Combat.Definitions
             _damageMultiplier = damageMultiplier;
         }
 
-        /// <summary>Коробка удара: середина и полный размер в осях тела. Для авторинга и тестов.</summary>
         public static CombatHitShapeDefinition Box(Vector3 center, Vector3 size, float damageMultiplier)
         {
             return new CombatHitShapeDefinition(CombatHitShapeType.YawBox, center, 0f, 0f, 0f, 0, damageMultiplier)
@@ -77,7 +75,6 @@ namespace _Project.Code.Shared.Combat.Definitions
         public byte ZoneIndex => _zoneIndex;
         public float DamageMultiplier => _damageMultiplier;
 
-        /// <summary>Ставит фигуру в мир: от ступней исполнителя, повёрнутую по его курсу.</summary>
         public CombatHitShape ToWorld(float3 origin, float yaw)
         {
             float3 localPosition = new float3(_localPosition.x, _localPosition.y, _localPosition.z);

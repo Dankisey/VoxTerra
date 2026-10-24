@@ -2,11 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Лук: боевое действие выстрела.</summary>
-    /// <remarks>
-    /// Связки у лука нет, поэтому и списка действий нет: выстрел — одно непрерывное движение,
-    /// и всё, что в нём происходит, живёт в боевом действии выстрела.
-    /// </remarks>
     [CreateAssetMenu(fileName = "BowWeapon", menuName = "CubePG/Combat/Weapon/Bow")]
     public sealed class BowWeaponDefinition : WeaponDefinition
     {
@@ -15,7 +10,6 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         public CombatActionDefinition Shot => _shot;
 
-        /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         public static BowWeaponDefinition Create(ushort id, CombatActionDefinition shot)
         {
             BowWeaponDefinition definition = CreateInstance<BowWeaponDefinition>();

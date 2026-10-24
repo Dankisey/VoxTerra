@@ -69,7 +69,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        /// <remarks>Предсказание по одной базе удара показало бы меньше, чем сервер снимет со здоровья.</remarks>
         [Test]
         public void PredictedKatanaDamage_UnderBattleCryAndMark_MatchesServerDamage()
         {
@@ -88,7 +87,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(predicted, Is.EqualTo(confirmed), "предсказанная цифра обязана совпасть с серверной");
         }
 
-        /// <remarks>У чистого клиента статы обеих сторон лежат в зеркалах — их кладёт туда репликатор.</remarks>
         [Test]
         public void PredictedKatanaDamage_OnClientMirrors_UsesStatsSentByServer()
         {
@@ -108,7 +106,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(predicted, Is.EqualTo(expected).Within(TOLERANCE));
         }
 
-        /// <remarks>Так бывает до приезда номера.</remarks>
         [Test]
         public void PredictedKatanaDamage_WithoutEntities_IsTheBaseStrike()
         {
@@ -117,7 +114,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(predicted, Is.EqualTo(FIRST_KATANA_STRIKE));
         }
 
-        /// <remarks>Иначе у жертвы и у атакующего на добивании были бы разные цифры.</remarks>
         [Test]
         public void ServerDamage_OnKillingBlow_KeepsFullStrikeButRemovesOnlyRemainingHealth()
         {
@@ -187,7 +183,6 @@ namespace _Project.Code.Tests.Combat
             return mirror;
         }
 
-        /// <remarks>Оба статуса ставит атакующий: клич на себя, метку на цель.</remarks>
         private void RequestStatus(uint targetNetworkId, ushort statusId)
         {
             _contexts.game.CreateEntity().AddStatusApplyRequest(targetNetworkId, ATTACKER_ID, statusId, 1f, 0u);

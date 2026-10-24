@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Actions
 {
-    /// <summary>Один удар связки: боевое действие и окно, в котором за ним можно продолжить.</summary>
-    /// <remarks>
-    /// Окно живёт здесь, а не в действии: это правило связки, а не удара. Тот же удар в другой
-    /// связке может ждать продолжения дольше или не ждать вовсе.
-    /// </remarks>
     [Serializable]
     public sealed class ComboStrike
     {
@@ -30,11 +25,6 @@ namespace _Project.Code.Shared.Combat.Actions
 
         public CombatActionDefinition Action => _action;
 
-        /// <summary>Сколько последних тиков фиксации принимают продолжение связки.</summary>
-        /// <remarks>
-        /// Отсчитывается от конца фиксации и не длиннее её. Разница между фиксацией и окном —
-        /// обязательная пауза, ради которой финальная поза видна даже при спаме.
-        /// </remarks>
         public int ContinueWindowTicks => _continueWindowTicks;
     }
 }

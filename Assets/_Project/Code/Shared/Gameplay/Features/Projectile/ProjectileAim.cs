@@ -5,11 +5,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Куда целится стрелок: точка под перекрестием команды.</summary>
     public static class ProjectileAim
     {
-        /// <summary>Точка под перекрестием этой команды: присланная клиентом или первый блок.</summary>
-        /// <remarks>Одна на стрелу владельца, серверную и позу лука: все зовут её с одной и той же командой.</remarks>
         public static float3 PointOf(
             IWorld world,
             CombatAimParams aim,

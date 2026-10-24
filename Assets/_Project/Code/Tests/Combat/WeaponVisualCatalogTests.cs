@@ -13,7 +13,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>Настоящий ассет проверяется здесь, потому что ошибки в нём тихие: оружие без записи просто не появится на персонаже.</remarks>
     [TestFixture]
     public sealed class WeaponVisualCatalogTests
     {
@@ -25,10 +24,8 @@ namespace _Project.Code.Tests.Combat
         private const string PLAYER_PREFAB_PATH = "Assets/_Project/Prefabs/Player.prefab";
         private const string CHARACTER_RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
 
-        /// <summary>Четыре вокселя модели.</summary>
         private const float GUARD_ABOVE_GRIP = 0.125f;
 
-        /// <summary>Мельче этого задевание тела незаметно на глаз.</summary>
         private const float ALLOWED_BODY_PENETRATION = 0.02f;
         private const float POSITION_TOLERANCE = 1e-5f;
 
@@ -62,7 +59,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Маска живёт рядом с фазами, но новую фазу сама не подхватывает.</remarks>
         [Test]
         public void PhaseMask_CoversEveryPhase()
         {
@@ -76,7 +72,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Ассету, сохранённому без этого поля, Unity отдаёт ноль: без правила всё оружие исчезло бы с экрана.</remarks>
         [Test]
         public void EmptyPhaseMask_MeansEveryPhase()
         {
@@ -122,10 +117,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(nock.Mesh.bounds.size.y, Is.GreaterThan(0.8f), "стрела всё ещё короче 0.8 м");
         }
 
-        /// <remarks>
-        /// Точное положение на спине авторится вручную; тест держит только общий меш и плоскость наружу,
-        /// пересечение с телом проверяет <see cref="Catalog_PiecesOnTheBodyDoNotEnterIt"/>.
-        /// </remarks>
         [Test]
         public void Bow_HolsteredUsesTheHeldModelAndFacesOutward()
         {
@@ -151,7 +142,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(AssetDatabase.GetAssetPath(holstered.Mesh), Is.EqualTo(WEAPON_ART_DIRECTORY + "Bow.vox"));
         }
 
-        /// <remarks>Поворот хранится в held placement: процедурная поза натяжения компенсирует его сама.</remarks>
         [Test]
         public void Bow_HeldWithoutDrawPointsDown()
         {
@@ -176,10 +166,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(AssetDatabase.GetAssetPath(held.Mesh), Is.EqualTo(WEAPON_ART_DIRECTORY + "Bow.vox"));
         }
 
-        /// <remarks>
-        /// Фаза отображения возвращается в Neutral раньше конца кадрового смешивания recovery: последние кадры
-        /// позы снова растягивают тетиву, а следующей смены фазы уже не будет, поэтому сброса из SetState мало.
-        /// </remarks>
         [Test]
         public void Bow_ResetPoseReturnsStringToRest()
         {
@@ -228,7 +214,6 @@ namespace _Project.Code.Tests.Combat
                 Object.DestroyImmediate(pieces[index].Instance);
         }
 
-        /// <remarks>Маска фаз хранится в ассете числом, и новая фаза его не расширяет: кусок в ней просто исчезнет.</remarks>
         [Test]
         public void Katana_IsVisibleInEveryPhaseIncludingTheFinishPose()
         {
@@ -278,10 +263,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(blade.PlacementOf(false), Is.SameAs(blade.Holstered));
         }
 
-        /// <remarks>
-        /// Оба смещения набираются руками независимо, и держать их в согласии больше нечем.
-        /// Клинок входит через устье остриём вниз, поэтому его ось противоположна оси ножен.
-        /// </remarks>
         [Test]
         public void Katana_HolsteredBladeLiesInsideSheath()
         {
@@ -307,7 +288,6 @@ namespace _Project.Code.Tests.Combat
                 "Пивот клинка ушёл с осевой линии ножен"
             );
 
-            // По мешам, а не по числам ассета: числа расходятся из-за пивота модели, которого в ассете не видно.
             Bounds bladeBounds = katana.Pieces[0].Mesh.bounds;
             Bounds sheathBounds = katana.Pieces[1].Mesh.bounds;
 
@@ -326,7 +306,6 @@ namespace _Project.Code.Tests.Combat
             Vector3 bladeTip = blade.Offset + Quaternion.Euler(blade.Rotation) * new Vector3(0f, bladeBounds.max.y, 0f);
             Vector3 sheathBottom = sheath.Offset + Quaternion.Euler(sheath.Rotation) * new Vector3(0f, sheathBounds.min.y, 0f);
 
-            // Запас обязателен: сев ровно на дно, кончик проглядывает сквозь наконечник.
             Assert.That(
                 (bladeTip - sheathBottom).magnitude,
                 Is.InRange(0.02f, 0.15f),
@@ -381,7 +360,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <remarks>Список набирают в инспекторе; рефлексия дешевле публичного сеттера, который игре не нужен.</remarks>
         private static void SetWeapons(WeaponVisualCatalog catalog, params WeaponVisual[] weapons)
         {
             FieldInfo field = typeof(WeaponVisualCatalog)
@@ -392,10 +370,6 @@ namespace _Project.Code.Tests.Combat
             target.AddRange(weapons);
         }
 
-        /// <remarks>
-        /// В руке модель может проходить рядом с телом, а вошедший в спину лук виден сразу.
-        /// Кисти пропускаются: где держать оружие, решает поза, а не каталог.
-        /// </remarks>
         [Test]
         public void Catalog_PiecesOnTheBodyDoNotEnterIt()
         {
@@ -465,10 +439,6 @@ namespace _Project.Code.Tests.Combat
             return (corner >> axis & 1) == 0 ? -1f : 1f;
         }
 
-        /// <remarks>
-        /// Геометрия остаётся в сетевом префабе, описание арматуры приходит из загруженного
-        /// конфига. Поиск не меняет префаб на диске или его кэш в AssetDatabase.
-        /// </remarks>
         private static Transform[] LoadRig()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PLAYER_PREFAB_PATH);

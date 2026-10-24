@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Возвращает умершего игрока на его серверную точку появления.</summary>
     public sealed class RespawnDeadSystem : IteratingSystem
     {
         private readonly GameContext _game;

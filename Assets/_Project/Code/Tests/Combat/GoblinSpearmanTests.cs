@@ -19,7 +19,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Копейщик: тычок вблизи, рывок с разбега издали — прямо по курсу, обрыв попаданием, юз после промаха, шлепок о стену.</summary>
     [TestFixture]
     public sealed class GoblinSpearmanTests
     {

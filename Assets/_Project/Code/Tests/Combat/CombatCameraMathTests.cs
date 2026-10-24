@@ -27,10 +27,6 @@ namespace _Project.Code.Tests.Combat
             AssertVector(clientRay.Direction, serverRay.Direction);
         }
 
-        /// <remarks>
-        /// Кадр задаётся углом, а не метрами: при постоянном смещении персонаж с четверти ширины экрана
-        /// на дальнем зуме уехал бы почти в центр.
-        /// </remarks>
         [Test]
         public void DesiredPose_KeepsTheSameFramingAtEveryZoom()
         {

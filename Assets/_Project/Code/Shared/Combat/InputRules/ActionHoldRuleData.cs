@@ -8,11 +8,6 @@ namespace _Project.Code.Shared.Combat.InputRules
     {
     }
 
-    /// <summary>Удержание копит заряд: действие стоит в натяжении, пока кнопку держат.</summary>
-    /// <remarks>
-    /// Заряд заменяет замах: натяжение без срока кончается только отпусканием. На полном заряде
-    /// натяжение сменяется удержанием, и дальше держать можно сколько угодно.
-    /// </remarks>
     [Serializable]
     public sealed class ChargeHoldRuleData : ActionHoldRuleData
     {
@@ -43,11 +38,6 @@ namespace _Project.Code.Shared.Combat.InputRules
         public float MovementMultiplier => _movementMultiplier;
     }
 
-    /// <summary>Удержание продолжает связку: кончилось это действие — пошло следующее, пока держат.</summary>
-    /// <remarks>
-    /// По той же логике, что зажатый прыжок повторяется после касания земли. Начать связку
-    /// удержанием нельзя: правило работает, только пока действие с ним уже идёт.
-    /// </remarks>
     [Serializable]
     public sealed class ContinueComboHoldRuleData : ActionHoldRuleData
     {

@@ -2,10 +2,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
-    /// <remarks>
-    /// Опора читается после движения, поэтому инструкции на приземление срабатывают в тот же тик.
-    /// «В воздухе» — хотя бы один тик действия без опоры: начатое в прыжке действие тоже приземляется.
-    /// </remarks>
     public sealed class TrackActionGroundContactSystem : IteratingSystem
     {
         private const ushort NO_DEFINITION = 0;

@@ -4,17 +4,11 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.InputRules
 {
-    /// <summary>Что делает отпускание кнопки, пока действие копит заряд.</summary>
-    /// <remarks>
-    /// Отпускание что-то значит только у действия с зарядом: у остальных кнопку отпускают,
-    /// когда действие уже идёт своим чередом.
-    /// </remarks>
     [Serializable]
     public abstract class ActionReleaseRuleData
     {
     }
 
-    /// <summary>Отпускание переводит действие в выбранную фазу в тот же тик.</summary>
     [Serializable]
     public sealed class GoToPhaseReleaseRuleData : ActionReleaseRuleData
     {
@@ -33,8 +27,6 @@ namespace _Project.Code.Shared.Combat.InputRules
         public ActionTriggerPhase Phase => _phase;
     }
 
-    /// <summary>Отпускание со слабым зарядом отменяет действие целиком.</summary>
-    /// <remarks>Отмена главнее перехода в фазу: слабый заряд не выпускает ничего, в каком бы порядке ни стояли правила.</remarks>
     [Serializable]
     public sealed class CancelBelowChargeReleaseRuleData : ActionReleaseRuleData
     {

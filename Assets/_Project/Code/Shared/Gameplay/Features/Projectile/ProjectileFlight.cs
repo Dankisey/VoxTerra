@@ -7,17 +7,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Один тик полёта снаряда — одинаковый в живом полёте и в догоне прошлых тиков.</summary>
-    /// <remarks>
-    /// Попадание по исторической позе помечается проверенным: фильтр неуязвимости текущего тика
-    /// его уже не касается, неуязвимость того тика учтена при поиске цели.
-    /// </remarks>
     public sealed class ProjectileFlight
     {
         private const bool IS_HISTORICALLY_VALIDATED = true;
         private const bool IS_PRESENT_HIT = false;
 
-        /// <summary>Блок не тело: у него нет зон, урон снаряда без надбавки.</summary>
         private const float NO_ZONE_BONUS = 1f;
 
         private readonly GameContext _game;
@@ -35,14 +29,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             _parry = new ProjectileParry(game, world, catalog);
         }
 
-        /// <returns><c>false</c>, если снаряд остановился или истёк и уничтожен.</returns>
         public bool TryFlyAtPresent(GameEntity projectile, ProjectileDefinition definition, List<GameEntity> targets, uint tick)
         {
             return TryFly(projectile, definition, targets, CombatPoseTime.AtPresent(tick), IS_PRESENT_HIT);
         }
 
-        /// <summary>Доматывает снаряд, рождённый в прошлом тике, до текущего — по позам целей из истории.</summary>
-        /// <remarks>Без исторической позы полёт по миру продолжается, но нынешние тела не подменяют прошлые.</remarks>
         public void CatchUp(
             GameEntity projectile,
             ProjectileDefinition definition,
@@ -93,7 +84,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 float3 start = position;
                 bool hasMovedFreely = ProjectileMotion.TryMoveFreely(_world, ref position, substep, substepDistance);
 
-                // Отрезок уже обрезан стеной: тело до неё судится раньше блока, за ней — не задевается.
                 ProjectileHit hit = default(ProjectileHit);
                 bool hasHitBody = definition.HitsCharacters
                     && TryFindTarget(projectile, definition, start, position, targets, time, out hit);
@@ -139,8 +129,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 : _targetFinder.TryFindInPast(start, end, definition.Radius, sourceNetworkId, targets, time.History, time.ServerTick, time.Tick, out hit);
         }
 
-        /// <param name="surfacePose">Поза задетого тела, по которой судили попадание; у блока — начало мира.</param>
-        /// <remarks>Якорь стрелы считается от позы, в которую она попала: в догоне цель уже ушла из исторической позы.</remarks>
         private void StopWithImpact(
             GameEntity projectile,
             ProjectileDefinition definition,

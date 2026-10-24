@@ -7,7 +7,6 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
-    /// <summary>Выбирает форму попадания моба на тик: форма вида, коробки фазы действия, оглушения или опрокинутое тело пловца.</summary>
     public sealed class ResolveMobHitboxesSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -53,10 +52,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             return isLying ? species.Hitbox.TippedForward(species.SwimmingHitboxPivotHeight) : species.Hitbox;
         }
 
-        /// <remarks>
-        /// Машина фаз записывает следующую фазу за тик до её начала: до <c>PhaseStartedAtTick</c>
-        /// тело ещё в прежней фазе, и коробки новой фазы не ставятся раньше времени.
-        /// </remarks>
         private BodyHitbox ActionHitboxOf(CombatActionState action, MobSpeciesDefinition species)
         {
             CombatActionDefinition definition = _definitions.ActionById(action.DefinitionId);

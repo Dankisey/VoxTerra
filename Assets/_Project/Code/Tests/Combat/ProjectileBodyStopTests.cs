@@ -44,10 +44,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_mesh);
         }
 
-        /// <remarks>
-        /// Без остановки стрела летела бы дальше по дуге до серверного rest и прыгала назад к телу:
-        /// за несколько кадров она ушла бы далеко за коробку цели.
-        /// </remarks>
         [Test]
         public void PredictedArrow_StopsAtTheFirstBodyContact_InsteadOfFlyingThrough()
         {
@@ -62,7 +58,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(position.z, Is.GreaterThan(BODY_FRONT - 0.2f));
         }
 
-        /// <remarks>Сервер мог промахнуться: без rest/cancel стрела через ожидание летит дальше и это тело больше не замечает.</remarks>
         [Test]
         public void PredictedArrow_WithoutAServerAnswer_FliesOnThroughTheBodyAfterTheWait()
         {
@@ -112,7 +107,6 @@ namespace _Project.Code.Tests.Combat
             return null;
         }
 
-        /// <summary>Одна коробка торса перед стрелком, проверяемая общей математикой отрезка.</summary>
         private sealed class BoxBody : IProjectileBodyFinder
         {
             private readonly List<CombatHitShape> _zones = new List<CombatHitShape>

@@ -17,7 +17,6 @@ namespace _Project.Code.Shared.Combat.Effects
         NoCarrier
     }
 
-    /// <summary>Один снимок статуса из ограниченного буфера.</summary>
     public readonly struct CombatStatusEntry
     {
         public readonly ushort StatusId;
@@ -48,8 +47,6 @@ namespace _Project.Code.Shared.Combat.Effects
         }
     }
 
-    /// <summary>Статусы сущности без ссылок и аллокаций; новый статус при переполнении отклоняется.</summary>
-    /// <remarks>partial: генератор репликации дописывает сюда запись и чтение приватных буферов.</remarks>
     public unsafe partial struct CombatStatusBuffer
     {
         private const uint NEVER = uint.MaxValue;
@@ -85,7 +82,6 @@ namespace _Project.Code.Shared.Combat.Effects
             );
         }
 
-        /// <remarks>Статус с общим стеком хранится без источника: повторное наложение от любого попадает в тот же слот.</remarks>
         public CombatStatusApplyResult Apply(StatusDefinition definition, uint sourceNetworkId, float potency, uint tick)
         {
             bool isStackedPerSource = definition.StackScope == StatusStackScope.PerSource;
@@ -167,7 +163,6 @@ namespace _Project.Code.Shared.Combat.Effects
             return removed;
         }
 
-        /// <remarks>Последний элемент переезжает на место удалённого, поэтому обход с удалением идёт с конца.</remarks>
         public void RemoveAt(int index)
         {
             if (IsStored(index) == false)
@@ -230,10 +225,6 @@ namespace _Project.Code.Shared.Combat.Effects
             _nextPeriodicAtTicks[index] = PeriodicTick(tick, definition);
         }
 
-        /// <remarks>
-        /// Срок прибавляется к оставшемуся, а начало и периодика остаются прежними: статус тот же,
-        /// просто длится дольше. Бесконечный статус продлевать некуда.
-        /// </remarks>
         private void Extend(int index, StatusDefinition definition, uint tick)
         {
             uint expiresAtTick = _expiresAtTicks[index];

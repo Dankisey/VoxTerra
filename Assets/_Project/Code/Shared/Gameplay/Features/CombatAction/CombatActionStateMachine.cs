@@ -12,7 +12,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
     {
         private const ushort NO_DEFINITION = 0;
 
-        /// <summary>Фаза натяжения не кончается сама: из неё выводит отпускание.</summary>
         private const uint OPEN_ENDED_PHASE = 0u;
 
         public static CombatActionState Idle => default(CombatActionState);
@@ -35,7 +34,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return action.PhaseIndex == (byte)CombatActionPhase.Dead;
         }
 
-        /// <remarks>Фаза считается прошедшей в свой последний тик: следующая начинается со следующего.</remarks>
         public static bool IsPhaseOver(CombatActionState action, uint tick)
         {
             return tick + 1u >= action.PhaseEndsAtTick;
@@ -132,7 +130,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
-        /// <remarks>Фиксации с нулём тиков нет: такое действие кончается отходом.</remarks>
         public static CombatActionState AdvanceAction(CombatActionState action, uint tick, CombatActionDefinition definition)
         {
             if (definition == null)
@@ -147,11 +144,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return AdvanceStrike(action, tick, definition.ActiveTicks, definition.RecoveryTicks);
         }
 
-        /// <remarks>
-        /// Отпускание решается в тике, когда кнопку отпустили, и фаза, в которую оно переводит,
-        /// начинается в этом же тике: слабый заряд отменяет действие целиком, иначе действие идёт
-        /// дальше по definition. Отпускание, которое никуда не переводит, кончает действие.
-        /// </remarks>
         public static CombatActionState AdvanceCharge(CombatActionState action, uint tick, CombatActionDefinition definition, bool isHeld)
         {
             ChargeHoldRuleData charge = ActionInputRules.ChargeOf(definition);
@@ -187,16 +179,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
-        /// <remarks>
-        /// Прежний запуск, курс и заявленный тик остаются: по ним отображение узнаёт, какую позу
-        /// оборвали, и гасит её, а не бросает на одном кадре.
-        /// </remarks>
         public static CombatActionState EndedEarly(CombatActionState action, uint tick)
         {
             return Interrupted(action, CombatActionPhase.Neutral, tick, tick);
         }
 
-        /// <remarks>Повторное прерывание срок не укорачивает: выигрывает более позднее окончание.</remarks>
         public static CombatActionState Staggered(CombatActionState action, uint tick, int durationTicks)
         {
             uint endsAtTick = tick + (uint)durationTicks;

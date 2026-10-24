@@ -16,10 +16,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>
-    /// Действия здесь свои, а не лук и катана из каталога: правило обязано работать на любых числах,
-    /// а не только на тех, под которые его писали.
-    /// </remarks>
     [TestFixture]
     public sealed class ActionInputRulesTests
     {
@@ -169,7 +165,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(ActionTriggerClock.FiresAt(trigger, _charged, released, releaseTick + 1u), Is.False, "сработало после отпускания");
         }
 
-        /// <remarks>Иначе инструкция отхода сработала бы в тик, когда машина фаз держит действие в другой фазе.</remarks>
         [Test]
         public void RecoveryAfterRelease_StartsWhereTheMachineStartsIt()
         {

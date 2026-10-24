@@ -5,7 +5,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
-    /// <remarks>Спадает ли статус со смертью, решает его definition, а не система.</remarks>
     public sealed class RemoveStatusesOnDeathSystem : IteratingSystem
     {
         private readonly CombatCatalog _catalog;

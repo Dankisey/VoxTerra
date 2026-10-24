@@ -4,10 +4,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
 {
-    /// <remarks>
-    /// Формула одна на проект: <c>(Base + сумма Add) * произведение Multiply</c>. Произведение float
-    /// зависит от порядка, поэтому модификаторы перебираются в стабильном порядке ключа.
-    /// </remarks>
     public sealed class ResolveCombatStatsSystem : IteratingSystem
     {
         public ResolveCombatStatsSystem(Contexts contexts)

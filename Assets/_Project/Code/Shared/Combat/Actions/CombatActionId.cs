@@ -8,7 +8,6 @@ namespace _Project.Code.Shared.Combat.Actions
         Dodge = 3,
         Ability = 4,
 
-        /// <summary>Атака существа: боевое действие из его вида, без связки, слотов и предсказания.</summary>
         CreatureAttack = 5
     }
 }

@@ -106,7 +106,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_errors, Is.Empty, JoinErrors());
         }
 
-        /// <remarks>Поиск типов нужен только тесту: новые данные требуют явной регистрации поддержки.</remarks>
         [Test]
         public void EveryConcreteLastingEffectInShared_HasOneModuleAndAUniqueNonzeroTag()
         {

@@ -4,11 +4,6 @@ using Zenject;
 
 namespace _Project.Code.Shared.Combat.Hitboxes
 {
-    /// <summary>Убирает из истории боя принятые действия уничтоженных сущностей.</summary>
-    /// <remarks>
-    /// Слушает уничтожение в контексте, а не вызывается из фабрик: игроков, мобов и будущих спавнеров
-    /// уничтожают разные места, и каждое забыло бы про историю.
-    /// </remarks>
     public sealed class CombatHistoryCleaner : IInitializable, IDisposable
     {
         private readonly GameContext _game;

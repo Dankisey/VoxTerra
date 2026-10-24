@@ -144,10 +144,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(entity.moveSpeed.Value, Is.EqualTo(BASE_MOVE_SPEED * 1.5f).Within(0.0001f));
         }
 
-        /// <remarks>
-        /// Статус нарочно не снимается смертью: иначе он снимался бы тем же тиком, и тест прошёл
-        /// бы и без проверки на входе.
-        /// </remarks>
         [Test]
         public void Apply_ToDeadTarget_IsIgnored()
         {

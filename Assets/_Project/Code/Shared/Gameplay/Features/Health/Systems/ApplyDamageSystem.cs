@@ -7,10 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <remarks>
-    /// Множители урона обоих сторон перемножаются здесь, в самом конце: отменённый фильтром урон
-    /// ничего не пересчитывает.
-    /// </remarks>
     public sealed class ApplyDamageSystem : IExecuteSystem
     {
         private const uint NO_SOURCE = 0u;
@@ -65,10 +61,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             entity.AddDamageApplied(applied, fullAmount);
         }
 
-        /// <remarks>
-        /// Внутри пачки — по цели и эффекту: так один набор эффектов бьёт несколько целей или одну цель
-        /// несколькими эффектами. Запросы, равные по всем ключам, дают одинаковое списание.
-        /// </remarks>
         private static int CompareRequests(GameEntity left, GameEntity right)
         {
             DamageRequestComponent leftRequest = left.damageRequest;
@@ -93,10 +85,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             return request.SourceNetworkId == NO_SOURCE ? null : _game.GetEntityWithNetworkId(request.SourceNetworkId);
         }
 
-        /// <remarks>
-        /// Снимается здесь, потому что только здесь известно, что урон случился. Непрямой урон не выдаёт
-        /// никого — бьющего в этот момент нет.
-        /// </remarks>
         private void RevealBothSides(GameEntity target, GameEntity source, DamageRequestComponent request)
         {
             if (request.IsIndirect)
@@ -116,10 +104,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 CombatInvulnerability.BreakByAttacking(source, _catalog.Definitions);
         }
 
-        /// <remarks>
-        /// Непрямой урон — утопление, ловушка, горение — боя не начинает: бьющего в этот момент нет,
-        /// и пловец без воздуха иначе доставал бы оружие.
-        /// </remarks>
         private static void ExtendCombatMode(GameEntity target, GameEntity source, DamageRequestComponent request, uint tick)
         {
             if (target.hasCombatModeUntilTick == false || request.IsIndirect)

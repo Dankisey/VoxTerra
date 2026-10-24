@@ -8,7 +8,6 @@ using _Project.Code.Shared.Combat.Validation;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
 {
-    /// <remarks>Попадания удара судит StrikeVolumeJudge с историей и записями уже задетых целей.</remarks>
     public sealed class StrikeVolumeTargetingModule : CombatTargetingModule<StrikeVolumeCombatTargetingData>
     {
         private const byte HASH_TAG = 8;

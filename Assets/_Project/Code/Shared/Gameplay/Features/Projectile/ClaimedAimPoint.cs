@@ -4,22 +4,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Куда целится выстрел: точка под перекрестием из команды, если она лежит на луче прицела.</summary>
-    /// <remarks>
-    /// Своя точка у сервера развела бы траекторию стрелы у стрелка с серверной: персонажи у них стоят
-    /// в разных местах. Поэтому сервер лишь проверяет, что точка клиента лежит на луче прицела.
-    /// </remarks>
     public static class ClaimedAimPoint
     {
-        /// <summary>Дальше этого клиент перекрестие не щупает.</summary>
-        /// <remarks>
-        /// С запасом на самый дальний прицел: дальность самого дальнего снаряда плюс отъезд камеры от персонажа.
-        /// Точку дальше предела выстрела сервер всё равно подтягивает к пределу.
-        /// </remarks>
         public const float MAX_DISTANCE = 64f;
 
-        /// <summary>Насколько точка может отойти от луча и всё ещё считаться лежащей на нём.</summary>
-        /// <remarks>Это запас на округление float в далёком мире, а не на неточность игрока.</remarks>
         private const float ON_RAY_TOLERANCE = 0.05f;
 
         private const float MIN_DISTANCE = 0.0001f;
@@ -37,10 +25,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return ray.Origin + ray.Direction * distance;
         }
 
-        /// <remarks>
-        /// Точку дальше предела не отвергаем: клиент щупает дальше любого выстрела, и раз он
-        /// ничего не встретил до своей точки, то и до предела ничего нет.
-        /// </remarks>
         private static bool TryMeasureAlongRay(CombatAimRay ray, float3 claimedPoint, out float distance)
         {
             distance = 0f;

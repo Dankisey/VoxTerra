@@ -4,11 +4,6 @@ using _Project.Code.Shared.Combat.LastingEffects;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    /// <summary>Проверяет длящиеся эффекты статуса тем же порядком, что и мгновенные.</summary>
-    /// <remarks>
-    /// Окно парирования в статусе одно: пойманный удар снимает статус целиком, и второе окно
-    /// ушло бы вместе с первым, так ничего и не поймав.
-    /// </remarks>
     public static class LastingEffectsValidator
     {
         private const int MAX_PARRY_WINDOWS = 1;

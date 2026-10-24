@@ -118,7 +118,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(clockEvent, Is.EqualTo(moduleEvent));
         }
 
-        /// <remarks>Поиск типов нужен только тесту: новые данные требуют явной регистрации поддержки.</remarks>
         [Test]
         public void EveryConcreteTriggerInShared_HasOneModuleAndAUniqueNonzeroTag()
         {

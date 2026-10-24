@@ -4,22 +4,12 @@ using _Project.Code.Shared.Combat.LastingEffects;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
-    /// <summary>Рецепты статусов защиты, усиления, ослабления и ответных эффектов.</summary>
     internal sealed class CombatStatusDefaults
     {
-        /// <summary>
-        /// Щит снимается по прибытии домой; срок — только страховка от застрявшего по пути существа:
-        /// минута бега больше любой привязки.
-        /// </summary>
         private const int RETURN_HOME_SHIELD_TICKS = 1800;
 
-        /// <summary>Поле периода обязано быть не меньше тика, даже без периодических эффектов.</summary>
         private const int LASTING_ONLY_PERIOD_TICKS = 1;
 
-        /// <remarks>
-        /// Статусы способностей хранятся по источнику: очистка отличает свой бафф от чужого только
-        /// по нему, а общий слот стёр бы источник, и второе дыхание сняло бы собственный клич.
-        /// </remarks>
         private const int SINGLE_SOURCE_INSTANCE = 1;
         private const bool BROKEN_BY_ATTACKING = true;
         private const bool KEPT_WHILE_ATTACKING = false;
@@ -37,30 +27,16 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const float MARK_DAMAGE_TAKEN_MULTIPLIER = 1.3f;
         private const int LEAP_INVULNERABLE_TICKS = 12;
 
-        /// <remarks>
-        /// Рывок спасает от одного удара, дым — от связки, и за это платят самым долгим откатом в наборе.
-        /// Столько же живут облако и белая обводка: картинка кончается там же, где защита.
-        /// </remarks>
         private const int SMOKE_SCREEN_INVULNERABLE_TICKS = 60;
 
-        /// <remarks>
-        /// Невидимость — не продолжение защиты, а выход из боя. Первый прямой урон в любую сторону её снимает,
-        /// поэтому длинный срок не ломает бой.
-        /// </remarks>
         private const int SMOKE_SCREEN_INVISIBLE_TICKS = 900;
         private const float TRAP_SLOW_MULTIPLIER = 0.5f;
         private const int TRAP_SLOW_TICKS = 18;
 
-        /// <remarks>
-        /// Окно в секунду, и ловит оно <b>один</b> удар, поэтому длинное окно не превращается
-        /// в блок. Окно короче секунды с задержкой сети не успевает. Растягивать его надо
-        /// вместе с отходом, иначе стойка опустится раньше, чем закроется окно.
-        /// </remarks>
         private const int PARRY_WINDOW_TICKS = 30;
         private const int PARRY_STAGGER_TICKS = 30;
         private const int GLIDER_HIT_STAGGER_TICKS = 30;
 
-        /// <remarks>Статус накладывается на первом тике рывка: окно с первого по восьмой тик рывка.</remarks>
         private const int DODGE_IFRAME_TICKS = 7;
         private const int SPAWN_PROTECTION_TICKS = 60;
 

@@ -3,11 +3,6 @@ using _Project.Code.Shared.Combat.InputRules;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Цепочка <c>With…</c> для фаз, правил ввода и инструкций, общая для всех видов боевого действия.</summary>
-    /// <remarks>
-    /// Обобщённая, чтобы после неё способность оставалась способностью и цепочка продолжалась
-    /// её собственными <c>With…</c>: откатом, зарядами, толчком.
-    /// </remarks>
     public static class CombatActionDefinitionExtensions
     {
         public static T WithWindupTicks<T>(this T definition, int windupTicks) where T : CombatActionDefinition
@@ -31,7 +26,6 @@ namespace _Project.Code.Shared.Combat.Definitions
             return definition;
         }
 
-        /// <summary>Пловец может начать это действие.</summary>
         public static T WithUsableInWater<T>(this T definition) where T : CombatActionDefinition
         {
             definition.SetUsableInWater(true);

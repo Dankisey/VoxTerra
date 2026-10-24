@@ -4,10 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <remarks>
-    /// Фильтр PvP считает край наоборот — без команды урон между игроками блокируется. Там умолчание
-    /// «не бить, пока непонятно», здесь — «не считать союзником того, про кого ничего не известно».
-    /// </remarks>
     public static class TeamRelation
     {
         public static bool AreAllies(GameEntity left, GameEntity right)
@@ -26,7 +22,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             return left.hasTeamId && right.hasTeamId && AreAllies(left.teamId.Value, right.teamId.Value);
         }
 
-        /// <summary>Враги по сторонам или по провокации: существо мстит нейтралу, который его ударил.</summary>
         public static bool AreEnemies(GameEntity source, GameEntity target)
         {
             if (source == target)

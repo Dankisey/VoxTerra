@@ -5,11 +5,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Вертикальный поток плавно приближает скорость летящего снаряда к скорости воздуха.</summary>
     public static class ProjectileAirflow
     {
-        /// <param name="elapsedTicks">Доля симуляционного тика, не секунды: один подшаг занимает 1 / число подшагов.</param>
-        /// <remarks>Вызывается после обычной гравитации. Вне потока скорость не меняется.</remarks>
         public static void Apply(
             IWorld world,
             float3 position,

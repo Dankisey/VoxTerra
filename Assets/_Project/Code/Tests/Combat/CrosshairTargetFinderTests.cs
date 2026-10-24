@@ -60,10 +60,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(aim.Point.z, Is.EqualTo(RANGE).Within(TOLERANCE));
         }
 
-        /// <remarks>
-        /// Луч идёт параллельно грани ромба через угол коробки по осям мира: в эту коробку он попадает,
-        /// в настоящую повёрнутую — нет.
-        /// </remarks>
         [Test]
         public void Crosshair_RayThroughTheEmptyCornerOfATurnedBody_MissesIt()
         {
@@ -85,7 +81,6 @@ namespace _Project.Code.Tests.Combat
 
             CrosshairAim aim = new CrosshairTargetFinder().Find(new TestWorld(), ray, RANGE, characters);
 
-            // Ромб |x| + |z - 5| <= 0.3·√2: на x = 0.1 луч входит и выходит симметрично вокруг z = 5.
             Assert.That(aim.TargetNetworkId, Is.EqualTo(3u));
             Assert.That(IsInsideTurnedBox(aim.Point, _turnedFeet), Is.True, "точка " + aim.Point + " висит в пустоте");
             Assert.That(aim.Point.z, Is.EqualTo(5f).Within(TOLERANCE));
@@ -141,7 +136,6 @@ namespace _Project.Code.Tests.Combat
             return new VisibleCharacter(networkId, BodyHitbox.Standing(RADIUS, HEIGHT), feet, quaternion.identity);
         }
 
-        /// <summary>Боец с одной коробкой торса, повёрнутый на 45°: в плане это ромб внутри своей коробки по осям мира.</summary>
         private static VisibleCharacter Turned(uint networkId, float3 feet)
         {
             BodyBox torso = new BodyBox(new float3(0f, _turnedHalf.y, 0f), _turnedHalf * 2f);

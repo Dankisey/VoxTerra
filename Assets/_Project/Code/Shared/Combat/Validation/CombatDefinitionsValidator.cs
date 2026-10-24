@@ -4,8 +4,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    /// <summary>Проверяет числа и эффекты способностей, статусов, снарядов и зон.</summary>
-    /// <remarks>Фазы и инструкции способности проверяет общий <see cref="CombatActionValidator"/>.</remarks>
     public static class CombatDefinitionsValidator
     {
         private const int MIN_CHARGES = 1;
@@ -97,11 +95,6 @@ namespace _Project.Code.Shared.Combat.Validation
             CombatEffectsValidator.ValidateRequired(projectile.ImpactEffects, owner, knownIds, errors);
         }
 
-        /// <summary>Проверяет зону: она обязана иметь размер, срок и период.</summary>
-        /// <remarks>
-        /// Ноль в периоде опаснее прочих опечаток: зона срабатывала бы каждый тик. Пустые списки эффектов
-        /// у зоны законны, в отличие от способности и снаряда: облако дыма только показывает окно неуязвимости.
-        /// </remarks>
         public static void ValidateZone(ZoneDefinition zone, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (zone == null)
@@ -128,7 +121,6 @@ namespace _Project.Code.Shared.Combat.Validation
             CombatEffectsValidator.Validate(zone.StayEffects, owner + ", пребывание", knownIds, errors);
         }
 
-        /// <remarks>Пустой набор законен: ответ парирования без эффектов просто ничего не добавляет к погашенному удару.</remarks>
         public static void ValidateEffectSet(EffectSetDefinition effectSet, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (effectSet == null)

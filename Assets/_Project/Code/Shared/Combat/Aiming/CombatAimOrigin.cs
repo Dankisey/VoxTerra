@@ -3,18 +3,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Aiming
 {
-    /// <summary>Точка, из которой выходит луч прицела: фактическая камера игрока из команды ввода.</summary>
-    /// <remarks>
-    /// Формулой её не посчитать: на переходе в боевой режим формула даёт конечную позу, а игрок
-    /// смотрит через ту, что на экране. Пустая точка — «камеры ещё нет» (до первого кадра,
-    /// выделенный сервер, достроенный тик): тогда прицел выходит из глаз персонажа.
-    /// </remarks>
     public static class CombatAimOrigin
     {
-        /// <remarks>
-        /// Свободная камера отъезжает не дальше <c>CameraSettings.FreeMaxDistance</c>, здесь тот же предел
-        /// с запасом. Это граница доверия к клиенту, а не число для подбора, поэтому константа.
-        /// </remarks>
         private const float MAX_DISTANCE = 16f;
 
         private const float MIN_DISTANCE = 0.0001f;
@@ -39,8 +29,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return isWithinTrust ? input.CameraPosition : eye + offset / distance * MAX_DISTANCE;
         }
 
-        /// <summary>Глаза персонажа: точка, вокруг которой вращается боевая камера, повёрнутая с курсом взгляда.</summary>
-        /// <remarks>Одна точка на всех — прицел без камеры, центр камеры и обзор объёмных способностей.</remarks>
         public static float3 EyeOf(float3 feet, float yaw, CombatAimParams aim)
         {
             float3 offset = aim.PivotOffset;

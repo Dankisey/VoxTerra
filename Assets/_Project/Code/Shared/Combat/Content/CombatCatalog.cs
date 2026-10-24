@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Content
 {
-    /// <summary>Серверный ассет с боевыми числами и стабильными идентификаторами.</summary>
     [CreateAssetMenu(fileName = "CombatCatalog", menuName = "CubePG/Combat/Combat Catalog")]
     public sealed class CombatCatalog : ScriptableObject
     {
@@ -18,7 +17,6 @@ namespace _Project.Code.Shared.Combat.Content
         public CombatAimParams Aim => _aim;
         public CombatCatalogData Definitions => _definitions;
 
-        /// <summary>Подменяет весь блок definition. Только для авторинга и тестов.</summary>
         public void ApplyDefinitionsForAuthoring(CombatCatalogData definitions)
         {
             _definitions = definitions ?? new CombatCatalogData();

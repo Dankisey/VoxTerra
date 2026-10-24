@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Aiming
 {
-    /// <summary>Чистые данные виртуальной камеры, общие для aim resolver и клиента.</summary>
     public readonly struct CombatCameraPose
     {
         public readonly float3 Pivot;
@@ -19,7 +18,6 @@ namespace _Project.Code.Shared.Combat.Aiming
         }
     }
 
-    /// <summary>Луч виртуального прицела после сокращения камеры о воксельный мир.</summary>
     public readonly struct CombatAimRay
     {
         public readonly float3 Origin;
@@ -54,12 +52,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return PoseBehind(feet, yaw, pitch, distance, shoulderOffset, aim);
         }
 
-        /// <summary>Камера на заданном расстоянии позади глаз, сдвинутая к плечу в осях курса.</summary>
-        /// <remarks>
-        /// Прицел лука ставит камеру вплотную к плечу, и смещение там задано метрами: зум на него не влияет.
-        /// Точка вращения и направление взгляда те же, что у обычной боевой камеры, поэтому две позы смешиваются
-        /// одним сдвигом положения.
-        /// </remarks>
         public static CombatCameraPose PoseBehind(
             float3 feet,
             float yaw,
@@ -77,11 +69,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return new CombatCameraPose(pivot, position, forward);
         }
 
-        /// <summary>Во сколько раз смещение к плечу больше заданного на этом расстоянии.</summary>
-        /// <remarks>
-        /// Кадр задаётся углом, а не метрами, поэтому смещение растёт с расстоянием; отсчёт от ближнего
-        /// зума, на нём кадр подбирался. Непроверенный каталог с нулевым <c>MinZoom</c> даёт единицу.
-        /// </remarks>
         public static float ShoulderScale(float distance, float minZoom)
         {
             bool hasMinZoom = minZoom > MIN_LENGTH;
@@ -94,11 +81,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return ResolveCollision(world, desired, collisionMargin, NO_PROBE);
         }
 
-        /// <remarks>
-        /// У камеры есть ближняя плоскость, и склон рядом с линией «глаз — камера» в неё попадает, хотя
-        /// линию не пересекает: сквозь него видно пустоту. Четыре параллельных луча грубее движения сферы,
-        /// но решают ровно этот случай. Радиус приезжает от сервера: по этой же позе считается прицел.
-        /// </remarks>
         public static CombatCameraPose ResolveCollision(
             IWorld world,
             CombatCameraPose desired,
@@ -129,7 +111,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return new CombatCameraPose(desired.Pivot, position, desired.Forward);
         }
 
-        /// <summary>Строит aim ray после того, как позиция камеры уже сокращена столкновением.</summary>
         public static CombatAimRay AimRayOf(CombatCameraPose pose)
         {
             return new CombatAimRay(pose.Position, pose.Forward);
@@ -157,7 +138,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return ZoomByteOfNormalized(normalized);
         }
 
-        /// <summary>Упирается ли линия камеры в нижнюю грань блока: над ней карниз или потолок, а не стена.</summary>
         private static bool IsBlockedByCeiling(IWorld world, float3 pivot, float3 direction, float distance)
         {
             bool isBlocked = VoxelRaycast.TryFirstSolid(world, pivot, direction, distance, out _, out float3 faceNormal);
@@ -165,10 +145,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return isBlocked && faceNormal.y < 0f;
         }
 
-        /// <remarks>
-        /// Карниз или потолок не приближает камеру к игроку: она опускается под него на той же дистанции.
-        /// Наименьшее свободное опускание уточняется делением пополам, чтобы камера шла плавно, а не ступеньками.
-        /// </remarks>
         private static bool TryDuckUnder(IWorld world, CombatCameraPose desired, float probeRadius, out CombatCameraPose ducked)
         {
             ducked = desired;
@@ -214,7 +190,6 @@ namespace _Project.Code.Shared.Combat.Aiming
             return FreeDistanceOf(world, desired.Pivot, displacement / distance, distance, probeRadius) >= distance;
         }
 
-        /// <summary>Сколько можно отойти от точки вращения, чтобы ни один щуп не вошёл в блок.</summary>
         private static float FreeDistanceOf(
             IWorld world,
             float3 pivot,

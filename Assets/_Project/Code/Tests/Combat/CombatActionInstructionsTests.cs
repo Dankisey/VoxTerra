@@ -15,10 +15,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>
-    /// Действие здесь — голое определение из каталога, ни удар катаны, ни способность: общая система обязана
-    /// найти его по номеру из состояния и считать момент из фаз definition.
-    /// </remarks>
     [TestFixture]
     public sealed class CombatActionInstructionsTests
     {
@@ -136,8 +132,6 @@ namespace _Project.Code.Tests.Combat
             return action;
         }
 
-        /// <returns>Тики, в которые появились запросы.</returns>
-        /// <remarks>Запросы снимаются после каждого тика, как их снял бы cleanup.</remarks>
         private List<uint> RunWholeAction(IMatcher<GameEntity> requestMatcher)
         {
             List<uint> firedTicks = new List<uint>();
@@ -159,10 +153,6 @@ namespace _Project.Code.Tests.Combat
             return firedTicks;
         }
 
-        /// <remarks>
-        /// Состояние выставлено один раз и не двигается: система обязана решать по тикам definition, а не по фазе.
-        /// Команды у исполнителя нет — он живёт в тике сервера.
-        /// </remarks>
         private void CreateActor()
         {
             GameEntity actor = _contexts.game.CreateEntity();

@@ -18,7 +18,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public uint AbilityThreeReadyAtTick;
     }
 
-    /// <remarks>Число, а не флаг: откат возвращает по одному заряду.</remarks>
     [Game]
     public sealed class AbilityChargesComponent : IComponent
     {

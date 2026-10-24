@@ -5,7 +5,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    /// <summary>Проверяет целостность симуляционного контента до старта сетевой сессии.</summary>
     public static class CombatCatalogValidator
     {
         private const ushort RESERVED_ID = 0;
@@ -55,10 +54,6 @@ namespace _Project.Code.Shared.Combat.Validation
             return errors.Count == errorCountBefore;
         }
 
-        /// <remarks>
-        /// Номера способностей и оружия в контекст не попадают: на них не ссылается ни одно определение.
-        /// Номера ударов и способностей делят одно пространство, поэтому повтор между списками тоже ошибка.
-        /// </remarks>
         private static CombatCatalogKnownIds CollectKnownIds(CombatCatalogData data, List<string> errors)
         {
             Dictionary<ushort, CombatDefinition> statusIds = ValidateIds(data.Statuses, "Статус", errors);
@@ -124,10 +119,6 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add("Рывок: неверная регенерация стамины");
         }
 
-        /// <remarks>
-        /// Кадры рывка — статус: он обязан быть в каталоге и кончаться не позже самого рывка.
-        /// Пустая ссылка законна — такой рывок просто не защищает.
-        /// </remarks>
         private static void ValidateDodgeIframes(DodgeDefinition dodge, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (dodge.IframeStartTick < 0)
@@ -147,7 +138,6 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add("Рывок: кадры неуязвимости не могут длиться дольше самого рывка");
         }
 
-        /// <remarks>Защита появления — статус; пустая ссылка законна, такой игрок появляется без защиты.</remarks>
         private static void ValidateHealth(HealthDefinition health, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             bool hasInvalidPool = health.MaxHealth <= 0f || health.RegenPerTick < 0f;

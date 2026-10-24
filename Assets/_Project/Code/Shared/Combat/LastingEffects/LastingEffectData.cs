@@ -5,22 +5,12 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.LastingEffects
 {
-    /// <remarks>
-    /// Список расширяемый: новое правило — новое значение и одна ветка в
-    /// <see cref="LastingEffectStackScaler"/>, больше нигде стаки длящихся эффектов не считаются.
-    /// </remarks>
     public enum LastingEffectStackPolicy : byte
     {
         None,
         Multiply
     }
 
-    /// <summary>Эффект, который живёт на цели, пока живёт статус, в котором он лежит.</summary>
-    /// <remarks>
-    /// Отдельный базовый класс, а не наследник <see cref="CombatEffectData"/>: выбор в инспекторе
-    /// обязан предлагать только то, что умеет длиться. Своего срока у длящегося эффекта нет —
-    /// срок, стаки и снятие принадлежат статусу.
-    /// </remarks>
     [Serializable]
     public abstract class LastingEffectData
     {
@@ -66,11 +56,6 @@ namespace _Project.Code.Shared.Combat.LastingEffects
         public LastingEffectStackPolicy StackPolicy => _stackPolicy;
     }
 
-    /// <summary>Пока статус висит, цель нельзя ранить.</summary>
-    /// <remarks>
-    /// Снятие ударом носителя — поле, а не правило механики: дым бить из-под защиты не даёт,
-    /// а защита появления и кадры рывка от собственного удара не пропадают.
-    /// </remarks>
     [Serializable]
     public sealed class InvulnerabilityLastingEffectData : LastingEffectData
     {
@@ -91,15 +76,11 @@ namespace _Project.Code.Shared.Combat.LastingEffects
         public bool IsBrokenByAttacking => _isBrokenByAttacking;
     }
 
-    /// <summary>Пока статус висит, цель не замечают.</summary>
-    /// <remarks>Прошедший урон в любую сторону снимает статус целиком — правило механики, а не поле.</remarks>
     [Serializable]
     public sealed class InvisibilityLastingEffectData : LastingEffectData
     {
     }
 
-    /// <summary>Пока статус висит, первый пришедший удар гаснет, а атакующий получает ответ.</summary>
-    /// <remarks>Пустая ссылка на ответ законна: такое парирование просто гасит удар.</remarks>
     [Serializable]
     public sealed class ParryWindowLastingEffectData : LastingEffectData
     {
@@ -118,11 +99,6 @@ namespace _Project.Code.Shared.Combat.LastingEffects
         public EffectSetDefinition Reply => _reply;
     }
 
-    /// <summary>Пока статус висит, носитель возвращает себе долю нанесённого урона.</summary>
-    /// <remarks>
-    /// Окно на носителе, а не свойство пачки эффектов: урон залпа стрел приходит через несколько
-    /// тиков, и мгновенный эффект к этому моменту исчез бы.
-    /// </remarks>
     [Serializable]
     public sealed class LifestealLastingEffectData : LastingEffectData
     {

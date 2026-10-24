@@ -12,10 +12,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    /// <remarks>
-    /// Каждая задетая цель получает свою пачку эффектов: так урон одного реза по двум целям остаётся двумя ударами.
-    /// Цели приходят отсортированными по <c>NetworkId</c>: от порядка зависит порядок запросов.
-    /// </remarks>
     public sealed class StrikeVolumeJudge
     {
         private const bool IS_HISTORICALLY_VALIDATED = true;
@@ -36,7 +32,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
         private uint CurrentTick => (uint)_game.simulationTick.Value;
 
-        /// <returns>Кого шаг удара задел: по этому инструкции узнают событие «попал».</returns>
         public AbilityTargetBuffer Strike(in ActionFiring firing, CombatHitShapeDefinition volume, List<GameEntity> targets, ActionHitRecords records)
         {
             AbilityTargetBuffer struck = default;
@@ -64,9 +59,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return struck;
         }
 
-        /// <remarks>
-        /// Окно отката проверяется на каждом шаге: принятый старт не делает законным любой следующий.
-        /// </remarks>
         private bool CanJudgeStepAt(in ActionFiring firing)
         {
             if (_history == null)
@@ -103,7 +95,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             if (CombatHitQuery.TryHit(attackShape, hitboxPose, out hit) == false)
                 return false;
 
-            // От глаз, как у способностей: из ступней луч упирался в уступ, на котором стоит цель.
             float3 eye = CombatAimOrigin.EyeOf(firing.SourceFeet, firing.Action.LockedYaw, _catalog.Aim);
 
             return CombatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);

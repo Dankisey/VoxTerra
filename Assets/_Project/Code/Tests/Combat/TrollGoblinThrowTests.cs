@@ -15,7 +15,6 @@ using UnityEditor;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Бросок гоблина: захват своего под рукой, вис, полёт дугой, попадание, приземление и обрывы.</summary>
     [TestFixture]
     public sealed class TrollGoblinThrowTests
     {
@@ -43,10 +42,8 @@ namespace _Project.Code.Tests.Combat
         private const int THROW_ROW = 5;
         private const int SETTLE_TICKS = 2;
 
-        /// <summary>Поворот к цели сглажен и ограничен скоростью: точно в линию он не встаёт.</summary>
         private const float GRAB_BEARING_TOLERANCE = 8f;
 
-        /// <summary>Пока тролль оглушён и брошенный долетел бы.</summary>
         private const int STUNNED_WATCH_TICKS = 45;
 
         private static readonly float3 _holdPoint = new float3(-1.8f, 2.8f, -0.15f);
@@ -102,7 +99,6 @@ namespace _Project.Code.Tests.Combat
                 float3 velocity = BodyThrowArc.LaunchVelocityOf(from, to, course, THROW_ANGLE, MAX_THROW_SPEED, GRAVITY);
                 float3 position = from;
 
-                // Шаг движения: тяжесть в скорость, затем перемещение — пока тело не пролетит точку по горизонтали.
                 while (position.z < to.z)
                 {
                     velocity.y += GRAVITY * SimulationTime.TICK_DELTA;
@@ -237,7 +233,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Гоблин прямо перед троллем, а рука опускается слева впереди: тролль доворачивается вправо.</remarks>
         [Test]
         public void ChosenGoblinInFront_TrollTurnsToPutItUnderTheHand_AndBackToTheEnemyBeforeTheCourseLocks()
         {
@@ -354,7 +349,6 @@ namespace _Project.Code.Tests.Combat
             return AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(EMPTY_HAND_PATH);
         }
 
-        /// <summary>Тролль лицом к игроку, гоблин его шайки под левой рукой спиной к игроку: сам не увидит и не начнёт стрелять.</summary>
         private sealed class ThrowScene
         {
             public GameEntity Troll;
@@ -372,7 +366,6 @@ namespace _Project.Code.Tests.Combat
                     Goblin = scene.SpawnCampGoblin(new float3(-1f, ground, 1f), math.PI, camp)
                 };
 
-                // Разрешения новый моб получает со своим первым тиком; врага ещё нет, и сам тролль атаку не начнёт.
                 scene.RunTicks(SETTLE_TICKS);
                 gang.Player = scene.SpawnDurablePlayer(new float3(0.5f, ground + playerRise, 0.5f + distance));
                 gang.PlayerHealth = gang.Player.health.Current;

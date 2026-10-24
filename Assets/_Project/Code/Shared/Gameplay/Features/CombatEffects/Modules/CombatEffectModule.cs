@@ -14,8 +14,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         ChargedShot
     }
 
-    /// <summary>Поддержка данных эффекта: каталог, сверка содержимого и выпуск ECS-запроса.</summary>
-    /// <remarks>Модуль не меняет состояние цели. Запрос исполняет система соответствующей механики.</remarks>
     public abstract class CombatEffectModule
     {
         public abstract Type DataType { get; }
@@ -26,7 +24,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         public abstract void Validate(CombatEffectData effect, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors, bool isChargedAction);
         public abstract void WriteFields(CombatContentHashWriter writer, CombatEffectData effect);
         public abstract void EmitRequest(GameContext game, CombatEffectData effect, in CombatEffectContext context, ushort effectId, uint targetNetworkId);
-        /// <remarks>Запуск занимает номер даже тогда, когда его цель не позволяет предсказать вылет.</remarks>
         public virtual bool TryGetProjectile(CombatEffectData effect, out ProjectileDefinition projectile)
         {
             projectile = null;

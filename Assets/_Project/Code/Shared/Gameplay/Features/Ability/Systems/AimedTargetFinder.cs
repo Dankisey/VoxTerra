@@ -10,15 +10,13 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
-    /// <remarks>Позиция цели откатывается историей к заявленному тику: клиент видел её там, а не здесь.</remarks>
     public sealed class AimedTargetFinder
     {
-        /// <summary>Свою дальность клиент уже проверил; здесь отсекается грубый обман, а не полметра между двумя взглядами на мир.</summary>
         private const float REACH_TOLERANCE = 1f;
 
         private const float BODY_MIDDLE_SHARE = 0.5f;
 
-        /// <summary>Макушка чуть ниже роста: луч ровно в верхнюю грань коробки задевает соседний блок.</summary>
+        // Below the top face: a ray at the exact top touches the next block.
         private const float HEAD_SHARE = 0.9f;
 
         private readonly GameContext _game;
@@ -73,7 +71,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             return TeamRelation.Matches(source, target, side);
         }
 
-        /// <remarks>Та же описанная коробка, в которую упирается луч прицела.</remarks>
         private static float3 NearestBodyPoint(CombatHistoryPose pose, float3 point)
         {
             pose.Hitbox.BoundsOf(pose.Position, pose.Rotation, out float3 minimum, out float3 maximum);
@@ -81,11 +78,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             return math.clamp(point, minimum, maximum);
         }
 
-        /// <remarks>
-        /// Видимость — от камеры, откуда игрок и смотрел, а не от ступней: луч от ступней режется
-        /// любой ступенькой, поверх которой цель видна. Двух точек тела хватает, чтобы цель за
-        /// низкой кочкой, у которой видна одна голова, тоже считалась видимой.
-        /// </remarks>
         private bool IsVisibleFrom(float3 origin, CombatHistoryPose pose)
         {
             bool isMiddleVisible = IsSeen(origin, BodyPoint(pose, BODY_MIDDLE_SHARE));
@@ -107,10 +99,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             return pose.Hitbox.PointAt(pose.Position, pose.Rotation, heightShare);
         }
 
-        /// <remarks>
-        /// Камера из команды шага, а курс — запомненный на старте: без камеры прицел выходит из глаз,
-        /// и повёрнуты они туда, куда смотрело действие, а не куда игрок довернул мышь за замах.
-        /// </remarks>
         private static InputCommand SeenFrom(in ActionFiring firing)
         {
             InputCommand command = firing.Command;

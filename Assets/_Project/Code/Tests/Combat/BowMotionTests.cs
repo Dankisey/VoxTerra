@@ -21,7 +21,6 @@ namespace _Project.Code.Tests.Combat
         private const int SAMPLES = 120;
         private const float SCALE = 1f;
 
-        /// <summary>Мельче этого задевание тела незаметно на глаз.</summary>
         private const float ALLOWED_PENETRATION = 0.03f;
 
         private const float MIN_BOW_HAND_FORWARD = 0.3f;
@@ -50,7 +49,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(phases, Is.Unique);
         }
 
-        /// <remarks>Иначе поза стала бы нулевой в центре персонажа.</remarks>
         [Test]
         public void TrackPhase_UnknownPhase_FallsBackToRecovery()
         {
@@ -92,10 +90,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(animation.HasMotion, Is.True, "поза лука без движения");
         }
 
-        /// <remarks>
-        /// Кисти — отдельные кубики, и заехавшая в грудь кисть видна сразу. Голова широкая,
-        /// поэтому тянущая рука уходит не к щеке, а ниже, вдоль корпуса.
-        /// </remarks>
         [Test]
         public void Asset_HandsStayOutOfTheBody()
         {
@@ -142,10 +136,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(ActionTrackPoses.SampleBow(track, CombatActionPhase.Release, 0f).BowRoll, Is.LessThan(0f));
         }
 
-        /// <remarks>
-        /// Тетиву тянут в плоскости лука, поэтому лук доворачивается на тянущую кисть;
-        /// в стойке кисти сомкнуты, и доворачивать не на что.
-        /// </remarks>
         [Test]
         public void Asset_BowTurnsFromCharacterTowardAimOnlyWhileDrawn()
         {
@@ -194,7 +184,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Эта линия ведёт стрелу от персонажа слева к центру прицела.</remarks>
         [Test]
         public void Asset_StringHandStaysLeftOfTheBowHandAtFullDraw()
         {
@@ -205,7 +194,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <remarks>Тянущая кисть следует за хвостом стрелы и не должна уезжать от авторской точки.</remarks>
         [Test]
         public void Asset_StringHandKeepsItsAuthoredSidePosition()
         {

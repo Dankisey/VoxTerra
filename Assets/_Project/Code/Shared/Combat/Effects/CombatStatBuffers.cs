@@ -33,12 +33,6 @@ namespace _Project.Code.Shared.Combat.Effects
         }
     }
 
-    /// <summary>Модификаторы статов, выведенные из висящих статусов.</summary>
-    /// <remarks>
-    /// Своих сроков у модификатора нет: набор пересобирается целиком, когда меняются статусы.
-    /// Ключ — стат, источник статуса, номер статуса и номер длящегося эффекта в нём; по нему
-    /// модификаторы складываются в стабильном порядке.
-    /// </remarks>
     public unsafe struct CombatStatModifierBuffer
     {
         private fixed ushort _statIds[CombatRuntimeLimits.STAT_MODIFIER_CAPACITY];
@@ -67,7 +61,6 @@ namespace _Project.Code.Shared.Combat.Effects
             );
         }
 
-        /// <summary>Добавляет модификатор; переполненный набор новый не принимает.</summary>
         public bool TryAdd(
             ushort statId,
             uint sourceNetworkId,
@@ -101,8 +94,6 @@ namespace _Project.Code.Shared.Combat.Effects
         }
     }
 
-    /// <summary>Базовые и пересчитанные значения статов одной сущности.</summary>
-    /// <remarks>partial: генератор репликации дописывает сюда запись и чтение приватных буферов.</remarks>
     public unsafe partial struct CombatStatBuffer
     {
         private const int NOT_FOUND = -1;
@@ -164,11 +155,6 @@ namespace _Project.Code.Shared.Combat.Effects
             return index != NOT_FOUND ? _resolvedValues[index] : MISSING_AMOUNT;
         }
 
-        /// <summary>Множитель этого вида. Стат, которого нет, считается единицей.</summary>
-        /// <remarks>
-        /// Отдельно от <see cref="ValueOf"/> из-за пустого случая: запас без стата равен нулю, а множитель
-        /// обязан быть единицей — иначе сущность без статов не наносила бы и не получала урона вовсе.
-        /// </remarks>
         public float MultiplierOf(CombatStatKind kind)
         {
             int index = IndexOf(kind);
@@ -183,7 +169,6 @@ namespace _Project.Code.Shared.Combat.Effects
             return index != NOT_FOUND ? _ids[index] : NO_STAT;
         }
 
-        /// <summary>Задаёт базовое значение стата: пересчёт остаётся за системой.</summary>
         public void SetBaseIfPresent(CombatStatKind kind, float value)
         {
             int index = IndexOf(kind);
@@ -204,11 +189,6 @@ namespace _Project.Code.Shared.Combat.Effects
             _resolvedValues[index] = value;
         }
 
-        /// <summary>Считает каждый стат как <c>(Base + сумма Add) * произведение Multiply</c>.</summary>
-        /// <remarks>
-        /// Модификаторы складываются в порядке стабильного ключа, а не хранения: хранение меняется
-        /// при удалении, а от порядка сложения float зависит последний бит результата.
-        /// </remarks>
         public void Resolve(CombatStatModifierBuffer modifiers)
         {
             int* ordered = stackalloc int[CombatRuntimeLimits.STAT_MODIFIER_CAPACITY];
@@ -272,7 +252,6 @@ namespace _Project.Code.Shared.Combat.Effects
             return NOT_FOUND;
         }
 
-        /// <remarks>Сортировка вставками по индексам: буфер маленький, а аллокаций здесь быть не должно.</remarks>
         private static void SortModifierIndices(CombatStatModifierBuffer modifiers, int* ordered)
         {
             for (int index = 1; index < modifiers.Count; index++)

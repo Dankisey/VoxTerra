@@ -320,10 +320,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u));
         }
 
-        /// <remarks>
-        /// Запрос, не попавший в очистку, процессор находил бы каждый тик и переставлял срок
-        /// на «сейчас плюс длительность».
-        /// </remarks>
         [Test]
         public void Cleanup_ProtectionStatusRequests_LiveExactlyOneTick()
         {
@@ -351,7 +347,6 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <remarks>По тику прихода владелец видел бы искры там, где сервер засчитывает урон.</remarks>
         [Test]
         public void Parry_JudgesAStrikeAtItsOwnTick_NotAtArrival()
         {
@@ -399,7 +394,6 @@ namespace _Project.Code.Tests.Combat
             parry.TearDown();
         }
 
-        /// <remarks>Этот тик спрашивает предсказание владельца.</remarks>
         [Test]
         public void Parry_RemembersTheTickOfTheStrikeItCaught()
         {
@@ -417,10 +411,6 @@ namespace _Project.Code.Tests.Combat
             parry.TearDown();
         }
 
-        /// <remarks>
-        /// На хосте предсказание судит удар уже после сервера, когда пойманный удар окно закрыл:
-        /// по одному сроку окна оно рисовало бы попадание рядом с искрами.
-        /// </remarks>
         [Test]
         public void ParryRules_StrikeOnTheCaughtTickStaysParried_TheNextOneDoesNot()
         {
@@ -450,7 +440,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(isFirstTickParriedWithoutWindow, Is.False, "«не ловило» не должно совпасть с нулевым тиком удара");
         }
 
-        /// <remarks>Окно не тратится на непарируемый удар: следующий обычный оно ещё поймает.</remarks>
         [Test]
         public void Parry_LetsAnUnparryableStrikeThrough_AndKeepsTheWindowOpen()
         {
@@ -506,7 +495,6 @@ namespace _Project.Code.Tests.Combat
             systems.Cleanup();
         }
 
-        /// <remarks>Статус накладывает себе сам носитель: так защита не зависит от PvP и команд.</remarks>
         private void Give(GameEntity carrier, StatusDefinition status, uint tick)
         {
             StatusApplier.Apply(carrier, status, carrier.networkId.Value, 1f, tick);

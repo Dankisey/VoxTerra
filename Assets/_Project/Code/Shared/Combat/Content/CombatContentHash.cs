@@ -12,11 +12,6 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Shared.Combat.Content
 {
-    /// <summary>Детерминированный отпечаток всех чисел, от которых зависит симуляция боя.</summary>
-    /// <remarks>
-    /// На отпечатке стоит рукопожатие: разошёлся хоть бит — клиент в бой не пускается, поэтому правка
-    /// отпечатка рассорит разные сборки. Метка у каждого вида своя: одна метка на два вида их не различит.
-    /// </remarks>
     public static class CombatContentHash
     {
         private const byte ABSENT = 0;
@@ -93,7 +88,6 @@ namespace _Project.Code.Shared.Combat.Content
             }
         }
 
-        /// <summary>Фазы, правила ввода и инструкции — общая часть удара оружия, выстрела и способности.</summary>
         private static void AddActionBody(CombatContentHashWriter writer, CombatActionDefinition action)
         {
             writer.AddInt(action.WindupTicks);
@@ -110,7 +104,6 @@ namespace _Project.Code.Shared.Combat.Content
                 AddInstruction(writer, instruction);
         }
 
-        /// <remarks>Метки правил ввода — одно пространство на все три списка: так их не спутать между списками.</remarks>
         private static void AddPressRules(CombatContentHashWriter writer, IReadOnlyList<ActionPressRuleData> rules)
         {
             writer.AddInt(rules.Count);
@@ -247,11 +240,6 @@ namespace _Project.Code.Shared.Combat.Content
                 writer.AddUshort(damageType.Id);
         }
 
-        /// <remarks>
-        /// У каждого оружия лежат обе части — лук и связка ударов, — и у чужого вида каждая
-        /// пишется пустой: метка отсутствия лука и ноль ударов. Числа самих ударов и выстрела лежат
-        /// в их боевых действиях и пишутся списком действий; оружие добавляет только ссылки и окна.
-        /// </remarks>
         private static void AddWeapons(CombatContentHashWriter writer, IReadOnlyList<WeaponDefinition> definitions)
         {
             List<WeaponDefinition> weapons = SortedById(definitions);
@@ -410,10 +398,6 @@ namespace _Project.Code.Shared.Combat.Content
                 AddEffect(writer, effect);
         }
 
-        /// <remarks>
-        /// У очистки чисел нет, но метка своя обязательна: без неё она неотличима от потерянного
-        /// эффекта, и каталог, где очистку заменили пустой ссылкой, давал бы тот же отпечаток.
-        /// </remarks>
         private static void AddEffect(CombatContentHashWriter writer, CombatEffectData effect)
         {
             CombatEffectModule module = null;
@@ -439,7 +423,6 @@ namespace _Project.Code.Shared.Combat.Content
                 AddLastingEffect(writer, effect);
         }
 
-        /// <remarks>Метки длящихся эффектов — своё пространство: список отделён от мгновенных счётчиком.</remarks>
         private static void AddLastingEffect(CombatContentHashWriter writer, LastingEffectData effect)
         {
             LastingEffectModule module = null;
@@ -456,11 +439,6 @@ namespace _Project.Code.Shared.Combat.Content
             module.WriteFields(writer, effect);
         }
 
-        /// <summary>Непустые определения по возрастанию номера: порядок в списке каталога на отпечаток не влияет.</summary>
-        /// <remarks>
-        /// Пустота проверяется по ссылке, а не оператором Unity: уничтоженный ассет, который Unity
-        /// считает равным null, в отпечаток попадает.
-        /// </remarks>
         private static List<T> SortedById<T>(IReadOnlyList<T> definitions) where T : CombatDefinition
         {
             List<T> sorted = new List<T>(definitions.Count);

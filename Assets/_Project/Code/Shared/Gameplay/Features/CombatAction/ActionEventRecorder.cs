@@ -3,10 +3,6 @@ using _Project.Code.Shared.Combat.Triggers;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    /// <remarks>
-    /// Память привязана к номеру запуска, а не снимается в конце действия: запуск, которому она
-    /// не принадлежит, видит её пустой. Пишется только изменение — компонент не меняется каждый тик.
-    /// </remarks>
     public static class ActionEventRecorder
     {
         public static ActionEventMemory MemoryOf(GameEntity performer)

@@ -30,14 +30,12 @@ namespace _Project.Code.Tests.Combat
 
         private const float CORNER_DEPTH = 0.02f;
 
-        /// <summary>Ближняя грань стены-блока; стрела летит к ней вдоль +Z и достаёт её в первом же подшаге.</summary>
         private const float WALL_FACE_Z = 0f;
         private const float BODY_BEFORE_WALL_FACE_Z = -0.1f;
         private const float BODY_BEHIND_WALL_FACE_Z = 0.2f;
 
         private static readonly float3 _wallShotStart = new float3(0.5f, 1.3f, -0.3f);
 
-        /// <summary>Самая тонкая коробка среди существ.</summary>
         private static readonly BodyBox _batTorso = new BodyBox(new float3(0f, 0.3125f, 0f), new float3(0.28125f, 0.25f, 0.5f));
 
         private Contexts _contexts;
@@ -62,10 +60,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        /// <remarks>
-        /// Путь заходит в угол коробки на <c>CORNER_DEPTH</c> под 45°, а концы подшага лежат по обе стороны угла дальше
-        /// радиуса стрелы: проверка шаром в концах подшага промахивалась, отрезок попадает.
-        /// </remarks>
         [Test]
         public void ArrowCuttingTheCornerOfAThinBatTorso_HitsIt()
         {
@@ -146,7 +140,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(projectile.position.Value.z, Is.EqualTo(WALL_FACE_Z).Within(SURFACE_TOLERANCE));
         }
 
-        /// <remarks>В истории цель стоит в точке A лицом вперёд, сейчас — на метр выше, сбоку и развёрнута.</remarks>
         [Test]
         public void CatchUpHit_AnchorsTheArrowToTheHistoricalPose()
         {

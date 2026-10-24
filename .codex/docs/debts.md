@@ -96,6 +96,8 @@ If it returns, apply `.codex/tools/diagnostics/arrow-diag.patch` (`git apply`), 
 ## Combat and progression
 
 - **Held weapon, M10.** `EquippedWeaponId` currently selects two starter weapons by key. On 2026-10-15, the user deferred the full Weapons/player modes contract until M10 loot/equipment. R24 currently agrees only on a repeated visible-action lookup through the existing resolver. In M10 planning, decide separate Weapon IDs and mode, multiple weapon instances, selection from step state for Switch+Primary on one tick/replay, active action/DefinitionId source, and presentation. These are future planning questions, not an approved implementation.
+- **Zone order tie-break.** `ZoneFiringOrder` sorts by `ExpiresAtTick`, then position. Two zones with equal expiry and position have no further key (zones have no `NetworkId`), so damage request order can follow group order (constraint 10). Add a stable key or prove the case cannot happen; check with two same-tick zones at one point.
+- **Katana test defaults drift.** `CombatWeaponDefaults` copies `KatanaStrike*` asset values, but `CombatCatalogAssetTests` checks only a nonzero hash. Compare the defaults with the assets in a test.
 
 <a id="решить-1"></a>
 

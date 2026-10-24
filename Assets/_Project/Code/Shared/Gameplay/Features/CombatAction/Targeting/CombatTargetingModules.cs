@@ -3,8 +3,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
 {
-    /// <summary>Явная регистрация способов выбора целей без поиска типов в игровом тике.</summary>
-    /// <remarks>Default содержит неизменяемую поддержку типов, без ссылок на конкретную сессию.</remarks>
     public sealed class CombatTargetingModules
     {
         private static readonly CombatTargetingModules _default = new(

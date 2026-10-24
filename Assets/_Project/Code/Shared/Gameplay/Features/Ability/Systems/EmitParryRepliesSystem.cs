@@ -11,7 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
-    /// <remarks>Ответы сортируются: их порядок задаёт порядок запросов.</remarks>
     public sealed class EmitParryRepliesSystem : IExecuteSystem
     {
         private const float FULL_POTENCY = 1f;

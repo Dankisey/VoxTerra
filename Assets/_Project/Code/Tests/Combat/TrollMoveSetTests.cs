@@ -29,7 +29,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Ближний набор тролля: размах, плюх, два торнадо, прерывание только в окнах, доля толчка и свои под ударом.</summary>
     [TestFixture]
     public sealed class TrollMoveSetTests
     {
@@ -46,7 +45,6 @@ namespace _Project.Code.Tests.Combat
         private const int WINDOW_STAGGER_TICKS = 90;
         private const float KNOCKBACK_SHARE = 0.2f;
         private const int WAVE_TICKS = 15;
-        /// <summary>Против часовой стрелки — вслед за дубиной, которую замах выводит справа налево.</summary>
         private const float SPIN_DEGREES_PER_SECOND = -1080f;
         private const float CHASE_SPEED_SHARE = 1.2f;
         private const int BRAKE_TICKS = 60;
@@ -59,7 +57,6 @@ namespace _Project.Code.Tests.Combat
         private const float FLOP_DAMAGE = 25f;
         private const float LEAP_DISTANCE = 4f;
         private const float LEAP_HEIGHT = 1f;
-        /// <summary>На сколько тело проезжает по земле после касания, пока гаснет толчок прыжка.</summary>
         private const float LANDING_SLIDE = 1f;
         private const float LEAP_HEIGHT_TOLERANCE = 0.2f;
         private const float SEATED_HEAD_DROP = 0.8f;
@@ -252,7 +249,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(((StaggerCombatEffectData)last.Effects[0]).DurationTicks, Is.EqualTo(WINDOW_STAGGER_TICKS), "то же оглушение, что при прерывании");
         }
 
-        /// <remarks>Весь серверный тик: толчок в себя уносит тролля вперёд и вверх, к началу удара он уже на земле.</remarks>
         [Test]
         public void BellyFlop_LeapsAheadOnItsCourse_AndLandsForTheBlow()
         {
@@ -283,7 +279,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>По этой доле метка на земле стоит там, куда тело упадёт: впереди на остаток полёта.</remarks>
         [Test]
         public void BellyFlop_FlightShare_IsZeroUntilTheLaunch_AndFullAtTheBlow()
         {
@@ -305,11 +300,6 @@ namespace _Project.Code.Tests.Combat
             return (CombatActionPhase)action.PhaseIndex == CombatActionPhase.Windup || tick < action.PhaseStartedAtTick;
         }
 
-        /// <remarks>
-        /// Весь серверный тик: плюх бьёт врага, а гоблина своей фракции рядом только отбрасывает и прерывает.
-        /// Враг появляется к самому удару: увидев его раньше, лучник отбежал бы из круга. Оба стоят у места
-        /// приземления, а не у места прыжка.
-        /// </remarks>
         [Test]
         public void BellyFlop_HurtsThePlayer_AndTossesTheGoblinWithoutHarm()
         {
@@ -341,7 +331,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Весь серверный тик: кончив крутиться, длинное торнадо роняет тролля в долгое оглушение.</remarks>
         [Test]
         public void LongTornado_EndsInTheLongStagger_InTheWholeTick()
         {
@@ -402,7 +391,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(troll.bodyHitbox.Value.Head.Center.y, Is.EqualTo(_troll.StaggerHitbox.Head.Center.y).Within(TOLERANCE), "голова опущена");
         }
 
-        /// <remarks>Вращение короткого торнадо — окно прерывания: ответ парирования (и любой пинок) срывает его в долгое оглушение.</remarks>
         [Test]
         public void ShortTornado_ParryReplyInTheSpin_KnocksTheTrollIntoTheLongStagger()
         {
@@ -508,7 +496,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(last, Is.LessThan(fullTurn * 0.05f), "к концу почти стоит");
         }
 
-        /// <remarks>Весь серверный тик: враг у подножия уступа, ни один удар сверху его не достаёт — тролль спускается.</remarks>
         [Test]
         public void Troll_OnALedge_ComesDownToAnEnemyBelow_InsteadOfSwingingAtTheAir()
         {
@@ -550,7 +537,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(decision.LooksWhileMoving, Is.True, "скорость не режется разворотом крутящегося тела");
         }
 
-        /// <remarks>Размах и плюх на откате, удар сверху не берёт вплотную: тролль не стоит, а подходит вплотную.</remarks>
         [TestCase(0b11001u, true)]
         [TestCase(0b11011u, false)]
         public void AttackActivity_ClosesIn_WhenNoReadyAttackFitsTheDistance(uint readyAttacks, bool closesIn)
@@ -594,7 +580,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(action.RecoveryTicks, Is.EqualTo(recovery));
         }
 
-        /// <summary>Врагу — урон и толчок; своим той же волны — тот же толчок и короткое прерывание без урона.</summary>
         private static void AssertBlow(CombatActionDefinition action, int enemyIndex, float damage, float force)
         {
             ActionInstructionData enemies = action.Instructions[enemyIndex];
@@ -625,7 +610,6 @@ namespace _Project.Code.Tests.Combat
             return action;
         }
 
-        /// <summary>Доводит действие до тика и меряет, на сколько градусов поворот повернул тролля в этот тик.</summary>
         private float TurnAt(GameEntity troll, RotateTowardsMoveDirectionSystem rotate, uint tick)
         {
             RunActionFromCurrentTo(tick);

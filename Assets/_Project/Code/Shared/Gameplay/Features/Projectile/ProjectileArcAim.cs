@@ -4,22 +4,14 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Точка прицела, прямой выстрел в которую дугой приходит в нужную точку на цели.</summary>
-    /// <remarks>
-    /// Сторона лука зависит от направления на точку, а точка — от стороны лука; несколько уточнений
-    /// сводят их без поиска по миру. Чистая формула, общая для системы прицела и тестов, — поэтому статика.
-    /// </remarks>
     public static class ProjectileArcAim
     {
         private const int LAUNCH_ITERATIONS = 4;
         private const int LIFT_ITERATIONS = 8;
         private const float MIN_DISTANCE = 0.0001f;
 
-        /// <summary>Самый крутой подъём точки над целью — доля горизонтального расстояния (1 — 45°).</summary>
         private const float MAX_LIFT_SHARE = 1f;
 
-        /// <param name="bodyHeight">Рост его формы: от него грудь и сторона оружия.</param>
-        /// <param name="hitPoint">Куда должна прийти дуга — точка на теле цели с упреждением.</param>
         public static float3 PointFor(IWorld world, ProjectileDefinition projectile, float3 feet, float bodyHeight, float3 hitPoint)
         {
             float3 chest = ProjectileLaunchPoint.AtChestOf(feet, bodyHeight);
@@ -35,8 +27,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return aimPoint;
         }
 
-        /// <summary>Сколько секунд снаряд, выпущенный прямо в поднятую точку, летит до цели.</summary>
-        /// <remarks>Нужна упреждению: время полёта той самой дуги, которую выберет прицел.</remarks>
         public static float FlightSecondsTo(float3 launch, float3 hitPoint, ProjectileDefinition projectile)
         {
             LiftedAim aim = LiftedAimOf(launch, hitPoint, projectile);
@@ -44,7 +34,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return aim.FlightSeconds;
         }
 
-        /// <summary>Точка, прямой выстрел в которую из <paramref name="launch"/> с тяжестью приходит в цель.</summary>
         private static float3 TangentPointOf(float3 launch, float3 hitPoint, ProjectileDefinition projectile)
         {
             LiftedAim aim = LiftedAimOf(launch, hitPoint, projectile);
@@ -52,11 +41,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return aim.Point;
         }
 
-        /// <remarks>
-        /// Горизонтальная скорость прямого вылета постоянна, поэтому снаряд, нацеленный в поднятую точку, проходит над
-        /// целью через время своего полёта и к этому моменту опускается на неё. Подъём не круче <see cref="MAX_LIFT_SHARE"/>:
-        /// недостижимую цель существо берёт под этим углом, а не уводит стрелу в небо.
-        /// </remarks>
         private static LiftedAim LiftedAimOf(float3 launch, float3 hitPoint, ProjectileDefinition projectile)
         {
             float speed = math.max(projectile.Speed, MIN_DISTANCE);
@@ -75,7 +59,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return new LiftedAim(aimPoint, seconds);
         }
 
-        /// <summary>Время прямого полёта к точке над целью: горизонталь делится на горизонтальную скорость.</summary>
         private static float SecondsAlong(float3 launch, float3 aimPoint, float horizontal, float speed)
         {
             float3 direction = math.normalizesafe(aimPoint - launch);

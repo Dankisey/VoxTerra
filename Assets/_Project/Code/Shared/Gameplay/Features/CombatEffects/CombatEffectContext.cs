@@ -3,15 +3,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
-    /// <remarks>
-    /// <c>DefinitionId</c> с видом источника называют, кто выпустил эффект; <c>BatchId</c> — номер
-    /// одной эмиссии на все её запросы.
-    /// </remarks>
     public readonly struct CombatEffectContext
     {
         public readonly uint SourceNetworkId;
 
-        /// <summary>Вид источника: без него номера действий, снарядов и статусов неразличимы.</summary>
         public readonly CombatSourceKind SourceKind;
 
         public readonly ushort DefinitionId;
@@ -21,10 +16,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
         public readonly float3 Origin;
         public readonly float3 Direction;
 
-        /// <summary>Урон минует фильтр неуязвимости текущего тика: историческая проверка уже пройдена.</summary>
         public readonly bool IsHistoricallyValidated;
 
-        /// <summary>Попадание пришлось в слабое место цели: цифра урона выделяется.</summary>
         public readonly bool IsAtWeakSpot;
 
         public CombatEffectContext(

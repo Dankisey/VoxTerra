@@ -8,11 +8,6 @@ using UnityEngine.Serialization;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Зона, стоящая в мире: эффекты при входе в неё и при пребывании в ней.</summary>
-    /// <remarks>
-    /// Отдельный вид, а не снаряд с нулевой скоростью: у стоящей зоны нет траектории, подшагов
-    /// и попадания в первую же цель, а есть период и своя сторона выбора целей.
-    /// </remarks>
     [CreateAssetMenu(fileName = "Zone", menuName = "CubePG/Combat/Zone")]
     public sealed class ZoneDefinition : CombatDefinition
     {
@@ -65,7 +60,6 @@ namespace _Project.Code.Shared.Combat.Definitions
         public IReadOnlyList<CombatEffectData> EnterEffects => _enterEffects;
         public IReadOnlyList<CombatEffectData> StayEffects => _stayEffects;
 
-        /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         public static ZoneDefinition Create(
             ushort id,
             float radius,

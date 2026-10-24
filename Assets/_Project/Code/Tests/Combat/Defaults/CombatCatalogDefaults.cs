@@ -3,18 +3,10 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
-    /// <summary>Собирает боевой каталог для тестов из тематических рецептов с едиными ID и ссылками.</summary>
-    /// <remarks>Статическая фабрика задаёт изолированные тестовые данные без зависимости от рабочего баланса.</remarks>
     public static class CombatCatalogDefaults
     {
-        /// <summary>Имя статуса в тестовом наборе определений.</summary>
         public const string RETURN_HOME_SHIELD_NAME = "ReturnHomeShield";
 
-        /// <summary>Собирает весь боевой контент в памяти и связывает его ссылками.</summary>
-        /// <remarks>
-        /// Порядок — порядок зависимостей: снаряд существует раньше лука, который его выпускает,
-        /// зона — раньше снаряда, который её ставит. Тесты получают один связанный граф в памяти.
-        /// </remarks>
         public static CombatCatalogData CreateBaseline()
         {
             CombatDefinitionFactory factory = new CombatDefinitionFactory();

@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Aiming
 {
-    /// <summary>
-    /// Настройки виртуального прицела в боевом режиме. Эти числа влияют на направление
-    /// серверных атак, поэтому клиент получает их от сервера вместе с combat-контентом.
-    /// </summary>
     [Serializable]
     public struct CombatAimParams
     {

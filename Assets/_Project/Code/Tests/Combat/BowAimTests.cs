@@ -20,7 +20,6 @@ namespace _Project.Code.Tests.Combat
         private const float HEIGHT = 1.9375f;
         private const float WALL_DISTANCE = 8f;
         private const float TOLERANCE = 0.0001f;
-        /// <summary>Сколько параллакс камеры у плеча оставляет между луком и взглядом на открытом небе.</summary>
         private const float OPEN_SKY_MAX_PARALLAX_DEGREES = 2f;
         private const float FULL_CHARGE = 1f;
         private const float NO_CHARGE = 0f;
@@ -77,11 +76,9 @@ namespace _Project.Code.Tests.Combat
 
             float weakestPitch = LaunchPitch(world, NO_CHARGE);
 
-            // Без поправки на дальность заряд меняет только скорость, а не наклон.
             Assert.That(pitch, Is.EqualTo(weakestPitch).Within(TOLERANCE));
         }
 
-        /// <summary>Наклон позы лука: точка выстрела этой командой и линия вылета в неё со стороны лука.</summary>
         private bool TryGetShotPitch(IWorld world, CombatActionState action, out float pitch)
         {
             pitch = 0f;

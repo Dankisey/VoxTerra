@@ -6,7 +6,6 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    /// <summary>Проверяет список атомарных эффектов и ссылки из них на другие определения.</summary>
     public static class CombatEffectsValidator
     {
         public static void ValidateRequired(
@@ -44,14 +43,6 @@ namespace _Project.Code.Shared.Combat.Validation
             }
         }
 
-        /// <summary>
-        /// Проверяет ссылку на другое определение: она заполнена и это определение
-        /// перечислено в каталоге. Вид пишется в винительном падеже: «ссылка на зону».
-        /// </summary>
-        /// <remarks>
-        /// Ассет вне списков каталога существует в редакторе, но не для сети: по номеру его не найдут.
-        /// Снаружи это способность, которая просто ничего не делает.
-        /// </remarks>
         public static void ValidateReference(
             CombatDefinition definition,
             string kind,

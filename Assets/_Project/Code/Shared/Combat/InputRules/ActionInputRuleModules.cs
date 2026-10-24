@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat.InputRules
 {
-    /// <summary>Явные наборы правил трёх кнопочных событий с общими уникальными метками хэша.</summary>
     public sealed class ActionInputRuleModules
     {
         private static readonly ActionInputRuleModules _default = new(

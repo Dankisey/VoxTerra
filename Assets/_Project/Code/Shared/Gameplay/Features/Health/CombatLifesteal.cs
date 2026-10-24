@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <remarks>Несколько статусов вампиризма не складываются: берётся самая большая доля.</remarks>
     public static class CombatLifesteal
     {
         private const float NO_LIFESTEAL = 0f;

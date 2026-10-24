@@ -4,10 +4,6 @@ using _Project.Code.Shared.Combat.InputRules;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    /// <remarks>
-    /// Ловит правила, которые молча ничего не сделают: отпускание у действия без заряда, заряд,
-    /// из которого не выводит ни одно отпускание, удержание, означающее сразу два дела.
-    /// </remarks>
     public static class ActionInputRulesValidator
     {
         public static void Validate(CombatActionDefinition action, string owner, List<string> errors)
@@ -39,10 +35,6 @@ namespace _Project.Code.Shared.Combat.Validation
             }
         }
 
-        /// <remarks>
-        /// Заряд и продолжение связки вместе означали бы, что одно и то же удержание и натягивает,
-        /// и бьёт следующим ударом.
-        /// </remarks>
         private static void ValidateHoldRules(CombatActionDefinition action, string owner, List<string> errors)
         {
             IReadOnlyList<ActionHoldRuleData> rules = action.HoldRules;

@@ -3,10 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
 {
-    /// <remarks>
-    /// Забытый в этом списке вид запроса ломает свою механику молча: запрос переживает тик и
-    /// переставляет срок вечно.
-    /// </remarks>
     public sealed class CleanupCombatEffectRequestsSystem : ICleanupSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;

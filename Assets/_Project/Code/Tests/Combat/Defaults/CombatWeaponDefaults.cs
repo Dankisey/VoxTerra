@@ -8,13 +8,8 @@ using _Project.Code.Shared.Combat.Triggers;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
-    /// <summary>Рецепты оружия, его действий и общего снаряда луков.</summary>
     internal sealed class CombatWeaponDefaults
     {
-        /// <remarks>
-        /// Медленный замах, мгновенный рез, короткий отход, длинная фиксация: импакт берётся из контраста
-        /// скоростей, фиксация в финальной позе продаёт вес.
-        /// </remarks>
         private const int FIRST_WINDUP_TICKS = 6;
         private const int FIRST_ACTIVE_TICKS = 2;
         private const int FIRST_RECOVERY_TICKS = 4;
@@ -27,26 +22,12 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int THIRD_ACTIVE_TICKS = 3;
         private const int THIRD_RECOVERY_TICKS = 5;
 
-        /// <remarks>
-        /// В фиксацию последнего удара входит ното (доля стояния — в каталоге отображения). Окно продолжения
-        /// почти закрыто: связка перезапускается из ножен, и раньше, чем клинок в них лёг, модель телепортировалась бы.
-        /// </remarks>
         private const int THIRD_FINISH_TICKS = 15;
 
-        /// <remarks>
-        /// Окно отсчитывается от конца фиксации: разница — тики, которые персонаж стоит в финальной позе даже
-        /// при спаме. Ждать нажатие обязан буфер (<see cref="CombatCatalogData.InputBufferTicks"/>), а не окно:
-        /// при широком окне удары налезают друг на друга.
-        /// </remarks>
         private const int FIRST_CONTINUE_WINDOW_TICKS = 13;
         private const int SECOND_CONTINUE_WINDOW_TICKS = 13;
         private const int THIRD_CONTINUE_WINDOW_TICKS = 2;
 
-        /// <remarks>
-        /// Досягаемость считается от клинка, а не назначается на глаз: конус короче клинка
-        /// означал бы меч, проходящий сквозь цель без урона. Числа сняты с активной фазы
-        /// процедурного движения удара по кончику, смотрящему <b>вперёд</b>, и закреплены тестом.
-        /// </remarks>
         private const float FIRST_KATANA_REACH = 1.98f;
         private const float SECOND_KATANA_REACH = 2.02f;
         private const float THIRD_KATANA_REACH = 2.11f;
@@ -57,34 +38,23 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const float SECOND_KATANA_DAMAGE = 25f;
         private const float THIRD_KATANA_DAMAGE = 35f;
 
-        /// <remarks>
-        /// Высота привязана к росту персонажа: меняется рост арматуры — меняется и она.
-        /// Расхождение с ассетом ловится сравнением хэшей, а не глазами.
-        /// </remarks>
         private const float KATANA_HIT_HEIGHT = 1.7778f;
 
-        /// <remarks>
-        /// Одно число в двух правилах: заряд слабее него отпускание отменяет, и с него же сила
-        /// выстрела начинает расти. Правила разные и могут разойтись, у лука они совпадают.
-        /// </remarks>
         private const int BOW_MIN_DRAW_TICKS = 6;
         private const int BOW_MAX_DRAW_TICKS = 30;
 
-        /// <summary>Замаха у выстрела нет: его заменяет натяжение.</summary>
         private const int BOW_WINDUP_TICKS = 0;
         private const int BOW_RELEASE_TICKS = 1;
         private const int BOW_ARROW_DELAY_TICKS = 0;
         private const int BOW_RECOVERY_TICKS = 8;
         private const float BOW_MOVEMENT_MULTIPLIER = 0.5f;
 
-        /// <summary>Медленнее этого стрела на прямом участке выглядит плывущей.</summary>
         private const float BOW_MIN_SPEED = 40f;
         private const float BOW_MAX_SPEED = 60f;
         private const float BOW_MIN_DAMAGE_MULTIPLIER = 0.5f;
         private const float BOW_MAX_DAMAGE_MULTIPLIER = 1f;
         private const float ARROW_DAMAGE = 15f;
 
-        /// <summary>Скорость стрелы гоблина, как полный заряд лука игрока.</summary>
         private const float ARROW_SPEED = 60f;
         private const float ARROW_GRAVITY = -9.8f;
         private const float ARROW_STRAIGHT_DISTANCE = 20f;
@@ -94,7 +64,6 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int ARROW_MAX_RESTING_ON_BODY = 3;
         private const float ARROW_MAX_SUBSTEP = 0.5f;
 
-        /// <summary>Сторона лука: середина кистей на полном натяжении от точки груди, вправо/вверх/вперёд, м.</summary>
         private static readonly Unity.Mathematics.float3 _arrowLaunchOffset = new Unity.Mathematics.float3(0.421f, -0.209f, 0.305f);
 
         private readonly CombatDefinitionFactory _factory;
@@ -197,7 +166,6 @@ namespace _Project.Code.Tests.Combat.Defaults
             return _factory.AssignName(katana, "Katana");
         }
 
-        /// <summary>Выстрел лука: нажатие натягивает, удержание копит заряд, отпускание отменяет слабый выстрел или выпускает стрелу.</summary>
         public CombatActionDefinition CreateBowShot(ushort id, ProjectileDefinition arrow)
         {
             CombatActionDefinition shot = CombatActionDefinition.Create(

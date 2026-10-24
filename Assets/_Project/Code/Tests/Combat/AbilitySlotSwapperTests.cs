@@ -55,10 +55,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_instant);
         }
 
-        /// <remarks>
-        /// Восстановление доливает заряды снизу и не обрезает сверху: оставленные в слоте две штуки
-        /// дожили бы у способности с максимумом в одну.
-        /// </remarks>
         [Test]
         public void Swap_GivesTheNewAbilityNoCharges()
         {
@@ -84,7 +80,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(player.abilityLoadout.AbilityTwoId, Is.EqualTo(SINGLE_CHARGE_ID));
         }
 
-        /// <remarks>Иначе перестановка слотов стала бы способом обнулить откат.</remarks>
         [Test]
         public void Swap_DuringRunningCooldown_KeepsItAndTheFirstChargeComesWithIt()
         {

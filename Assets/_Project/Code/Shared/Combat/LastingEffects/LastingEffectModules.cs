@@ -3,8 +3,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat.LastingEffects
 {
-    /// <summary>Явная регистрация поддержки длящихся эффектов без поиска типов в сборках.</summary>
-    /// <remarks>Default содержит неизменяемую поддержку типов без ссылок на конкретную сессию.</remarks>
     public sealed class LastingEffectModules
     {
         private static readonly LastingEffectModules _default = new(

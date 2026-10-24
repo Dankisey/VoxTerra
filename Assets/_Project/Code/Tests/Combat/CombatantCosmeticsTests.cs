@@ -17,10 +17,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>
-    /// Проверяется на зеркале клиента: обводка и полоска здоровья держатся только на компонентах,
-    /// которые в него кладёт репликатор.
-    /// </remarks>
     [TestFixture]
     public sealed class CombatantCosmeticsTests
     {
@@ -98,7 +94,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(outline, Is.EqualTo(CombatantOutline.None));
         }
 
-        /// <remarks>Обводка одна, и неуязвимость для смотрящего важнее метки: по неуязвимому бить бесполезно.</remarks>
         [Test]
         public void InvulnerableMarkedMob_ShowsInvulnerability()
         {

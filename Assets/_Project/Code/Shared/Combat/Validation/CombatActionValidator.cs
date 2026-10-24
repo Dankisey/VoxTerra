@@ -9,7 +9,6 @@ using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    /// <summary>Проверяет боевое действие: фазы, правила ввода и инструкции. Одно правило на удары оружия, выстрел и способности.</summary>
     public static class CombatActionValidator
     {
         public static void Validate(CombatActionDefinition action, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
@@ -27,7 +26,6 @@ namespace _Project.Code.Shared.Combat.Validation
 
             ActionInputRulesValidator.Validate(action, owner, errors);
 
-            // Действие, которое нажатие не начинает, существо включает само: пустое оно — пауза, как растерянность с пустой рукой.
             bool isStartedByPress = action.PressRules.Count > 0;
 
             if (action.Instructions.Count == 0 && isStartedByPress)
@@ -70,10 +68,6 @@ namespace _Project.Code.Shared.Combat.Validation
             CombatTargetingValidator.ValidateInstruction(instruction, owner, knownIds, errors);
         }
 
-        /// <remarks>
-        /// Выстрел из заряда исполняет своя система целиком, мимо общего выпуска эффектов, поэтому
-        /// в его инструкции нет ничего другого: соседний эффект не сработал бы никогда.
-        /// </remarks>
         private static void ValidateChargedShotInstruction(
             CombatActionDefinition action,
             ActionInstructionData instruction,
@@ -94,10 +88,6 @@ namespace _Project.Code.Shared.Combat.Validation
             }
         }
 
-        /// <remarks>
-        /// Момент вне своей фазы не наступит никогда: к нему действие уже в другой фазе или кончилось.
-        /// Снаружи это инструкция, которая молча ничего не делает.
-        /// </remarks>
         private static void ValidateTrigger(CombatActionDefinition action, ActionTriggerData trigger, string owner, List<string> errors)
         {
             if (trigger == null)
@@ -110,10 +100,6 @@ namespace _Project.Code.Shared.Combat.Validation
             ValidateTriggerAfterRelease(action, trigger, owner, errors);
         }
 
-        /// <remarks>
-        /// Свои снаряды владелец показывает сразу, по моменту из definition. Когда случится событие,
-        /// он не знает, поэтому снаряд по событию остался бы без предсказания — вторым путём снарядов.
-        /// </remarks>
         private static void ValidateEventInstruction(ActionInstructionData instruction, string owner, List<string> errors)
         {
             bool isOnEvent = ActionTriggerClock.TryGetEventOf(instruction.Trigger, out _);
@@ -123,10 +109,6 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add(owner + ": снаряд по событию владелец не предскажет — он не знает, в какой тик событие случится");
         }
 
-        /// <remarks>
-        /// У действия с зарядом замах заменён натяжением, и фазы definition идут от отпускания:
-        /// всё, что раньше фазы, в которую оно переводит, не наступит никогда.
-        /// </remarks>
         private static void ValidateTriggerAfterRelease(CombatActionDefinition action, ActionTriggerData trigger, string owner, List<string> errors)
         {
             bool hasTriggerPhase = ActionTriggerClock.TryGetPhaseOf(trigger, out ActionTriggerPhase triggerPhase);
@@ -140,10 +122,6 @@ namespace _Project.Code.Shared.Combat.Validation
                 errors.Add(owner + ": фаза " + triggerPhase + " лежит до отпускания, у действия с зарядом её нет");
         }
 
-        /// <remarks>
-        /// Номер снаряда в ключе предсказания ограничен битами и считается внутри тика: снаряды двух
-        /// тиков одного действия получили бы одинаковые ключи, поэтому они вылетают в один тик.
-        /// </remarks>
         private static void ValidateProjectiles(CombatActionDefinition action, string owner, List<string> errors)
         {
             int projectiles = 0;
@@ -179,8 +157,6 @@ namespace _Project.Code.Shared.Combat.Validation
             if (launchOffsets.Count > 1)
                 errors.Add(owner + ": снаряды выпускаются в нескольких тиках одного действия");
 
-            // Выстрелы из заряда и обычные снаряды выпускают разные системы, и каждая нумеровала бы
-            // свои с нуля: ключи предсказания совпали бы.
             if (hasChargedShots && hasOtherProjectiles)
                 errors.Add(owner + ": выстрелы из заряда и обычные снаряды в одном действии делят ключи предсказания");
         }

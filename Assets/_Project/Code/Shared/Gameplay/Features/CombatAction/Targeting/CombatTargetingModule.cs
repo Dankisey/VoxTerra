@@ -7,8 +7,6 @@ using _Project.Code.Shared.Combat.Targeting;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
 {
-    /// <summary>Поддержка одного способа выбора: проверка, сверка содержимого и чтение целей.</summary>
-    /// <remarks>Модуль не хранит состояние боя; необходимые данные и инфраструктуру передаёт вызывающая система.</remarks>
     public abstract class CombatTargetingModule
     {
         public abstract Type DataType { get; }
@@ -21,7 +19,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
         public abstract void Resolve(CombatTargetingData targeting, in ActionFiring firing, CombatTargetingContext context, List<GameEntity> candidates, ref AbilityTargetBuffer targets);
         public abstract bool TryGetStrikeVolume(CombatTargetingData targeting, out CombatHitShapeDefinition volume);
 
-        /// <summary>Объём, в котором выбор ищет цели, — у удара и у «целей в объёме»; отладка рисует его как есть.</summary>
         public abstract bool TryGetTargetVolume(CombatTargetingData targeting, out CombatHitShapeDefinition volume);
         public abstract bool TryGetAimReach(CombatTargetingData targeting, out float reach);
     }
@@ -80,7 +77,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
             return false;
         }
 
-        /// <remarks>По умолчанию — объём удара: он и есть объём поиска целей.</remarks>
         protected virtual bool TryGetTargetVolume(T targeting, out CombatHitShapeDefinition volume)
         {
             return TryGetStrikeVolume(targeting, out volume);

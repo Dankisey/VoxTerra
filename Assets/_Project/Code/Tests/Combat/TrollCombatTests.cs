@@ -25,7 +25,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Крупный монстр: опущенная голова в отходе удара, слабое место, полоса удара, доворот до фиксации, старт и отмена по досягаемости.</summary>
     [TestFixture]
     public sealed class TrollCombatTests
     {
@@ -49,7 +48,6 @@ namespace _Project.Code.Tests.Combat
         private const int STRIKE_ROW = 0;
         private static readonly float3 _enemyVelocity = new float3(6f, 5f, -2f);
 
-        /// <summary>Враг сзади слева: удар ставится курсом на врага, а не по нынешнему курсу тролля.</summary>
         private const float ENEMY_BEARING_DEGREES = 135f;
         private static readonly float3 _feet = new float3(4f, 2f, -3f);
 
@@ -126,7 +124,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(push.LiftShare, Is.EqualTo(0.25f));
         }
 
-        /// <remarks>Ход и поворот моба оба требуют <c>CanMove</c>: снятое разрешение держит тролля на месте и лицом туда же.</remarks>
         [Test]
         public void StuckClub_HoldsTheTrollInPlace_FromTheRecoveryToTheEndOfTheStrike()
         {
@@ -340,7 +337,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(MobAttackChooser.IsReady(situation, STRIKE_ROW), Is.EqualTo(expected));
         }
 
-        /// <remarks>Предел тиков держит взгляд у врага в начале долгого замаха; к удару упреждение — по оставшемуся времени.</remarks>
         [TestCase(10, MAX_LEAD_TICKS)]
         [TestCase(55, 5)]
         public void Situation_LeadsTheLookInTheWindup_ByTheEnemySpeedOverTheGround(int ticksIntoWindup, int expectedLeadTicks)
@@ -445,7 +441,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(action.PhaseIndex, Is.GreaterThanOrEqualTo((byte)CombatActionPhase.Active), "удар дошёл до активной фазы");
         }
 
-        /// <summary>Тики замаха; с <paramref name="leaveTick"/> враг стоит на <paramref name="leaveDistance"/>.</summary>
         private void RunWindup(GameEntity troll, GameEntity enemy, uint leaveTick, uint endTick, float leaveDistance = FAR)
         {
             ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog);

@@ -6,16 +6,13 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Вес в дорожках ударов: боковой замах ведёт таз, а стопа, поднятая ради веса, не спорит с ходьбой.</summary>
     [TestFixture]
     public sealed class StrikeWeightTrackTests
     {
         private const string TRACKS_FOLDER = "Assets/_Project/Settings/Combat/Animations/Tracks";
 
-        /// <summary>С такого поворота плеч за фазу замах читается боковым.</summary>
         private const float SIDE_SWING_DEGREES = 40f;
 
-        /// <summary>Сколько поворота плеч должен взять таз: меньше — тело стоит, пока ездят плечи.</summary>
         private const float MIN_HIPS_SHARE = 0.3f;
 
         private static readonly string[] SWING_PHASES = { "Windup", "Active" };

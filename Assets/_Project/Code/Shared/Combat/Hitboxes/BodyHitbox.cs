@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Hitboxes
 {
-    /// <summary>Одна коробка попадания в осях тела: X вправо, Y вверх от ступней, Z вперёд по курсу.</summary>
     [Serializable]
     public struct BodyBox : IEquatable<BodyBox>
     {
@@ -30,11 +29,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
         }
     }
 
-    /// <summary>По каким коробкам в бойца попадают: торс и голова, повёрнутые по курсу тела.</summary>
-    /// <remarks>
-    /// Слабое место хранится добавкой, а не множителем: пустая форма и запись истории без данных
-    /// означают обычную голову, а не голову, которой нельзя нанести урон.
-    /// </remarks>
     [Serializable]
     public struct BodyHitbox : IEquatable<BodyHitbox>
     {
@@ -46,7 +40,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
         public BodyBox Torso;
         public BodyBox Head;
 
-        /// <summary>Сколько урона сверх обычного получает голова: 0.5 — в полтора раза больше, 0 — как торс.</summary>
         public float HeadExtraDamageShare;
 
         public BodyHitbox(BodyBox torso, BodyBox head)
@@ -58,7 +51,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
 
         public float HeadDamageMultiplier => 1f + HeadExtraDamageShare;
 
-        /// <summary>Попадание в зону с таким множителем — слабое место: урон больше обычного.</summary>
         public static bool IsWeakSpot(float zoneDamageMultiplier)
         {
             return zoneDamageMultiplier > 1f;
@@ -77,7 +69,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return changed;
         }
 
-        /// <summary>Те же урон и слабое место, другие коробки — например, голова опущена в фазе действия.</summary>
         public BodyHitbox WithBoxes(BodyBox torso, BodyBox head)
         {
             BodyHitbox changed = this;
@@ -87,7 +78,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return changed;
         }
 
-        /// <summary>Запасная форма без данных вида: одна коробка во всю форму движения, без головы.</summary>
         public static BodyHitbox Standing(float radius, float height)
         {
             float width = radius * 2f;
@@ -96,14 +86,11 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return new BodyHitbox(torso, default);
         }
 
-        /// <summary>Та же форма, опрокинутая вперёд вокруг точки на высоте <paramref name="pivotHeight"/>: тело лежит головой по курсу.</summary>
-        /// <remarks>Пловец и планерист лежат лицом вниз; верх тела уходит вперёд, ширина не меняется.</remarks>
         public BodyHitbox TippedForward(float pivotHeight)
         {
             return WithBoxes(TipForward(Torso, pivotHeight), TipForward(Head, pivotHeight));
         }
 
-        /// <summary>Кладёт зоны торса и головы в список; пустая коробка зоны не даёт. Голова получает свой множитель слабого места.</summary>
         public void AddZonesTo(List<CombatHitShape> zones, float3 feet, quaternion rotation, byte zoneIndex, float damageMultiplier)
         {
             float yaw = YawOf(rotation);
@@ -111,14 +98,11 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             AddZone(zones, Head, feet, yaw, (byte)(zoneIndex + HEAD_ZONE), damageMultiplier * HeadDamageMultiplier);
         }
 
-        /// <summary>Середина торса в мире: куда целиться и откуда считать попадание.</summary>
         public float3 CenterOf(float3 feet, quaternion rotation)
         {
             return WorldCenterOf(Torso, feet, YawOf(rotation));
         }
 
-        /// <summary>Точка внутри коробки зоны: середина плюс доли полуразмера вправо и вверх в осях тела.</summary>
-        /// <remarks>Без головы любая зона даёт торс. Доля 1 — край коробки, 0 — середина.</remarks>
         public float3 PointIn(byte zone, float3 feet, quaternion rotation, float2 share)
         {
             bool isHead = zone == HEAD_ZONE && Head.IsEmpty == false;
@@ -128,7 +112,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return feet + math.mul(quaternion.RotateY(YawOf(rotation)), local);
         }
 
-        /// <summary>Точка по высоте коробок: 0 — низ торса, 1 — верх головы; середина взята по курсу между ними.</summary>
         public float3 PointAt(float3 feet, quaternion rotation, float heightShare)
         {
             float yaw = YawOf(rotation);
@@ -139,7 +122,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return math.lerp(bottomPoint, topPoint, heightShare);
         }
 
-        /// <summary>Коробка по осям мира, в которую вписаны обе коробки тела.</summary>
         public void BoundsOf(float3 feet, quaternion rotation, out float3 minimum, out float3 maximum)
         {
             float yaw = YawOf(rotation);
@@ -151,7 +133,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
                 Encapsulate(Head, feet, yaw, ref minimum, ref maximum);
         }
 
-        /// <summary>В какую коробку попала точка в осях тела: голова, если точка ближе к ней.</summary>
         public byte ZoneAt(float3 localPoint)
         {
             if (Head.IsEmpty)

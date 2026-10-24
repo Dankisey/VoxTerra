@@ -5,17 +5,11 @@ using _Project.Code.Shared.Combat.LastingEffects;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status
 {
-    /// <summary>Ищет на носителе статусы, в которых лежит длящийся эффект нужного вида.</summary>
-    /// <remarks>
-    /// Срок любой защиты выводится из висящих статусов, а не хранится рядом: так у неё нет второго
-    /// источника правды, который пришлось бы гасить вместе со статусом.
-    /// </remarks>
     public static class LastingEffectFinder
     {
         public const uint NO_END = 0u;
         public const int NOT_FOUND = -1;
 
-        /// <summary>Самый поздний конец статуса с эффектом этого вида; ноль — такого статуса нет.</summary>
         public static uint LatestEndOf<T>(GameEntity carrier, CombatCatalogData definitions) where T : LastingEffectData
         {
             if (CanCarryStatuses(carrier) == false || definitions == null)
@@ -36,7 +30,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Status
             return latestEnd;
         }
 
-        /// <remarks>Открыт — значит <c>[AppliedAtTick, ExpiresAtTick)</c>: наложенный позже тика его ещё не покрывает.</remarks>
         public static int IndexOfOpenAt<T>(CombatStatusBuffer statuses, CombatCatalogData definitions, uint tick) where T : LastingEffectData
         {
             if (definitions == null)

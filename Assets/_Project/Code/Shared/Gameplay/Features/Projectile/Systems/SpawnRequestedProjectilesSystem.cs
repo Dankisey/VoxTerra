@@ -11,10 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
-    /// <remarks>
-    /// Снаряд, выпущенный не командой игрока (например, попаданием другого снаряда), рождается
-    /// в текущем тике и получает серверный ключ: предсказывать его некому.
-    /// </remarks>
     public sealed class SpawnRequestedProjectilesSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
@@ -45,10 +41,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             _targets = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health).NoneOf(GameMatcher.Dead));
         }
 
-        /// <remarks>
-        /// Запросы идут в порядке создания: эмиттер создаёт их в порядке инструкций и их эффектов,
-        /// и по этому порядку снаряд получает свой номер в действии — тот же, что у владельца.
-        /// </remarks>
         public void Execute()
         {
             List<GameEntity> requests = _requests.GetEntities(_requestBuffer);
@@ -66,7 +58,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
                 SpawnIfAimed(request.projectileSpawnRequest, targets, tick);
         }
 
-        /// <remarks>Номер снаряда в действии берётся до всех проверок: владелец считает его для каждого снаряда инструкции.</remarks>
         private void SpawnIfAimed(ProjectileSpawnRequestComponent request, List<GameEntity> targets, uint tick)
         {
             GameEntity source = request.SourceNetworkId == NO_SOURCE ? null : _game.GetEntityWithNetworkId(request.SourceNetworkId);
@@ -109,11 +100,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             _flight.CatchUp(projectile, definition, targets, _history, spawnTick, tick);
         }
 
-        /// <summary>Выпустила ли снаряд инструкция боевого действия, сработавшая по команде этого тика.</summary>
-        /// <remarks>
-        /// Только такой снаряд владелец показал у себя сам, и только ему нужен ключ, который
-        /// владелец сможет посчитать.
-        /// </remarks>
         private static bool IsLaunchedByCommandOf(GameEntity source, ProjectileSpawnRequestComponent request)
         {
             bool hasCommand = source != null && source.hasCombatActionState && source.hasInput;
@@ -135,10 +121,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             return launched;
         }
 
-        /// <remarks>
-        /// Дальше истории назад не отматывается: поз целей там уже нет, и границу держит та же
-        /// история, что у стрелы. Без истории (в тестах) отматывается любой прошлый тик.
-        /// </remarks>
         private bool CanCatchUp(uint launchTick, uint tick)
         {
             bool isFromFuture = launchTick > tick;
@@ -149,11 +131,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             return _history == null || _history.CanRewindTo(tick, launchTick);
         }
 
-        /// <summary>Снаряд вылетает со стороны оружия того, кто его выпустил, а не из точки прицела.</summary>
-        /// <remarks>
-        /// Точку берём у самого источника, а не из запроса: у направленного targeting <c>Origin</c> запроса —
-        /// точка в нескольких метрах впереди, и брошенный нож рождался бы уже за спиной у цели.
-        /// </remarks>
         private ProjectileLaunch LaunchOf(GameEntity source, ProjectileSpawnRequestComponent request, ProjectileDefinition definition)
         {
             bool hasBody = source != null && source.hasPosition && source.hasCapsuleShape;

@@ -14,10 +14,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>
-    /// Сообщение теста показывает смещение для проверяемого определения стрелы.
-    /// Поза авторится горизонтальной в осях персонажа штатного роста, поэтому её оси и есть оси прицела.
-    /// </remarks>
     [TestFixture]
     public sealed class BowLaunchOffsetMeasurementTests
     {
@@ -29,10 +25,8 @@ namespace _Project.Code.Tests.Combat
         private const float BETWEEN_HANDS = 0.5f;
         private const float FULL_DRAW = 0f;
 
-        /// <summary>Расхождение, которое уже видно глазом на вылете стрелы из кистей.</summary>
         private const float MAX_DIFFERENCE = 0.005f;
 
-        /// <summary>Середина кистей в начале удержания — на полном натяжении — от точки груди штатного персонажа.</summary>
         public static float3 MeasureBowSide(PoseTrack track)
         {
             BowSample fullDraw = ActionTrackPoses.SampleBow(track, CombatActionPhase.Hold, FULL_DRAW);

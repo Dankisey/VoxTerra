@@ -26,15 +26,12 @@ namespace _Project.Code.Tests.Combat
         private const float TOLERANCE = 0.0001f;
         private const float ARROW_SPEED = 30f;
 
-        /// <summary>Медленнее блока за тик: стрела, стартующая в цели, не вылетает из неё за первый подшаг.</summary>
         private const float HIT_SPEED = 6f;
 
-        /// <summary>Треть секунды: за столько стрела Minecraft в воде почти останавливается.</summary>
         private const int TICKS_TO_ALMOST_STOP = 10;
 
         private const float ALMOST_STOPPED_SHARE = 0.05f;
 
-        /// <summary>Вода — всё ниже нуля, воздух — выше; твёрдых блоков нет.</summary>
         private const int WATER_TOP_Y = 0;
 
         private Contexts _contexts;
@@ -120,7 +117,6 @@ namespace _Project.Code.Tests.Combat
             float damageInAir = DamageOfAHitAt(new float3(0f, 5f, 0f), flight, launchSpeed);
             float damageInWater = DamageOfAHitAt(new float3(0f, -5f, 0f), flight, launchSpeed);
 
-            // В воздухе первый тик — прямой участок (ProjectileFall): скорость не меняется. В воде стрела падает всегда.
             Assert.That(damageInWater, Is.EqualTo(damageInAir * math.length(slowed) / math.length(flight)).Within(TOLERANCE));
             Assert.That(damageInWater, Is.LessThan(damageInAir));
         }
@@ -143,7 +139,6 @@ namespace _Project.Code.Tests.Combat
             return velocity + new float3(0f, _arrow.Gravity * SimulationTime.TICK_DELTA, 0f);
         }
 
-        /// <summary>Стрела прямо в цели: попадание на первом же подшаге, со скоростью этого тика.</summary>
         private float DamageOfAHitAt(float3 targetFeet, float3 velocity, float launchSpeed)
         {
             _contexts = new Contexts();

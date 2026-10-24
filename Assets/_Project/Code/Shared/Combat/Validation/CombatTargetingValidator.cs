@@ -6,7 +6,6 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    /// <remarks>Правила каждого вида целей задаёт его модуль; неизвестный вид не допускается в каталог.</remarks>
     public static class CombatTargetingValidator
     {
         private const int MIN_TARGETS = 1;

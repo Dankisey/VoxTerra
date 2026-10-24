@@ -37,8 +37,6 @@ namespace _Project.Code.Tests.Combat
         private const float FULL_HEALTH = 100f;
         private const int MAX_FLIGHT_TICKS = 90;
 
-        /// <summary>Середина кистей на полном натяжении от точки груди, в осях прицела (вправо, вверх, вперёд), м.</summary>
-        /// <remarks>Снято с позы лука (<c>BowLaunchOffsetMeasurementTests</c>).</remarks>
         private static readonly float3 _measuredBowSide = new float3(0.421f, -0.209f, 0.305f);
 
         private static readonly float3 _shoulderCamera = new float3(0.75f, 1.48f, -2f);
@@ -116,7 +114,6 @@ namespace _Project.Code.Tests.Combat
             AssertLaunch(arrow.position.Value, arrow.velocity.Value, expected, aimPoint, _arrow.Speed);
         }
 
-        /// <remarks>Весь серверный путь от прицела до живого полёта; разброс по телу настоящий (голова или торс, доля полуразмера).</remarks>
         [TestCase(14f, 0f, 0f)]
         [TestCase(14f, 5f, 0f)]
         [TestCase(20f, -4f, 3f)]
@@ -218,7 +215,6 @@ namespace _Project.Code.Tests.Combat
             return goblin;
         }
 
-        /// <remarks>Коробки примерно как у игрока: торс и голова, чтобы разброс гоблина по телу был настоящим.</remarks>
         private GameEntity CreateWalkingTarget(float3 feet, float3 velocity)
         {
             BodyHitbox hitbox = new BodyHitbox(

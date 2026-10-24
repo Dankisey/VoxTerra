@@ -6,15 +6,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    /// <remarks>
-    /// Решает только по команде владельца, чтобы решение одинаково переигрывалось из сохранённых команд.
-    /// Видимость и всё остальное проверяет сервер (<see cref="Systems.AimedTargetFinder"/>).
-    /// </remarks>
     public static class AimedTargetRules
     {
         public const uint NO_TARGET = 0u;
 
-        /// <remarks>Без фильтра сторон (в тестах шага) сторона не проверяется: её всё равно проверит сервер.</remarks>
         public static bool CanStart(CombatActionDefinition definition, float3 casterFeet, InputCommand input, IAimTargetFilter aimTargets)
         {
             AimedTargetCombatTargetingData aimedTarget = AimedTargetingOf(definition);
@@ -45,10 +40,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return math.distancesq(casterFeet, point) <= maxDistance * maxDistance;
         }
 
-        /// <remarks>
-        /// Цель у действия одна на все инструкции: её запоминают на старте, и её же берёт каждая
-        /// инструкция с выбором «цель под прицелом». Правило старта даёт первая такая инструкция.
-        /// </remarks>
         private static AimedTargetCombatTargetingData AimedTargetingOf(CombatActionDefinition definition)
         {
             if (definition == null)

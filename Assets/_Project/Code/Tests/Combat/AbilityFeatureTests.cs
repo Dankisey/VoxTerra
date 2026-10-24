@@ -161,10 +161,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(other.health.Current, Is.EqualTo(50f).Within(0.0001f));
         }
 
-        /// <remarks>
-        /// Залп собран на targeting «на себя»: точки прицела у него нет, и снаряды обязаны лететь
-        /// вдоль взгляда из груди, а не себе под ноги.
-        /// </remarks>
         [Test]
         public void BurningVolley_IsAssembledFromDataAlone()
         {
@@ -268,7 +264,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatActionStateMachine.IsStaggered(enemy.combatActionState.Value), Is.False, "ответ прервал, хотя в данных его нет");
         }
 
-        /// <remarks>Иначе одно нажатие держит защиту весь срок, и парирование превращается в блок.</remarks>
         [Test]
         public void Parry_ClosesItsWindowWithTheHitItCaught()
         {
@@ -295,7 +290,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(caster.health.Current, Is.LessThan(100f), "закрытое окно продолжает гасить удары");
         }
 
-        /// <remarks>Иначе персонаж, стоящий с клинком перед собой, показывает защиту, которой у него уже нет.</remarks>
         [Test]
         public void Parry_EndsTheGuardWhenItCatchesAHit()
         {
@@ -315,10 +309,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <remarks>
-        /// Серверный эффект доехал бы до владельца с reconcile спустя пинг и читался бы телепортом,
-        /// поэтому проверка идёт через настоящий шаг владельца.
-        /// </remarks>
         [Test]
         public void Leap_IsPredictedByTheOwnerStepAndPushesBackFromTheAim()
         {
@@ -380,7 +370,6 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity caster = Caster(1u, float3.zero);
 
-            // Враг стоит позади: его сектор удара смотрит вперёд, в сторону исполнителя.
             GameEntity enemy = CreateEnemy(2u, new float3(0f, 0f, -1.5f));
 
             StartAbility(caster, SMOKE_SCREEN_ID, 0);
@@ -396,7 +385,6 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "дым не спас от удара");
 
-            // Состояние действия в тесте никто не двигает: без остановки дым выдавался бы заново каждый тик.
             StopAction(caster);
 
             StartAbility(enemy, DASH_STRIKE_ID, 0, 20u);
@@ -455,7 +443,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(far.health.Current, Is.EqualTo(100f).Within(0.0001f));
         }
 
-        /// <remarks>Сектор из ступней по курсу не совпадает с камерой у плеча: цель под перекрестием может в него не попасть.</remarks>
         [Test]
         public void Mark_HitsTheClaimedTarget_RatherThanTheNearestOne()
         {
@@ -470,7 +457,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(DamageTakenMultiplierOf(near), Is.EqualTo(NO_MULTIPLIER).Within(0.0001f));
         }
 
-        /// <remarks>Сторону цели проверяет сервер: клиент называет любого, кто стоит под перекрестием.</remarks>
         [Test]
         public void Mark_IgnoresAClaimedAlly()
         {
@@ -513,7 +499,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(DamageTakenMultiplierOf(enemy), Is.EqualTo(NO_MULTIPLIER).Within(0.0001f));
         }
 
-        /// <remarks>Луч от ступней к середине тела цели идёт ниже метра и режется ступенькой, поверх которой цель видна.</remarks>
         [Test]
         public void Mark_SeesTheClaimedTargetOverAOneBlockStep()
         {
@@ -528,7 +513,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(DamageTakenMultiplierOf(enemy), Is.EqualTo(MARK_DAMAGE_TAKEN_MULTIPLIER).Within(0.0001f));
         }
 
-        /// <remarks>Рывок-удар здесь играет роль пинка: тот же сектор перед исполнителем.</remarks>
         [Test]
         public void Kick_HitsTheTargetWhereTheAttackerSawIt()
         {
@@ -577,7 +561,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.EqualTo(100f), "слишком старый тик не должен проверять нынешнее тело цели");
         }
 
-        /// <remarks>Луч от ступней к середине тела цели идёт ниже метра и режется ступенькой, поверх которой цель видна.</remarks>
         [Test]
         public void Kick_SeesTheTargetOverAOneBlockStep()
         {
@@ -621,7 +604,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.None), "промах остался ждать цели в буфере");
         }
 
-        /// <remarks>К концу замаха перекрестие может смотреть уже в другое место.</remarks>
         [Test]
         public void TargetedAbility_WithTargetUnderCrosshair_StartsAndRemembersTheTarget()
         {
@@ -648,7 +630,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
         }
 
-        /// <remarks>Сторону шаг спрашивает у моста: других сущностей он не видит.</remarks>
         [Test]
         public void Mark_OnAnAllyUnderTheCrosshair_DoesNotStartOrSpendACharge()
         {
@@ -675,10 +656,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.ActionTargetNetworkId, Is.EqualTo(2u));
         }
 
-        /// <remarks>
-        /// Пустой слот — это ноль зарядов и ещё не наступивший срок возврата: один ноль зарядов
-        /// восстановление считает просроченным и сразу выдаёт заряд.
-        /// </remarks>
         [Test]
         public void Ability_WithoutCharges_DoesNotStart()
         {
@@ -728,10 +705,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
         }
 
-        /// <remarks>
-        /// Идёт через настоящий шаг владельца, а не через выставленное руками состояние: однотиковая
-        /// активная фаза кончается в том же шаге, где началась, и «сейчас Active» не бывает ни на одном тике.
-        /// </remarks>
         [Test]
         public void Ability_WithSingleTickActivePhase_EmitsItsEffectsExactlyOnce()
         {
@@ -759,7 +732,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <summary>Кладёт в сущность то же, что кладёт мост после шага владельца.</summary>
         private static void WriteOwnerState(GameEntity entity, PlayerSimulationState state, InputCommand input)
         {
             entity.ReplaceInput(input);
@@ -854,10 +826,6 @@ namespace _Project.Code.Tests.Combat
             return systems;
         }
 
-        /// <remarks>
-        /// Определения связаны ссылками, поэтому порядок здесь — порядок зависимостей:
-        /// анимации и тип урона раньше всех, снаряд раньше залпа, который его выпускает.
-        /// </remarks>
         private static CombatCatalogData TestCatalog()
         {
             DamageTypeDefinition physical = DamageTypeDefinition.Create(1);
@@ -1075,7 +1043,6 @@ namespace _Project.Code.Tests.Combat
                 .WithEffectSets(parryStagger, parryPush);
         }
 
-        /// <remarks>Вампиризм и ускорение — статусы на самом исполнителе: targeting залпа «на себя».</remarks>
         private static CombatEffectData[] VolleyEffects(ProjectileDefinition arrow, StatusDefinition frenzy, StatusDefinition lifesteal)
         {
             CombatEffectData[] effects = new CombatEffectData[VOLLEY_PROJECTILE_COUNT + 2];
@@ -1111,10 +1078,6 @@ namespace _Project.Code.Tests.Combat
             StartAbility(caster, abilityId, slot, 1u);
         }
 
-        /// <remarks>
-        /// Начало отсчитывается назад на длину замаха, как его посчитал бы шаг владельца:
-        /// удар не наступает в тик старта.
-        /// </remarks>
         private void StartAbility(GameEntity caster, ushort abilityId, byte slot, uint activeTick)
         {
             AbilityDefinition definition = _catalog.Definitions.AbilityById(abilityId);

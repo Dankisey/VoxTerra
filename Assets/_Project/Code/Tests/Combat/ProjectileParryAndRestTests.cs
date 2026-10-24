@@ -227,7 +227,6 @@ namespace _Project.Code.Tests.Combat
             float3 actual = math.normalize(reflected.velocity.Value);
             float offStraightDegrees = math.degrees(math.acos(math.clamp(math.dot(straight, actual), -1f, 1f)));
             Assert.That(offStraightDegrees, Is.LessThan(MAX_STRAIGHT_REFLECTION_DEGREES), "отражение поднято над прямой в точку прицела на " + offStraightDegrees + "°");
-            // Входящая скорость в контакте уже получила тяжесть одного тика.
             float3 incomingAtContact = _incomingVelocity + new float3(0f, REFLECTED_GRAVITY * SimulationTime.TICK_DELTA, 0f);
             float expectedSpeed = math.length(incomingAtContact) * PARRY_SPEED_SHARE;
             Assert.That(math.length(reflected.velocity.Value), Is.EqualTo(expectedSpeed).Within(POSITION_TOLERANCE));
@@ -241,8 +240,6 @@ namespace _Project.Code.Tests.Combat
 
             GameEntity reflected = ReflectWithGuard(isLateGuard);
 
-            // Контакт — точка входа на грани коробки, сбоку от оси взгляда защитника;
-            // путь к точке на луче взгляда отклоняется от курса на доли градуса, а не на четверть метра в секунду.
             float sidewaysDegrees = math.degrees(math.atan2(math.abs(reflected.velocity.Value.z), reflected.velocity.Value.x));
             Assert.That(reflected.velocity.Value.x, Is.GreaterThan(FLIGHT_SPEED * PARRY_SPEED_SHARE * 0.99f));
             Assert.That(sidewaysDegrees, Is.LessThan(MAX_BODY_DIRECTION_PARALLAX_DEGREES));

@@ -3,8 +3,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat.Triggers
 {
-    /// <summary>Явный реестр триггеров без поиска типов в сборках.</summary>
-    /// <remarks>Default содержит неизменяемые правила типов без состояния конкретного боя.</remarks>
     public sealed class ActionTriggerModules
     {
         private static readonly ActionTriggerModules _default = new(

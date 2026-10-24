@@ -70,10 +70,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatActionStateMachine.CanStartAction(action), Is.True);
         }
 
-        /// <remarks>
-        /// Конец фазы не берётся от последнего прерывания: иначе короткое прерывание поверх
-        /// длинного отпускало бы атакующего раньше срока.
-        /// </remarks>
         [Test]
         public void Stagger_ShorterSecondStaggerKeepsTheLongerEnd()
         {

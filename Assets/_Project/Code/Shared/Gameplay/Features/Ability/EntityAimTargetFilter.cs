@@ -4,10 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    /// <remarks>
-    /// На сервере спрашиваются серверные сущности, у владельца — зеркала: команду, PvP, смерть и сам
-    /// признак игрока туда кладёт репликатор.
-    /// </remarks>
     public sealed class EntityAimTargetFilter : IAimTargetFilter
     {
         private readonly GameContext _game;

@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    /// <remarks>У сущности без команды (моба) команда пустая — прицел тогда выходит из глаз.</remarks>
     public readonly struct ActionFiring
     {
         private const uint NO_TARGET = 0u;
@@ -17,7 +16,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public readonly ActionInstructionData Instruction;
         public readonly byte InstructionIndex;
 
-        /// <summary>Тик срабатывания: им называется всё, что инструкция выпустила.</summary>
         public readonly uint Tick;
 
         public readonly InputCommand Command;

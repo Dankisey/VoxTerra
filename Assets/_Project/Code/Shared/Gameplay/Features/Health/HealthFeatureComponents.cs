@@ -48,10 +48,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public bool Value;
     }
 
-    /// <remarks>
-    /// Переживает очистку своего тика намеренно: парирование судится ниже процессоров эффектов,
-    /// и ответ выпускается следующим тиком на этапе источников. Уничтожает его тот, кто выпускает.
-    /// </remarks>
     [Game]
     public sealed class ParryReplyRequestComponent : IComponent
     {
@@ -60,10 +56,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public ushort EffectSetId;
     }
 
-    /// <remarks>
-    /// Урон списывается ниже процессоров эффектов, поэтому ответ откладывается на тик, как ответ парирования.
-    /// Уничтожает запрос тот, кто выпускает.
-    /// </remarks>
     [Game]
     public sealed class GliderHitReplyRequestComponent : IComponent
     {
@@ -71,11 +63,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public uint AttackerNetworkId;
     }
 
-    /// <summary>Тик удара, который поймало окно парирования; ноль — не ловило ни разу.</summary>
-    /// <remarks>
-    /// Пойманный удар снимает окно тем же тиком. Предсказание, которое судит этот удар позже в кадре, —
-    /// на хосте так всегда — узнаёт его по этому тику.
-    /// </remarks>
     [Game, Replicated]
     public sealed class ParryCaughtAtTickComponent : IComponent
     {
@@ -99,7 +86,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public uint SourceNetworkId;
         public float Amount;
 
-        /// <summary>Вид источника: номера действий, снарядов и статусов пересекаются.</summary>
         public CombatSourceKind SourceKind;
 
         public ushort DefinitionId;
@@ -108,11 +94,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public uint OriginalTick;
         public uint EffectBatchId;
 
-        /// <summary>Ловушка, горение — урон, который никто не наносил рукой; невидимость не снимает.</summary>
         public bool IsIndirect;
     }
 
-    /// <summary>Урон пришёлся в слабое место цели: цифра над ней выделяется.</summary>
     [Game]
     public sealed class DamageAtWeakSpotComponent : IComponent
     {
@@ -138,14 +122,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     {
     }
 
-    /// <summary>Прошедший урон; живёт на запросе один тик.</summary>
     [Game]
     public sealed class DamageAppliedComponent : IComponent
     {
-        /// <summary>Сколько здоровья списано: не больше, чем у цели было.</summary>
         public float Amount;
 
-        /// <summary>Полная сила удара с множителями обеих сторон — её показывает цифра над целью.</summary>
         public float FullAmount;
     }
 

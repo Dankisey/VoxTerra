@@ -81,7 +81,6 @@ namespace _Project.Code.Tests.Combat
             _owned.Clear();
         }
 
-        /// <remarks>Поиск типов допустим в тесте: новая строка данных без полной регистрации должна остановить проверку.</remarks>
         [Test]
         public void EveryConcreteEffectInShared_HasOneModuleAndAUniqueNonzeroTag()
         {
@@ -131,7 +130,6 @@ namespace _Project.Code.Tests.Combat
             Assert.Throws<ArgumentException>(() => new CombatEffectModules(new TestModule(typeof(UnknownEffect), 0)));
         }
 
-        /// <remarks>Неизменённый контент сохраняет сетевой отпечаток независимо от способа выпуска запросов.</remarks>
         [Test]
         public void BaselineContent_KeepsTheRecordedHash()
         {

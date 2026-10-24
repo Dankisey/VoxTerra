@@ -7,11 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Targeting
 {
-    /// <summary>Кто попал в объём: одна выборка на способности, зоны и всё, что придёт следом.</summary>
-    /// <remarks>
-    /// Правила общие: разойдясь по механикам, они разойдутся молча. Буферы свои, поэтому система
-    /// создаёт выборщик один раз: он работает каждый тик без аллокаций.
-    /// </remarks>
     public sealed class CombatTargetPicker
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
@@ -27,8 +22,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             _world = world;
         }
 
-        /// <summary>Складывает в буфер тех, кого объём накрыл сейчас, глядя из начала фигуры.</summary>
-        /// <remarks>Так выбирают зоны: их никто не наводил, откатывать нечего, а начало фигуры — точка на земле.</remarks>
         public void Pick(
             in CombatHitShape shape,
             GameEntity source,
@@ -45,11 +38,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             Pick(query, candidates, ref targets);
         }
 
-        /// <summary>Складывает в буфер тех, кого объём накрыл, до лимита определения.</summary>
-        /// <remarks>
-        /// Источник добавляется первым и лимиту не подчиняется: способность «себе и трём соседям»
-        /// не должна терять собственный бафф из-за того, что рядом стояли четверо.
-        /// </remarks>
         public void Pick(in CombatTargetQuery query, List<GameEntity> candidates, ref AbilityTargetBuffer targets)
         {
             bool isSourceTaken = query.IncludesSource && query.SourceNetworkId != NO_SOURCE;
@@ -117,7 +105,6 @@ namespace _Project.Code.Shared.Combat.Targeting
                 DistanceSquared = distanceSquared;
             }
 
-            /// <summary>Ближе — раньше; на равном расстоянии решает номер, а не порядок группы.</summary>
             public static int Compare(PickedTarget left, PickedTarget right)
             {
                 int comparison = left.DistanceSquared.CompareTo(right.DistanceSquared);

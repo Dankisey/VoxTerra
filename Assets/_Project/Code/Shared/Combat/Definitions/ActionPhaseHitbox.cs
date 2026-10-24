@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Definitions
 {
-    /// <summary>Другие коробки попадания исполнителя на время одной фазы действия: например, голова опущена после удара.</summary>
-    /// <remarks>
-    /// Форма дискретная и серверная: её пишет владелец формы моба, а история и зеркало получают её
-    /// как обычную реплицированную форму. Множитель слабого места остаётся от вида.
-    /// </remarks>
     [Serializable]
     public sealed class ActionPhaseHitbox
     {

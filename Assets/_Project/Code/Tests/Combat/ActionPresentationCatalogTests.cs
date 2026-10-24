@@ -7,10 +7,6 @@ using UnityEditor;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>
-    /// Ошибки здесь тихие: запись на действие, которого нет в боевом каталоге, просто никогда
-    /// не найдётся, а вторая запись на то же действие спрячется за первой.
-    /// </remarks>
     [TestFixture]
     public sealed class ActionPresentationCatalogTests
     {

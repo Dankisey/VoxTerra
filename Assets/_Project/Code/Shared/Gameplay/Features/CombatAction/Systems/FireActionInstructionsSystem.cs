@@ -16,18 +16,12 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
-    /// <remarks>
-    /// Исполнители и цели идут по <c>NetworkId</c>: от порядка зависит порядок запросов. Инструкции на событие
-    /// идут после инструкций по фазам: «попал» отвечает и на то, что они задели в этом же тике.
-    /// Выстрел из заряда исполняет <c>LaunchChargedShotsSystem</c>: скорость и сила стрелы берутся из заряда.
-    /// </remarks>
     public sealed class FireActionInstructionsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
         private const float FULL_POTENCY = 1f;
         private const ushort NO_DEFINITION = 0;
 
-        /// <summary>Порядок ответа на события: «попал» последним — он отвечает и на то, что задели инструкции других событий.</summary>
         private static readonly ActionEvent[] EventsInAnswerOrder =
         {
             ActionEvent.Landed,
@@ -157,10 +151,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             }
         }
 
-        /// <remarks>
-        /// Способность исполняет только тот, у кого она в наборе: номер в состоянии кладёт шаг по слотам,
-        /// и чужой номер там значит, что состояние пришло не из шага.
-        /// </remarks>
         private static bool CanPerform(GameEntity source, CombatActionDefinition definition)
         {
             bool isAbility = definition is AbilityDefinition;

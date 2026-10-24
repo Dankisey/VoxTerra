@@ -46,7 +46,6 @@ namespace _Project.Code.Tests.Combat
         private static readonly BodyBox _torso = new BodyBox(new float3(0f, 0.63f, 0f), new float3(0.36f, 0.54f, 0.36f));
         private static readonly Vector3 _bodyPosition = new Vector3(3f, 1f, -2f);
 
-        /// <summary>Косой, чтобы не идти вдоль граней и рёбер воксельной модели.</summary>
         private static readonly Vector3 _insideProbe = new Vector3(0.3127f, 0.8191f, 0.4801f).normalized;
 
         private static readonly float3[] _flights =
@@ -87,7 +86,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(math.distance(first.Tip, other.Tip), Is.GreaterThan(0.01f));
         }
 
-        /// <remarks>Запасная постановка по коробке, без досадки в меш.</remarks>
         [Test]
         public void Placement_TipIsInsideTheZone_EntryFacesTheShooter_TailStaysOutside()
         {
@@ -115,7 +113,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Спина волколака за холкой ниже коробки торса, и постановка только по коробке оставляет наконечник над ней.</remarks>
         [Test]
         public void BoxPlacement_LeavesTipsOutsideTheWolfModel()
         {
@@ -139,10 +136,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(outside, Is.GreaterThan(0), "сценарий не воспроизводит отзыв: постановка по коробке и так попадает в модель");
         }
 
-        /// <remarks>
-        /// Место берётся у самых граней коробки (доля 1): там у моделей срезанные рёбра и пустые углы. Тело стоит
-        /// не в нуле и повёрнуто, чтобы проверить перевод осей.
-        /// </remarks>
         [TestCase(WOLF_PATH, WOLF_ID)]
         [TestCase(BAT_PATH, BAT_ID)]
         [TestCase(GOBLIN_PATH, GOBLIN_ID)]
@@ -163,7 +156,6 @@ namespace _Project.Code.Tests.Combat
             AssertTipsInsideTheModel(rig.transform, movement.PlayerHitbox, zone => ZoneMeshesOf(zone, rig, player.Renderers));
         }
 
-        /// <remarks>Цельный торс гоблина поворачивается вдвое меньше кости груди: следуя ей, наконечник у рёбер выходил бы из модели.</remarks>
         [Test]
         public void StuckArrowTip_StaysInsideTheGoblinTorso_WhenTheChestTurns()
         {
@@ -303,7 +295,6 @@ namespace _Project.Code.Tests.Combat
             return false;
         }
 
-        /// <remarks>Своя проверка, независимая от кода постановки: чётность пересечений косого луча до бесконечности.</remarks>
         private static bool IsInsideMesh(Vector3 point, MeshFilter filter)
         {
             Mesh mesh = filter.sharedMesh;
@@ -369,7 +360,6 @@ namespace _Project.Code.Tests.Combat
             return asset;
         }
 
-        /// <summary>Застрявшая стрела, как её держит FlyingProjectile: наконечник в осях держателя.</summary>
         private readonly struct HeldArrow
         {
             private readonly Transform _holder;

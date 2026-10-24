@@ -111,10 +111,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
 
-        /// <remarks>
-        /// Из ступней луч упирался бы в саму ступеньку у уступа, и цель наверху была бы неуязвима
-        /// для клинка, который её явно задевает.
-        /// </remarks>
         [Test]
         public void Execute_HitsATargetOnALedgeFromItsFoot()
         {
@@ -178,7 +174,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
 
-        /// <remarks>Клиент на тике реза неуязвимости уже не видит и рисует попадание.</remarks>
         [Test]
         public void KatanaStrike_LandingAfterSmokeEnded_Hits()
         {
@@ -274,7 +269,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
 
-        /// <remarks>За замах бегущий пробегает больше метра, а клиент судит удар из позиции активной фазы.</remarks>
         [Test]
         public void RunningAttacker_IsJudgedFromWhereItStandsInTheActivePhase()
         {
@@ -386,7 +380,6 @@ namespace _Project.Code.Tests.Combat
             return entity;
         }
 
-        /// <remarks>Атакующий-игрок: история снимает и его, а команда каждого шага лежит в сущности.</remarks>
         private GameEntity CreateSwingingAttacker(uint networkId, float3 position)
         {
             GameEntity entity = CreateAttacker(networkId, SWING_INSTANCE_ID);
@@ -399,7 +392,6 @@ namespace _Project.Code.Tests.Combat
             return entity;
         }
 
-        /// <remarks>Как его оставил бы шаг владельца: состояние помнит тик и request ID старта, а команда шага заявляет свой тик.</remarks>
         private void ExecuteSwingStep(GameEntity attacker, uint tick, CombatActionPhase phase)
         {
             attacker.ReplaceCombatActionState(
@@ -421,7 +413,6 @@ namespace _Project.Code.Tests.Combat
             Execute(tick);
         }
 
-        /// <remarks>Кадры рывка вешает система рывка, когда команда цели заявит тик их начала.</remarks>
         private void StartDodge(GameEntity target, uint tick)
         {
             DodgeDefinition dodge = _catalog.Definitions.Dodge;
@@ -448,10 +439,6 @@ namespace _Project.Code.Tests.Combat
                 entity.AddInput(CommandClaiming(tick));
         }
 
-        /// <remarks>
-        /// Тестам нужны сроки, которые кончаются посреди замаха или переживают весь бой. Статусы добавлены
-        /// в каталог: про неуязвимость ассета вне каталога спросить нельзя.
-        /// </remarks>
         private CombatCatalogData WithSmokeOfTestLengths(CombatCatalogData baseline)
         {
             _shortSmoke = SmokeLasting(SHORT_SMOKE_STATUS_ID, SHORT_SMOKE_TICKS);
@@ -481,7 +468,6 @@ namespace _Project.Code.Tests.Combat
                 .WithLastingEffects(new InvulnerabilityLastingEffectData(true));
         }
 
-        /// <summary>Та же проверка, что у клиентской косметики.</summary>
         private bool IsHitFromPresentPositions(GameEntity attacker, GameEntity target)
         {
             CombatHitShapeDefinition firstStrikeVolume = StrikeVolumeFinder.Find(FirstStrike());
@@ -522,7 +508,6 @@ namespace _Project.Code.Tests.Combat
             _systems.Initialize();
         }
 
-        /// <remarks>Порядок как в <c>CombatActionFeature</c>: кадр истории снимается до того, как его спросят.</remarks>
         private void UseSystemsRecordingHistory(ICombatHistory history)
         {
             _systems.TearDown();

@@ -8,11 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Actions
 {
-    /// <summary>Одна инструкция боевой дорожки действия: когда сработать, кого взять и что с ними сделать.</summary>
-    /// <remarks>
-    /// Выбор целей живёт в инструкции, а не в действии: у одного действия бывает несколько
-    /// срабатываний с разными целями — удар по площади и толчок самого себя, например.
-    /// </remarks>
     [Serializable]
     public sealed class ActionInstructionData
     {

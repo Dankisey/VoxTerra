@@ -3,15 +3,10 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    /// <remarks>
-    /// Заряды и срок лежат по слоту, а не по способности: без их смены новая получила бы чужой запас.
-    /// Идущий откат прежней не сбрасывается, иначе перестановка слотов обнуляла бы откат.
-    /// </remarks>
     public static class AbilitySlotSwapper
     {
         private const byte NO_CHARGES = 0;
 
-        /// <remarks>В бою набор не меняется: иначе три слота посреди схватки превращаются в весь каталог.</remarks>
         public static bool CanSwap(GameEntity entity, uint tick)
         {
             bool isInCombat = entity.hasCombatModeUntilTick
@@ -20,7 +15,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return isInCombat == false;
         }
 
-        /// <summary>Пустая ссылка делает слот пустым: без зарядов и с нетронутым сроком.</summary>
         public static void PutInSlot(GameEntity entity, int slot, AbilityDefinition ability, uint tick)
         {
             ushort abilityId = CombatDefinition.IdOf(ability);
@@ -52,7 +46,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             entity.ReplaceAbilityCharges(first, second, third);
         }
 
-        /// <remarks>Нулевой откат даёт срок «уже наступил», и восстановление следующего тика заполнит слот целиком.</remarks>
         private static void StartRechargeOf(GameEntity entity, int slot, AbilityDefinition ability, uint tick)
         {
             AbilityCooldownsComponent cooldowns = entity.abilityCooldowns;

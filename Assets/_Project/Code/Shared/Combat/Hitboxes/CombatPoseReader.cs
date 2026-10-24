@@ -5,8 +5,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Hitboxes
 {
-    /// <summary>Читает тело из компонентов или записи истории, не выбирая допустимость цели.</summary>
-    /// <remarks>Преобразования без собственного состояния общие для сервера и предсказания владельца.</remarks>
     public static class CombatPoseReader
     {
         public static CombatHistoryPose ReadPresentPose(GameEntity target, CombatCatalogData definitions, uint tick)
@@ -18,7 +16,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             return pose;
         }
 
-        /// <remarks>Косметика владельца читает положение отображаемой цели, а форму и курс — из её зеркала.</remarks>
         public static CombatHistoryPose ReadBodyAt(GameEntity target, float3 feet)
         {
             return new CombatHistoryPose
@@ -31,7 +28,6 @@ namespace _Project.Code.Shared.Combat.Hitboxes
             };
         }
 
-        /// <remarks>Отсутствие истории не меняет время проверки. Защиту нынешнего тела читает потребитель эффекта.</remarks>
         public static bool TryReadPose(GameEntity target, in CombatPoseTime time, out CombatHistoryPose pose)
         {
             if (time.IsPresent)

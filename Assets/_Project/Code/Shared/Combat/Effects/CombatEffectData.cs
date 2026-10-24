@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Effects
 {
-    /// <summary>Данные атомарного эффекта. Модуль выпускает запрос, система механики исполняет его.</summary>
     [Serializable]
     public abstract class CombatEffectData
     {
@@ -37,11 +36,6 @@ namespace _Project.Code.Shared.Combat.Effects
         public float Amount => _amount;
         public DamageTypeDefinition DamageType => _damageType;
 
-        /// <summary>Урон, который никто не наносил рукой: ловушка, горение, шипы под ногами.</summary>
-        /// <remarks>
-        /// Флаг живёт в данных, а не выводится из вида источника: зона умеет и прямой урон —
-        /// волна, накрывшая площадь в момент применения, это удар.
-        /// </remarks>
         public bool IsIndirect => _isIndirect;
     }
 
@@ -63,7 +57,6 @@ namespace _Project.Code.Shared.Combat.Effects
         public float Amount => _amount;
     }
 
-    /// <summary>Лечение долей максимального здоровья цели на момент применения.</summary>
     [Serializable]
     public sealed class PercentHealCombatEffectData : CombatEffectData
     {
@@ -125,12 +118,6 @@ namespace _Project.Code.Shared.Combat.Effects
         public ProjectileDefinition Projectile => _projectile;
     }
 
-    /// <summary>Выстрел, чья скорость и сила растут с зарядом действия: так стреляет лук.</summary>
-    /// <remarks>
-    /// Отдельный вид, а не <see cref="SpawnProjectileCombatEffectData"/>: скорость и сила берутся
-    /// из заряда, а целится выстрел сам — в точку под перекрестием в пределах полёта снаряда,
-    /// поэтому выбор целей инструкции ему не нужен.
-    /// </remarks>
     [Serializable]
     public sealed class ChargedShotCombatEffectData : CombatEffectData
     {
@@ -178,17 +165,11 @@ namespace _Project.Code.Shared.Combat.Effects
         public float MaxDamageMultiplier => _maxDamageMultiplier;
     }
 
-    /// <remarks>
-    /// <see cref="AwayFromSource"/> — обычное отбрасывание, от ударившего к ударенному.
-    /// Для цели-себя оно вырождается в ноль, поэтому всё, что двигает самого исполнителя,
-    /// толкает <see cref="AlongAim"/> — туда, куда игрок целится.
-    /// </remarks>
     public enum KnockbackDirectionSource : byte
     {
         AwayFromSource,
         AlongAim,
 
-        /// <summary>Назад от прицела: отдача себе, когда удар упёрся во врага.</summary>
         AgainstAim
     }
 
@@ -223,18 +204,9 @@ namespace _Project.Code.Shared.Combat.Effects
         public float Force => _force;
         public KnockbackDirectionSource Direction => _direction;
 
-        /// <summary>Доля вертикали в толчке. Ноль оставляет цель на земле.</summary>
-        /// <remarks>
-        /// Отдельным числом, а не наклоном взгляда: иначе высота прыжка зависела бы от того,
-        /// куда игрок смотрит, и скачок в упор под ноги превращался бы в подскок на месте.
-        /// </remarks>
         public float LiftShare => _liftShare;
     }
 
-    /// <remarks>
-    /// Цель эффекту не нужна: кого зона накроет, решается в её собственных тиках, и в момент
-    /// постановки там может не быть никого.
-    /// </remarks>
     [Serializable]
     public sealed class SpawnZoneCombatEffectData : CombatEffectData
     {
@@ -289,22 +261,11 @@ namespace _Project.Code.Shared.Combat.Effects
         public StatusDefinition Status => _status;
     }
 
-    /// <summary>Снимает с цели всё, что на неё навесил не союзник.</summary>
-    /// <remarks>
-    /// Отдельный эффект, а не список статусов: «снять отрицательное» обязано работать и с тем,
-    /// чего при авторинге ещё не было. Отрицательное определяется источником, а не флагом:
-    /// флаг ставили бы руками, и первая опечатка сняла бы свой бафф.
-    /// </remarks>
     [Serializable]
     public sealed class CleanseCombatEffectData : CombatEffectData
     {
     }
 
-    /// <summary>Рука существа выбирает ближайшего своего из стаи, которого можно бросить, тянется к нему и поднимает.</summary>
-    /// <remarks>
-    /// Цель — сам исполнитель: кого хватать, решает досягаемость руки. Сервер поз не знает, поэтому
-    /// рука и точка держания — числа в осях исполнителя, а поза кисти подгоняется под них.
-    /// </remarks>
     [Serializable]
     public sealed class GrabPackMemberCombatEffectData : CombatEffectData
     {
@@ -348,11 +309,6 @@ namespace _Project.Code.Shared.Combat.Effects
         public CombatActionDefinition EmptyHandAction => _emptyHandAction;
     }
 
-    /// <summary>Бросает то, что держит рука, дугой в цель действия.</summary>
-    /// <remarks>
-    /// Брошенный остаётся существом и летит своим телом от толчка. Задетого врага бьёт набор попадания,
-    /// само тело на приземлении получает набор приземления.
-    /// </remarks>
     [Serializable]
     public sealed class ThrowHeldBodyCombatEffectData : CombatEffectData
     {

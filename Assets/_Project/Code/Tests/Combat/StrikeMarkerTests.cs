@@ -10,7 +10,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Метка удара на земле: видна весь замах, заливка доходит до края к удару, круг — объём удара.</summary>
     [TestFixture]
     public sealed class StrikeMarkerTests
     {

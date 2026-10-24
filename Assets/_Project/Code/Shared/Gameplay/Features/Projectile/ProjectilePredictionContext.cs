@@ -8,7 +8,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Данные вылета владельца после шага команды, в которой сработала инструкция.</summary>
     public readonly struct ProjectilePredictionContext
     {
         public readonly IWorld World;

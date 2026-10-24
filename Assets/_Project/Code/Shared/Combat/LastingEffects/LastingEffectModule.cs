@@ -4,8 +4,6 @@ using _Project.Code.Shared.Combat.Content;
 
 namespace _Project.Code.Shared.Combat.LastingEffects
 {
-    /// <summary>Проверка данных одного длящегося эффекта и запись его полей в хэш контента.</summary>
-    /// <remarks>Модуль не хранит состояние боя. Применение эффекта остаётся у системы его механики.</remarks>
     public abstract class LastingEffectModule
     {
         public abstract Type DataType { get; }

@@ -1,6 +1,5 @@
 namespace _Project.Code.Shared.Combat.Actions
 {
-    /// <summary>Фаза, которая сейчас владеет движением и отменами действия.</summary>
     public enum CombatActionPhase : byte
     {
         Neutral = 0,
@@ -14,20 +13,9 @@ namespace _Project.Code.Shared.Combat.Actions
         Stagger = 8,
         Dead = 9,
 
-        /// <summary>Финальная поза удара, которую персонаж держит после отхода.</summary>
-        /// <remarks>
-        /// Не косметика: пока она держится, действие ещё идёт, и продолжить связку можно только
-        /// в её последних тиках (<c>ContinueWindowTicks</c>). Отсюда обязательная пауза при спаме.
-        /// </remarks>
         Finish = 10
     }
 
-    /// <summary>Набор фаз действия одним значением — например, «лук натягивают или держат».</summary>
-    /// <remarks>
-    /// Живёт рядом с самой фазой: маска обязана перечислять <b>все</b> значения
-    /// <see cref="CombatActionPhase"/>, и в разных файлах новую фазу во второй список забудут.
-    /// Совпадение стережёт тест.
-    /// </remarks>
     [System.Flags]
     public enum CombatActionPhaseMask
     {

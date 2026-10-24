@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Возвращает здоровье живой цели, не поднимая мёртвых.</summary>
     public sealed class ApplyHealSystem : IteratingSystem
     {
         private readonly GameContext _game;

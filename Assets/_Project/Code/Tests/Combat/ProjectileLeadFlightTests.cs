@@ -13,7 +13,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>Упреждение проверяется реальным полётом по тикам, выстрел собирается так же, как у гоблина.</remarks>
     [TestFixture]
     public sealed class ProjectileLeadFlightTests
     {

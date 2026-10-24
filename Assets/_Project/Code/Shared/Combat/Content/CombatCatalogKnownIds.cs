@@ -3,7 +3,6 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.Content
 {
-    /// <summary>Определения каталога по номерам: ссылка должна вести на тот же экземпляр, который входит в хэш.</summary>
     public sealed class CombatCatalogKnownIds
     {
         private readonly Dictionary<ushort, CombatDefinition> _statuses;
@@ -40,7 +39,6 @@ namespace _Project.Code.Shared.Combat.Content
         public Dictionary<ushort, CombatDefinition> Zones => _zones;
         public Dictionary<ushort, CombatDefinition> EffectSets => _effectSets;
 
-        /// <summary>Боевые действия, которые не способности: на них ссылаются удары связок.</summary>
         public Dictionary<ushort, CombatDefinition> Actions => _actions;
     }
 }

@@ -8,13 +8,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 {
-    /// <remarks>
-    /// Вход проверяется каждый тик, а не по периоду пребывания: иначе вбежавший и выбежавший
-    /// между двумя срабатываниями не получил бы ничего.
-    ///
-    /// Зона без эффектов входа никого не запоминает: помнить незачем, а выборка стоит
-    /// просмотра вокселей на каждого кандидата каждый тик.
-    /// </remarks>
     public sealed class EmitZoneEnterEffectsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;

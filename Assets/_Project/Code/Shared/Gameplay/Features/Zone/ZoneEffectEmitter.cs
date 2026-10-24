@@ -6,10 +6,6 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone
 {
-    /// <remarks>
-    /// Вход и пребывание — разные пачки: у каждой свой номер, и урон входа не сливается
-    /// с уроном пребывания в один удар, даже если они легли в одном тике.
-    /// </remarks>
     public static class ZoneEffectEmitter
     {
         private const float FULL_POTENCY = 1f;

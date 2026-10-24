@@ -4,14 +4,8 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 
 namespace _Project.Code.Shared.Combat.Targeting
 {
-    /// <summary>Находит у боевого действия объём удара — фигуру, которой бьёт его клинок.</summary>
-    /// <remarks>
-    /// Нужен тем, кто рисует или предсказывает удар, не выпуская эффектов: косметике владельца,
-    /// гизмо, проверкам поз. Удар с несколькими объёмами пока не встречается, берётся первый.
-    /// </remarks>
     public static class StrikeVolumeFinder
     {
-        /// <returns>Объём первой инструкции, которая бьёт объёмом удара; <c>null</c>, если такой нет.</returns>
         public static CombatHitShapeDefinition Find(CombatActionDefinition action)
         {
             if (action == null)
@@ -30,7 +24,6 @@ namespace _Project.Code.Shared.Combat.Targeting
             return null;
         }
 
-        /// <returns>Объём первой инструкции, которая ищет цели в объёме, — удара или «целей в объёме»; <c>null</c>, если такой нет.</returns>
         public static CombatHitShapeDefinition FindTargetVolume(CombatActionDefinition action)
         {
             if (action == null)

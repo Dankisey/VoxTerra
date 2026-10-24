@@ -15,7 +15,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
         private const uint NO_SOURCE = 0u;
         private const uint FIRST_TICK = 0u;
 
-        /// <summary>По номеру пачки урон одной эмиссии узнаётся как один удар.</summary>
         public static uint NextBatchId(GameContext game)
         {
             uint value = game.hasNextEffectBatchId ? game.nextEffectBatchId.Value : FIRST_BATCH_ID;
@@ -110,10 +109,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             module.EmitRequest(game, effect, context, effectId, targetNetworkId);
         }
 
-        /// <remarks>
-        /// Урон между игроками и урон по неуязвимому решают свои фильтры ниже по тику: там же
-        /// парирование и история на тике удара. Остальное отсекается здесь — и PvP, и неуязвимость.
-        /// </remarks>
         private static bool CanAffect(GameContext game, CombatCatalogData definitions, uint sourceNetworkId, uint targetNetworkId)
         {
             GameEntity source = sourceNetworkId == NO_SOURCE ? null : game.GetEntityWithNetworkId(sourceNetworkId);

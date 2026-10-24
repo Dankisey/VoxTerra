@@ -7,7 +7,6 @@ using _Project.Code.Shared.World;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
-    /// <remarks>Шаг полёта общий с догоном прошлых тиков — <see cref="ProjectileFlight"/>.</remarks>
     public sealed class AdvanceProjectilesSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;

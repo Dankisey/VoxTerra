@@ -6,7 +6,6 @@ using _Project.Code.Shared.Combat.Triggers;
 
 namespace _Project.Code.Tests.Combat.Defaults
 {
-    /// <summary>Рецепты боевых действий существ.</summary>
     internal sealed class CreatureCombatDefaults
     {
         private const int GOBLIN_DRAW_TICKS = 36;
@@ -18,10 +17,6 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const float GOBLIN_LEAD_SHARE = 1f;
         private const int GOBLIN_MAX_LEAD_TICKS = 60;
 
-        /// <remarks>
-        /// Долгий замах читается намерением без поправки на пинг; длинная фиксация даёт паузу между укусами.
-        /// Досягаемость — от ступней: морда четвероногого выдаётся на метр вперёд корня, конус чуть дальше неё.
-        /// </remarks>
         private const int WOLF_BITE_WINDUP_TICKS = 12;
         private const int WOLF_BITE_ACTIVE_TICKS = 2;
         private const int WOLF_BITE_RECOVERY_TICKS = 12;
@@ -40,10 +35,6 @@ namespace _Project.Code.Tests.Combat.Defaults
             _factory = factory;
         }
 
-        /// <remarks>
-        /// Выбор целей по стороне, а не объём удара, как у катаны: у объёма удара стороны нет, и укус
-        /// задел бы зверя из своей стаи.
-        /// </remarks>
         public CombatActionDefinition CreateWolfBite(ushort id, DamageTypeDefinition physical)
         {
             CombatHitShapeDefinition jaws = _factory.CreateForwardSector(WOLF_BITE_REACH, WOLF_BITE_ANGLE_DEGREES, WOLF_BITE_HEIGHT);

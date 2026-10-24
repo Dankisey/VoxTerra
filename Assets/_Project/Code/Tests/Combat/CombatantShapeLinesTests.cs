@@ -158,7 +158,6 @@ namespace _Project.Code.Tests.Combat
             return body;
         }
 
-        /// <remarks>Коробка удара повёрнута курсом действия: тролль, смотрящий на +X, бьёт полосой вдоль +X.</remarks>
         [Test]
         public void StrikeBox_IsDrawnWhereTheServerPlacesIt_TurnedByTheStrikeCourse()
         {

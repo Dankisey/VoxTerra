@@ -6,7 +6,6 @@ using _Project.Code.Shared.Combat.Validation;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 {
-    /// <remarks>Бросает исполнитель в цель своего действия; цель инструкции не читается.</remarks>
     public sealed class ThrowHeldBodyEffectModule : CombatEffectModule<ThrowHeldBodyCombatEffectData>
     {
         private const byte HASH_TAG = 19;

@@ -1,10 +1,5 @@
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <remarks>
-    /// Союзнику помогать можно всегда, а на чужого игрока любой эффект ложится только при
-    /// взаимном PvP — иначе без PvP пинок толкал бы, а метка вешалась, хотя урона нет.
-    /// Урон строже: своей команде он не проходит даже при PvP. Не игроков это правило не касается.
-    /// </remarks>
     public static class PlayerInteraction
     {
         public static bool CanAffect(GameEntity source, GameEntity target)
@@ -17,7 +12,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             return IsMutualPvP(IsPvPEnabled(source), IsPvPEnabled(target));
         }
 
-        /// <remarks>Без команды урон между игроками не проходит: не бить, пока непонятно.</remarks>
         public static bool CanDamage(GameEntity source, GameEntity target)
         {
             bool isBetweenPlayers = IsBetweenPlayers(source, target);

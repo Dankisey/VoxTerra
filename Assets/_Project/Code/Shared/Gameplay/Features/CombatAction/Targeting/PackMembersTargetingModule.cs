@@ -5,7 +5,6 @@ using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
 {
-    /// <remarks>Состав стаи читается сейчас: усиление получает живой участник, а не его историческая форма.</remarks>
     public sealed class PackMembersTargetingModule : CombatTargetingModule<PackMembersCombatTargetingData>
     {
         private const byte HASH_TAG = 10;
@@ -30,7 +29,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
 
             uint previousId = 0u;
 
-            // Буфер целей ограничен: берём меньшие NetworkId независимо от порядка входного списка.
             for (int index = 0; index < CombatRuntimeLimits.TARGET_CAPACITY; index++)
             {
                 uint nextId = uint.MaxValue;

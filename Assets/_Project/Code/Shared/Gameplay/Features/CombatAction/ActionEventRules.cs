@@ -3,7 +3,6 @@ using _Project.Code.Shared.Combat.Triggers;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    /// <remarks>Новое событие — это новая проверка «случилось ли» здесь и место, где её спрашивают.</remarks>
     public static class ActionEventRules
     {
         private const uint FIRST_EVENT_BIT = 1u;
@@ -13,10 +12,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return memory.HasLeftGround && isGrounded;
         }
 
-        /// <remarks>
-        /// Себя исполнитель не «задевает»: иначе любое действие с баффом на себя считалось бы попавшим
-        /// в тот же тик. Снаряд и зона инструкции целей не берут — их попадание случается потом и не здесь.
-        /// </remarks>
         public static bool HasHitTarget(in AbilityTargetBuffer takenTargets, uint performerNetworkId)
         {
             for (int index = 0; index < takenTargets.Count; index++)

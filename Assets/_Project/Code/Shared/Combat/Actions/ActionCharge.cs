@@ -4,18 +4,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat.Actions
 {
-    /// <summary>Заряд действия: сколько его накопили и насколько он силён. Одинаково у сервера и владельца.</summary>
-    /// <remarks>
-    /// Заряд не хранится отдельным числом: это тики удержания от старта действия до отпускания
-    /// (или до текущего тика, пока держат), обрезанные полным зарядом. Всё, что для этого нужно, —
-    /// начало действия и тик отпускания — уже лежит в состоянии действия.
-    /// </remarks>
     public static class ActionCharge
     {
         private const float NONE = 0f;
         private const float FULL = 1f;
 
-        /// <summary>Копит ли действие заряд прямо сейчас: кнопку держат, а отпускания ещё не было.</summary>
         public static bool IsCharging(CombatActionState action)
         {
             bool isDrawing = action.PhaseIndex == (byte)CombatActionPhase.Draw;
@@ -24,7 +17,6 @@ namespace _Project.Code.Shared.Combat.Actions
             return isDrawing || isHolding;
         }
 
-        /// <summary>Заряд в тиках к этому тику, не больше полного.</summary>
         public static uint TicksAt(ChargeHoldRuleData charge, uint startedAtTick, uint tick)
         {
             bool hasNotStartedCharging = charge == null || tick <= startedAtTick;
@@ -48,7 +40,6 @@ namespace _Project.Code.Shared.Combat.Actions
             return charge != null && chargeTicks >= (uint)charge.MaxChargeTicks;
         }
 
-        /// <summary>Сила заряда: от слабейшего результата (0) до полного (1).</summary>
         public static float Fraction(ChargeHoldRuleData charge, uint chargeTicks)
         {
             if (charge == null)
@@ -64,11 +55,6 @@ namespace _Project.Code.Shared.Combat.Actions
             return math.saturate((chargeTicks - minimum) / (float)(maximum - minimum));
         }
 
-        /// <summary>Фаза, в которой оказывается действие, отпущенное в фазу definition.</summary>
-        /// <remarks>
-        /// У заряжаемого действия активная фаза называется выпуском, а замах — натяжением и удержанием:
-        /// так их различает отображение, которому натяжение и выпуск рисовать по-разному.
-        /// </remarks>
         public static CombatActionPhase PhaseEnteredOnRelease(ActionTriggerPhase phase)
         {
             return phase == ActionTriggerPhase.Active ? CombatActionPhase.Release : (CombatActionPhase)(byte)phase;

@@ -3,10 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Health.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <remarks>
-    /// Порядок — часть правил. Защиты — статусы, и к этому тику они уже наложены фичей статусов.
-    /// Парирование стоит до неуязвимости, иначе потерялась бы сдача. Вампиризм — сразу после урона.
-    /// </remarks>
     public sealed class HealthFeature : Feature
     {
         public HealthFeature(SystemsFactory systems) : base(nameof(HealthFeature))

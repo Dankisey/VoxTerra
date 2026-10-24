@@ -4,11 +4,6 @@ using _Project.Code.Shared.Combat.Targeting;
 
 namespace _Project.Code.Shared.Combat.Content
 {
-    /// <summary>Копит байты в отпечаток FNV-1a. Числа раскладываются младшим байтом вперёд.</summary>
-    /// <remarks>
-    /// Раскладка по байтам сделана руками, а не через <c>BitConverter.GetBytes</c>: порядок байт
-    /// там зависит от платформы, а отпечаток обязан совпасть у сервера и клиента где угодно.
-    /// </remarks>
     public sealed class CombatContentHashWriter
     {
         private const ulong OFFSET_BASIS = 14695981039346656037UL;
@@ -54,11 +49,6 @@ namespace _Project.Code.Shared.Combat.Content
             AddInt(BitConverter.SingleToInt32Bits(value));
         }
 
-        /// <summary>Кладёт номер ссылки: пустая ссылка — ноль.</summary>
-        /// <remarks>
-        /// Сама ссылка в отпечаток не годится: на сервере и на клиенте это разные объекты
-        /// в памяти. Одинаково обе стороны видят только номер — он же едет по сети.
-        /// </remarks>
         public void AddDefinition(CombatDefinition definition)
         {
             AddUshort(CombatDefinition.IdOf(definition));
@@ -84,7 +74,6 @@ namespace _Project.Code.Shared.Combat.Content
             AddByte(shape.ZoneIndex);
             AddFloat(shape.DamageMultiplier);
 
-            // Размер пишется только у коробки: хэш прежних форм от него не меняется.
             if (shape.Type == CombatHitShapeType.YawBox)
             {
                 AddFloat(shape.BoxSize.x);

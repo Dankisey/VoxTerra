@@ -13,7 +13,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public BodyHitbox Value;
     }
 
-    /// <summary>Временно выбранное оружие до появления настоящего loadout.</summary>
     [Game, Replicated]
     public sealed class EquippedWeaponIdComponent : IComponent
     {
@@ -26,22 +25,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public CombatActionState Value;
     }
 
-    /// <summary>Цель, которую таргетная способность запомнила на старте; ноль — цели нет.</summary>
-    /// <remarks>
-    /// Отдельным компонентом, а не полем <see cref="CombatActionStateComponent"/>: состояние
-    /// действия создают и сервер, и клиент, и тесты, а цель нужна немногим действиям.
-    /// </remarks>
     [Game]
     public sealed class CombatActionTargetComponent : IComponent
     {
         public uint Value;
     }
 
-    /// <remarks>
-    /// Отдельная сущность, а не буфер в действии: инструкция «вся фаза» срабатывает каждый тик фазы,
-    /// и без записи клинок бил бы одну цель столько раз, сколько тиков длится рез. Номер инструкции
-    /// в записи — чтобы две такие инструкции одного действия не делили одну память.
-    /// </remarks>
     [Game]
     public sealed class ActionHitRecordComponent : IComponent
     {
@@ -51,18 +40,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public uint TargetNetworkId;
     }
 
-    /// <remarks>
-    /// Серверное состояние, а не часть снимка reconcile: шаг владельца его не читает и не пишет,
-    /// события решает только сервер. Память от прошлого запуска читается как пустая
-    /// (<see cref="ActionEventRecorder.MemoryOf"/>), поэтому снимать её в конце действия не нужно.
-    /// </remarks>
     [Game]
     public sealed class ActionEventMemoryComponent : IComponent
     {
         public ActionEventMemory Value;
     }
 
-    /// <summary>Последнее боевое намерение, ожидающее разрешённого окна действия.</summary>
     [Game]
     public sealed class CombatInputBufferComponent : IComponent
     {

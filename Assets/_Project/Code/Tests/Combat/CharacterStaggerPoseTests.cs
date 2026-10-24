@@ -30,7 +30,6 @@ namespace _Project.Code.Tests.Combat
         private const uint START_TICK = 100u;
         private const uint END_TICK = 130u;
 
-        /// <summary>С запасом дальше любой точки посадки от вытянутой кисти, м.</summary>
         private const float MAX_SEAT_HAND_DISTANCE = 3f;
 
         private static readonly Vector3 _stretchedHand = new Vector3(0.3f, 1.2f, 0.9f);
@@ -190,7 +189,6 @@ namespace _Project.Code.Tests.Combat
             Assert.IsFalse(_fader.IsSupportingGround);
         }
 
-        /// <remarks>Посадка тянет кисть к своей цели долей веса, а не подрезает вытянутую руку разом в первом кадре.</remarks>
         [Test]
         public void SeatStart_MovesAStretchedHandOnlyByItsWeight()
         {
@@ -302,7 +300,6 @@ namespace _Project.Code.Tests.Combat
             AssertPoseMatches(before);
         }
 
-        /// <summary>Как сборщик кадра, в котором под посадкой нет других слоёв: от позы покоя.</summary>
         private void PlaceFromRest()
         {
             RigRest.Place(_rig);
@@ -403,7 +400,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <summary>Нижняя поза, которая держит кисть в одной мировой точке.</summary>
         private sealed class FixedHandLayer : IPoseLayer
         {
             private readonly CreatureBone _hand;

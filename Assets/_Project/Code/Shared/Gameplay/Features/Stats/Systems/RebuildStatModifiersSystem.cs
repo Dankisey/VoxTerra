@@ -7,10 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
 {
-    /// <remarks>
-    /// Модификатор своей жизни не имеет: он лежит в статусе и уходит вместе с ним, поэтому набор
-    /// пересобирается целиком, а не правится по одному. Флаг пересчёта снимает резолвер ниже.
-    /// </remarks>
     public sealed class RebuildStatModifiersSystem : IteratingSystem
     {
         private const ushort NO_STAT_ID = 0;

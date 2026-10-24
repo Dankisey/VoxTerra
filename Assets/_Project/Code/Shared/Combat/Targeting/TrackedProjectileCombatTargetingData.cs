@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat.Targeting
 {
-    /// <summary>Серверный стрелок целится в тело запомненной цели с ограниченным упреждением.</summary>
     [Serializable]
     public sealed class TrackedProjectileCombatTargetingData : CombatTargetingData
     {

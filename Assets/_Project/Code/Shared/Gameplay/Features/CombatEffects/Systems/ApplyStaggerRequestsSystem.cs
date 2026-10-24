@@ -5,10 +5,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
 {
-    /// <remarks>
-    /// Того, кто прерывается только в окнах (<c>StaggeredOnlyInWindows</c>), чужое оглушение достаёт лишь в прерываемой фазе
-    /// его действия — и держит долго, сколько задано у него. Своё оглушение (конец торнадо) действует всегда.
-    /// </remarks>
     public sealed class ApplyStaggerRequestsSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -45,7 +41,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
             StaggerRules.StaggerIfAlive(target, durationTicks, tick);
         }
 
-        /// <remarks>Машина фаз пишет следующую фазу заранее: до её начала тело ещё в прежней, непрерываемой.</remarks>
         private bool IsInInterruptWindow(GameEntity target, uint tick)
         {
             if (target.hasCombatActionState == false)

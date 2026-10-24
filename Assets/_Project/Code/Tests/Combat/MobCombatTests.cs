@@ -24,7 +24,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>Укус — из стартового каталога, существо — из серверной фабрики: проверяется то, что пойдёт в игру.</remarks>
     [TestFixture]
     public sealed class MobCombatTests
     {
@@ -216,7 +215,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatActionStateMachine.CanStartAction(mob.combatActionState.Value), Is.True);
         }
 
-        /// <remarks>Без капсулы и вращения моб выпал бы из истории, и катана, которая судится по ней, его не задела бы.</remarks>
         [Test]
         public void CombatHistory_RecordsMobs()
         {

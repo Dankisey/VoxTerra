@@ -9,7 +9,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
 {
-    /// <summary>Инфраструктура выбора целей одной системы; буферы поиска переиспользуются между вызовами.</summary>
     public sealed class CombatTargetingContext
     {
         private readonly GameContext _game;
@@ -41,7 +40,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
             _aimedTargets.Find(firing, targeting, ref targets);
         }
 
-        /// <remarks>Источник остаётся в нынешнем месте, цели читаются в тике, который видел исполнитель.</remarks>
         public void Pick(CombatTargetQuery query, in ActionFiring firing, List<GameEntity> candidates, ref AbilityTargetBuffer targets)
         {
             float3 eye = CombatAimOrigin.EyeOf(firing.SourceFeet, firing.Action.LockedYaw, _catalog.Aim);
