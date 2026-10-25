@@ -5,6 +5,7 @@
         "_Project.Shared",
         "_Project.Client",
         "_Project.Server",
+        "_Project.EntryPoint",
         "_Project.Editor",
         "_Project.TestSupport",
         "UniTask",

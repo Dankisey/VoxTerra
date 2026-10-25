@@ -48,7 +48,7 @@ All user code and assets live in Assets/_Project/. Namespaces follow the path fr
 | Server | Features, Net, World, authority and storage; → Shared |
 | EntryPoint | Installers, GameplayBootstrap, network clocks and startup; → Shared + Client + Server |
 | Editor | Tools, → project assemblies; Editor only |
-| Tests | Edit-mode, → Shared + Client + Server + Editor |
+| Tests | Edit-mode, → Shared + Client + Server + EntryPoint + Editor |
 
 A feature uses Features/<Name> for data, systems, and composition. Its client half uses the matching Client/Features/<Name> folder; components stay in Shared. Register the feature in GameplayBootstrap. Other layout and assets: [project-setup.md](.codex/rules/project-setup.md).
 

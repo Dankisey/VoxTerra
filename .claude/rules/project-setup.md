@@ -78,7 +78,7 @@ Split large shared folders by role and place each file in its role's folder. Fea
 | _Project.Server | Shared |
 | _Project.EntryPoint | Shared, Client, Server |
 | _Project.Editor | All project assemblies; Editor only |
-| _Project.Tests | Shared, Client, Server, Editor; edit-mode |
+| _Project.Tests | Shared, Client, Server, EntryPoint, Editor; edit-mode |
 
 - Shared, Client, and Server enable allowUnsafeCode for the voxel layer.
 - The host includes Client and Server. UNITY_SERVER excludes client DI setup, but Client.dll and visual dependencies of the shared Gameplay scene/GameplayAssets still ship in the server build.

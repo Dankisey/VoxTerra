@@ -39,6 +39,9 @@ abilityCreator.Create(KICK_ABILITY_ID, targeting, effects)
 - Give numbers names through `const` or fields. Literal `0` is allowed when its meaning is clear, such as an empty collection.
 - Strings the code depends on (serialized field paths, shader and property names, asset paths, bone and object names, reflection member names) use a named constant. For own fields, declare it in the owning class through `nameof`, so a rename updates it. Human-facing text (`Tooltip`, `Header`, `MenuItem`, log and error messages) stays inline; extract only text repeated in several places. Tests reach content through `GameplayAssets` references or `AssetDatabase.FindAssets("t:Type")` before a path constant. Existing code migrates in a separate step ([debts](../docs/debts.md)).
 - Code that runs every tick or frame does not `foreach` over a collection typed as an interface (`IReadOnlyList<T>`, `IEnumerable<T>`): the enumerator is boxed and allocates on every loop. Use an index loop or the concrete collection type.
+- Do not use `?.`, `??`, or `??=` on `UnityEngine.Object` types (assets, components, materials): they skip Unity's overloaded `==` and treat a destroyed object as alive. Compare with `!= null` through a named `bool`.
+- Mark struct methods and properties that do not change fields `readonly`. When a struct is read through a readonly reference (`in` parameter, `readonly` field, `ref readonly` return), calling a member without `readonly` makes the compiler copy the struct first and call the copy.
+- Number-to-text formatting passes `CultureInfo.InvariantCulture` and a named format constant: with the system culture the decimal separator depends on the player's locale.
 - Extract repeated blocks into methods. Give calculations before `Debug.Log` and string interpolation a local variable.
 - Variable, parameter, field, method, and type names use simple, common English words: `Animation`, not `cue`. Widely used algorithm, animation, and game-design terms are allowed (`Path`, `Cooldown`, `Hitbox`). Replace rare or narrow terms with common words. Inspector text and XML comments use simple English.
 
@@ -49,6 +52,7 @@ abilityCreator.Create(KICK_ABILITY_ID, targeting, effects)
 - Namespaces follow paths from `Assets/`: `_Project.Code.Shared.Gameplay.Features.Movement.Systems`.
 - Class members: fields → constructor → properties → methods. Within each block: `public` → `protected` → `private`; events first among fields, `readonly` fields before mutable fields.
 - Write access modifiers explicitly, except on interface members.
+- When a project type has the same name as a type from an imported Unity namespace (`PlayerSettings` and `UnityEditor.PlayerSettings` in Editor and Tests), import it with a `using` alias instead of a namespace `using`.
 
 | Item | Name |
 |---|---|

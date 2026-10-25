@@ -1,5 +1,6 @@
 using System;
 using _Project.Code.Editor.Content;
+using _Project.Code.EntryPoint.Content;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -10,8 +11,6 @@ namespace _Project.Code.Tests.Infrastructure
     [TestFixture]
     public sealed class GameplayAssetsAssignmentTests
     {
-        private const string CAMERA_FIELD = "_cameraSettings";
-        private const string CATALOG_FIELD = "_combatCatalog";
         private const string CAMERA_PATH = "Assets/_Project/Settings/Camera/CameraSettings.asset";
         private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
 
@@ -26,8 +25,8 @@ namespace _Project.Code.Tests.Infrastructure
             Assert.That(source, Is.Not.Null);
             _root = Object.Instantiate(source);
             _serialized = new SerializedObject(_root);
-            _serialized.FindProperty(CAMERA_FIELD).objectReferenceValue = null;
-            _serialized.FindProperty(CATALOG_FIELD).objectReferenceValue = null;
+            _serialized.FindProperty(GameplayAssets.CAMERA_SETTINGS_FIELD).objectReferenceValue = null;
+            _serialized.FindProperty(GameplayAssets.COMBAT_CATALOG_FIELD).objectReferenceValue = null;
             _serialized.ApplyModifiedPropertiesWithoutUndo();
             _assigner = new GameplayAssetsAssigner(_serialized);
         }
@@ -44,12 +43,12 @@ namespace _Project.Code.Tests.Infrastructure
         {
             Object camera = AssetDatabase.LoadMainAssetAtPath(CAMERA_PATH);
             Object catalog = AssetDatabase.LoadMainAssetAtPath(CATALOG_PATH);
-            _assigner.Assign((CAMERA_FIELD, camera), (CATALOG_FIELD, catalog));
+            _assigner.Assign((GameplayAssets.CAMERA_SETTINGS_FIELD, camera), (GameplayAssets.COMBAT_CATALOG_FIELD, catalog));
             string snapshot = EditorJsonUtility.ToJson(_root);
-            _assigner.Assign((CAMERA_FIELD, camera), (CATALOG_FIELD, catalog));
+            _assigner.Assign((GameplayAssets.CAMERA_SETTINGS_FIELD, camera), (GameplayAssets.COMBAT_CATALOG_FIELD, catalog));
 
-            Assert.That(_serialized.FindProperty(CAMERA_FIELD).objectReferenceValue, Is.SameAs(camera));
-            Assert.That(_serialized.FindProperty(CATALOG_FIELD).objectReferenceValue, Is.SameAs(catalog));
+            Assert.That(_serialized.FindProperty(GameplayAssets.CAMERA_SETTINGS_FIELD).objectReferenceValue, Is.SameAs(camera));
+            Assert.That(_serialized.FindProperty(GameplayAssets.COMBAT_CATALOG_FIELD).objectReferenceValue, Is.SameAs(catalog));
             Assert.That(EditorJsonUtility.ToJson(_root), Is.EqualTo(snapshot));
         }
 
@@ -59,8 +58,8 @@ namespace _Project.Code.Tests.Infrastructure
             Object camera = AssetDatabase.LoadMainAssetAtPath(CAMERA_PATH);
             string snapshot = EditorJsonUtility.ToJson(_root);
 
-            Assert.Throws<InvalidOperationException>(() => _assigner.Assign((CAMERA_FIELD, camera), ("_removedField", camera)));
-            Assert.That(_serialized.FindProperty(CAMERA_FIELD).objectReferenceValue, Is.Null);
+            Assert.Throws<InvalidOperationException>(() => _assigner.Assign((GameplayAssets.CAMERA_SETTINGS_FIELD, camera), ("_removedField", camera)));
+            Assert.That(_serialized.FindProperty(GameplayAssets.CAMERA_SETTINGS_FIELD).objectReferenceValue, Is.Null);
             Assert.That(EditorJsonUtility.ToJson(_root), Is.EqualTo(snapshot));
         }
 
@@ -70,7 +69,7 @@ namespace _Project.Code.Tests.Infrastructure
             Object camera = AssetDatabase.LoadMainAssetAtPath(CAMERA_PATH);
             string snapshot = EditorJsonUtility.ToJson(_root);
 
-            Assert.Throws<InvalidOperationException>(() => _assigner.Assign((CAMERA_FIELD, camera), (CATALOG_FIELD, camera)));
+            Assert.Throws<InvalidOperationException>(() => _assigner.Assign((GameplayAssets.CAMERA_SETTINGS_FIELD, camera), (GameplayAssets.COMBAT_CATALOG_FIELD, camera)));
             Assert.That(EditorJsonUtility.ToJson(_root), Is.EqualTo(snapshot));
         }
     }
