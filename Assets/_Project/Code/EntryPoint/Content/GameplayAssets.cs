@@ -13,6 +13,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Generation;
+using _Project.Code.Client.Presentation.Characters.Stage;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -44,6 +45,7 @@ namespace _Project.Code.EntryPoint.Content
         internal const string MOB_VISUAL_CATALOG_FIELD = nameof(_mobVisualCatalog);
         internal const string PATH_SEARCH_SETTINGS_FIELD = nameof(_pathSearchSettings);
         internal const string CHARACTER_RIG_FIELD = nameof(_characterRig);
+        internal const string CHARACTER_STAGE_FIELD = nameof(_characterStage);
         internal const string PANEL_SETTINGS_FIELD = nameof(_panelSettings);
         internal const string GAMEPLAY_MENUS_LAYOUT_FIELD = nameof(_gameplayMenusLayout);
 
@@ -66,6 +68,7 @@ namespace _Project.Code.EntryPoint.Content
         [SerializeField] private MobVisualCatalog _mobVisualCatalog;
         [SerializeField] private PathSearchSettings _pathSearchSettings;
         [SerializeField] private CreatureRigDefinition _characterRig;
+        [SerializeField] private CharacterStageSettings _characterStage;
         [SerializeField] private PanelSettings _panelSettings;
         [SerializeField] private VisualTreeAsset _gameplayMenusLayout;
 
@@ -88,6 +91,7 @@ namespace _Project.Code.EntryPoint.Content
         public MobVisualCatalog MobVisualCatalog => _mobVisualCatalog;
         public PathSearchSettings PathSearchSettings => _pathSearchSettings;
         public CreatureRigDefinition CharacterRig => _characterRig;
+        public CharacterStageSettings CharacterStage => _characterStage;
         public PanelSettings PanelSettings => _panelSettings;
         public VisualTreeAsset GameplayMenusLayout => _gameplayMenusLayout;
     }

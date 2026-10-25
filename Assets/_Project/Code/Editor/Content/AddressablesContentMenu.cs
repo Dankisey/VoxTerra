@@ -53,6 +53,7 @@ namespace _Project.Code.Editor.Content
             { GameplayAssets.MOB_VISUAL_CATALOG_FIELD, "Settings/Mobs/MobVisualCatalog.asset" },
             { GameplayAssets.PATH_SEARCH_SETTINGS_FIELD, "Settings/Mobs/PathSearchSettings.asset" },
             { GameplayAssets.CHARACTER_RIG_FIELD, "Settings/Characters/Rigs/CharacterRig.asset" },
+            { GameplayAssets.CHARACTER_STAGE_FIELD, "Settings/Characters/CharacterStageSettings.asset" },
             { GameplayAssets.PANEL_SETTINGS_FIELD, "Settings/UI/PanelSettings.asset" },
             { GameplayAssets.GAMEPLAY_MENUS_LAYOUT_FIELD, "UI/GameplayMenus/GameplayMenus.uxml" }
         };

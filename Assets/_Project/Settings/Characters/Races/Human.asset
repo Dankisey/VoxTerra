@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cffe2ce35ab6e14a8f4ae31f12ac175, type: 3}
+  m_Name: Human
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Characters.CharacterRace
+  _id: 1
+  _displayName: Human
+  _genders:
+  - _name: Male
+    _headPart: 1
+    _torsoPart: 2
+  - _name: Female
+    _headPart: 1
+    _torsoPart: 2
+  _handLeftPart: 3
+  _handRightPart: 4
+  _footLeftPart: 5
+  _footRightPart: 6
+  _hairstyleTitle: Hairstyle
+  _hairstyles:
+  - _name: Short
+    _part: 8
+  - _name: Bald
+    _part: 0
+  _faceTitle: Face
+  _faces:
+  - _name: Calm
+    _part: 7
+  _featureTitle: Feature
+  _features: []
+  _skinColors:
+  - {r: 0.94, g: 0.78, b: 0.62, a: 1}
+  - {r: 0.98, g: 0.86, b: 0.74, a: 1}
+  - {r: 0.82, g: 0.62, b: 0.45, a: 1}
+  - {r: 0.62, g: 0.43, b: 0.3, a: 1}
+  - {r: 0.42, g: 0.28, b: 0.2, a: 1}
+  _hairColors:
+  - {r: 0.557, g: 0.349, b: 0.192, a: 1}
+  - {r: 0.18, g: 0.16, b: 0.16, a: 1}
+  - {r: 0.93, g: 0.8, b: 0.5, a: 1}
+  - {r: 0.7, g: 0.3, b: 0.15, a: 1}
+  - {r: 0.75, g: 0.75, b: 0.75, a: 1}
+  - {r: 0.95, g: 0.95, b: 0.92, a: 1}
+  _eyeColors:
+  - {r: 0.227, g: 0.157, b: 0.118, a: 1}
+  - {r: 0.25, g: 0.45, b: 0.75, a: 1}
+  - {r: 0.3, g: 0.55, b: 0.3, a: 1}
+  - {r: 0.45, g: 0.5, b: 0.55, a: 1}
+  - {r: 0.75, g: 0.55, b: 0.2, a: 1}

@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using _Project.Code.Shared.Characters;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace _Project.Code.Tests.Characters
+{
+    // An in-memory catalog: a two-gender race with every row kind, and a smaller second race.
+    public sealed class TestCharacterCatalog : IDisposable
+    {
+        public const byte HEAD = 1;
+        public const byte TORSO = 2;
+        public const byte HAND_LEFT = 3;
+        public const byte HAND_RIGHT = 4;
+        public const byte FOOT_LEFT = 5;
+        public const byte FOOT_RIGHT = 6;
+        public const byte FACE = 7;
+        public const byte HAIR = 8;
+        public const byte LONG_HAIR = 9;
+        public const byte SECOND_TORSO = 10;
+        public const byte FIRST_RACE = 1;
+        public const byte SECOND_RACE = 2;
+
+        private readonly List<Object> _objects = new List<Object>();
+
+        public TestCharacterCatalog()
+        {
+            FirstRace = CreateRace("First");
+            FirstRace.ApplyBodyForAuthoring(
+                FIRST_RACE,
+                "First",
+                new[] { new CharacterGender("Male", HEAD, TORSO), new CharacterGender("Female", HEAD, SECOND_TORSO) },
+                HAND_LEFT,
+                HAND_RIGHT,
+                FOOT_LEFT,
+                FOOT_RIGHT
+            );
+            FirstRace.ApplyOptionsForAuthoring(
+                new[] { new CharacterRaceOption("Bald", CharacterRaceOption.NO_PART), new CharacterRaceOption("Short", HAIR), new CharacterRaceOption("Long", LONG_HAIR) },
+                new[] { new CharacterRaceOption("Calm", FACE) },
+                new CharacterRaceOption[0]
+            );
+            FirstRace.ApplyPalettesForAuthoring(ColorsOf(3), ColorsOf(3), ColorsOf(2));
+
+            SecondRace = CreateRace("Second");
+            SecondRace.ApplyBodyForAuthoring(
+                SECOND_RACE,
+                "Second",
+                new[] { new CharacterGender("Only", HEAD, TORSO) },
+                HAND_LEFT,
+                HAND_RIGHT,
+                FOOT_LEFT,
+                FOOT_RIGHT
+            );
+            SecondRace.ApplyOptionsForAuthoring(
+                new[] { new CharacterRaceOption("Short", HAIR) },
+                new[] { new CharacterRaceOption("Calm", FACE) },
+                new[] { new CharacterRaceOption("Long hair", LONG_HAIR) }
+            );
+            SecondRace.ApplyPalettesForAuthoring(ColorsOf(1), ColorsOf(1), ColorsOf(1));
+
+            Catalog = ScriptableObject.CreateInstance<CharacterPartCatalog>();
+            _objects.Add(Catalog);
+            Catalog.ApplyForAuthoring(Parts(), new List<CharacterRace> { FirstRace, SecondRace }, ColorsOf(4));
+        }
+
+        public CharacterPartCatalog Catalog { get; }
+        public CharacterRace FirstRace { get; }
+        public CharacterRace SecondRace { get; }
+
+        public AppearanceSet FullFirstRaceAppearance => new AppearanceSet(FIRST_RACE)
+            .WithGender(1)
+            .WithHairstyle(2)
+            .WithFace(0)
+            .WithSkinColor(2)
+            .WithHairColor(1)
+            .WithEyeColor(1)
+            .WithClothingColor(3);
+
+        public void Dispose()
+        {
+            foreach (Object item in _objects)
+                Object.DestroyImmediate(item);
+
+            _objects.Clear();
+        }
+
+        public Color[] ColorsOf(int count)
+        {
+            Color[] colors = new Color[count];
+
+            for (int index = 0; index < count; index++)
+                colors[index] = new Color(index * 0.1f, 0.5f, 1f - index * 0.1f);
+
+            return colors;
+        }
+
+        public CharacterPart PartOf(byte id, CharacterSlot slot)
+        {
+            return new CharacterPart(id, "Part " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf());
+        }
+
+        private CharacterRace CreateRace(string name)
+        {
+            CharacterRace race = ScriptableObject.CreateInstance<CharacterRace>();
+            race.name = name;
+            _objects.Add(race);
+
+            return race;
+        }
+
+        private List<CharacterPart> Parts()
+        {
+            return new List<CharacterPart>
+            {
+                PartOf(HEAD, CharacterSlot.Head),
+                PartOf(TORSO, CharacterSlot.Torso),
+                PartOf(HAND_LEFT, CharacterSlot.HandLeft),
+                PartOf(HAND_RIGHT, CharacterSlot.HandRight),
+                PartOf(FOOT_LEFT, CharacterSlot.FootLeft),
+                PartOf(FOOT_RIGHT, CharacterSlot.FootRight),
+                PartOf(FACE, CharacterSlot.Attachment),
+                PartOf(HAIR, CharacterSlot.Attachment),
+                PartOf(LONG_HAIR, CharacterSlot.Attachment),
+                PartOf(SECOND_TORSO, CharacterSlot.Torso)
+            };
+        }
+
+        private Mesh MeshOf()
+        {
+            Mesh mesh = new Mesh();
+            mesh.bounds = new Bounds(Vector3.zero, new Vector3(0.2f, 0.2f, 0.2f));
+            _objects.Add(mesh);
+
+            return mesh;
+        }
+    }
+}

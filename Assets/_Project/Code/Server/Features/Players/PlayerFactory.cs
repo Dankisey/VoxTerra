@@ -31,7 +31,6 @@ namespace _Project.Code.Server.Features.Players
         private readonly IWorld _world;
         private readonly MovementSettings _movement;
         private readonly CombatCatalog _combatCatalog;
-        private readonly AppearanceAuthority _appearance;
         private readonly SpawnPointFinder _spawnPoints;
         private readonly PlayerPrefabProvider _prefabs;
         private readonly PlayerTeamPicker _teams;
@@ -55,7 +54,6 @@ namespace _Project.Code.Server.Features.Players
             IWorld world,
             MovementSettings movement,
             CombatCatalog combatCatalog,
-            AppearanceAuthority appearance,
             AbilityRules abilityRulesDependency,
             BreathRules breathRulesDependency,
             CombatActionStateMachine combatActionStateMachineDependency,
@@ -79,7 +77,6 @@ namespace _Project.Code.Server.Features.Players
             _world = world;
             _movement = movement;
             _combatCatalog = combatCatalog;
-            _appearance = appearance;
             _spawnPoints = new SpawnPointFinder(seed, spawn);
             _prefabs = new PlayerPrefabProvider(network, spawnablePrefabFinderDependency: _spawnablePrefabFinder);
             _teams = new PlayerTeamPicker(contexts);
@@ -91,12 +88,11 @@ namespace _Project.Code.Server.Features.Players
             _startingAbilitiesValidator.Require(settings.StartingAbilities, combatCatalog.Definitions);
         }
 
-        public void Create(NetworkConnection connection)
+        public void Create(NetworkConnection connection, AppearanceSet appearance)
         {
             int clientId = connection.ClientId;
             uint networkId = _networkIds.Allocate();
             float3 spawnPosition = _spawnPoints.FindFor(clientId);
-            AppearanceSet appearance = _appearance.AppearanceOf(clientId);
             byte teamId = _teams.FreeTeam();
             GameEntity entity = CreateEntity(networkId, clientId, spawnPosition, appearance, teamId);
 

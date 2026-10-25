@@ -8,25 +8,30 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 {
     public sealed class CharacterAssembler
     {
-        private readonly int _tintId = Shader.PropertyToID(ShaderPropertyNames.TINT);
-
         private readonly CharacterPartCatalog _catalog;
         private readonly Material _material;
         private readonly CreatureRigDefinition _rig;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
+        private readonly PickedAppearance _picked = new PickedAppearance();
         private readonly BonePlacement _bonePlacement;
         private readonly DamageFlashPainter _damageFlashPainter;
         private readonly HumanRestSizeReader _humanRestSizeReader;
+        private readonly AppearancePartPicker _partPicker;
+        private readonly ColorGroupPainter _colorGroupPainter;
 
         public CharacterAssembler(CharacterPartCatalog catalog, Material material,
             BonePlacement bonePlacementDependency,
             DamageFlashPainter damageFlashPainterDependency,
             HumanRestSizeReader humanRestSizeReaderDependency,
+            AppearancePartPicker partPicker,
+            ColorGroupPainter colorGroupPainter,
             CreatureRigDefinition rig = null)
         {
             _bonePlacement = bonePlacementDependency;
             _damageFlashPainter = damageFlashPainterDependency;
             _humanRestSizeReader = humanRestSizeReaderDependency;
+            _partPicker = partPicker;
+            _colorGroupPainter = colorGroupPainter;
             _catalog = catalog;
             _material = material;
             _rig = rig;
@@ -48,26 +53,10 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             List<MeshRenderer> renderers = new List<MeshRenderer>();
             Transform torso = null;
 
-            for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
-            {
-                if (_catalog.TryGetPart(appearance.MainPart(slot), out CharacterPart part) == false)
-                    continue;
-
-                Color tint = appearance.MainTint(slot);
-
-                if (part.Slot == CharacterSlot.Torso)
-                    torso = CreateTorso(view, part, tint, objects, renderers, renderParts);
-                else
-                    CreateOnBone(view, part, tint, objects, renderers, renderParts, RenderPartKind.Body);
-            }
-
-            for (int index = 0; index < appearance.AttachmentCount; index++)
-            {
-                if (_catalog.TryGetPart(appearance.Attachment(index), out CharacterPart part) == false)
-                    continue;
-
-                CreateOnBone(view, part, Color.white, objects, renderers, renderParts, RenderPartKind.Attachment);
-            }
+            if (_partPicker.TryPick(appearance, _catalog, _picked) == false)
+                Debug.LogError($"Appearance of race {appearance.RaceId} is outside the character catalog; built without parts.");
+            else
+                torso = CreateParts(view, objects, renderers, renderParts);
 
             CharacterAssembly assembly = new CharacterAssembly(view: view,
                 objects: objects, renderers: renderers,
@@ -80,10 +69,35 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             return assembly;
         }
 
+        private Transform CreateParts(CreatureRigView view, List<GameObject> objects, List<MeshRenderer> renderers, CombatantRenderParts renderParts)
+        {
+            Transform torso = null;
+
+            for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
+            {
+                if (_catalog.TryGetPart(_picked.MainParts[slot], out CharacterPart part) == false)
+                    continue;
+
+                if (part.Slot == CharacterSlot.Torso)
+                    torso = CreateTorso(view, part, objects, renderers, renderParts);
+                else
+                    CreateOnBone(view, part, objects, renderers, renderParts, RenderPartKind.Body);
+            }
+
+            for (int index = 0; index < _picked.Attachments.Count; index++)
+            {
+                if (_catalog.TryGetPart(_picked.Attachments[index], out CharacterPart part) == false)
+                    continue;
+
+                CreateOnBone(view, part, objects, renderers, renderParts, RenderPartKind.Attachment);
+            }
+
+            return torso;
+        }
+
         private void CreateOnBone(
             CreatureRigView view,
             CharacterPart part,
-            Color tint,
             List<GameObject> objects,
             List<MeshRenderer> renderers,
             CombatantRenderParts renderParts,
@@ -95,20 +109,19 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             if (bone == null)
                 return;
 
-            GameObject partObject = CreatePartObject(part, tint, objects, renderers, renderParts, kind);
+            GameObject partObject = CreatePartObject(part, objects, renderers, renderParts, kind);
             _bonePlacement.Apply(partObject.transform, bone, view.RestRotationOf(part.Bone), part.Offset, part.Rotation);
         }
 
         private Transform CreateTorso(
             CreatureRigView view,
             CharacterPart part,
-            Color tint,
             List<GameObject> objects,
             List<MeshRenderer> renderers,
             CombatantRenderParts renderParts
         )
         {
-            GameObject partObject = CreatePartObject(part, tint, objects, renderers, renderParts, RenderPartKind.Body);
+            GameObject partObject = CreatePartObject(part, objects, renderers, renderParts, RenderPartKind.Body);
             partObject.transform.SetParent(view.transform, false);
 
             return partObject.transform;
@@ -116,7 +129,6 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
         private GameObject CreatePartObject(
             CharacterPart part,
-            Color tint,
             List<GameObject> objects,
             List<MeshRenderer> renderers,
             CombatantRenderParts renderParts,
@@ -130,7 +142,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             renderer.sharedMaterial = _material;
 
             _properties.Clear();
-            _properties.SetColor(_tintId, tint);
+            _colorGroupPainter.Write(_picked, _properties);
             renderer.SetPropertyBlock(_properties);
 
             objects.Add(partObject);

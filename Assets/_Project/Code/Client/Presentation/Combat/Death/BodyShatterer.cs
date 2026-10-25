@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Scatter;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Shared.Characters;
 using UnityEngine;
 using _Project.Code.Client.Presentation.Combat;
 
@@ -14,11 +16,13 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         private const int TRIANGLE_CHANNEL = 1;
         private const int FIRST_SIDE_CHANNEL = 2;
         private const int SECOND_SIDE_CHANNEL = 3;
+        private const int COLOR_GROUP_UV_CHANNEL = 1;
 
         private readonly int _tintId = Shader.PropertyToID(ShaderPropertyNames.TINT);
 
         private readonly List<Vector3> _vertices = new List<Vector3>();
         private readonly List<Color> _colors = new List<Color>();
+        private readonly List<Vector2> _colorGroups = new List<Vector2>();
         private readonly List<int> _triangles = new List<int>();
         private readonly List<SurfaceTriangle> _surface = new List<SurfaceTriangle>();
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
@@ -27,9 +31,11 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         private Vector3 _weightedCenter;
         private readonly ScatterLaunch _scatterLaunch;
         private readonly SeededFraction _seededFraction;
+        private readonly ColorGroupPainter _colorGroupPainter;
 
-        public BodyShatterer(ScatterLaunch scatterLaunchDependency, SeededFraction seededFractionDependency)
+        public BodyShatterer(ScatterLaunch scatterLaunchDependency, SeededFraction seededFractionDependency, ColorGroupPainter colorGroupPainter)
         {
+            _colorGroupPainter = colorGroupPainter;
             _scatterLaunch = scatterLaunchDependency;
             _seededFraction = seededFractionDependency;
         }
@@ -95,11 +101,13 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             Mesh mesh = part.GetComponent<MeshFilter>().sharedMesh;
             mesh.GetVertices(_vertices);
             mesh.GetColors(_colors);
+            mesh.GetUVs(COLOR_GROUP_UV_CHANNEL, _colorGroups);
             mesh.GetTriangles(_triangles, 0);
 
             Matrix4x4 toWorld = part.localToWorldMatrix;
             Color tint = TintOf(part);
             bool hasColors = _colors.Count == _vertices.Count;
+            bool hasColorGroups = _colorGroups.Count == _vertices.Count;
 
             for (int corner = 0; corner + TRIANGLE_CORNERS <= _triangles.Count; corner += TRIANGLE_CORNERS)
             {
@@ -114,7 +122,13 @@ namespace _Project.Code.Client.Presentation.Combat.Death
                     continue;
 
                 Color vertexColor = hasColors ? _colors[firstIndex] : Color.white;
-                Color color = new Color(vertexColor.r * tint.r, vertexColor.g * tint.g, vertexColor.b * tint.b, 1f);
+                Color groupColor = hasColorGroups ? GroupColorOf(_colorGroups[firstIndex]) : Color.white;
+                Color color = new Color(
+                    vertexColor.r * tint.r * groupColor.r,
+                    vertexColor.g * tint.g * groupColor.g,
+                    vertexColor.b * tint.b * groupColor.b,
+                    1f
+                );
                 Vector3 centroid = (first + second + third) / TRIANGLE_CORNERS;
 
                 _totalArea += area;
@@ -134,6 +148,14 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             bool hasMaterialTint = material != null && material.HasColor(_tintId);
 
             return hasMaterialTint ? material.GetColor(_tintId) : Color.white;
+        }
+
+        // TintOf has already read this part's property block.
+        private Color GroupColorOf(Vector2 colorGroup)
+        {
+            CharacterColorGroup group = (CharacterColorGroup)Mathf.RoundToInt(colorGroup.x);
+
+            return _colorGroupPainter.ColorOf(group, _properties);
         }
 
         private ScatterCube CubeAt(int index, uint seed, Vector3 center, float cubeSize, DeathShatterVisual visual)

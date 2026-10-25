@@ -4,11 +4,15 @@
     <ui:Template name="EscapeMenu" src="EscapeMenu/EscapeMenu.uxml" />
     <ui:Template name="InviteFriends" src="InviteFriends/InviteFriends.uxml" />
     <ui:Template name="SessionLoading" src="SessionLoading/SessionLoading.uxml" />
+    <ui:Template name="CharacterEditor" src="CharacterEditor/CharacterEditor.uxml" />
+    <ui:Template name="PalettePicker" src="PalettePicker/PalettePicker.uxml" />
     <ui:Template name="Confirm" src="../Common/Confirm.uxml" />
     <ui:VisualElement picking-mode="Ignore" class="game-screen__slot">
         <ui:Instance template="EscapeMenu" picking-mode="Ignore" class="game-screen__slot" />
         <ui:Instance template="InviteFriends" picking-mode="Ignore" class="game-screen__slot" />
         <ui:Instance template="SessionLoading" picking-mode="Ignore" class="game-screen__slot" />
+        <ui:Instance template="CharacterEditor" picking-mode="Ignore" class="game-screen__slot" />
+        <ui:Instance template="PalettePicker" picking-mode="Ignore" class="game-screen__slot" />
         <ui:Instance template="Confirm" picking-mode="Ignore" class="game-screen__slot" />
     </ui:VisualElement>
 </ui:UXML>

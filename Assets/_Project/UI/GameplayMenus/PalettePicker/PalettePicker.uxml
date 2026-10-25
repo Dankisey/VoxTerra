@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../../Common/SidePanel.uss" />
+    <Style src="PalettePicker.uss" />
+    <ui:VisualElement name="palette-screen" class="game-screen game-side-panel">
+        <ui:VisualElement class="game-side-panel__panel">
+            <ui:Label name="palette-title" class="game-screen__title game-side-panel__title" />
+            <ui:ScrollView name="palette-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden" class="game-palette-picker__scroll">
+                <ui:VisualElement name="palette-grid" class="game-palette-picker__grid" />
+            </ui:ScrollView>
+            <ui:Button name="palette-back-button" text="Back" class="game-button game-palette-picker__back" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

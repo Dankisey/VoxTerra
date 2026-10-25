@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation.Characters.Rig;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation;
 using _Project.Code.Client.Presentation.Combat;
@@ -57,7 +58,8 @@ namespace _Project.Code.Tests.Combat
             _visual = new DeathShatterVisual();
             _shatterer = new BodyShatterer(
                 scatterLaunchDependency: _testComposition.Get<ScatterLaunch>(),
-                seededFractionDependency: _testComposition.Get<SeededFraction>()
+                seededFractionDependency: _testComposition.Get<SeededFraction>(),
+                colorGroupPainter: _testComposition.Get<ColorGroupPainter>()
             );
             _world = new MovementTestWorld();
 

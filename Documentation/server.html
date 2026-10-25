@@ -40,7 +40,7 @@ Builds\VoxTerra.exe -connect 127.0.0.1 -logFile client-two.log</code></pre>
     <tr><td>Игра</td><td>Мост выполняет <code>PlayerSimulationStep</code> по командам владельца; общие ECS-системы обрабатывают взаимодействия и авторитетные последствия.</td></tr>
     <tr><td>Отключение</td><td><code>PlayerFactory</code> находит сущность соединения, <code>NetworkObjectSpawner</code> удаляет сетевой объект, запись <code>NetworkObjectRegistry</code> и Entitas-сущность.</td></tr>
   </tbody></table></div>
-  <p><code>Position</code> задаёт координату ступней. <code>AppearanceAuthority</code> проверяет запрошенную внешность по каталогу перед публикацией. Сетевой префаб берётся из коллекции <code>Assets/DefaultPrefabObjects.asset</code>. Состав сущности разобран в <a href="ecs.html#entity-creation">ECS</a>.</p>
+  <p><code>Position</code> задаёт координату ступней. <code>AppearanceAuthority</code> проверяет запрошенную внешность по каталогу (<code>AppearancePartPicker</code>) перед публикацией и хранит её по id профиля в <code>SessionAppearanceStorage</code>, пока живёт мир. Если сохранённой внешности нет, <code>PlayerSpawner</code> не спавнит игрока, а просит клиента выбрать облик; спавн идёт после первого принятого запроса (<a href="networking.html#appearance">путь внешности</a>). Сетевой префаб берётся из коллекции <code>Assets/DefaultPrefabObjects.asset</code>. Состав сущности разобран в <a href="ecs.html#entity-creation">ECS</a>.</p>
 
   <h2 id="mobs">Мобы</h2>
   <p><code>MobSettingsValidator</code> — точка входа проверки и порядок диагностик. <code>MobPopulationValidator</code> проверяет появление и численность, <code>MobAttackSettingsValidator</code> — атаки и поведение, <code>MobNavigationSettingsValidator</code> — полёт и пределы путей.</p>

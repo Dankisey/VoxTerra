@@ -23,23 +23,45 @@ DEEP = gray(170)
 HEM = gray(150)
 BELT = gray(72)
 BUCKLE = gray(235)
-SOLE = gray(110)
 BLUSH = (255, 200, 196)
 
+BOOT = (72, 64, 70)
+BOOT_SIDE = (64, 57, 63)
+SOLE = (31, 28, 31)
+
 EYE_WHITE = (245, 243, 238)
-IRIS = (58, 40, 30)
+IRIS = gray(255)
 LID = (34, 24, 22)
-BROW = (74, 46, 28)
+BROW = gray(133)
 MOUTH = (132, 62, 58)
-HAIR_TOP = (142, 89, 49)
-HAIR = (126, 78, 43)
-HAIR_DARK = (104, 63, 34)
+HAIR_TOP = gray(255)
+HAIR = gray(226)
+HAIR_DARK = gray(187)
+
+# Palette rows mark CharacterColorGroup values for the importer: row = group, 32 colors per row.
+GROUP_NONE = 0
+GROUP_SKIN = 1
+GROUP_HAIR = 2
+GROUP_EYES = 3
+GROUP_CLOTHING = 4
+GROUP_ROW_SIZE = 32
 
 
-def write_vox(path, voxels, size=None):
-    """voxels: (x, y, z) -> RGB color in file axes. Build the palette from these colors."""
-    colors = sorted(set(voxels.values()))
-    index_of = {color: index + 1 for index, color in enumerate(colors)}
+def write_vox(path, voxels, size=None, groups=None):
+    """voxels: (x, y, z) -> RGB color in file axes; groups: color -> color group, missing colors get none."""
+    groups = groups or {}
+    index_of = {}
+    used_in_row = {}
+
+    for color in sorted(set(voxels.values())):
+        group = groups.get(color, GROUP_NONE)
+        place = used_in_row.get(group, 0)
+
+        if place >= GROUP_ROW_SIZE:
+            raise ValueError("more than %d colors in color group %d" % (GROUP_ROW_SIZE, group))
+
+        index_of[color] = group * GROUP_ROW_SIZE + place + 1
+        used_in_row[group] = place + 1
 
     if size is None:
         size = vox_writer.size_of(voxels)
@@ -290,11 +312,15 @@ def foot():
     for x in range(4):
         for y in range(6):
             voxels[(x, y, 0)] = SOLE
-            voxels[(x, y, 1)] = SIDE if y == 0 else LIGHT
+            voxels[(x, y, 1)] = BOOT_SIDE if y == 0 else BOOT
 
     return voxels, None
 
 
+
+
+def all_in(group, voxels, except_colors=()):
+    return {color: group for color in set(voxels.values()) if color not in except_colors}
 
 
 def write_meta(name, pivot_mode, detail, pivot_unity):
@@ -318,6 +344,11 @@ def write_meta(name, pivot_mode, detail, pivot_unity):
         x, y, z = pivot_unity
         text = re.sub(r"_customPivotVoxels: \{[^}]*\}", "_customPivotVoxels: {x: %g, y: %g, z: %g}" % (x, y, z), text)
 
+    if "_hasColorGroups:" in text:
+        text = re.sub(r"_hasColorGroups: \d+", "_hasColorGroups: 1", text)
+    else:
+        text = text.rstrip("\n") + "\n  _hasColorGroups: 1\n"
+
     with open(path, "w", encoding="utf-8", newline="") as file:
         file.write(text)
 
@@ -332,19 +363,21 @@ def main():
 
     head_pivot = (6.0, 0.0, HEAD_DEPTH / 2.0)
 
+    face_groups = {IRIS: GROUP_EYES, BROW: GROUP_HAIR}
+
     parts = [
-        ("Head", head_voxels, None, PIVOT_CUSTOM, DETAIL_BASE, head_pivot),
-        ("Hair", hair_voxels, None, PIVOT_CUSTOM, DETAIL_BASE, hair_pivot),
-        ("Face", face_voxels, face_size, PIVOT_CUSTOM, DETAIL_DOUBLE, face_pivot),
-        ("Torso", torso_voxels, None, PIVOT_BOTTOM_CENTER, DETAIL_BASE, None),
-        ("HandLeft", hand_voxels, None, 1, DETAIL_BASE, None),
-        ("HandRight", hand_voxels, None, 1, DETAIL_BASE, None),
-        ("FootLeft", foot_voxels, None, PIVOT_CUSTOM, DETAIL_BASE, (2.0, 2.0, 2.0)),
-        ("FootRight", foot_voxels, None, PIVOT_CUSTOM, DETAIL_BASE, (2.0, 2.0, 2.0)),
+        ("Head", head_voxels, None, PIVOT_CUSTOM, DETAIL_BASE, head_pivot, all_in(GROUP_SKIN, head_voxels)),
+        ("Hair", hair_voxels, None, PIVOT_CUSTOM, DETAIL_BASE, hair_pivot, all_in(GROUP_HAIR, hair_voxels)),
+        ("Face", face_voxels, face_size, PIVOT_CUSTOM, DETAIL_DOUBLE, face_pivot, face_groups),
+        ("Torso", torso_voxels, None, PIVOT_BOTTOM_CENTER, DETAIL_BASE, None, all_in(GROUP_CLOTHING, torso_voxels, (BELT, BUCKLE))),
+        ("HandLeft", hand_voxels, None, 1, DETAIL_BASE, None, all_in(GROUP_SKIN, hand_voxels)),
+        ("HandRight", hand_voxels, None, 1, DETAIL_BASE, None, all_in(GROUP_SKIN, hand_voxels)),
+        ("FootLeft", foot_voxels, None, PIVOT_CUSTOM, DETAIL_BASE, (2.0, 2.0, 2.0), {}),
+        ("FootRight", foot_voxels, None, PIVOT_CUSTOM, DETAIL_BASE, (2.0, 2.0, 2.0), {}),
     ]
 
-    for name, voxels, size, pivot_mode, detail, pivot in parts:
-        written = write_vox(os.path.join(OUTPUT_DIR, name + ".vox"), voxels, size)
+    for name, voxels, size, pivot_mode, detail, pivot, groups in parts:
+        written = write_vox(os.path.join(OUTPUT_DIR, name + ".vox"), voxels, size, groups)
         write_meta(name, pivot_mode, detail, pivot)
 
         print("PART %s size=%s voxels=%d" % (name, written, len(voxels)))

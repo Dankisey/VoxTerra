@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.World.Meshing;
 using Unity.Mathematics;
 using UnityEngine;
@@ -12,6 +13,10 @@ namespace _Project.Code.Editor.Vox
         private const int Y_SHIFT = 8;
         private const int X_SHIFT = 16;
         private const float HALF = 0.5f;
+        private const int COLOR_GROUP_ROW_SIZE = 32;
+        private const int COLOR_GROUP_CHANNEL = 1;
+        private const int FIRST_COLOR_INDEX = 1;
+        private const CharacterColorGroup LAST_COLOR_GROUP = CharacterColorGroup.Clothing;
 
         private readonly float3 _cellCenter = new(HALF, HALF, HALF);
 
@@ -34,15 +39,23 @@ namespace _Project.Code.Editor.Vox
             };
         }
 
-        public Mesh Build(VoxModel model, float voxelSize, Vector3 pivotVoxels, string name)
+        public Mesh Build(VoxModel model, float voxelSize, Vector3 pivotVoxels, string name, bool hasColorGroups)
         {
             HashSet<int> filled = FilledCellsOf(model);
-            MeshLists lists = new();
+            MeshLists lists = new() { HasColorGroups = hasColorGroups };
 
             foreach (VoxVoxel voxel in model.Voxels)
                 AddVisibleFaces(voxel, model, filled, voxelSize, pivotVoxels, lists);
 
             return lists.ToMesh(name);
+        }
+
+        public CharacterColorGroup ColorGroupOf(int colorIndex)
+        {
+            int row = (colorIndex - FIRST_COLOR_INDEX) / COLOR_GROUP_ROW_SIZE;
+            bool isKnownGroup = row >= 0 && row <= (int)LAST_COLOR_GROUP;
+
+            return isKnownGroup ? (CharacterColorGroup)row : CharacterColorGroup.None;
         }
 
         public int3 ToUnityAxes(int3 fileCoordinate)
@@ -66,6 +79,7 @@ namespace _Project.Code.Editor.Vox
         {
             int3 cell = ToUnityAxes(new int3(voxel.X, voxel.Y, voxel.Z));
             Color32 color = model.Palette[voxel.ColorIndex];
+            float group = (float)ColorGroupOf(voxel.ColorIndex);
 
             for (int direction = 0; direction < ChunkFaces.DIRECTION_COUNT; direction++)
             {
@@ -73,7 +87,7 @@ namespace _Project.Code.Editor.Vox
                 bool isHidden = IsFilled(filled, cell + normal);
 
                 if (isHidden == false)
-                    AddFace(cell, normal, right, up, color, voxelSize, pivot, lists);
+                    AddFace(cell, normal, right, up, new FaceLook(color, group), voxelSize, pivot, lists);
             }
         }
 
@@ -82,7 +96,7 @@ namespace _Project.Code.Editor.Vox
             int3 normal,
             int3 right,
             int3 up,
-            Color32 color,
+            FaceLook look,
             float voxelSize,
             float3 pivot,
             MeshLists lists
@@ -100,7 +114,8 @@ namespace _Project.Code.Editor.Vox
 
                 lists.Vertices.Add(position);
                 lists.Normals.Add((float3)normal);
-                lists.Colors.Add(color);
+                lists.Colors.Add(look.Color);
+                lists.ColorGroups.Add(new Vector2(look.ColorGroup, 0f));
             }
 
             lists.AddQuad(firstVertex);
@@ -129,12 +144,27 @@ namespace _Project.Code.Editor.Vox
             return (fileCell.x << X_SHIFT) | (fileCell.y << Y_SHIFT) | fileCell.z;
         }
 
+        private readonly struct FaceLook
+        {
+            public readonly Color32 Color;
+            public readonly float ColorGroup;
+
+            public FaceLook(Color32 color, float colorGroup)
+            {
+                Color = color;
+                ColorGroup = colorGroup;
+            }
+        }
+
         private sealed class MeshLists
         {
             public readonly List<Vector3> Vertices = new();
             public readonly List<Vector3> Normals = new();
             public readonly List<Color32> Colors = new();
+            public readonly List<Vector2> ColorGroups = new();
             public readonly List<int> Triangles = new();
+
+            public bool HasColorGroups;
 
             public void AddQuad(int firstVertex)
             {
@@ -157,6 +187,10 @@ namespace _Project.Code.Editor.Vox
                 mesh.SetVertices(Vertices);
                 mesh.SetNormals(Normals);
                 mesh.SetColors(Colors);
+
+                if (HasColorGroups)
+                    mesh.SetUVs(COLOR_GROUP_CHANNEL, ColorGroups);
+
                 mesh.SetTriangles(Triangles, 0);
                 mesh.RecalculateBounds();
 

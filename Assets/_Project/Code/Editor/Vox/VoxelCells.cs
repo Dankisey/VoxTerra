@@ -108,7 +108,7 @@ namespace _Project.Code.Editor.Vox
             List<VoxVoxel> voxels = Voxels();
             VoxModel model = new VoxModel(_voxMeshBuilder.ToFileAxes(_size), voxels.ToArray(), _palette, true, 1);
 
-            return _voxMeshBuilder.Build(model, _voxelSize, pivot, name);
+            return _voxMeshBuilder.Build(model, _voxelSize, pivot, name, false);
         }
 
         private int IsOuter(int value, int start, int length)

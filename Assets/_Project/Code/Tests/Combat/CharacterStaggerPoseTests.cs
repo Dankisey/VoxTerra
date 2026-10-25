@@ -90,8 +90,10 @@ namespace _Project.Code.Tests.Combat
             _assembly = new CharacterAssembler(parts, null,
                 bonePlacementDependency: _testComposition.Get<BonePlacement>(),
                 damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(),
-                humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>()
-            ).Assemble(_rig, new AppearanceSet(parts.DefaultPreset));
+                humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
+                partPicker: _testComposition.Get<AppearancePartPicker>(),
+                colorGroupPainter: _testComposition.Get<ColorGroupPainter>()
+            ).Assemble(_rig, parts.DefaultAppearance);
             _body = _characterProportionCalculator.Of(_rig, 1f, _animation);
             _settings = _animation.Body.StaggerPose;
             Assert.IsNotNull(_settings.Seat, "Seated pose has no track");

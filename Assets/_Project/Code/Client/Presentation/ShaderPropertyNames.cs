@@ -3,6 +3,10 @@ namespace _Project.Code.Client.Presentation
     public static class ShaderPropertyNames
     {
         public const string TINT = "_Tint";
+        public const string SKIN_COLOR = "_SkinColor";
+        public const string HAIR_COLOR = "_HairColor";
+        public const string EYE_COLOR = "_EyeColor";
+        public const string CLOTHING_COLOR = "_ClothingColor";
         public const string GHOST = "_Ghost";
         public const string DAMAGE_FLASH = "_DamageFlash";
         public const string DAMAGE_FLASH_COLOR = "_DamageFlashColor";

@@ -5,6 +5,10 @@ Shader "VoxTerra/Character Vertex Color"
     Properties
     {
         _Tint ("Tint", Color) = (1, 1, 1, 1)
+        _SkinColor ("Skin Color", Color) = (1, 1, 1, 1)
+        _HairColor ("Hair Color", Color) = (1, 1, 1, 1)
+        _EyeColor ("Eye Color", Color) = (1, 1, 1, 1)
+        _ClothingColor ("Clothing Color", Color) = (1, 1, 1, 1)
         _AmbientBoost ("Ambient Boost", Range(0, 1)) = 0.05
         _DamageFlashColor ("Damage Flash Color", Color) = (1, 0.18, 0.08, 1)
         _DamageFlash ("Damage Flash", Range(0, 1)) = 0
@@ -42,6 +46,10 @@ Shader "VoxTerra/Character Vertex Color"
 
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
@@ -55,6 +63,7 @@ Shader "VoxTerra/Character Vertex Color"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 half4 color : COLOR;
+                float2 colorGroup : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -64,8 +73,29 @@ Shader "VoxTerra/Character Vertex Color"
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
                 half4 color : COLOR;
+                nointerpolation float colorGroup : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
+
+            // Groups match CharacterColorGroup; the vox importer writes them into UV1.x.
+            half3 GroupColorOf(float group)
+            {
+                int index = (int)round(group);
+
+                if (index == 1)
+                    return UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _SkinColor).rgb;
+
+                if (index == 2)
+                    return UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _HairColor).rgb;
+
+                if (index == 3)
+                    return UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _EyeColor).rgb;
+
+                if (index == 4)
+                    return UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _ClothingColor).rgb;
+
+                return half3(1, 1, 1);
+            }
 
             Varyings Vertex(Attributes input)
             {
@@ -81,6 +111,7 @@ Shader "VoxTerra/Character Vertex Color"
                 output.positionWS = positionInputs.positionWS;
                 output.normalWS = normalInputs.normalWS;
                 output.color = input.color;
+                output.colorGroup = input.colorGroup.x;
 
                 return output;
             }
@@ -101,7 +132,7 @@ Shader "VoxTerra/Character Vertex Color"
                 half diffuse = saturate(dot(normalWS, mainLight.direction));
                 half3 direct = mainLight.color * (diffuse * mainLight.shadowAttenuation);
                 half3 ambient = SampleSH(normalWS) + UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _AmbientBoost);
-                half3 baseColor = input.color.rgb * UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Tint).rgb;
+                half3 baseColor = input.color.rgb * UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Tint).rgb * GroupColorOf(input.colorGroup);
                 half3 statusColor = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _StatusColor).rgb;
                 half statusBlend = saturate(UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _StatusBlend));
                 baseColor = lerp(baseColor, statusColor, statusBlend);
@@ -136,6 +167,10 @@ Shader "VoxTerra/Character Vertex Color"
 
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
@@ -214,6 +249,10 @@ Shader "VoxTerra/Character Vertex Color"
 
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)

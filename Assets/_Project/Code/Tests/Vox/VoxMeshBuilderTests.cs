@@ -91,7 +91,7 @@ namespace _Project.Code.Tests.Vox
             Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
 
             Vector3 pivot = _voxMeshBuilder.PivotOf(model, VoxPivot.BottomCenter, Vector3.zero);
-            Mesh mesh = Track(_voxMeshBuilder.Build(model, VOXEL_SIZE, pivot, "cube"));
+            Mesh mesh = Track(_voxMeshBuilder.Build(model, VOXEL_SIZE, pivot, "cube", false));
 
             Assert.AreEqual(0f, mesh.bounds.min.y, TOLERANCE);
             Assert.AreEqual(0f, mesh.bounds.center.x, TOLERANCE);
@@ -107,7 +107,7 @@ namespace _Project.Code.Tests.Vox
 
             Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
 
-            Mesh mesh = Track(_voxMeshBuilder.Build(model, ART_VOXEL_SIZE, Vector3.zero, "voxel"));
+            Mesh mesh = Track(_voxMeshBuilder.Build(model, ART_VOXEL_SIZE, Vector3.zero, "voxel", false));
 
             Assert.AreEqual(ART_VOXEL_SIZE, mesh.bounds.size.x, TOLERANCE);
             Assert.AreEqual(ART_VOXEL_SIZE, mesh.bounds.size.y, TOLERANCE);
@@ -162,7 +162,7 @@ namespace _Project.Code.Tests.Vox
 
             Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
 
-            Mesh mesh = Track(_voxMeshBuilder.Build(model, VOXEL_SIZE, Vector3.zero, "colored"));
+            Mesh mesh = Track(_voxMeshBuilder.Build(model, VOXEL_SIZE, Vector3.zero, "colored", false));
 
             foreach (Color32 color in mesh.colors32)
                 Assert.AreEqual(expected, color);
@@ -184,7 +184,7 @@ namespace _Project.Code.Tests.Vox
 
             Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
 
-            return Track(_voxMeshBuilder.Build(model, VOXEL_SIZE, pivot, "part"));
+            return Track(_voxMeshBuilder.Build(model, VOXEL_SIZE, pivot, "part", false));
         }
 
         private Mesh Track(Mesh mesh)
@@ -202,7 +202,7 @@ namespace _Project.Code.Tests.Vox
 
             Vector3 pivot = _voxMeshBuilder.PivotOf(model, VoxPivot.BottomCenter, Vector3.zero);
 
-            return Track(_voxMeshBuilder.Build(model, _voxSizeCalculator.VoxelSizeOf(detail), pivot, "cube"));
+            return Track(_voxMeshBuilder.Build(model, _voxSizeCalculator.VoxelSizeOf(detail), pivot, "cube", false));
         }
 
         private VoxVoxel[] FilledCube()

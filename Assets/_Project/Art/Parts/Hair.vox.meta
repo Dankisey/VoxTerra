@@ -11,3 +11,4 @@ ScriptedImporter:
   _detail: 1
   _pivot: 2
   _customPivotVoxels: {x: 6, y: -2, z: 6.5}
+  _hasColorGroups: 1

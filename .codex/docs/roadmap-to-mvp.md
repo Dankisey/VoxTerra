@@ -114,7 +114,7 @@ Numbers and point/specialization respec remain open in `debts.md`.
 
 Character save: position, stats, abilities, inventory, appearance. World save: progression, checkpoints, chests, chunk deltas. Load on join; version the format.
 
-A character belongs to its server and does not transfer between worlds: character and world form one save.
+A character belongs to its server and does not transfer between worlds: character and world form one save. The world save stores each player by profile GUID; the server appearance storage (`IAppearanceStorage`, RAM since M9) moves there.
 
 **Acceptance:** restart restores everything; adding a field does not break older saves. Files/process/database is undecided.
 

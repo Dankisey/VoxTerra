@@ -66,10 +66,10 @@ namespace _Project.Code.Tests.Characters
             _rig = _root.GetComponentInChildren<CreatureRigView>();
             _rig.Bind(assets.CharacterRig);
             CharacterPartCatalog parts = assets.CharacterCatalog;
-            _set = new AppearanceSet(parts.DefaultPreset);
+            _set = parts.DefaultAppearance;
             _material = assets.CharacterMaterial;
             _animation = assets.CharacterAnimation;
-            CharacterAssembler assembler = new CharacterAssembler(parts, _material, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>());
+            CharacterAssembler assembler = new CharacterAssembler(parts, _material, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(), partPicker: _testComposition.Get<AppearancePartPicker>(), colorGroupPainter: _testComposition.Get<ColorGroupPainter>());
             _entity = new Contexts().game.CreateEntity();
             _view = new CharacterView(
                 _rig,

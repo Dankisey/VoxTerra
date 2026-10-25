@@ -272,9 +272,9 @@ namespace _Project.Code.Tests.Combat
             _player.transform.SetPositionAndRotation(_bodyPosition, Quaternion.Euler(0f, BODY_TURN_DEGREES, 0f));
             Object.Instantiate(model, _player.transform, false);
             rig = _testComposition.AddComponent<CreatureRigView>(_player);
-            CharacterAssembler assembler = new CharacterAssembler(parts, null, rig: rigDefinition, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>());
+            CharacterAssembler assembler = new CharacterAssembler(parts, null, rig: rigDefinition, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(), partPicker: _testComposition.Get<AppearancePartPicker>(), colorGroupPainter: _testComposition.Get<ColorGroupPainter>());
 
-            return assembler.Assemble(rig, new AppearanceSet(parts.DefaultPreset));
+            return assembler.Assemble(rig, parts.DefaultAppearance);
         }
 
         private List<MeshFilter> ZoneMeshesOf(byte zone)

@@ -68,6 +68,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<ActionTriggerClock>().AsSingle();
             Container.Bind<ActionTriggerModules>().AsSingle();
             Container.Bind<AimedTargetRules>().AsSingle();
+            Container.Bind<AppearancePartPicker>().AsSingle();
             Container.Bind<BlockProperties>().AsSingle();
             Container.Bind<BodyHitboxFinder>().AsSingle();
             Container.Bind<BodySeparation>().AsSingle();

@@ -1,207 +1,118 @@
-using System.Collections.Generic;
 using _Project.Code.Shared.Characters;
 using NUnit.Framework;
-using UnityEngine;
-using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class AppearanceSetTests
     {
-        private readonly List<Mesh> _meshes = new List<Mesh>();
-        private readonly List<string> _errors = new List<string>();
-        private readonly CharacterCatalogValidator _characterCatalogValidator;
-        private readonly AuthoringComposition _testComposition = new AuthoringComposition();
-        public AppearanceSetTests()
-        {
-            _characterCatalogValidator = _testComposition.Get<CharacterCatalogValidator>();
-        }
+        private readonly AppearancePartPicker _picker = new AppearancePartPicker();
+        private readonly PickedAppearance _picked = new PickedAppearance();
+        private TestCharacterCatalog _content;
 
         [SetUp]
         public void SetUp()
         {
-            _errors.Clear();
+            _content = new TestCharacterCatalog();
         }
 
         [TearDown]
         public void TearDown()
         {
-            foreach (Mesh mesh in _meshes)
-                Object.DestroyImmediate(mesh);
-
-            _meshes.Clear();
+            _content.Dispose();
         }
 
         [Test]
-        public void FromPreset_KeepsPartsTintsAndAttachments()
+        public void EmptySet_HasNoRace()
         {
-            CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 });
-            AppearanceSet set = new AppearanceSet(preset);
-
-            for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
-                Assert.AreEqual(slot + 1, set.MainPart(slot), "slot " + slot);
-
-            Assert.AreEqual(1, set.AttachmentCount);
-            Assert.AreEqual(7, set.Attachment(0));
-            Assert.IsTrue(set.HasAllMainParts());
+            Assert.IsFalse(default(AppearanceSet).HasRace);
+            Assert.IsTrue(new AppearanceSet(TestCharacterCatalog.FIRST_RACE).HasRace);
         }
 
         [Test]
-        public void FromPreset_KeepsTintWithinByteAccuracy()
+        public void With_ChangesACopy_AndLeavesTheOriginal()
         {
-            CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[0]);
-            Color expected = new Color(0.3f, 0.52f, 0.85f, 1f);
+            AppearanceSet original = new AppearanceSet(TestCharacterCatalog.FIRST_RACE);
+            AppearanceSet changed = original.WithHairstyle(2).WithClothingColor(3);
 
-            preset.SlotTints[0] = expected;
-
-            AppearanceSet set = new AppearanceSet(preset);
-            Color actual = set.MainTint(0);
-
-            Assert.AreEqual(expected.r, actual.r, 0.005f);
-            Assert.AreEqual(expected.g, actual.g, 0.005f);
-            Assert.AreEqual(expected.b, actual.b, 0.005f);
-            Assert.AreEqual(expected.a, actual.a, 0.005f);
+            Assert.AreEqual(0, original.Hairstyle);
+            Assert.AreEqual(0, original.ClothingColor);
+            Assert.AreEqual(2, changed.Hairstyle);
+            Assert.AreEqual(3, changed.ClothingColor);
         }
 
         [Test]
-        public void EmptySet_DoesNotHaveAllMainParts()
+        public void SameAs_DetectsEveryField()
         {
-            Assert.IsFalse(default(AppearanceSet).HasAllMainParts());
+            AppearanceSet first = _content.FullFirstRaceAppearance;
+
+            Assert.IsTrue(first.SameAs(_content.FullFirstRaceAppearance));
+            Assert.IsFalse(first.SameAs(first.WithRaceId(TestCharacterCatalog.SECOND_RACE)));
+            Assert.IsFalse(first.SameAs(first.WithGender(0)));
+            Assert.IsFalse(first.SameAs(first.WithHairstyle(0)));
+            Assert.IsFalse(first.SameAs(first.WithFace(1)));
+            Assert.IsFalse(first.SameAs(first.WithFeature(1)));
+            Assert.IsFalse(first.SameAs(first.WithSkinColor(0)));
+            Assert.IsFalse(first.SameAs(first.WithHairColor(0)));
+            Assert.IsFalse(first.SameAs(first.WithEyeColor(0)));
+            Assert.IsFalse(first.SameAs(first.WithClothingColor(0)));
         }
 
         [Test]
-        public void AddAttachment_BeyondLimit_IsRefused()
+        public void Pick_ChosenGender_GivesItsHeadAndTorso_AndRaceHandsAndFeet()
         {
-            AppearanceSet set = default(AppearanceSet);
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
 
-            for (int attachment = 0; attachment < CharacterCatalogLimits.MAX_ATTACHMENTS; attachment++)
-                Assert.IsTrue(set.TryAddAttachment(7), "part " + attachment);
-
-            Assert.IsFalse(set.TryAddAttachment(7));
-            Assert.AreEqual(CharacterCatalogLimits.MAX_ATTACHMENTS, set.AttachmentCount);
+            Assert.AreEqual(TestCharacterCatalog.HEAD, _picked.MainParts[(int)CharacterSlot.Head]);
+            Assert.AreEqual(TestCharacterCatalog.SECOND_TORSO, _picked.MainParts[(int)CharacterSlot.Torso]);
+            Assert.AreEqual(TestCharacterCatalog.HAND_LEFT, _picked.MainParts[(int)CharacterSlot.HandLeft]);
+            Assert.AreEqual(TestCharacterCatalog.FOOT_RIGHT, _picked.MainParts[(int)CharacterSlot.FootRight]);
         }
 
         [Test]
-        public void SameAs_DetectsChangedPartAndTint()
+        public void Pick_Options_BecomeAttachments_AndNothingOptionsAddNone()
         {
-            AppearanceSet first = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[0]));
-            AppearanceSet same = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[0]));
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
+            CollectionAssert.AreEqual(new[] { TestCharacterCatalog.LONG_HAIR, TestCharacterCatalog.FACE }, _picked.Attachments);
 
-            Assert.IsTrue(first.SameAs(same));
-
-            AppearanceSet otherPart = same;
-            otherPart.SetMainPart(0, 9);
-
-            Assert.IsFalse(first.SameAs(otherPart));
-
-            AppearanceSet otherTint = same;
-            otherTint.SetMainTint(0, new Color32(1, 2, 3, 255));
-
-            Assert.IsFalse(first.SameAs(otherTint));
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance.WithHairstyle(0), _content.Catalog, _picked));
+            CollectionAssert.AreEqual(new[] { TestCharacterCatalog.FACE }, _picked.Attachments);
         }
 
         [Test]
-        public void Set_IsCopiedByValue()
+        public void Pick_PaletteIndexes_GiveRaceAndClothingColors()
         {
-            AppearanceSet original = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 }));
-            AppearanceSet copy = original;
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
 
-            copy.SetMainPart(0, 9);
-            copy.ClearAttachments();
-
-            Assert.AreEqual(1, original.MainPart(0));
-            Assert.AreEqual(1, original.AttachmentCount);
+            Assert.AreEqual(_content.FirstRace.SkinColors[2], _picked.SkinColor);
+            Assert.AreEqual(_content.FirstRace.HairColors[1], _picked.HairColor);
+            Assert.AreEqual(_content.FirstRace.EyeColors[1], _picked.EyeColor);
+            Assert.AreEqual(_content.Catalog.ClothingColors[3], _picked.ClothingColor);
         }
 
         [Test]
-        public void ValidateAppearance_FullSet_Passes()
+        public void Pick_AnythingOutsideTheCatalog_Fails()
         {
-            AppearanceSet set = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 }));
+            AppearanceSet valid = _content.FullFirstRaceAppearance;
 
-            Assert.IsTrue(_characterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors), Join());
+            Assert.IsFalse(_picker.TryPick(default(AppearanceSet), _content.Catalog, _picked), "no race");
+            Assert.IsFalse(_picker.TryPick(valid.WithRaceId(200), _content.Catalog, _picked), "unknown race");
+            Assert.IsFalse(_picker.TryPick(valid.WithGender(2), _content.Catalog, _picked), "gender");
+            Assert.IsFalse(_picker.TryPick(valid.WithHairstyle(3), _content.Catalog, _picked), "hairstyle");
+            Assert.IsFalse(_picker.TryPick(valid.WithFace(1), _content.Catalog, _picked), "face");
+            Assert.IsFalse(_picker.TryPick(valid.WithSkinColor(3), _content.Catalog, _picked), "skin");
+            Assert.IsFalse(_picker.TryPick(valid.WithHairColor(3), _content.Catalog, _picked), "hair color");
+            Assert.IsFalse(_picker.TryPick(valid.WithEyeColor(2), _content.Catalog, _picked), "eyes");
+            Assert.IsFalse(_picker.TryPick(valid.WithClothingColor(4), _content.Catalog, _picked), "clothing");
         }
 
         [Test]
-        public void ValidateAppearance_UnknownPartId_Fails()
+        public void Pick_EmptyRow_AcceptsOnlyTheFirstIndex()
         {
-            AppearanceSet set = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 200 }, new byte[0]));
+            AppearanceSet valid = _content.FullFirstRaceAppearance;
 
-            Assert.IsFalse(_characterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
-        }
-
-        [Test]
-        public void ValidateAppearance_UnknownAttachmentId_Fails()
-        {
-            AppearanceSet set = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 200 }));
-
-            Assert.IsFalse(_characterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
-        }
-
-        [Test]
-        public void ValidateAppearance_PartInWrongSlot_Fails()
-        {
-            AppearanceSet set = new AppearanceSet(PresetOf(new byte[] { 2, 1, 3, 4, 5, 6 }, new byte[0]));
-
-            Assert.IsFalse(_characterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
-        }
-
-        [Test]
-        public void ValidateAppearance_MainPartUsedAsAttachment_Fails()
-        {
-            AppearanceSet set = new AppearanceSet(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 1 }));
-
-            Assert.IsFalse(_characterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
-        }
-
-        [Test]
-        public void ValidateAppearance_EmptySet_Fails()
-        {
-            Assert.IsFalse(_characterCatalogValidator.TryValidateAppearance(default(AppearanceSet), FullSet(), _errors));
-        }
-
-        private List<CharacterPart> FullSet()
-        {
-            return new List<CharacterPart>
-            {
-                PartOf(1, CharacterSlot.Head),
-                PartOf(2, CharacterSlot.Torso),
-                PartOf(3, CharacterSlot.HandLeft),
-                PartOf(4, CharacterSlot.HandRight),
-                PartOf(5, CharacterSlot.FootLeft),
-                PartOf(6, CharacterSlot.FootRight),
-                PartOf(7, CharacterSlot.Attachment)
-            };
-        }
-
-        private CharacterPart PartOf(byte id, CharacterSlot slot)
-        {
-            return new CharacterPart(id, "Part " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf());
-        }
-
-        private CharacterPreset PresetOf(byte[] slotParts, byte[] attachments)
-        {
-            Color[] tints = new Color[CharacterCatalogLimits.MAIN_SLOT_COUNT];
-
-            for (int tint = 0; tint < tints.Length; tint++)
-                tints[tint] = Color.white;
-
-            return new CharacterPreset("Test", slotParts, attachments, tints);
-        }
-
-        private Mesh MeshOf()
-        {
-            Mesh mesh = new Mesh();
-
-            mesh.bounds = new Bounds(Vector3.zero, new Vector3(0.2f, 0.2f, 0.2f));
-            _meshes.Add(mesh);
-
-            return mesh;
-        }
-
-        private string Join()
-        {
-            return string.Join("; ", _errors);
+            Assert.IsTrue(_picker.TryPick(valid.WithFeature(0), _content.Catalog, _picked));
+            Assert.IsFalse(_picker.TryPick(valid.WithFeature(1), _content.Catalog, _picked));
         }
     }
 }

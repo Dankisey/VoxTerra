@@ -7,7 +7,9 @@ namespace _Project.Code.Shared.Characters
     {
         private const float WIDTH_TOLERANCE = 0.0001f;
         private const byte NO_PART = 0;
-        private const string APPEARANCE_TITLE = "Appearance";
+        private const byte NO_RACE = 0;
+        private const int MAX_CHOICES = byte.MaxValue + 1;
+        private const string CLOTHING_TITLE = "Catalog clothing";
 
         public bool IsWidthValid(Mesh mesh)
         {
@@ -31,45 +33,83 @@ namespace _Project.Code.Shared.Characters
             return errors.Count == countBefore;
         }
 
-        public bool TryValidatePreset(CharacterPreset preset, IReadOnlyList<CharacterPart> parts, List<string> errors)
+        public bool TryValidateRaces(CharacterPartCatalog catalog, List<string> errors)
         {
             int countBefore = errors.Count;
-            string title = "Preset " + preset.Name;
+            HashSet<byte> seenIds = new HashSet<byte>();
 
-            if (preset.SlotParts.Length != CharacterCatalogLimits.MAIN_SLOT_COUNT)
-                errors.Add(title + ": required slot count is " + CharacterCatalogLimits.MAIN_SLOT_COUNT);
+            if (catalog.Races.Count == 0)
+                errors.Add("Catalog: at least one race is required");
 
-            if (preset.SlotTints.Length != CharacterCatalogLimits.MAIN_SLOT_COUNT)
-                errors.Add(title + ": required color count is " + CharacterCatalogLimits.MAIN_SLOT_COUNT);
+            ValidatePalette(CLOTHING_TITLE, catalog.ClothingColors, errors);
 
-            int slotCount = Mathf.Min(preset.SlotParts.Length, CharacterCatalogLimits.MAIN_SLOT_COUNT);
-
-            for (int slot = 0; slot < slotCount; slot++)
-                ValidateMainPart(title, preset.SlotParts[slot], (CharacterSlot)slot, parts, errors);
-
-            if (preset.Attachments.Length > CharacterCatalogLimits.MAX_ATTACHMENTS)
-                errors.Add(title + ": attachment count exceeds " + CharacterCatalogLimits.MAX_ATTACHMENTS);
-
-            for (int index = 0; index < preset.Attachments.Length; index++)
-                ValidateAttachment(title, preset.Attachments[index], parts, errors);
+            for (int index = 0; index < catalog.Races.Count; index++)
+                ValidateRace(catalog.Races[index], catalog.Parts, seenIds, errors);
 
             return errors.Count == countBefore;
         }
 
-        public bool TryValidateAppearance(AppearanceSet set, IReadOnlyList<CharacterPart> parts, List<string> errors)
+        private void ValidateRace(CharacterRace race, IReadOnlyList<CharacterPart> parts, HashSet<byte> seenIds, List<string> errors)
         {
-            int countBefore = errors.Count;
+            if (race == null)
+            {
+                errors.Add("Catalog: a race reference is empty");
 
-            for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
-                ValidateMainPart(APPEARANCE_TITLE, set.MainPart(slot), (CharacterSlot)slot, parts, errors);
+                return;
+            }
 
-            if (set.AttachmentCount > CharacterCatalogLimits.MAX_ATTACHMENTS)
-                errors.Add(APPEARANCE_TITLE + ": attachment count exceeds " + CharacterCatalogLimits.MAX_ATTACHMENTS);
+            string title = "Race " + race.name;
 
-            for (int index = 0; index < set.AttachmentCount; index++)
-                ValidateAttachment(APPEARANCE_TITLE, set.Attachment(index), parts, errors);
+            if (race.Id == NO_RACE)
+                errors.Add(title + ": zero is reserved for no race");
 
-            return errors.Count == countBefore;
+            if (seenIds.Add(race.Id) == false)
+                errors.Add(title + ": ID " + race.Id + " is already used");
+
+            if (race.Genders.Length == 0)
+                errors.Add(title + ": at least one gender is required");
+
+            if (race.Genders.Length > MAX_CHOICES)
+                errors.Add(title + ": more than " + MAX_CHOICES + " genders");
+
+            foreach (CharacterGender gender in race.Genders)
+            {
+                ValidateMainPart(title, gender.HeadPart, CharacterSlot.Head, parts, errors);
+                ValidateMainPart(title, gender.TorsoPart, CharacterSlot.Torso, parts, errors);
+            }
+
+            ValidateMainPart(title, race.HandLeftPart, CharacterSlot.HandLeft, parts, errors);
+            ValidateMainPart(title, race.HandRightPart, CharacterSlot.HandRight, parts, errors);
+            ValidateMainPart(title, race.FootLeftPart, CharacterSlot.FootLeft, parts, errors);
+            ValidateMainPart(title, race.FootRightPart, CharacterSlot.FootRight, parts, errors);
+            ValidateOptions(title, race.Hairstyles, parts, errors);
+            ValidateOptions(title, race.Faces, parts, errors);
+            ValidateOptions(title, race.Features, parts, errors);
+
+            ValidatePalette(title + " skin", race.SkinColors, errors);
+            ValidatePalette(title + " hair", race.HairColors, errors);
+            ValidatePalette(title + " eyes", race.EyeColors, errors);
+        }
+
+        private void ValidateOptions(string title, CharacterRaceOption[] options, IReadOnlyList<CharacterPart> parts, List<string> errors)
+        {
+            if (options.Length > MAX_CHOICES)
+                errors.Add(title + ": more than " + MAX_CHOICES + " options in one row");
+
+            foreach (CharacterRaceOption option in options)
+            {
+                if (option.Part != CharacterRaceOption.NO_PART)
+                    ValidateAttachment(title, option.Part, parts, errors);
+            }
+        }
+
+        private void ValidatePalette(string title, Color[] colors, List<string> errors)
+        {
+            if (colors.Length == 0)
+                errors.Add(title + ": the palette is empty");
+
+            if (colors.Length > MAX_CHOICES)
+                errors.Add(title + ": the palette has more than " + MAX_CHOICES + " colors");
         }
 
         private void ValidatePart(CharacterPart part, HashSet<byte> seenIds, List<string> errors)

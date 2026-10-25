@@ -50,7 +50,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<SpawnSettings>().FromInstance(_assets.SpawnSettings).AsSingle();
             Container.BindInterfacesAndSelfTo<CombatHistory>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatHistoryCleaner>().AsSingle();
-            Container.Bind<IAppearanceStorage>().To<EmptyAppearanceStorage>().AsSingle();
+            Container.Bind<IAppearanceStorage>().To<SessionAppearanceStorage>().AsSingle();
             Container.BindInterfacesAndSelfTo<AppearanceAuthority>().AsSingle();
             Container.Bind<PlayerFactory>().AsSingle();
             Container.BindInterfacesAndSelfTo<PlayerSpawner>().AsSingle();

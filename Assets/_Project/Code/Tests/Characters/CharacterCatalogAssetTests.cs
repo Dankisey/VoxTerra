@@ -21,9 +21,11 @@ namespace _Project.Code.Tests.Characters
         private const string RIG_SCRIPT_PATH = "Tools/Blender/build_character_rig.py";
         private const string RIG_HEIGHT_KEY = "HEIGHT = ";
         private const float RIG_VOXELS = 32f;
+        private const int COLOR_GROUP_UV_CHANNEL = 1;
 
         private readonly PreviewObjectCreator _previewObjectCreator;
         private readonly TestContentFinder _contentFinder = new TestContentFinder();
+
         private CharacterPartCatalog _catalog;
         private GameObject _rig;
         private Scene _preview;
@@ -68,7 +70,8 @@ namespace _Project.Code.Tests.Characters
         {
             Assert.IsNotNull(_catalog, "GameplayAssets has no character catalog");
             Assert.IsNotEmpty(_catalog.Parts);
-            Assert.IsNotNull(_catalog.DefaultPreset);
+            Assert.IsNotEmpty(_catalog.Races);
+            Assert.IsTrue(_catalog.DefaultAppearance.HasRace);
         }
 
         [Test]
@@ -80,14 +83,30 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void Catalog_PresetsAreValid()
+        public void Catalog_RacesAreValid()
         {
             List<string> errors = new List<string>();
 
-            foreach (CharacterPreset preset in _catalog.Presets)
-                _characterCatalogValidator.TryValidatePreset(preset, _catalog.Parts, errors);
+            Assert.IsTrue(_characterCatalogValidator.TryValidateRaces(_catalog, errors), string.Join("; ", errors));
+        }
 
-            Assert.IsEmpty(errors, string.Join("; ", errors));
+        [Test]
+        public void Catalog_DefaultAppearance_CanBeBuilt()
+        {
+            Assert.IsTrue(new AppearancePartPicker().TryPick(_catalog.DefaultAppearance, _catalog, new PickedAppearance()));
+        }
+
+        [Test]
+        public void EveryPart_CarriesAColorGroupForEachVertex()
+        {
+            List<Vector2> groups = new List<Vector2>();
+
+            foreach (CharacterPart part in _catalog.Parts)
+            {
+                part.Mesh.GetUVs(COLOR_GROUP_UV_CHANNEL, groups);
+
+                Assert.AreEqual(part.Mesh.vertexCount, groups.Count, part.Name);
+            }
         }
 
         [Test]

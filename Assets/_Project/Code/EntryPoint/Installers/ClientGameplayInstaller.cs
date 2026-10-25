@@ -6,6 +6,7 @@ using _Project.Code.Client.Presentation.Camera;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Glide;
 using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Client.Presentation.Characters.Stage;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Client.Presentation.Combat.Combatants;
@@ -23,8 +24,10 @@ using _Project.Code.Client.Presentation.WorldDebug;
 using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Client.UI.Crosshair;
 using _Project.Code.Client.UI.GameplayMenus;
+using _Project.Code.Client.UI.GameplayMenus.CharacterEditor;
 using _Project.Code.Client.UI.GameplayMenus.EscapeMenu;
 using _Project.Code.Client.UI.GameplayMenus.InviteFriends;
+using _Project.Code.Client.UI.GameplayMenus.PalettePicker;
 using _Project.Code.Client.UI.GameplayMenus.SessionLoading;
 using _Project.Code.Client.UI.Screens;
 using _Project.Code.Client.UI.DebugOverlay;
@@ -49,6 +52,7 @@ namespace _Project.Code.EntryPoint.Installers
         private const int CAMERA_BINDER_ORDER = 0;
         private const int CHARACTER_RIG_ORDER = 40;
         private const int CHARACTER_VIEWS_ORDER = 50;
+        private const int CHARACTER_STAGE_ORDER = 55;
         private const int CREATURES_ORDER = 60;
         private const int MOBS_ORDER = 65;
         private const int COMBATANT_STATE_ORDER = 67;
@@ -182,6 +186,11 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<EscapeMenuView>().AsSingle();
             Container.Bind<SessionLoadingViewModel>().AsSingle();
             Container.BindInterfacesAndSelfTo<SessionLoadingView>().AsSingle();
+            Container.Bind<AppearanceChoices>().AsSingle();
+            Container.BindInterfacesAndSelfTo<CharacterEditorViewModel>().AsSingle();
+            Container.BindInterfacesAndSelfTo<CharacterEditorView>().AsSingle();
+            Container.Bind<PalettePickerViewModel>().AsSingle();
+            Container.BindInterfacesAndSelfTo<PalettePickerView>().AsSingle();
         }
 
         private void BindInput()
@@ -207,6 +216,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<WorldSeedReceiver>().AsSingle();
             Container.Bind<CombatContentState>().AsSingle();
             Container.BindInterfacesAndSelfTo<JoinRequester>().AsSingle();
+            Container.BindInterfacesAndSelfTo<AppearanceRequester>().AsSingle();
             Container.BindInterfacesAndSelfTo<ClientEntityMirror>().AsSingle();
         }
 
@@ -223,7 +233,9 @@ namespace _Project.Code.EntryPoint.Installers
                     rig: _assets.CharacterRig,
                     bonePlacementDependency: _bonePlacement,
                     damageFlashPainterDependency: _damageFlashPainter,
-                    humanRestSizeReaderDependency: _humanRestSizeReader
+                    humanRestSizeReaderDependency: _humanRestSizeReader,
+                    partPicker: Container.Resolve<AppearancePartPicker>(),
+                    colorGroupPainter: Container.Resolve<ColorGroupPainter>()
                 ))
                 .AsSingle();
             Container.Bind<WeaponAssembler>()
@@ -243,6 +255,11 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<CharacterRigDriver>().AsSingle();
             Container.BindExecutionOrder<CharacterRigDriver>(CHARACTER_RIG_ORDER);
             Container.BindExecutionOrder<CharacterViewRegistry>(CHARACTER_VIEWS_ORDER);
+            Container.Bind<StagePodiumBuilder>().AsSingle();
+            Container.BindInterfacesAndSelfTo<CharacterStage>()
+                .AsSingle()
+                .WithArguments(_assets.CharacterStage, _assets.CharacterMaterial);
+            Container.BindExecutionOrder<CharacterStage>(CHARACTER_STAGE_ORDER);
         }
 
         private void BindCombatPresentation()

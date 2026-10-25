@@ -1,175 +1,119 @@
-using UnityEngine;
-
 namespace _Project.Code.Shared.Characters
 {
-    public unsafe partial struct AppearanceSet
+    // Field order is the network layout of the replicated component.
+    public partial struct AppearanceSet
     {
-        private const int GREEN_SHIFT = 8;
-        private const int BLUE_SHIFT = 16;
-        private const int ALPHA_SHIFT = 24;
-        private const uint CHANNEL_MASK = 0xFF;
-        private const uint NO_PACKED_TINT = 0u;
-        private const byte NO_PART = 0;
+        private const byte NO_RACE = 0;
 
-        private fixed byte _mainParts[CharacterCatalogLimits.MAIN_SLOT_COUNT];
-        private fixed uint _mainTints[CharacterCatalogLimits.MAIN_SLOT_COUNT];
-        private fixed byte _attachments[CharacterCatalogLimits.MAX_ATTACHMENTS];
+        private byte _raceId;
+        private byte _gender;
+        private byte _hairstyle;
+        private byte _face;
+        private byte _feature;
+        private byte _skinColor;
+        private byte _hairColor;
+        private byte _eyeColor;
+        private byte _clothingColor;
 
-        private byte _attachmentCount;
-
-        public AppearanceSet(CharacterPreset preset) : this()
+        public AppearanceSet(byte raceId) : this()
         {
-            if (preset == null)
-                return;
-
-            int partCount = Mathf.Min(preset.SlotParts.Length, CharacterCatalogLimits.MAIN_SLOT_COUNT);
-
-            for (int slot = 0; slot < partCount; slot++)
-                SetMainPart(slot, preset.SlotParts[slot]);
-
-            int tintCount = Mathf.Min(preset.SlotTints.Length, CharacterCatalogLimits.MAIN_SLOT_COUNT);
-
-            for (int slot = 0; slot < tintCount; slot++)
-                SetMainTint(slot, preset.SlotTints[slot]);
-
-            int attachmentCount = Mathf.Min(preset.Attachments.Length, CharacterCatalogLimits.MAX_ATTACHMENTS);
-
-            for (int index = 0; index < attachmentCount; index++)
-                TryAddAttachment(preset.Attachments[index]);
+            _raceId = raceId;
         }
 
-        private readonly Color32 UntintedColor => new Color32(255, 255, 255, 255);
-        public readonly int AttachmentCount => _attachmentCount;
+        public readonly byte RaceId => _raceId;
+        public readonly byte Gender => _gender;
+        public readonly byte Hairstyle => _hairstyle;
+        public readonly byte Face => _face;
+        public readonly byte Feature => _feature;
+        public readonly byte SkinColor => _skinColor;
+        public readonly byte HairColor => _hairColor;
+        public readonly byte EyeColor => _eyeColor;
+        public readonly byte ClothingColor => _clothingColor;
+        public readonly bool HasRace => _raceId != NO_RACE;
 
-        public readonly byte MainPart(int slot)
+        public readonly AppearanceSet WithRaceId(byte raceId)
         {
-            if (IsMainSlot(slot) == false)
-                return NO_PART;
+            AppearanceSet changed = this;
+            changed._raceId = raceId;
 
-            return _mainParts[slot];
+            return changed;
         }
 
-        public void SetMainPart(int slot, byte id)
+        public readonly AppearanceSet WithGender(byte gender)
         {
-            if (IsMainSlot(slot) == false)
-                return;
+            AppearanceSet changed = this;
+            changed._gender = gender;
 
-            _mainParts[slot] = id;
+            return changed;
         }
 
-        public readonly Color32 MainTint(int slot)
+        public readonly AppearanceSet WithHairstyle(byte hairstyle)
         {
-            if (IsMainSlot(slot) == false)
-                return UntintedColor;
+            AppearanceSet changed = this;
+            changed._hairstyle = hairstyle;
 
-            return Unpack(_mainTints[slot]);
+            return changed;
         }
 
-        public void SetMainTint(int slot, Color32 tint)
+        public readonly AppearanceSet WithFace(byte face)
         {
-            if (IsMainSlot(slot) == false)
-                return;
+            AppearanceSet changed = this;
+            changed._face = face;
 
-            _mainTints[slot] = Pack(tint);
+            return changed;
         }
 
-        public readonly byte Attachment(int index)
+        public readonly AppearanceSet WithFeature(byte feature)
         {
-            bool isInList = index >= 0 && index < _attachmentCount;
+            AppearanceSet changed = this;
+            changed._feature = feature;
 
-            if (isInList == false)
-                return NO_PART;
-
-            return _attachments[index];
+            return changed;
         }
 
-        public bool TryAddAttachment(byte id)
+        public readonly AppearanceSet WithSkinColor(byte skinColor)
         {
-            if (_attachmentCount >= CharacterCatalogLimits.MAX_ATTACHMENTS)
-                return false;
+            AppearanceSet changed = this;
+            changed._skinColor = skinColor;
 
-            _attachments[_attachmentCount] = id;
-            _attachmentCount++;
-
-            return true;
+            return changed;
         }
 
-        public void ClearAttachments()
+        public readonly AppearanceSet WithHairColor(byte hairColor)
         {
-            _attachmentCount = 0;
+            AppearanceSet changed = this;
+            changed._hairColor = hairColor;
+
+            return changed;
         }
 
-        public readonly uint PackedTint(int slot)
+        public readonly AppearanceSet WithEyeColor(byte eyeColor)
         {
-            if (IsMainSlot(slot) == false)
-                return NO_PACKED_TINT;
+            AppearanceSet changed = this;
+            changed._eyeColor = eyeColor;
 
-            return _mainTints[slot];
+            return changed;
         }
 
-        public void SetPackedTint(int slot, uint packed)
+        public readonly AppearanceSet WithClothingColor(byte clothingColor)
         {
-            if (IsMainSlot(slot) == false)
-                return;
+            AppearanceSet changed = this;
+            changed._clothingColor = clothingColor;
 
-            _mainTints[slot] = packed;
+            return changed;
         }
 
         public readonly bool SameAs(AppearanceSet other)
         {
-            if (_attachmentCount != other._attachmentCount)
-                return false;
-
-            for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
-            {
-                if (_mainParts[slot] != other._mainParts[slot])
-                    return false;
-
-                if (_mainTints[slot] != other._mainTints[slot])
-                    return false;
-            }
-
-            for (int index = 0; index < _attachmentCount; index++)
-            {
-                if (_attachments[index] != other._attachments[index])
-                    return false;
-            }
-
-            return true;
-        }
-
-        public readonly bool HasAllMainParts()
-        {
-            for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
-            {
-                if (_mainParts[slot] == NO_PART)
-                    return false;
-            }
-
-            return true;
-        }
-
-        private readonly bool IsMainSlot(int slot)
-        {
-            return slot >= 0 && slot < CharacterCatalogLimits.MAIN_SLOT_COUNT;
-        }
-
-        private readonly uint Pack(Color32 color)
-        {
-            return color.r
-                | ((uint)color.g << GREEN_SHIFT)
-                | ((uint)color.b << BLUE_SHIFT)
-                | ((uint)color.a << ALPHA_SHIFT);
-        }
-
-        private readonly Color32 Unpack(uint packed)
-        {
-            byte red = (byte)(packed & CHANNEL_MASK);
-            byte green = (byte)((packed >> GREEN_SHIFT) & CHANNEL_MASK);
-            byte blue = (byte)((packed >> BLUE_SHIFT) & CHANNEL_MASK);
-            byte alpha = (byte)((packed >> ALPHA_SHIFT) & CHANNEL_MASK);
-
-            return new Color32(red, green, blue, alpha);
+            return _raceId == other._raceId
+                && _gender == other._gender
+                && _hairstyle == other._hairstyle
+                && _face == other._face
+                && _feature == other._feature
+                && _skinColor == other._skinColor
+                && _hairColor == other._hairColor
+                && _eyeColor == other._eyeColor
+                && _clothingColor == other._clothingColor;
         }
     }
 }

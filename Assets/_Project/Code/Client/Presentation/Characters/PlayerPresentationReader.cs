@@ -63,7 +63,7 @@ namespace _Project.Code.Client.Presentation.Characters
             {
                 GameEntity entity = Entity;
                 bool hasShape = entity != null && entity.hasCapsuleShape;
-                bool hasAppearance = entity != null && entity.hasAppearance && entity.appearance.Value.HasAllMainParts();
+                bool hasAppearance = entity != null && entity.hasAppearance && entity.appearance.Value.HasRace;
 
                 return hasShape && hasAppearance;
             }

@@ -8,35 +8,28 @@ namespace _Project.Code.Shared.Net.Bridges
     {
         public static void WriteAppearanceSet(this Writer writer, AppearanceSet value)
         {
-            for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
-                writer.WriteUInt8Unpacked(value.MainPart(slot));
-
-            for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
-                writer.WriteUInt32Unpacked(value.PackedTint(slot));
-
-            for (int i = 0; i < CharacterCatalogLimits.MAX_ATTACHMENTS; i++)
-                writer.WriteUInt8Unpacked(i < value.AttachmentCount ? value.Attachment(i) : (byte)0);
+            writer.WriteUInt8Unpacked(value.RaceId);
+            writer.WriteUInt8Unpacked(value.Gender);
+            writer.WriteUInt8Unpacked(value.Hairstyle);
+            writer.WriteUInt8Unpacked(value.Face);
+            writer.WriteUInt8Unpacked(value.Feature);
+            writer.WriteUInt8Unpacked(value.SkinColor);
+            writer.WriteUInt8Unpacked(value.HairColor);
+            writer.WriteUInt8Unpacked(value.EyeColor);
+            writer.WriteUInt8Unpacked(value.ClothingColor);
         }
 
         public static AppearanceSet ReadAppearanceSet(this Reader reader)
         {
-            AppearanceSet value = default(AppearanceSet);
-
-            for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
-                value.SetMainPart(slot, reader.ReadUInt8Unpacked());
-
-            for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
-                value.SetPackedTint(slot, reader.ReadUInt32Unpacked());
-
-            for (int i = 0; i < CharacterCatalogLimits.MAX_ATTACHMENTS; i++)
-            {
-                byte id = reader.ReadUInt8Unpacked();
-
-                if (id != 0)
-                    value.TryAddAttachment(id);
-            }
-
-            return value;
+            return new AppearanceSet(reader.ReadUInt8Unpacked())
+                .WithGender(reader.ReadUInt8Unpacked())
+                .WithHairstyle(reader.ReadUInt8Unpacked())
+                .WithFace(reader.ReadUInt8Unpacked())
+                .WithFeature(reader.ReadUInt8Unpacked())
+                .WithSkinColor(reader.ReadUInt8Unpacked())
+                .WithHairColor(reader.ReadUInt8Unpacked())
+                .WithEyeColor(reader.ReadUInt8Unpacked())
+                .WithClothingColor(reader.ReadUInt8Unpacked());
         }
 
         public static void WriteAppearanceRequestMessage(this Writer writer, AppearanceRequestMessage value)

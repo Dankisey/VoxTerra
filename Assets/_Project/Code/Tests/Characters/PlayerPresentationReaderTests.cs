@@ -18,10 +18,8 @@ namespace _Project.Code.Tests.Characters
     {
         private const float RADIUS = 0.4f;
         private const float HEIGHT = 1.9375f;
-        private const byte FIRST_PART = 1;
-        private const byte OTHER_HEAD = 7;
-        private const int HEAD_SLOT = 0;
-        private const int SLOT_COUNT = CharacterCatalogLimits.MAIN_SLOT_COUNT;
+        private const byte RACE = 1;
+        private const byte OTHER_HAIRSTYLE = 2;
         private const uint ACTION_STARTED_AT_TICK = 40u;
         private const uint PHASE_STARTED_AT_TICK = 44u;
         private const uint PHASE_ENDS_AT_TICK = 50u;
@@ -129,15 +127,14 @@ namespace _Project.Code.Tests.Characters
 
             tracker.WriteEverything(packet);
             ApplyTo(mirror, packet);
-            AppearanceSet changed = FullAppearance();
-            changed.SetMainPart(HEAD_SLOT, OTHER_HEAD);
+            AppearanceSet changed = FullAppearance().WithHairstyle(OTHER_HAIRSTYLE);
             server.ReplaceAppearance(changed);
             server.ReplaceLook(_commandLook);
             bool hasChanges = tracker.TryWriteChanges(packet);
             ApplyTo(mirror, packet);
 
             Assert.That(hasChanges, Is.True);
-            Assert.That(ReaderOf(mirror).Appearance.MainPart(HEAD_SLOT), Is.EqualTo(OTHER_HEAD));
+            Assert.That(ReaderOf(mirror).Appearance.Hairstyle, Is.EqualTo(OTHER_HAIRSTYLE));
             Assert.That(ReaderOf(mirror).Look, Is.EqualTo(_commandLook));
         }
 
@@ -166,12 +163,7 @@ namespace _Project.Code.Tests.Characters
 
         private AppearanceSet FullAppearance()
         {
-            AppearanceSet appearance = default(AppearanceSet);
-
-            for (int slot = 0; slot < SLOT_COUNT; slot++)
-                appearance.SetMainPart(slot, FIRST_PART);
-
-            return appearance;
+            return new AppearanceSet(RACE);
         }
 
         private void ApplyTo(GameEntity mirror, ReplicationWriter packet)

@@ -8,13 +8,16 @@ namespace _Project.Code.Editor.Vox
     [ScriptedImporter(IMPORTER_VERSION, EXTENSION)]
     public sealed class VoxImporter : ScriptedImporter
     {
-        private const int IMPORTER_VERSION = 2;
+        private const int IMPORTER_VERSION = 3;
         private const string EXTENSION = "vox";
         private const string MESH_ID = "mesh";
 
         [SerializeField] private VoxDetail _detail = VoxDetail.Base;
         [SerializeField] private VoxPivot _pivot = VoxPivot.BottomCenter;
         [SerializeField] private Vector3 _customPivotVoxels;
+
+        [Tooltip("Palette rows mark character color groups: each row of 32 colors is one CharacterColorGroup value.")]
+        [SerializeField] private bool _hasColorGroups;
         private readonly VoxMeshBuilder _voxMeshBuilder = new VoxMeshBuilder();
         private readonly VoxParser _voxParser = new VoxParser();
         private readonly VoxSizeCalculator _voxSizeCalculator = new VoxSizeCalculator();
@@ -49,7 +52,7 @@ namespace _Project.Code.Editor.Vox
 
             string name = Path.GetFileNameWithoutExtension(context.assetPath);
             Vector3 pivot = _voxMeshBuilder.PivotOf(model, _pivot, _customPivotVoxels);
-            Mesh mesh = _voxMeshBuilder.Build(model, VoxelSize, pivot, name);
+            Mesh mesh = _voxMeshBuilder.Build(model, VoxelSize, pivot, name, _hasColorGroups);
 
             context.AddObjectToAsset(MESH_ID, mesh);
             context.SetMainObject(mesh);

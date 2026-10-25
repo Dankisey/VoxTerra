@@ -10,6 +10,7 @@ namespace _Project.Code.Client.Meta.Profile
         [SerializeField] private string _nickname;
         [SerializeField] private string _lastAddress;
         [SerializeField] private int _lastPort;
+        [SerializeField] private ProfileAppearance _lastAppearance = new ProfileAppearance();
 
         public string ProfileId
         {
@@ -33,6 +34,12 @@ namespace _Project.Code.Client.Meta.Profile
         {
             get => _lastPort;
             set => _lastPort = value;
+        }
+
+        public ProfileAppearance LastAppearance
+        {
+            get => _lastAppearance ??= new ProfileAppearance();
+            set => _lastAppearance = value;
         }
     }
 }

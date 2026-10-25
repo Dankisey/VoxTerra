@@ -48,12 +48,21 @@ namespace _Project.Code.Client.UI.Screens
 
         public void BindPending(Button button, Observable<bool> isPending, string pendingText)
         {
-            isPending.Where(pending => pending).Subscribe(_ => _pending.Mark(button, pendingText)).AddTo(_subscriptions);
+            string text = button.text;
+            isPending.Subscribe(pending => ShowPending(button, pending, pendingText, text)).AddTo(_subscriptions);
         }
 
         public void Subscribe<T>(Observable<T> source, Action<T> onNext)
         {
             source.Subscribe(onNext).AddTo(_subscriptions);
+        }
+
+        private void ShowPending(Button button, bool isPending, string pendingText, string text)
+        {
+            if (isPending)
+                _pending.Mark(button, pendingText);
+            else
+                _pending.UnmarkIfPending(button, text);
         }
     }
 }

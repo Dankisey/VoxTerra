@@ -102,73 +102,71 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void ValidatePreset_UnknownPartId_Fails()
+        public void ValidateRaces_TestCatalog_Passes()
         {
-            List<CharacterPart> parts = FullSet();
-            CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 200 }, new byte[0]);
+            using TestCharacterCatalog content = new TestCharacterCatalog();
 
-            Assert.IsFalse(_characterCatalogValidator.TryValidatePreset(preset, parts, _errors));
+            Assert.IsTrue(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors), Join());
         }
 
         [Test]
-        public void ValidatePreset_PartInWrongSlot_Fails()
+        public void ValidateRaces_ZeroOrRepeatedRaceId_Fails()
         {
-            List<CharacterPart> parts = FullSet();
-            CharacterPreset preset = PresetOf(new byte[] { 2, 1, 3, 4, 5, 6 }, new byte[0]);
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+            CharacterGender[] genders = content.SecondRace.Genders;
 
-            Assert.IsFalse(_characterCatalogValidator.TryValidatePreset(preset, parts, _errors));
+            content.SecondRace.ApplyBodyForAuthoring(TestCharacterCatalog.FIRST_RACE, "Second", genders, 3, 4, 5, 6);
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors), "repeated");
+
+            content.SecondRace.ApplyBodyForAuthoring(0, "Second", genders, 3, 4, 5, 6);
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors), "zero");
         }
 
         [Test]
-        public void ValidatePreset_TooManyAttachments_Fails()
+        public void ValidateRaces_RaceWithoutGender_Fails()
         {
-            List<CharacterPart> parts = FullSet();
-            byte[] attachments = new byte[CharacterCatalogLimits.MAX_ATTACHMENTS + 1];
+            using TestCharacterCatalog content = new TestCharacterCatalog();
 
-            for (int attachment = 0; attachment < attachments.Length; attachment++)
-                attachments[attachment] = 7;
+            content.SecondRace.ApplyBodyForAuthoring(TestCharacterCatalog.SECOND_RACE, "Second", new CharacterGender[0], 3, 4, 5, 6);
 
-            CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, attachments);
-
-            Assert.IsFalse(_characterCatalogValidator.TryValidatePreset(preset, parts, _errors));
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
         }
 
         [Test]
-        public void ValidatePreset_FullSet_Passes()
+        public void ValidateRaces_PartInWrongSlot_Fails()
         {
-            List<CharacterPart> parts = FullSet();
-            CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 });
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+            CharacterGender[] swapped = { new CharacterGender("Swapped", TestCharacterCatalog.TORSO, TestCharacterCatalog.HEAD) };
 
-            Assert.IsTrue(_characterCatalogValidator.TryValidatePreset(preset, parts, _errors), Join());
+            content.SecondRace.ApplyBodyForAuthoring(TestCharacterCatalog.SECOND_RACE, "Second", swapped, 3, 4, 5, 6);
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
         }
 
-        private List<CharacterPart> FullSet()
+        [Test]
+        public void ValidateRaces_OptionThatIsNotAnAttachment_Fails()
         {
-            return new List<CharacterPart>
-            {
-                PartOf(1, CharacterSlot.Head, 0.5f),
-                PartOf(2, CharacterSlot.Torso, 0.5f),
-                PartOf(3, CharacterSlot.HandLeft, 0.2f),
-                PartOf(4, CharacterSlot.HandRight, 0.2f),
-                PartOf(5, CharacterSlot.FootLeft, 0.2f),
-                PartOf(6, CharacterSlot.FootRight, 0.2f),
-                PartOf(7, CharacterSlot.Attachment, 0.3f)
-            };
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+            CharacterRaceOption[] headAsHair = { new CharacterRaceOption("Head", TestCharacterCatalog.HEAD) };
+
+            content.SecondRace.ApplyOptionsForAuthoring(headAsHair, new CharacterRaceOption[0], new CharacterRaceOption[0]);
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
+        }
+
+        [Test]
+        public void ValidateRaces_EmptyPalette_Fails()
+        {
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+
+            content.SecondRace.ApplyPalettesForAuthoring(content.ColorsOf(1), new Color[0], content.ColorsOf(1));
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
         }
 
         private CharacterPart PartOf(byte id, CharacterSlot slot, float width)
         {
             return new CharacterPart(id, "Part " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf(width));
-        }
-
-        private CharacterPreset PresetOf(byte[] slotParts, byte[] attachments)
-        {
-            Color[] tints = new Color[CharacterCatalogLimits.MAIN_SLOT_COUNT];
-
-            for (int tint = 0; tint < tints.Length; tint++)
-                tints[tint] = Color.white;
-
-            return new CharacterPreset("Test", slotParts, attachments, tints);
         }
 
         private Mesh MeshOf(float width)

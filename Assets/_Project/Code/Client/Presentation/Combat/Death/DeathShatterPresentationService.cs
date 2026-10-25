@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation.Characters.Rig;
 using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Combatants;
@@ -45,7 +46,8 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             CharacterRigConstants characterRigConstantsDependency,
             CombatantDeathRules combatantDeathRulesDependency,
             ScatterLaunch scatterLaunchDependency,
-            SeededFraction seededFractionDependency
+            SeededFraction seededFractionDependency,
+            ColorGroupPainter colorGroupPainter
         )
         {
             _characterRigConstants = characterRigConstantsDependency;
@@ -53,7 +55,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             _scatterLaunch = scatterLaunchDependency;
             _seededFraction = seededFractionDependency;
             _visible = new List<ICombatantView>(INITIAL_CAPACITY);
-            _shatterer = new BodyShatterer(scatterLaunchDependency: _scatterLaunch, seededFractionDependency: _seededFraction);
+            _shatterer = new BodyShatterer(scatterLaunchDependency: _scatterLaunch, seededFractionDependency: _seededFraction, colorGroupPainter: colorGroupPainter);
             _game = contexts.game;
             _views = views;
             _visuals = visuals;

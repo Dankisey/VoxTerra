@@ -249,8 +249,10 @@ namespace _Project.Code.Editor.Poses.Stands
             _body = new CharacterAssembler(parts, material,
                 bonePlacementDependency: _composition.Get<BonePlacement>(),
                 damageFlashPainterDependency: _composition.Get<DamageFlashPainter>(),
-                humanRestSizeReaderDependency: _composition.Get<HumanRestSizeReader>()
-            ).Assemble(_rig, new AppearanceSet(parts.DefaultPreset), _pose.Equipment.RenderParts);
+                humanRestSizeReaderDependency: _composition.Get<HumanRestSizeReader>(),
+                partPicker: _composition.Get<AppearancePartPicker>(),
+                colorGroupPainter: _composition.Get<ColorGroupPainter>()
+            ).Assemble(_rig, parts.DefaultAppearance, _pose.Equipment.RenderParts);
         }
 
         public void RunTicks(int ticks, InputChange change, IPoseFrameWatcher watcher)

@@ -1,0 +1,46 @@
+.game-character-editor__row {
+  flex-direction: row;
+  align-items: center;
+  height: 72px;
+  margin-top: var(--game-space-small);
+}
+
+.game-character-editor__row-title {
+  width: 240px;
+  color: var(--game-color-text-muted);
+}
+
+.game-character-editor__row-value {
+  flex-grow: 1;
+  -unity-text-align: middle-center;
+}
+
+.game-character-editor__color {
+  width: var(--game-button-height);
+  height: var(--game-button-height);
+  margin-right: var(--game-space-medium);
+  border-width: var(--game-frame-width);
+  border-color: var(--game-color-frame);
+}
+
+.game-character-editor__select {
+  flex-grow: 1;
+}
+
+.game-character-editor__error {
+  width: auto;
+}
+
+.game-character-editor__buttons {
+  flex-direction: row;
+  justify-content: space-between;
+  margin-top: var(--game-space-medium);
+}
+
+.game-character-editor__button {
+  width: 336px;
+}
+
+.game-character-editor__stage-area {
+  flex-grow: 1;
+}

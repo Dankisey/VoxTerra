@@ -7,7 +7,7 @@ namespace _Project.Code.Tests.Net
         public readonly Dictionary<string, string> ByComponent = new Dictionary<string, string>
         {
             { "AbilityLoadout", "010002000300" },
-            { "Appearance", "020304050607030405060708090a0b0c0d0e0f101112131415161718191a0405060708090a0b05" },
+            { "Appearance", "02030405060708090a" },
             { "JumpSpeed", "0000a03f" },
             { "HeldBody", "0100000000005040000088400000a8400000e84000000441000014410a0000000b000000" },
             { "ThrownBody", "01000000020003000400000001" },

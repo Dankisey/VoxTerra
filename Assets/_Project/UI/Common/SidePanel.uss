@@ -1,0 +1,18 @@
+.game-side-panel {
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.game-side-panel__panel {
+  justify-content: center;
+  width: 760px;
+  padding: var(--game-space-large);
+  border-right-width: var(--game-frame-width);
+  border-color: var(--game-color-frame-disabled);
+  background-color: var(--game-color-panel);
+}
+
+.game-side-panel__title {
+  margin-bottom: var(--game-space-medium);
+}

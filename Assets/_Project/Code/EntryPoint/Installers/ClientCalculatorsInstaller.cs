@@ -82,6 +82,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<CreaturePoser>().AsSingle();
             Container.Bind<CreatureSpeciesValidator>().AsSingle();
             Container.Bind<CreatureWingFinder>().AsSingle();
+            Container.Bind<ColorGroupPainter>().AsSingle();
             Container.Bind<CrosshairViewFactory>().AsSingle();
             Container.Bind<DamageFlashPainter>().AsSingle();
             Container.Bind<DebugNumberFormatter>().AsSingle();

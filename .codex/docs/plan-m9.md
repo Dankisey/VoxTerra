@@ -2,7 +2,7 @@
 
 # M9 plan: session and menus
 
-Agreed with the user on 2026-10-24. Status: **in progress:** step 1 (R07–R09) accepted by the user on 2026-10-24; step 2 (R03 + R29 stage 3) accepted by the user on 2026-10-25 ([results](#шаг-2-результаты)); step 3 (UI foundation, menus, MVVM) accepted by the user on 2026-10-25 ([results](#шаг-3-результаты), [MVVM](#шаг-3-mvvm)); step 4 is next. One milestone with a separate user acceptance after each step. Do not start a step before the previous one is accepted. Roadmap entry: [roadmap-to-mvp.md](roadmap-to-mvp.md#m9-сессия-и-меню). Decision reasons: [architecture](../decisions/architecture.md#сессия-и-подключение), [presentation](../decisions/presentation.md#ui-stack-и-масштаб). Rework items: [R03, R07–R09](plan-code-rework.md).
+Agreed with the user on 2026-10-24. Status: **in progress:** step 1 (R07–R09) accepted by the user on 2026-10-24; step 2 (R03 + R29 stage 3) accepted by the user on 2026-10-25 ([results](#шаг-2-результаты)); step 3 (UI foundation, menus, MVVM) accepted by the user on 2026-10-25 ([results](#шаг-3-результаты), [MVVM](#шаг-3-mvvm)); step 4 (editor mechanism, palette submenu) accepted by the user on 2026-10-26 ([details](#шаг-4-детали), [results](#шаг-4-результаты)); step 5 is next. One milestone with a separate user acceptance after each step. Do not start a step before the previous one is accepted. Roadmap entry: [roadmap-to-mvp.md](roadmap-to-mvp.md#m9-сессия-и-меню). Decision reasons: [architecture](../decisions/architecture.md#сессия-и-подключение), [presentation](../decisions/presentation.md#ui-stack-и-масштаб). Rework items: [R03, R07–R09](plan-code-rework.md).
 
 <a id="цель-и-итоговая-приёмка"></a>
 
@@ -44,7 +44,7 @@ Final acceptance, on a host plus a separate client and on a dedicated server wit
 - `-profile N` selects a separate profile file, so two windows on one machine are two players. The Editor uses its own default profile.
 - Nickname: Latin and Cyrillic letters, digits, `_`, 3–16 characters. It can be changed between sessions without losing the character. Duplicate nicknames online are allowed for now.
 - A second connection with a GUID that is already online is rejected.
-- The server keeps only **appearance** per GUID, in RAM, until the process stops. Full character state arrives with M12 saves.
+- The server keeps only **appearance** per GUID, in RAM, for the session (world) lifetime. Full character state arrives with M12 saves.
 
 <a id="ui"></a>
 
@@ -121,6 +121,22 @@ Reference: Risk of Rain 2 settings (tabs on top, description panel on the right,
 | 10 | **Cheats, operators, spawn menu**; debug limited as above | Non-operator requests rejected on server; release build has no debug spawn path |
 
 **Step 2 details agreed on 2026-10-25:** work order is scenes and coordinator with clean exit → profile → `Authenticator` with schema fingerprint → temporary menu → dedicated server arguments. The temporary menu is unstyled UI Toolkit UXML, so step 3 adds the theme to the same screens instead of replacing them. `-host` and `-connect` stay as a test shortcut that calls the same session coordinator as the menu; acceptance uses the menu only. `WorldSettings` loses its seed: the seed comes only from host setup or `-seed`, random when missing. The debug seed is `12345` (the former asset value), passed as `-seed 12345`.
+
+<a id="шаг-4-детали"></a>
+
+**Step 4 details agreed on 2026-10-26:**
+
+- **Format:** `AppearanceSet` holds race, gender, hairstyle, face, feature, and skin/hair/eye/clothing color, all as indexes into a `CharacterRace` asset (its heads, torsos, hands, feet, hairstyles, faces, features, and palettes). Gender selects the head and torso; hairstyle, face, and feature lists are shared by both genders of a race. RGBA tints and the attachment list leave the network data. Validation is index < list length. Reordering race lists changes saved looks; M12 saves need stable ids.
+- **Editor rows:** Race, Gender, Hairstyle, Face, Feature, plus palettes Skin, Hair, Eyes, Clothing, a Random button, and Done. User choice on 2026-10-26: each palette row shows the current color and opens a palette submenu (grid for 32 colors, scrolling beyond); the stage tries on the focused color, a pick commits, Esc restores. A race names its own rows; an empty list hides its row.
+- **Color:** the part generator writes a color group per vertex (none, skin, hair, eyes, clothing) into a UV channel; `CharacterVertexColor` takes four colors through a MaterialPropertyBlock and tints only grouped voxels. Eye whites, belt, and soles keep their drawn color. Closes the hair/eye color debt.
+- **Server:** appearance per profile GUID through `IAppearanceStorage`, kept for the session (world) lifetime; M12 writes it into the world save. Unknown GUID → the server asks the client to open the editor; known GUID → spawn at once. An invalid appearance gets a rejection answer and a log line; the editor stays open with a message.
+- **Client:** a `CharacterStage` prefab inside Gameplay, far from the world: small voxel podium, own camera, own light, idle pose through the shared frame assembler, mouse-drag orbit, wheel zoom. The panel is on the **left**, MVVM like step 3 screens. Done sends the appearance and stays pending until the answer. A disconnect during the editor returns to the menu with the reason. The profile file keeps the last appearance and fills the editor with it on a new world.
+- **Live change:** an Esc menu button Appearance opens the same stage and editor (one preview path, user choice on 2026-10-26); the world keeps running behind it. The button and the server receiver exist only in `UNITY_EDITOR || DEVELOPMENT_BUILD`; step 10 moves it into the cheat menu behind the operator check.
+- **One race:** human. The female head and torso are temporary copies of the male parts; real models come in step 5.
+
+<a id="шаг-4-результаты"></a>
+
+**Step 4 results, 2026-10-26 [auto]:** accepted by the user on 2026-10-26, including the palette submenu (color square + Select, grid for 32 colors, try-on with Esc restore). Compilation clean; full EditMode 2831/2831 (new: picker, race validation, color groups on every part, editor rows, profile appearance; the `Appearance` recorded-bytes row changed on purpose to nine bytes). Editor host (seed 12345): the editor opened on the stage before spawn; Done spawned the player with the chosen gender, hair, and clothing; a request with race 200 got a rejection answer and a server warning; a live change from the editor replaced the server `Appearance` (skin, hairstyle). Console: 0 errors. Windows Player and Dedicated Server rebuilt. Known limit: answers carry no request id, so two requests in flight at once can be matched to the wrong answer; the editor sends one at a time. Not checked by the agent: a separate client and a dedicated server, rejoin skipping the editor, disconnect during the editor.
 
 **Step 3 details agreed on 2026-10-25:**
 

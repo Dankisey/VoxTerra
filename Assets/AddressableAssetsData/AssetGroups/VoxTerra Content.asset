@@ -93,8 +93,20 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 110bbc10517840845864e6c6618be7fd
+    m_Address: Assets/_Project/Settings/Characters/CharacterStageSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 128b3a60c5764324b23f6a7b2a91c08e
     m_Address: Assets/_Project/Settings/Combat/Animations/SecondWind.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 13e218e461d22ca44b4af2c9fd90260e
+    m_Address: Assets/_Project/Settings/Characters/Races/Human.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

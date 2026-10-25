@@ -47,7 +47,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void RigCanBindBeforeNetworkAppearanceArrives()
         {
-            CharacterAssembler assembler = new CharacterAssembler(_parts, null, rig: _rig, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>());
+            CharacterAssembler assembler = new CharacterAssembler(_parts, null, rig: _rig, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(), partPicker: _testComposition.Get<AppearancePartPicker>(), colorGroupPainter: _testComposition.Get<ColorGroupPainter>());
             assembler.BindRig(_view);
 
             Assert.That(_view.Definition, Is.SameAs(_rig));
@@ -60,15 +60,17 @@ namespace _Project.Code.Tests.Characters
         public void LoadedRig_BindsBeforeAttachingAllPresetParts()
         {
             Assert.That(_view.Definition, Is.Null);
-            AppearanceSet appearance = new AppearanceSet(_parts.DefaultPreset);
-            CharacterAssembler assembler = new CharacterAssembler(_parts, null, rig: _rig, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>());
+            AppearanceSet appearance = _parts.DefaultAppearance;
+            CharacterAssembler assembler = new CharacterAssembler(_parts, null, rig: _rig, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(), partPicker: _testComposition.Get<AppearancePartPicker>(), colorGroupPainter: _testComposition.Get<ColorGroupPainter>());
             CharacterAssembly assembly = assembler.Assemble(_view, appearance);
-            int expectedParts = CharacterCatalogLimits.MAIN_SLOT_COUNT + appearance.AttachmentCount;
+            PickedAppearance picked = new PickedAppearance();
+            Assert.That(new AppearancePartPicker().TryPick(appearance, _parts, picked), Is.True);
+            int expectedParts = CharacterCatalogLimits.MAIN_SLOT_COUNT + picked.Attachments.Count;
 
             Assert.That(_view.Definition, Is.SameAs(_rig));
             Assert.That(_view.BoneOf(CreatureBone.Head), Is.Not.Null);
             Assert.That(assembly.Renderers.Count, Is.EqualTo(expectedParts));
-            Assert.That(_parts.TryGetPart(appearance.MainPart((int)CharacterSlot.Head), out CharacterPart head), Is.True);
+            Assert.That(_parts.TryGetPart(picked.MainParts[(int)CharacterSlot.Head], out CharacterPart head), Is.True);
             Transform headPart = _view.BoneOf(head.Bone).Find(head.Name);
             Assert.That(headPart, Is.Not.Null, "Head part must attach to an already bound bone.");
         }
@@ -81,8 +83,8 @@ namespace _Project.Code.Tests.Characters
             Transform head = _view.BoneOf(CreatureBone.Head);
             head.localRotation *= Quaternion.Euler(0f, HEAD_TURN_DEGREES, 0f);
             Quaternion posed = head.localRotation;
-            CharacterAssembler assembler = new CharacterAssembler(_parts, null, rig: _rig, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>());
-            assembler.Assemble(_view, new AppearanceSet(_parts.DefaultPreset));
+            CharacterAssembler assembler = new CharacterAssembler(_parts, null, rig: _rig, bonePlacementDependency: _testComposition.Get<BonePlacement>(), damageFlashPainterDependency: _testComposition.Get<DamageFlashPainter>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(), partPicker: _testComposition.Get<AppearancePartPicker>(), colorGroupPainter: _testComposition.Get<ColorGroupPainter>());
+            assembler.Assemble(_view, _parts.DefaultAppearance);
 
             Assert.That(Quaternion.Angle(_view.RestRotationOf(CreatureBone.Head), rest), Is.LessThan(ANGLE_TOLERANCE));
             Assert.That(Quaternion.Angle(head.localRotation, posed), Is.LessThan(ANGLE_TOLERANCE));

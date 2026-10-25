@@ -81,4 +81,4 @@ These rules apply to new configs and edits to existing ones.
 
 Combat content behavior: [combat.md](combat.md). Pose/model authoring: [combat-presentation.md](combat-presentation.md). Rig sizes: [character-presentation.md](character-presentation.md).
 
-- VOX RGBA entry i stores color index i + 1; index zero is absent.
+- VOX RGBA entry i stores color index i + 1; index zero is absent. Parts imported with color groups use palette rows of 32 colors as `CharacterColorGroup` values ([character-presentation.md](character-presentation.md)).

@@ -62,7 +62,7 @@ Belly has its own spine bone and composer layer, like werewolf tail/jaw. Moving 
 
 ## Appearance
 
-Value buffers: six IDs, six colors, eight attachment bytes (0=empty), no count. The client does not control read length; raising capacity changes the format. Server validates/writes the component; replicator transfers it to observers. Bridge SyncVar-only reading was replaced on 2026-10-02.
+User choice on 2026-10-26: appearance is race, gender, and choice/palette indexes into a `CharacterRace` asset, not part ids and RGBA. A race cannot mix with another race's parts by construction, validation is a bounds check, and the packet is about ten bytes. Cost: reordering race lists changes saved looks, so M12 saves need stable ids. Gender changes only head and torso; hairstyle, face, and feature lists are shared, so step 5 content grows by two parts per race, not twice. Colors use per-vertex color groups and four shader colors instead of separate meshes per group: eye whites, belt, and soles keep their drawn color, and one part may mix skin and hair. Server validates/writes the component; replicator transfers it to observers.
 
 Presentation ownership agreed on 2026-10-13 (R20): appearance, equipment, and action input have distinct owners. Appearance changes preserve armature, pose clocks, and weapon/glider instances. A shared Destroy formerly also rebuilt appearance, mixing two lifetimes. Final view teardown releases all instances, including hidden weapon pieces and the wing while Rig still exists. Meshes/materials remain shared catalog resources. Cost: explicit composition of three objects. Network reading is not unified here; that is R08.
 
