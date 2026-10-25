@@ -15,7 +15,6 @@ using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
@@ -45,11 +44,11 @@ namespace _Project.Code.Tests.Combat
             CombatCatalog catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
 
             Assert.That(spearman.Attacks.Count, Is.EqualTo(2));
-            AssertRow(spearman.Attacks[0], "GoblinSpearThrust", 0f, 2.5f, 3, 60);
-            AssertRow(spearman.Attacks[1], "GoblinSpearCharge", 3f, 8f, 2, 0);
+            AssertRow(spearman.Attacks[0], CombatContentIds.Actions.Creatures.GOBLIN_SPEAR_THRUST, 0f, 2.5f, 3, 60);
+            AssertRow(spearman.Attacks[1], CombatContentIds.Actions.Creatures.GOBLIN_SPEAR_CHARGE, 3f, 8f, 2, 0);
             Assert.That(spearman.Attacks[1].TicksAfterAnyAttack, Is.EqualTo(180), "Dash enters combat: 6 s after any attack");
             Assert.That(spearman.Attacks[0].TicksAfterAnyAttack, Is.Zero);
-            Assert.That(catalog.Definitions.ActionById(Action("GoblinSpearBounce").Id), Is.SameAs(Action("GoblinSpearBounce")), "Rebound is in the combat catalog");
+            Assert.That(catalog.Definitions.ActionById(CombatContentIds.Actions.Creatures.GOBLIN_SPEAR_BOUNCE), Is.Not.Null, "Rebound is in the combat catalog");
             Assert.That(spearman.PackTurnCost, Is.EqualTo(1));
             Assert.That(spearman.MaxHealth, Is.EqualTo(60f));
             Assert.That(spearman.MoveSpeed, Is.EqualTo(5f));
@@ -58,7 +57,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Charge_RunsAlongItsCourseThreeTimesTheRunningSpeed_AndSkidsToAStop()
         {
-            CombatActionDefinition charge = Action("GoblinSpearCharge");
+            CombatActionDefinition charge = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.GOBLIN_SPEAR_CHARGE);
 
             Assert.That(charge.WindupTicks, Is.EqualTo(24), "0.8 s windup");
             Assert.That(charge.CourseLockTicks, Is.EqualTo(6), "Course locks 0.2 s before the dash");
@@ -69,7 +68,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(charge.ChasesIn(CombatActionPhase.Active), Is.True);
             Assert.That(charge.SlowsChaseIn(CombatActionPhase.Recovery), Is.True);
             Assert.That(charge.WallStaggerTicks, Is.EqualTo(WALL_STAGGER_TICKS));
-            Assert.That(charge.HitFollowUp, Is.SameAs(Action("GoblinSpearBounce")));
+            Assert.That(charge.HitFollowUp, Is.SameAs(_contentFinder.FindAction(CombatContentIds.Actions.Creatures.GOBLIN_SPEAR_BOUNCE)));
             Assert.That(charge.IsUnparryable, Is.False);
         }
 
@@ -104,7 +103,7 @@ namespace _Project.Code.Tests.Combat
                 GameEntity goblin = scene.SpawnSpearman(new float3(0.5f, ground, 0.5f), 0f);
                 GameEntity player = scene.SpawnDurablePlayer(new float3(0.5f, ground, 6.5f));
                 float health = player.health.Current;
-                RunUntilDefinition(scene, goblin, Action("GoblinSpearCharge").Id);
+                RunUntilDefinition(scene, goblin, _contentFinder.FindAction(CombatContentIds.Actions.Creatures.GOBLIN_SPEAR_CHARGE).Id);
                 bool hasBounced = false;
                 float closest = float.MaxValue;
                 float bounceStartZ = float.NaN;
@@ -112,7 +111,7 @@ namespace _Project.Code.Tests.Combat
                 for (int tick = 0; tick < START_WAIT_TICKS; tick++)
                 {
                     scene.RunTicks(1);
-                    bool isBouncing = goblin.combatActionState.Value.DefinitionId == Action("GoblinSpearBounce").Id;
+                    bool isBouncing = goblin.combatActionState.Value.DefinitionId == _contentFinder.FindAction(CombatContentIds.Actions.Creatures.GOBLIN_SPEAR_BOUNCE).Id;
 
                     if (isBouncing && hasBounced == false)
                         bounceStartZ = goblin.position.Value.z;
@@ -138,7 +137,7 @@ namespace _Project.Code.Tests.Combat
                 GameEntity goblin = scene.SpawnSpearman(start, 0f);
                 GameEntity player = scene.SpawnDurablePlayer(new float3(0.5f, ground, 6.5f));
                 float health = player.health.Current;
-                CombatActionDefinition charge = Action("GoblinSpearCharge");
+                CombatActionDefinition charge = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.GOBLIN_SPEAR_CHARGE);
                 RunUntilDefinition(scene, goblin, charge.Id);
                 RunWhileInWindup(scene, goblin);
                 player.ReplacePosition(new float3(SIDESTEP_X, ground, 6.5f));
@@ -166,7 +165,7 @@ namespace _Project.Code.Tests.Combat
                 float ground = MobTestScene.GROUND;
                 GameEntity goblin = scene.SpawnSpearman(new float3(0.5f, ground, 0.5f), 0f);
                 scene.SpawnDurablePlayer(new float3(0.5f, ground, 2.2f));
-                RunUntilDefinition(scene, goblin, Action("GoblinSpearThrust").Id);
+                RunUntilDefinition(scene, goblin, _contentFinder.FindAction(CombatContentIds.Actions.Creatures.GOBLIN_SPEAR_THRUST).Id);
                 uint thrustStart = goblin.combatActionState.Value.ActionStartedAtTick;
                 MobAttackOption charge = Spearman().Attacks[1];
                 MobAttackCooldownBuffer cooldowns = goblin.mobAttackCooldowns.Value;
@@ -254,7 +253,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity goblin = factory.Create(spearman, new MobSpawn(new GroundPositionFinder().At(0.5f, 0.5f), 0f));
             const uint tick = 100u;
             world.Game.SetSimulationTick((int)tick);
-            CombatActionDefinition charge = Action("GoblinSpearCharge");
+            CombatActionDefinition charge = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.GOBLIN_SPEAR_CHARGE);
             CombatActionState started = _testComposition.Get<CombatActionStateMachine>().StartedAction(goblin.combatActionState.Value, CombatActionId.CreatureAttack, charge, tick);
             goblin.ReplaceCombatActionState(
                 _testComposition.Get<CombatActionStateMachine>().WithPhase(started, CombatActionPhase.Active, tick, charge.ActiveTicks).WithLockedYaw(0f));
@@ -297,9 +296,11 @@ namespace _Project.Code.Tests.Combat
             Assert.Fail("Dash did not start");
         }
 
-        private void AssertRow(MobAttackOption row, string action, float minDistance, float maxDistance, int weight, int cooldownTicks)
+        private void AssertRow(MobAttackOption row, ushort actionId, float minDistance, float maxDistance, int weight, int cooldownTicks)
         {
-            Assert.That(row.Action.name, Is.EqualTo(action));
+            string action = row.Action.name;
+
+            Assert.That(row.Action.Id, Is.EqualTo(actionId), action);
             Assert.That(row.MinDistance, Is.EqualTo(minDistance).Within(TOLERANCE), action);
             Assert.That(row.MaxDistance, Is.EqualTo(maxDistance).Within(TOLERANCE), action);
             Assert.That(row.Weight, Is.EqualTo(weight), action);
@@ -309,15 +310,6 @@ namespace _Project.Code.Tests.Combat
         private MobSpeciesDefinition Spearman()
         {
             return _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_SPEARMAN);
-        }
-
-        private CombatActionDefinition Action(string name)
-        {
-            string path = TestAssetPaths.COMBAT_ACTIONS_FOLDER + "/" + name + ".asset";
-            CombatActionDefinition action = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(path);
-            Assert.That(action, Is.Not.Null, path);
-
-            return action;
         }
     }
 }

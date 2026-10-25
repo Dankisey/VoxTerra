@@ -93,6 +93,9 @@ namespace _Project.Code.Shared.Combat.Content
                 public const ushort TROLL_BELLY_FLOP = 12;
                 public const ushort TROLL_TORNADO = 13;
                 public const ushort TROLL_LONG_TORNADO = 14;
+                public const ushort GOBLIN_SPEAR_BOUNCE = 15;
+                public const ushort GOBLIN_SPEAR_THRUST = 16;
+                public const ushort GOBLIN_SPEAR_CHARGE = 17;
                 public const ushort TROLL_GOBLIN_THROW = 18;
                 public const ushort TROLL_EMPTY_HAND = 19;
                 public const ushort TROLL_ROAR = 20;
