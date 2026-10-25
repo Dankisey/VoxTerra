@@ -45,7 +45,7 @@ namespace _Project.Code.EntryPoint.Content
         internal const string PATH_SEARCH_SETTINGS_FIELD = nameof(_pathSearchSettings);
         internal const string CHARACTER_RIG_FIELD = nameof(_characterRig);
         internal const string PANEL_SETTINGS_FIELD = nameof(_panelSettings);
-        internal const string ESCAPE_MENU_LAYOUT_FIELD = nameof(_escapeMenuLayout);
+        internal const string GAMEPLAY_MENUS_LAYOUT_FIELD = nameof(_gameplayMenusLayout);
 
         [SerializeField] private WorldSettings _worldSettings;
         [SerializeField] private TerrainSettings _terrainSettings;
@@ -67,7 +67,7 @@ namespace _Project.Code.EntryPoint.Content
         [SerializeField] private PathSearchSettings _pathSearchSettings;
         [SerializeField] private CreatureRigDefinition _characterRig;
         [SerializeField] private PanelSettings _panelSettings;
-        [SerializeField] private VisualTreeAsset _escapeMenuLayout;
+        [SerializeField] private VisualTreeAsset _gameplayMenusLayout;
 
         public WorldSettings WorldSettings => _worldSettings;
         public TerrainSettings TerrainSettings => _terrainSettings;
@@ -89,6 +89,6 @@ namespace _Project.Code.EntryPoint.Content
         public PathSearchSettings PathSearchSettings => _pathSearchSettings;
         public CreatureRigDefinition CharacterRig => _characterRig;
         public PanelSettings PanelSettings => _panelSettings;
-        public VisualTreeAsset EscapeMenuLayout => _escapeMenuLayout;
+        public VisualTreeAsset GameplayMenusLayout => _gameplayMenusLayout;
     }
 }

@@ -1,5 +1,2 @@
 @import url("unity-theme://default");
-
-:root {
-  --game-color-overlay: rgba(0, 0, 0, 0.6);
-}
+@import url("Theme.uss");

@@ -1,0 +1,27 @@
+.game-field {
+  width: var(--game-button-wide-width);
+  margin: 0px;
+}
+
+.game-field .unity-base-text-field__input {
+  height: var(--game-button-height);
+  padding: 0px var(--game-space-medium);
+  border-width: var(--game-frame-width);
+  border-radius: 0px;
+  border-color: var(--game-color-frame);
+  background-color: var(--game-color-field);
+  color: var(--game-color-text);
+  font-size: var(--game-text-size);
+  -unity-font-definition: var(--game-font-text);
+}
+
+.game-field:focus .unity-base-text-field__input {
+  border-color: var(--game-color-frame-focus);
+}
+
+.game-field__label {
+  width: var(--game-button-wide-width);
+  margin-top: var(--game-space-medium);
+  margin-bottom: var(--game-space-small);
+  color: var(--game-color-text-muted);
+}

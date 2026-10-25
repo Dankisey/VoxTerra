@@ -22,6 +22,7 @@ namespace _Project.Code.Client.Net
         private readonly BuildVersionReader _buildVersions;
         private readonly PlayerProfileStore _profile;
         private readonly SessionEndNotice _endNotice;
+        private readonly ProcessKey _processKey;
 
         public JoinRequester(
             NetworkManager network,
@@ -31,7 +32,8 @@ namespace _Project.Code.Client.Net
             ReplicatedComponentCatalog replication,
             BuildVersionReader buildVersions,
             PlayerProfileStore profile,
-            SessionEndNotice endNotice
+            SessionEndNotice endNotice,
+            ProcessKey processKey
         )
         {
             _network = network;
@@ -42,6 +44,7 @@ namespace _Project.Code.Client.Net
             _buildVersions = buildVersions;
             _profile = profile;
             _endNotice = endNotice;
+            _processKey = processKey;
         }
 
         public void Initialize()
@@ -88,7 +91,7 @@ namespace _Project.Code.Client.Net
                 _profile.Nickname
             );
 
-            _network.ClientManager.Broadcast(request);
+            _network.ClientManager.Broadcast(request.WithProcessKey(_processKey.Value));
         }
 
         // A matching content hash means the local catalog equals the server's, so its aim settings are the server's too.

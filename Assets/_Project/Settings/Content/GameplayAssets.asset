@@ -32,4 +32,4 @@ MonoBehaviour:
   _pathSearchSettings: {fileID: 11400000, guid: d4dc31f4fffd2e04186f3a838ed5ee87, type: 2}
   _characterRig: {fileID: 11400000, guid: 2587ae2cde404c8e2d03ace8c48b3a56, type: 2}
   _panelSettings: {fileID: 11400000, guid: 08b62455222a0aa42beef93977990dcc, type: 2}
-  _escapeMenuLayout: {fileID: 9197481963319205126, guid: 41e279abfa5dfe5458e245d3613b0916, type: 3}
+  _gameplayMenusLayout: {fileID: 9197481963319205126, guid: 41e279abfa5dfe5458e245d3613b0916, type: 3}

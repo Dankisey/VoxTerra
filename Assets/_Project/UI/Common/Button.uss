@@ -1,0 +1,50 @@
+.game-button {
+  height: var(--game-button-height);
+  padding: 0px var(--game-space-medium) var(--game-text-lift) var(--game-space-medium);
+  border-width: var(--game-frame-width);
+  border-radius: 0px;
+  border-color: var(--game-color-frame);
+  background-color: var(--game-color-plate);
+  color: var(--game-color-text);
+  font-size: var(--game-text-size);
+  -unity-font-definition: var(--game-font-text);
+  -unity-text-align: middle-center;
+}
+
+.game-button:hover,
+.game-button:focus {
+  border-color: var(--game-color-frame-focus);
+  background-color: var(--game-color-plate-focus);
+}
+
+.game-button:active {
+  border-color: var(--game-color-frame-focus);
+  background-color: var(--game-color-plate-pressed);
+}
+
+.game-button:disabled {
+  border-color: var(--game-color-frame-disabled);
+  background-color: var(--game-color-plate-disabled);
+  color: var(--game-color-text-disabled);
+}
+
+.game-button--wide {
+  width: var(--game-button-wide-width);
+}
+
+.game-button--half {
+  width: var(--game-button-half-width);
+}
+
+.game-button--square {
+  width: var(--game-button-height);
+  padding: 0px;
+}
+
+.game-button--selected {
+  background-color: var(--game-color-plate-selected);
+}
+
+.game-button--pending {
+  color: var(--game-color-text-muted);
+}

@@ -9,6 +9,7 @@ namespace _Project.Code.Shared.Net.Session
         AlreadyConnected = 4,
         ServerFull = 5,
         InvalidNickname = 6,
-        InvalidProfile = 7
+        InvalidProfile = 7,
+        SessionNotOpen = 8
     }
 }

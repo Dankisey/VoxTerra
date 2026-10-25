@@ -87,7 +87,8 @@ If it returns, apply `.codex/tools/diagnostics/arrow-diag.patch` (`git apply`), 
 ### Visual
 
 
-- **Esc menu dim.** `.game-escape-menu` has a full-screen `--game-color-overlay` (black, 0.6). The user saw it dim the screen, but Editor screenshots (`ScreenCapture`, `capture_game_view`) showed no change, and a grey overlay brightened the image. Check semi-transparent UI Toolkit blending over URP in [M9 step 3](plan-m9.md#шаги).
+- **Menu polish.** Main menu background is a flat color: replace it with a Minecraft-like panorama (a prepared picture, not a live world). Pause dims the world: add a URP blur pass when the menu is open, checked on Vulkan.
+- **Server status in the list.** The saved server list shows no ping, player count, or description: that needs a small status query answered before `JoinGate`.
 - **Normal ground wing folding:** 70° lowering, 150° forearm bend. Tested; bat Stagger has a separate wing-support pose. Check normal landing with the first creature that both walks and flies.
 - **Remaining Vulkan checks.** User accepted it as the main API on 2026-10-09. Check world, water, shadows, outlines, combat effects, and host/client smoothness. Mass combat, moving with chunk loading, and other target GPUs remain unchecked. Compare the same build with `-force-d3d11` or `-force-d3d12`; completed measurement conditions/results: [architecture.md](../decisions/architecture.md#графический-api-windows).
 - **Bow aim camera and bow tilt (2026-10-08).** CameraSettings: 1.5 m behind eyes, (0.8, 0.35) m toward shoulder, 6 ticks. BowDraw: torso leans back −6°; bow tilt unchanged. Before/after frames: `.claude/otherFiles/aim-preview`. In-game check: transition feel, looking up/down and near walls, torso lean seen by others (player/goblin).

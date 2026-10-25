@@ -1,0 +1,60 @@
+.game-server-list {
+  width: var(--game-list-width);
+  height: 520px;
+  border-width: var(--game-frame-width);
+  border-color: var(--game-color-frame-disabled);
+  background-color: var(--game-color-panel);
+}
+
+.game-server-list .unity-scroller--vertical {
+  width: var(--game-scroller-width);
+  margin: var(--game-space-small) var(--game-space-small) var(--game-space-small) 0px;
+}
+
+.game-server-list .unity-scroller__slider {
+  width: var(--game-scroller-width);
+  margin: 0px;
+}
+
+.game-server-list .unity-scroller__low-button,
+.game-server-list .unity-scroller__high-button {
+  display: none;
+}
+
+.game-server-list .unity-scroller--vertical,
+.game-server-list .unity-base-slider__tracker {
+  border-width: 0px;
+  background-color: var(--game-color-transparent);
+}
+
+.game-server-list .unity-base-slider__dragger {
+  left: 0px;
+  width: var(--game-scroller-width);
+  margin: 0px;
+  border-width: 0px;
+  border-radius: 0px;
+  background-color: var(--game-color-frame);
+}
+
+.game-server-list__item {
+  height: 120px;
+  margin: var(--game-space-small);
+  -unity-text-align: middle-left;
+  white-space: normal;
+}
+
+.game-server-list__empty {
+  margin-top: var(--game-space-medium);
+  color: var(--game-color-text-muted);
+}
+
+.game-server-list__buttons {
+  flex-direction: row;
+  justify-content: space-between;
+  width: var(--game-list-width);
+  margin-top: var(--game-space-medium);
+}
+
+.game-server-list__button {
+  width: 352px;
+}

@@ -57,6 +57,9 @@ namespace _Project.Code.Client.UI.Menu
                 case JoinRejection.InvalidProfile:
                     return "The server did not accept your profile.";
 
+                case JoinRejection.SessionNotOpen:
+                    return "This world is not open yet. Ask the host to open it: pause menu, Invite friends.";
+
                 default:
                     return "The server refused the connection.";
             }

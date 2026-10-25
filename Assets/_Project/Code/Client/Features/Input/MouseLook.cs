@@ -13,7 +13,14 @@ namespace _Project.Code.Client.Features.Input
 
         private const float WHEEL_UNITS_PER_NOTCH = 120f;
 
+        private readonly CursorLock _cursor;
+
         private float _zoomDelta;
+
+        public MouseLook(CursorLock cursor)
+        {
+            _cursor = cursor;
+        }
 
         public float Yaw { get; private set; }
         public float Pitch { get; private set; }
@@ -21,14 +28,12 @@ namespace _Project.Code.Client.Features.Input
         public void Tick()
         {
             Mouse mouse = Mouse.current;
+            bool isGameplayMouse = mouse != null && _cursor.IsCaptured;
 
-            if (mouse == null)
+            if (isGameplayMouse == false)
                 return;
 
             _zoomDelta += mouse.scroll.ReadValue().y / WHEEL_UNITS_PER_NOTCH;
-
-            if (Cursor.lockState != CursorLockMode.Locked)
-                return;
 
             Vector2 lookDelta = mouse.delta.ReadValue() * LOOK_SENSITIVITY_DEGREES_PER_PIXEL;
             float unclampedPitch = Pitch - math.radians(lookDelta.y);

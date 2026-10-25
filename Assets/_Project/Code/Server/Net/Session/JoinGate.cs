@@ -21,9 +21,11 @@ namespace _Project.Code.Server.Net.Session
         private readonly CombatContentHandshake _contentHandshake;
         private readonly ReplicatedComponentCatalog _replication;
         private readonly BuildVersionReader _buildVersions;
+        private readonly ProcessKey _processKey;
 
         private JoinAuthenticator _authenticator;
-        private JoinRequirements _requirements;
+        private string _buildVersion;
+        private ulong _contentHash;
 
         public JoinGate(
             NetworkManager network,
@@ -33,7 +35,8 @@ namespace _Project.Code.Server.Net.Session
             CombatCatalog catalog,
             CombatContentHandshake contentHandshake,
             ReplicatedComponentCatalog replication,
-            BuildVersionReader buildVersions
+            BuildVersionReader buildVersions,
+            ProcessKey processKey
         )
         {
             _network = network;
@@ -44,6 +47,7 @@ namespace _Project.Code.Server.Net.Session
             _contentHandshake = contentHandshake;
             _replication = replication;
             _buildVersions = buildVersions;
+            _processKey = processKey;
         }
 
         public void Initialize()
@@ -53,10 +57,10 @@ namespace _Project.Code.Server.Net.Session
             if (_authenticator == null)
                 throw new InvalidOperationException("NetworkManager has no JoinAuthenticator.");
 
-            if (_contentHandshake.TryComputeHash(_catalog, out ulong contentHash, out string error) == false)
+            if (_contentHandshake.TryComputeHash(_catalog, out _contentHash, out string error) == false)
                 throw new InvalidOperationException("Server " + error);
 
-            _requirements = new JoinRequirements(_buildVersions.Read(), _replication.SchemaFingerprint, contentHash, _settings.MaxPlayers);
+            _buildVersion = _buildVersions.Read();
             _network.ServerManager.RegisterBroadcast<JoinRequestMessage>(OnJoinRequested, requireAuthentication: false);
             _network.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
         }
@@ -74,12 +78,18 @@ namespace _Project.Code.Server.Net.Session
             if (isAlreadyJudged)
                 return;
 
-            JoinRejection rejection = _judge.Judge(request, _requirements, _players);
+            JoinRequirements requirements = CurrentRequirements();
+            JoinRejection rejection = _judge.Judge(request, requirements, _players, _processKey.IsThisProcess(request.ProcessKey));
 
             if (rejection == JoinRejection.None)
                 Accept(connection, request);
             else
                 Reject(connection, rejection, request);
+        }
+
+        private JoinRequirements CurrentRequirements()
+        {
+            return new JoinRequirements(_buildVersion, _replication.SchemaFingerprint, _contentHash, _settings.MaxPlayers, _settings.IsOpen);
         }
 
         private void Accept(NetworkConnection connection, in JoinRequestMessage request)
@@ -92,8 +102,8 @@ namespace _Project.Code.Server.Net.Session
         // The message is queued before the disconnect, which FishNet delays until outgoing data is sent.
         private void Reject(NetworkConnection connection, JoinRejection rejection, in JoinRequestMessage request)
         {
-            Debug.Log($"[JoinGate] Client {connection.ClientId} rejected: {rejection}. Client build {request.BuildVersion}, server build {_requirements.BuildVersion}.");
-            JoinRejectedMessage message = new(rejection, _requirements.BuildVersion);
+            Debug.Log($"[JoinGate] Client {connection.ClientId} rejected: {rejection}. Client build {request.BuildVersion}, server build {_buildVersion}.");
+            JoinRejectedMessage message = new(rejection, _buildVersion);
             _network.ServerManager.Broadcast(connection, message, requireAuthenticated: false);
             _authenticator.Reject(connection);
         }

@@ -145,7 +145,7 @@ Builds\VoxTerra.exe -connect 127.0.0.1 -logFile client-two.log</code></pre>
     <tr><td><code>Server/Features/Mobs/</code></td><td>Сетевая фабрика мобов и отладочные запросы спавна.</td></tr>
     <tr><td><code>Shared/Gameplay/Features/Spawn/</code></td><td>План лагерей, безопасное появление, проверка обзора и ECS-жизненный цикл.</td></tr>
     <tr><td><code>Server/Net/WorldSeedBroadcaster.cs</code></td><td>Исходные данные мира.</td></tr>
-    <tr><td><code>Server/Net/Session/</code></td><td>Допуск подключений: <code>JoinGate</code>, <code>JoinJudge</code>, <code>JoinAuthenticator</code>, <code>ConnectedPlayers</code>, <code>ServerSessionSettings</code> (сид и лимит игроков).</td></tr>
+    <tr><td><code>Server/Net/Session/</code></td><td>Допуск подключений: <code>JoinGate</code>, <code>JoinJudge</code>, <code>JoinAuthenticator</code>, <code>ConnectedPlayers</code>, <code>ServerSessionSettings</code> (сид, фактический порт, лимит игроков и открыт ли мир).</td></tr>
     <tr><td><code>Server/Net/NetworkObjectRegistry.cs</code></td><td>Связь игрового NetworkId с Transform и мостом любого вида объекта.</td></tr>
     <tr><td><code>Server/Net/NetworkObjectSpawner.cs</code></td><td>Спавн и удаление сетевого объекта сущности с откатом при ошибке; единственный, кто пишет в реестр. При остановке сервера уничтожает сущности уже удалённых FishNet объектов.</td></tr>
     <tr><td><code>Server/Net/NetworkSyncFeature.cs</code>, <code>Systems/</code></td><td>Transform и разовые визуальные события после симуляции.</td></tr>

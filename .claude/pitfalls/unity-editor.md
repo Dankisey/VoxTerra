@@ -38,6 +38,12 @@ In this check, `Start-Process -WindowStyle Hidden` gave a black screenshot and z
 
 Final values and scenario scope: [architecture.md](../decisions/architecture.md#графический-api-windows). Remove temporary camera/recording drivers after the separate test build. Restore Frame Timing Stats; do not replace the normal build with an instrumented build.
 
+<a id="снимок-экрана-без-ui"></a>
+
+## Screenshot without UI
+
+The CLI `screenshot --view game` renders the camera and misses Screen Space Overlay UI Toolkit panels; a menu looks absent or undimmed. Use `capture_game_view --source screen --save_path <name>`. Its path is relative to `Assets/`: move the file to `Logs/Codex/YYYY-MM-DD/` and delete the folder and its `.meta`. Checked 2026-10-25: a 0.6 black overlay dims the world in such a capture.
+
 <a id="пакетная-операция-зависла"></a>
 
 ## Package operation hangs

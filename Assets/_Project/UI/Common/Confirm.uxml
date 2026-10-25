@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="confirm-screen" class="game-screen game-screen--dimmed">
+        <ui:Label name="confirm-message" class="game-screen__text" />
+        <ui:VisualElement class="game-screen__row">
+            <ui:Button name="confirm-cancel-button" text="Cancel" class="game-button game-button--half" />
+            <ui:Button name="confirm-accept-button" text="Confirm" class="game-button game-button--half" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

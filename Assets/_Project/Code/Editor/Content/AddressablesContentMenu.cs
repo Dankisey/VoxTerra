@@ -54,7 +54,7 @@ namespace _Project.Code.Editor.Content
             { GameplayAssets.PATH_SEARCH_SETTINGS_FIELD, "Settings/Mobs/PathSearchSettings.asset" },
             { GameplayAssets.CHARACTER_RIG_FIELD, "Settings/Characters/Rigs/CharacterRig.asset" },
             { GameplayAssets.PANEL_SETTINGS_FIELD, "Settings/UI/PanelSettings.asset" },
-            { GameplayAssets.ESCAPE_MENU_LAYOUT_FIELD, "UI/EscapeMenu/EscapeMenu.uxml" }
+            { GameplayAssets.GAMEPLAY_MENUS_LAYOUT_FIELD, "UI/GameplayMenus/GameplayMenus.uxml" }
         };
         private readonly ContentAuthoringGuard _contentAuthoringGuard = new ContentAuthoringGuard();
         [MenuItem("VoxTerra/Content/Configure Addressables")]

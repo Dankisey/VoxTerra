@@ -1,6 +1,5 @@
 using _Project.Code.Shared.Net.Input;
 using Unity.Mathematics;
-using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace _Project.Code.Client.Features.Input
@@ -83,8 +82,7 @@ namespace _Project.Code.Client.Features.Input
             if (isSwimDownHeld)
                 buttons |= PlayerInputButtons.SwimDown;
 
-            bool isCursorCaptured = Cursor.lockState == CursorLockMode.Locked;
-            bool isAttackHeld = mouse != null && isCursorCaptured && mouse.leftButton.isPressed;
+            bool isAttackHeld = mouse != null && mouse.leftButton.isPressed;
 
             if (isAttackHeld)
                 buttons |= PlayerInputButtons.PrimaryAttack;

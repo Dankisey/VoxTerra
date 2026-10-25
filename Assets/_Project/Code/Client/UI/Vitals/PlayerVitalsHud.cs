@@ -1,5 +1,6 @@
 using System;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.UI.Screens;
 using _Project.Code.Shared.Gameplay.Features.Breath;
 using Zenject;
 using Object = UnityEngine.Object;
@@ -16,9 +17,11 @@ namespace _Project.Code.Client.UI.Vitals
         private PlayerVitalsView _view;
         private readonly BreathRules _breathRules;
         private readonly PlayerVitalsViewFactory _playerVitalsViewFactory;
+        private readonly MenuScreenStack _screens;
 
-        public PlayerVitalsHud(Contexts contexts, BreathRules breathRulesDependency, PlayerVitalsViewFactory playerVitalsViewFactoryDependency)
+        public PlayerVitalsHud(Contexts contexts, BreathRules breathRulesDependency, PlayerVitalsViewFactory playerVitalsViewFactoryDependency, MenuScreenStack screens)
         {
+            _screens = screens;
             _breathRules = breathRulesDependency;
             _playerVitalsViewFactory = playerVitalsViewFactoryDependency;
             _localPlayer = new LocalPlayerEntity(contexts.game);
@@ -46,7 +49,8 @@ namespace _Project.Code.Client.UI.Vitals
             GameEntity player = _localPlayer.Entity;
             bool hasHealth = player != null && player.isEnabled && player.hasHealth && player.health.Max > 0f && player.isDead == false;
 
-            if (hasHealth == false)
+            // IMGUI always draws above UI Toolkit, so the bar hides while a menu is open.
+            if (hasHealth == false || _screens.IsEmpty == false)
             {
                 _view.Hide();
 

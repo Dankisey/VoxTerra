@@ -9,16 +9,30 @@ namespace _Project.Code.Client.Meta.Profile
     public sealed class ProfileFileLocator
     {
         private const string PROFILE_ARGUMENT = "-profile";
-        private const string DEFAULT_FILE = "profile.json";
-        private const string EDITOR_FILE = "profile-editor.json";
-        private const string NUMBERED_FILE_FORMAT = "profile-{0}.json";
+        private const string PROFILE_FILE = "profile";
+        private const string SERVER_LIST_FILE = "servers";
+        private const string EDITOR_SUFFIX = "-editor";
+        private const string NUMBER_SUFFIX_FORMAT = "-{0}";
+        private const string FILE_EXTENSION = ".json";
 
         public string PathFor(string[] arguments)
         {
-            return Path.Combine(Application.persistentDataPath, FileNameFor(arguments));
+            return PathOf(PROFILE_FILE, arguments);
         }
 
-        private string FileNameFor(string[] arguments)
+        public string ServerListPathFor(string[] arguments)
+        {
+            return PathOf(SERVER_LIST_FILE, arguments);
+        }
+
+        private string PathOf(string baseName, string[] arguments)
+        {
+            string fileName = baseName + SuffixFor(arguments) + FILE_EXTENSION;
+
+            return Path.Combine(Application.persistentDataPath, fileName);
+        }
+
+        private string SuffixFor(string[] arguments)
         {
             int argumentIndex = Array.IndexOf(arguments, PROFILE_ARGUMENT);
             int valueIndex = argumentIndex + 1;
@@ -27,9 +41,9 @@ namespace _Project.Code.Client.Meta.Profile
             bool hasNumber = hasValue && int.TryParse(arguments[valueIndex], NumberStyles.None, CultureInfo.InvariantCulture, out number);
 
             if (hasNumber)
-                return string.Format(CultureInfo.InvariantCulture, NUMBERED_FILE_FORMAT, number);
+                return string.Format(CultureInfo.InvariantCulture, NUMBER_SUFFIX_FORMAT, number);
 
-            return Application.isEditor ? EDITOR_FILE : DEFAULT_FILE;
+            return Application.isEditor ? EDITOR_SUFFIX : string.Empty;
         }
     }
 }

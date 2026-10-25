@@ -1,4 +1,5 @@
 using System;
+using _Project.Code.Client.Features.Input;
 using _Project.Code.Client.Presentation.Characters;
 using FishNet.Managing;
 using UnityEngine;
@@ -24,8 +25,9 @@ namespace _Project.Code.Client.UI.Crosshair
         private readonly CombatModeRules _combatModeRules;
         private readonly CrosshairViewFactory _crosshairViewFactory;
         private readonly PlayerEntityStateCopier _playerEntityStateCopier;
+        private readonly CursorLock _cursor;
 
-        public Crosshair(NetworkManager network, Contexts contexts,
+        public Crosshair(NetworkManager network, Contexts contexts, CursorLock cursor,
             CharacterCapabilityRules characterCapabilityRulesDependency,
             CombatActionStateMachine combatActionStateMachineDependency,
             CombatModeRules combatModeRulesDependency,
@@ -39,6 +41,7 @@ namespace _Project.Code.Client.UI.Crosshair
             _crosshairViewFactory = crosshairViewFactoryDependency;
             _playerEntityStateCopier = playerEntityStateCopierDependency;
             _network = network;
+            _cursor = cursor;
             _localPlayer = new PlayerPresentationReader(new LocalPlayerEntity(contexts.game), null,
                 characterCapabilityRulesDependency: _characterCapabilityRules,
                 combatActionStateMachineDependency: _combatActionStateMachine,
@@ -64,7 +67,7 @@ namespace _Project.Code.Client.UI.Crosshair
         public void Tick()
         {
             if (_view != null)
-                _view.IsVisible = IsOwnerReadyToAim();
+                _view.IsVisible = _cursor.IsCaptured && IsOwnerReadyToAim();
         }
 
         private bool IsOwnerReadyToAim()

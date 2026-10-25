@@ -22,7 +22,8 @@ using _Project.Code.Client.Presentation.WorldDebug;
 #endif
 using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Client.UI.Crosshair;
-using _Project.Code.Client.UI.EscapeMenu;
+using _Project.Code.Client.UI.GameplayMenus;
+using _Project.Code.Client.UI.Screens;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Client.UI.Vitals;
 using _Project.Code.Client.World;
@@ -145,6 +146,7 @@ namespace _Project.Code.EntryPoint.Installers
         public override void InstallBindings()
         {
             BindWorld();
+            BindMenus();
             BindInput();
             BindCamera();
             BindClientHandshake();
@@ -163,13 +165,21 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<IChunkResidencySource>().To<CameraResidencySource>().AsSingle();
         }
 
+        private void BindMenus()
+        {
+            Container.BindInterfacesAndSelfTo<GameplayMenusDocument>()
+                .AsSingle()
+                .WithArguments(_assets.PanelSettings, _assets.GameplayMenusLayout);
+            Container.BindInterfacesAndSelfTo<MenuScreenStack>().AsSingle();
+            Container.BindInterfacesAndSelfTo<ConfirmDialog>().AsSingle();
+            Container.BindInterfacesAndSelfTo<InviteFriendsPresenter>().AsSingle();
+            Container.BindInterfacesAndSelfTo<EscapeMenuPresenter>().AsSingle();
+            Container.BindInterfacesAndSelfTo<SessionLoadingPresenter>().AsSingle();
+        }
+
         private void BindInput()
         {
             Container.Bind<CameraSettings>().FromInstance(_assets.CameraSettings).AsSingle();
-            Container.Bind<EscapeMenuState>().AsSingle();
-            Container.BindInterfacesAndSelfTo<EscapeMenuPresenter>()
-                .AsSingle()
-                .WithArguments(_assets.PanelSettings, _assets.EscapeMenuLayout);
             Container.Bind<CombatCameraInputState>().AsSingle();
             Container.BindInterfacesAndSelfTo<MouseLook>().AsSingle();
             Container.BindInterfacesAndSelfTo<DesktopInputSource>().AsSingle();

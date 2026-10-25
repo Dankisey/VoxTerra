@@ -27,6 +27,7 @@ namespace _Project.Code.Client.Features.Input
         private readonly LivingEntityFinder _livingEntityFinder;
         private readonly LookDirection _lookDirection;
         private readonly CombatAimRayCast _combatAimRayCast;
+        private readonly CursorLock _cursor;
 
         public DesktopInputSource(
             CombatCameraInputState combatCamera,
@@ -40,9 +41,11 @@ namespace _Project.Code.Client.Features.Input
             DesktopKeyBindings desktopKeyBindingsDependency,
             LivingEntityFinder livingEntityFinderDependency,
             LookDirection lookDirectionDependency,
-            CombatAimRayCast combatAimRayCastDependency
+            CombatAimRayCast combatAimRayCastDependency,
+            CursorLock cursor
         )
         {
+            _cursor = cursor;
             _combatAimRayCast = combatAimRayCastDependency;
             _bodyHitboxFinder = bodyHitboxFinderDependency;
             _desktopKeyBindings = desktopKeyBindingsDependency;
@@ -66,14 +69,13 @@ namespace _Project.Code.Client.Features.Input
 
             _pressedButtons.DropStale(time);
 
-            Keyboard keyboard = Keyboard.current;
+            Keyboard keyboard = GameplayKeyboard();
 
             if (keyboard != null)
                 _pressedButtons.Add(_desktopKeyBindings.ReadPressedButtons(keyboard), time);
 
-            Mouse mouse = Mouse.current;
-            bool isCursorCaptured = Cursor.lockState == CursorLockMode.Locked;
-            bool isAttackClicked = mouse != null && isCursorCaptured && mouse.leftButton.wasPressedThisFrame;
+            Mouse mouse = GameplayMouse();
+            bool isAttackClicked = mouse != null && mouse.leftButton.wasPressedThisFrame;
 
             if (isAttackClicked)
                 _pressedButtons.Add(PlayerInputButtons.PrimaryAttack, time);
@@ -89,11 +91,11 @@ namespace _Project.Code.Client.Features.Input
                 _combatCamera.ApplyZoomDelta(zoomDelta, _combatContent.Aim, _cameraSettings.CombatZoomStep);
             }
 
-            Keyboard keyboard = Keyboard.current;
+            Keyboard keyboard = GameplayKeyboard();
             float2 moveAxis = _desktopKeyBindings.ReadMoveAxis(keyboard);
             bool isJumpHeld = _desktopKeyBindings.IsJumpHeld(keyboard);
             PlayerInputButtons pressedButtons = _pressedButtons.Consume();
-            PlayerInputButtons heldButtons = _desktopKeyBindings.ReadHeldButtons(keyboard, Mouse.current);
+            PlayerInputButtons heldButtons = _desktopKeyBindings.ReadHeldButtons(keyboard, GameplayMouse());
             ushort requestId = _requests.Advance(pressedButtons, heldButtons);
             float yaw = _look.Yaw;
             float pitch = _look.Pitch;
@@ -114,6 +116,17 @@ namespace _Project.Code.Client.Features.Input
                 aimPoint: aim.Point,
                 aimTargetNetworkId: aim.TargetNetworkId
             );
+        }
+
+        // A free cursor means a menu or another window has the input.
+        private Keyboard GameplayKeyboard()
+        {
+            return _cursor.IsCaptured ? Keyboard.current : null;
+        }
+
+        private Mouse GameplayMouse()
+        {
+            return _cursor.IsCaptured ? Mouse.current : null;
         }
     }
 }

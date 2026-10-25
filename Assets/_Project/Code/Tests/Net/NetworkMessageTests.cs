@@ -102,6 +102,48 @@ namespace _Project.Code.Tests.Net
         }
 
         [Test]
+        public void JoinRequestProcessKey_SurvivesSerialization()
+        {
+            const ulong PROCESS_KEY = 0x0123456789abcdefUL;
+            JoinRequestMessage message = new JoinRequestMessage("0.9+abc1234", 1UL, HASH, "0123456789abcdef0123456789abcdef", "Tester")
+                .WithProcessKey(PROCESS_KEY);
+            Writer writer = new();
+            writer.WriteJoinRequestMessage(message);
+            Reader reader = new(writer.GetArraySegment(), null);
+
+            Assert.That(reader.ReadJoinRequestMessage().ProcessKey, Is.EqualTo(PROCESS_KEY));
+        }
+
+        [Test]
+        public void JoinRequestWithoutProcessKey_StillReadsTheBuildVersion()
+        {
+            const string OLD_BUILD_VERSION = "0.8+0000000";
+            Writer writer = new();
+            writer.WriteString(OLD_BUILD_VERSION);
+            writer.WriteUInt64(1UL);
+            writer.WriteUInt64(HASH);
+            writer.WriteString("0123456789abcdef0123456789abcdef");
+            writer.WriteString("Tester");
+            Reader reader = new(writer.GetArraySegment(), null);
+
+            JoinRequestMessage received = reader.ReadJoinRequestMessage();
+
+            Assert.That(received.BuildVersion, Is.EqualTo(OLD_BUILD_VERSION));
+            Assert.That(received.ProcessKey, Is.EqualTo(0UL));
+        }
+
+        [Test]
+        public void ProcessKey_RecognizesOnlyItsOwnValue()
+        {
+            ProcessKey host = new();
+            ProcessKey otherWindow = new();
+
+            Assert.That(host.IsThisProcess(host.Value), Is.True);
+            Assert.That(host.IsThisProcess(otherWindow.Value), Is.False);
+            Assert.That(host.IsThisProcess(0UL), Is.False);
+        }
+
+        [Test]
         public void JoinRejectedMessage_SurvivesSerialization()
         {
             const string BUILD_VERSION = "1.0+def5678";

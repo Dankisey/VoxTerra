@@ -1,5 +1,7 @@
 using _Project.Code.Client.Meta.Profile;
+using _Project.Code.Client.Meta.Servers;
 using _Project.Code.Client.Meta.Session;
+using _Project.Code.Client.UI.Screens;
 using _Project.Code.EntryPoint.Content;
 using _Project.Code.EntryPoint.Session;
 using _Project.Code.Server.Net.Session;
@@ -41,10 +43,15 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<BuildVersionReader>().AsSingle();
             Container.Bind<NicknameRules>().AsSingle();
             Container.Bind<ProfileIdRules>().AsSingle();
+            Container.Bind<ProcessKey>().AsSingle();
             Container.Bind<WorldSeedTextReader>().AsSingle();
             Container.Bind<ServerSessionSettings>().AsSingle();
             Container.Bind<ProfileFileLocator>().AsSingle();
             Container.Bind<PlayerProfileStore>().AsSingle();
+            Container.Bind<SavedServerStore>().AsSingle();
+            Container.Bind<ServerAddressParser>().AsSingle();
+            Container.Bind<LocalAddressFinder>().AsSingle();
+            Container.Bind<PendingButtonMarker>().AsSingle();
             Container.Bind<SessionEndNotice>().AsSingle();
             Container.BindInterfacesAndSelfTo<NetworkManagerLoader>().AsSingle();
             Container.Bind<GameplaySceneLoader>().AsSingle();

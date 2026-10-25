@@ -47,6 +47,7 @@ User choices on 2026-10-24 for M9 ([plan](../docs/plan-m9.md)):
 - **Scenes Bootstrap → Menu → Gameplay.** Gameplay lives for one session; unloading its SceneContext releases session state. A single scene with a child container would need manual reset of scene objects and leaks state more easily.
 - **Strict handshake** in a FishNet `Authenticator` before spawn: build version, replication schema fingerprint, and combat content hash must match exactly. A mismatch otherwise breaks packet parsing mid-game.
 - **Identity:** a client-side GUID created at first launch is the account and source of truth (later linked to Steam); the nickname is a changeable display name. A second connection with an online GUID is rejected. `-profile N` separates two windows on one machine. Login with password waits for M12 disk storage: in RAM it would reset with the host.
+- **Closed until opened (2026-10-25).** A host session listens from the start, and `JoinGate` rejects other clients with `SessionNotOpen` until the host opens it. Starting the listener later would need a server restart, which drops the host's own client. Cost: the Windows firewall asks on the first Play, even solo. If the default port is busy, the host takes the next free one.
 - **No pause.** Game time is FishNet `TimeManager.Tick`, which advances on unscaled time. Stopping ECS ticks would expire every tick-stamped timer at once; a real pause needs a separate game tick counter mapped into prediction and lag compensation. **Revisit** if playtests show a solo pause is needed.
 
 <a id="общая-ось-времени"></a>

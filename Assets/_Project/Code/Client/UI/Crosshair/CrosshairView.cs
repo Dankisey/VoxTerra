@@ -28,10 +28,9 @@ namespace _Project.Code.Client.UI.Crosshair
 
         private void OnGUI()
         {
-            bool isCursorCaptured = Cursor.lockState == CursorLockMode.Locked;
             bool isRepaint = Event.current.type == EventType.Repaint;
 
-            if (IsVisible && isCursorCaptured && isRepaint)
+            if (IsVisible && isRepaint)
                 DrawCross();
         }
 

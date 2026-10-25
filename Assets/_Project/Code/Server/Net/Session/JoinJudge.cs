@@ -15,7 +15,7 @@ namespace _Project.Code.Server.Net.Session
             _profileIds = profileIds;
         }
 
-        public JoinRejection Judge(in JoinRequestMessage request, in JoinRequirements requirements, ConnectedPlayers players)
+        public JoinRejection Judge(in JoinRequestMessage request, in JoinRequirements requirements, ConnectedPlayers players, bool isHostClient)
         {
             if (request.BuildVersion != requirements.BuildVersion)
                 return JoinRejection.BuildVersion;
@@ -31,6 +31,11 @@ namespace _Project.Code.Server.Net.Session
 
             if (_nicknames.IsValid(request.Nickname) == false)
                 return JoinRejection.InvalidNickname;
+
+            bool isLockedOut = requirements.IsOpen == false && isHostClient == false;
+
+            if (isLockedOut)
+                return JoinRejection.SessionNotOpen;
 
             if (players.IsOnline(request.ProfileId))
                 return JoinRejection.AlreadyConnected;

@@ -7,10 +7,13 @@ namespace _Project.Code.Client.Meta.Session
     public interface ISessionControl
     {
         bool IsBusy { get; }
+        bool IsJoining { get; }
+        bool CanReconnect { get; }
         SessionEnd LastEnd { get; }
 
         UniTask HostAsync(HostOptions options, CancellationToken cancellationToken = default);
         UniTask JoinAsync(string address, ushort port, CancellationToken cancellationToken = default);
         UniTask LeaveAsync(CancellationToken cancellationToken = default);
+        void CancelJoin();
     }
 }

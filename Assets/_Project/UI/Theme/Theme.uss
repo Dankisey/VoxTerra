@@ -1,0 +1,51 @@
+:root {
+  --game-color-transparent: rgba(0, 0, 0, 0);
+  --game-color-background: #1b2029;
+  --game-color-overlay: rgba(0, 0, 0, 0.6);
+  --game-color-panel: rgba(18, 22, 29, 0.85);
+  --game-color-plate: #3d4856;
+  --game-color-plate-focus: #b9b774;
+  --game-color-plate-pressed: #8f8d55;
+  --game-color-plate-disabled: #262c35;
+  --game-color-plate-selected: #4d5b6c;
+  --game-color-frame: #74828f;
+  --game-color-frame-focus: #ffffff;
+  --game-color-frame-disabled: #3c4450;
+  --game-color-field: #12161c;
+  --game-color-text: #f2f1e8;
+  --game-color-text-muted: #9ea8b3;
+  --game-color-text-disabled: #646d78;
+  --game-color-error: #ff8f7d;
+  --game-font-text: url("../Fonts/Monogram/Monogram.asset");
+  --game-font-title: url("../Fonts/Minogram/Minogram.asset");
+  --game-text-size: 48px;
+  --game-heading-size: 60px;
+  --game-title-size: 100px;
+  --game-space-tiny: 4px;
+  --game-space-small: 8px;
+  --game-space-medium: 16px;
+  --game-space-large: 32px;
+  --game-frame-width: 2px;
+  --game-text-lift: 6px;
+  --game-button-height: 72px;
+  --game-button-wide-width: 720px;
+  --game-button-half-width: 352px;
+  --game-list-width: 1080px;
+  --game-scroller-width: 8px;
+}
+
+Button {
+  margin: 0px;
+}
+
+Label,
+Button,
+TextField {
+  color: var(--game-color-text);
+  font-size: var(--game-text-size);
+  -unity-font-definition: var(--game-font-text);
+}
+
+.game-screen--hidden {
+  display: none;
+}
