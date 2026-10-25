@@ -12,7 +12,7 @@ namespace _Project.Code.Client.Presentation.Combat.Scatter
         private const float HALF = 0.5f;
         private const int CUBE_CORNERS = 24;
 
-        private readonly int _tintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID(ShaderPropertyNames.TINT);
 
         private readonly List<ScatterCube> _cubes;
         private readonly ScatterCubeMover _mover;

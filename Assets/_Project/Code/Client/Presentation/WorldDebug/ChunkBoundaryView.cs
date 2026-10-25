@@ -46,7 +46,7 @@ namespace _Project.Code.Client.Presentation.WorldDebug
         public ChunkBoundaryView WithColor(Color color)
         {
             MaterialPropertyBlock properties = new();
-            properties.SetColor("_Tint", color);
+            properties.SetColor(ShaderPropertyNames.TINT, color);
             _renderer.SetPropertyBlock(properties);
 
             return this;

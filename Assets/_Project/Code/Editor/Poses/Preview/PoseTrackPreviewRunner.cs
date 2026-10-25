@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation;
 using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Climb;
 using _Project.Code.Client.Presentation.Characters.Glide;
@@ -281,7 +282,7 @@ namespace _Project.Code.Editor.Poses.Preview
             if (_play.PreviewWorld is not PoseClimbCourse course)
                 return;
 
-            _courseMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.HideAndDontSave };
+            _courseMaterial = new Material(Shader.Find(ShaderNames.LIT)) { hideFlags = HideFlags.HideAndDontSave };
             _courseMaterial.color = new Color(0.36f, 0.37f, 0.35f);
 
             foreach (BoundsInt box in course.Boxes)

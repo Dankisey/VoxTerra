@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private const float MIN_FILL_SCALE = 0.001f;
         private const int MIN_RING_CUBES = 8;
 
-        private readonly int _tintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID(ShaderPropertyNames.TINT);
 
         private readonly GameObject _root;
         private readonly MeshFilter _ring;

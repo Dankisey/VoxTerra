@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation;
 using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Editor.Poses.Stands;
@@ -130,13 +131,13 @@ namespace _Project.Code.Tests.Combat
             uint revision = _parts.Revision;
             MaterialPropertyBlock properties = new MaterialPropertyBlock();
             head.GetPropertyBlock(properties);
-            properties.SetFloat("_DamageFlash", 0.5f);
+            properties.SetFloat(ShaderPropertyNames.DAMAGE_FLASH, 0.5f);
             head.SetPropertyBlock(properties);
 
             _painter.Paint(look);
 
             head.GetPropertyBlock(properties);
-            Assert.That(properties.GetFloat("_DamageFlash"), Is.EqualTo(0.5f));
+            Assert.That(properties.GetFloat(ShaderPropertyNames.DAMAGE_FLASH), Is.EqualTo(0.5f));
             Assert.That(_parts.Revision, Is.EqualTo(revision));
             Assert.That(head.GetComponentsInChildren<MeshRenderer>(true).Length, Is.EqualTo(2));
         }
@@ -322,7 +323,7 @@ namespace _Project.Code.Tests.Combat
             MaterialPropertyBlock properties = new MaterialPropertyBlock();
             renderer.GetPropertyBlock(properties);
 
-            return properties.GetFloat("_Ghost");
+            return properties.GetFloat(ShaderPropertyNames.GHOST);
         }
     }
 }

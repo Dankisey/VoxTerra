@@ -17,7 +17,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         private const int RISE_CHANNEL = 2;
         private const int SPEED_CHANNEL = 3;
 
-        private readonly int _tintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID(ShaderPropertyNames.TINT);
 
         private readonly GameObject _root;
         private readonly Transform[] _sparks;

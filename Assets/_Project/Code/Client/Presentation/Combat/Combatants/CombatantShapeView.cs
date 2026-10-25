@@ -14,7 +14,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private const int OVERLAY_QUEUE = 4000;
         private const int QUAD_CORNERS = 4;
 
-        private readonly int _depthTestId = Shader.PropertyToID("_ZTest");
+        private readonly int _depthTestId = Shader.PropertyToID(ShaderPropertyNames.DEPTH_TEST);
 
         private readonly List<Vector3> _vertices = new List<Vector3>(BUFFER_CAPACITY);
         private readonly List<Color32> _colors = new List<Color32>(BUFFER_CAPACITY);

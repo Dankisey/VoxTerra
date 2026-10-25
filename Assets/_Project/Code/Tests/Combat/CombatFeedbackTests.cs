@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation;
 using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Client.Presentation.Combat.Feedback;
 using _Project.Code.Shared.Combat.Effects;
@@ -88,7 +89,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void CharacterShader_HasDamageFlashProperties()
         {
-            Shader shader = Shader.Find("VoxTerra/Character Vertex Color");
+            Shader shader = Shader.Find(ShaderNames.CHARACTER_VERTEX_COLOR);
 
             Assert.That(shader, Is.Not.Null);
 
@@ -96,8 +97,8 @@ namespace _Project.Code.Tests.Combat
 
             try
             {
-                Assert.That(material.HasProperty("_DamageFlash"), Is.True);
-                Assert.That(material.HasProperty("_DamageFlashColor"), Is.True);
+                Assert.That(material.HasProperty(ShaderPropertyNames.DAMAGE_FLASH), Is.True);
+                Assert.That(material.HasProperty(ShaderPropertyNames.DAMAGE_FLASH_COLOR), Is.True);
             }
             finally
             {

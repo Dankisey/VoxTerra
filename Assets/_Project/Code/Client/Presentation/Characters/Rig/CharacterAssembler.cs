@@ -8,7 +8,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 {
     public sealed class CharacterAssembler
     {
-        private readonly int _tintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID(ShaderPropertyNames.TINT);
 
         private readonly CharacterPartCatalog _catalog;
         private readonly Material _material;

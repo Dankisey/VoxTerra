@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using _Project.Code.Client.Presentation;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Client.Presentation.Combat;
@@ -62,7 +63,7 @@ namespace _Project.Code.Tests.Combat
             _combat = ScriptableObject.CreateInstance<CombatCatalog>();
             _visuals = ScriptableObject.CreateInstance<CombatVisualCatalog>();
             _presentation = ScriptableObject.CreateInstance<ActionPresentationCatalog>();
-            Shader shader = Shader.Find("VoxTerra/Character Vertex Color");
+            Shader shader = Shader.Find(ShaderNames.CHARACTER_VERTEX_COLOR);
             Assert.That(shader, Is.Not.Null);
             _material = new Material(shader);
 

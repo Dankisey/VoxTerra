@@ -1,4 +1,5 @@
 using System;
+using _Project.Code.Client.Presentation;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -73,7 +74,7 @@ namespace _Project.Code.Editor.Poses.Preview
 
         private void CreateGround()
         {
-            _groundMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.HideAndDontSave };
+            _groundMaterial = new Material(Shader.Find(ShaderNames.LIT)) { hideFlags = HideFlags.HideAndDontSave };
             _groundMaterial.color = _groundColor;
 
             _ground = EditorUtility.CreateGameObjectWithHideFlags("Ground", HideFlags.HideAndDontSave, typeof(MeshFilter), typeof(MeshRenderer));

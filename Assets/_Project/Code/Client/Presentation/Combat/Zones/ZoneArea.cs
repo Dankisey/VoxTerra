@@ -8,8 +8,8 @@ namespace _Project.Code.Client.Presentation.Combat.Zones
     {
         private const float FULLY_SHOWN = 1f;
 
-        private readonly int _tintId = Shader.PropertyToID("_Tint");
-        private readonly int _ghostId = Shader.PropertyToID("_Ghost");
+        private readonly int _tintId = Shader.PropertyToID(ShaderPropertyNames.TINT);
+        private readonly int _ghostId = Shader.PropertyToID(ShaderPropertyNames.GHOST);
 
         private readonly GameObject _object;
         private readonly Mesh _mesh;

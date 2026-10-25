@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
@@ -56,11 +57,11 @@ namespace _Project.Code.Tests.Combat
             _catalog.ApplyStatusForAuthoring(_status, _look);
             _body = new GameObject("Status test body");
             _renderer = _body.AddComponent<MeshRenderer>();
-            _material = new Material(Shader.Find("VoxTerra/Character Vertex Color"));
+            _material = new Material(Shader.Find(ShaderNames.CHARACTER_VERTEX_COLOR));
             _renderer.sharedMaterial = _material;
-            _properties.SetColor("_Tint", Color.green);
-            _properties.SetFloat("_DamageFlash", FLASH);
-            _properties.SetFloat("_Ghost", FLASH);
+            _properties.SetColor(ShaderPropertyNames.TINT, Color.green);
+            _properties.SetFloat(ShaderPropertyNames.DAMAGE_FLASH, FLASH);
+            _properties.SetFloat(ShaderPropertyNames.GHOST, FLASH);
             _renderer.SetPropertyBlock(_properties);
             _presentation = new MobStatusPresentation(new[] { _renderer }, _catalog, SPECIES_ID, seededFractionDependency: _testComposition.Get<SeededFraction>());
         }
@@ -122,9 +123,9 @@ namespace _Project.Code.Tests.Combat
             Update(START_TICK + 1u);
 
             AssertBlend(0f);
-            Assert.That(_properties.GetColor("_Tint"), Is.EqualTo(Color.green));
-            Assert.That(_properties.GetFloat("_DamageFlash"), Is.EqualTo(FLASH));
-            Assert.That(_properties.GetFloat("_Ghost"), Is.EqualTo(FLASH));
+            Assert.That(_properties.GetColor(ShaderPropertyNames.TINT), Is.EqualTo(Color.green));
+            Assert.That(_properties.GetFloat(ShaderPropertyNames.DAMAGE_FLASH), Is.EqualTo(FLASH));
+            Assert.That(_properties.GetFloat(ShaderPropertyNames.GHOST), Is.EqualTo(FLASH));
         }
 
         [Test]
@@ -158,7 +159,7 @@ namespace _Project.Code.Tests.Combat
         private void AssertBlend(float expected)
         {
             _renderer.GetPropertyBlock(_properties);
-            Assert.That(_properties.GetFloat("_StatusBlend"), Is.EqualTo(expected));
+            Assert.That(_properties.GetFloat(ShaderPropertyNames.STATUS_BLEND), Is.EqualTo(expected));
         }
 
         private void AssertSparks(bool active)

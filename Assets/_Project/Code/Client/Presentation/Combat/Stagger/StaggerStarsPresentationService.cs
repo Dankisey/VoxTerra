@@ -18,7 +18,7 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
         private const float MIN_BODY_SCALE = 0.65f;
         private const float MAX_BODY_SCALE = 1.75f;
 
-        private readonly int _cullId = Shader.PropertyToID("_Cull");
+        private readonly int _cullId = Shader.PropertyToID(ShaderPropertyNames.CULL);
 
         private readonly NetworkManager _network;
         private readonly GameContext _game;

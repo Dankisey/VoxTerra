@@ -15,7 +15,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         private const int FIRST_SIDE_CHANNEL = 2;
         private const int SECOND_SIDE_CHANNEL = 3;
 
-        private readonly int _tintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID(ShaderPropertyNames.TINT);
 
         private readonly List<Vector3> _vertices = new List<Vector3>();
         private readonly List<Color> _colors = new List<Color>();

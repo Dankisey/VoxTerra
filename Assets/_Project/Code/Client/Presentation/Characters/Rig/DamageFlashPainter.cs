@@ -5,8 +5,8 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 {
     public sealed class DamageFlashPainter
     {
-        private readonly int _damageFlashId = Shader.PropertyToID("_DamageFlash");
-        private readonly int _damageFlashColorId = Shader.PropertyToID("_DamageFlashColor");
+        private readonly int _damageFlashId = Shader.PropertyToID(ShaderPropertyNames.DAMAGE_FLASH);
+        private readonly int _damageFlashColorId = Shader.PropertyToID(ShaderPropertyNames.DAMAGE_FLASH_COLOR);
 
         public void Paint(IReadOnlyList<MeshRenderer> renderers, MaterialPropertyBlock properties, Color color, float weight)
         {

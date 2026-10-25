@@ -7,8 +7,8 @@ namespace _Project.Code.Client.Presentation.Mobs
 {
     public sealed class MobStatusPresentation
     {
-        private readonly int _statusColorId = Shader.PropertyToID("_StatusColor");
-        private readonly int _statusBlendId = Shader.PropertyToID("_StatusBlend");
+        private readonly int _statusColorId = Shader.PropertyToID(ShaderPropertyNames.STATUS_COLOR);
+        private readonly int _statusBlendId = Shader.PropertyToID(ShaderPropertyNames.STATUS_BLEND);
 
         private readonly IReadOnlyList<MeshRenderer> _renderers;
         private readonly MobVisualCatalog _catalog;

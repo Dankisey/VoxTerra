@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         private const float HALF = 0.5f;
         private const float LIFT = 0.12f;
         private const float MIN_SCALE = 0.001f;
-        private readonly int _tintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID(ShaderPropertyNames.TINT);
 
         private readonly GameObject _root;
         private readonly Mesh _mesh;

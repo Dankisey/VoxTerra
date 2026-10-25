@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Combat.Death;
 using _Project.Code.Client.Presentation.Combat.Scatter;
@@ -339,7 +340,7 @@ namespace _Project.Code.Tests.Combat
         private void SetTint(MeshRenderer part, Color tint)
         {
             MaterialPropertyBlock properties = new MaterialPropertyBlock();
-            properties.SetColor(Shader.PropertyToID("_Tint"), tint);
+            properties.SetColor(Shader.PropertyToID(ShaderPropertyNames.TINT), tint);
             part.SetPropertyBlock(properties);
         }
 

@@ -19,7 +19,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         private readonly Zenject.DiContainer _container;
         private const float NATURAL_SCALE = 1f;
 
-        private readonly int _tintId = Shader.PropertyToID("_Tint");
+        private readonly int _tintId = Shader.PropertyToID(ShaderPropertyNames.TINT);
 
         private readonly Material _material;
         private readonly GameObjectFactory _objects;
