@@ -13,6 +13,8 @@ namespace _Project.Code.Tests.AI
     [Explicit("Measurement, run manually")]
     public sealed class MobDecisionCostProbe
     {
+        private const string MOB_SYSTEM_NAME_PART = "Mob";
+        private const string PACK_SYSTEM_NAME_PART = "Pack";
         private const int SEED = 7;
         private const int AGGRESSIVE_COUNT = 12;
         private const float AGGRESSIVE_RING_RADIUS = 7f;
@@ -172,7 +174,7 @@ namespace _Project.Code.Tests.AI
                 }
 
                 string name = info.systemName;
-                bool isAiSystem = name.Contains("Mob") || name.Contains("Pack");
+                bool isAiSystem = name.Contains(MOB_SYSTEM_NAME_PART) || name.Contains(PACK_SYSTEM_NAME_PART);
 
                 if (isAiSystem)
                     report.AppendLine($"{name}: {info.accumulatedExecutionDuration / MEASURED_TICKS:F4} ms");

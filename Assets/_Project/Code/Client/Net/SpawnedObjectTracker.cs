@@ -48,6 +48,18 @@ namespace _Project.Code.Client.Net
             _itemsByObjectId.Add(objectId, item);
         }
 
+        internal void OnSpawnedRemove(int objectId, NetworkObject networkObject)
+        {
+            if (_itemsByObjectId.Remove(objectId, out T item))
+                _destroy(item);
+        }
+
+        internal void OnSpawnedClear()
+        {
+            DestroyAll();
+            Cleared?.Invoke();
+        }
+
         private void OnSpawnedAdd(int objectId, NetworkObject networkObject)
         {
             bool isTracked = _itemsByObjectId.ContainsKey(objectId);
@@ -57,18 +69,6 @@ namespace _Project.Code.Client.Net
 
             if (_tryCreate(networkObject, out T item))
                 _itemsByObjectId.Add(objectId, item);
-        }
-
-        private void OnSpawnedRemove(int objectId, NetworkObject networkObject)
-        {
-            if (_itemsByObjectId.Remove(objectId, out T item))
-                _destroy(item);
-        }
-
-        private void OnSpawnedClear()
-        {
-            DestroyAll();
-            Cleared?.Invoke();
         }
 
         private void DestroyAll()

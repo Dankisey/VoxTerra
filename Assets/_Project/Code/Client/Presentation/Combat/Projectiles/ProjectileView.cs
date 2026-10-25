@@ -10,6 +10,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
     public sealed class ProjectileView
     {
+        internal const string OBJECT_NAME = "ProjectileVisual";
         private const float NO_DEPTH = 0f;
         private const uint NO_BODY = 0u;
 
@@ -50,7 +51,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             _projectileMotion = projectileMotionDependency;
             _definition = definition;
             _sourceNetworkId = message.SourceNetworkId;
-            _object = new GameObject("ProjectileVisual");
+            _object = new GameObject(OBJECT_NAME);
             _object.AddComponent<MeshFilter>().sharedMesh = mesh;
             _object.AddComponent<MeshRenderer>().sharedMaterial = material;
             _tipDistance = mesh != null ? mesh.bounds.max.y : 0f;

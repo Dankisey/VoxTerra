@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
@@ -48,7 +47,6 @@ namespace _Project.Code.Tests.Combat
         private readonly List<string> _errors = new List<string>();
         private CombatActionDefinition _action;
         private CombatCatalogKnownIds _known;
-        private MethodInfo _writeTrigger;
         private readonly ActionTriggerClock _actionTriggerClock;
         private readonly ActionTriggerModules _actionTriggerModules;
         private readonly CombatActionDefinition.CombatActionDefinitionCreator _combatActionDefinitionCreator;
@@ -88,8 +86,6 @@ namespace _Project.Code.Tests.Combat
                 new Dictionary<ushort, CombatDefinition>(),
                 new Dictionary<ushort, CombatDefinition> { { ACTION_ID, _action } }
             );
-            _writeTrigger = typeof(CombatContentHash).GetMethod("AddTrigger", BindingFlags.NonPublic | BindingFlags.Instance);
-            Assert.That(_writeTrigger, Is.Not.Null);
             _errors.Clear();
         }
 
@@ -493,7 +489,7 @@ namespace _Project.Code.Tests.Combat
         private ulong PayloadHash(ActionTriggerData trigger)
         {
             CombatContentHashWriter writer = new CombatContentHashWriter();
-            _writeTrigger.Invoke(_contentHash, new object[] { writer, trigger });
+            _contentHash.AddTrigger(writer, trigger);
 
             return writer.Hash;
         }

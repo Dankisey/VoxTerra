@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Client.Net;
 using FishNet.Object;
 using NUnit.Framework;
@@ -29,7 +28,7 @@ namespace _Project.Code.Tests.Net
         [Test]
         public void Despawn_DestroysOnlyTheItemOfThatObject()
         {
-            Invoke("OnSpawnedRemove", FIRST_OBJECT_ID, null);
+            _tracker.OnSpawnedRemove(FIRST_OBJECT_ID, null);
 
             Assert.That(_destroyed, Is.EqualTo(new[] { FIRST_ITEM }));
             Assert.That(_tracker.Items, Is.EquivalentTo(new[] { SECOND_ITEM }));
@@ -38,7 +37,7 @@ namespace _Project.Code.Tests.Net
         [Test]
         public void Despawn_OfAnUntrackedObject_DestroysNothing()
         {
-            Invoke("OnSpawnedRemove", FIRST_OBJECT_ID + SECOND_OBJECT_ID, null);
+            _tracker.OnSpawnedRemove(FIRST_OBJECT_ID + SECOND_OBJECT_ID, null);
 
             Assert.That(_destroyed, Is.Empty);
         }
@@ -49,18 +48,11 @@ namespace _Project.Code.Tests.Net
             int destroyedWhenCleared = -1;
             _tracker.Cleared += () => destroyedWhenCleared = _destroyed.Count;
 
-            Invoke("OnSpawnedClear");
+            _tracker.OnSpawnedClear();
 
             Assert.That(_destroyed, Is.EquivalentTo(new[] { FIRST_ITEM, SECOND_ITEM }));
             Assert.That(destroyedWhenCleared, Is.EqualTo(_destroyed.Count));
             Assert.That(_tracker.Items, Is.Empty);
-        }
-
-        private void Invoke(string handlerName, params object[] arguments)
-        {
-            MethodInfo handler = typeof(SpawnedObjectTracker<int>).GetMethod(handlerName, BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(handler, Is.Not.Null);
-            handler.Invoke(_tracker, arguments);
         }
 
         private bool RefuseEveryObject(NetworkObject networkObject, out int item)

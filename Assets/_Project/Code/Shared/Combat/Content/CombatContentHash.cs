@@ -68,6 +68,101 @@ namespace _Project.Code.Shared.Combat.Content
             return writer.Hash;
         }
 
+        internal void AddTrigger(CombatContentHashWriter writer, ActionTriggerData trigger)
+        {
+            ActionTriggerModule module = null;
+            bool hasModule = trigger != null && _actionTriggerModules.TryGet(trigger.GetType(), out module);
+
+            if (hasModule == false)
+            {
+                writer.AddByte(UNKNOWN_TRIGGER);
+
+                return;
+            }
+
+            writer.AddByte(module.HashTag);
+            module.WriteFields(writer, trigger);
+        }
+
+        internal void AddLastingEffect(CombatContentHashWriter writer, LastingEffectData effect)
+        {
+            LastingEffectModule module = null;
+            bool hasModule = effect != null && _lastingEffects.TryGet(effect.GetType(), out module);
+
+            if (hasModule == false)
+            {
+                writer.AddByte(UNKNOWN_LASTING_EFFECT);
+
+                return;
+            }
+
+            writer.AddByte(module.HashTag);
+            module.WriteFields(writer, effect);
+        }
+
+        internal void AddPressRules(CombatContentHashWriter writer, IReadOnlyList<ActionPressRuleData> rules)
+        {
+            writer.AddInt(rules.Count);
+
+            foreach (ActionPressRuleData rule in rules)
+            {
+                ActionPressRuleModule module = null;
+                bool hasModule = rule != null && _actionInputRuleModules.TryGetPress(rule.GetType(), out module);
+
+                if (hasModule == false)
+                {
+                    writer.AddByte(UNKNOWN_INPUT_RULE);
+
+                    continue;
+                }
+
+                writer.AddByte(module.HashTag);
+                module.WriteFields(writer, rule);
+            }
+        }
+
+        internal void AddHoldRules(CombatContentHashWriter writer, IReadOnlyList<ActionHoldRuleData> rules)
+        {
+            writer.AddInt(rules.Count);
+
+            foreach (ActionHoldRuleData rule in rules)
+            {
+                ActionHoldRuleModule module = null;
+                bool hasModule = rule != null && _actionInputRuleModules.TryGetHold(rule.GetType(), out module);
+
+                if (hasModule == false)
+                {
+                    writer.AddByte(UNKNOWN_INPUT_RULE);
+
+                    continue;
+                }
+
+                writer.AddByte(module.HashTag);
+                module.WriteFields(writer, rule);
+            }
+        }
+
+        internal void AddReleaseRules(CombatContentHashWriter writer, IReadOnlyList<ActionReleaseRuleData> rules)
+        {
+            writer.AddInt(rules.Count);
+
+            foreach (ActionReleaseRuleData rule in rules)
+            {
+                ActionReleaseRuleModule module = null;
+                bool hasModule = rule != null && _actionInputRuleModules.TryGetRelease(rule.GetType(), out module);
+
+                if (hasModule == false)
+                {
+                    writer.AddByte(UNKNOWN_INPUT_RULE);
+
+                    continue;
+                }
+
+                writer.AddByte(module.HashTag);
+                module.WriteFields(writer, rule);
+            }
+        }
+
         private void AddAim(CombatContentHashWriter writer, CombatAimParams aim)
         {
             writer.AddFloat(aim.MinZoom);
@@ -124,69 +219,6 @@ namespace _Project.Code.Shared.Combat.Content
                 AddInstruction(writer, instruction);
         }
 
-        private void AddPressRules(CombatContentHashWriter writer, IReadOnlyList<ActionPressRuleData> rules)
-        {
-            writer.AddInt(rules.Count);
-
-            foreach (ActionPressRuleData rule in rules)
-            {
-                ActionPressRuleModule module = null;
-                bool hasModule = rule != null && _actionInputRuleModules.TryGetPress(rule.GetType(), out module);
-
-                if (hasModule == false)
-                {
-                    writer.AddByte(UNKNOWN_INPUT_RULE);
-
-                    continue;
-                }
-
-                writer.AddByte(module.HashTag);
-                module.WriteFields(writer, rule);
-            }
-        }
-
-        private void AddHoldRules(CombatContentHashWriter writer, IReadOnlyList<ActionHoldRuleData> rules)
-        {
-            writer.AddInt(rules.Count);
-
-            foreach (ActionHoldRuleData rule in rules)
-            {
-                ActionHoldRuleModule module = null;
-                bool hasModule = rule != null && _actionInputRuleModules.TryGetHold(rule.GetType(), out module);
-
-                if (hasModule == false)
-                {
-                    writer.AddByte(UNKNOWN_INPUT_RULE);
-
-                    continue;
-                }
-
-                writer.AddByte(module.HashTag);
-                module.WriteFields(writer, rule);
-            }
-        }
-
-        private void AddReleaseRules(CombatContentHashWriter writer, IReadOnlyList<ActionReleaseRuleData> rules)
-        {
-            writer.AddInt(rules.Count);
-
-            foreach (ActionReleaseRuleData rule in rules)
-            {
-                ActionReleaseRuleModule module = null;
-                bool hasModule = rule != null && _actionInputRuleModules.TryGetRelease(rule.GetType(), out module);
-
-                if (hasModule == false)
-                {
-                    writer.AddByte(UNKNOWN_INPUT_RULE);
-
-                    continue;
-                }
-
-                writer.AddByte(module.HashTag);
-                module.WriteFields(writer, rule);
-            }
-        }
-
         private void AddInstruction(CombatContentHashWriter writer, ActionInstructionData instruction)
         {
             if (instruction == null)
@@ -200,22 +232,6 @@ namespace _Project.Code.Shared.Combat.Content
             AddTrigger(writer, instruction.Trigger);
             AddTargeting(writer, instruction.Targeting);
             AddEffects(writer, instruction.Effects);
-        }
-
-        private void AddTrigger(CombatContentHashWriter writer, ActionTriggerData trigger)
-        {
-            ActionTriggerModule module = null;
-            bool hasModule = trigger != null && _actionTriggerModules.TryGet(trigger.GetType(), out module);
-
-            if (hasModule == false)
-            {
-                writer.AddByte(UNKNOWN_TRIGGER);
-
-                return;
-            }
-
-            writer.AddByte(module.HashTag);
-            module.WriteFields(writer, trigger);
         }
 
         private void AddStatuses(CombatContentHashWriter writer, IReadOnlyList<StatusDefinition> definitions)
@@ -441,22 +457,6 @@ namespace _Project.Code.Shared.Combat.Content
 
             foreach (LastingEffectData effect in effects)
                 AddLastingEffect(writer, effect);
-        }
-
-        private void AddLastingEffect(CombatContentHashWriter writer, LastingEffectData effect)
-        {
-            LastingEffectModule module = null;
-            bool hasModule = effect != null && _lastingEffects.TryGet(effect.GetType(), out module);
-
-            if (hasModule == false)
-            {
-                writer.AddByte(UNKNOWN_LASTING_EFFECT);
-
-                return;
-            }
-
-            writer.AddByte(module.HashTag);
-            module.WriteFields(writer, effect);
         }
 
         private List<T> SortedById<T>(IReadOnlyList<T> definitions) where T : CombatDefinition

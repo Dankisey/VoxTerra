@@ -6,7 +6,8 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
 {
     public sealed class BodyStatePainter
     {
-        private const string HULL_NAME = "Outline";
+        internal const string HULL_NAME = "Outline";
+
         private const float MIN_GHOST = 0f;
         private const float MAX_GHOST = 1f;
 

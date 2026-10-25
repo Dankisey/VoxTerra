@@ -7,6 +7,7 @@ namespace _Project.Code.Client.Presentation.Mobs
 {
     public sealed class RisingStatusSparks
     {
+        internal const string ROOT_NAME = "StatusSparks";
         private const float FULL_TURN = Mathf.PI * 2f;
         private const float MIN_LIFETIME = 0.05f;
         private const float START_HEIGHT_SHARE = 0.2f;
@@ -79,7 +80,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         private void Create(MobStatusLook look, Material material)
         {
             _look = look;
-            _root = new GameObject("StatusSparks");
+            _root = new GameObject(ROOT_NAME);
             _sparks = new Transform[Mathf.Max(1, look.SparkCount)];
             CubeMeshBuilder builder = new CubeMeshBuilder(1);
             builder.AddCube(Vector3.zero, 1f, look.Color);

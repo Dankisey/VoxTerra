@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
@@ -45,7 +44,6 @@ namespace _Project.Code.Tests.Combat
         private StatDefinition _otherStat;
         private EffectSetDefinition _reply;
         private EffectSetDefinition _otherReply;
-        private MethodInfo _writeLastingEffect;
         private readonly CombatAimParamsCreator _combatAimParamsCreator;
         private readonly CombatCatalogDefaults _combatCatalogDefaults;
         private readonly EffectSetDefinition.EffectSetDefinitionCreator _effectSetDefinitionCreator;
@@ -108,8 +106,6 @@ namespace _Project.Code.Tests.Combat
                 ById(_catalog.EffectSets),
                 ById(_catalog.Actions)
             );
-            _writeLastingEffect = typeof(CombatContentHash).GetMethod("AddLastingEffect", BindingFlags.NonPublic | BindingFlags.Instance);
-            Assert.That(_writeLastingEffect, Is.Not.Null);
             _errors.Clear();
         }
 
@@ -206,7 +202,7 @@ namespace _Project.Code.Tests.Combat
             CombatContentHashWriter writer = new CombatContentHashWriter();
             CombatContentHashWriter expected = new CombatContentHashWriter();
             customValidator.Validate(new LastingEffectData[] { effect }, OWNER, _known, _errors);
-            _writeLastingEffect.Invoke(customHash, new object[] { writer, effect });
+            customHash.AddLastingEffect(writer, effect);
             expected.AddByte(CUSTOM_TAG);
             Assert.That(_errors, Is.Empty);
             Assert.That(writer.Hash, Is.EqualTo(expected.Hash));
@@ -429,7 +425,7 @@ namespace _Project.Code.Tests.Combat
         private ulong PayloadHash(LastingEffectData effect)
         {
             CombatContentHashWriter writer = new CombatContentHashWriter();
-            _writeLastingEffect.Invoke(_hash, new object[] { writer, effect });
+            _hash.AddLastingEffect(writer, effect);
 
             return writer.Hash;
         }

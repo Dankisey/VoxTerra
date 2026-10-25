@@ -207,7 +207,7 @@ namespace _Project.Code.Tests.Combat
                 bonePlacementDependency: _testComposition.Get<BonePlacement>(),
                 bowStringVisualFactoryDependency: _testComposition.Get<BowStringVisualFactory>()
             );
-            Transform upperString = bowObject.transform.Find("Upper String");
+            Transform upperString = bowObject.transform.Find(BowStringVisual.UPPER_STRING_NAME);
 
             Assert.That(upperString, Is.Not.Null, "Dynamic string was not created");
 

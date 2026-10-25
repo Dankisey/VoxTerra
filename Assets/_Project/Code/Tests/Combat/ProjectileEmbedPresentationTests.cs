@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Combat.Projectiles;
 using _Project.Code.Client.Presentation.Creatures;
@@ -37,6 +36,8 @@ namespace _Project.Code.Tests.Combat
         private const string GOBLIN_PATH = "Assets/_Project/Settings/Creatures/Goblin/Goblin.asset";
         private const string GOBLIN_GAMEPLAY_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
         private const string MATERIAL_PATH = "Assets/_Project/Art/Materials/Character.mat";
+        private const string TORSO_PART_NAME = "Torso";
+        private const string TUNIC_PART_NAME = "Upper tunic";
         private const float ARROW_HEAD_LENGTH = 3f / 32f;
         private const float EXPECTED_EMBED_DEPTH = 0.38f;
         private const float EPSILON = 0.0001f;
@@ -106,10 +107,10 @@ namespace _Project.Code.Tests.Combat
             if (wasFlying)
             {
                 ProjectileVisualMessage spawn = SpawnAt(contact, true);
-                DeliverTo(service, "OnProjectileSpawned", spawn);
+                DeliverTo(service, spawn);
             }
 
-            DeliverTo(service, "OnProjectileRested", rest);
+            DeliverTo(service, rest);
             Transform visual = TrackVisual(_visual.Mesh);
 
             Vector3 tip = TipOf(visual);
@@ -211,7 +212,7 @@ namespace _Project.Code.Tests.Combat
 
             foreach (MeshFilter filter in filters)
             {
-                if (filter.name == "ProjectileVisual" && filter.sharedMesh == mesh && _created.Contains(filter.gameObject) == false)
+                if (filter.name == ProjectileView.OBJECT_NAME && filter.sharedMesh == mesh && _created.Contains(filter.gameObject) == false)
                 {
                     _created.Add(filter.gameObject);
 
@@ -243,7 +244,7 @@ namespace _Project.Code.Tests.Combat
         {
             foreach (MeshRenderer part in body.Renderers)
             {
-                bool isTorso = part.name.Contains("Torso") || part.name == "Upper tunic";
+                bool isTorso = part.name.Contains(TORSO_PART_NAME) || part.name == TUNIC_PART_NAME;
 
                 if (isTorso)
                     return part;
@@ -254,11 +255,14 @@ namespace _Project.Code.Tests.Combat
             return null;
         }
 
-        private void DeliverTo<TMessage>(ProjectilePresentationService service, string handlerName, TMessage message)
+        private void DeliverTo(ProjectilePresentationService service, ProjectileVisualMessage spawn)
         {
-            MethodInfo handler = typeof(ProjectilePresentationService).GetMethod(handlerName, BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(handler, Is.Not.Null);
-            handler.Invoke(service, new object[] { message, Channel.Reliable });
+            service.OnProjectileSpawned(spawn, Channel.Reliable);
+        }
+
+        private void DeliverTo(ProjectilePresentationService service, ProjectileRestMessage rest)
+        {
+            service.OnProjectileRested(rest, Channel.Reliable);
         }
     }
 }

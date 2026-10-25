@@ -451,15 +451,10 @@ namespace _Project.Code.Tests.AI
 
         private CombatActionDefinition FindBite()
         {
-            foreach (CombatActionDefinition action in _catalog.Definitions.Actions)
-            {
-                if (action != null && action.name == "WolfBite")
-                    return action;
-            }
+            CombatActionDefinition bite = _catalog.Definitions.ActionById(CombatContentIds.Actions.Creatures.WOLF_BITE);
+            Assert.That(bite, Is.Not.Null, "The catalog has no WolfBite");
 
-            Assert.Fail("The catalog has no WolfBite");
-
-            return null;
+            return bite;
         }
 
         private void Tick(uint tick)

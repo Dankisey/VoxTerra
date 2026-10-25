@@ -93,7 +93,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             Present(message);
         }
 
-        private void OnParryReceived(CombatParryMessage message, Channel channel)
+        internal void OnParryReceived(CombatParryMessage message, Channel channel)
         {
             Present(message);
         }

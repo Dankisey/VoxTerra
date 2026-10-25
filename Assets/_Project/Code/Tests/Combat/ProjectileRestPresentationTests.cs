@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Client.Presentation.Combat;
@@ -16,6 +15,7 @@ using _Project.Code.Shared.Net.Messages;
 using _Project.Code.Shared.World;
 using FishNet.Object;
 using FishNet.Transporting;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using UnityEditor;
 using Unity.Mathematics;
@@ -45,6 +45,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class ProjectileRestPresentationTests
     {
+        private const string LATE_TICKABLE_INTERFACE = "ILateTickable";
         private const uint SOURCE_ID = 30u;
         private const uint KEY = 75u;
         private const uint SURFACE_ID = 40u;
@@ -66,6 +67,7 @@ namespace _Project.Code.Tests.Combat
         private readonly ProjectileDefinition.ProjectileDefinitionCreator _projectileDefinitionCreator;
         private readonly ProjectileMotion _projectileMotion;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly NetworkBehaviourLinker _networkBehaviourLinker = new NetworkBehaviourLinker();
         public ProjectileRestPresentationTests()
         {
             _projectileDefinitionCreator = _testComposition.Get<ProjectileDefinition.ProjectileDefinitionCreator>();
@@ -119,7 +121,7 @@ namespace _Project.Code.Tests.Combat
                 SOURCE_ID, KEY, 2, contact, Vector3.back * 12f, -4f, 2f, startsAtContact
             );
 
-            DeliverTo(service, "OnProjectileSpawned", spawn);
+            DeliverTo(service, spawn);
 
             Assert.That(VisualCount(), Is.EqualTo(1));
             AssertPosition(VisualTransform().position, startsAtContact ? contact : visibleHand);
@@ -210,12 +212,12 @@ namespace _Project.Code.Tests.Combat
                 SOURCE_ID + 1u, KEY, 2, body.position + localPosition, Vector3.forward,
                 UNTIL_TICK, SOURCE_ID, localPosition, Vector3.forward
             );
-            DeliverTo(service, "OnProjectileRested", rest);
+            DeliverTo(service, rest);
 
             body.SetPositionAndRotation(new Vector3(5f, 1f, -2f), Quaternion.Euler(0f, 90f, 0f));
-            bool isLateTickable = Array.Exists(typeof(ProjectilePresentationService).GetInterfaces(), type => type.Name == "ILateTickable");
+            bool isLateTickable = typeof(ProjectilePresentationService).GetInterface(LATE_TICKABLE_INTERFACE) != null;
             Assert.That(isLateTickable, Is.True, "Stuck arrows must follow bodies after their pose in LateTick");
-            typeof(ProjectilePresentationService).GetMethod("LateTick").Invoke(service, null);
+            service.LateTick();
 
             Vector3 direction = body.rotation * Vector3.forward;
             Vector3 tip = body.position + body.rotation * localPosition + direction * EMBED_DEPTH;
@@ -267,9 +269,9 @@ namespace _Project.Code.Tests.Combat
             Vector3 contact = new(2f, 4f, -6f);
             ProjectileRestMessage rest = RestAt(contact, Vector3.forward);
 
-            DeliverTo(service, "OnProjectileRested", rest);
-            DeliverTo(service, "OnProjectileRested", rest);
-            DeliverTo(service, "OnProjectileSpawned", new ProjectileVisualMessage(
+            DeliverTo(service, rest);
+            DeliverTo(service, rest);
+            DeliverTo(service, new ProjectileVisualMessage(
                 SOURCE_ID, KEY, 2, new Vector3(100f, 20f, 30f), Vector3.up * 30f, -9f, 5f
             ));
 
@@ -287,9 +289,9 @@ namespace _Project.Code.Tests.Combat
                 UNTIL_TICK, 0u, new Vector3(-2f, 3f, -1f), Vector3.forward
             );
 
-            DeliverTo(service, "OnProjectileRested", first);
-            DeliverTo(service, "OnProjectileRested", second);
-            DeliverTo(service, "OnProjectileRested", first);
+            DeliverTo(service, first);
+            DeliverTo(service, second);
+            DeliverTo(service, first);
 
             Assert.That(VisualCount(), Is.EqualTo(2));
         }
@@ -388,9 +390,7 @@ namespace _Project.Code.Tests.Combat
             CreatureRigView rig = _testComposition.AddComponent<CreatureRigView>(_surface);
             rig.Bind(_rigDefinition);
             PlayerNetworkBridge bridge = _testComposition.AddComponent<PlayerNetworkBridge>(_surface);
-            MethodInfo serializeBridge = typeof(NetworkBehaviour).GetMethod("SerializeComponents", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(serializeBridge, Is.Not.Null);
-            serializeBridge.Invoke(bridge, new object[] { networkObject, (byte)0 });
+            _networkBehaviourLinker.Link(bridge, networkObject);
             Contexts contexts = new();
             GameEntity entity = contexts.game.CreateEntity();
             entity.AddNetworkId(SOURCE_ID);
@@ -570,11 +570,14 @@ namespace _Project.Code.Tests.Combat
             return new CombatantViews(characters, mobs);
         }
 
-        private void DeliverTo<TMessage>(ProjectilePresentationService service, string handlerName, TMessage message)
+        private void DeliverTo(ProjectilePresentationService service, ProjectileVisualMessage spawn)
         {
-            MethodInfo handler = typeof(ProjectilePresentationService).GetMethod(handlerName, BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(handler, Is.Not.Null);
-            handler.Invoke(service, new object[] { message, Channel.Reliable });
+            service.OnProjectileSpawned(spawn, Channel.Reliable);
+        }
+
+        private void DeliverTo(ProjectilePresentationService service, ProjectileRestMessage rest)
+        {
+            service.OnProjectileRested(rest, Channel.Reliable);
         }
 
         private int VisualCount()

@@ -7,6 +7,9 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 {
     public sealed class BowStringVisual
     {
+        internal const string UPPER_STRING_NAME = "Upper String";
+        internal const string LOWER_STRING_NAME = "Lower String";
+
         private const float STRING_THICKNESS = CharacterCatalogLimits.ART_VOXEL_SIZE * 0.5f;
         private const float MIN_SEGMENT_LENGTH = 1e-4f;
         private const float HALF = 0.5f;
@@ -37,8 +40,8 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             _upperTip = new Vector3(x, bowBounds.max.y - inset, z);
             _lowerTip = new Vector3(x, bowBounds.min.y + inset, z);
             _relaxedNock = new Vector3(x, bowBounds.center.y, z);
-            _upperString = CreateSegment("Upper String", bow, material);
-            _lowerString = CreateSegment("Lower String", bow, material);
+            _upperString = CreateSegment(UPPER_STRING_NAME, bow, material);
+            _lowerString = CreateSegment(LOWER_STRING_NAME, bow, material);
 
             _upperRenderer = _upperString.GetComponent<MeshRenderer>();
             _lowerRenderer = _lowerString.GetComponent<MeshRenderer>();

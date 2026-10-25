@@ -114,9 +114,9 @@ namespace _Project.Code.Tests.Combat
             Assert.That(GhostOf(head), Is.EqualTo(GHOST));
             Assert.That(GhostOf(hat), Is.EqualTo(GHOST));
             Assert.That(GhostOf(unrelated), Is.EqualTo(0f));
-            Assert.That(head.transform.Find("Outline"), Is.Not.Null);
-            Assert.That(hat.transform.Find("Outline"), Is.Not.Null);
-            Assert.That(unrelated.transform.Find("Outline"), Is.Null);
+            Assert.That(head.transform.Find(BodyStatePainter.HULL_NAME), Is.Not.Null);
+            Assert.That(hat.transform.Find(BodyStatePainter.HULL_NAME), Is.Not.Null);
+            Assert.That(unrelated.transform.Find(BodyStatePainter.HULL_NAME), Is.Null);
             Assert.That(_parts.BodyRenderers, Is.EqualTo(new[] { head, hat }));
         }
 
@@ -154,7 +154,7 @@ namespace _Project.Code.Tests.Combat
             _painter.Paint(look);
 
             Assert.That(head != null, Is.True);
-            Assert.That(head.transform.Find("Outline"), Is.Null);
+            Assert.That(head.transform.Find(BodyStatePainter.HULL_NAME), Is.Null);
             Assert.That(_parts.Items, Is.Empty);
         }
 
@@ -167,7 +167,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(head.forceRenderingOff, Is.True);
 
             _painter.Paint(OutlinedLook());
-            MeshRenderer hull = head.transform.Find("Outline").GetComponent<MeshRenderer>();
+            MeshRenderer hull = head.transform.Find(BodyStatePainter.HULL_NAME).GetComponent<MeshRenderer>();
 
             Assert.That(hull.forceRenderingOff, Is.True);
             _hider.Show();
@@ -231,7 +231,7 @@ namespace _Project.Code.Tests.Combat
             MeshRenderer addedAfterClose = CreateMesh("After close");
             _parts.Add(addedAfterClose, RenderPartKind.Body, CreatureBone.Head);
 
-            Assert.That(head.transform.Find("Outline"), Is.Null);
+            Assert.That(head.transform.Find(BodyStatePainter.HULL_NAME), Is.Null);
             Assert.That(addedAfterClose.forceRenderingOff, Is.False);
         }
 

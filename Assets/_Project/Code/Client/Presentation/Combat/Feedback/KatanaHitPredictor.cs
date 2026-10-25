@@ -155,7 +155,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             _alreadyHitTargets.Clear();
         }
 
-        private bool TryGetCutAt(
+        internal bool TryGetCutAt(
             CombatActionDefinition strike,
             ActionInstructionData instruction,
             uint actionStartedAtTick,
@@ -180,6 +180,25 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             bool firesNow = _actionTriggerClock.FiresAt(instruction.Trigger, strike, actionStartedAtTick, tick);
 
             return firesNow;
+        }
+
+        internal bool TryHit(in StrikeContext strike, ICombatantView target, out CombatHitResult hit)
+        {
+            hit = default;
+            GameEntity targetEntity = _game.GetEntityWithNetworkId(target.NetworkId);
+
+            if (targetEntity == null)
+                return false;
+
+            CombatHistoryPose body = _combatPoseReader.ReadBodyAt(targetEntity, target.FeetPosition);
+            HitboxPose pose = _combatPoseGeometry.ToHitboxPose(target.NetworkId, body, _targetBody);
+
+            if (_combatHitQuery.TryHit(strike.Attack, pose, out hit) == false)
+                return false;
+
+            float3 eye = _combatAimOrigin.EyeOf(strike.Owner.FeetPosition, strike.State.Combat.Action.LockedYaw, _combatCatalog.Aim);
+
+            return _combatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
         }
 
         private void ForgetTargetsOfPreviousAction(uint actionInstanceId)
@@ -237,25 +256,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
                 return false;
 
             return _playerInteraction.CanDamage(source, target);
-        }
-
-        private bool TryHit(in StrikeContext strike, ICombatantView target, out CombatHitResult hit)
-        {
-            hit = default;
-            GameEntity targetEntity = _game.GetEntityWithNetworkId(target.NetworkId);
-
-            if (targetEntity == null)
-                return false;
-
-            CombatHistoryPose body = _combatPoseReader.ReadBodyAt(targetEntity, target.FeetPosition);
-            HitboxPose pose = _combatPoseGeometry.ToHitboxPose(target.NetworkId, body, _targetBody);
-
-            if (_combatHitQuery.TryHit(strike.Attack, pose, out hit) == false)
-                return false;
-
-            float3 eye = _combatAimOrigin.EyeOf(strike.Owner.FeetPosition, strike.State.Combat.Action.LockedYaw, _combatCatalog.Aim);
-
-            return _combatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
         }
 
         private void AddDamageHits(
@@ -338,7 +338,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             return hasDirection ? (Vector3)math.normalize(direction) : Vector3.forward;
         }
 
-        private readonly struct StrikeContext
+        internal readonly struct StrikeContext
         {
             public readonly CharacterView Owner;
             public readonly GameEntity OwnerEntity;

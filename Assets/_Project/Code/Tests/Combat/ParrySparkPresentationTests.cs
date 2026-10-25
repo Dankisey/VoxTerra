@@ -14,6 +14,7 @@ using FishNet.Managing;
 using FishNet.Managing.Client;
 using FishNet.Object;
 using FishNet.Transporting;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -56,6 +57,7 @@ namespace _Project.Code.Tests.Combat
         private CharacterView _source;
         private ParrySparkPresentationService _sparks;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly NetworkBehaviourLinker _networkBehaviourLinker = new NetworkBehaviourLinker();
 
         [SetUp]
         public void SetUp()
@@ -221,9 +223,7 @@ namespace _Project.Code.Tests.Combat
             _networkObjects.Add(networkObject);
             CreatureRigView rig = _testComposition.AddComponent<CreatureRigView>(root);
             PlayerNetworkBridge bridge = _testComposition.AddComponent<PlayerNetworkBridge>(root);
-            MethodInfo serialize = typeof(NetworkBehaviour).GetMethod("SerializeComponents", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(serialize, Is.Not.Null);
-            serialize.Invoke(bridge, new object[] { networkObject, (byte)0 });
+            _networkBehaviourLinker.Link(bridge, networkObject);
             GameEntity entity = contexts.game.CreateEntity();
             entity.AddNetworkId(networkId);
             bridge.LinkEntity(entity, contexts.game, null, null, _combat);
@@ -300,9 +300,7 @@ namespace _Project.Code.Tests.Combat
 
         private void Deliver(CombatParryMessage message)
         {
-            MethodInfo handler = typeof(ParrySparkPresentationService).GetMethod("OnParryReceived", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(handler, Is.Not.Null);
-            handler.Invoke(_sparks, new object[] { message, Channel.Reliable });
+            _sparks.OnParryReceived(message, Channel.Reliable);
         }
 
         private void AssertSourceReaction(bool expected)

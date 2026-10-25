@@ -5,6 +5,7 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
 {
     public sealed class StaggerStars
     {
+        internal const string ROOT_NAME = "StaggerStars";
         private const float FULL_TURN = 360f;
         private const float FULL_TURN_RADIANS = Mathf.PI * 2f;
         private const float TRAIL_MIN_VERTEX_DISTANCE = 0.025f;
@@ -26,7 +27,7 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
         public StaggerStars(Mesh mesh, Material cubeMaterial, Material trailMaterial, StaggerStarsVisual visual)
         {
             _visual = visual;
-            _root = new GameObject("StaggerStars");
+            _root = new GameObject(ROOT_NAME);
             _root.SetActive(false);
             _stars = new Transform[visual.Count];
             _renderers = new MeshRenderer[visual.Count];

@@ -210,11 +210,11 @@ namespace _Project.Code.Tests.Combat
         public void ALateRestForTheStoppedServiceFlightReusesItsExistingVisual()
         {
             ProjectilePresentationService service = CreatePresentation();
-            DeliverTo(service, "OnProjectileSpawned", SpawnAt(KEY, _origin));
+            DeliverTo(service, SpawnAt(KEY, _origin));
             ProjectileView flying = VisualsOf(service)[VisualKey(KEY)];
             AdvanceTicks(flying, FRAMES_TO_REACH_WALL);
 
-            DeliverTo(service, "OnProjectileRested", RestAt(KEY, WallContact()));
+            DeliverTo(service, RestAt(KEY, WallContact()));
 
             Assert.That(VisualsOf(service).Count, Is.EqualTo(1));
             Assert.That(VisualsOf(service)[VisualKey(KEY)], Is.SameAs(flying));
@@ -227,14 +227,14 @@ namespace _Project.Code.Tests.Combat
         {
             const uint NEW_KEY = KEY + 1u;
             ProjectilePresentationService service = CreatePresentation();
-            DeliverTo(service, "OnProjectileRested", RestAt(KEY, new Vector3(-2f, 1f, WALL_FRONT)));
+            DeliverTo(service, RestAt(KEY, new Vector3(-2f, 1f, WALL_FRONT)));
             ProjectileView olderRest = VisualsOf(service)[VisualKey(KEY)];
-            DeliverTo(service, "OnProjectileSpawned", SpawnAt(NEW_KEY, _origin));
+            DeliverTo(service, SpawnAt(NEW_KEY, _origin));
             ProjectileView newShot = VisualsOf(service)[VisualKey(NEW_KEY)];
             AdvanceTicks(newShot, FRAMES_TO_REACH_WALL);
 
-            DeliverTo(service, "OnProjectileRested", RestAt(NEW_KEY, WallContact()));
-            DeliverTo(service, "OnProjectileSpawned", SpawnAt(NEW_KEY, _origin));
+            DeliverTo(service, RestAt(NEW_KEY, WallContact()));
+            DeliverTo(service, SpawnAt(NEW_KEY, _origin));
 
             Assert.That(VisualsOf(service).Count, Is.EqualTo(2));
             Assert.That(VisualCount(), Is.EqualTo(2));
@@ -384,11 +384,14 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private void DeliverTo<TMessage>(ProjectilePresentationService service, string handlerName, TMessage message)
+        private void DeliverTo(ProjectilePresentationService service, ProjectileVisualMessage spawn)
         {
-            MethodInfo handler = typeof(ProjectilePresentationService).GetMethod(handlerName, BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(handler, Is.Not.Null);
-            handler.Invoke(service, new object[] { message, Channel.Reliable });
+            service.OnProjectileSpawned(spawn, Channel.Reliable);
+        }
+
+        private void DeliverTo(ProjectilePresentationService service, ProjectileRestMessage rest)
+        {
+            service.OnProjectileRested(rest, Channel.Reliable);
         }
 
         private Dictionary<ulong, ProjectileView> VisualsOf(ProjectilePresentationService service)

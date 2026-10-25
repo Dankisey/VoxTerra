@@ -10,7 +10,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class StaggerStarsLifecycleTests
     {
-        private const string ROOT_NAME = "StaggerStars";
         private const string AREA_MATERIAL_PATH = "Assets/_Project/Art/Materials/Area.mat";
         private const float BODY_SCALE = 1f;
         private const float FRAME_SECONDS = 1f / 60f;
@@ -33,7 +32,7 @@ namespace _Project.Code.Tests.Combat
         {
             foreach (GameObject candidate in Resources.FindObjectsOfTypeAll<GameObject>())
             {
-                if (candidate.name == ROOT_NAME)
+                if (candidate.name == StaggerStars.ROOT_NAME)
                     _existingRoots.Add(candidate.GetInstanceID());
             }
 
@@ -88,7 +87,7 @@ namespace _Project.Code.Tests.Combat
 
             foreach (GameObject candidate in Resources.FindObjectsOfTypeAll<GameObject>())
             {
-                bool isNewRoot = candidate.name == ROOT_NAME && _existingRoots.Contains(candidate.GetInstanceID()) == false;
+                bool isNewRoot = candidate.name == StaggerStars.ROOT_NAME && _existingRoots.Contains(candidate.GetInstanceID()) == false;
 
                 if (isNewRoot)
                     created.Add(candidate);

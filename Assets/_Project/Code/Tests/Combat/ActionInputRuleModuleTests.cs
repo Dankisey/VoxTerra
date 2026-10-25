@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.LastingEffects;
@@ -521,29 +520,22 @@ namespace _Project.Code.Tests.Combat
 
         private ulong RuleListHash(InputFamily family, object rule)
         {
-            string methodName;
-            object rules;
+            CombatContentHashWriter writer = new CombatContentHashWriter();
 
             switch (family)
             {
                 case InputFamily.Press:
-                    methodName = "AddPressRules";
-                    rules = new ActionPressRuleData[] { rule as ActionPressRuleData };
+                    _contentHash.AddPressRules(writer, new ActionPressRuleData[] { rule as ActionPressRuleData });
                     break;
+
                 case InputFamily.Hold:
-                    methodName = "AddHoldRules";
-                    rules = new ActionHoldRuleData[] { rule as ActionHoldRuleData };
+                    _contentHash.AddHoldRules(writer, new ActionHoldRuleData[] { rule as ActionHoldRuleData });
                     break;
+
                 default:
-                    methodName = "AddReleaseRules";
-                    rules = new ActionReleaseRuleData[] { rule as ActionReleaseRuleData };
+                    _contentHash.AddReleaseRules(writer, new ActionReleaseRuleData[] { rule as ActionReleaseRuleData });
                     break;
             }
-
-            MethodInfo method = typeof(CombatContentHash).GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Instance);
-            Assert.That(method, Is.Not.Null);
-            CombatContentHashWriter writer = new CombatContentHashWriter();
-            method.Invoke(_contentHash, new[] { writer, rules });
 
             return writer.Hash;
         }

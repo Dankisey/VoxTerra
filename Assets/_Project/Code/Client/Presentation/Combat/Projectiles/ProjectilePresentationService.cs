@@ -133,22 +133,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
                 flying.FollowRest(SurfaceOf(flying.SurfaceNetworkId));
         }
 
-        private bool TrySubscribe(NetworkObject networkObject, out PlayerNetworkBridge bridge)
-        {
-            if (networkObject.TryGetComponent(out bridge) == false)
-                return false;
-
-            bridge.PredictedProjectileSpawned += OnPredictedProjectileSpawned;
-
-            return true;
-        }
-
-        private void Unsubscribe(PlayerNetworkBridge bridge)
-        {
-            bridge.PredictedProjectileSpawned -= OnPredictedProjectileSpawned;
-        }
-
-        private void OnProjectileSpawned(ProjectileVisualMessage message, Channel channel)
+        internal void OnProjectileSpawned(ProjectileVisualMessage message, Channel channel)
         {
             ulong key = KeyOf(message.SourceNetworkId, message.PredictionKey);
 
@@ -162,48 +147,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             AddVisual(key, message);
         }
 
-        private void OnPredictedProjectileSpawned(ProjectileVisualMessage message)
-        {
-            ulong key = KeyOf(message.SourceNetworkId, message.PredictionKey);
-
-            if (_visuals.ContainsKey(key))
-                return;
-
-            if (AddVisual(key, message) == false)
-                return;
-
-            _visuals[key].WithBodyStop(_bodies, _catalog.PredictedHitWaitSeconds);
-        }
-
-        private bool AddVisual(ulong key, ProjectileVisualMessage message)
-        {
-            if (_catalog.TryGetProjectile(message.DefinitionId, out ProjectileVisual visual) == false)
-            {
-                _missingVisuals.Report(message.DefinitionId);
-
-                return false;
-            }
-
-            ProjectileDefinition definition = _combatCatalog.Definitions.ProjectileById(message.DefinitionId);
-            ProjectileView flying = new ProjectileView(message, definition, visual.Mesh, _material, projectileMotionDependency: _projectileMotion)
-                .WithRestEmbedDepth(visual.RestEmbedDepth);
-            _visuals.Add(key, flying);
-
-            if (message.StartsAtContact)
-                return true;
-
-            if (_combatants != null && _combatants.TryGetByNetworkId(message.SourceNetworkId, out ICombatantView shooter))
-                flying.StartFrom(shooter.VisibleLaunchPoint, _catalog.LaunchCatchUpSeconds);
-
-            return true;
-        }
-
-        private void OnProjectileCancelled(ProjectileCancelMessage message, Channel channel)
-        {
-            RemoveVisual(KeyOf(message.SourceNetworkId, message.PredictionKey));
-        }
-
-        private void OnProjectileRested(ProjectileRestMessage message, Channel channel)
+        internal void OnProjectileRested(ProjectileRestMessage message, Channel channel)
         {
             ulong key = KeyOf(message.SourceNetworkId, message.PredictionKey);
 
@@ -256,6 +200,62 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             }
 
             flying.ApplyRest(message, surface, null);
+        }
+
+        private bool TrySubscribe(NetworkObject networkObject, out PlayerNetworkBridge bridge)
+        {
+            if (networkObject.TryGetComponent(out bridge) == false)
+                return false;
+
+            bridge.PredictedProjectileSpawned += OnPredictedProjectileSpawned;
+
+            return true;
+        }
+
+        private void Unsubscribe(PlayerNetworkBridge bridge)
+        {
+            bridge.PredictedProjectileSpawned -= OnPredictedProjectileSpawned;
+        }
+
+        private void OnPredictedProjectileSpawned(ProjectileVisualMessage message)
+        {
+            ulong key = KeyOf(message.SourceNetworkId, message.PredictionKey);
+
+            if (_visuals.ContainsKey(key))
+                return;
+
+            if (AddVisual(key, message) == false)
+                return;
+
+            _visuals[key].WithBodyStop(_bodies, _catalog.PredictedHitWaitSeconds);
+        }
+
+        private bool AddVisual(ulong key, ProjectileVisualMessage message)
+        {
+            if (_catalog.TryGetProjectile(message.DefinitionId, out ProjectileVisual visual) == false)
+            {
+                _missingVisuals.Report(message.DefinitionId);
+
+                return false;
+            }
+
+            ProjectileDefinition definition = _combatCatalog.Definitions.ProjectileById(message.DefinitionId);
+            ProjectileView flying = new ProjectileView(message, definition, visual.Mesh, _material, projectileMotionDependency: _projectileMotion)
+                .WithRestEmbedDepth(visual.RestEmbedDepth);
+            _visuals.Add(key, flying);
+
+            if (message.StartsAtContact)
+                return true;
+
+            if (_combatants != null && _combatants.TryGetByNetworkId(message.SourceNetworkId, out ICombatantView shooter))
+                flying.StartFrom(shooter.VisibleLaunchPoint, _catalog.LaunchCatchUpSeconds);
+
+            return true;
+        }
+
+        private void OnProjectileCancelled(ProjectileCancelMessage message, Channel channel)
+        {
+            RemoveVisual(KeyOf(message.SourceNetworkId, message.PredictionKey));
         }
 
         private bool TryGetBodyZone(ProjectileRestMessage message, out BodyBox zone, out byte zoneIndex, out ICombatantView view)

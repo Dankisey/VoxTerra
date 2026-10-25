@@ -133,10 +133,10 @@ namespace _Project.Code.Tests.Combat
         {
             ApplyStatus();
             Update(START_TICK);
-            GameObject root = GameObject.Find("StatusSparks");
+            GameObject root = GameObject.Find(RisingStatusSparks.ROOT_NAME);
             Assert.That(root, Is.Not.Null);
             Update(START_TICK + 1u);
-            Assert.That(GameObject.Find("StatusSparks"), Is.SameAs(root));
+            Assert.That(GameObject.Find(RisingStatusSparks.ROOT_NAME), Is.SameAs(root));
             Assert.That(root.transform.childCount, Is.EqualTo(_look.SparkCount));
 
             _presentation.Destroy();
@@ -164,7 +164,7 @@ namespace _Project.Code.Tests.Combat
 
         private void AssertSparks(bool active)
         {
-            GameObject root = GameObject.Find("StatusSparks");
+            GameObject root = GameObject.Find(RisingStatusSparks.ROOT_NAME);
             Assert.That(root != null, Is.EqualTo(active));
         }
     }

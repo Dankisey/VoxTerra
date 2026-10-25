@@ -8,6 +8,7 @@ using _Project.Code.Shared.Combat.Content;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using _Project.Code.Client.Presentation.Combat.Weapons;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -15,6 +16,7 @@ namespace _Project.Code.Tests.Combat
     public sealed class BowStringReleaseTests
     {
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
+        private const string NOCK_PIECE_NAME = "Nock";
         private const ushort GOBLIN_SHOT_ID = 302;
         private const float POSITION_TOLERANCE = 1e-4f;
         private const float MIN_DRAW_DISTANCE = 0.1f;
@@ -34,9 +36,9 @@ namespace _Project.Code.Tests.Combat
             using (PoseTrackPreviewRunner runner = new PoseTrackPreviewRunner(play, body => root = body))
             {
                 runner.ShowFrame(0);
-                Transform upper = Find(root, "Upper String");
-                Transform lower = Find(root, "Lower String");
-                Transform arrow = Find(root, "Nock");
+                Transform upper = Find(root, BowStringVisual.UPPER_STRING_NAME);
+                Transform lower = Find(root, BowStringVisual.LOWER_STRING_NAME);
+                Transform arrow = Find(root, NOCK_PIECE_NAME);
                 Vector3 rest = (AnchorOf(upper) + AnchorOf(lower)) * HALF;
                 CombatActionPhase releasePhase = isGoblin ? CombatActionPhase.Active : CombatActionPhase.Release;
                 PosePhaseMark release = play.Phases.First(phase => phase.Phase == releasePhase);

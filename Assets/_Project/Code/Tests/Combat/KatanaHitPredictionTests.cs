@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Client.Presentation.Combat.Feedback;
@@ -53,7 +52,7 @@ namespace _Project.Code.Tests.Combat
         private const uint TARGET_ID = 5u;
         private const byte WHOLE_BODY = 0;
         private const float FULL_DAMAGE = 1f;
-        private const BindingFlags PRIVATE_INSTANCE = BindingFlags.NonPublic | BindingFlags.Instance;
+        private const uint STRIKE_TICK = 100u;
         private const uint ACTION_START = 10u;
         private const int WINDUP_TICKS = 3;
         private const int ACTIVE_TICKS = 4;
@@ -361,13 +360,7 @@ namespace _Project.Code.Tests.Combat
         public void KatanaAboveBat_DoesNotShowAFalseHitOnTheMovementCapsule()
         {
             MobSpeciesDefinition bat = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(BAT_PATH);
-            CombatActionDefinition firstStrike = null;
-
-            foreach (CombatActionDefinition action in _catalog.Definitions.Actions)
-            {
-                if (action.name == "KatanaStrike1")
-                    firstStrike = action;
-            }
+            CombatActionDefinition firstStrike = _catalog.Definitions.ActionById(CombatContentIds.Actions.Katana.FIRST_STRIKE);
 
             Assert.That(firstStrike, Is.Not.Null);
             CombatHitShapeDefinition volume = ((StrikeVolumeCombatTargetingData)firstStrike.Instructions[0].Targeting).Volume;
@@ -405,12 +398,7 @@ namespace _Project.Code.Tests.Combat
 
             try
             {
-                MethodInfo findCut = typeof(KatanaHitPredictor).GetMethod("TryGetCutAt", PRIVATE_INSTANCE);
-                object[] arguments = { action, instruction, ACTION_START, tick, null };
-                bool isCut = (bool)findCut.Invoke(predictor, arguments);
-                volume = (CombatHitShapeDefinition)arguments[4];
-
-                return isCut;
+                return predictor.TryGetCutAt(action, instruction, ACTION_START, tick, out volume);
             }
             finally
             {
@@ -430,16 +418,18 @@ namespace _Project.Code.Tests.Combat
 
         private bool PredictGeometry(CombatHitShape attack, ICombatantView target)
         {
-            Type contextType = typeof(KatanaHitPredictor).GetNestedType("StrikeContext", BindingFlags.NonPublic);
             CharacterView owner = new CharacterView(null, new PlayerPresentationReader(null, _catalog, characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>(), combatActionStateMachineDependency: _testComposition.Get<CombatActionStateMachine>(), combatModeRulesDependency: _testComposition.Get<CombatModeRules>(), playerEntityStateCopierDependency: _testComposition.Get<PlayerEntityStateCopier>()), null, null, null, null, _catalog, null, null, actionMotionFinderDependency: _testComposition.Get<ActionMotionFinder>(), actionPoseTimingDependency: _testComposition.Get<ActionPoseTiming>(), bodyZoneMeshesDependency: _testComposition.Get<BodyZoneMeshes>(), bonePlacementDependency: _testComposition.Get<BonePlacement>(), bowAimDependency: _testComposition.Get<BowAim>(), bowMotionDependency: _testComposition.Get<BowMotion>(), characterRigConstantsDependency: _testComposition.Get<CharacterRigConstants>(), climbHoldFinderDependency: _testComposition.Get<ClimbHoldFinder>(), climbHoldSeparatorDependency: _testComposition.Get<ClimbHoldSeparator>(), climbLimbCycleDependency: _testComposition.Get<ClimbLimbCycle>(), climbPoseBonesDependency: _testComposition.Get<ClimbPoseBones>(), climbPoseProgressDependency: _testComposition.Get<ClimbPoseProgress>(), climbTrackPhaseReaderDependency: _testComposition.Get<ClimbTrackPhaseReader>(), climbTransitionDependency: _testComposition.Get<ClimbTransition>(), combatantHeadTopDependency: _testComposition.Get<CombatantHeadTop>(), combatantTorsoBoneDependency: _testComposition.Get<CombatantTorsoBone>(), footMotionMathDependency: _testComposition.Get<FootMotionMath>(), footReachDependency: _testComposition.Get<FootReach>(), gripReachFactoryDependency: _testComposition.Get<GripReachFactory>(), handBonePickerDependency: _testComposition.Get<HandBonePicker>(), humanoidLayerOrderFactoryDependency: _testComposition.Get<HumanoidLayerOrderFactory>(), humanoidLayerOrderValidatorDependency: _testComposition.Get<HumanoidLayerOrderValidator>(), lookDirectionDependency: _testComposition.Get<LookDirection>(), movementStepDependency: _testComposition.Get<MovementStep>(), overhangClearanceDependency: _testComposition.Get<OverhangClearance>(), partTurnDependency: _testComposition.Get<PartTurn>(), projectileLaunchPointDependency: _testComposition.Get<ProjectileLaunchPoint>(), torsoTurnDependency: _testComposition.Get<TorsoTurn>(), visibleActionDefinitionFinderDependency: _testComposition.Get<VisibleActionDefinitionFinder>(), wallFinderDependency: _testComposition.Get<WallFinder>(), wallGripDependency: _testComposition.Get<WallGrip>(), armReachLimiterDependency: _testComposition.Get<ArmReachLimiter>(), climbHoldBlenderDependency: _testComposition.Get<ClimbHoldBlender>(), dodgePoseDependency: _testComposition.Get<DodgePose>(), footCadenceDependency: _testComposition.Get<FootCadence>(), footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(), footLegIndicesDependency: _testComposition.Get<FootLegIndices>(), footMotionDependency: _testComposition.Get<FootMotion>(), footPairTargetsDependency: _testComposition.Get<FootPairTargets>(), footReachLimitDependency: _testComposition.Get<FootReachLimit>(), footStepperDependency: _testComposition.Get<FootStepper>(), footTurnRulesDependency: _testComposition.Get<FootTurnRules>(), pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(), poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(), stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(), posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(), wallLimbReachDependency: _testComposition.Get<WallLimbReach>());
-            object context = Activator.CreateInstance(contextType, new object[]
-            {
-                owner, null, default(PlayerSimulationState), null, 0, attack, 100u
-            });
-            MethodInfo tryHit = typeof(KatanaHitPredictor).GetMethod("TryHit", PRIVATE_INSTANCE);
-            object[] arguments = { context, target, default(CombatHitResult) };
+            KatanaHitPredictor.StrikeContext context = new KatanaHitPredictor.StrikeContext(
+                owner,
+                null,
+                default(PlayerSimulationState),
+                null,
+                0,
+                attack,
+                STRIKE_TICK
+            );
 
-            return (bool)tryHit.Invoke(_predictor, arguments);
+            return _predictor.TryHit(context, target, out _);
         }
 
         private CombatHitShape Sphere(float3 center)
