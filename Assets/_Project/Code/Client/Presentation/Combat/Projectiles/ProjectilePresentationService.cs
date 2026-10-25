@@ -75,7 +75,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
             _combatants = combatants;
             _catalog = catalog;
             _material = material;
-            _bodies = new VisibleBodyFinder(combatants, _game, combatCatalog?.Definitions,
+            _bodies = new VisibleBodyFinder(combatants, _game, combatCatalog != null ? combatCatalog.Definitions : null,
                 bodyHitboxFinderDependency: _bodyHitboxFinder,
                 combatHitQueryDependency: _combatHitQuery,
                 combatInvulnerabilityDependency: _combatInvulnerability,

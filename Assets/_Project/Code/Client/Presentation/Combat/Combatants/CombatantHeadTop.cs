@@ -15,8 +15,9 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             if (bodyRenderers == null)
                 return top;
 
-            foreach (MeshRenderer renderer in bodyRenderers)
+            for (int i = 0; i < bodyRenderers.Count; i++)
             {
+                MeshRenderer renderer = bodyRenderers[i];
                 bool isVisible = renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy;
 
                 if (isVisible == false || renderer.transform.IsChildOf(head) == false)

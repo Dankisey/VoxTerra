@@ -3,6 +3,7 @@ using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Client.Presentation.Characters.Actions
 {
@@ -31,7 +32,10 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             if (isCreatureAttack == false)
                 return _actionPoseTiming.FinalPhaseOf(action.VisibleAction.ActionId);
 
-            return _actionPoseTiming.CreatureFinalPhaseOf(_combatCatalog?.Definitions.ActionById(action.State.DefinitionId));
+            bool hasCatalog = _combatCatalog != null;
+            CombatActionDefinition definition = hasCatalog ? _combatCatalog.Definitions.ActionById(action.State.DefinitionId) : null;
+
+            return _actionPoseTiming.CreatureFinalPhaseOf(definition);
         }
 
         public bool TryFindStrikeTrack(in HumanoidActionInput action, out PoseTrack track, out int phaseDurationTicks)

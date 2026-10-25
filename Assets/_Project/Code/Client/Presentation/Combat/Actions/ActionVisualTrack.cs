@@ -75,8 +75,11 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
 
         private void CollectDueAt(ActionPresentation presentation, uint tick, List<ActionVisualData> due)
         {
-            foreach (ActionVisualInstructionData instruction in presentation.Visuals)
+            IReadOnlyList<ActionVisualInstructionData> visuals = presentation.Visuals;
+
+            for (int i = 0; i < visuals.Count; i++)
             {
+                ActionVisualInstructionData instruction = visuals[i];
                 bool firesNow = instruction != null
                     && instruction.Visual != null
                     && _timeline.FiresAt(instruction.Trigger, tick);

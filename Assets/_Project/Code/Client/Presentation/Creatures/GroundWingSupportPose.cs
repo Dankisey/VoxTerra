@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
 
@@ -128,8 +129,11 @@ namespace _Project.Code.Client.Presentation.Creatures
         {
             float lowest = float.MaxValue;
 
-            foreach (MeshRenderer renderer in body.Renderers)
+            IReadOnlyList<MeshRenderer> renderers = body.Renderers;
+
+            for (int i = 0; i < renderers.Count; i++)
             {
+                MeshRenderer renderer = renderers[i];
                 bool isOwnPart = renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy
                     && renderer.transform.IsChildOf(bone);
 

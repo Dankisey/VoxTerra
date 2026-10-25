@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Shared.AI;
@@ -29,6 +30,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         private const int PANEL_WIDTH = 430;
         private const float VITALS_SPACE = 60f;
         private const float REFRESH_INTERVAL_SECONDS = 0.1f;
+        private const string SPEED_FORMAT = "0.00";
 
         private readonly Color _reachingColor = new Color(0.3f, 1f, 0.4f, 0.9f);
         private readonly Color _failingColor = new Color(1f, 0.35f, 0.3f, 0.9f);
@@ -163,7 +165,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         {
             string state = StateNameOf(mob);
             string target = mob.hasMobTarget ? " → #" + mob.mobTarget.NetworkId + (mob.hasMobSight ? " seen" : " lost") : string.Empty;
-            string speed = mob.hasMobSteering ? " · speed " + mob.mobSteering.SpeedShare.ToString("0.00") : string.Empty;
+            string speed = mob.hasMobSteering ? " · speed " + mob.mobSteering.SpeedShare.ToString(SPEED_FORMAT, CultureInfo.InvariantCulture) : string.Empty;
             string arrived = mob.isMobArrived ? " · arrived" : string.Empty;
             string pack = PackTextOf(mob);
 

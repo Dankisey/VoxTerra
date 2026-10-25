@@ -12,8 +12,10 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
         {
             float value = Mathf.Clamp01(weight);
 
-            foreach (MeshRenderer renderer in renderers)
+            for (int i = 0; i < renderers.Count; i++)
             {
+                MeshRenderer renderer = renderers[i];
+
                 if (renderer == null)
                     continue;
 

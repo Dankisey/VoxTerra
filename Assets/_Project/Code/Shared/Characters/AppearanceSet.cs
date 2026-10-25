@@ -38,10 +38,10 @@ namespace _Project.Code.Shared.Characters
                 TryAddAttachment(preset.Attachments[index]);
         }
 
-        private Color32 UntintedColor => new Color32(255, 255, 255, 255);
-        public int AttachmentCount => _attachmentCount;
+        private readonly Color32 UntintedColor => new Color32(255, 255, 255, 255);
+        public readonly int AttachmentCount => _attachmentCount;
 
-        public byte MainPart(int slot)
+        public readonly byte MainPart(int slot)
         {
             if (IsMainSlot(slot) == false)
                 return NO_PART;
@@ -57,7 +57,7 @@ namespace _Project.Code.Shared.Characters
             _mainParts[slot] = id;
         }
 
-        public Color32 MainTint(int slot)
+        public readonly Color32 MainTint(int slot)
         {
             if (IsMainSlot(slot) == false)
                 return UntintedColor;
@@ -73,7 +73,7 @@ namespace _Project.Code.Shared.Characters
             _mainTints[slot] = Pack(tint);
         }
 
-        public byte Attachment(int index)
+        public readonly byte Attachment(int index)
         {
             bool isInList = index >= 0 && index < _attachmentCount;
 
@@ -99,7 +99,7 @@ namespace _Project.Code.Shared.Characters
             _attachmentCount = 0;
         }
 
-        public uint PackedTint(int slot)
+        public readonly uint PackedTint(int slot)
         {
             if (IsMainSlot(slot) == false)
                 return NO_PACKED_TINT;
@@ -115,7 +115,7 @@ namespace _Project.Code.Shared.Characters
             _mainTints[slot] = packed;
         }
 
-        public bool SameAs(AppearanceSet other)
+        public readonly bool SameAs(AppearanceSet other)
         {
             if (_attachmentCount != other._attachmentCount)
                 return false;
@@ -138,7 +138,7 @@ namespace _Project.Code.Shared.Characters
             return true;
         }
 
-        public bool HasAllMainParts()
+        public readonly bool HasAllMainParts()
         {
             for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
             {
@@ -149,12 +149,12 @@ namespace _Project.Code.Shared.Characters
             return true;
         }
 
-        private bool IsMainSlot(int slot)
+        private readonly bool IsMainSlot(int slot)
         {
             return slot >= 0 && slot < CharacterCatalogLimits.MAIN_SLOT_COUNT;
         }
 
-        private uint Pack(Color32 color)
+        private readonly uint Pack(Color32 color)
         {
             return color.r
                 | ((uint)color.g << GREEN_SHIFT)
@@ -162,7 +162,7 @@ namespace _Project.Code.Shared.Characters
                 | ((uint)color.a << ALPHA_SHIFT);
         }
 
-        private Color32 Unpack(uint packed)
+        private readonly Color32 Unpack(uint packed)
         {
             byte red = (byte)(packed & CHANNEL_MASK);
             byte green = (byte)((packed >> GREEN_SHIFT) & CHANNEL_MASK);
