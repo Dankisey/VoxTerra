@@ -47,8 +47,6 @@ namespace _Project.Code.Editor.Mobs
         private const string CLIENT_AUTHORITATIVE_FIELD = "_clientAuthoritative";
         private const string WOLF_NAME = "Wolf";
         private const string BAT_NAME = "Bat";
-        private const ushort WOLF_SPECIES_ID = 1;
-        private const ushort BAT_SPECIES_ID = 2;
         private const float BAT_RADIUS = 0.35f;
         private const float BAT_HEIGHT = 0.75f;
         private const float BAT_PERSONAL_SPACE_RADIUS = 0.6f;
@@ -156,7 +154,7 @@ namespace _Project.Code.Editor.Mobs
                 AssetDatabase.CreateAsset(wolf, WOLF_PATH);
             }
 
-            wolf.ApplyForAuthoring(WOLF_SPECIES_ID, WOLF_NAME);
+            wolf.ApplyForAuthoring(MobSpeciesIds.WOLF, WOLF_NAME);
             wolf.ApplyAttacksForAuthoring(new MobAttackOption(bite, MobAttackOption.DEFAULT_MAX_DISTANCE));
             EditorUtility.SetDirty(wolf);
 
@@ -182,7 +180,7 @@ namespace _Project.Code.Editor.Mobs
                 AssetDatabase.CreateAsset(bat, BAT_PATH);
             }
 
-            bat.ApplyForAuthoring(BAT_SPECIES_ID, BAT_NAME);
+            bat.ApplyForAuthoring(MobSpeciesIds.BAT, BAT_NAME);
             bat.ApplyAttacksForAuthoring(new MobAttackOption(bite, MobAttackOption.DEFAULT_MAX_DISTANCE));
             EditorUtility.SetDirty(bat);
 

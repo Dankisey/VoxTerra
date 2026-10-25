@@ -7,12 +7,14 @@ using _Project.Code.Client.Presentation.Combat.Stagger;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Tests.Characters;
+using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Editor.Content;
+using _Project.Code.EntryPoint.Content;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Combat
@@ -20,10 +22,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class CharacterStaggerPoseTests
     {
-        private const string MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
-        private const string ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
-        private const string PARTS_PATH = "Assets/_Project/Settings/Characters/CharacterPartCatalog.asset";
         private const float FRAME = 1f / 60f;
         private const float POSITION_TOLERANCE = 0.0002f;
         private const float ANGLE_TOLERANCE = 0.05f;
@@ -62,6 +60,7 @@ namespace _Project.Code.Tests.Combat
         private readonly BonePlacement _bonePlacement = new BonePlacement();
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public CharacterStaggerPoseTests()
         {
             _characterProportionCalculator = _testComposition.Get<CharacterProportionCalculator>();
@@ -74,15 +73,16 @@ namespace _Project.Code.Tests.Combat
         {
             _root = new GameObject("Character stagger pose test");
             _root.transform.position = Vector3.up * MovementTestWorld.GROUND_HEIGHT;
-            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
-            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            CharacterPartCatalog parts = AssetDatabase.LoadAssetAtPath<CharacterPartCatalog>(PARTS_PATH);
-            _animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
+            GameplayAssets gameplayAssets = _contentFinder.LoadGameplayAssets();
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
+            CreatureRigDefinition definition = gameplayAssets.CharacterRig;
+            CharacterPartCatalog parts = gameplayAssets.CharacterCatalog;
+            _animation = gameplayAssets.CharacterAnimation;
 
-            Assert.IsNotNull(model, MODEL_PATH);
-            Assert.IsNotNull(definition, RIG_PATH);
-            Assert.IsNotNull(parts, PARTS_PATH);
-            Assert.IsNotNull(_animation, ANIMATION_PATH);
+            Assert.IsNotNull(model, TestAssetPaths.CHARACTER_RIG_MODEL);
+            Assert.IsNotNull(definition, "GameplayAssets has no character rig");
+            Assert.IsNotNull(parts, "GameplayAssets has no character part catalog");
+            Assert.IsNotNull(_animation, "GameplayAssets has no character animation");
 
             Object.Instantiate(model, _root.transform, false);
             _rig = _testComposition.AddComponent<CreatureRigView>(_root);

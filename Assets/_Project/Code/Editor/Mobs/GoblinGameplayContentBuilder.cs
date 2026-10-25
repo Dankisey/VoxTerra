@@ -22,7 +22,6 @@ namespace _Project.Code.Editor.Mobs
     {
         private const float SHOT_REACH = 16f;
 
-        private const ushort SPECIES_ID = 3;
         private const ushort SHOT_ID = 302;
         private const ushort BOW_ID = 2;
         private const int PACK_ATTACK_LIMIT = 2;
@@ -71,7 +70,7 @@ namespace _Project.Code.Editor.Mobs
                 AssetDatabase.CreateAsset(behaviour, BEHAVIOUR_PATH);
             }
 
-            species.ApplyForAuthoring(SPECIES_ID, "Goblin Archer");
+            species.ApplyForAuthoring(MobSpeciesIds.GOBLIN_ARCHER, "Goblin Archer");
             species.ApplyAttacksForAuthoring(new MobAttackOption(shot, SHOT_REACH));
             species.ApplySwimmingHitboxForAuthoring(SWIMMING_HITBOX_PIVOT_HEIGHT);
             species.ApplyBehaviourForAuthoring(behaviour);

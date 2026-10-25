@@ -2,26 +2,25 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
-using UnityEditor;
 
 namespace _Project.Code.Tests.Combat
 {
     [TestFixture]
     public sealed class ActionPresentationCatalogTests
     {
-        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
-        private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
 
         [Test]
         public void Asset_EveryEntryShowsOneKnownCombatActionWithPose()
         {
-            ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
+            ActionPresentationCatalog presentation = _contentFinder.LoadGameplayAssets().ActionPresentationCatalog;
+            CombatCatalog combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
             HashSet<CombatActionDefinition> shown = new HashSet<CombatActionDefinition>();
 
-            Assert.That(presentation, Is.Not.Null, PRESENTATION_CATALOG_PATH);
-            Assert.That(combat, Is.Not.Null, COMBAT_CATALOG_PATH);
+            Assert.That(presentation, Is.Not.Null, "GameplayAssets has no action presentation catalog");
+            Assert.That(combat, Is.Not.Null, "GameplayAssets has no combat catalog");
             Assert.That(presentation.Actions, Is.Not.Empty, "Presentation catalog is empty");
 
             foreach (ActionPresentation entry in presentation.Actions)

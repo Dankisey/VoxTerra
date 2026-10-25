@@ -8,9 +8,9 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Tests.Combat.Defaults;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
@@ -20,9 +20,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class MobSwimmingHitboxTests
     {
-        private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
-        private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
-        private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
         private const uint SWIMMING_TICK = 10u;
         private const uint ACTION_TICK = 11u;
         private const uint IDLE_TICK = 12u;
@@ -47,6 +44,7 @@ namespace _Project.Code.Tests.Combat
         private readonly ReplicatedChangeApplier _replicatedChangeApplier;
         private readonly ReplicatedComponentCatalog _replicatedComponentCatalog;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public MobSwimmingHitboxTests()
         {
             _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
@@ -62,10 +60,10 @@ namespace _Project.Code.Tests.Combat
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
-            _goblin = Load(GOBLIN_PATH);
+            _goblin = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_ARCHER);
             _settings.AddSpeciesForAuthoring(_goblin);
-            _settings.AddSpeciesForAuthoring(Load(WOLF_PATH));
-            _settings.AddSpeciesForAuthoring(Load(BAT_PATH));
+            _settings.AddSpeciesForAuthoring(_contentFinder.FindSpecies(MobSpeciesIds.WOLF));
+            _settings.AddSpeciesForAuthoring(_contentFinder.FindSpecies(MobSpeciesIds.BAT));
             _factory = new MobEntityFactory(_contexts, new NetworkIdAllocator(_contexts), _catalog, _settings);
             _resolve = new ResolveMobHitboxesSystem(_contexts, _settings, _catalog,
                 characterCapabilityRulesDependency: _testComposition.Get<CharacterCapabilityRules>()
@@ -150,11 +148,11 @@ namespace _Project.Code.Tests.Combat
             tracker.Stop();
         }
 
-        [TestCase(WOLF_PATH)]
-        [TestCase(BAT_PATH)]
-        public void SwimmingSpeciesWithoutPivot_KeepsTheRestHitbox(string path)
+        [TestCase(MobSpeciesIds.WOLF)]
+        [TestCase(MobSpeciesIds.BAT)]
+        public void SwimmingSpeciesWithoutPivot_KeepsTheRestHitbox(ushort speciesId)
         {
-            MobSpeciesDefinition species = Load(path);
+            MobSpeciesDefinition species = _contentFinder.FindSpecies(speciesId);
             Assert.That(species.SwimmingHitboxPivotHeight, Is.Zero);
             GameEntity mob = Create(species, 0f);
             mob.isSwimming = true;
@@ -192,14 +190,6 @@ namespace _Project.Code.Tests.Combat
         private GameEntity Create(MobSpeciesDefinition species, float yawDegrees)
         {
             return _factory.Create(species, new MobSpawn(_feet, math.radians(yawDegrees)));
-        }
-
-        private MobSpeciesDefinition Load(string path)
-        {
-            MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(path);
-            Assert.That(species, Is.Not.Null, path);
-
-            return species;
         }
 
         private CombatHitShape At(GameEntity mob, float3 localPoint)

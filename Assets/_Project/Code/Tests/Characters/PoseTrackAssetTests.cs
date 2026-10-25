@@ -7,15 +7,16 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class PoseTrackAssetTests
     {
-        private const string ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
         private readonly PoseTrackFactory _poseTrackFactory;
         private readonly PoseTrackValidator _poseTrackValidator;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public PoseTrackAssetTests()
         {
@@ -60,7 +61,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void StaggerSeat_HasATrackWithTheSeatPhase()
         {
-            CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
+            CharacterAnimationSettings animation = _contentFinder.LoadGameplayAssets().CharacterAnimation;
             PoseTrack seat = animation.Body.StaggerPose.Seat;
 
             Assert.IsNotNull(seat, "landing has no track");

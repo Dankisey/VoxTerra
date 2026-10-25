@@ -5,8 +5,8 @@ using _Project.Code.Editor.Poses.Preview;
 using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Client.Presentation.Combat.Weapons;
 
@@ -15,7 +15,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class BowStringReleaseTests
     {
-        private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string NOCK_PIECE_NAME = "Nock";
         private const ushort GOBLIN_SHOT_ID = 302;
         private const float POSITION_TOLERANCE = 1e-4f;
@@ -23,11 +22,13 @@ namespace _Project.Code.Tests.Combat
         private const float HALF = 0.5f;
         private const int RELEASE_TICKS = 1;
 
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
+
         [TestCase(false)]
         [TestCase(true)]
         public void Shot_ReturnsTheWholeStringInOneTick_WithoutFollowingTheRecoveryHand(bool isGoblin)
         {
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
+            CombatCatalog combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
             PoseTrackPlay play = isGoblin
                 ? new GoblinShotPlay("Goblin shot", combat, GOBLIN_SHOT_ID)
                 : new PlayerBowPlay("Player shot", combat, (ushort)CombatActionId.Bow);

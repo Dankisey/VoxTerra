@@ -18,7 +18,6 @@ using _Project.Code.Tests.Movement;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.BodyThrow;
@@ -31,8 +30,6 @@ namespace _Project.Code.Tests.AI
     [TestFixture]
     public sealed class RangedMovementTests
     {
-        private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
-        private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string ATTACK_STATE_KEY = "Attack";
         private const float START_DISTANCE = 10f;
         private const float CLOSE_DISTANCE = 3f;
@@ -68,16 +65,16 @@ namespace _Project.Code.Tests.AI
         private NetworkIdAllocator _networkIds;
         private uint _tick;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly TrackedProjectileTargetingFinder _trackedProjectileTargetingFinder = new TrackedProjectileTargetingFinder();
         private readonly MovementStep _movementStep = new MovementStep();
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
-            _goblin = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_PATH);
-            Assert.That(_catalog, Is.Not.Null, CATALOG_PATH);
-            Assert.That(_goblin, Is.Not.Null, GOBLIN_PATH);
+            _catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
+            _goblin = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_ARCHER);
+            Assert.That(_catalog, Is.Not.Null, "GameplayAssets has no CombatCatalog");
             Assert.That(_catalog.Definitions.ActionById(_goblin.Attacks[0].Action.Id), Is.SameAs(_goblin.Attacks[0].Action));
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_goblin);

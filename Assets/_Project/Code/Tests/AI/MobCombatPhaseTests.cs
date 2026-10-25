@@ -1,11 +1,12 @@
 using _Project.Code.Editor.Mobs;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 
@@ -19,9 +20,6 @@ namespace _Project.Code.Tests.AI
         private const ushort ATTACK_ID = 401;
         private const byte LATER_PHASE = 1;
         private const int ROAR_ROW = 1;
-        private const string TROLL_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
-        private const string ROAR_PATH = "Assets/_Project/Settings/Combat/Actions/TrollRoar.asset";
-        private const string SWEEP_PATH = "Assets/_Project/Settings/Combat/Actions/TrollSweep.asset";
 
         private CombatActionDefinition _roar;
         private CombatActionDefinition _attack;
@@ -32,6 +30,7 @@ namespace _Project.Code.Tests.AI
         private readonly MobAttackStarter _mobAttackStarter;
         private readonly MobBehaviourDefaults _mobBehaviourDefaults;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public MobCombatPhaseTests()
         {
             _combatActionDefinitionCreator = _testComposition.Get<CombatActionDefinition.CombatActionDefinitionCreator>();
@@ -232,8 +231,8 @@ namespace _Project.Code.Tests.AI
                 GameEntity troll = scene.SpawnTroll(feet, 0f);
                 scene.RunTicks(2);
                 GameEntity player = scene.SpawnDurablePlayer(feet + new float3(0f, 0f, 3.5f));
-                CombatActionDefinition sweep = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(SWEEP_PATH);
-                CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
+                CombatActionDefinition sweep = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_SWEEP);
+                CombatActionDefinition roar = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_ROAR);
                 troll.ReplaceMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
                 troll.ReplaceCombatActionTarget(player.networkId.Value);
                 Assert.That(_mobAttackStarter.TryStart(troll, sweep, scene.Tick, 0f), Is.True);
@@ -285,7 +284,7 @@ namespace _Project.Code.Tests.AI
                 for (int tick = 0; tick < 180 && troll.hasMobCombatPhase == false; tick++)
                     scene.RunTicks(1);
 
-                CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
+                CombatActionDefinition roar = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_ROAR);
                 Assert.That(troll.hasMobCombatPhase, Is.True, "Approached, received a turn, and started roaring");
                 Assert.That(troll.mobCombatPhase.Value, Is.EqualTo(LATER_PHASE));
                 Assert.That(troll.combatActionState.Value.DefinitionId, Is.EqualTo(roar.Id));
@@ -300,7 +299,7 @@ namespace _Project.Code.Tests.AI
             {
                 GameEntity troll = scene.SpawnTroll(new float3(0.5f, MobTestScene.GROUND, 0.5f), 0f);
                 scene.RunTicks(2);
-                MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(TROLL_PATH);
+                MobSpeciesDefinition species = _contentFinder.FindSpecies(MobSpeciesIds.TROLL);
                 troll.ReplaceMobCombatPhase(LATER_PHASE);
                 troll.ReplaceHealth(troll.health.Max * 0.4f, troll.health.Max);
                 troll.ReplaceMobBehaviourState(species.Behaviour.IndexOfKey(MobBehaviourDefaults.RETURN_HOME), scene.Tick - 1, 0);

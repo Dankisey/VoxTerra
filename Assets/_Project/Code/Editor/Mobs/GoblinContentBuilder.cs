@@ -18,9 +18,10 @@ namespace _Project.Code.Editor.Mobs
     public sealed class GoblinContentBuilder
     {
         public const float MODEL_SCALE = 0.72f;
-        public const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Goblin/Goblin.asset";
-        public const string BOW_VISUAL_PATH = "Assets/_Project/Settings/Creatures/Goblin/GoblinBowVisual.asset";
+        public const string SPECIES_PATH = SETTINGS_FOLDER + "/Goblin.asset";
+        public const string BOW_VISUAL_PATH = SETTINGS_FOLDER + "/GoblinBowVisual.asset";
 
+        private const string SETTINGS_FOLDER = "Assets/_Project/Settings/Creatures/Goblin";
         private const string PARTS_FOLDER = "Assets/_Project/Art/Parts/Goblin";
         private const string GOBLIN_DEPENDENCY = "goblin content dependency";
         private const string RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
@@ -51,7 +52,7 @@ namespace _Project.Code.Editor.Mobs
         {
             RequireDependencies();
             _contentAssetStore.EnsureFolder(PARTS_FOLDER);
-            _contentAssetStore.EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
+            _contentAssetStore.EnsureFolder(SETTINGS_FOLDER);
             CreatureRigDefinition rig = _contentAssetStore.LoadRequired<CreatureRigDefinition>(RIG_PATH, GOBLIN_DEPENDENCY);
             GameObject model = CreateRig();
             Mesh head = SaveMesh(_goblinVoxelParts.Head(), "Head");
@@ -111,7 +112,7 @@ namespace _Project.Code.Editor.Mobs
         public MobWeaponVisual CreateBowVisual(WeaponVisualCatalog weapons, BowWeaponDefinition bow)
         {
             RequireBowModel(weapons, bow);
-            _contentAssetStore.EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
+            _contentAssetStore.EnsureFolder(SETTINGS_FOLDER);
             MobWeaponVisual visual = AssetDatabase.LoadAssetAtPath<MobWeaponVisual>(BOW_VISUAL_PATH);
 
             if (visual == null)

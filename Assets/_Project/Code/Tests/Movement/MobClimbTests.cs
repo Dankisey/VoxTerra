@@ -15,10 +15,10 @@ using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Combat.Defaults;
+using _Project.Code.Tests.Infrastructure;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Combat.Aiming;
@@ -36,7 +36,6 @@ namespace _Project.Code.Tests.Movement
     [TestFixture]
     public sealed class MobClimbTests
     {
-        private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
         private const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;
         private const int WALL_X = 4;
         private const int WALL_END_X = 12;
@@ -76,6 +75,7 @@ namespace _Project.Code.Tests.Movement
         private readonly ReplicatedComponentCatalog _replicatedComponentCatalog;
         private readonly MovementStep _movementStep = new MovementStep();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public MobClimbTests()
         {
             _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
@@ -92,8 +92,7 @@ namespace _Project.Code.Tests.Movement
             _world.MovementSettings.ApplyClimbForAuthoring(_climb);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
-            _goblin = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_PATH);
-            Assert.That(_goblin, Is.Not.Null, GOBLIN_PATH);
+            _goblin = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_ARCHER);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_goblin);
             _searchSettings = ScriptableObject.CreateInstance<PathSearchSettings>();

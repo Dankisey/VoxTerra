@@ -22,9 +22,9 @@ using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.AI;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.BodyThrow;
@@ -37,11 +37,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class TrollMoveSetTests
     {
-        private const string TROLL_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
-        private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
-        private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string MOVEMENT_PATH = "Assets/_Project/Settings/Movement/MovementSettings.asset";
-        private const string ACTIONS_PATH = "Assets/_Project/Settings/Combat/Actions/";
         private const string ATTACK_STATE = "Attack";
         private const uint START_TICK = 100u;
         private const uint ENEMY_ID = 900u;
@@ -86,6 +81,7 @@ namespace _Project.Code.Tests.Combat
         private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
         private readonly ActionEventRules _actionEventRules = new ActionEventRules();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public TrollMoveSetTests()
         {
             _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
@@ -105,8 +101,8 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _game = _contexts.game;
             _game.SetSimulationTick((int)START_TICK);
-            _troll = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(TROLL_PATH);
-            _catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
+            _troll = _contentFinder.FindSpecies(MobSpeciesIds.TROLL);
+            _catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_troll);
             _factory = new MobEntityFactory(_contexts, new NetworkIdAllocator(_contexts), _catalog, _settings);
@@ -140,7 +136,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_troll.Attacks[2].IsReachChecked, Is.False, "Belly flop leaps to impact: circle at start cannot reach the target");
             Assert.That(_troll.Attacks[3].IsReachChecked, Is.False, "Tornado moves toward the target on its own");
             Assert.That(_troll.Attacks[5].IsReachChecked, Is.False, "Ally throw arcs beyond all melee reach");
-            Assert.That(Action("TrollOverheadStrike").IsUnparryable, Is.True, "Only sweep and short tornado can be parried in the melee set");
+            Assert.That(_contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_OVERHEAD_STRIKE).IsUnparryable, Is.True, "Only sweep and short tornado can be parried in the melee set");
             Assert.That(_troll.KnockbackShare, Is.EqualTo(KNOCKBACK_SHARE).Within(TOLERANCE));
             Assert.That(_troll.IsStaggeredOnlyInWindows, Is.True);
             Assert.That(_troll.WindowStaggerTicks, Is.EqualTo(WINDOW_STAGGER_TICKS));
@@ -181,7 +177,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Sweep_IsAParryableArcAhead_FollowingTheTargetUntilTheCourseLocks()
         {
-            CombatActionDefinition sweep = Action("TrollSweep");
+            CombatActionDefinition sweep = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_SWEEP);
 
             AssertPhases(sweep, 36, 4, 24);
             Assert.That(sweep.TracksTargetInWindup, Is.True);
@@ -197,8 +193,8 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BellyFlop_IsAnUnparryableCircle_LeapingAheadOnTheLockedCourse_AndLyingHeadLow()
         {
-            CombatActionDefinition flop = Action("TrollBellyFlop");
-            MovementSettings movement = AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH);
+            CombatActionDefinition flop = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_BELLY_FLOP);
+            MovementSettings movement = _contentFinder.LoadGameplayAssets().MovementSettings;
 
             AssertPhases(flop, 45, 2, 40);
             Assert.That(flop.FinishTicks, Is.EqualTo(20), "Lies for two seconds during recovery and rises during hold");
@@ -221,15 +217,16 @@ namespace _Project.Code.Tests.Combat
             AssertBlow(flop, 0, 25f, 16f);
         }
 
-        [TestCase("TrollTornado", 90, 6)]
-        [TestCase("TrollLongTornado", 180, 12)]
-        public void Tornado_HitsAroundEveryHalfSecondWhileItSpins(string name, int spinTicks, int waves)
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_TORNADO, 90, 6)]
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_LONG_TORNADO, 180, 12)]
+        public void Tornado_HitsAroundEveryHalfSecondWhileItSpins(ushort actionId, int spinTicks, int waves)
         {
-            CombatActionDefinition tornado = Action(name);
+            CombatActionDefinition tornado = _contentFinder.FindAction(actionId);
+            bool isLongTornado = actionId == CombatContentIds.Actions.Creatures.TROLL_LONG_TORNADO;
 
             Assert.That(tornado.WindupTicks, Is.EqualTo(60));
             Assert.That(tornado.ActiveTicks, Is.EqualTo(spinTicks));
-            Assert.That(tornado.IsUnparryable, Is.EqualTo(name == "TrollLongTornado"), "Short tornado can be parried; long tornado cannot");
+            Assert.That(tornado.IsUnparryable, Is.EqualTo(isLongTornado), "Short tornado can be parried; long tornado cannot");
             Assert.That(tornado.ChasesIn(CombatActionPhase.Active), Is.True);
             Assert.That(tornado.ChaseSpeedShare, Is.EqualTo(CHASE_SPEED_SHARE).Within(TOLERANCE));
             Assert.That(tornado.SpinsIn(CombatActionPhase.Active), Is.True);
@@ -259,8 +256,8 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ShortTornado_BrakesOnOneLegWithTheHeadLow_TheLongOneFallsIntoTheStagger()
         {
-            CombatActionDefinition brake = Action("TrollTornado");
-            CombatActionDefinition fall = Action("TrollLongTornado");
+            CombatActionDefinition brake = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_TORNADO);
+            CombatActionDefinition fall = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_LONG_TORNADO);
 
             Assert.That(brake.RecoveryTicks, Is.EqualTo(BRAKE_TICKS), "Hops on one leg for two seconds");
             Assert.That(brake.SlowsSpinIn(CombatActionPhase.Recovery), Is.True, "And spinning gradually slows");
@@ -287,7 +284,7 @@ namespace _Project.Code.Tests.Combat
                 float3 start = new float3(0.5f, ground, 0.5f);
                 GameEntity troll = scene.SpawnTroll(start, 0f);
                 scene.RunTicks(SETTLE_TICKS);
-                CombatActionDefinition flop = Action("TrollBellyFlop");
+                CombatActionDefinition flop = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_BELLY_FLOP);
                 Assert.That(_mobAttackStarter.TryStart(troll, flop, scene.Tick, 0f), Is.True);
                 float highest = ground;
 
@@ -311,8 +308,8 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BellyFlop_FlightShare_IsZeroUntilTheLaunch_AndFullAtTheBlow()
         {
-            CombatActionDefinition flop = Action("TrollBellyFlop");
-            float gravity = AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH).Gravity;
+            CombatActionDefinition flop = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_BELLY_FLOP);
+            float gravity = _contentFinder.LoadGameplayAssets().MovementSettings.Gravity;
             uint launch = _actionLeap.LaunchTickOf(START_TICK, flop, gravity);
             uint blow = START_TICK + (uint)flop.WindupTicks;
 
@@ -339,7 +336,7 @@ namespace _Project.Code.Tests.Combat
                 GameEntity troll = scene.SpawnTroll(new float3(0.5f, ground, 0.5f), 0f);
                 GameEntity goblin = scene.SpawnGoblin(new float3(3.5f, ground, 4.5f), 0f);
                 scene.RunTicks(SETTLE_TICKS);
-                CombatActionDefinition flop = Action("TrollBellyFlop");
+                CombatActionDefinition flop = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_BELLY_FLOP);
                 Assert.That(_mobAttackStarter.TryStart(troll, flop, scene.Tick, 0f), Is.True);
                 float goblinHealth = goblin.health.Current;
                 scene.RunTicks(flop.WindupTicks - 1);
@@ -370,7 +367,7 @@ namespace _Project.Code.Tests.Combat
                 GameEntity troll = scene.SpawnTroll(new float3(0.5f, ground, 0.5f), 0f);
                 scene.SpawnDurablePlayer(new float3(0.5f, ground, 6.5f));
                 scene.RunTicks(SETTLE_TICKS);
-                CombatActionDefinition tornado = Action("TrollLongTornado");
+                CombatActionDefinition tornado = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_LONG_TORNADO);
                 Assert.That(_mobAttackStarter.TryStart(troll, tornado, scene.Tick, 0f), Is.True);
                 int spinTicks = tornado.WindupTicks + tornado.ActiveTicks + tornado.RecoveryTicks;
                 bool wasStaggered = false;
@@ -389,7 +386,7 @@ namespace _Project.Code.Tests.Combat
         public void Kick_OutsideAnInterruptWindow_DoesNotInterruptTheTroll()
         {
             GameEntity troll = ReadyTroll();
-            Assert.That(_mobAttackStarter.TryStart(troll, Action("TrollSweep"), START_TICK, 0f), Is.True);
+            Assert.That(_mobAttackStarter.TryStart(troll, _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_SWEEP), START_TICK, 0f), Is.True);
 
             _game.CreateEntity().AddStaggerRequest(troll.networkId.Value, ENEMY_ID, KICK_TICKS);
             new ApplyStaggerRequestsSystem(_contexts, _catalog, staggerRulesDependency: _testComposition.Get<StaggerRules>()).Execute();
@@ -425,7 +422,7 @@ namespace _Project.Code.Tests.Combat
         public void ShortTornado_ParryReplyInTheSpin_KnocksTheTrollIntoTheLongStagger()
         {
             GameEntity troll = ReadyTroll();
-            CombatActionDefinition tornado = Action("TrollTornado");
+            CombatActionDefinition tornado = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_TORNADO);
             Assert.That(_mobAttackStarter.TryStart(troll, tornado, START_TICK, 0f), Is.True);
             ApplyStaggerRequestsSystem stagger = new ApplyStaggerRequestsSystem(_contexts, _catalog, staggerRulesDependency: _testComposition.Get<StaggerRules>());
 
@@ -471,7 +468,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void OwnFaction_IsTheGoblinNextToTheTroll_NotThePlayerOrTheTrollItself()
         {
-            MobSpeciesDefinition goblin = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_PATH);
+            MobSpeciesDefinition goblin = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_ARCHER);
             _settings.AddSpeciesForAuthoring(goblin);
             GameEntity troll = ReadyTroll();
             GameEntity archer = _factory.Create(goblin, new MobSpawn(_feet + new float3(2f, 0f, 0f), 0f));
@@ -491,7 +488,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity enemy = CreateEnemy(_feet + new float3(0f, 0f, 6f));
             troll.AddMobTarget(ENEMY_ID, enemy.position.Value, START_TICK, false);
             troll.AddMobSight(ENEMY_ID, enemy.position.Value);
-            CombatActionDefinition tornado = Action("TrollTornado");
+            CombatActionDefinition tornado = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_TORNADO);
             Assert.That(_mobAttackStarter.TryStart(troll, tornado, START_TICK, 0f), Is.True);
             MobSituationReader reader = new MobSituationReader(_game, _settings, new WorldSeed(),
                 bodyHitboxFinderDependency: _testComposition.Get<BodyHitboxFinder>(),
@@ -510,7 +507,7 @@ namespace _Project.Code.Tests.Combat
             uint spinTick = START_TICK + (uint)tornado.WindupTicks;
             RunActionTo(troll, spinTick);
             float yawBefore = _movementStep.YawOf(troll.rotation.Value);
-            RotateTowardsMoveDirectionSystem rotate = new RotateTowardsMoveDirectionSystem(_contexts, AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH), _catalog,
+            RotateTowardsMoveDirectionSystem rotate = new RotateTowardsMoveDirectionSystem(_contexts, _contentFinder.LoadGameplayAssets().MovementSettings, _catalog,
                 mobTurnRulesDependency: _testComposition.Get<MobTurnRules>(),
                 movementStepDependency: _movementStep,
                 wallFinderDependency: _testComposition.Get<WallFinder>(),
@@ -527,10 +524,10 @@ namespace _Project.Code.Tests.Combat
         public void ShortTornado_BrakeSlowsTheSpinEvenlyToAStop()
         {
             GameEntity troll = ReadyTroll();
-            CombatActionDefinition tornado = Action("TrollTornado");
+            CombatActionDefinition tornado = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_TORNADO);
             Assert.That(_mobAttackStarter.TryStart(troll, tornado, START_TICK, 0f), Is.True);
             uint brakeStart = START_TICK + (uint)(tornado.WindupTicks + tornado.ActiveTicks);
-            RotateTowardsMoveDirectionSystem rotate = new RotateTowardsMoveDirectionSystem(_contexts, AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH), _catalog,
+            RotateTowardsMoveDirectionSystem rotate = new RotateTowardsMoveDirectionSystem(_contexts, _contentFinder.LoadGameplayAssets().MovementSettings, _catalog,
                 mobTurnRulesDependency: _testComposition.Get<MobTurnRules>(),
                 movementStepDependency: _movementStep,
                 wallFinderDependency: _testComposition.Get<WallFinder>(),
@@ -649,14 +646,6 @@ namespace _Project.Code.Tests.Combat
         private TargetsInVolumeCombatTargetingData Targeting(CombatActionDefinition action, int index)
         {
             return (TargetsInVolumeCombatTargetingData)action.Instructions[index].Targeting;
-        }
-
-        private CombatActionDefinition Action(string name)
-        {
-            CombatActionDefinition action = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + name + ".asset");
-            Assert.That(action, Is.Not.Null, name);
-
-            return action;
         }
 
         private float MeasureTurnAt(GameEntity troll, RotateTowardsMoveDirectionSystem rotate, uint tick)

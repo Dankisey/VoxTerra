@@ -15,6 +15,7 @@ using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
@@ -22,10 +23,6 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class WingedAssetTests
     {
-        private const string RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/WingedRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/WingedRig.asset";
-        private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Winged/Winged.asset";
-        private const string TERRAIN_PATH = "Assets/_Project/Settings/World/TerrainSettings.asset";
         private const float FRAME = 1f / 60f;
         private const float POSITION_TOLERANCE = 0.0001f;
         private const int SEED = 1337;
@@ -38,6 +35,7 @@ namespace _Project.Code.Tests.Characters
         private readonly CreatureRigBinder _creatureRigBinder;
         private readonly CreatureSpeciesValidator _creatureSpeciesValidator;
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public WingedAssetTests()
         {
@@ -50,9 +48,9 @@ namespace _Project.Code.Tests.Characters
         public void SetUp()
         {
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
-            _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+            _species = _contentFinder.FindBody(MobSpeciesIds.BAT);
 
-            Assert.IsNotNull(_species, SPECIES_PATH);
+            Assert.IsNotNull(_species, "MobVisualCatalog has no bat body");
         }
 
         [TearDown]
@@ -68,17 +66,18 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Rig_ImportsWithoutAnAnimator()
         {
-            ModelImporter importer = AssetImporter.GetAtPath(RIG_MODEL_PATH) as ModelImporter;
+            string modelPath = AssetDatabase.GetAssetPath(_species.Model);
+            ModelImporter importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
 
-            Assert.IsNotNull(importer, RIG_MODEL_PATH);
+            Assert.IsNotNull(importer, modelPath);
             Assert.AreEqual(ModelImporterAnimationType.None, importer.animationType);
         }
 
         [Test]
         public void Rig_MatchesItsConstants()
         {
-            CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            GameObject model = Track(Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RIG_MODEL_PATH)));
+            CreatureRigDefinition rig = _species.Rig;
+            GameObject model = Track(Object.Instantiate(_species.Model));
             Transform[] bones = _creatureRigBinder.Bind(model.transform, rig);
 
             foreach (CreatureRigSlot slot in rig.Slots)
@@ -347,7 +346,7 @@ namespace _Project.Code.Tests.Characters
 
         private TerrainParams Terrain()
         {
-            return AssetDatabase.LoadAssetAtPath<TerrainSettings>(TERRAIN_PATH).Terrain;
+            return _contentFinder.LoadGameplayAssets().TerrainSettings.Terrain;
         }
     }
 }

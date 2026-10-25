@@ -5,9 +5,9 @@ using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using _Project.Code.Editor.Content;
 
 namespace _Project.Code.Tests.Combat
@@ -15,9 +15,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class StrikeTrackTests
     {
-        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
-        private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-
         private const ushort KATANA_WEAPON_ID = 1;
         private const int SAMPLES = 120;
         private const float SCALE = 1f;
@@ -55,6 +52,7 @@ namespace _Project.Code.Tests.Combat
         private readonly ActionTrackPoses _actionTrackPoses;
         private readonly StrikeVolumeFinder _strikeVolumeFinder;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public StrikeTrackTests()
         {
             _actionTrackPoses = _testComposition.Get<ActionTrackPoses>();
@@ -603,19 +601,18 @@ namespace _Project.Code.Tests.Combat
 
         private ActionPresentationCatalog LoadPresentation()
         {
-            ActionPresentationCatalog catalog =
-                AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
+            ActionPresentationCatalog catalog = _contentFinder.LoadGameplayAssets().ActionPresentationCatalog;
 
-            Assert.That(catalog, Is.Not.Null, PRESENTATION_CATALOG_PATH);
+            Assert.That(catalog, Is.Not.Null, "GameplayAssets has no action presentation catalog");
 
             return catalog;
         }
 
         private CombatCatalog LoadCombat()
         {
-            CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
+            CombatCatalog catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
 
-            Assert.That(catalog, Is.Not.Null, COMBAT_CATALOG_PATH);
+            Assert.That(catalog, Is.Not.Null, "GameplayAssets has no combat catalog");
 
             return catalog;
         }

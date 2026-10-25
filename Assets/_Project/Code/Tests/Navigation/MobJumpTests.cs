@@ -7,11 +7,11 @@ using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Combat.Defaults;
+using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Combat.Targeting;
@@ -25,7 +25,6 @@ namespace _Project.Code.Tests.Navigation
     [TestFixture]
     public sealed class MobJumpTests
     {
-        private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
         private const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;
         private const int SURFACE = MovementTestWorld.FLAT_SURFACE_HEIGHT;
         private const int TAKEOFF_X = 2;
@@ -49,6 +48,7 @@ namespace _Project.Code.Tests.Navigation
         private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
         private readonly ActionEventRules _actionEventRules = new ActionEventRules();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public MobJumpTests()
         {
             _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
@@ -155,8 +155,7 @@ namespace _Project.Code.Tests.Navigation
 
         private MobSpeciesDefinition LoadWolf()
         {
-            MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
-            Assert.That(wolf, Is.Not.Null, WOLF_PATH);
+            MobSpeciesDefinition wolf = _contentFinder.FindSpecies(MobSpeciesIds.WOLF);
             Assert.That(wolf.PathSettings, Is.Not.Null, "Werewolf has no path settings");
 
             return wolf;

@@ -5,10 +5,10 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Tests.Combat.Defaults;
+using _Project.Code.Tests.Infrastructure;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
@@ -21,7 +21,6 @@ namespace _Project.Code.Tests.Movement
     [TestFixture]
     public sealed class MobKnockbackTests
     {
-        private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
         private const float KICK_SPEED = 8f;
         private const int TICKS_AFTER_KICK = 15;
 
@@ -33,6 +32,7 @@ namespace _Project.Code.Tests.Movement
         private uint _tick = 100u;
         private readonly CombatCatalogDefaults _combatCatalogDefaults;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public MobKnockbackTests()
         {
             _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
@@ -105,7 +105,7 @@ namespace _Project.Code.Tests.Movement
 
         private GameEntity CreateRunningWolf()
         {
-            MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
+            MobSpeciesDefinition species = _contentFinder.FindSpecies(MobSpeciesIds.WOLF);
             GameEntity wolf = _mobs.Create(species, new MobSpawn(new GroundPositionFinder().At(0.5f, -20.5f), 0f));
             RunTicks(2);
             wolf.ReplaceDirection(new float3(0f, 0f, 1f));

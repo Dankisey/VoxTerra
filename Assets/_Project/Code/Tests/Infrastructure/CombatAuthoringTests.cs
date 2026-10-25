@@ -19,7 +19,8 @@ namespace _Project.Code.Tests.Infrastructure
     [TestFixture]
     public sealed class CombatAuthoringTests
     {
-        private const string ROOT = "Assets/_Project/CombatAuthoringTestTemp";
+        private const string TEMP_FOLDER_NAME = "CombatAuthoringTestTemp";
+        private const string ROOT = TestAssetPaths.PROJECT_FOLDER + "/" + TEMP_FOLDER_NAME;
         private const string REGISTRY_PATH = ROOT + "/Registry.asset";
         private const ushort FIRST_ID = 1;
         private const ushort SECOND_ID = 2;
@@ -87,7 +88,7 @@ namespace _Project.Code.Tests.Infrastructure
             Assert.That(AssetDatabase.IsValidFolder(ROOT), Is.False, "Temporary test folder already exists; it will not be overwritten.");
             Undo.IncrementCurrentGroup();
             _undoGroup = Undo.GetCurrentGroup();
-            AssetDatabase.CreateFolder("Assets/_Project", "CombatAuthoringTestTemp");
+            AssetDatabase.CreateFolder(TestAssetPaths.PROJECT_FOLDER, TEMP_FOLDER_NAME);
             _ownsFolder = true;
             _registry = Save(ScriptableObject.CreateInstance<CombatIdRegistry>(), "Registry");
             _assets = new CombatDefinitionAssets(ROOT);

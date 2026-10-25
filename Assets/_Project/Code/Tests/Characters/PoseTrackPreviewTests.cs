@@ -18,19 +18,18 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class PoseTrackPreviewTests
     {
-        private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
-        private const string ANIMATION_PATH = "Assets/_Project/Settings/Combat/Animations/";
         private const float TOLERANCE = 1e-5f;
         private const uint START_TICK = 100u;
         private const string SAVE_TEST_PATH = "Assets/_Project/Code/Tests/Characters/PoseTrackSaveTest.asset";
         private readonly PoseTrackFactory _poseTrackFactory;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public PoseTrackPreviewTests()
         {
@@ -40,8 +39,8 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void BodyAbility_PreviewsEveryEquippedWeaponAndUnarmedWithTheSameActionTiming()
         {
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
-            StrikeAnimation animation = AssetDatabase.LoadAssetAtPath<StrikeAnimation>(ANIMATION_PATH + "Kick.asset");
+            CombatCatalog combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
+            StrikeAnimation animation = FindStrikeAnimation(CombatContentIds.Actions.Abilities.KICK);
             List<PoseTrackPlay> plays = new PoseTrackPlayFinder().FindPlaysOf(animation.Track);
             List<ushort> weapons = new List<ushort>();
             int actionTicks = 0;
@@ -75,8 +74,8 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void ArmedAbility_PreviewsOnlyCompatibleMeleeWeapons()
         {
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
-            StrikeAnimation animation = AssetDatabase.LoadAssetAtPath<StrikeAnimation>(ANIMATION_PATH + "Parry.asset");
+            CombatCatalog combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
+            StrikeAnimation animation = FindStrikeAnimation(CombatContentIds.Actions.Abilities.PARRY);
             List<PoseTrackPlay> plays = new PoseTrackPlayFinder().FindPlaysOf(animation.Track);
             List<ushort> weapons = new List<ushort>();
 
@@ -220,6 +219,16 @@ namespace _Project.Code.Tests.Characters
             {
                 EditorSceneManager.ClosePreviewScene(scene);
             }
+        }
+
+        private StrikeAnimation FindStrikeAnimation(ushort actionId)
+        {
+            CombatActionDefinition action = _contentFinder.FindAction(actionId);
+            ActionPresentationCatalog presentations = _contentFinder.LoadGameplayAssets().ActionPresentationCatalog;
+            bool hasAnimation = presentations.TryGetPose(action, out StrikeAnimation animation);
+            Assert.That(hasAnimation, Is.True, "ActionPresentationCatalog has no strike animation for action " + actionId);
+
+            return animation;
         }
     }
 }

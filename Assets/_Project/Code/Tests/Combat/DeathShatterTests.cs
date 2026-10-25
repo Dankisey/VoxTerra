@@ -4,10 +4,10 @@ using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Combat.Death;
 using _Project.Code.Client.Presentation.Combat.Scatter;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 
@@ -16,7 +16,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class DeathShatterTests
     {
-        private const string BODY_MATERIAL_PATH = "Assets/_Project/Art/Materials/Character.mat";
         private const uint SEED = 7u;
         private const float FRAME_SECONDS = 1f / 60f;
         private const float COLOR_TOLERANCE = 0.001f;
@@ -43,6 +42,7 @@ namespace _Project.Code.Tests.Combat
         private readonly List<Object> _owned = new List<Object>();
         private readonly List<ScatterCube> _cubes = new List<ScatterCube>();
         private readonly HashSet<int> _existingShatters = new HashSet<int>();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
 
         private Material _bodyMaterial;
         private DeathShatterVisual _visual;
@@ -52,7 +52,7 @@ namespace _Project.Code.Tests.Combat
         [SetUp]
         public void SetUp()
         {
-            _bodyMaterial = AssetDatabase.LoadAssetAtPath<Material>(BODY_MATERIAL_PATH);
+            _bodyMaterial = _contentFinder.LoadGameplayAssets().CharacterMaterial;
             Assert.That(_bodyMaterial, Is.Not.Null);
             _visual = new DeathShatterVisual();
             _shatterer = new BodyShatterer(

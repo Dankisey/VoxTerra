@@ -4,24 +4,22 @@ using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using NUnit.Framework;
-using UnityEditor;
 using Unity.Mathematics;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.AI
 {
     [TestFixture]
     public sealed class GoblinFactionContentTests
     {
-        private const string SETTINGS_PATH = "Assets/_Project/Settings/Mobs/MobSettings.asset";
-        private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
-        private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private readonly MobAttackStarter _mobAttackStarter;
         private readonly MobFactionRules _mobFactionRules;
         private readonly TeamRelation _teamRelation;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public GoblinFactionContentTests()
         {
             _mobAttackStarter = _testComposition.Get<MobAttackStarter>();
@@ -32,9 +30,9 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void ShippedGoblin_CanStartItsBowShotWhileSwimming()
         {
-            MobSettings settings = AssetDatabase.LoadAssetAtPath<MobSettings>(SETTINGS_PATH);
-            MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH);
-            CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
+            MobSettings settings = _contentFinder.LoadGameplayAssets().MobSettings;
+            MobSpeciesDefinition species = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_ARCHER);
+            CombatCatalog catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
             Contexts contexts = new Contexts();
             MobEntityFactory factory = new MobEntityFactory(contexts, new NetworkIdAllocator(contexts), catalog, settings);
             GameEntity mob = factory.Create(species, new MobSpawn(float3.zero, 0f));
@@ -53,9 +51,9 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void ShippedGoblin_SpawnsAsAnEnemyOfPlayers()
         {
-            MobSettings settings = AssetDatabase.LoadAssetAtPath<MobSettings>(SETTINGS_PATH);
-            MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH);
-            CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
+            MobSettings settings = _contentFinder.LoadGameplayAssets().MobSettings;
+            MobSpeciesDefinition species = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_ARCHER);
+            CombatCatalog catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
             Assert.That(settings, Is.Not.Null);
             Assert.That(species, Is.Not.Null);
             Assert.That(catalog, Is.Not.Null);

@@ -24,7 +24,6 @@ namespace _Project.Code.Editor.Mobs
 {
     public sealed class GoblinSpearmanContentBuilder
     {
-        private const ushort SPECIES_ID = 5;
         private const string SPECIES_NAME = "Goblin Spearman";
         private const ushort THRUST_ID = 16;
         private const ushort CHARGE_ID = 17;
@@ -116,7 +115,7 @@ namespace _Project.Code.Editor.Mobs
                 AssetDatabase.CreateAsset(behaviour, BEHAVIOUR_PATH);
             }
 
-            species.ApplyForAuthoring(SPECIES_ID, SPECIES_NAME);
+            species.ApplyForAuthoring(MobSpeciesIds.GOBLIN_SPEARMAN, SPECIES_NAME);
             species.ApplyBehaviourForAuthoring(behaviour);
             species.ApplyPathSettingsForAuthoring(_contentAssetStore.LoadRequired<MobPathSettings>(PATHS_PATH, "goblin paths: run the archer builder first"));
             settings.AddSpeciesForAuthoring(species);

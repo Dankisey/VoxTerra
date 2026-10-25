@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Stagger;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 
@@ -10,13 +10,13 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class StaggerStarsLifecycleTests
     {
-        private const string AREA_MATERIAL_PATH = "Assets/_Project/Art/Materials/Area.mat";
         private const float BODY_SCALE = 1f;
         private const float FRAME_SECONDS = 1f / 60f;
         private const float FULL_OPACITY = 1f;
 
         private readonly HashSet<int> _existingRoots = new HashSet<int>();
         private readonly List<Object> _ownedResources = new List<Object>();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
 
         private StaggerStars _stars;
         private GameObject _root;
@@ -36,7 +36,7 @@ namespace _Project.Code.Tests.Combat
                     _existingRoots.Add(candidate.GetInstanceID());
             }
 
-            Material source = AssetDatabase.LoadAssetAtPath<Material>(AREA_MATERIAL_PATH);
+            Material source = _contentFinder.LoadGameplayAssets().AreaMaterial;
             Assert.That(source, Is.Not.Null);
             StaggerStarsVisual visual = new StaggerStarsVisual();
             Mesh mesh = _staggerStarMesh.Build(visual);

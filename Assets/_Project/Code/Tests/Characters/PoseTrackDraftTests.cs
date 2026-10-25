@@ -12,15 +12,13 @@ using _Project.Code.Client.Presentation.Characters.Climb;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class PoseTrackDraftTests
     {
-        private const string MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
-        private const string ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
         private const float FULL_WEIGHT = 1f;
         private const float HALF_WEIGHT = 0.5f;
         private const float BODY_LEAN = 90f;
@@ -48,6 +46,7 @@ namespace _Project.Code.Tests.Characters
         private readonly CharacterProportionCalculator _characterProportionCalculator;
         private readonly PoseTrackFactory _poseTrackFactory;
         private readonly PoseTrackValidator _poseTrackValidator;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public PoseTrackDraftTests()
         {
@@ -296,12 +295,12 @@ namespace _Project.Code.Tests.Characters
 
         private void CreateRig(float scale)
         {
-            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
-            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            _animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
-            Assert.IsNotNull(model, MODEL_PATH);
-            Assert.IsNotNull(definition, RIG_PATH);
-            Assert.IsNotNull(_animation, ANIMATION_PATH);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
+            CreatureRigDefinition definition = _contentFinder.LoadGameplayAssets().CharacterRig;
+            _animation = _contentFinder.LoadGameplayAssets().CharacterAnimation;
+            Assert.IsNotNull(model, TestAssetPaths.CHARACTER_RIG_MODEL);
+            Assert.IsNotNull(definition, "GameplayAssets has no character rig");
+            Assert.IsNotNull(_animation, "GameplayAssets has no character animation");
             GameObject root = new GameObject("Pose track draft test");
             _created.Add(root);
             root.transform.SetPositionAndRotation(_rootPosition, _heading);

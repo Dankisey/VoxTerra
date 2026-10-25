@@ -11,15 +11,13 @@ using UnityEngine;
 using _Project.Code.Client.Presentation.Characters.Climb;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Editor.Content;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class GlidePoseTests
     {
-        private const string MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
-        private const string ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
         private const float FRAME = 1f / 60f;
         private const int SETTLE_FRAMES = 120;
         private const float LEAN_TOLERANCE_DEGREES = 6f;
@@ -49,6 +47,7 @@ namespace _Project.Code.Tests.Characters
         private readonly PosePartGeometryFactory _posePartGeometryFactory;
         private readonly PoseTrackSampler _poseTrackSampler;
         private readonly WallLimbReach _wallLimbReach;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public GlidePoseTests()
         {
@@ -64,13 +63,13 @@ namespace _Project.Code.Tests.Characters
         public void SetUp()
         {
             GameObject root = new GameObject("Glide pose test");
-            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
-            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
+            CreatureRigDefinition definition = _contentFinder.LoadGameplayAssets().CharacterRig;
+            CharacterAnimationSettings animation = _contentFinder.LoadGameplayAssets().CharacterAnimation;
 
-            Assert.IsNotNull(model, MODEL_PATH);
-            Assert.IsNotNull(definition, RIG_PATH);
-            Assert.IsNotNull(animation, ANIMATION_PATH);
+            Assert.IsNotNull(model, TestAssetPaths.CHARACTER_RIG_MODEL);
+            Assert.IsNotNull(definition, "GameplayAssets has no character rig");
+            Assert.IsNotNull(animation, "GameplayAssets has no character animation");
 
             _created.Add(root);
             Object.Instantiate(model, root.transform, false);

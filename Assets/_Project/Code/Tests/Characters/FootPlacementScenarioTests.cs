@@ -18,14 +18,13 @@ using Object = UnityEngine.Object;
 using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class FootPlacementScenarioTests
     {
-        private const string MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
         private const float FRAME_SECONDS = 1f / 60f;
         private const float ANKLE_HEIGHT = 0.125f;
         private const float HIP_HEIGHT = 0.5f;
@@ -70,6 +69,7 @@ namespace _Project.Code.Tests.Characters
         private readonly CharacterProportionCalculator _characterProportionCalculator;
         private readonly BonePlacement _bonePlacement = new BonePlacement();
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public FootPlacementScenarioTests()
         {
@@ -455,8 +455,8 @@ namespace _Project.Code.Tests.Characters
                 _hasScene = true;
             }
 
-            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
-            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
+            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
+            CreatureRigDefinition definition = _contentFinder.LoadGameplayAssets().CharacterRig;
             GameObject instance = Object.Instantiate(asset, new InstantiateParameters { scene = _scene });
             _roots.Add(instance);
             instance.transform.position = root;

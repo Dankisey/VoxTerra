@@ -15,14 +15,13 @@ using Object = UnityEngine.Object;
 using _Project.Code.Client.Presentation.Characters.Climb;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Editor.Content;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class GliderModelTests
     {
-        private const string CHARACTER_MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
         private const string LEFT_GRIP_PATH = "Frame/LeftGrip";
         private const string RIGHT_GRIP_PATH = "Frame/RightGrip";
         private const float FULL_SIZE = 1f;
@@ -56,6 +55,7 @@ namespace _Project.Code.Tests.Characters
         private readonly PosePartGeometryFactory _posePartGeometryFactory;
         private readonly PoseTrackSampler _poseTrackSampler;
         private readonly WallLimbReach _wallLimbReach;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public GliderModelTests()
         {
@@ -244,10 +244,10 @@ namespace _Project.Code.Tests.Characters
 
         private void CreateRig(float armatureScale, float viewScale)
         {
-            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(CHARACTER_MODEL_PATH);
-            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            Assert.IsNotNull(model, CHARACTER_MODEL_PATH);
-            Assert.IsNotNull(definition, RIG_PATH);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
+            CreatureRigDefinition definition = _contentFinder.LoadGameplayAssets().CharacterRig;
+            Assert.IsNotNull(model, TestAssetPaths.CHARACTER_RIG_MODEL);
+            Assert.IsNotNull(definition, "GameplayAssets has no character rig");
             GameObject root = CreateRoot("Glider pose test");
             root.transform.SetPositionAndRotation(_rootPosition, _rootRotation);
             root.transform.localScale = Vector3.one * viewScale;

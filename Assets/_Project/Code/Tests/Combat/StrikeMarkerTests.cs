@@ -1,11 +1,12 @@
 using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Client.Presentation.Combat.Zones;
 using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 
@@ -14,8 +15,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class StrikeMarkerTests
     {
-        private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
-        private const string ACTIONS_PATH = "Assets/_Project/Settings/Combat/Actions/";
         private const uint WINDUP_START = 200u;
         private const uint WINDUP_TICKS = 45u;
         private const float FLOP_RADIUS = 4f;
@@ -25,6 +24,7 @@ namespace _Project.Code.Tests.Combat
         private readonly StrikeMarkerTiming _strikeMarkerTiming;
         private readonly StrikeVolumeFinder _strikeVolumeFinder;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public StrikeMarkerTests()
         {
             _areaMesh = _testComposition.Get<AreaMesh>();
@@ -61,16 +61,26 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void TrollBellyFlop_IsTheOnlyTrollMoveWithAMarker_AndItsCircleIsTheStrikeVolume()
         {
-            ActionPresentationCatalog catalog = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
+            ActionPresentationCatalog catalog = _contentFinder.LoadGameplayAssets().ActionPresentationCatalog;
 
-            foreach (string name in new[] { "TrollOverheadStrike", "TrollSweep", "TrollBellyFlop", "TrollTornado", "TrollLongTornado" })
+            ushort[] trollMoveIds =
             {
-                CombatActionDefinition action = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + name + ".asset");
-                Assert.That(catalog.TryGetPresentation(action, out ActionPresentation presentation), Is.True, name);
-                Assert.That(presentation.ShowsStrikeMarker, Is.EqualTo(name == "TrollBellyFlop"), name);
+                CombatContentIds.Actions.Creatures.TROLL_OVERHEAD_STRIKE,
+                CombatContentIds.Actions.Creatures.TROLL_SWEEP,
+                CombatContentIds.Actions.Creatures.TROLL_BELLY_FLOP,
+                CombatContentIds.Actions.Creatures.TROLL_TORNADO,
+                CombatContentIds.Actions.Creatures.TROLL_LONG_TORNADO
+            };
+
+            foreach (ushort actionId in trollMoveIds)
+            {
+                CombatActionDefinition action = _contentFinder.FindAction(actionId);
+                bool isBellyFlop = actionId == CombatContentIds.Actions.Creatures.TROLL_BELLY_FLOP;
+                Assert.That(catalog.TryGetPresentation(action, out ActionPresentation presentation), Is.True, action.name);
+                Assert.That(presentation.ShowsStrikeMarker, Is.EqualTo(isBellyFlop), action.name);
             }
 
-            CombatActionDefinition flop = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + "TrollBellyFlop.asset");
+            CombatActionDefinition flop = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_BELLY_FLOP);
             CombatHitShapeDefinition volume = _strikeVolumeFinder.FindFirstTargetVolume(flop);
             Assert.That(volume.Type, Is.EqualTo(CombatHitShapeType.Capsule), "Marker only draws circles");
             Assert.That(volume.Radius, Is.EqualTo(FLOP_RADIUS).Within(TOLERANCE));

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Creatures;
-using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Hitboxes;
@@ -12,7 +11,6 @@ using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
@@ -26,22 +24,18 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class BodyHitboxTests
     {
-        private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
-        private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
-        private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
-        private const string VISUALS_PATH = "Assets/_Project/Settings/Mobs/MobVisualCatalog.asset";
-        private const string MOVEMENT_PATH = "Assets/_Project/Settings/Movement/MovementSettings.asset";
         private const byte ZONE = 0;
         private const float FULL = 1f;
         private const uint TARGET_ID = 5u;
 
         private const float PART_TOLERANCE = 0.1f;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
         [Test]
         public void WolfSnout_IsHitOutsideTheMovementCapsule()
         {
-            MobSpeciesDefinition wolf = Load<MobSpeciesDefinition>(WOLF_PATH);
+            MobSpeciesDefinition wolf = _contentFinder.FindSpecies(MobSpeciesIds.WOLF);
             CombatHitShape strikeAtSnout = Sphere(new float3(0f, 0.9f, 1.25f), 0.1f);
 
             bool isHitByBody = IsHit(strikeAtSnout, wolf.Hitbox);
@@ -54,7 +48,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void WolfHitbox_TurnsWithTheBody()
         {
-            MobSpeciesDefinition wolf = Load<MobSpeciesDefinition>(WOLF_PATH);
+            MobSpeciesDefinition wolf = _contentFinder.FindSpecies(MobSpeciesIds.WOLF);
             CombatHitShape strikeOnTheRight = Sphere(new float3(1.25f, 0.9f, 0f), 0.1f);
             quaternion facingRight = quaternion.RotateY(math.PI * 0.5f);
 
@@ -65,7 +59,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BatWing_IsNotHit_ButItsBodyAndHeadAre()
         {
-            MobSpeciesDefinition bat = Load<MobSpeciesDefinition>(BAT_PATH);
+            MobSpeciesDefinition bat = _contentFinder.FindSpecies(MobSpeciesIds.BAT);
             CombatHitShape arrowAtWingTip = Sphere(new float3(1.2f, 0.35f, 0f), 0.05f);
             CombatHitShape arrowAtBody = Sphere(new float3(0f, 0.31f, -0.2f), 0.05f);
             CombatHitShape arrowAtHead = Sphere(new float3(0f, 0.4f, 0.45f), 0.05f);
@@ -75,14 +69,13 @@ namespace _Project.Code.Tests.Combat
             Assert.That(ZoneOf(arrowAtHead, bat.Hitbox), Is.EqualTo(BodyHitbox.HEAD_ZONE));
         }
 
-        [TestCase(WOLF_PATH, (ushort)1)]
-        [TestCase(BAT_PATH, (ushort)2)]
-        [TestCase(GOBLIN_PATH, (ushort)3)]
-        public void SpeciesBoxes_MatchTheTorsoAndHeadOfTheModel(string speciesPath, ushort speciesId)
+        [TestCase(MobSpeciesIds.WOLF)]
+        [TestCase(MobSpeciesIds.BAT)]
+        [TestCase(MobSpeciesIds.GOBLIN_ARCHER)]
+        public void SpeciesBoxes_MatchTheTorsoAndHeadOfTheModel(ushort speciesId)
         {
-            MobSpeciesDefinition species = Load<MobSpeciesDefinition>(speciesPath);
-            MobVisualCatalog visuals = Load<MobVisualCatalog>(VISUALS_PATH);
-            Assert.That(visuals.TryGetBody(speciesId, out CreatureSpecies body), Is.True);
+            MobSpeciesDefinition species = _contentFinder.FindSpecies(speciesId);
+            CreatureSpecies body = _contentFinder.FindBody(speciesId);
 
             using GameObjectFactory objects = new GameObjectFactory(new PreloadedAssetsLoader());
             CreatureBody assembled = new CreatureAssembler(null, objects,
@@ -122,7 +115,8 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Player_LiesInWaterAndOnTheGlider_AndStandsOtherwise()
         {
-            MovementSettings movement = Load<MovementSettings>(MOVEMENT_PATH);
+            MovementSettings movement = _contentFinder.LoadGameplayAssets().MovementSettings;
+            Assert.That(movement, Is.Not.Null, "GameplayAssets has no movement settings");
             Contexts contexts = new Contexts();
             ResolvePlayerHitboxesSystem system = new ResolvePlayerHitboxesSystem(contexts, movement);
             GameEntity player = contexts.game.CreateEntity();
@@ -256,14 +250,6 @@ namespace _Project.Code.Tests.Combat
         private CombatHitShape Sphere(float3 center, float radius)
         {
             return new CombatHitShape(CombatHitShapeType.Sphere, center, 0f, radius, 0f, 0f, ZONE, FULL);
-        }
-
-        private T Load<T>(string path) where T : Object
-        {
-            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
-            Assert.That(asset, Is.Not.Null, path);
-
-            return asset;
         }
     }
 }

@@ -34,11 +34,10 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class ActionVisualPoolTests
     {
-        private const string MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
         private const float LIFETIME_SECONDS = 1f;
         private const uint SEED = 1u;
 
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private GameObject _root;
         private GameObject _prefab;
         private GameObjectPool _pool;
@@ -59,8 +58,8 @@ namespace _Project.Code.Tests.Combat
             );
             _prefab = new GameObject("Action visual prefab");
             _root = new GameObject("Action visual character");
-            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
-            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
+            CreatureRigDefinition definition = _contentFinder.LoadGameplayAssets().CharacterRig;
             Assert.That(model, Is.Not.Null);
             Assert.That(definition, Is.Not.Null);
             Object.Instantiate(model, _root.transform, false);

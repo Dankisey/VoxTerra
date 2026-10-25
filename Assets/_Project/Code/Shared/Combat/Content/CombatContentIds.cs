@@ -31,6 +31,7 @@ namespace _Project.Code.Shared.Combat.Content
             public const ushort DODGE_IFRAMES = 9;
             public const ushort SPAWN_PROTECTION = 10;
             public const ushort RETURN_HOME_SHIELD = 11;
+            public const ushort GOBLIN_RALLY = 12;
         }
 
         public static class Weapons
@@ -87,6 +88,14 @@ namespace _Project.Code.Shared.Combat.Content
 
             public static class Creatures
             {
+                public const ushort TROLL_OVERHEAD_STRIKE = 10;
+                public const ushort TROLL_SWEEP = 11;
+                public const ushort TROLL_BELLY_FLOP = 12;
+                public const ushort TROLL_TORNADO = 13;
+                public const ushort TROLL_LONG_TORNADO = 14;
+                public const ushort TROLL_GOBLIN_THROW = 18;
+                public const ushort TROLL_EMPTY_HAND = 19;
+                public const ushort TROLL_ROAR = 20;
                 public const ushort WOLF_BITE = 301;
                 public const ushort GOBLIN_BOW_SHOT = 302;
             }

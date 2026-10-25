@@ -1,10 +1,10 @@
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
@@ -19,18 +19,17 @@ namespace _Project.Code.Tests.Creatures
     [TestFixture]
     public sealed class CreatureAssemblyContentTests
     {
-        private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset";
-
         private GameObjectFactory _objects;
         private CreatureBody _body;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
 
         [SetUp]
         public void SetUp()
         {
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
-            CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+            CreatureSpecies species = _contentFinder.FindBody(MobSpeciesIds.WOLF);
             Assert.That(species, Is.Not.Null);
             _body = new CreatureAssembler(null, _objects,
                 bonePlacementDependency: _testComposition.Get<BonePlacement>(),

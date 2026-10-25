@@ -6,18 +6,18 @@ using UnityEditor;
 using UnityEngine;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Editor.Content;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class HumanoidTorsoBindingTests
     {
-        private const string MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
         private const float VIEW_SCALE = 1.25f;
         private const float EPSILON = 0.0001f;
 
         private GameObject _root;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
 
         [TearDown]
@@ -62,8 +62,8 @@ namespace _Project.Code.Tests.Characters
 
         private CreatureRigView CreateRig(float modelScale)
         {
-            GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
-            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
+            GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
+            CreatureRigDefinition definition = _contentFinder.LoadGameplayAssets().CharacterRig;
             Assert.That(source, Is.Not.Null);
             Assert.That(definition, Is.Not.Null);
             _root = new GameObject("Humanoid torso view");

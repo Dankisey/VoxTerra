@@ -15,15 +15,13 @@ using UnityEngine;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Editor.Content;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class ClimbScenarioPoseTests
     {
-        private const string MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
-        private const string ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
         private const float SPEED = 6f;
         private const float JUMP_SPEED = 9f;
         private const float FULL_STAMINA = 100f;
@@ -85,6 +83,7 @@ namespace _Project.Code.Tests.Characters
         private readonly FootReach _footReach;
         private readonly PosePartGeometryFactory _posePartGeometryFactory;
         private readonly WallLimbReach _wallLimbReach;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public ClimbScenarioPoseTests()
         {
@@ -100,9 +99,9 @@ namespace _Project.Code.Tests.Characters
         public void SetUp()
         {
             _root = new GameObject("Climb scenario pose test");
-            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
-            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
+            CreatureRigDefinition definition = _contentFinder.LoadGameplayAssets().CharacterRig;
+            CharacterAnimationSettings animation = _contentFinder.LoadGameplayAssets().CharacterAnimation;
             Object.Instantiate(model, _root.transform, false);
             _rig = _testComposition.AddComponent<CreatureRigView>(_root);
             _rig.Bind(definition);

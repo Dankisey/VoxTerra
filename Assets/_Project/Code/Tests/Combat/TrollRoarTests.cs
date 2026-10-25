@@ -1,12 +1,13 @@
 using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Tests.AI;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 
@@ -15,8 +16,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class TrollRoarTests
     {
-        private const string ROAR_PATH = "Assets/_Project/Settings/Combat/Actions/TrollRoar.asset";
-        private const string RALLY_PATH = "Assets/_Project/Settings/Combat/Statuses/GoblinRally.asset";
         private const int SEED = 71;
         private const int BUDGET = 3;
         private const int SETTLE_TICKS = 2;
@@ -28,6 +27,7 @@ namespace _Project.Code.Tests.Combat
         private readonly MobAttackStarter _mobAttackStarter;
         private readonly MovementStep _movementStep;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public TrollRoarTests()
         {
             _characterCapabilityRules = _testComposition.Get<CharacterCapabilityRules>();
@@ -47,7 +47,7 @@ namespace _Project.Code.Tests.Combat
                 Freeze(troll);
                 troll.ReplaceMobLookGoal(player.position.Value, false);
                 troll.ReplaceCombatActionTarget(player.networkId.Value);
-                CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
+                CombatActionDefinition roar = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_ROAR);
 
                 Assert.That(_mobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
                 float3 start = troll.position.Value;
@@ -90,8 +90,8 @@ namespace _Project.Code.Tests.Combat
                 float distantHealth = distant.health.Current;
                 float speed = goblin.moveSpeed.Value;
                 float damage = goblin.combatStats.Value.ValueOf(CombatStatKind.DamageDealt);
-                CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
-                StatusDefinition rally = AssetDatabase.LoadAssetAtPath<StatusDefinition>(RALLY_PATH);
+                CombatActionDefinition roar = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_ROAR);
+                StatusDefinition rally = _contentFinder.LoadGameplayAssets().CombatCatalog.Definitions.StatusById(CombatContentIds.Statuses.GOBLIN_RALLY);
                 troll.ReplaceCombatActionTarget(nearby.networkId.Value);
 
                 Assert.That(_mobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
@@ -127,7 +127,7 @@ namespace _Project.Code.Tests.Combat
                 Freeze(troll);
                 Freeze(goblin);
                 GameEntity player = scene.SpawnDurablePlayer(new float3(0f, ground, 5f));
-                CombatActionDefinition roar = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ROAR_PATH);
+                CombatActionDefinition roar = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_ROAR);
                 troll.ReplaceCombatActionTarget(player.networkId.Value);
                 Assert.That(_mobAttackStarter.TryStart(troll, roar, scene.Tick, 0f), Is.True);
                 uint instance = troll.combatActionState.Value.ActionInstanceId;

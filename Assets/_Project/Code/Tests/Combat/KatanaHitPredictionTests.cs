@@ -20,9 +20,9 @@ using _Project.Code.Shared.Net.Bridges;
 using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Combat.Defaults;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using _Project.Code.Client.Presentation.Characters.Actions;
@@ -45,10 +45,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class KatanaHitPredictionTests
     {
-        private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
-        private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
-        private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
-        private const string MOVEMENT_PATH = "Assets/_Project/Settings/Movement/MovementSettings.asset";
         private const uint TARGET_ID = 5u;
         private const byte WHOLE_BODY = 0;
         private const float FULL_DAMAGE = 1f;
@@ -72,6 +68,7 @@ namespace _Project.Code.Tests.Combat
         private readonly LivingEntityFinder _livingEntityFinder;
         private readonly ProjectileLaunchPoint _projectileLaunchPoint;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public KatanaHitPredictionTests()
         {
             _combatTargetLimitValidator = _testComposition.Get<CombatTargetLimitValidator>();
@@ -175,15 +172,15 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        [TestCase(BAT_PATH, 1.2f, 0.3f, 0f, 0f, false)]
-        [TestCase(BAT_PATH, 0f, 0.3f, -1.2f, 90f, false)]
-        [TestCase(BAT_PATH, 0f, 0.3f, 0f, 0f, true)]
-        [TestCase(BAT_PATH, 0.45f, 0.4f, 0f, 90f, true)]
-        [TestCase(BAT_PATH, 0.3f, 0.6f, 0f, 0f, false)]
-        [TestCase(WOLF_PATH, 0f, 0.9f, 1.25f, 0f, true)]
-        public void PredictedHit_MatchesTheServerBody(string path, float x, float y, float z, float yawDegrees, bool expectedHit)
+        [TestCase(MobSpeciesIds.BAT, 1.2f, 0.3f, 0f, 0f, false)]
+        [TestCase(MobSpeciesIds.BAT, 0f, 0.3f, -1.2f, 90f, false)]
+        [TestCase(MobSpeciesIds.BAT, 0f, 0.3f, 0f, 0f, true)]
+        [TestCase(MobSpeciesIds.BAT, 0.45f, 0.4f, 0f, 90f, true)]
+        [TestCase(MobSpeciesIds.BAT, 0.3f, 0.6f, 0f, 0f, false)]
+        [TestCase(MobSpeciesIds.WOLF, 0f, 0.9f, 1.25f, 0f, true)]
+        public void PredictedHit_MatchesTheServerBody(ushort speciesId, float x, float y, float z, float yawDegrees, bool expectedHit)
         {
-            MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(path);
+            MobSpeciesDefinition species = _contentFinder.FindSpecies(speciesId);
             Assert.That(species, Is.Not.Null);
             quaternion rotation = quaternion.RotateY(math.radians(yawDegrees));
             GameEntity target = _game.CreateEntity();
@@ -239,7 +236,7 @@ namespace _Project.Code.Tests.Combat
             const float HEIGHT = 1.9375f;
             const float FULL_HEALTH = 100f;
 
-            MovementSettings movement = AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH);
+            MovementSettings movement = _contentFinder.LoadGameplayAssets().MovementSettings;
             Contexts serverContexts = new Contexts();
             serverContexts.game.SetSimulationTick((int)TICK);
             quaternion rotation = quaternion.RotateY(math.radians(yawDegrees));
@@ -303,7 +300,7 @@ namespace _Project.Code.Tests.Combat
         public void GoblinSwimmingPrediction_UsesTheHitboxResolvedByTheServerAndReplicatedToTheClient(
             float yawDegrees, bool isSwimming, bool hasAction, bool atLyingTorso, bool expectedHit)
         {
-            MobSpeciesDefinition goblin = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_PATH);
+            MobSpeciesDefinition goblin = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_ARCHER);
             Assert.That(goblin, Is.Not.Null);
             Assert.That(goblin.SwimmingHitboxPivotHeight, Is.EqualTo(1.1f));
             Contexts serverContexts = new Contexts();
@@ -359,7 +356,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void KatanaAboveBat_DoesNotShowAFalseHitOnTheMovementCapsule()
         {
-            MobSpeciesDefinition bat = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(BAT_PATH);
+            MobSpeciesDefinition bat = _contentFinder.FindSpecies(MobSpeciesIds.BAT);
             CombatActionDefinition firstStrike = _catalog.Definitions.ActionById(CombatContentIds.Actions.Katana.FIRST_STRIKE);
 
             Assert.That(firstStrike, Is.Not.Null);

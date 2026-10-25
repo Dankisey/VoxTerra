@@ -11,8 +11,7 @@ namespace _Project.Code.Tests.Infrastructure
     [TestFixture]
     public sealed class GameplayAssetsAssignmentTests
     {
-        private const string CAMERA_PATH = "Assets/_Project/Settings/Camera/CameraSettings.asset";
-        private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
 
         private Object _root;
         private SerializedObject _serialized;
@@ -41,8 +40,8 @@ namespace _Project.Code.Tests.Infrastructure
         [Test]
         public void Assign_UsesContentRootWithoutSceneInstaller_AndCanRepeat()
         {
-            Object camera = AssetDatabase.LoadMainAssetAtPath(CAMERA_PATH);
-            Object catalog = AssetDatabase.LoadMainAssetAtPath(CATALOG_PATH);
+            Object camera = _contentFinder.LoadGameplayAssets().CameraSettings;
+            Object catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
             _assigner.Assign((GameplayAssets.CAMERA_SETTINGS_FIELD, camera), (GameplayAssets.COMBAT_CATALOG_FIELD, catalog));
             string snapshot = EditorJsonUtility.ToJson(_root);
             _assigner.Assign((GameplayAssets.CAMERA_SETTINGS_FIELD, camera), (GameplayAssets.COMBAT_CATALOG_FIELD, catalog));
@@ -55,7 +54,7 @@ namespace _Project.Code.Tests.Infrastructure
         [Test]
         public void Assign_MissingSecondField_DoesNotWriteFirstReference()
         {
-            Object camera = AssetDatabase.LoadMainAssetAtPath(CAMERA_PATH);
+            Object camera = _contentFinder.LoadGameplayAssets().CameraSettings;
             string snapshot = EditorJsonUtility.ToJson(_root);
 
             Assert.Throws<InvalidOperationException>(() => _assigner.Assign((GameplayAssets.CAMERA_SETTINGS_FIELD, camera), ("_removedField", camera)));
@@ -66,7 +65,7 @@ namespace _Project.Code.Tests.Infrastructure
         [Test]
         public void Assign_WrongAssetType_DoesNotWriteAnyReference()
         {
-            Object camera = AssetDatabase.LoadMainAssetAtPath(CAMERA_PATH);
+            Object camera = _contentFinder.LoadGameplayAssets().CameraSettings;
             string snapshot = EditorJsonUtility.ToJson(_root);
 
             Assert.Throws<InvalidOperationException>(() => _assigner.Assign((GameplayAssets.CAMERA_SETTINGS_FIELD, camera), (GameplayAssets.COMBAT_CATALOG_FIELD, camera)));

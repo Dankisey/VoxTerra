@@ -4,10 +4,10 @@ using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -25,8 +25,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class RenderPartsLifecycleTests
     {
-        private const string OUTLINE_PATH = "Assets/_Project/Art/Materials/Outline.mat";
-        private const string BODY_PATH = "Assets/_Project/Art/Materials/Character.mat";
         private const float OUTLINE_WIDTH = 0.035f;
         private const float GHOST = 0.75f;
 
@@ -37,6 +35,7 @@ namespace _Project.Code.Tests.Combat
         private CombatantBodyHider _hider;
         private int _changes;
         private readonly PreviewObjectCreator _previewObjectCreator = new PreviewObjectCreator();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
 
@@ -49,7 +48,7 @@ namespace _Project.Code.Tests.Combat
             SceneManager.MoveGameObjectToScene(_root, _scene);
             _parts = new CombatantRenderParts();
             _parts.Changed += OnChanged;
-            _painter = new BodyStatePainter(_parts, AssetDatabase.LoadAssetAtPath<Material>(OUTLINE_PATH));
+            _painter = new BodyStatePainter(_parts, _contentFinder.LoadGameplayAssets().OutlineMaterial);
             _hider = new CombatantBodyHider(_parts);
         }
 
@@ -238,7 +237,6 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void FailedCreatureAssembly_RollsBackAlreadyRegisteredParts()
         {
-            const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset";
             GameObjectFactory objects = new GameObjectFactory(new PreloadedAssetsLoader());
             bool shouldFail = true;
             System.Action failOnce = () =>
@@ -255,8 +253,8 @@ namespace _Project.Code.Tests.Combat
                 _previewObjectCreator.RunIn(_scene, () =>
                 {
                     _parts.Changed += failOnce;
-                    CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
-                    Material material = AssetDatabase.LoadAssetAtPath<Material>(BODY_PATH);
+                    CreatureSpecies species = _contentFinder.FindBody(MobSpeciesIds.WOLF);
+                    Material material = _contentFinder.LoadGameplayAssets().CharacterMaterial;
                     CreatureAssembler assembler = new CreatureAssembler(material, objects,
                         bonePlacementDependency: _testComposition.Get<BonePlacement>(),
                         creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(),
@@ -308,7 +306,7 @@ namespace _Project.Code.Tests.Combat
             part.transform.SetParent(_root.transform, false);
             part.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             MeshRenderer renderer = part.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(BODY_PATH);
+            renderer.sharedMaterial = _contentFinder.LoadGameplayAssets().CharacterMaterial;
 
             return renderer;
         }

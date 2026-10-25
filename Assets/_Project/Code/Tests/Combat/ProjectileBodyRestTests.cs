@@ -3,7 +3,6 @@ using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Client.Presentation.Combat.Projectiles;
 using _Project.Code.Client.Presentation.Creatures;
-using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Hitboxes;
@@ -20,20 +19,13 @@ using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Editor.Content;
+using _Project.Code.EntryPoint.Content;
 
 namespace _Project.Code.Tests.Combat
 {
     [TestFixture]
     public sealed class ProjectileBodyRestTests
     {
-        private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
-        private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
-        private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
-        private const string VISUALS_PATH = "Assets/_Project/Settings/Mobs/MobVisualCatalog.asset";
-        private const string MOVEMENT_PATH = "Assets/_Project/Settings/Movement/MovementSettings.asset";
-        private const string PLAYER_MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
-        private const string PLAYER_RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
-        private const string PLAYER_PARTS_PATH = "Assets/_Project/Settings/Characters/CharacterPartCatalog.asset";
         private const ushort WOLF_ID = 1;
         private const ushort BAT_ID = 2;
         private const ushort GOBLIN_ID = 3;
@@ -69,6 +61,7 @@ namespace _Project.Code.Tests.Combat
         private readonly CombatantTorsoBone _combatantTorsoBone;
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public ProjectileBodyRestTests()
         {
             _bodyRestPlacer = _testComposition.Get<BodyRestPlacer>();
@@ -130,7 +123,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BoxPlacement_LeavesTipsOutsideTheWolfModel()
         {
-            MobSpeciesDefinition wolf = Load<MobSpeciesDefinition>(WOLF_PATH);
+            MobSpeciesDefinition wolf = _contentFinder.FindSpecies(WOLF_ID);
             Transform root = AssembleCreature(WOLF_ID);
             List<MeshFilter> meshes = ZoneMeshesOf(BodyHitbox.TORSO_ZONE);
             BodyRestLook look = new BodyRestLook();
@@ -150,12 +143,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(outside, Is.GreaterThan(0), "Scenario does not reproduce the issue: box placement already lands inside the model");
         }
 
-        [TestCase(WOLF_PATH, WOLF_ID)]
-        [TestCase(BAT_PATH, BAT_ID)]
-        [TestCase(GOBLIN_PATH, GOBLIN_ID)]
-        public void StuckArrowTip_EndsInsideTheVisibleMesh_NearBoxEdges(string speciesPath, ushort speciesId)
+        [TestCase(WOLF_ID)]
+        [TestCase(BAT_ID)]
+        [TestCase(GOBLIN_ID)]
+        public void StuckArrowTip_EndsInsideTheVisibleMesh_NearBoxEdges(ushort speciesId)
         {
-            MobSpeciesDefinition species = Load<MobSpeciesDefinition>(speciesPath);
+            MobSpeciesDefinition species = _contentFinder.FindSpecies(speciesId);
             Transform root = AssembleCreature(speciesId);
 
             AssertTipsInsideTheModel(root, species.Hitbox, ZoneMeshesOf);
@@ -164,7 +157,8 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void StuckArrowTip_EndsInsideThePlayerModel_NearBoxEdges()
         {
-            MovementSettings movement = Load<MovementSettings>(MOVEMENT_PATH);
+            MovementSettings movement = _contentFinder.LoadGameplayAssets().MovementSettings;
+            Assert.That(movement, Is.Not.Null, "GameplayAssets has no movement settings");
             CharacterAssembly player = AssemblePlayer(out CreatureRigView rig);
 
             AssertTipsInsideTheModel(rig.transform, movement.PlayerHitbox, zone => ZoneMeshesOf(zone, rig, player.Renderers));
@@ -173,7 +167,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void StuckArrowTip_StaysInsideTheGoblinTorso_WhenTheChestTurns()
         {
-            MobSpeciesDefinition goblin = Load<MobSpeciesDefinition>(GOBLIN_PATH);
+            MobSpeciesDefinition goblin = _contentFinder.FindSpecies(GOBLIN_ID);
             Transform root = AssembleCreature(GOBLIN_ID);
             List<MeshFilter> meshes = ZoneMeshesOf(BodyHitbox.TORSO_ZONE);
             Transform chest = _combatantTorsoBone.Of(_body.Rig);
@@ -257,8 +251,7 @@ namespace _Project.Code.Tests.Combat
 
         private Transform AssembleCreature(ushort speciesId)
         {
-            MobVisualCatalog visuals = Load<MobVisualCatalog>(VISUALS_PATH);
-            Assert.That(visuals.TryGetBody(speciesId, out CreatureSpecies species), Is.True);
+            CreatureSpecies species = _contentFinder.FindBody(speciesId);
             Quaternion turn = Quaternion.Euler(0f, BODY_TURN_DEGREES, 0f);
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _body = new CreatureAssembler(null, _objects, bonePlacementDependency: _testComposition.Get<BonePlacement>(), creatureLayerOrderFactoryDependency: _testComposition.Get<CreatureLayerOrderFactory>(), creatureLegLayoutDependency: _testComposition.Get<CreatureLegLayout>(), creatureWingFinderDependency: _testComposition.Get<CreatureWingFinder>(), footCadenceDependency: _testComposition.Get<FootCadence>(), footGroundQueryDependency: _testComposition.Get<FootGroundQuery>(), footLegIndicesDependency: _testComposition.Get<FootLegIndices>(), footMotionDependency: _testComposition.Get<FootMotion>(), footMotionMathDependency: _testComposition.Get<FootMotionMath>(), footPairTargetsDependency: _testComposition.Get<FootPairTargets>(), footReachDependency: _testComposition.Get<FootReach>(), footReachLimitDependency: _testComposition.Get<FootReachLimit>(), footStepperDependency: _testComposition.Get<FootStepper>(), footTurnRulesDependency: _testComposition.Get<FootTurnRules>(), genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(), groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(), humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(), movementStepDependency: _testComposition.Get<MovementStep>(), pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(), stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(), wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(), boneBlenderDependency: _testComposition.Get<BoneBlender>(), dodgePoseDependency: _dodgePose, container: new AuthoringComposition().Container).Assemble(species, _bodyPosition, turn);
@@ -268,9 +261,13 @@ namespace _Project.Code.Tests.Combat
 
         private CharacterAssembly AssemblePlayer(out CreatureRigView rig)
         {
-            GameObject model = Load<GameObject>(PLAYER_MODEL_PATH);
-            CreatureRigDefinition rigDefinition = Load<CreatureRigDefinition>(PLAYER_RIG_PATH);
-            CharacterPartCatalog parts = Load<CharacterPartCatalog>(PLAYER_PARTS_PATH);
+            GameplayAssets gameplayAssets = _contentFinder.LoadGameplayAssets();
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
+            CreatureRigDefinition rigDefinition = gameplayAssets.CharacterRig;
+            CharacterPartCatalog parts = gameplayAssets.CharacterCatalog;
+            Assert.That(model, Is.Not.Null, TestAssetPaths.CHARACTER_RIG_MODEL);
+            Assert.That(rigDefinition, Is.Not.Null, "GameplayAssets has no character rig");
+            Assert.That(parts, Is.Not.Null, "GameplayAssets has no character part catalog");
             _player = new GameObject("Player body");
             _player.transform.SetPositionAndRotation(_bodyPosition, Quaternion.Euler(0f, BODY_TURN_DEGREES, 0f));
             Object.Instantiate(model, _player.transform, false);
@@ -364,14 +361,6 @@ namespace _Project.Code.Tests.Combat
                 return 0;
 
             return size.y >= size.z ? 1 : 2;
-        }
-
-        private T Load<T>(string path) where T : Object
-        {
-            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
-            Assert.That(asset, Is.Not.Null, path);
-
-            return asset;
         }
 
         private readonly struct HeldArrow

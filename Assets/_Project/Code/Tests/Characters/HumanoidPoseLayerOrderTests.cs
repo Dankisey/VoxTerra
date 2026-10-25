@@ -1,18 +1,18 @@
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using NUnit.Framework;
-using UnityEditor;
 using _Project.Code.Editor.Content;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class HumanoidPoseLayerOrderTests
     {
-        private const string ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
         private readonly GenericPoseLayerOrder _genericPoseLayerOrder;
         private readonly HumanoidLayerOrderFactory _humanoidLayerOrderFactory;
         private readonly HumanoidLayerOrderValidator _humanoidLayerOrderValidator;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public HumanoidPoseLayerOrderTests()
         {
@@ -24,7 +24,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Asset_ListsEveryPoseLayerOnce()
         {
-            CharacterAnimationSettings settings = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
+            CharacterAnimationSettings settings = _contentFinder.LoadGameplayAssets().CharacterAnimation;
 
             Assert.That(_humanoidLayerOrderValidator.IsCompleteLayerOrder(settings.LayerOrder), Is.True);
         }

@@ -18,6 +18,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -33,10 +34,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class TrollCombatTests
     {
-        private const string TROLL_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
-        private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string MOVEMENT_PATH = "Assets/_Project/Settings/Movement/MovementSettings.asset";
-        private const string STRIKE_PATH = "Assets/_Project/Settings/Combat/Actions/TrollOverheadStrike.asset";
+        private const string STRIKE_PATH = TestAssetPaths.COMBAT_ACTIONS_FOLDER + "/TrollOverheadStrike.asset";
         private const uint START_TICK = 100u;
         private const float FULL_DAMAGE = 1f;
         private const float POINT_RADIUS = 0.01f;
@@ -79,6 +77,7 @@ namespace _Project.Code.Tests.Combat
         private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
         private readonly ActionEventRules _actionEventRules = new ActionEventRules();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public TrollCombatTests()
         {
             _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
@@ -98,8 +97,8 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _game = _contexts.game;
             _game.SetSimulationTick((int)START_TICK);
-            _troll = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(TROLL_PATH);
-            _catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
+            _troll = _contentFinder.FindSpecies(MobSpeciesIds.TROLL);
+            _catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
             _strike = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(STRIKE_PATH);
             Assert.That(_troll, Is.Not.Null);
             Assert.That(_catalog.Definitions.ActionById(_strike.Id), Is.SameAs(_strike), "Strike is in the combat catalog");
@@ -263,7 +262,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void OrdinaryCreatures_KeepAHeadLikeTheTorso()
         {
-            BodyHitbox wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>("Assets/_Project/Settings/Mobs/Species/Wolf.asset").Hitbox;
+            BodyHitbox wolf = _contentFinder.FindSpecies(MobSpeciesIds.WOLF).Hitbox;
 
             Assert.That(wolf.HeadDamageMultiplier, Is.EqualTo(FULL_DAMAGE));
             Assert.That(default(BodyHitbox).HeadDamageMultiplier, Is.EqualTo(FULL_DAMAGE), "Empty historical shape does not remove head damage");
@@ -290,7 +289,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Windup_FollowsTheTargetAtTheTurnSpeedOfItsKind_ThenTheCourseLocks()
         {
-            MovementSettings movement = AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH);
+            MovementSettings movement = _contentFinder.LoadGameplayAssets().MovementSettings;
             GameEntity troll = _factory.Create(_troll, new MobSpawn(_feet, 0f));
             float3 enemyFeet = _feet + new float3(CLOSE, 0f, 0f);
             CreateEnemy(enemyFeet);

@@ -7,9 +7,9 @@ using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Tests.Combat.Defaults;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 
@@ -18,9 +18,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class BowLaunchOffsetMeasurementTests
     {
-        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
-        private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string ARROW_PATH = "Assets/_Project/Settings/Combat/Projectiles/Arrow.asset";
         private const ushort BOW_WEAPON_ID = 2;
         private const ushort ARROW_ID = 1;
         private const float BETWEEN_HANDS = 0.5f;
@@ -28,6 +25,7 @@ namespace _Project.Code.Tests.Combat
 
         private const float MAX_DIFFERENCE = 0.005f;
         private readonly CombatCatalogTestFactory _combatCatalogTestFactory;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public BowLaunchOffsetMeasurementTests()
         {
@@ -47,7 +45,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ArrowAsset_LaunchOffsetMatchesTheFullDrawBowPose()
         {
-            ProjectileDefinition arrow = AssetDatabase.LoadAssetAtPath<ProjectileDefinition>(ARROW_PATH);
+            ProjectileDefinition arrow = _contentFinder.LoadGameplayAssets().CombatCatalog.Definitions.ProjectileById(ARROW_ID);
 
             Assert.That(arrow, Is.Not.Null, "Arrow asset not found");
             AssertMatches(arrow.LaunchOffset, "Arrow.asset");
@@ -85,8 +83,8 @@ namespace _Project.Code.Tests.Combat
 
         private PoseTrack LoadBowTrack()
         {
-            ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
+            ActionPresentationCatalog presentation = _contentFinder.LoadGameplayAssets().ActionPresentationCatalog;
+            CombatCatalog combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
 
             Assert.That(presentation, Is.Not.Null, "Presentation catalog not found");
             Assert.That(combat, Is.Not.Null, "Combat catalog not found");

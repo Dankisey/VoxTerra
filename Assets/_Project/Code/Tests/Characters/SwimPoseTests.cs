@@ -16,6 +16,7 @@ using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Climb;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
@@ -23,10 +24,6 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class SwimPoseTests
     {
-        private const string MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
-        private const string ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
-        private const string WEREWOLF_PATH = "Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset";
         private const float FRAME = 1f / 60f;
         private const int SETTLE_FRAMES = 120;
         private const float SWIM_SPEED = 4.8f;
@@ -69,6 +66,7 @@ namespace _Project.Code.Tests.Characters
         private readonly PoseTrackSampler _poseTrackSampler;
         private readonly WallLimbReach _wallLimbReach;
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public SwimPoseTests()
         {
@@ -86,13 +84,13 @@ namespace _Project.Code.Tests.Characters
         {
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             GameObject root = new GameObject("Swim pose test");
-            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
-            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            _animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
+            CreatureRigDefinition definition = _contentFinder.LoadGameplayAssets().CharacterRig;
+            _animation = _contentFinder.LoadGameplayAssets().CharacterAnimation;
 
-            Assert.IsNotNull(model, MODEL_PATH);
-            Assert.IsNotNull(definition, RIG_PATH);
-            Assert.IsNotNull(_animation, ANIMATION_PATH);
+            Assert.IsNotNull(model, TestAssetPaths.CHARACTER_RIG_MODEL);
+            Assert.IsNotNull(definition, "GameplayAssets has no character rig");
+            Assert.IsNotNull(_animation, "GameplayAssets has no character animation");
 
             _created.Add(root);
             Object.Instantiate(model, root.transform, false);
@@ -298,8 +296,8 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Werewolf_PaddlesWithItsPawsWhileSwimming()
         {
-            CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(WEREWOLF_PATH);
-            Assert.IsNotNull(species, WEREWOLF_PATH);
+            CreatureSpecies species = _contentFinder.FindBody(MobSpeciesIds.WOLF);
+            Assert.IsNotNull(species, "MobVisualCatalog has no wolf body");
 
             Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT + 3f, 0f);
             CreatureBody wolf = new CreatureAssembler(null, _objects,

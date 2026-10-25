@@ -15,7 +15,6 @@ namespace _Project.Code.Editor.Mobs
 {
     public sealed class TrollGameplayContentBuilder
     {
-        private const ushort SPECIES_ID = 4;
         private const string SPECIES_NAME = "Troll";
         private const string STRIKE_PATH = "Assets/_Project/Settings/Combat/Actions/TrollOverheadStrike.asset";
         private const string SWEEP_PATH = "Assets/_Project/Settings/Combat/Actions/TrollSweep.asset";
@@ -123,7 +122,7 @@ namespace _Project.Code.Editor.Mobs
                 AssetDatabase.CreateAsset(behaviour, BEHAVIOUR_PATH);
             }
 
-            species.ApplyForAuthoring(SPECIES_ID, SPECIES_NAME);
+            species.ApplyForAuthoring(MobSpeciesIds.TROLL, SPECIES_NAME);
             species.ApplyBehaviourForAuthoring(behaviour);
             species.ApplyPathSettingsForAuthoring(LoadOrCreatePaths());
             settings.AddSpeciesForAuthoring(species);

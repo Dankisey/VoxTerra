@@ -9,11 +9,11 @@ using _Project.Code.Shared.Gameplay.Features.Navigation.Systems;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Combat.Defaults;
+using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Combat.Targeting;
@@ -30,8 +30,6 @@ namespace _Project.Code.Tests.AI
     [TestFixture]
     public sealed class MobSteeringTests
     {
-        private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
-        private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
         private const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;
         private const int SURFACE = MovementTestWorld.FLAT_SURFACE_HEIGHT;
         private const uint FIRST_TICK = 100u;
@@ -58,6 +56,7 @@ namespace _Project.Code.Tests.AI
         private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
         private readonly ActionEventRules _actionEventRules = new ActionEventRules();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public MobSteeringTests()
         {
             _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
@@ -72,8 +71,7 @@ namespace _Project.Code.Tests.AI
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
-            _wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
-            Assert.That(_wolf, Is.Not.Null, WOLF_PATH);
+            _wolf = _contentFinder.FindSpecies(MobSpeciesIds.WOLF);
 
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_wolf);
@@ -286,7 +284,7 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void Bat_CrossesALowlandToAGoalBelowItsFlightHeight()
         {
-            MobSpeciesDefinition bat = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(BAT_PATH);
+            MobSpeciesDefinition bat = _contentFinder.FindSpecies(MobSpeciesIds.BAT);
             _settings.AddSpeciesForAuthoring(bat);
             _world.PlaceBlocksInBox(new int3(3, SURFACE - 3, -32), new int3(12, SURFACE, 63), BlockType.Air);
             GameEntity flyer = _mobs.Create(bat, new MobSpawn(new float3(0.5f, GROUND, 0.5f), 0f));
@@ -401,7 +399,7 @@ namespace _Project.Code.Tests.AI
         public void Troll_TurnsAroundAWallCorner_WithoutShakingItsCourse(float startZ, float targetZ)
         {
             const float TURN_NOISE = 0.002f;
-            MobSpeciesDefinition trollSpecies = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>("Assets/_Project/Settings/Mobs/Species/Troll.asset");
+            MobSpeciesDefinition trollSpecies = _contentFinder.FindSpecies(MobSpeciesIds.TROLL);
             _settings.AddSpeciesForAuthoring(trollSpecies);
             _world.PlaceBlocksInBox(new int3(6, GROUND, -4), new int3(8, GROUND + 4, 6), BlockType.Stone);
             GameEntity troll = _mobs.Create(trollSpecies, new MobSpawn(new float3(1.5f, GROUND, startZ), 0f));
@@ -443,7 +441,7 @@ namespace _Project.Code.Tests.AI
         {
             const float TURN_NOISE = 0.002f;
             const float CHASE_STOP = 3f;
-            MobSpeciesDefinition trollSpecies = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>("Assets/_Project/Settings/Mobs/Species/Troll.asset");
+            MobSpeciesDefinition trollSpecies = _contentFinder.FindSpecies(MobSpeciesIds.TROLL);
             _settings.AddSpeciesForAuthoring(trollSpecies);
             GameEntity troll = _mobs.Create(trollSpecies, new MobSpawn(new float3(0.5f, GROUND, 0.5f), 0f));
             RunTicks(2);

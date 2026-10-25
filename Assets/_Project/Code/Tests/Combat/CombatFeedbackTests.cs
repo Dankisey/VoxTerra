@@ -3,8 +3,8 @@ using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Client.Presentation.Combat.Feedback;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Net.Messages;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
@@ -12,8 +12,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class CombatFeedbackTests
     {
-        private const string PRESENTATION_CATALOG_PATH =
-            "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
 
         [Test]
         public void Deduplicator_PredictedThenAuthoritative_PresentsOnce()
@@ -73,8 +72,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void PresentationCatalog_RealAsset_HasUsableFeedbackTiming()
         {
-            ActionPresentationCatalog catalog =
-                AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
+            ActionPresentationCatalog catalog = _contentFinder.LoadGameplayAssets().ActionPresentationCatalog;
 
             Assert.That(catalog, Is.Not.Null);
             Assert.That(catalog.Feedback, Is.Not.Null);

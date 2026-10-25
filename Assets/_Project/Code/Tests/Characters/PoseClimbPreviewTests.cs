@@ -12,15 +12,16 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using _Project.Code.Editor.Content;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class PoseClimbPreviewTests
     {
-        private const string MOVEMENT_PATH = "Assets/_Project/Settings/Movement/MovementSettings.asset";
         private const float TOLERANCE = 1e-5f;
         private readonly PoseTrackSampler _poseTrackSampler;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public PoseClimbPreviewTests()
         {
@@ -84,7 +85,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void RecordingAndPrepare_LeaveTheGameSettingsUntouchedAndReplayTheSameNativeTicks()
         {
-            MovementSettings settings = AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH);
+            MovementSettings settings = _contentFinder.LoadGameplayAssets().MovementSettings;
             string movementBefore = EditorJsonUtility.ToJson(settings);
             string climbBefore = EditorJsonUtility.ToJson(settings.Climb);
             PlayerClimbPlay play = new PlayerClimbPlay("Climb reset test", 0, PoseClimbCourseKind.OverhangDown);

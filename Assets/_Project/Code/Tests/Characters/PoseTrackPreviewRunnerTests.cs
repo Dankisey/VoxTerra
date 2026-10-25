@@ -4,22 +4,22 @@ using _Project.Code.Editor.Poses.Preview;
 using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Combat.Content;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class PoseTrackPreviewRunnerTests
     {
-        private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
         private const float TOLERANCE = 1e-5f;
         private const float PLAYER_FOCUS_HEIGHT = 1f;
         private const float GOBLIN_FOCUS_HEIGHT = 0.7f;
         private const int FIRST_FRAME = 0;
+
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
 
         private Scene _previewScene;
         private CombatCatalog _combat;
@@ -29,7 +29,7 @@ namespace _Project.Code.Tests.Characters
         public void SetUp()
         {
             _previewScene = EditorSceneManager.NewPreviewScene();
-            _combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
+            _combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
             Assert.That(_combat, Is.Not.Null);
         }
 
@@ -149,7 +149,7 @@ namespace _Project.Code.Tests.Characters
         public void OnlyDedicatedBowPlaysAdvertiseBowSpaceEvenWhenMotionContainsABowAttack()
         {
             PlayerBowPlay bow = (PlayerBowPlay)CreateBowPlay(false);
-            CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
+            CharacterAnimationSettings animation = _contentFinder.LoadGameplayAssets().CharacterAnimation;
             Assert.That(animation, Is.Not.Null);
             PoseMotionPreview preview = new PoseMotionPreview { ShowsAttack = true };
             PlayerMotionPlay swimmingWithBow = new PlayerMotionPlay(

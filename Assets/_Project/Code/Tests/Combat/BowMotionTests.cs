@@ -4,9 +4,9 @@ using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 
@@ -15,9 +15,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class BowMotionTests
     {
-        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
-        private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-
         private const ushort BOW_WEAPON_ID = 2;
         private const int SAMPLES = 120;
         private const float SCALE = 1f;
@@ -39,6 +36,7 @@ namespace _Project.Code.Tests.Combat
         private readonly ActionTrackPoses _actionTrackPoses;
         private readonly BowMotion _bowMotion;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public BowMotionTests()
         {
             _actionPoseTiming = _testComposition.Get<ActionPoseTiming>();
@@ -238,7 +236,7 @@ namespace _Project.Code.Tests.Combat
 
         private BowWeaponDefinition LoadBow()
         {
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
+            CombatCatalog combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
 
             Assert.That(combat, Is.Not.Null, "Combat catalog not found");
 
@@ -247,8 +245,7 @@ namespace _Project.Code.Tests.Combat
 
         private ActionPresentationCatalog LoadPresentation()
         {
-            ActionPresentationCatalog presentation =
-                AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
+            ActionPresentationCatalog presentation = _contentFinder.LoadGameplayAssets().ActionPresentationCatalog;
 
             Assert.That(presentation, Is.Not.Null, "Presentation catalog not found");
 

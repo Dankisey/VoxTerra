@@ -18,16 +18,12 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class CharacterCatalogAssetTests
     {
-        private const string CATALOG_PATH = "Assets/_Project/Settings/Characters/CharacterPartCatalog.asset";
-        private const string RIG_DEFINITION_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
-        private const string RIG_CATALOG_PATH = "Assets/_Project/Settings/Characters/Rigs/CreatureRigCatalog.asset";
-        private const string RIG_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
         private const string RIG_SCRIPT_PATH = "Tools/Blender/build_character_rig.py";
         private const string RIG_HEIGHT_KEY = "HEIGHT = ";
-        private const string PLAYER_SETTINGS_PATH = "Assets/_Project/Settings/Players/PlayerSettings.asset";
         private const float RIG_VOXELS = 32f;
 
         private readonly PreviewObjectCreator _previewObjectCreator;
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private CharacterPartCatalog _catalog;
         private GameObject _rig;
         private Scene _preview;
@@ -51,7 +47,7 @@ namespace _Project.Code.Tests.Characters
         {
             _openScenes = new OpenScenesSnapshot();
 
-            _catalog = AssetDatabase.LoadAssetAtPath<CharacterPartCatalog>(CATALOG_PATH);
+            _catalog = _contentFinder.LoadGameplayAssets().CharacterCatalog;
             _preview = EditorSceneManager.NewPreviewScene();
         }
 
@@ -70,7 +66,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Catalog_Exists()
         {
-            Assert.IsNotNull(_catalog, CATALOG_PATH);
+            Assert.IsNotNull(_catalog, "GameplayAssets has no character catalog");
             Assert.IsNotEmpty(_catalog.Parts);
             Assert.IsNotNull(_catalog.DefaultPreset);
         }
@@ -127,9 +123,9 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Rig_ImportsWithoutAnAvatar()
         {
-            ModelImporter importer = AssetImporter.GetAtPath(RIG_PATH) as ModelImporter;
+            ModelImporter importer = AssetImporter.GetAtPath(TestAssetPaths.CHARACTER_RIG_MODEL) as ModelImporter;
 
-            Assert.IsNotNull(importer, RIG_PATH);
+            Assert.IsNotNull(importer, TestAssetPaths.CHARACTER_RIG_MODEL);
             Assert.AreEqual(ModelImporterAnimationType.None, importer.animationType);
         }
 
@@ -153,9 +149,9 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void RigCatalog_IsValid()
         {
-            CreatureRigCatalog catalog = AssetDatabase.LoadAssetAtPath<CreatureRigCatalog>(RIG_CATALOG_PATH);
+            CreatureRigCatalog catalog = AssetDatabase.LoadAssetAtPath<CreatureRigCatalog>(TestAssetPaths.CREATURE_RIG_CATALOG);
 
-            Assert.IsNotNull(catalog, RIG_CATALOG_PATH);
+            Assert.IsNotNull(catalog, TestAssetPaths.CREATURE_RIG_CATALOG);
             Assert.IsNotEmpty(catalog.Rigs);
 
             List<string> errors = new List<string>();
@@ -180,11 +176,11 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void RigModel_HasEachBoneOfTheRigDefinitionExactlyOnce()
         {
-            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(RIG_PATH);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
             List<string> errors = new List<string>();
 
-            Assert.IsNotNull(model, RIG_PATH);
-            Assert.IsTrue(_creatureRigValidator.TryValidateModel(LoadRigDefinition(), model.transform, RIG_PATH, errors), string.Join("; ", errors));
+            Assert.IsNotNull(model, TestAssetPaths.CHARACTER_RIG_MODEL);
+            Assert.IsTrue(_creatureRigValidator.TryValidateModel(LoadRigDefinition(), model.transform, TestAssetPaths.CHARACTER_RIG_MODEL, errors), string.Join("; ", errors));
         }
 
         [Test]
@@ -252,9 +248,9 @@ namespace _Project.Code.Tests.Characters
 
         private float ShapeHeightFromSettings()
         {
-            ScriptableObject settings = AssetDatabase.LoadAssetAtPath<ScriptableObject>(PLAYER_SETTINGS_PATH);
+            PlayerSettings settings = _contentFinder.LoadGameplayAssets().PlayerSettings;
 
-            Assert.IsNotNull(settings, PLAYER_SETTINGS_PATH);
+            Assert.IsNotNull(settings, "GameplayAssets has no player settings");
 
             SerializedProperty property = new SerializedObject(settings).FindProperty(PlayerSettings.CAPSULE_HEIGHT_FIELD);
 
@@ -265,9 +261,9 @@ namespace _Project.Code.Tests.Characters
 
         private CreatureRigDefinition LoadRigDefinition()
         {
-            CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_DEFINITION_PATH);
+            CreatureRigDefinition rig = _contentFinder.LoadGameplayAssets().CharacterRig;
 
-            Assert.IsNotNull(rig, RIG_DEFINITION_PATH);
+            Assert.IsNotNull(rig, "GameplayAssets has no character rig");
 
             return rig;
         }
@@ -279,9 +275,9 @@ namespace _Project.Code.Tests.Characters
 
         private GameObject CreateRig()
         {
-            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(RIG_PATH);
+            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
 
-            Assert.IsNotNull(asset, RIG_PATH);
+            Assert.IsNotNull(asset, TestAssetPaths.CHARACTER_RIG_MODEL);
 
             _rig = CreateInPreview(() => Object.Instantiate(asset));
 

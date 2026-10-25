@@ -11,6 +11,7 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Mob.Systems;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.AI;
+using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -24,9 +25,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class GoblinSpearmanTests
     {
-        private const string SPEARMAN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinSpearman.asset";
-        private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string ACTIONS_PATH = "Assets/_Project/Settings/Combat/Actions/";
         private const string ATTACK_STATE = "Attack";
         private const int SCENE_SEED = 23;
         private const int START_WAIT_TICKS = 60;
@@ -38,12 +36,13 @@ namespace _Project.Code.Tests.Combat
         private const float BOUNCE_BACK = 0.2f;
         private const int SETTLE_TICKS = 5;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
 
         [Test]
         public void Rows_ThrustUpClose_ChargeFromAfar_WithItsCooldown()
         {
-            MobSpeciesDefinition spearman = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPEARMAN_PATH);
-            CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
+            MobSpeciesDefinition spearman = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_SPEARMAN);
+            CombatCatalog catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
 
             Assert.That(spearman.Attacks.Count, Is.EqualTo(2));
             AssertRow(spearman.Attacks[0], "GoblinSpearThrust", 0f, 2.5f, 3, 60);
@@ -77,7 +76,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Behaviour_StartsAttacking_FromTheFarEndOfTheCharge()
         {
-            MobSpeciesDefinition spearman = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPEARMAN_PATH);
+            MobSpeciesDefinition spearman = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_SPEARMAN);
             bool entersFromChargeRange = false;
 
             foreach (MobStateData state in spearman.Behaviour.States)
@@ -247,8 +246,8 @@ namespace _Project.Code.Tests.Combat
 
         private GameEntity ChargingGoblin(MovementTestWorld world, out StaggerMobsRunningIntoWallsSystem walls)
         {
-            CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
-            MobSpeciesDefinition spearman = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPEARMAN_PATH);
+            CombatCatalog catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
+            MobSpeciesDefinition spearman = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_SPEARMAN);
             MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
             settings.AddSpeciesForAuthoring(spearman);
             MobEntityFactory factory = new MobEntityFactory(world.Contexts, new NetworkIdAllocator(world.Contexts), catalog, settings);
@@ -309,13 +308,14 @@ namespace _Project.Code.Tests.Combat
 
         private MobSpeciesDefinition Spearman()
         {
-            return AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPEARMAN_PATH);
+            return _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_SPEARMAN);
         }
 
         private CombatActionDefinition Action(string name)
         {
-            CombatActionDefinition action = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + name + ".asset");
-            Assert.That(action, Is.Not.Null, name);
+            string path = TestAssetPaths.COMBAT_ACTIONS_FOLDER + "/" + name + ".asset";
+            CombatActionDefinition action = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(path);
+            Assert.That(action, Is.Not.Null, path);
 
             return action;
         }

@@ -3,22 +3,22 @@ using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.LastingEffects;
 using _Project.Code.Shared.Combat.Validation;
 using NUnit.Framework;
-using UnityEditor;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Combat.InputRules;
 using _Project.Code.Shared.Combat.Triggers;
 using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Combat
 {
     [TestFixture]
     public sealed class CombatCatalogAssetTests
     {
-        private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private readonly CombatContentHash _contentHash;
         private readonly CombatCatalogValidator _catalogValidator;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public CombatCatalogAssetTests()
         {
             _contentHash = new CombatContentHash(
@@ -46,9 +46,9 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Catalog_ExistsAndPassesValidation()
         {
-            CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
+            CombatCatalog catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
 
-            Assert.That(catalog, Is.Not.Null, CATALOG_PATH);
+            Assert.That(catalog, Is.Not.Null, "GameplayAssets has no combat catalog");
 
             List<string> errors = new List<string>();
 
@@ -58,9 +58,9 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Catalog_HashIsStable()
         {
-            CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
+            CombatCatalog catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
 
-            Assert.That(catalog, Is.Not.Null, CATALOG_PATH);
+            Assert.That(catalog, Is.Not.Null, "GameplayAssets has no combat catalog");
             Assert.That(_contentHash.Compute(catalog.Definitions, catalog.Aim), Is.Not.EqualTo(0UL));
         }
     }

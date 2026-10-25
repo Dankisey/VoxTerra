@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -9,8 +10,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class StrikeWeightTrackTests
     {
-        private const string TRACKS_FOLDER = "Assets/_Project/Settings/Combat/Animations/Tracks";
-
         private const float SIDE_SWING_DEGREES = 40f;
 
         private const float MIN_HIPS_SHARE = 0.3f;
@@ -105,13 +104,13 @@ namespace _Project.Code.Tests.Combat
 
         private IEnumerable<PoseTrack> LoadTracks()
         {
-            foreach (string guid in AssetDatabase.FindAssets("t:PoseTrack", new[] { TRACKS_FOLDER }))
+            foreach (string guid in AssetDatabase.FindAssets("t:PoseTrack", new[] { TestAssetPaths.POSE_TRACKS_FOLDER }))
                 yield return AssetDatabase.LoadAssetAtPath<PoseTrack>(AssetDatabase.GUIDToAssetPath(guid));
         }
 
         private PoseTrack LoadTrack(string name)
         {
-            PoseTrack track = AssetDatabase.LoadAssetAtPath<PoseTrack>($"{TRACKS_FOLDER}/{name}.asset");
+            PoseTrack track = AssetDatabase.LoadAssetAtPath<PoseTrack>($"{TestAssetPaths.POSE_TRACKS_FOLDER}/{name}.asset");
             Assert.That(track, Is.Not.Null, name);
 
             return track;

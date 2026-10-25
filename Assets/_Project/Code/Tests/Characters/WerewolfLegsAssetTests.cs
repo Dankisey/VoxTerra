@@ -24,10 +24,6 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class WerewolfLegsAssetTests
     {
-        private const string RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/WerewolfRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/WerewolfRig.asset";
-        private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset";
-        private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
         private const string TAIL_PART = "Tail";
         private const float FRAME = 1f / 60f;
         private const float POSITION_TOLERANCE = 0.0001f;
@@ -51,6 +47,7 @@ namespace _Project.Code.Tests.Characters
         private readonly CreatureSpeciesValidator _creatureSpeciesValidator;
         private readonly FootGroundQuery _footGroundQuery;
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public WerewolfLegsAssetTests()
         {
@@ -65,9 +62,9 @@ namespace _Project.Code.Tests.Characters
         {
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _world = new MovementTestWorld();
-            _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+            _species = _contentFinder.FindBody(MobSpeciesIds.WOLF);
 
-            Assert.IsNotNull(_species, SPECIES_PATH);
+            Assert.IsNotNull(_species, "MobVisualCatalog has no wolf body");
         }
 
         [TearDown]
@@ -84,17 +81,18 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Rig_ImportsWithoutAnAnimator()
         {
-            ModelImporter importer = AssetImporter.GetAtPath(RIG_MODEL_PATH) as ModelImporter;
+            string modelPath = AssetDatabase.GetAssetPath(_species.Model);
+            ModelImporter importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
 
-            Assert.IsNotNull(importer, RIG_MODEL_PATH);
+            Assert.IsNotNull(importer, modelPath);
             Assert.AreEqual(ModelImporterAnimationType.None, importer.animationType);
         }
 
         [Test]
         public void Rig_MatchesItsConstants()
         {
-            CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            GameObject model = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RIG_MODEL_PATH));
+            CreatureRigDefinition rig = _species.Rig;
+            GameObject model = Instantiate(_species.Model);
             Transform[] bones = _creatureRigBinder.Bind(model.transform, rig);
 
             foreach (CreatureRigSlot slot in rig.Slots)
@@ -275,9 +273,9 @@ namespace _Project.Code.Tests.Characters
             const int WALL_TO_Z = -4;
             const int WALL_BLOCKS = 3;
 
-            MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
+            MobSpeciesDefinition wolf = _contentFinder.FindSpecies(MobSpeciesIds.WOLF);
 
-            Assert.IsNotNull(wolf, WOLF_PATH);
+            Assert.IsNotNull(wolf, "MobSettings has no wolf");
 
             int ground = (int)MovementTestWorld.GROUND_HEIGHT;
             _world.PlaceBlocksInBox(new int3(-4, ground, WALL_FROM_Z), new int3(4, ground + WALL_BLOCKS - 1, WALL_TO_Z), BlockType.Stone);
@@ -589,14 +587,14 @@ namespace _Project.Code.Tests.Characters
             const int ALLOWED_SPLAYED_FRAMES = 5;
             const int ALLOWED_RHYTHM_SPREAD_FRAMES = 4;
 
-            MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
+            MobSpeciesDefinition wolf = _contentFinder.FindSpecies(MobSpeciesIds.WOLF);
             CreatureTestMotionSettings settings = new CreatureTestMotionSettings();
             CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
             CreatureTestMotion motion = new CreatureTestMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
             LiftRhythm rhythm = new LiftRhythm(body.FootBones.Length);
             int splayedFrames = 0;
 
-            Assert.IsNotNull(wolf, WOLF_PATH);
+            Assert.IsNotNull(wolf, "MobSettings has no wolf");
             motion.Restart(settings);
 
             for (int frame = 0; frame < FRAMES; frame++)

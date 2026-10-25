@@ -5,9 +5,9 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems;
 using _Project.Code.Shared.Gameplay.Features.Health.Systems;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
@@ -17,8 +17,6 @@ namespace _Project.Code.Tests.Movement
     [TestFixture]
     public sealed class GliderHitTests
     {
-        private const string MOVEMENT_PATH = "Assets/_Project/Settings/Movement/MovementSettings.asset";
-        private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const uint PILOT_ID = 10u;
         private const uint ATTACKER_ID = 20u;
         private const uint HIT_TICK = 100u;
@@ -32,6 +30,7 @@ namespace _Project.Code.Tests.Movement
         private readonly CharacterCapabilityRules _characterCapabilityRules;
         private readonly CombatActionStateMachine _combatActionStateMachine;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public GliderHitTests()
         {
             _characterCapabilityRules = _testComposition.Get<CharacterCapabilityRules>();
@@ -41,8 +40,8 @@ namespace _Project.Code.Tests.Movement
         [SetUp]
         public void SetUp()
         {
-            _movement = AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH);
-            _catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
+            _movement = _contentFinder.LoadGameplayAssets().MovementSettings;
+            _catalog = _contentFinder.LoadGameplayAssets().CombatCatalog;
             Assert.That(_movement, Is.Not.Null);
             Assert.That(_catalog, Is.Not.Null);
             Assert.That(_movement.Glide.HitEffects, Is.Not.Null, "Shipped glide settings need hit effects.");

@@ -1,8 +1,8 @@
 using _Project.Code.Client.Presentation.WorldDebug;
 using _Project.Code.Shared.Gameplay.Features.Spawn;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -11,6 +11,8 @@ namespace _Project.Code.Tests.World
     [TestFixture]
     public sealed class ChunkBoundaryLifetimeTests
     {
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
+
         [Test]
         public void SceneDestroysViewBeforeService_HideAndRepeatedDisposeRemainSafe()
         {
@@ -18,7 +20,7 @@ namespace _Project.Code.Tests.World
             GameEntity camp = game.CreateEntity();
             camp.AddMobSpawnGroupKey(new MobSpawnKey(12345, int2.zero, MobSpawnKind.Camp, 0));
             camp.AddMobSpawnBounds(new MobSpawnBounds(int3.zero, int3.zero));
-            Material material = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Area.mat");
+            Material material = _contentFinder.LoadGameplayAssets().AreaMaterial;
             MobCampBoundaries boundaries = new MobCampBoundaries(game, material, chunkBoundaryViewFactoryDependency: new ChunkBoundaryViewFactory());
 
             try

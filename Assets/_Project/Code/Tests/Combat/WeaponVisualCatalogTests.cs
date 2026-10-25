@@ -6,6 +6,7 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -17,13 +18,8 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class WeaponVisualCatalogTests
     {
-        private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/WeaponModels/WeaponVisualCatalog.asset";
-        private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string WEAPON_ART_DIRECTORY = "Assets/_Project/Art/Weapons/";
-        private const string CHARACTER_MATERIAL_PATH = "Assets/_Project/Art/Materials/Character.mat";
-
-        private const string PLAYER_PREFAB_PATH = "Assets/_Project/Prefabs/Player.prefab";
-        private const string CHARACTER_RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
+        private const string WEAPON_ART_DIRECTORY = TestAssetPaths.WEAPON_ART_FOLDER + "/";
+        private const string BOW_MODEL_PATH = WEAPON_ART_DIRECTORY + "Bow.vox";
 
         private const float GUARD_ABOVE_GRIP = 0.125f;
 
@@ -36,6 +32,7 @@ namespace _Project.Code.Tests.Combat
         private readonly CombatActionPhases _combatActionPhases = new CombatActionPhases();
         private readonly WeaponVisualCatalogValidator _weaponVisualCatalogValidator;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public WeaponVisualCatalogTests()
         {
             _weaponVisualCatalogValidator = _testComposition.Get<WeaponVisualCatalogValidator>();
@@ -54,9 +51,9 @@ namespace _Project.Code.Tests.Combat
         public void Catalog_CoversEveryWeaponOfCombatCatalog()
         {
             WeaponVisualCatalog catalog = LoadCatalog();
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
+            CombatCatalog combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
 
-            Assert.That(combat, Is.Not.Null, COMBAT_CATALOG_PATH);
+            Assert.That(combat, Is.Not.Null, "GameplayAssets has no combat catalog");
             Assert.That(combat.Definitions.Weapons, Is.Not.Empty);
 
             for (int index = 0; index < combat.Definitions.Weapons.Count; index++)
@@ -147,7 +144,7 @@ namespace _Project.Code.Tests.Combat
             WeaponVisualPlacement placement = holstered.Holstered;
 
             Assert.That(Mathf.Abs(Mathf.Abs(placement.Rotation.y) - 90f), Is.LessThan(1f), "Bow plane is not aligned with the back");
-            Assert.That(AssetDatabase.GetAssetPath(holstered.Mesh), Is.EqualTo(WEAPON_ART_DIRECTORY + "Bow.vox"));
+            Assert.That(AssetDatabase.GetAssetPath(holstered.Mesh), Is.EqualTo(BOW_MODEL_PATH));
         }
 
         [Test]
@@ -171,7 +168,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(Vector3.Angle(aim, Vector3.down), Is.LessThan(0.1f), "Undrawn bow does not point straight down");
             Assert.That(held.Holstered.IsVisible, Is.True, "A second bow model was created for the back");
-            Assert.That(AssetDatabase.GetAssetPath(held.Mesh), Is.EqualTo(WEAPON_ART_DIRECTORY + "Bow.vox"));
+            Assert.That(AssetDatabase.GetAssetPath(held.Mesh), Is.EqualTo(BOW_MODEL_PATH));
         }
 
         [Test]
@@ -202,7 +199,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(bowObject, Is.Not.Null, "Bow has no model driven by the pose");
 
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(CHARACTER_MATERIAL_PATH);
+            Material material = _contentFinder.LoadGameplayAssets().CharacterMaterial;
             WeaponAssembly assembly = new WeaponAssembly(null, pieces, material,
                 bonePlacementDependency: _testComposition.Get<BonePlacement>(),
                 bowStringVisualFactoryDependency: _testComposition.Get<BowStringVisualFactory>()
@@ -451,24 +448,24 @@ namespace _Project.Code.Tests.Combat
 
         private Transform[] LoadRig()
         {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PLAYER_PREFAB_PATH);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.PLAYER_PREFAB);
 
-            Assert.That(prefab, Is.Not.Null, PLAYER_PREFAB_PATH);
+            Assert.That(prefab, Is.Not.Null, TestAssetPaths.PLAYER_PREFAB);
 
             CreatureRigView view = prefab.GetComponentInChildren<CreatureRigView>();
 
             Assert.That(view, Is.Not.Null, "Player prefab has no rig view");
-            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(CHARACTER_RIG_PATH);
-            Assert.That(definition, Is.Not.Null, CHARACTER_RIG_PATH);
+            CreatureRigDefinition definition = _contentFinder.LoadGameplayAssets().CharacterRig;
+            Assert.That(definition, Is.Not.Null, "GameplayAssets has no character rig");
 
             return _testComposition.Get<CreatureRigBinder>().Bind(view.transform, definition);
         }
 
         private WeaponVisualCatalog LoadCatalog()
         {
-            WeaponVisualCatalog catalog = AssetDatabase.LoadAssetAtPath<WeaponVisualCatalog>(CATALOG_PATH);
+            WeaponVisualCatalog catalog = _contentFinder.LoadGameplayAssets().WeaponVisualCatalog;
 
-            Assert.That(catalog, Is.Not.Null, CATALOG_PATH);
+            Assert.That(catalog, Is.Not.Null, "GameplayAssets has no weapon visual catalog");
 
             return catalog;
         }

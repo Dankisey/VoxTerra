@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.EntitasCore;
@@ -9,9 +10,9 @@ using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Generation;
 using _Project.Code.Tests.AI;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
@@ -24,9 +25,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class TrollGoblinThrowTests
     {
-        private const string THROW_PATH = "Assets/_Project/Settings/Combat/Actions/TrollGoblinThrow.asset";
-        private const string EMPTY_HAND_PATH = "Assets/_Project/Settings/Combat/Actions/TrollEmptyHand.asset";
-        private const string TROLL_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
         private const int SCENE_SEED = 31;
         private const int GANG_BUDGET = 3;
         private const int GRAB_TICKS = 15;
@@ -62,6 +60,7 @@ namespace _Project.Code.Tests.Combat
         private readonly StrikeVolumeFinder _strikeVolumeFinder;
         private readonly MovementStep _movementStep = new MovementStep();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public TrollGoblinThrowTests()
         {
             _combatHitQuery = _testComposition.Get<CombatHitQuery>();
@@ -174,7 +173,7 @@ namespace _Project.Code.Tests.Combat
             {
                 ThrowScene gang = new ThrowScene(scene, 12f);
                 MobSettings settings = UnityEngine.ScriptableObject.CreateInstance<MobSettings>();
-                MobSpeciesDefinition troll = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(TROLL_PATH);
+                MobSpeciesDefinition troll = _contentFinder.FindSpecies(MobSpeciesIds.TROLL);
                 settings.AddSpeciesForAuthoring(troll);
                 WorldSeed seed = new WorldSeed();
                 seed.Assign(SCENE_SEED, default(TerrainParams));
@@ -381,12 +380,12 @@ namespace _Project.Code.Tests.Combat
 
         private CombatActionDefinition ThrowAction()
         {
-            return AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(THROW_PATH);
+            return _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_GOBLIN_THROW);
         }
 
         private CombatActionDefinition EmptyHandAction()
         {
-            return AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(EMPTY_HAND_PATH);
+            return _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_EMPTY_HAND);
         }
 
         private sealed class ThrowScene

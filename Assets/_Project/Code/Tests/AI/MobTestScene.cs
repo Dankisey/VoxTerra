@@ -16,7 +16,6 @@ using _Project.Code.Tests.Combat.Defaults;
 using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using _Project.Code.Editor.Content;
@@ -27,12 +26,6 @@ namespace _Project.Code.Tests.AI
     {
         public const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;
 
-        private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
-        private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
-        private const string TROLL_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
-        private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
-        private const string SPEARMAN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinSpearman.asset";
-        private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const uint FIRST_TICK = 1000u;
         private const float PLAYER_RADIUS = 0.4f;
         private const float PLAYER_HEIGHT = 1.9375f;
@@ -49,6 +42,7 @@ namespace _Project.Code.Tests.AI
         private readonly MobSpeciesDefinition _wolf;
         private readonly MobSpeciesDefinition _bat;
         private readonly List<MobSpeciesDefinition> _projectSpecies = new List<MobSpeciesDefinition>();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly NetworkIdAllocator _networkIds;
         private readonly MobEntityFactory _mobs;
         private readonly ParallelPathfinder _pathfinder;
@@ -66,14 +60,14 @@ namespace _Project.Code.Tests.AI
             _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
             _combatCatalogDefaults = _testComposition.Get<CombatCatalogDefaults>();
             _catalog = usesProjectCombat
-                ? Object.Instantiate(AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH))
+                ? Object.Instantiate(_contentFinder.LoadGameplayAssets().CombatCatalog)
                 : ScriptableObject.CreateInstance<CombatCatalog>();
 
             if (usesProjectCombat == false)
                 _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
 
-            _wolf = TestSpeciesFrom(WOLF_PATH);
-            _bat = TestSpeciesFrom(BAT_PATH);
+            _wolf = TestSpeciesFrom(MobSpeciesIds.WOLF);
+            _bat = TestSpeciesFrom(MobSpeciesIds.BAT);
             _settings.AddSpeciesForAuthoring(_wolf);
             _settings.AddSpeciesForAuthoring(_bat);
             _pathSearch.ApplyForTests(MAX_VISITED_NODES, SEARCHES_PER_TICK);
@@ -94,17 +88,17 @@ namespace _Project.Code.Tests.AI
 
         public GameEntity SpawnTroll(float3 feet, float yaw)
         {
-            return _mobs.Create(ProjectSpecies(TROLL_PATH), new MobSpawn(feet, yaw).WithHome());
+            return _mobs.Create(ProjectSpecies(MobSpeciesIds.TROLL), new MobSpawn(feet, yaw).WithHome());
         }
 
         public GameEntity SpawnGoblin(float3 feet, float yaw)
         {
-            return _mobs.Create(ProjectSpecies(GOBLIN_PATH), new MobSpawn(feet, yaw).WithHome());
+            return _mobs.Create(ProjectSpecies(MobSpeciesIds.GOBLIN_ARCHER), new MobSpawn(feet, yaw).WithHome());
         }
 
         public GameEntity SpawnSpearman(float3 feet, float yaw)
         {
-            return _mobs.Create(ProjectSpecies(SPEARMAN_PATH), new MobSpawn(feet, yaw).WithHome());
+            return _mobs.Create(ProjectSpecies(MobSpeciesIds.GOBLIN_SPEARMAN), new MobSpawn(feet, yaw).WithHome());
         }
 
         public MobTestScene WithPathSearchLimit(int maxVisitedNodes)
@@ -143,12 +137,12 @@ namespace _Project.Code.Tests.AI
 
         public GameEntity SpawnCampTroll(float3 feet, float yaw, uint campId)
         {
-            return _mobs.Create(ProjectSpecies(TROLL_PATH), new MobSpawn(feet, yaw).WithHome().WithPack(campId).WithLeader());
+            return _mobs.Create(ProjectSpecies(MobSpeciesIds.TROLL), new MobSpawn(feet, yaw).WithHome().WithPack(campId).WithLeader());
         }
 
         public GameEntity SpawnCampGoblin(float3 feet, float yaw, uint campId)
         {
-            return _mobs.Create(ProjectSpecies(GOBLIN_PATH), new MobSpawn(feet, yaw).WithHome().WithPack(campId));
+            return _mobs.Create(ProjectSpecies(MobSpeciesIds.GOBLIN_ARCHER), new MobSpawn(feet, yaw).WithHome().WithPack(campId));
         }
 
         public GameEntity SpawnPackWolf(float3 feet, float yaw, uint packId)
@@ -243,26 +237,24 @@ namespace _Project.Code.Tests.AI
                 Object.DestroyImmediate(species);
         }
 
-        private MobSpeciesDefinition ProjectSpecies(string path)
+        private MobSpeciesDefinition ProjectSpecies(ushort speciesId)
         {
-            MobSpeciesDefinition asset = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(path);
-
             foreach (MobSpeciesDefinition species in _projectSpecies)
             {
-                if (species.Id == asset.Id)
+                if (species.Id == speciesId)
                     return species;
             }
 
-            MobSpeciesDefinition copy = TestSpeciesFrom(path);
+            MobSpeciesDefinition copy = TestSpeciesFrom(speciesId);
             _settings.AddSpeciesForAuthoring(copy);
             _projectSpecies.Add(copy);
 
             return copy;
         }
 
-        private MobSpeciesDefinition TestSpeciesFrom(string path)
+        private MobSpeciesDefinition TestSpeciesFrom(ushort speciesId)
         {
-            MobSpeciesDefinition asset = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(path);
+            MobSpeciesDefinition asset = _contentFinder.FindSpecies(speciesId);
             MobSpeciesDefinition species = Object.Instantiate(asset);
 
             return species.WithFaction(MobFaction.Creatures);

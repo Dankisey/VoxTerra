@@ -5,17 +5,17 @@ using UnityEditor;
 using UnityEngine;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Editor.Content;
+using _Project.Code.Tests.Infrastructure;
 
 namespace _Project.Code.Tests.Characters
 {
     [TestFixture]
     public sealed class CharacterAssemblerContentTests
     {
-        private const string MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
-        private const string PARTS_PATH = "Assets/_Project/Settings/Characters/CharacterPartCatalog.asset";
         private const float HEAD_TURN_DEGREES = 35f;
         private const float ANGLE_TOLERANCE = 0.0001f;
+
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
 
         private GameObject _root;
         private CreatureRigView _view;
@@ -27,9 +27,9 @@ namespace _Project.Code.Tests.Characters
         public void SetUp()
         {
             _root = new GameObject("Loaded character rig");
-            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
-            _rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            _parts = AssetDatabase.LoadAssetAtPath<CharacterPartCatalog>(PARTS_PATH);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(TestAssetPaths.CHARACTER_RIG_MODEL);
+            _rig = _contentFinder.LoadGameplayAssets().CharacterRig;
+            _parts = _contentFinder.LoadGameplayAssets().CharacterCatalog;
             Assert.That(model, Is.Not.Null);
             Assert.That(_rig, Is.Not.Null);
             Assert.That(_parts, Is.Not.Null);

@@ -10,7 +10,6 @@ using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Movement;
 using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -18,6 +17,7 @@ using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
@@ -25,7 +25,6 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class WerewolfIdleMotionTests
     {
-        private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset";
         private const float FRAME = 1f / 60f;
         private const int SETTLE_FRAMES = 120;
         private const int OBSERVE_FRAMES = 600;
@@ -52,6 +51,7 @@ namespace _Project.Code.Tests.Characters
         private MovementTestWorld _world;
         private readonly CreaturePoser _creaturePoser;
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public WerewolfIdleMotionTests()
         {
@@ -68,10 +68,10 @@ namespace _Project.Code.Tests.Characters
             _activeWasDirty = _activeScene.isDirty;
             _preview = EditorSceneManager.NewPreviewScene();
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
-            _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+            _species = _contentFinder.FindBody(MobSpeciesIds.WOLF);
             _world = new MovementTestWorld();
 
-            Assert.IsNotNull(_species, SPECIES_PATH);
+            Assert.IsNotNull(_species, "MobVisualCatalog has no wolf body");
             Assert.IsTrue(_species.Idle.IsEnabled, "idle must be enabled in werewolf asset");
         }
 

@@ -21,6 +21,7 @@ using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Editor.Content;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Tests.Characters
@@ -28,12 +29,7 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class WerewolfAssetTests
     {
-        private const string RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/WerewolfRig.fbx";
         private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/WerewolfRig.asset";
-        private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset";
-        private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
-        private const string BITE_PATH = "Assets/_Project/Settings/Combat/Actions/WolfBite.asset";
         private const string HEAD_PART = "Head";
         private const string JAW_PART = "Lower jaw";
         private const string TORSO_PART = "Torso";
@@ -68,6 +64,7 @@ namespace _Project.Code.Tests.Characters
         private readonly CreaturePoser _creaturePoser;
         private readonly CreatureRigBinder _creatureRigBinder;
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
         public WerewolfAssetTests()
         {
@@ -81,16 +78,16 @@ namespace _Project.Code.Tests.Characters
         {
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _world = new MovementTestWorld();
-            _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
-            _bite = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(BITE_PATH);
+            _species = _contentFinder.FindBody(MobSpeciesIds.WOLF);
+            _bite = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.WOLF_BITE);
 
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
-            ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
+            CombatCatalog combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
+            ActionPresentationCatalog presentation = _contentFinder.LoadGameplayAssets().ActionPresentationCatalog;
 
-            Assert.IsNotNull(_species, SPECIES_PATH);
-            Assert.IsNotNull(_bite, BITE_PATH);
-            Assert.IsNotNull(combat, COMBAT_CATALOG_PATH);
-            Assert.IsNotNull(presentation, PRESENTATION_CATALOG_PATH);
+            Assert.IsNotNull(_species, "MobVisualCatalog has no wolf body");
+            Assert.IsNotNull(_bite, "CombatCatalog has no wolf bite");
+            Assert.IsNotNull(combat, "GameplayAssets has no combat catalog");
+            Assert.IsNotNull(presentation, "GameplayAssets has no action presentation catalog");
 
             _poser = new MobAttackPoser(combat, presentation, null, new MobAttackPoseSettings(),
                 actionPoseTimingDependency: _actionPoseTiming,
@@ -113,8 +110,8 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Rig_HangsTheJawFromTheHeadAtTheHinge()
         {
-            CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            GameObject model = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RIG_MODEL_PATH));
+            CreatureRigDefinition rig = _species.Rig;
+            GameObject model = Object.Instantiate(_species.Model);
 
             _created.Add(model);
 
@@ -154,7 +151,7 @@ namespace _Project.Code.Tests.Characters
         public void Rig_HangsTheTailFromTheHipsAtTheCroup()
         {
             CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            GameObject model = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RIG_MODEL_PATH));
+            GameObject model = Object.Instantiate(_species.Model);
 
             _created.Add(model);
 

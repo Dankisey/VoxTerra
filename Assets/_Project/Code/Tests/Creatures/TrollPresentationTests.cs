@@ -19,9 +19,9 @@ using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Gameplay.Features.BodyThrow;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Client.Presentation.Characters.Rig;
@@ -32,14 +32,6 @@ namespace _Project.Code.Tests.Creatures
     [TestFixture]
     public sealed class TrollPresentationTests
     {
-        private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
-        private const string ACTIONS_PATH = "Assets/_Project/Settings/Combat/Actions/";
-        private const string STRIKE_NAME = "TrollOverheadStrike";
-        private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
-        private const string ANIMATION_PATH = "Assets/_Project/Settings/Creatures/Troll/TrollAnimationSettings.asset";
-        private const string GOBLIN_ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
-        private const string THROW_NAME = "TrollGoblinThrow";
 
         private const float HOLD_POINT_TOLERANCE = 0.01f;
         private const ushort CLUB_WEAPON_ID = 3;
@@ -83,6 +75,7 @@ namespace _Project.Code.Tests.Creatures
         private readonly TrollThrowTracks _trollThrowTracks;
         private readonly GrabActionFinder _grabActionFinder = new GrabActionFinder();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public TrollPresentationTests()
         {
             _combatActionStateMachine = _testComposition.Get<CombatActionStateMachine>();
@@ -94,9 +87,9 @@ namespace _Project.Code.Tests.Creatures
         [SetUp]
         public void SetUp()
         {
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
+            CombatCatalog combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
             Assert.That(combat, Is.Not.Null);
-            Play(STRIKE_NAME);
+            Play(CombatContentIds.Actions.Creatures.TROLL_OVERHEAD_STRIKE);
             _stand = new MobPoseStand(new PoseStandGround(), _testComposition.Get<global::_Project.Code.Editor.Poses.Stands.MobStandBodies>().Troll);
             _startTick = 0u;
         }
@@ -112,7 +105,7 @@ namespace _Project.Code.Tests.Creatures
         {
             SettleBeforeStrike();
 
-            BodyHitbox hitbox = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH).Hitbox;
+            BodyHitbox hitbox = _contentFinder.FindSpecies(MobSpeciesIds.TROLL).Hitbox;
 
             AssertInside(PartOf(HEAD_PART).bounds.center, hitbox.Head, "head at rest");
         }
@@ -153,9 +146,9 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void CalledOffWindup_LowersTheClubOverTheCancelTicks()
         {
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
-            ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
-            CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
+            CombatCatalog combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
+            ActionPresentationCatalog presentation = _contentFinder.LoadGameplayAssets().ActionPresentationCatalog;
+            CharacterAnimationSettings animation = _contentFinder.FindBody(MobSpeciesIds.TROLL).Animation;
             ActionPoseSampler sampler = new ActionPoseSampler(combat, presentation, animation, actionMotionFinderDependency: _testComposition.Get<ActionMotionFinder>(), actionPoseTimingDependency: _testComposition.Get<ActionPoseTiming>());
             CombatActionState windup = _combatActionStateMachine.StartedAction(_combatActionStateMachine.Idle, CombatActionId.CreatureAttack, _strike, _startTick);
             uint cancelTick = _startTick + WINDUP_TICKS_BEFORE_CANCEL;
@@ -178,11 +171,12 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(WeightAt(sampler, calledOff, cancelTick + (uint)cancelTicks), Is.EqualTo(0f), "troll is in stance by end of cancel");
         }
 
-        [TestCase("TrollBellyFlop", 1)]
-        [TestCase("TrollTornado", BRAKE_SETTLE_TICKS)]
-        public void LyingOrBraking_TheVisibleHeadSitsInThePhaseHitbox(string action, int settleTicks)
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_BELLY_FLOP, 1)]
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_TORNADO, BRAKE_SETTLE_TICKS)]
+        public void LyingOrBraking_TheVisibleHeadSitsInThePhaseHitbox(ushort actionId, int settleTicks)
         {
-            Play(action);
+            Play(actionId);
+            string actionName = _strike.name;
             Assert.That(_strike.TryGetPhaseHitbox(CombatActionPhase.Recovery, out ActionPhaseHitbox lowered), Is.True);
             int recoveryStart = _strike.WindupTicks + _strike.ActiveTicks;
 
@@ -191,7 +185,7 @@ namespace _Project.Code.Tests.Creatures
 
             for (int tick = settleTicks; tick < _strike.RecoveryTicks; tick++)
             {
-                AssertInside(PartOf(HEAD_PART).bounds.center, lowered.Head, action + ": head, recovery tick " + tick);
+                AssertInside(PartOf(HEAD_PART).bounds.center, lowered.Head, actionName + ": head, recovery tick " + tick);
                 RunStrikeTicks(1);
             }
         }
@@ -199,8 +193,8 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void HeldGoblin_HangsFromTheHoldingHand_WhereTheServerHoldsIt()
         {
-            CombatActionDefinition goblinThrow = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + THROW_NAME + ".asset");
-            CharacterAnimationSettings goblin = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(GOBLIN_ANIMATION_PATH);
+            CombatActionDefinition goblinThrow = _contentFinder.FindAction(CombatContentIds.Actions.Creatures.TROLL_GOBLIN_THROW);
+            CharacterAnimationSettings goblin = _contentFinder.LoadGameplayAssets().CharacterAnimation;
             Assert.That(_grabActionFinder.TryGetGrab(goblinThrow, out GrabPackMemberCombatEffectData grab), Is.True);
             CharacterCarriedPoseSettings carried = goblin.Body.CarriedPose;
 
@@ -215,7 +209,7 @@ namespace _Project.Code.Tests.Creatures
         public void GrabbingGoblin_FreeHandReachesTheScruff_EvenBeyondTheArm()
         {
             Vector3 scruffFromFeet = new Vector3(1.8f, 0.6f, -1.2f);
-            Play(THROW_NAME);
+            Play(CombatContentIds.Actions.Creatures.TROLL_GOBLIN_THROW);
             SettleBeforeStrike();
             Vector3 scruff = _stand.Root.position + _stand.Root.rotation * scruffFromFeet;
 
@@ -249,16 +243,17 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(lifted, Is.EqualTo(0f).Within(1e-5f), "lifted goblin hangs from tracked hand where server holds it");
         }
 
-        [TestCase("TrollSweep")]
-        [TestCase("TrollBellyFlop")]
-        [TestCase("TrollTornado")]
-        [TestCase("TrollLongTornado")]
-        [TestCase("TrollGoblinThrow")]
-        [TestCase("TrollEmptyHand")]
-        [TestCase("TrollRoar")]
-        public void ThroughEveryMove_HandsStayOutOfTheBody_AndTheBodyStaysAboveTheGround(string action)
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_SWEEP)]
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_BELLY_FLOP)]
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_TORNADO)]
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_LONG_TORNADO)]
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_GOBLIN_THROW)]
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_EMPTY_HAND)]
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_ROAR)]
+        public void ThroughEveryMove_HandsStayOutOfTheBody_AndTheBodyStaysAboveTheGround(ushort actionId)
         {
-            Play(action);
+            Play(actionId);
+            string actionName = _strike.name;
             int ticks = _strike.WindupTicks + _strike.ActiveTicks + _strike.RecoveryTicks + _strike.FinishTicks + TICKS_AFTER_STRIKE;
             Renderer[] body = { PartOf(TORSO_PART), PartOf(BELLY_PART) };
             Renderer[] hands = { PartOf(LEFT_HAND_PART), PartOf(RIGHT_HAND_PART) };
@@ -270,10 +265,10 @@ namespace _Project.Code.Tests.Creatures
                 foreach (Renderer hand in hands)
                 {
                     foreach (Renderer part in body)
-                        Assert.That(PenetrationOf(hand, part), Is.LessThanOrEqualTo(TOUCH_TOLERANCE), action + ": " + hand.name + " at " + part.name + ", tick " + tick);
+                        Assert.That(PenetrationOf(hand, part), Is.LessThanOrEqualTo(TOUCH_TOLERANCE), actionName + ": " + hand.name + " at " + part.name + ", tick " + tick);
                 }
 
-                AssertAboveTheGround(action + ", tick " + tick);
+                AssertAboveTheGround(actionName + ", tick " + tick);
                 RunStrikeTicks(1);
             }
         }
@@ -284,7 +279,7 @@ namespace _Project.Code.Tests.Creatures
             const float OPEN_MOUTH_DEGREES = 25f;
             const float HEAD_SWING_SIDE = 0.2f;
             const float CLOSED_MOUTH_TOLERANCE = 0.1f;
-            Play("TrollRoar");
+            Play(CombatContentIds.Actions.Creatures.TROLL_ROAR);
             SettleBeforeStrike();
             Transform jaw = _stand.Body.Rig.BoneOf(CreatureBone.Jaw);
             Transform head = _stand.Body.Rig.BoneOf(CreatureBone.Head);
@@ -321,7 +316,7 @@ namespace _Project.Code.Tests.Creatures
             const float MIN_FORWARD_LEAN = 20f;
             const float MIN_CROUCH_DEPTH = 0.1f;
             const float MIN_WIDER_STANCE = 0.4f;
-            Play("TrollRoar");
+            Play(CombatContentIds.Actions.Creatures.TROLL_ROAR);
             SettleBeforeStrike();
             Transform hips = _stand.Body.Rig.BoneOf(CreatureBone.Hips);
             Transform leftFoot = _stand.Body.Rig.BoneOf(CreatureBone.LeftFoot);
@@ -365,7 +360,7 @@ namespace _Project.Code.Tests.Creatures
             const float HELD_TOLERANCE = 0.2f;
             const float RETURNED_TOLERANCE = 1f;
             const float LATE_HEAD_SIDE = 0.2f;
-            Play("TrollRoar");
+            Play(CombatContentIds.Actions.Creatures.TROLL_ROAR);
             Assert.That(_strike.WindupTicks, Is.EqualTo(WINDUP_TICKS));
             Assert.That(_strike.ActiveTicks, Is.EqualTo(ACTIVE_TICKS));
             Assert.That(_strike.RecoveryTicks, Is.EqualTo(ROAR_TICKS + RETURN_TICKS));
@@ -420,7 +415,7 @@ namespace _Project.Code.Tests.Creatures
         {
             const int HOLD_TICKS = 60;
             const float HEAD_FORWARD = 0.25f;
-            Play("TrollRoar");
+            Play(CombatContentIds.Actions.Creatures.TROLL_ROAR);
             SettleBeforeStrike();
             AssertHeadShift(0f, "at rest");
             RunStrikeTicks(_strike.WindupTicks);
@@ -441,7 +436,7 @@ namespace _Project.Code.Tests.Creatures
         public void Roar_ForwardHeadShiftReducesJawPenetration_WhileAllowingNormalContact()
         {
             const int HOLD_TICKS = 60;
-            Play("TrollRoar");
+            Play(CombatContentIds.Actions.Creatures.TROLL_ROAR);
             SettleBeforeStrike();
             Renderer torso = PartOf(TORSO_PART);
             Renderer jaw = PartOf(JAW_PART);
@@ -489,11 +484,11 @@ namespace _Project.Code.Tests.Creatures
             }
         }
 
-        [TestCase("TrollTornado")]
-        [TestCase("TrollLongTornado")]
-        public void Tornado_WindsUpAgainstTheSpin_AndHoldsTheClubWithBothHandsOnlyWhileSpinning(string action)
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_TORNADO)]
+        [TestCase(CombatContentIds.Actions.Creatures.TROLL_LONG_TORNADO)]
+        public void Tornado_WindsUpAgainstTheSpin_AndHoldsTheClubWithBothHandsOnlyWhileSpinning(ushort actionId)
         {
-            Play(action);
+            Play(actionId);
             Assert.That(_stand.Presentation.TryGetPresentation(_strike, out ActionPresentation presentation), Is.True);
             StrikeAnimation pose = (StrikeAnimation)presentation.Pose;
             Assert.That(pose.Track.TryGetPhase(0, out PoseTrackPhase windup), Is.True);
@@ -515,7 +510,7 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void Staggered_SitsLeaningBack_WithTheVisibleHeadInTheStaggerHitbox()
         {
-            BodyHitbox staggered = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH).StaggerHitbox;
+            BodyHitbox staggered = _contentFinder.FindSpecies(MobSpeciesIds.TROLL).StaggerHitbox;
             MobSeatPlay seat = new MobSeatPlay("test", _testComposition.Get<global::_Project.Code.Editor.Poses.Stands.MobStandBodies>().Troll);
             uint startTick = _stand.Tick + (uint)SETTLE_TICKS;
 
@@ -726,11 +721,10 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(spine.TransformVector(belly.localPosition - rest).magnitude, Is.LessThan(0.005f), "belly settles while standing");
         }
 
-        private void Play(string action)
+        private void Play(ushort actionId)
         {
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
-            _strike = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(ACTIONS_PATH + action + ".asset");
-            Assert.That(_strike, Is.Not.Null, action);
+            CombatCatalog combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
+            _strike = _contentFinder.FindAction(actionId);
             _play = new TrollStrikePlay("test", combat, _strike.Id);
         }
 
@@ -763,7 +757,7 @@ namespace _Project.Code.Tests.Creatures
                     : actionTick < _strike.WindupTicks + _strike.ActiveTicks + _strike.RecoveryTicks
                         ? CombatActionPhase.Recovery
                         : CombatActionPhase.Neutral;
-            BodyHitbox hitbox = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH).Hitbox;
+            BodyHitbox hitbox = _contentFinder.FindSpecies(MobSpeciesIds.TROLL).Hitbox;
 
             if (phase != CombatActionPhase.Neutral)
             {

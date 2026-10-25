@@ -21,6 +21,7 @@ namespace _Project.Code.Editor.Content
         public const string BOOT_PATH = "Assets/_Project/Scenes/Bootstrap.unity";
         public const string GAMEPLAY_PATH = "Assets/_Project/Scenes/Gameplay.unity";
         private const string CONTENT_GROUP = "VoxTerra Content";
+        private const string PROJECT_FOLDER = "Assets/_Project/";
         private const string SETTINGS_FOLDER = "Assets/_Project/Settings";
         private const string PLAYER_PREFAB = "Assets/_Project/Prefabs/Player.prefab";
         private const string PROJECT_PREFAB = "Assets/_Project/Resources/ProjectContext.prefab";
@@ -92,7 +93,7 @@ namespace _Project.Code.Editor.Content
 
             for (int index = 0; index < _roots.GetLength(0); index++)
             {
-                string path = "Assets/_Project/" + _roots[index, 1];
+                string path = PROJECT_FOLDER + _roots[index, 1];
 
                 if (path.EndsWith(".mat", StringComparison.Ordinal))
                     AddEntry(settings, group, path, path, "materials");
@@ -197,7 +198,7 @@ namespace _Project.Code.Editor.Content
 
             for (int index = 0; index < _roots.GetLength(0); index++)
             {
-                string path = "Assets/_Project/" + _roots[index, 1];
+                string path = PROJECT_FOLDER + _roots[index, 1];
                 UnityEngine.Object asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(path);
 
                 if (asset == null)

@@ -5,6 +5,7 @@ using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Creatures.Poses;
 using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Movement;
 using _Project.Code.Tests.Infrastructure;
@@ -28,7 +29,6 @@ namespace _Project.Code.Tests.Creatures
     [TestFixture]
     public sealed class CreaturePoseComposerTests
     {
-        private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset";
         private const string INVALID_ORDER_MESSAGE = "CreatureSpecies: pose layer order must list each creature layer exactly once; using the default order.";
         private const float FRAME_SECONDS = 1f / 60f;
         private const float POSITION_TOLERANCE = 0.00001f;
@@ -75,6 +75,7 @@ namespace _Project.Code.Tests.Creatures
         private readonly CreatureLayerOrderFactory _creatureLayerOrderFactory;
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public CreaturePoseComposerTests()
         {
             _previewObjectCreator = _testComposition.Get<PreviewObjectCreator>();
@@ -86,7 +87,7 @@ namespace _Project.Code.Tests.Creatures
         {
             _openScenes = new OpenScenesSnapshot();
 
-            _source = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+            _source = _contentFinder.FindBody(MobSpeciesIds.WOLF);
             _sourceBefore = EditorJsonUtility.ToJson(_source);
             _sourceWasDirty = EditorUtility.IsDirty(_source);
             _species = Object.Instantiate(_source);

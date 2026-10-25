@@ -12,7 +12,6 @@ using _Project.Code.Shared.Net.Messages;
 using _Project.Code.Tests.Infrastructure;
 using FishNet.Transporting;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
@@ -31,11 +30,6 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class ProjectileEmbedPresentationTests
     {
-        private const string VISUALS_PATH = "Assets/_Project/Settings/Combat/CombatVisualCatalog.asset";
-        private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string GOBLIN_PATH = "Assets/_Project/Settings/Creatures/Goblin/Goblin.asset";
-        private const string GOBLIN_GAMEPLAY_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
-        private const string MATERIAL_PATH = "Assets/_Project/Art/Materials/Character.mat";
         private const string TORSO_PART_NAME = "Torso";
         private const string TUNIC_PART_NAME = "Upper tunic";
         private const float ARROW_HEAD_LENGTH = 3f / 32f;
@@ -48,6 +42,7 @@ namespace _Project.Code.Tests.Combat
 
         private readonly List<GameObject> _created = new List<GameObject>();
         private readonly List<Mesh> _meshes = new List<Mesh>();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private ProjectileVisual _visual;
         private ProjectileDefinition _arrow;
         private CombatVisualCatalog _visuals;
@@ -61,9 +56,9 @@ namespace _Project.Code.Tests.Combat
         [SetUp]
         public void SetUp()
         {
-            _visuals = AssetDatabase.LoadAssetAtPath<CombatVisualCatalog>(VISUALS_PATH);
-            _combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
-            _material = AssetDatabase.LoadAssetAtPath<Material>(MATERIAL_PATH);
+            _visuals = _contentFinder.LoadGameplayAssets().CombatVisualCatalog;
+            _combat = _contentFinder.LoadGameplayAssets().CombatCatalog;
+            _material = _contentFinder.LoadGameplayAssets().CharacterMaterial;
             Assert.That(_visuals, Is.Not.Null);
             Assert.That(_combat, Is.Not.Null);
             _visual = _visuals.Projectiles[0];
@@ -127,8 +122,8 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void RealArrow_GoblinRest_HidesTheHeadInsideTheActualTorsoMesh()
         {
-            CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(GOBLIN_PATH);
-            MobSpeciesDefinition gameplay = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_GAMEPLAY_PATH);
+            CreatureSpecies species = _contentFinder.FindBody(MobSpeciesIds.GOBLIN_ARCHER);
+            MobSpeciesDefinition gameplay = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_ARCHER);
             Assert.That(species, Is.Not.Null);
             Assert.That(gameplay, Is.Not.Null);
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());

@@ -8,13 +8,13 @@ using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Actions;
@@ -24,6 +24,7 @@ using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Editor.Content;
+using _Project.Code.EntryPoint.Content;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 
@@ -32,12 +33,6 @@ namespace _Project.Code.Tests.Creatures
     [TestFixture]
     public sealed class MobBowIdlePresentationTests
     {
-        private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Goblin/Goblin.asset";
-        private const string BOW_PATH = "Assets/_Project/Settings/Creatures/Goblin/GoblinBowVisual.asset";
-        private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
-        private const string MATERIAL_PATH = "Assets/_Project/Art/Materials/Character.mat";
-        private const ushort ACTION_ID = 302;
         private const uint FIRST_SHOT_TICK = 100u;
         private const uint SECOND_SHOT_TICK = 200u;
         private const float HEIGHT = 1.65f;
@@ -56,16 +51,18 @@ namespace _Project.Code.Tests.Creatures
         private Transform _upperString;
         private Transform _lowerString;
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
         [SetUp]
         public void SetUp()
         {
-            CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+            GameplayAssets assets = _contentFinder.LoadGameplayAssets();
+            CreatureSpecies species = _contentFinder.FindBody(MobSpeciesIds.GOBLIN_ARCHER);
             _species = species;
-            MobWeaponVisual bow = AssetDatabase.LoadAssetAtPath<MobWeaponVisual>(BOW_PATH);
-            CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
-            ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(MATERIAL_PATH);
+            MobWeaponVisual bow = _contentFinder.FindWeapon(MobSpeciesIds.GOBLIN_ARCHER);
+            CombatCatalog combat = assets.CombatCatalog;
+            ActionPresentationCatalog presentation = assets.ActionPresentationCatalog;
+            Material material = assets.CharacterMaterial;
             Assert.That(species, Is.Not.Null);
             Assert.That(bow, Is.Not.Null);
             Assert.That(combat, Is.Not.Null);
@@ -98,7 +95,7 @@ namespace _Project.Code.Tests.Creatures
                 dodgePoseDependency: _dodgePose,
                 container: new AuthoringComposition().Container
             ).Assemble(species, Vector3.zero, Quaternion.identity);
-            _action = combat.Definitions.ActionById(ACTION_ID);
+            _action = combat.Definitions.ActionById(CombatContentIds.Actions.Creatures.GOBLIN_BOW_SHOT);
             _bow = bow;
             _combat = combat;
             _presentation = presentation;
@@ -192,7 +189,7 @@ namespace _Project.Code.Tests.Creatures
             CombatActionState drawing = new CombatActionState
             {
                 ActionId = (ushort)CombatActionId.CreatureAttack,
-                DefinitionId = ACTION_ID,
+                DefinitionId = CombatContentIds.Actions.Creatures.GOBLIN_BOW_SHOT,
                 PhaseIndex = (byte)CombatActionPhase.Windup,
                 PhaseStartedAtTick = FIRST_SHOT_TICK,
                 PhaseEndsAtTick = FIRST_SHOT_TICK + (uint)_action.WindupTicks
@@ -219,7 +216,7 @@ namespace _Project.Code.Tests.Creatures
             CombatActionState drawing = new CombatActionState
             {
                 ActionId = (ushort)CombatActionId.CreatureAttack,
-                DefinitionId = ACTION_ID,
+                DefinitionId = CombatContentIds.Actions.Creatures.GOBLIN_BOW_SHOT,
                 PhaseIndex = (byte)CombatActionPhase.Windup,
                 PhaseStartedAtTick = FIRST_SHOT_TICK,
                 PhaseEndsAtTick = FIRST_SHOT_TICK + (uint)_action.WindupTicks
@@ -266,7 +263,7 @@ namespace _Project.Code.Tests.Creatures
             CombatActionState draw = new CombatActionState
             {
                 ActionId = (ushort)CombatActionId.CreatureAttack,
-                DefinitionId = ACTION_ID,
+                DefinitionId = CombatContentIds.Actions.Creatures.GOBLIN_BOW_SHOT,
                 PhaseIndex = (byte)CombatActionPhase.Windup,
                 PhaseStartedAtTick = SECOND_SHOT_TICK,
                 PhaseEndsAtTick = SECOND_SHOT_TICK + (uint)_action.WindupTicks
@@ -389,7 +386,7 @@ namespace _Project.Code.Tests.Creatures
             CombatActionState action = new CombatActionState
             {
                 ActionId = (ushort)CombatActionId.CreatureAttack,
-                DefinitionId = ACTION_ID,
+                DefinitionId = CombatContentIds.Actions.Creatures.GOBLIN_BOW_SHOT,
                 PhaseIndex = (byte)phase,
                 PhaseStartedAtTick = start,
                 PhaseEndsAtTick = start + (uint)ticks

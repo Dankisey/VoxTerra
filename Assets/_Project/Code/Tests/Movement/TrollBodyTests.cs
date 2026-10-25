@@ -7,10 +7,10 @@ using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Combat.Defaults;
+using _Project.Code.Tests.Infrastructure;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Combat.Targeting;
@@ -24,7 +24,6 @@ namespace _Project.Code.Tests.Movement
     [TestFixture]
     public sealed class TrollBodyTests
     {
-        private const string TROLL_PATH = "Assets/_Project/Settings/Mobs/Species/Troll.asset";
         private const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;
         private const int SURFACE = MovementTestWorld.FLAT_SURFACE_HEIGHT;
         private const int WORLD_MIN = -32;
@@ -55,6 +54,7 @@ namespace _Project.Code.Tests.Movement
         private readonly ActionEventRecorder _actionEventRecorder = new ActionEventRecorder(actionEventRulesDependency: new ActionEventRules());
         private readonly ActionEventRules _actionEventRules = new ActionEventRules();
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
+        private readonly TestContentFinder _contentFinder = new TestContentFinder();
         public TrollBodyTests()
         {
             _bodyHitboxFinder = _testComposition.Get<BodyHitboxFinder>();
@@ -69,7 +69,7 @@ namespace _Project.Code.Tests.Movement
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(_combatCatalogDefaults.CreateBaseline());
-            _troll = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(TROLL_PATH);
+            _troll = _contentFinder.FindSpecies(MobSpeciesIds.TROLL);
             Assert.That(_troll, Is.Not.Null);
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
