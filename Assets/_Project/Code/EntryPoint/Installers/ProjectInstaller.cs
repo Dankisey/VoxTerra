@@ -1,3 +1,4 @@
+using _Project.Code.Client.Meta.Display;
 using _Project.Code.Client.Meta.Profile;
 using _Project.Code.Client.Meta.Servers;
 using _Project.Code.Client.Meta.Session;
@@ -24,6 +25,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<AddressableSceneLoader>().AsSingle();
             Container.BindInterfacesAndSelfTo<GameObjectFactory>().AsSingle();
             Container.BindInterfacesAndSelfTo<GameObjectPool>().AsSingle();
+            Container.BindInterfacesAndSelfTo<DisplayModeStarter>().AsSingle();
             Container.BindInterfacesAndSelfTo<ContentStartup>().AsSingle();
             BindSession();
 
