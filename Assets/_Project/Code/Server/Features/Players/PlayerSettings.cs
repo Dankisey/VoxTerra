@@ -7,6 +7,8 @@ namespace _Project.Code.Server.Features.Players
     [CreateAssetMenu(fileName = "PlayerSettings", menuName = "VoxTerra/Player/Player Settings")]
     public sealed class PlayerSettings : ScriptableObject
     {
+        internal const string CAPSULE_HEIGHT_FIELD = nameof(_capsuleHeight);
+
         [Header("Movement")]
         [Tooltip("Horizontal running speed in meters per second. The game has exactly one speed: the character either stands still or runs.")]
         [SerializeField, Min(0f)] private float _speed = 6f;

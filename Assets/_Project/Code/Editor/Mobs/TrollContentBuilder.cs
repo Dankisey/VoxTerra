@@ -185,10 +185,10 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.CreateAsset(animation, ANIMATION_PATH);
 
             SerializedObject serialized = new SerializedObject(animation);
-            serialized.FindProperty("_legs").objectReferenceValue = legs;
-            serialized.FindProperty("_arms").objectReferenceValue = arms;
-            serialized.FindProperty("_body").objectReferenceValue = body;
-            serialized.FindProperty("_pose").objectReferenceValue = player.Pose;
+            serialized.FindProperty(CharacterAnimationSettings.LEGS_FIELD).objectReferenceValue = legs;
+            serialized.FindProperty(CharacterAnimationSettings.ARMS_FIELD).objectReferenceValue = arms;
+            serialized.FindProperty(CharacterAnimationSettings.BODY_FIELD).objectReferenceValue = body;
+            serialized.FindProperty(CharacterAnimationSettings.POSE_FIELD).objectReferenceValue = player.Pose;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(animation);
             AssetDatabase.SaveAssetIfDirty(animation);

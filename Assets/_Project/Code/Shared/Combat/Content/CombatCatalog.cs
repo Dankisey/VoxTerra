@@ -6,6 +6,8 @@ namespace _Project.Code.Shared.Combat.Content
     [CreateAssetMenu(fileName = "CombatCatalog", menuName = "VoxTerra/Combat/Combat Catalog")]
     public sealed class CombatCatalog : ScriptableObject
     {
+        internal const string AIM_FIELD = nameof(_aim);
+
         [Header("Combat camera and aim (shared with server)")]
         [Tooltip("Geometry of the combat camera and of the aim ray. The server reads it too, which is why it does not live in the local camera settings.")]
         [SerializeField] private CombatAimParams _aim = new CombatAimParamsCreator().Create();

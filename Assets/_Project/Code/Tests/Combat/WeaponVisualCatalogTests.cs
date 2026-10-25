@@ -374,7 +374,7 @@ namespace _Project.Code.Tests.Combat
         private void SetWeapons(WeaponVisualCatalog catalog, params WeaponVisual[] weapons)
         {
             FieldInfo field = typeof(WeaponVisualCatalog)
-                .GetField("_weapons", BindingFlags.Instance | BindingFlags.NonPublic);
+                .GetField(WeaponVisualCatalog.WEAPONS_FIELD, BindingFlags.Instance | BindingFlags.NonPublic);
             List<WeaponVisual> target = (List<WeaponVisual>)field.GetValue(catalog);
 
             target.Clear();

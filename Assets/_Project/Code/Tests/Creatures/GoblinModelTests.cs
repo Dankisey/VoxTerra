@@ -101,7 +101,7 @@ namespace _Project.Code.Tests.Creatures
             try
             {
                 SerializedObject authoring = new SerializedObject(species);
-                SerializedProperty enabled = authoring.FindProperty("_idle._isEnabled");
+                SerializedProperty enabled = authoring.FindProperty(CreatureSpecies.IDLE_FIELD + "." + CreatureIdleAnimationSettings.IS_ENABLED_FIELD);
                 Assert.That(enabled, Is.Not.Null);
                 enabled.boolValue = true;
                 authoring.ApplyModifiedPropertiesWithoutUndo();

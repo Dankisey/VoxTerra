@@ -10,6 +10,7 @@ namespace _Project.Code.Client.Presentation.Combat.Stagger
         public const int SEAT_PHASE = 0;
 
         public const float SEAT_PHASE_SHARE = 1f;
+        internal const string SEAT_FIELD = nameof(_seat);
 
         [Tooltip("Seated pose: low hips, torso leaning back, hands on the ground behind the body, feet stretched forward.")]
         [SerializeField] private PoseTrack _seat;

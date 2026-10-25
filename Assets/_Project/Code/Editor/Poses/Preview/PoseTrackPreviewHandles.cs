@@ -197,16 +197,16 @@ namespace _Project.Code.Editor.Poses.Preview
             switch (_drag)
             {
                 case FROM_HANDLE:
-                    edit.SetVector(_phase, _part, "_from", "_point", point);
+                    edit.SetVector(_phase, _part, PosePartMotion.FROM_FIELD, PosePartKey.POINT_FIELD, point);
                     break;
 
                 case TO_HANDLE:
-                    edit.SetVector(_phase, _part, "_to", "_point", point);
+                    edit.SetVector(_phase, _part, PosePartMotion.TO_FIELD, PosePartKey.POINT_FIELD, point);
                     break;
 
                 case ARC_HANDLE:
                     Vector3 middle = (motion.From.Point + motion.To.Point) * HALF;
-                    edit.SetVector(_phase, _part, null, "_arc", (point - middle) * ARC_MULTIPLIER);
+                    edit.SetVector(_phase, _part, null, PosePartMotion.ARC_FIELD, (point - middle) * ARC_MULTIPLIER);
                     break;
 
                 case FROM_WEAPON_HANDLE:
@@ -215,14 +215,14 @@ namespace _Project.Code.Editor.Poses.Preview
                     Vector3 direction = point - key.Point;
 
                     if (direction.sqrMagnitude >= MIN_DIRECTION)
-                        edit.SetVector(_phase, _part, _drag == FROM_WEAPON_HANDLE ? "_from" : "_to", "_weaponDirection", direction.normalized);
+                        edit.SetVector(_phase, _part, _drag == FROM_WEAPON_HANDLE ? PosePartMotion.FROM_FIELD : PosePartMotion.TO_FIELD, PosePartKey.WEAPON_DIRECTION_FIELD, direction.normalized);
 
                     break;
 
                 case WEAPON_ARC_HANDLE:
                     Vector3 from = motion.From.Point + motion.From.WeaponDirection * PoseTrackSampler.WEAPON_TIP_DISTANCE;
                     Vector3 to = motion.To.Point + motion.To.WeaponDirection * PoseTrackSampler.WEAPON_TIP_DISTANCE;
-                    edit.SetVector(_phase, _part, null, "_tipArc", (point - (from + to) * HALF) * ARC_MULTIPLIER);
+                    edit.SetVector(_phase, _part, null, PosePartMotion.TIP_ARC_FIELD, (point - (from + to) * HALF) * ARC_MULTIPLIER);
                     break;
             }
         }

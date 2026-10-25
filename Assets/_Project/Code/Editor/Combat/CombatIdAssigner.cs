@@ -95,7 +95,7 @@ namespace _Project.Code.Editor.Combat
 
             Undo.RecordObject(definition, "Assign combat ID");
             using SerializedObject serialized = new SerializedObject(definition);
-            serialized.FindProperty("_id").intValue = id;
+            serialized.FindProperty(CombatDefinition.ID_FIELD).intValue = id;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssetIfDirty(definition);
         }

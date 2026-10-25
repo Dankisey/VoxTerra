@@ -14,6 +14,8 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
     public sealed class ParrySparkPresentationService : IInitializable, IDisposable, ITickable
     {
+        internal const string BURSTS_FIELD = nameof(_bursts);
+        internal const string MESH_FIELD = nameof(_mesh);
         private const float MIN_DIRECTION_SQR_LENGTH = 0.0001f;
         private const uint PAIR_SEED_MULTIPLIER = 2654435761u;
 

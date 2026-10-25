@@ -29,7 +29,6 @@ namespace _Project.Code.Tests.Creatures
     public sealed class FlyingCreaturePoseComposerTests
     {
         private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Winged/Winged.asset";
-        private const string ORDER_PROPERTY = "_layerOrder";
         private const string INVALID_ORDER_MESSAGE = "CreatureSpecies: pose layer order must list each creature layer exactly once; using the default order.";
         private const float FRAME_SECONDS = 1f / 60f;
         private const float AIR_HEIGHT = 2f;
@@ -443,7 +442,7 @@ namespace _Project.Code.Tests.Creatures
         private void SetOrder(PoseLayerKind[] order)
         {
             SerializedObject serialized = new SerializedObject(_species);
-            SerializedProperty property = serialized.FindProperty(ORDER_PROPERTY);
+            SerializedProperty property = serialized.FindProperty(CreatureSpecies.LAYER_ORDER_FIELD);
             property.arraySize = order.Length;
 
             for (int index = 0; index < order.Length; index++)

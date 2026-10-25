@@ -24,28 +24,31 @@ namespace _Project.Code.Editor.Content
         private const string SETTINGS_FOLDER = "Assets/_Project/Settings";
         private const string PLAYER_PREFAB = "Assets/_Project/Prefabs/Player.prefab";
         private const string PROJECT_PREFAB = "Assets/_Project/Resources/ProjectContext.prefab";
+        private const string AUTO_RUN_FIELD = "_autoRun";
+        private const string START_ON_HEADLESS_FIELD = "_startOnHeadless";
+        private const string DETERMINISTIC_DESTRUCTION_ORDER_FIELD = "_settings._ensureDeterministicDestructionOrderOnApplicationQuit";
 
         private readonly string[,] _roots =
         {
-            { "_worldSettings", "Settings/World/WorldSettings.asset" },
-            { "_terrainSettings", "Settings/World/TerrainSettings.asset" },
-            { "_movementSettings", "Settings/Movement/MovementSettings.asset" },
-            { "_playerSettings", "Settings/Players/PlayerSettings.asset" },
-            { "_spawnSettings", "Settings/Players/SpawnSettings.asset" },
-            { "_combatCatalog", "Settings/Combat/CombatCatalog.asset" },
-            { "_characterCatalog", "Settings/Characters/CharacterPartCatalog.asset" },
-            { "_weaponVisualCatalog", "Settings/Combat/WeaponModels/WeaponVisualCatalog.asset" },
-            { "_actionPresentationCatalog", "Settings/Combat/ActionPresentationCatalog.asset" },
-            { "_combatVisualCatalog", "Settings/Combat/CombatVisualCatalog.asset" },
-            { "_characterMaterial", "Art/Materials/Character.mat" },
-            { "_areaMaterial", "Art/Materials/Area.mat" },
-            { "_outlineMaterial", "Art/Materials/Outline.mat" },
-            { "_characterAnimation", "Settings/Characters/CharacterAnimationSettings.asset" },
-            { "_cameraSettings", "Settings/Camera/CameraSettings.asset" },
-            { "_mobSettings", "Settings/Mobs/MobSettings.asset" },
-            { "_mobVisualCatalog", "Settings/Mobs/MobVisualCatalog.asset" },
-            { "_pathSearchSettings", "Settings/Mobs/PathSearchSettings.asset" },
-            { "_characterRig", "Settings/Characters/Rigs/CharacterRig.asset" }
+            { GameplayAssets.WORLD_SETTINGS_FIELD, "Settings/World/WorldSettings.asset" },
+            { GameplayAssets.TERRAIN_SETTINGS_FIELD, "Settings/World/TerrainSettings.asset" },
+            { GameplayAssets.MOVEMENT_SETTINGS_FIELD, "Settings/Movement/MovementSettings.asset" },
+            { GameplayAssets.PLAYER_SETTINGS_FIELD, "Settings/Players/PlayerSettings.asset" },
+            { GameplayAssets.SPAWN_SETTINGS_FIELD, "Settings/Players/SpawnSettings.asset" },
+            { GameplayAssets.COMBAT_CATALOG_FIELD, "Settings/Combat/CombatCatalog.asset" },
+            { GameplayAssets.CHARACTER_CATALOG_FIELD, "Settings/Characters/CharacterPartCatalog.asset" },
+            { GameplayAssets.WEAPON_VISUAL_CATALOG_FIELD, "Settings/Combat/WeaponModels/WeaponVisualCatalog.asset" },
+            { GameplayAssets.ACTION_PRESENTATION_CATALOG_FIELD, "Settings/Combat/ActionPresentationCatalog.asset" },
+            { GameplayAssets.COMBAT_VISUAL_CATALOG_FIELD, "Settings/Combat/CombatVisualCatalog.asset" },
+            { GameplayAssets.CHARACTER_MATERIAL_FIELD, "Art/Materials/Character.mat" },
+            { GameplayAssets.AREA_MATERIAL_FIELD, "Art/Materials/Area.mat" },
+            { GameplayAssets.OUTLINE_MATERIAL_FIELD, "Art/Materials/Outline.mat" },
+            { GameplayAssets.CHARACTER_ANIMATION_FIELD, "Settings/Characters/CharacterAnimationSettings.asset" },
+            { GameplayAssets.CAMERA_SETTINGS_FIELD, "Settings/Camera/CameraSettings.asset" },
+            { GameplayAssets.MOB_SETTINGS_FIELD, "Settings/Mobs/MobSettings.asset" },
+            { GameplayAssets.MOB_VISUAL_CATALOG_FIELD, "Settings/Mobs/MobVisualCatalog.asset" },
+            { GameplayAssets.PATH_SEARCH_SETTINGS_FIELD, "Settings/Mobs/PathSearchSettings.asset" },
+            { GameplayAssets.CHARACTER_RIG_FIELD, "Settings/Characters/Rigs/CharacterRig.asset" }
         };
         private readonly ContentAuthoringGuard _contentAuthoringGuard = new ContentAuthoringGuard();
         [MenuItem("VoxTerra/Content/Configure Addressables")]
@@ -250,7 +253,7 @@ namespace _Project.Code.Editor.Content
                     continue;
 
                 SerializedObject serialized = new SerializedObject(context);
-                serialized.FindProperty("_autoRun").boolValue = false;
+                serialized.FindProperty(AUTO_RUN_FIELD).boolValue = false;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
@@ -269,7 +272,7 @@ namespace _Project.Code.Editor.Content
                 return;
 
             SerializedObject serialized = new SerializedObject(server);
-            serialized.FindProperty("_startOnHeadless").boolValue = false;
+            serialized.FindProperty(START_ON_HEADLESS_FIELD).boolValue = false;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -281,7 +284,7 @@ namespace _Project.Code.Editor.Content
             {
                 CreatureRigView rig = prefab.GetComponentInChildren<CreatureRigView>(true);
                 SerializedObject serialized = new SerializedObject(rig);
-                serialized.FindProperty("_rig").objectReferenceValue = null;
+                serialized.FindProperty(CreatureRigView.RIG_FIELD).objectReferenceValue = null;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 PrefabUtility.SaveAsPrefabAsset(prefab, PLAYER_PREFAB);
             }
@@ -296,7 +299,7 @@ namespace _Project.Code.Editor.Content
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PROJECT_PREFAB);
             ProjectContext context = prefab.GetComponent<ProjectContext>();
             SerializedObject serialized = new SerializedObject(context);
-            serialized.FindProperty("_settings._ensureDeterministicDestructionOrderOnApplicationQuit").boolValue = true;
+            serialized.FindProperty(DETERMINISTIC_DESTRUCTION_ORDER_FIELD).boolValue = true;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(context);
             PrefabUtility.SavePrefabAsset(prefab);

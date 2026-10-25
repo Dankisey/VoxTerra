@@ -25,7 +25,6 @@ namespace _Project.Code.Tests.Creatures
     public sealed class FlyingCreatureStaggerPoseTests
     {
         private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Winged/Winged.asset";
-        private const string ORDER_PROPERTY = "_layerOrder";
         private const float FRAME_SECONDS = 1f / 60f;
         private const float FLIGHT_HEIGHT = 4f;
         private const int SETTLE_FRAMES = 120;
@@ -433,7 +432,7 @@ namespace _Project.Code.Tests.Creatures
         {
             PoseLayerKind[] order = _creatureLayerOrderFactory.DefaultWingLayerOrder();
             SerializedObject serialized = new SerializedObject(_species);
-            SerializedProperty property = serialized.FindProperty(ORDER_PROPERTY);
+            SerializedProperty property = serialized.FindProperty(CreatureSpecies.LAYER_ORDER_FIELD);
             property.arraySize = order.Length;
 
             for (int index = 0; index < order.Length; index++)

@@ -298,7 +298,7 @@ namespace _Project.Code.Tests.Infrastructure
         {
             DamageTypeDefinition definition = Save(_damageTypeDefinitionCreator.Create(FIRST_ID), "Registered");
             AssertAssigned(definition, FIRST_ID);
-            SetInt(definition, "_id", SECOND_ID);
+            SetInt(definition, CombatDefinition.ID_FIELD, SECOND_ID);
 
             AssertAssigned(definition, FIRST_ID);
             Assert.That(_registry.Reservations.Count, Is.EqualTo(1));
@@ -447,7 +447,7 @@ namespace _Project.Code.Tests.Infrastructure
 
             using (SerializedObject serialized = new SerializedObject(stat))
             {
-                serialized.FindProperty("_baseValue").floatValue = EDITED_VALUE;
+                serialized.FindProperty(StatDefinition.BASE_VALUE_FIELD).floatValue = EDITED_VALUE;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
@@ -469,7 +469,7 @@ namespace _Project.Code.Tests.Infrastructure
         public void Validator_RejectsAChangedRegisteredIdEvenWithoutDuplicateNumbers()
         {
             CombatCatalog catalog = CreateCatalog(out StatDefinition stat, out _);
-            SetInt(stat, "_id", SECOND_ID);
+            SetInt(stat, CombatDefinition.ID_FIELD, SECOND_ID);
 
             AssertRuntimeValid(catalog);
 

@@ -216,8 +216,8 @@ namespace _Project.Code.Tests.Characters
             left.localPosition = leftPoint;
             right.localPosition = rightPoint;
             SerializedObject source = new SerializedObject(model);
-            source.FindProperty("_leftGrip").objectReferenceValue = left;
-            source.FindProperty("_rightGrip").objectReferenceValue = right;
+            source.FindProperty(GliderModel.LEFT_GRIP_FIELD).objectReferenceValue = left;
+            source.FindProperty(GliderModel.RIGHT_GRIP_FIELD).objectReferenceValue = right;
             source.ApplyModifiedPropertiesWithoutUndo();
             source.Dispose();
             Mesh mesh = new Mesh

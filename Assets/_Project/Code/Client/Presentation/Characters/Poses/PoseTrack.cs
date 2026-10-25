@@ -6,6 +6,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     [CreateAssetMenu(fileName = "PoseTrack", menuName = "VoxTerra/Characters/Animation/Pose Track")]
     public sealed class PoseTrack : ScriptableObject
     {
+        internal const string PHASES_FIELD = nameof(_phases);
+
         [Tooltip("Phases in the order they are played. Who plays the track decides which phase is shown and how far it has gone.")]
         [SerializeField] private PoseTrackPhase[] _phases = Array.Empty<PoseTrackPhase>();
 

@@ -12,9 +12,9 @@ namespace _Project.Code.Editor.Mobs
         public void ApplyLivelyWalk(BodyAnimationSettings body)
         {
             SerializedObject bodySettings = new SerializedObject(body);
-            bodySettings.FindProperty("_bobHeight").floatValue = BOB_HEIGHT;
-            bodySettings.FindProperty("_rollDegrees").floatValue = ROLL_DEGREES;
-            bodySettings.FindProperty("_runLeanDegrees").floatValue = RUN_LEAN_DEGREES;
+            bodySettings.FindProperty(BodyAnimationSettings.BOB_HEIGHT_FIELD).floatValue = BOB_HEIGHT;
+            bodySettings.FindProperty(BodyAnimationSettings.ROLL_DEGREES_FIELD).floatValue = ROLL_DEGREES;
+            bodySettings.FindProperty(BodyAnimationSettings.RUN_LEAN_DEGREES_FIELD).floatValue = RUN_LEAN_DEGREES;
             bodySettings.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(body);
             AssetDatabase.SaveAssetIfDirty(body);

@@ -10,6 +10,9 @@ namespace _Project.Code.Client.Presentation.Creatures
     [CreateAssetMenu(fileName = "CreatureSpecies", menuName = "VoxTerra/Creatures/Creature Species")]
     public sealed class CreatureSpecies : ScriptableObject
     {
+        internal const string LAYER_ORDER_FIELD = nameof(_layerOrder);
+        internal const string IDLE_FIELD = nameof(_idle);
+
         [Tooltip("Name for the inspector and for debug output. Does not affect the game.")]
         [SerializeField] private string _speciesName;
 

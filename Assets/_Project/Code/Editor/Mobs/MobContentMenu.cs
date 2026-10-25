@@ -3,6 +3,7 @@ using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Editor.Content;
 using _Project.Code.Editor.Net;
+using _Project.Code.EntryPoint.Content;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
@@ -42,9 +43,8 @@ namespace _Project.Code.Editor.Mobs
         private const string MOB_VISUAL_CATALOG_FILE = "MobVisualCatalog.asset";
         private const string PREFAB_PATH = "Assets/_Project/Prefabs/Mob.prefab";
         private const string NETWORK_PREFABS_PATH = "Assets/DefaultPrefabObjects.asset";
-        private const string SETTINGS_ROOT_FIELD = "_mobSettings";
-        private const string VISUAL_CATALOG_ROOT_FIELD = "_mobVisualCatalog";
-        private const string PATH_SEARCH_ROOT_FIELD = "_pathSearchSettings";
+        private const string ENABLE_PREDICTION_FIELD = "_enablePrediction";
+        private const string CLIENT_AUTHORITATIVE_FIELD = "_clientAuthoritative";
         private const string WOLF_NAME = "Wolf";
         private const string BAT_NAME = "Bat";
         private const ushort WOLF_SPECIES_ID = 1;
@@ -87,9 +87,9 @@ namespace _Project.Code.Editor.Mobs
         public void RunCreate()
         {
             using GameplayAssetsAssigner assigner = _gameplayAssetsAssignerLoader.LoadRequired(
-                SETTINGS_ROOT_FIELD,
-                VISUAL_CATALOG_ROOT_FIELD,
-                PATH_SEARCH_ROOT_FIELD
+                GameplayAssets.MOB_SETTINGS_FIELD,
+                GameplayAssets.MOB_VISUAL_CATALOG_FIELD,
+                GameplayAssets.PATH_SEARCH_SETTINGS_FIELD
             );
 
             CombatActionDefinition bite = _contentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "restore the bite combat asset and add it to CombatCatalog");
@@ -134,9 +134,9 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssets();
             _addressablesContentMenu.RegisterConfigs();
             assigner.Assign(
-                (SETTINGS_ROOT_FIELD, settings),
-                (VISUAL_CATALOG_ROOT_FIELD, visuals),
-                (PATH_SEARCH_ROOT_FIELD, pathSearch)
+                (GameplayAssets.MOB_SETTINGS_FIELD, settings),
+                (GameplayAssets.MOB_VISUAL_CATALOG_FIELD, visuals),
+                (GameplayAssets.PATH_SEARCH_SETTINGS_FIELD, pathSearch)
             );
 
             Selection.activeObject = settings;
@@ -283,8 +283,8 @@ namespace _Project.Code.Editor.Mobs
             NetworkTransform networkTransform = root.AddComponent<NetworkTransform>();
             root.AddComponent<MobNetworkBridge>();
 
-            SetField(networkObject, "_enablePrediction", false);
-            SetField(networkTransform, "_clientAuthoritative", false);
+            SetField(networkObject, ENABLE_PREDICTION_FIELD, false);
+            SetField(networkTransform, CLIENT_AUTHORITATIVE_FIELD, false);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PREFAB_PATH);
             Object.DestroyImmediate(root);

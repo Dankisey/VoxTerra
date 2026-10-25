@@ -24,6 +24,25 @@ namespace _Project.Code.EntryPoint.Content
         public const string CONFIG_LABEL = "configs";
         public const string SCENE_ADDRESS = "scenes/gameplay";
         public const string BOOTSTRAP_SCENE = "Bootstrap";
+        internal const string WORLD_SETTINGS_FIELD = nameof(_worldSettings);
+        internal const string TERRAIN_SETTINGS_FIELD = nameof(_terrainSettings);
+        internal const string MOVEMENT_SETTINGS_FIELD = nameof(_movementSettings);
+        internal const string PLAYER_SETTINGS_FIELD = nameof(_playerSettings);
+        internal const string SPAWN_SETTINGS_FIELD = nameof(_spawnSettings);
+        internal const string COMBAT_CATALOG_FIELD = nameof(_combatCatalog);
+        internal const string CHARACTER_CATALOG_FIELD = nameof(_characterCatalog);
+        internal const string WEAPON_VISUAL_CATALOG_FIELD = nameof(_weaponVisualCatalog);
+        internal const string ACTION_PRESENTATION_CATALOG_FIELD = nameof(_actionPresentationCatalog);
+        internal const string COMBAT_VISUAL_CATALOG_FIELD = nameof(_combatVisualCatalog);
+        internal const string CHARACTER_MATERIAL_FIELD = nameof(_characterMaterial);
+        internal const string AREA_MATERIAL_FIELD = nameof(_areaMaterial);
+        internal const string OUTLINE_MATERIAL_FIELD = nameof(_outlineMaterial);
+        internal const string CHARACTER_ANIMATION_FIELD = nameof(_characterAnimation);
+        internal const string CAMERA_SETTINGS_FIELD = nameof(_cameraSettings);
+        internal const string MOB_SETTINGS_FIELD = nameof(_mobSettings);
+        internal const string MOB_VISUAL_CATALOG_FIELD = nameof(_mobVisualCatalog);
+        internal const string PATH_SEARCH_SETTINGS_FIELD = nameof(_pathSearchSettings);
+        internal const string CHARACTER_RIG_FIELD = nameof(_characterRig);
 
         [SerializeField] private WorldSettings _worldSettings;
         [SerializeField] private TerrainSettings _terrainSettings;

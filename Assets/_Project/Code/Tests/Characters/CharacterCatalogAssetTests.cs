@@ -11,6 +11,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using PlayerSettings = _Project.Code.Server.Features.Players.PlayerSettings;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -24,7 +25,6 @@ namespace _Project.Code.Tests.Characters
         private const string RIG_SCRIPT_PATH = "Tools/Blender/build_character_rig.py";
         private const string RIG_HEIGHT_KEY = "HEIGHT = ";
         private const string PLAYER_SETTINGS_PATH = "Assets/_Project/Settings/Players/PlayerSettings.asset";
-        private const string SHAPE_HEIGHT_FIELD = "_capsuleHeight";
         private const float RIG_VOXELS = 32f;
 
         private readonly PreviewObjectCreator _previewObjectCreator;
@@ -256,9 +256,9 @@ namespace _Project.Code.Tests.Characters
 
             Assert.IsNotNull(settings, PLAYER_SETTINGS_PATH);
 
-            SerializedProperty property = new SerializedObject(settings).FindProperty(SHAPE_HEIGHT_FIELD);
+            SerializedProperty property = new SerializedObject(settings).FindProperty(PlayerSettings.CAPSULE_HEIGHT_FIELD);
 
-            Assert.IsNotNull(property, SHAPE_HEIGHT_FIELD);
+            Assert.IsNotNull(property, PlayerSettings.CAPSULE_HEIGHT_FIELD);
 
             return property.floatValue;
         }

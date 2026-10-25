@@ -356,9 +356,9 @@ namespace _Project.Code.Tests.Combat
             if (_sparks == null)
                 return;
 
-            FieldInfo burstsField = typeof(ParrySparkPresentationService).GetField("_bursts", BindingFlags.Instance | BindingFlags.NonPublic);
-            FieldInfo rootField = typeof(SparkBurst).GetField("_root", BindingFlags.Instance | BindingFlags.NonPublic);
-            FieldInfo meshField = typeof(ParrySparkPresentationService).GetField("_mesh", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo burstsField = typeof(ParrySparkPresentationService).GetField(ParrySparkPresentationService.BURSTS_FIELD, BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo rootField = typeof(SparkBurst).GetField(SparkBurst.ROOT_FIELD, BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo meshField = typeof(ParrySparkPresentationService).GetField(ParrySparkPresentationService.MESH_FIELD, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(burstsField, Is.Not.Null);
             Assert.That(rootField, Is.Not.Null);
             Assert.That(meshField, Is.Not.Null);

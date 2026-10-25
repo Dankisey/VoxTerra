@@ -6,6 +6,8 @@ namespace _Project.Code.Client.Presentation.Creatures
     [Serializable]
     public sealed class CreatureIdleAnimationSettings
     {
+        internal const string IS_ENABLED_FIELD = nameof(_isEnabled);
+
         [Tooltip("Enable breathing, weight shifts and slow head and tail motion while standing. Other species keep their existing pose until enabled.")]
         [SerializeField] private bool _isEnabled;
 

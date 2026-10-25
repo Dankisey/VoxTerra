@@ -6,6 +6,8 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
     [CreateAssetMenu(fileName = "WeaponVisualCatalog", menuName = "VoxTerra/Combat/Weapon Visual Catalog")]
     public sealed class WeaponVisualCatalog : ScriptableObject
     {
+        internal const string WEAPONS_FIELD = nameof(_weapons);
+
         [Tooltip("Model set for every weapon of the combat catalog.")]
         [SerializeField] private List<WeaponVisual> _weapons = new List<WeaponVisual>();
 

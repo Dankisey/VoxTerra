@@ -7,6 +7,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     [CreateAssetMenu(fileName = "MovementSettings", menuName = "VoxTerra/Movement Settings")]
     public sealed class MovementSettings : ScriptableObject
     {
+        internal const string STANDING_TURN_DEAD_ZONE_DEGREES_FIELD = nameof(_standingTurnDeadZoneDegrees);
+        internal const string STANDING_MAX_TURN_DEGREES_PER_TICK_FIELD = nameof(_standingMaxTurnDegreesPerTick);
+        internal const string STANDING_TURN_CATCH_UP_SHARE_FIELD = nameof(_standingTurnCatchUpShare);
+
         [Header("Falling")]
         [Tooltip("Downward acceleration in meters per second squared. Much stronger than real gravity on purpose: a heavy fall makes the jump feel responsive.")]
         [SerializeField] private float _gravity = -25f;

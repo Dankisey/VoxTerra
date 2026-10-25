@@ -45,8 +45,8 @@ namespace _Project.Code.Tests.AI
             Settings = ScriptableObject.CreateInstance<MobSettings>();
             WorldSettings = ScriptableObject.CreateInstance<WorldSettings>();
             SerializedObject settingsObject = new SerializedObject(WorldSettings);
-            settingsObject.FindProperty("_simulationRadiusChunks").intValue = 1;
-            settingsObject.FindProperty("_unloadHysteresisChunks").intValue = 1;
+            settingsObject.FindProperty(WorldSettings.SIMULATION_RADIUS_CHUNKS_FIELD).intValue = 1;
+            settingsObject.FindProperty(WorldSettings.UNLOAD_HYSTERESIS_CHUNKS_FIELD).intValue = 1;
             settingsObject.ApplyModifiedPropertiesWithoutUndo();
             Settings.SetSpawningForAuthoring(new MobSpawnSettings()
                 .WithCampChance(1f)

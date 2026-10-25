@@ -6,6 +6,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
 {
     public sealed class SparkBurst
     {
+        internal const string ROOT_FIELD = nameof(_root);
         private const float MIN_LIFETIME_SECONDS = 0.0001f;
         private const float MIN_SCALE = 0.05f;
         private const float MIN_RISE = 0.2f;

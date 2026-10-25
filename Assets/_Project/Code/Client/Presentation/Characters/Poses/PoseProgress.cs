@@ -6,6 +6,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     [Serializable]
     public sealed class PoseProgress
     {
+        internal const string SOURCE_FIELD = nameof(_source);
+        internal const string START_FIELD = nameof(_start);
+        internal const string END_FIELD = nameof(_end);
+        internal const string CURVE_FIELD = nameof(_curve);
+
         [SerializeField] private PoseProgressSource _source;
         [SerializeField] private float _start;
         [SerializeField] private float _end = 1f;

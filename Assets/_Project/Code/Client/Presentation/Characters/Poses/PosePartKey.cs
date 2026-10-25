@@ -6,6 +6,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     [Serializable]
     public sealed class PosePartKey
     {
+        internal const string POINT_FIELD = nameof(_point);
+        internal const string LEAN_DEGREES_FIELD = nameof(_leanDegrees);
+        internal const string TWIST_DEGREES_FIELD = nameof(_twistDegrees);
+        internal const string WEAPON_DIRECTION_FIELD = nameof(_weaponDirection);
+        internal const string WEAPON_ROLL_DEGREES_FIELD = nameof(_weaponRollDegrees);
+        internal const string HEIGHT_SHARE_FIELD = nameof(_heightShare);
+
         private const float MIN_DIRECTION_SQR_LENGTH = 1e-6f;
         private const float FULL_HEIGHT = 1f;
 

@@ -3,6 +3,7 @@ using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat.Actions;
 using _Project.Code.Client.Presentation.Combat.Scatter;
+using _Project.Code.Client.Presentation.Combat.Stagger;
 using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Editor.Content;
@@ -67,7 +68,7 @@ namespace _Project.Code.Editor.Mobs
             }
 
             SerializedObject settings = new SerializedObject(body);
-            settings.FindProperty("_staggerPose._seat").objectReferenceValue = seat;
+            settings.FindProperty(BodyAnimationSettings.STAGGER_POSE_FIELD + "." + CharacterStaggerPoseSettings.SEAT_FIELD).objectReferenceValue = seat;
             settings.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(body);
             AssetDatabase.SaveAssetIfDirty(body);

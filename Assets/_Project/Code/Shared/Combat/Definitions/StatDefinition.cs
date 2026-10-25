@@ -17,6 +17,8 @@ namespace _Project.Code.Shared.Combat.Definitions
     [CreateAssetMenu(fileName = "Stat", menuName = "VoxTerra/Combat/Stat")]
     public sealed class StatDefinition : CombatDefinition
     {
+        internal const string BASE_VALUE_FIELD = nameof(_baseValue);
+
         [Tooltip("What this stat means to the simulation. None is a plain number nothing reads yet.")]
         [SerializeField] private CombatStatKind _kind;
 

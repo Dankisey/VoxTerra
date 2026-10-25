@@ -5,6 +5,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
     [CreateAssetMenu(fileName = "ArmAnimationSettings", menuName = "VoxTerra/Characters/Animation/Arm Animation")]
     public sealed class ArmAnimationSettings : ScriptableObject
     {
+        internal const string HAND_CLEARANCE_FIELD = nameof(_handClearance);
+        internal const string HAND_SWING_DEGREES_FIELD = nameof(_handSwingDegrees);
+
         [Tooltip("How far a hand may leave its shoulder, as a share of arm length. Above that only the excess is trimmed.")]
         [SerializeField, Range(0.5f, 1.2f)] private float _armReachShare = 0.85f;
 

@@ -9,6 +9,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
     [CreateAssetMenu(fileName = "BodyAnimationSettings", menuName = "VoxTerra/Characters/Animation/Body Animation")]
     public sealed class BodyAnimationSettings : ScriptableObject
     {
+        internal const string BOB_HEIGHT_FIELD = nameof(_bobHeight);
+        internal const string ROLL_DEGREES_FIELD = nameof(_rollDegrees);
+        internal const string RUN_LEAN_DEGREES_FIELD = nameof(_runLeanDegrees);
+        internal const string STAGGER_POSE_FIELD = nameof(_staggerPose);
+
         [Tooltip("Length of one full breath cycle while standing still, in seconds.")]
         [SerializeField, Min(0.5f)] private float _breathSeconds = 4f;
 

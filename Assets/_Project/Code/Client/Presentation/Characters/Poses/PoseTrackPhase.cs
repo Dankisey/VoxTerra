@@ -6,6 +6,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     [Serializable]
     public sealed class PoseTrackPhase
     {
+        internal const string EASE_FIELD = nameof(_ease);
+        internal const string HOLD_SHARE_FIELD = nameof(_holdShare);
+        internal const string PARTS_FIELD = nameof(_parts);
+        internal const string IS_CYCLE_FIELD = nameof(_isCycle);
+
         private const float MIN_EASE = 0.25f;
         private const float MAX_EASE = 4f;
         private const float EVEN_EASE = 1f;

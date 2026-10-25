@@ -6,6 +6,33 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     [Serializable]
     public sealed class PosePartMotion
     {
+        internal const string PART_FIELD = nameof(_part);
+        internal const string FROM_FIELD = nameof(_from);
+        internal const string TO_FIELD = nameof(_to);
+        internal const string ARC_FIELD = nameof(_arc);
+        internal const string TIP_ARC_FIELD = nameof(_tipArc);
+        internal const string HAS_REACH_LIMIT_FIELD = nameof(_hasReachLimit);
+        internal const string KEEPS_WALKER_STANCE_FIELD = nameof(_keepsWalkerStance);
+        internal const string POINT_CYCLES_FIELD = nameof(_pointCycles);
+        internal const string ANGLE_CYCLES_FIELD = nameof(_angleCycles);
+        internal const string ANCHOR_FIELD = nameof(_anchor);
+        internal const string POINT_FRAME_FIELD = nameof(_pointFrame);
+        internal const string ROTATION_FRAME_FIELD = nameof(_rotationFrame);
+        internal const string POINT_SCALE_FIELD = nameof(_pointScale);
+        internal const string REACH_MODE_FIELD = nameof(_reachMode);
+        internal const string PIVOT_FIELD = nameof(_pivot);
+        internal const string LEAN_INPUT_SHARE_FIELD = nameof(_leanInputShare);
+        internal const string AXIS_Y_FIELD = nameof(_axisY);
+        internal const string GRAVITY_Y_FIELD = nameof(_gravityY);
+        internal const string ANKLE_BACK_FIELD = nameof(_ankleBack);
+        internal const string REACH_DISTANCE_FIELD = nameof(_reachDistance);
+        internal const string POINT_PROGRESS_FIELD = nameof(_pointProgress);
+        internal const string ANGLE_PROGRESS_FIELD = nameof(_angleProgress);
+        internal const string HAS_TO_ANCHOR_FIELD = nameof(_hasToAnchor);
+        internal const string TO_ANCHOR_FIELD = nameof(_toAnchor);
+        internal const string FROM_FALLBACK_FIELD = nameof(_fromFallback);
+        internal const string HEAD_MODE_FIELD = nameof(_headMode);
+
         [Tooltip("Which part of the body this moves.")]
         [SerializeField] private PosePart _part;
 

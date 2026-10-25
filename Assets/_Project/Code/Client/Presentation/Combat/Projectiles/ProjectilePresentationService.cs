@@ -22,6 +22,7 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
 {
     public sealed class ProjectilePresentationService : IInitializable, IDisposable, ITickable, ILateTickable
     {
+        internal const string VISUALS_FIELD = nameof(_visuals);
         private const int SOURCE_SHIFT = 32;
         private const uint NO_SURFACE = 0u;
 

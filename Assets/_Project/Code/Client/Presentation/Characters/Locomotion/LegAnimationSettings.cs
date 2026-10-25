@@ -6,6 +6,17 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
     [CreateAssetMenu(fileName = "LegAnimationSettings", menuName = "VoxTerra/Characters/Animation/Leg Animation")]
     public sealed class LegAnimationSettings : ScriptableObject
     {
+        internal const string STANCE_HALF_WIDTH_FIELD = nameof(_stanceHalfWidth);
+        internal const string MIN_FOOT_SEPARATION_FIELD = nameof(_minFootSeparation);
+        internal const string MAX_FOOT_SIDEWAYS_FIELD = nameof(_maxFootSideways);
+        internal const string LEG_REACH_SHARE_FIELD = nameof(_legReachShare);
+        internal const string MAX_STEPS_PER_SECOND_FIELD = nameof(_maxStepsPerSecond);
+        internal const string MIN_STEPS_PER_SECOND_FIELD = nameof(_minStepsPerSecond);
+        internal const string SWING_SHARE_FIELD = nameof(_swingShare);
+        internal const string MAX_SWING_TICKS_FIELD = nameof(_maxSwingTicks);
+        internal const string MIN_SWING_TICKS_FIELD = nameof(_minSwingTicks);
+        internal const string SWING_ARC_HEIGHT_FIELD = nameof(_swingArcHeight);
+
         [Tooltip("Half the distance between the feet when standing still, in meters.")]
         [SerializeField, Min(0.05f)] private float _stanceHalfWidth = 0.237f;
 

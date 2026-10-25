@@ -107,7 +107,7 @@ namespace _Project.Code.Tests.Characters
 
                 using (PoseTrackEdit edit = new PoseTrackEdit(track))
                 {
-                    edit.SetVector(0, 0, "_from", "_point", Vector3.one);
+                    edit.SetVector(0, 0, PosePartMotion.FROM_FIELD, PosePartKey.POINT_FIELD, Vector3.one);
                     track.TryGetPhase(0, out PoseTrackPhase phase);
                     Assert.AreEqual(Vector3.one, phase.Parts[0].From.Point);
                     Assert.AreEqual(to, phase.Parts[0].To.Point);
@@ -140,15 +140,15 @@ namespace _Project.Code.Tests.Characters
             {
                 using (PoseTrackEdit edit = new PoseTrackEdit(track))
                 {
-                    edit.SetVector(0, 0, "_from", "_point", Vector3.up);
+                    edit.SetVector(0, 0, PosePartMotion.FROM_FIELD, PosePartKey.POINT_FIELD, Vector3.up);
                     AssetDatabase.SaveAssetIfDirty(track);
                     string saved = EditorJsonUtility.ToJson(track);
                     string file = File.ReadAllText(path);
-                    edit.SetVector(0, 0, "_from", "_point", Vector3.right);
-                    edit.SetVector(0, 0, "_to", "_weaponDirection", Vector3.back);
-                    edit.SetVector(0, 0, string.Empty, "_arc", Vector3.forward);
+                    edit.SetVector(0, 0, PosePartMotion.FROM_FIELD, PosePartKey.POINT_FIELD, Vector3.right);
+                    edit.SetVector(0, 0, PosePartMotion.TO_FIELD, PosePartKey.WEAPON_DIRECTION_FIELD, Vector3.back);
+                    edit.SetVector(0, 0, string.Empty, PosePartMotion.ARC_FIELD, Vector3.forward);
                     edit.Update();
-                    edit.PhaseAt(0).FindPropertyRelative("_ease").floatValue = 2f;
+                    edit.PhaseAt(0).FindPropertyRelative(PoseTrackPhase.EASE_FIELD).floatValue = 2f;
                     edit.Apply();
                     Undo.FlushUndoRecordObjects();
                     string unsaved = EditorJsonUtility.ToJson(track);

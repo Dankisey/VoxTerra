@@ -1,5 +1,6 @@
 using System;
 using _Project.Code.Editor.Content;
+using _Project.Code.EntryPoint.Content;
 using _Project.Code.Shared.Combat.Content;
 using UnityEditor;
 
@@ -8,7 +9,6 @@ namespace _Project.Code.Editor.Combat
     public sealed class CombatCatalogAssetMenu
     {
         private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
-        private const string ROOT_FIELD = "_combatCatalog";
         private readonly AddressablesContentMenu _addressablesContentMenu = new AddressablesContentMenu();
         private readonly CombatAuthoringMenu _combatAuthoringMenu = new CombatAuthoringMenu();
         private readonly GameplayAssetsAssignerLoader _gameplayAssetsAssignerLoader = new GameplayAssetsAssignerLoader();
@@ -20,7 +20,7 @@ namespace _Project.Code.Editor.Combat
 
         public void RunLink()
         {
-            using GameplayAssetsAssigner assigner = _gameplayAssetsAssignerLoader.LoadRequired(ROOT_FIELD);
+            using GameplayAssetsAssigner assigner = _gameplayAssetsAssignerLoader.LoadRequired(GameplayAssets.COMBAT_CATALOG_FIELD);
             CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
 
             if (catalog == null)
@@ -28,7 +28,7 @@ namespace _Project.Code.Editor.Combat
 
             _combatAuthoringMenu.ValidateRequired(catalog);
             _addressablesContentMenu.RegisterConfigs();
-            assigner.Assign((ROOT_FIELD, catalog));
+            assigner.Assign((GameplayAssets.COMBAT_CATALOG_FIELD, catalog));
 
             Selection.activeObject = catalog;
         }

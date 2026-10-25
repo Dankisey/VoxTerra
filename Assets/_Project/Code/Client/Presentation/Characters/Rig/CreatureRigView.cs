@@ -9,6 +9,8 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
     [DisallowMultipleComponent]
     public sealed class CreatureRigView : MonoBehaviour
     {
+        internal const string RIG_FIELD = nameof(_rig);
+
         private readonly Dictionary<Transform, Quaternion> _restLocalRotations = new Dictionary<Transform, Quaternion>();
         private readonly Dictionary<Transform, Vector3> _restLocalPositions = new Dictionary<Transform, Vector3>();
 

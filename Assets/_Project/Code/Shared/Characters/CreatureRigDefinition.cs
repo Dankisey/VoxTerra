@@ -6,6 +6,12 @@ namespace _Project.Code.Shared.Characters
     [CreateAssetMenu(fileName = "CreatureRig", menuName = "VoxTerra/Creature Rig")]
     public sealed class CreatureRigDefinition : ScriptableObject
     {
+        internal const string ID_FIELD = nameof(_id);
+        internal const string RIG_NAME_FIELD = nameof(_rigName);
+        internal const string ROOT_BONE_FIELD = nameof(_rootBone);
+        internal const string SLOTS_FIELD = nameof(_slots);
+        internal const string LIMBS_FIELD = nameof(_limbs);
+
         [Tooltip("Stable number this rig is known by. Set once and never changed.")]
         [SerializeField] private byte _id;
 

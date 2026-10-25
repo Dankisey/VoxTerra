@@ -163,7 +163,7 @@ namespace _Project.Code.Editor.Mobs
             _goblinSpearmanGaitSettings.ApplyLivelyWalk(body);
 
             SerializedObject serialized = new SerializedObject(animation);
-            serialized.FindProperty("_body").objectReferenceValue = body;
+            serialized.FindProperty(CharacterAnimationSettings.BODY_FIELD).objectReferenceValue = body;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(animation);
             AssetDatabase.SaveAssetIfDirty(animation);

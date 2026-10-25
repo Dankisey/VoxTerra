@@ -8,6 +8,11 @@ namespace _Project.Code.Client.Presentation.Characters
     [CreateAssetMenu(fileName = "CharacterAnimationSettings", menuName = "VoxTerra/Characters/Animation/Character Animation")]
     public sealed class CharacterAnimationSettings : ScriptableObject
     {
+        internal const string LEGS_FIELD = nameof(_legs);
+        internal const string ARMS_FIELD = nameof(_arms);
+        internal const string BODY_FIELD = nameof(_body);
+        internal const string POSE_FIELD = nameof(_pose);
+
         [Tooltip("Stance, steps, foot swing, ground search and toe angle.")]
         [SerializeField] private LegAnimationSettings _legs;
 

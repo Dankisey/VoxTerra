@@ -6,6 +6,16 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     [Serializable]
     public sealed class PosePointCycle
     {
+        internal const string CLOCK_FIELD = nameof(_clock);
+        internal const string WAVE_FIELD = nameof(_wave);
+        internal const string FREQUENCY_FIELD = nameof(_frequency);
+        internal const string OFFSET_FIELD = nameof(_offset);
+        internal const string PULSE_SHARE_FIELD = nameof(_pulseShare);
+        internal const string POSITIVE_AMPLITUDE_FIELD = nameof(_positiveAmplitude);
+        internal const string NEGATIVE_AMPLITUDE_FIELD = nameof(_negativeAmplitude);
+        internal const string IN_WORLD_AXES_FIELD = nameof(_inWorldAxes);
+        internal const string WEIGHT_FIELD = nameof(_weight);
+
         [SerializeField] private PoseCycleClock _clock;
         [SerializeField] private PoseCycleWave _wave;
         [SerializeField, Min(0f)] private float _frequency = 1f;

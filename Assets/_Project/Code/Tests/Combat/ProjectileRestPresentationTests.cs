@@ -352,12 +352,12 @@ namespace _Project.Code.Tests.Combat
             ));
             _visualCatalog = ScriptableObject.CreateInstance<CombatVisualCatalog>();
             SerializedObject authoring = new(_visualCatalog);
-            SerializedProperty projectiles = authoring.FindProperty("_projectiles");
+            SerializedProperty projectiles = authoring.FindProperty(CombatVisualCatalog.PROJECTILES_FIELD);
             projectiles.arraySize = 1;
             SerializedProperty visual = projectiles.GetArrayElementAtIndex(0);
-            visual.FindPropertyRelative("_projectile").objectReferenceValue = _definition;
-            visual.FindPropertyRelative("_mesh").objectReferenceValue = _mesh;
-            visual.FindPropertyRelative("_restEmbedDepth").floatValue = EMBED_DEPTH;
+            visual.FindPropertyRelative(ProjectileVisual.PROJECTILE_FIELD).objectReferenceValue = _definition;
+            visual.FindPropertyRelative(ProjectileVisual.MESH_FIELD).objectReferenceValue = _mesh;
+            visual.FindPropertyRelative(ProjectileVisual.REST_EMBED_DEPTH_FIELD).floatValue = EMBED_DEPTH;
             authoring.ApplyModifiedPropertiesWithoutUndo();
 
             CombatantViews combatants = withVisibleShooter ? CreateVisibleShooter() : null;

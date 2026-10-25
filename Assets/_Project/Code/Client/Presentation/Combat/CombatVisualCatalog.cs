@@ -12,6 +12,7 @@ namespace _Project.Code.Client.Presentation.Combat
     [CreateAssetMenu(fileName = "CombatVisualCatalog", menuName = "VoxTerra/Combat/Visual Catalog")]
     public sealed class CombatVisualCatalog : ScriptableObject
     {
+        internal const string PROJECTILES_FIELD = nameof(_projectiles);
         private const float MIN_LAUNCH_CATCH_UP_SECONDS = 0.05f;
         private const float MAX_LAUNCH_CATCH_UP_SECONDS = 0.5f;
         private const float MAX_PREDICTED_HIT_WAIT_SECONDS = 1f;

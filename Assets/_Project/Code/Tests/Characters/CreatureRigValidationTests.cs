@@ -117,7 +117,7 @@ namespace _Project.Code.Tests.Characters
         {
             CreatureRigDefinition rig = Biped();
 
-            SetField(rig, "_id", (byte)0);
+            SetField(rig, CreatureRigDefinition.ID_FIELD, (byte)0);
 
             Assert.IsFalse(_creatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
@@ -157,7 +157,7 @@ namespace _Project.Code.Tests.Characters
         {
             CreatureRigDefinition rig = Biped();
 
-            SetField(rig, "_rootBone", CreatureBone.Neck);
+            SetField(rig, CreatureRigDefinition.ROOT_BONE_FIELD, CreatureBone.Neck);
 
             Assert.IsFalse(_creatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
@@ -235,9 +235,9 @@ namespace _Project.Code.Tests.Characters
 
             _created.Add(rig);
 
-            SetField(rig, "_id", (byte)1);
-            SetField(rig, "_rigName", "Biped");
-            SetField(rig, "_rootBone", CreatureBone.Hips);
+            SetField(rig, CreatureRigDefinition.ID_FIELD, (byte)1);
+            SetField(rig, CreatureRigDefinition.RIG_NAME_FIELD, "Biped");
+            SetField(rig, CreatureRigDefinition.ROOT_BONE_FIELD, CreatureBone.Hips);
 
             Slots(rig).Add(new CreatureRigSlot(CreatureBone.Hips, "Hips"));
             Slots(rig).Add(new CreatureRigSlot(CreatureBone.LeftUpperLeg, "LeftUpperLeg"));
@@ -289,12 +289,12 @@ namespace _Project.Code.Tests.Characters
 
         private List<CreatureRigSlot> Slots(CreatureRigDefinition rig)
         {
-            return (List<CreatureRigSlot>)FieldOf("_slots").GetValue(rig);
+            return (List<CreatureRigSlot>)FieldOf(CreatureRigDefinition.SLOTS_FIELD).GetValue(rig);
         }
 
         private List<CreatureLimb> Limbs(CreatureRigDefinition rig)
         {
-            return (List<CreatureLimb>)FieldOf("_limbs").GetValue(rig);
+            return (List<CreatureLimb>)FieldOf(CreatureRigDefinition.LIMBS_FIELD).GetValue(rig);
         }
 
         private void SetField(CreatureRigDefinition rig, string name, object value)

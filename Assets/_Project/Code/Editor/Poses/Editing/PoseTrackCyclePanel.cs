@@ -19,8 +19,8 @@ namespace _Project.Code.Editor.Poses.Editing
 
         public void Draw(SerializedProperty part, bool hasPoint, bool hasRotation, bool hasTurn, bool isTransition = false)
         {
-            SerializedProperty points = part.FindPropertyRelative("_pointCycles");
-            SerializedProperty angles = part.FindPropertyRelative("_angleCycles");
+            SerializedProperty points = part.FindPropertyRelative(PosePartMotion.POINT_CYCLES_FIELD);
+            SerializedProperty angles = part.FindPropertyRelative(PosePartMotion.ANGLE_CYCLES_FIELD);
             int count = points.arraySize + angles.arraySize;
             bool isNewPart = part.serializedObject.targetObject != _track || part.propertyPath != _partPath;
 
@@ -41,7 +41,7 @@ namespace _Project.Code.Editor.Poses.Editing
 
             if (hasPoint)
             {
-                bool hasLegUnits = part.FindPropertyRelative("_pointScale").intValue == (int)PosePointScale.Leg;
+                bool hasLegUnits = part.FindPropertyRelative(PosePartMotion.POINT_SCALE_FIELD).intValue == (int)PosePointScale.Leg;
                 DrawChannels(points, "Point cycles", true, hasTurn, hasLegUnits, ref _pointIndex);
             }
 
@@ -69,7 +69,7 @@ namespace _Project.Code.Editor.Poses.Editing
             {
                 using (new EditorGUI.DisabledScope(hasTurn == false))
                 {
-                    SerializedProperty field = channel.FindPropertyRelative("_channel");
+                    SerializedProperty field = channel.FindPropertyRelative(PoseAngleCycle.CHANNEL_FIELD);
                     int index = Mathf.Clamp(field.enumValueIndex, 0, _angleFields.Length - 1);
                     EditorGUI.BeginChangeCheck();
                     int chosen = EditorGUILayout.Popup("Field", index, _angleFields);
@@ -79,26 +79,26 @@ namespace _Project.Code.Editor.Poses.Editing
                 }
             }
 
-            Field(channel, "_clock", "Clock");
-            Field(channel, "_wave", "Wave");
-            Field(channel, "_frequency", "Cycles per loop");
-            Field(channel, "_offset", "Phase, turns");
+            Field(channel, ClockFieldOf(isPoint), "Clock");
+            Field(channel, WaveFieldOf(isPoint), "Wave");
+            Field(channel, FrequencyFieldOf(isPoint), "Cycles per loop");
+            Field(channel, OffsetFieldOf(isPoint), "Phase, turns");
 
-            if (channel.FindPropertyRelative("_wave").enumValueIndex == (int)PoseCycleWave.Pulse)
-                Field(channel, "_pulseShare", "Pulse share of a cycle");
+            if (channel.FindPropertyRelative(WaveFieldOf(isPoint)).enumValueIndex == (int)PoseCycleWave.Pulse)
+                Field(channel, PulseShareFieldOf(isPoint), "Pulse share of a cycle");
 
             if (isPoint)
-                Field(channel, "_inWorldAxes", "World axes");
+                Field(channel, PosePointCycle.IN_WORLD_AXES_FIELD, "World axes");
 
-            bool isWorld = isPoint && channel.FindPropertyRelative("_inWorldAxes").boolValue;
+            bool isWorld = isPoint && channel.FindPropertyRelative(PosePointCycle.IN_WORLD_AXES_FIELD).boolValue;
 
             if (isWorld)
-                Field(channel, "_weight", "Layer weight");
+                Field(channel, PosePointCycle.WEIGHT_FIELD, "Layer weight");
 
             string units = isPoint ? (hasLegUnits && isWorld == false ? "leg axes" : "meters") : "degrees";
             EditorGUILayout.LabelField("Amplitude, " + units, EditorStyles.miniLabel);
-            Field(channel, "_positiveAmplitude", "Positive half");
-            Field(channel, "_negativeAmplitude", "Negative half");
+            Field(channel, PositiveAmplitudeFieldOf(isPoint), "Positive half");
+            Field(channel, NegativeAmplitudeFieldOf(isPoint), "Negative half");
         }
 
         private void DrawSelection(SerializedProperty channels, bool isPoint, ref int selected)
@@ -139,9 +139,9 @@ namespace _Project.Code.Editor.Poses.Editing
             for (int index = 0; index < channels.arraySize; index++)
             {
                 SerializedProperty channel = channels.GetArrayElementAtIndex(index);
-                int angle = isPoint ? 0 : Mathf.Clamp(channel.FindPropertyRelative("_channel").enumValueIndex, 0, _angleFields.Length - 1);
+                int angle = isPoint ? 0 : Mathf.Clamp(channel.FindPropertyRelative(PoseAngleCycle.CHANNEL_FIELD).enumValueIndex, 0, _angleFields.Length - 1);
                 string field = isPoint ? "Point" : _angleFields[angle];
-                names[index] = (index + 1) + ": " + field + " · " + EnumName(channel, "_clock") + " · " + EnumName(channel, "_wave");
+                names[index] = (index + 1) + ": " + field + " · " + EnumName(channel, ClockFieldOf(isPoint)) + " · " + EnumName(channel, WaveFieldOf(isPoint));
             }
 
             return names;
@@ -157,24 +157,24 @@ namespace _Project.Code.Editor.Poses.Editing
 
         private void ResetChannel(SerializedProperty channel, bool isPoint)
         {
-            channel.FindPropertyRelative("_clock").enumValueIndex = 0;
-            channel.FindPropertyRelative("_wave").enumValueIndex = 0;
-            channel.FindPropertyRelative("_frequency").floatValue = DEFAULT_FREQUENCY;
-            channel.FindPropertyRelative("_offset").floatValue = 0f;
-            channel.FindPropertyRelative("_pulseShare").floatValue = 1f;
-            SerializedProperty positive = channel.FindPropertyRelative("_positiveAmplitude");
-            SerializedProperty negative = channel.FindPropertyRelative("_negativeAmplitude");
+            channel.FindPropertyRelative(ClockFieldOf(isPoint)).enumValueIndex = 0;
+            channel.FindPropertyRelative(WaveFieldOf(isPoint)).enumValueIndex = 0;
+            channel.FindPropertyRelative(FrequencyFieldOf(isPoint)).floatValue = DEFAULT_FREQUENCY;
+            channel.FindPropertyRelative(OffsetFieldOf(isPoint)).floatValue = 0f;
+            channel.FindPropertyRelative(PulseShareFieldOf(isPoint)).floatValue = 1f;
+            SerializedProperty positive = channel.FindPropertyRelative(PositiveAmplitudeFieldOf(isPoint));
+            SerializedProperty negative = channel.FindPropertyRelative(NegativeAmplitudeFieldOf(isPoint));
 
             if (isPoint)
             {
                 positive.vector3Value = Vector3.zero;
                 negative.vector3Value = Vector3.zero;
-                channel.FindPropertyRelative("_inWorldAxes").boolValue = false;
-                channel.FindPropertyRelative("_weight").enumValueIndex = 0;
+                channel.FindPropertyRelative(PosePointCycle.IN_WORLD_AXES_FIELD).boolValue = false;
+                channel.FindPropertyRelative(PosePointCycle.WEIGHT_FIELD).enumValueIndex = 0;
             }
             else
             {
-                channel.FindPropertyRelative("_channel").enumValueIndex = 0;
+                channel.FindPropertyRelative(PoseAngleCycle.CHANNEL_FIELD).enumValueIndex = 0;
                 positive.floatValue = 0f;
                 negative.floatValue = 0f;
             }
@@ -183,6 +183,41 @@ namespace _Project.Code.Editor.Poses.Editing
         private void Field(SerializedProperty parent, string name, string label)
         {
             EditorGUILayout.PropertyField(parent.FindPropertyRelative(name), new GUIContent(label));
+        }
+
+        private string ClockFieldOf(bool isPoint)
+        {
+            return isPoint ? PosePointCycle.CLOCK_FIELD : PoseAngleCycle.CLOCK_FIELD;
+        }
+
+        private string WaveFieldOf(bool isPoint)
+        {
+            return isPoint ? PosePointCycle.WAVE_FIELD : PoseAngleCycle.WAVE_FIELD;
+        }
+
+        private string FrequencyFieldOf(bool isPoint)
+        {
+            return isPoint ? PosePointCycle.FREQUENCY_FIELD : PoseAngleCycle.FREQUENCY_FIELD;
+        }
+
+        private string OffsetFieldOf(bool isPoint)
+        {
+            return isPoint ? PosePointCycle.OFFSET_FIELD : PoseAngleCycle.OFFSET_FIELD;
+        }
+
+        private string PulseShareFieldOf(bool isPoint)
+        {
+            return isPoint ? PosePointCycle.PULSE_SHARE_FIELD : PoseAngleCycle.PULSE_SHARE_FIELD;
+        }
+
+        private string PositiveAmplitudeFieldOf(bool isPoint)
+        {
+            return isPoint ? PosePointCycle.POSITIVE_AMPLITUDE_FIELD : PoseAngleCycle.POSITIVE_AMPLITUDE_FIELD;
+        }
+
+        private string NegativeAmplitudeFieldOf(bool isPoint)
+        {
+            return isPoint ? PosePointCycle.NEGATIVE_AMPLITUDE_FIELD : PoseAngleCycle.NEGATIVE_AMPLITUDE_FIELD;
         }
     }
 }

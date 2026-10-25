@@ -34,14 +34,14 @@ namespace _Project.Code.Editor.Poses.Editing
         {
             edit.Update();
             SerializedProperty phase = edit.PhaseAt(phaseIndex);
-            bool isCycle = phase.FindPropertyRelative("_isCycle").boolValue;
+            bool isCycle = phase.FindPropertyRelative(PoseTrackPhase.IS_CYCLE_FIELD).boolValue;
             bool hasPhaseCurve = isAnchoredMotion == false || HasPhaseCurve(phase);
 
             if (isCycle == false && hasPhaseCurve)
             {
                 EditorGUILayout.LabelField("Phase motion", EditorStyles.boldLabel);
-                Slider(phase, "_ease", "Ease", MIN_EASE, MAX_EASE);
-                Slider(phase, "_holdShare", "Hold", 0f, MAX_HOLD);
+                Slider(phase, PoseTrackPhase.EASE_FIELD, "Ease", MIN_EASE, MAX_EASE);
+                Slider(phase, PoseTrackPhase.HOLD_SHARE_FIELD, "Hold", 0f, MAX_HOLD);
             }
 
             if (isAnchoredMotion && hasPhaseCurve == false)
@@ -64,17 +64,17 @@ namespace _Project.Code.Editor.Poses.Editing
             if (isCycle == false)
                 _key = GUILayout.Toolbar(_key, _keys);
 
-            string keyName = isCycle || _key == 0 ? "_from" : "_to";
+            string keyName = isCycle || _key == 0 ? PosePartMotion.FROM_FIELD : PosePartMotion.TO_FIELD;
             SerializedProperty key = piece.FindPropertyRelative(keyName);
             bool hasHeadOffset = part == PosePart.Head && hasPlacement == false && motion.Space == PoseSpace.Body;
 
             if (hasHeadOffset)
-                Field(key, "_point", "Head offset, body axes");
+                Field(key, PosePartKey.POINT_FIELD, "Head offset, body axes");
 
             if (hasPoint)
             {
-                bool hasLegUnits = piece.FindPropertyRelative("_pointScale").intValue == (int)PosePointScale.Leg;
-                Field(key, "_point", hasLegUnits && hasPlacement ? "Point, leg axes" : "Point, meters");
+                bool hasLegUnits = piece.FindPropertyRelative(PosePartMotion.POINT_SCALE_FIELD).intValue == (int)PosePointScale.Leg;
+                Field(key, PosePartKey.POINT_FIELD, hasLegUnits && hasPlacement ? "Point, leg axes" : "Point, meters");
             }
 
             if (isWeaponHand)
@@ -83,33 +83,33 @@ namespace _Project.Code.Editor.Poses.Editing
             }
             else if (isStringHand == false)
             {
-                Slider(key, "_leanDegrees", _posePartCapabilities.IsFoot(part) ? "Toe lean" : "Lean", MIN_LEAN, MAX_LEAN);
+                Slider(key, PosePartKey.LEAN_DEGREES_FIELD, _posePartCapabilities.IsFoot(part) ? "Toe lean" : "Lean", MIN_LEAN, MAX_LEAN);
 
                 if (hasTurn)
-                    Slider(key, "_twistDegrees", "Turn", MIN_TURN, MAX_TURN);
+                    Slider(key, PosePartKey.TWIST_DEGREES_FIELD, "Turn", MIN_TURN, MAX_TURN);
             }
 
             bool hasHeight = part == PosePart.Torso && hasPlacement == false;
 
             if (hasHeight)
-                Slider(key, "_heightShare", "Height", MIN_HEIGHT, MAX_HEIGHT);
+                Slider(key, PosePartKey.HEIGHT_SHARE_FIELD, "Height", MIN_HEIGHT, MAX_HEIGHT);
 
             if (hasPoint && isCycle == false)
             {
                 EditorGUILayout.Space();
                 EditorGUILayout.LabelField("Path, meters", EditorStyles.boldLabel);
-                Field(piece, "_arc", "Arc");
+                Field(piece, PosePartMotion.ARC_FIELD, "Arc");
 
                 if (isWeaponHand)
-                    Field(piece, "_tipArc", isBow ? "Up arc" : "Tip arc");
+                    Field(piece, PosePartMotion.TIP_ARC_FIELD, isBow ? "Up arc" : "Tip arc");
 
                 bool hasNativeReach = hasPlacement == false && (_posePartCapabilities.IsFoot(part) || (_posePartCapabilities.IsHand(part) && isStringHand == false));
 
                 if (hasNativeReach)
-                    Field(piece, "_hasReachLimit", "Limit reach");
+                    Field(piece, PosePartMotion.HAS_REACH_LIMIT_FIELD, "Limit reach");
 
                 if (_posePartCapabilities.IsFoot(part) && hasPlacement == false)
-                    Field(piece, "_keepsWalkerStance", "Walker heading");
+                    Field(piece, PosePartMotion.KEEPS_WALKER_STANCE_FIELD, "Walker heading");
 
                 if (hasPlacement == false)
                     EditorGUILayout.LabelField("Space", motion.Space.ToString());
@@ -148,60 +148,60 @@ namespace _Project.Code.Editor.Poses.Editing
                 return;
 
             if (hasRotation && part != PosePart.Torso)
-                Field(piece, "_leanInputShare", "Dynamic lean share");
+                Field(piece, PosePartMotion.LEAN_INPUT_SHARE_FIELD, "Dynamic lean share");
 
             if (part == PosePart.Head && isAnchoredMotion)
-                Field(piece, "_headMode", "Head placement");
+                Field(piece, PosePartMotion.HEAD_MODE_FIELD, "Head placement");
 
             if (hasPoint == false)
                 return;
 
-            Field(piece, "_anchor", "Anchor");
+            Field(piece, PosePartMotion.ANCHOR_FIELD, "Anchor");
 
             if (isAnchoredMotion)
             {
-                Field(piece, "_hasToAnchor", "Separate To anchor");
+                Field(piece, PosePartMotion.HAS_TO_ANCHOR_FIELD, "Separate To anchor");
 
-                if (piece.FindPropertyRelative("_hasToAnchor").boolValue)
-                    Field(piece, "_toAnchor", "To anchor");
+                if (piece.FindPropertyRelative(PosePartMotion.HAS_TO_ANCHOR_FIELD).boolValue)
+                    Field(piece, PosePartMotion.TO_ANCHOR_FIELD, "To anchor");
 
-                Field(piece, "_fromFallback", "No From contact");
+                Field(piece, PosePartMotion.FROM_FALLBACK_FIELD, "No From contact");
 
-                if (piece.FindPropertyRelative("_fromFallback").intValue == (int)PosePointFallback.PoseBeneath)
+                if (piece.FindPropertyRelative(PosePartMotion.FROM_FALLBACK_FIELD).intValue == (int)PosePointFallback.PoseBeneath)
                     EditorGUILayout.HelpBox("From edits the foothold probe. If it finds no contact, the foot starts from the pose below this layer; the From handle is not that fallback position.", MessageType.None);
             }
 
-            Field(piece, "_pointFrame", "Point axes");
+            Field(piece, PosePartMotion.POINT_FRAME_FIELD, "Point axes");
 
             if (hasRotation)
-                Field(piece, "_rotationFrame", "Rotation axes");
+                Field(piece, PosePartMotion.ROTATION_FRAME_FIELD, "Rotation axes");
 
-            Field(piece, "_pointScale", "Point units");
-            SerializedProperty pointScale = piece.FindPropertyRelative("_pointScale");
+            Field(piece, PosePartMotion.POINT_SCALE_FIELD, "Point units");
+            SerializedProperty pointScale = piece.FindPropertyRelative(PosePartMotion.POINT_SCALE_FIELD);
 
             if (pointScale.intValue == (int)PosePointScale.Leg)
             {
-                Field(piece, "_axisY", "Y axis");
-                Field(piece, "_gravityY", "World down share");
+                Field(piece, PosePartMotion.AXIS_Y_FIELD, "Y axis");
+                Field(piece, PosePartMotion.GRAVITY_Y_FIELD, "World down share");
                 EditorGUILayout.HelpBox("X uses the stance half width, Y uses the leg length, and Z is in meters. Y axis and world down are combined before normalization.", MessageType.None);
             }
 
             if (_posePartCapabilities.IsFoot(part))
             {
-                Field(piece, "_pivot", "Pivot");
-                SerializedProperty pivot = piece.FindPropertyRelative("_pivot");
+                Field(piece, PosePartMotion.PIVOT_FIELD, "Pivot");
+                SerializedProperty pivot = piece.FindPropertyRelative(PosePartMotion.PIVOT_FIELD);
 
                 if (pivot.intValue == (int)PosePointPivot.Ankle)
-                    Field(piece, "_ankleBack", "Ankle back, meters");
+                    Field(piece, PosePartMotion.ANKLE_BACK_FIELD, "Ankle back, meters");
             }
 
             if (part != PosePart.Hips)
             {
-                Field(piece, "_reachMode", "Reach limit");
+                Field(piece, PosePartMotion.REACH_MODE_FIELD, "Reach limit");
 
-                if (piece.FindPropertyRelative("_reachMode").intValue != (int)PoseReachMode.None)
+                if (piece.FindPropertyRelative(PosePartMotion.REACH_MODE_FIELD).intValue != (int)PoseReachMode.None)
                 {
-                    Field(piece, "_reachDistance", "Reach, meters");
+                    Field(piece, PosePartMotion.REACH_DISTANCE_FIELD, "Reach, meters");
                     EditorGUILayout.HelpBox("Zero reach uses the natural limb length.", MessageType.None);
                 }
             }
@@ -213,10 +213,10 @@ namespace _Project.Code.Editor.Poses.Editing
             EditorGUILayout.LabelField("Motion progress", EditorStyles.boldLabel);
 
             if (hasPoint)
-                DrawProgressOf(piece.FindPropertyRelative("_pointProgress"), "Point");
+                DrawProgressOf(piece.FindPropertyRelative(PosePartMotion.POINT_PROGRESS_FIELD), "Point");
 
             if (hasRotation)
-                DrawProgressOf(piece.FindPropertyRelative("_angleProgress"), "Rotation");
+                DrawProgressOf(piece.FindPropertyRelative(PosePartMotion.ANGLE_PROGRESS_FIELD), "Rotation");
 
             EditorGUILayout.HelpBox("Main and Secondary come from the game owner. Mantle uses actual rise / forward travel; overhangs use the shown transition progress.", MessageType.None);
         }
@@ -224,22 +224,22 @@ namespace _Project.Code.Editor.Poses.Editing
         private void DrawProgressOf(SerializedProperty progress, string label)
         {
             EditorGUILayout.LabelField(label, EditorStyles.miniBoldLabel);
-            Field(progress, "_source", "Source");
-            Slider(progress, "_start", "Start", 0f, 1f);
-            Slider(progress, "_end", "End", 0f, 1f);
-            Field(progress, "_curve", "Curve");
+            Field(progress, PoseProgress.SOURCE_FIELD, "Source");
+            Slider(progress, PoseProgress.START_FIELD, "Start", 0f, 1f);
+            Slider(progress, PoseProgress.END_FIELD, "End", 0f, 1f);
+            Field(progress, PoseProgress.CURVE_FIELD, "Curve");
         }
 
         private bool HasPhaseCurve(SerializedProperty phase)
         {
-            SerializedProperty parts = phase.FindPropertyRelative("_parts");
+            SerializedProperty parts = phase.FindPropertyRelative(PoseTrackPhase.PARTS_FIELD);
 
             for (int index = 0; index < parts.arraySize; index++)
             {
                 SerializedProperty part = parts.GetArrayElementAtIndex(index);
-                PosePart kind = (PosePart)part.FindPropertyRelative("_part").intValue;
-                int pointCurve = part.FindPropertyRelative("_pointProgress").FindPropertyRelative("_curve").intValue;
-                int angleCurve = part.FindPropertyRelative("_angleProgress").FindPropertyRelative("_curve").intValue;
+                PosePart kind = (PosePart)part.FindPropertyRelative(PosePartMotion.PART_FIELD).intValue;
+                int pointCurve = part.FindPropertyRelative(PosePartMotion.POINT_PROGRESS_FIELD).FindPropertyRelative(PoseProgress.CURVE_FIELD).intValue;
+                int angleCurve = part.FindPropertyRelative(PosePartMotion.ANGLE_PROGRESS_FIELD).FindPropertyRelative(PoseProgress.CURVE_FIELD).intValue;
                 bool readsPoint = _posePartCapabilities.HasPoint(kind) && pointCurve == (int)PoseProgressCurve.Phase;
                 bool readsAngle = angleCurve == (int)PoseProgressCurve.Phase;
 
@@ -252,7 +252,7 @@ namespace _Project.Code.Editor.Poses.Editing
 
         private void DrawWeaponRotation(SerializedProperty key, bool isBow)
         {
-            SerializedProperty direction = key.FindPropertyRelative("_weaponDirection");
+            SerializedProperty direction = key.FindPropertyRelative(PosePartKey.WEAPON_DIRECTION_FIELD);
             Object track = key.serializedObject.targetObject;
             bool isNewKey = track != _rotationTrack || key.propertyPath != _rotationPath;
 
@@ -295,11 +295,11 @@ namespace _Project.Code.Editor.Poses.Editing
                 );
             }
 
-            Slider(key, "_weaponRollDegrees", isBow ? "Bow roll" : "Weapon roll", MIN_TURN, MAX_TURN);
+            Slider(key, PosePartKey.WEAPON_ROLL_DEGREES_FIELD, isBow ? "Bow roll" : "Weapon roll", MIN_TURN, MAX_TURN);
             _showDirection = EditorGUILayout.Foldout(_showDirection, "Direction vector", true);
 
             if (_showDirection)
-                Field(key, "_weaponDirection", isBow ? "Bow up" : "Weapon direction");
+                Field(key, PosePartKey.WEAPON_DIRECTION_FIELD, isBow ? "Bow up" : "Weapon direction");
         }
 
         private void Slider(SerializedProperty parent, string name, string label, float min, float max)

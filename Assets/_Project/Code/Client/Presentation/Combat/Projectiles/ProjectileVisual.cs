@@ -8,6 +8,9 @@ namespace _Project.Code.Client.Presentation.Combat.Projectiles
     public sealed class ProjectileVisual
     {
         public const float DEFAULT_REST_EMBED_DEPTH = 0.38f;
+        internal const string PROJECTILE_FIELD = nameof(_projectile);
+        internal const string MESH_FIELD = nameof(_mesh);
+        internal const string REST_EMBED_DEPTH_FIELD = nameof(_restEmbedDepth);
 
         [Tooltip("Projectile from the combat catalog this model belongs to.")]
         [SerializeField] private ProjectileDefinition _projectile;

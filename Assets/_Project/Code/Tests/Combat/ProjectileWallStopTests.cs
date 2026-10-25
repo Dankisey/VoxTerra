@@ -367,11 +367,11 @@ namespace _Project.Code.Tests.Combat
             ));
             _visualCatalog = ScriptableObject.CreateInstance<CombatVisualCatalog>();
             SerializedObject authoring = new SerializedObject(_visualCatalog);
-            SerializedProperty projectiles = authoring.FindProperty("_projectiles");
+            SerializedProperty projectiles = authoring.FindProperty(CombatVisualCatalog.PROJECTILES_FIELD);
             projectiles.arraySize = 1;
             SerializedProperty visual = projectiles.GetArrayElementAtIndex(0);
-            visual.FindPropertyRelative("_projectile").objectReferenceValue = _definition;
-            visual.FindPropertyRelative("_mesh").objectReferenceValue = _mesh;
+            visual.FindPropertyRelative(ProjectileVisual.PROJECTILE_FIELD).objectReferenceValue = _definition;
+            visual.FindPropertyRelative(ProjectileVisual.MESH_FIELD).objectReferenceValue = _mesh;
             authoring.ApplyModifiedPropertiesWithoutUndo();
 
             return new ProjectilePresentationService(null, null, null, _visualCatalog, null, _combatCatalog, _world,
@@ -393,7 +393,7 @@ namespace _Project.Code.Tests.Combat
 
         private Dictionary<ulong, ProjectileView> VisualsOf(ProjectilePresentationService service)
         {
-            FieldInfo field = typeof(ProjectilePresentationService).GetField("_visuals", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo field = typeof(ProjectilePresentationService).GetField(ProjectilePresentationService.VISUALS_FIELD, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(field, Is.Not.Null);
 
             return (Dictionary<ulong, ProjectileView>)field.GetValue(service);

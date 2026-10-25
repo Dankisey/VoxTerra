@@ -22,12 +22,12 @@ namespace _Project.Code.Editor.Poses.Editing
 
         public SerializedProperty PhaseAt(int phase)
         {
-            return _source.FindProperty("_phases").GetArrayElementAtIndex(phase);
+            return _source.FindProperty(PoseTrack.PHASES_FIELD).GetArrayElementAtIndex(phase);
         }
 
         public SerializedProperty PartAt(int phase, int part)
         {
-            return PhaseAt(phase).FindPropertyRelative("_parts").GetArrayElementAtIndex(part);
+            return PhaseAt(phase).FindPropertyRelative(PoseTrackPhase.PARTS_FIELD).GetArrayElementAtIndex(part);
         }
 
         public void Update()

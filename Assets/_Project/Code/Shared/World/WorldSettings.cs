@@ -6,6 +6,9 @@ namespace _Project.Code.Shared.World
     [CreateAssetMenu(fileName = "WorldSettings", menuName = "VoxTerra/World Settings")]
     public sealed class WorldSettings : ScriptableObject
     {
+        internal const string SIMULATION_RADIUS_CHUNKS_FIELD = nameof(_simulationRadiusChunks);
+        internal const string UNLOAD_HYSTERESIS_CHUNKS_FIELD = nameof(_unloadHysteresisChunks);
+
         [Header("Generation")]
         [Tooltip("Seed of the world. The same seed must build the same world on every machine. Zero picks a random one when the server starts.")]
         [SerializeField] private int _seed = 12345;

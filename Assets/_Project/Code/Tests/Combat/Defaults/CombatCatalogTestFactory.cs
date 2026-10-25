@@ -20,7 +20,7 @@ namespace _Project.Code.Tests.Combat.Defaults
         {
             using (SerializedObject authoring = new SerializedObject(catalog))
             {
-                authoring.FindProperty("_aim").boxedValue = _combatAimParamsCreator.Create();
+                authoring.FindProperty(CombatCatalog.AIM_FIELD).boxedValue = _combatAimParamsCreator.Create();
                 authoring.ApplyModifiedPropertiesWithoutUndo();
             }
 
