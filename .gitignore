@@ -144,3 +144,7 @@ __pycache__/
 
 # Настройки хранилища Obsidian
 .obsidian/
+
+# Written by the Editor before Play and builds (BuildVersionStamp)
+/Assets/_Project/Resources/BuildVersion.txt
+/Assets/_Project/Resources/BuildVersion.txt.meta

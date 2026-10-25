@@ -18,7 +18,7 @@ namespace _Project.Code.Tests.Randomness
 
         private readonly string[] _systemRandomPatterns = { "new System.Random(", "new Random(" };
 
-        private readonly string[] _systemRandomAllowedFiles = { "WorldSeedBroadcaster.cs" };
+        private readonly string[] _systemRandomAllowedFiles = { };
 
         [Test]
         public void Simulation_NeverUsesEngineRandom()

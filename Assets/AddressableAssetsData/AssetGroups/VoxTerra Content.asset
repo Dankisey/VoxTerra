@@ -57,6 +57,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 08b62455222a0aa42beef93977990dcc
+    m_Address: Assets/_Project/Settings/UI/PanelSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 09e0b41424d2fba48a9f685ec8cb023c
     m_Address: Assets/_Project/Settings/Combat/Animations/TrollSweep.asset
     m_ReadOnly: 0
@@ -218,6 +224,12 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2ed71c05d11eec740bfe9cb76a51e610
+    m_Address: scenes/menu
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - scenes
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2f28f77618cca51409311b9429b8bec6
     m_Address: Assets/_Project/Settings/Combat/Actions/GoblinSpearBounce.asset
@@ -716,6 +728,12 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9f22477e864090f4ea9896d87a10ae08
+    m_Address: prefabs/network-manager
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - prefabs
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9f3f2cb37284ddc4b8df25e72043a36d
     m_Address: Assets/_Project/Settings/Combat/Animations/TrollLongTornado.asset

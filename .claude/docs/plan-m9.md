@@ -2,7 +2,7 @@
 
 # M9 plan: session and menus
 
-Agreed with the user on 2026-10-24. Status: **in progress:** step 1 (R07–R09) accepted by the user on 2026-10-24; next is step 2. One milestone with a separate user acceptance after each step. Do not start a step before the previous one is accepted. Roadmap entry: [roadmap-to-mvp.md](roadmap-to-mvp.md#m9-сессия-и-меню). Decision reasons: [architecture](../decisions/architecture.md#сессия-и-подключение), [presentation](../decisions/presentation.md#ui-stack-и-масштаб). Rework items: [R03, R07–R09](plan-code-rework.md).
+Agreed with the user on 2026-10-24. Status: **in progress:** step 1 (R07–R09) accepted by the user on 2026-10-24; step 2 (R03 + R29 stage 3) accepted by the user on 2026-10-25 ([results](#шаг-2-результаты)); next is step 3. One milestone with a separate user acceptance after each step. Do not start a step before the previous one is accepted. Roadmap entry: [roadmap-to-mvp.md](roadmap-to-mvp.md#m9-сессия-и-меню). Decision reasons: [architecture](../decisions/architecture.md#сессия-и-подключение), [presentation](../decisions/presentation.md#ui-stack-и-масштаб). Rework items: [R03, R07–R09](plan-code-rework.md).
 
 <a id="цель-и-итоговая-приёмка"></a>
 
@@ -29,7 +29,7 @@ Final acceptance, on a host plus a separate client and on a dedicated server wit
 - **Transport:** IP and port only. Internet play uses a virtual LAN such as Radmin VPN, which removes NAT problems. Check that Tugboat listens on all interfaces, not only localhost. Relay/NAT traversal stays in debts.
 - **Scenes:** Bootstrap → Menu → Gameplay. Bootstrap keeps NetworkManager, profile, settings, and the session coordinator. Gameplay is loaded for one session and unloaded on exit; its SceneContext owns ECS, world, mirrors, and caches.
 - **Handshake:** a FishNet `Authenticator` runs before any spawn. The client sends build version, replication schema fingerprint (R29 stage 3), combat content hash, profile GUID, and nickname. Any mismatch is rejected. Build version is stamped automatically at build time from `Application.version` and the short git hash.
-- **Join flow:** authenticated → client loads Gameplay and generates the world in the background → if the server has no appearance for this GUID, the character editor opens on a separate preview stage → client sends appearance → server validates and spawns. With a known GUID the editor is skipped. The player has no entity while in the editor.
+- **Join flow:** client loads Gameplay (DI only; the world waits for the seed) → connects → `Authenticator` checks; a rejection unloads Gameplay and the menu shows the reason. Host, client, and dedicated server all load Gameplay before networking starts, so the handshake reuses the session's combat modules (agreed 2026-10-25). Accepted → client generates the world in the background → if the server has no appearance for this GUID, the character editor opens on a separate preview stage → client sends appearance → server validates and spawns. With a known GUID the editor is skipped. The player has no entity while in the editor.
 - **Host setup:** seed (random, or number/text), port (default 7770), player limit (default 8, maximum 32). A dedicated server takes the same values from command-line arguments.
 - **No pause.** Esc opens a menu and blocks gameplay input; the world keeps running, also for a solo host. Pause is a debt: game time is FishNet `TimeManager.Tick`, which advances on unscaled time.
 - **Host leaving** ends the session. With other players present the host first sees “N players will be disconnected”.
@@ -107,7 +107,7 @@ Resolution, window/fullscreen, VSync/FPS limit, mouse and zoom sensitivity (clos
 | # | Step | Acceptance |
 |---|---|---|
 | 1 | **Rework stage D:** R07 → R08 → R09, each by its plan entry | R07–R09 acceptance in [plan-code-rework.md](plan-code-rework.md); appearance read from components through one reader |
-| 2 | **R03 + R29 stage 3:** scenes Bootstrap/Menu/Gameplay, session coordinator, `Authenticator`, profile GUID+nickname, clean exit; a temporary minimal menu replaces H/J | Final acceptance items above; leak check; measured stale-connection timeout |
+| 2 | **R03 + R29 stage 3:** scenes Bootstrap/Menu/Gameplay, session coordinator, `Authenticator`, profile GUID+nickname, clean exit, dedicated server arguments (seed, port, player limit); a temporary minimal menu replaces H/J | Final acceptance items above; leak check; measured stale-connection timeout |
 | 3 | **UI foundation:** Panel Settings, USS theme, font, cursor/modal/input ownership, main menu, host and join, Esc menu, end-of-session messages | Two players join through menus only; user visual check |
 | 4 | **Editor mechanism:** appearance format (race, palette indices), server validation, preview stage, one race | Invalid appearance rejected; host/client/remote see the same result; live change works |
 | 5 | **Content of five races** through generators | User accepts each race on the stand |
@@ -116,5 +116,11 @@ Resolution, window/fullscreen, VSync/FPS limit, mouse and zoom sensitivity (clos
 | 8 | **Mob bars and boss bar** | Show/fade rules; boss radius |
 | 9 | **Settings and key rebinding** | Values persist after restart; rebinding conflicts handled |
 | 10 | **Cheats, operators, spawn menu**; debug limited as above | Non-operator requests rejected on server; release build has no debug spawn path |
+
+**Step 2 details agreed on 2026-10-25:** work order is scenes and coordinator with clean exit → profile → `Authenticator` with schema fingerprint → temporary menu → dedicated server arguments. The temporary menu is unstyled UI Toolkit UXML, so step 3 adds the theme to the same screens instead of replacing them. `-host` and `-connect` stay as a test shortcut that calls the same session coordinator as the menu; acceptance uses the menu only. `WorldSettings` loses its seed: the seed comes only from host setup or `-seed`, random when missing. The debug seed is `12345` (the former asset value), passed as `-seed 12345`.
+
+<a id="шаг-2-результаты"></a>
+
+**Step 2 results, 2026-10-25 [auto]:** compilation clean; EditMode 2772/2772; generator checks pass (fingerprint changes on field type, field order, and index shift). Editor host: menu → host → leave → host with another seed in one Play session; 0 Console errors/warnings; no native leak report on Stop Play. Editor host + Windows Player client: join accepted (2 players); same profile again → `AlreadyConnected` on both sides; host leave → client menu reason `HostClosed`; host with a changed build version → client rejected with both versions in the log. **Stale connection:** a killed client stays online for 61 s (FishNet remote client timeout 60 s, all builds); a rejoin before that gets "Already connected". Dedicated server (`-seed 777 -port 7790 -maxplayers 2`): listens on 0.0.0.0; Editor client joined (seed 777), left, and rejoined the restarted server with a text seed (new seed, fresh world); Editor + Windows client joined, a third client got `ServerFull`. Join to a port with no server returns to the menu with `NoAnswer` after 10 s. Not checked: a disconnect after the transport connects but before the handshake answer.
 
 For manual two-window tests, shorten long waits and widen short windows (for example the PvP disable delay, the invite timeout), report “normal → test”, and restore normal values before commit.

@@ -1,4 +1,5 @@
 using System;
+using _Project.Code.Client.UI.EscapeMenu;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Zenject;
@@ -7,6 +8,13 @@ namespace _Project.Code.Client.Features.Input
 {
     public sealed class CursorLock : IInitializable, ITickable, IDisposable
     {
+        private readonly EscapeMenuState _escapeMenu;
+
+        public CursorLock(EscapeMenuState escapeMenu)
+        {
+            _escapeMenu = escapeMenu;
+        }
+
         public void Initialize()
         {
             Capture();
@@ -14,18 +22,17 @@ namespace _Project.Code.Client.Features.Input
 
         public void Tick()
         {
-            Keyboard keyboard = Keyboard.current;
-            bool isEscapePressed = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
+            bool isCaptured = Cursor.lockState == CursorLockMode.Locked;
 
-            if (isEscapePressed)
+            if (_escapeMenu.IsOpen)
             {
-                Release();
+                if (isCaptured)
+                    Release();
 
                 return;
             }
 
             Mouse mouse = Mouse.current;
-            bool isCaptured = Cursor.lockState == CursorLockMode.Locked;
 
             if (mouse == null || isCaptured)
                 return;

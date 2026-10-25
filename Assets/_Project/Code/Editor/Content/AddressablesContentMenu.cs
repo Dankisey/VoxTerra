@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.EntryPoint.Content;
+using _Project.Code.EntryPoint.Session;
 using FishNet.Managing.Server;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
@@ -20,6 +21,8 @@ namespace _Project.Code.Editor.Content
         public const string ROOT_PATH = "Assets/_Project/Settings/Content/GameplayAssets.asset";
         public const string BOOT_PATH = "Assets/_Project/Scenes/Bootstrap.unity";
         public const string GAMEPLAY_PATH = "Assets/_Project/Scenes/Gameplay.unity";
+        public const string MENU_PATH = "Assets/_Project/Scenes/Menu.unity";
+        public const string NETWORK_MANAGER_PATH = "Assets/_Project/Prefabs/NetworkManager.prefab";
         private const string CONTENT_GROUP = "VoxTerra Content";
         private const string PROJECT_FOLDER = "Assets/_Project/";
         private const string SETTINGS_FOLDER = "Assets/_Project/Settings";
@@ -49,7 +52,9 @@ namespace _Project.Code.Editor.Content
             { GameplayAssets.MOB_SETTINGS_FIELD, "Settings/Mobs/MobSettings.asset" },
             { GameplayAssets.MOB_VISUAL_CATALOG_FIELD, "Settings/Mobs/MobVisualCatalog.asset" },
             { GameplayAssets.PATH_SEARCH_SETTINGS_FIELD, "Settings/Mobs/PathSearchSettings.asset" },
-            { GameplayAssets.CHARACTER_RIG_FIELD, "Settings/Characters/Rigs/CharacterRig.asset" }
+            { GameplayAssets.CHARACTER_RIG_FIELD, "Settings/Characters/Rigs/CharacterRig.asset" },
+            { GameplayAssets.PANEL_SETTINGS_FIELD, "Settings/UI/PanelSettings.asset" },
+            { GameplayAssets.ESCAPE_MENU_LAYOUT_FIELD, "UI/EscapeMenu/EscapeMenu.uxml" }
         };
         private readonly ContentAuthoringGuard _contentAuthoringGuard = new ContentAuthoringGuard();
         [MenuItem("VoxTerra/Content/Configure Addressables")]
@@ -90,6 +95,8 @@ namespace _Project.Code.Editor.Content
             int configCount = RegisterConfigs(settings, group);
 
             AddEntry(settings, group, GAMEPLAY_PATH, GameplayAssets.SCENE_ADDRESS, "scenes");
+            AddEntry(settings, group, MENU_PATH, MenuSceneLoader.ADDRESS, "scenes");
+            AddEntry(settings, group, NETWORK_MANAGER_PATH, NetworkManagerLoader.ADDRESS, "prefabs");
 
             for (int index = 0; index < _roots.GetLength(0); index++)
             {
@@ -103,11 +110,12 @@ namespace _Project.Code.Editor.Content
             SetProjectDisposalOrder();
             CreateBootstrap();
             PrepareGameplayScene();
+            DisableEarlyServerStart();
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BOOT_PATH, true) };
             EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(BOOT_PATH);
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[ContentSetup] Configs: {configCount}; scene: {GameplayAssets.SCENE_ADDRESS}; bootstrap: {BOOT_PATH}.");
+            Debug.Log($"[ContentSetup] Configs: {configCount}; scenes: {GameplayAssets.SCENE_ADDRESS}, {MenuSceneLoader.ADDRESS}; network: {NetworkManagerLoader.ADDRESS}; bootstrap: {BOOT_PATH}.");
         }
 
         public void RequireConfiguredContent()
@@ -247,7 +255,6 @@ namespace _Project.Code.Editor.Content
 
             foreach (GameObject root in scene.GetRootGameObjects())
             {
-                DisableEarlyServerStart(root);
                 SceneContext context = root.GetComponentInChildren<SceneContext>(true);
 
                 if (context == null)
@@ -265,16 +272,22 @@ namespace _Project.Code.Editor.Content
                 EditorSceneManager.CloseScene(scene, true);
         }
 
-        private void DisableEarlyServerStart(GameObject root)
+        private void DisableEarlyServerStart()
         {
-            ServerManager server = root.GetComponentInChildren<ServerManager>(true);
+            GameObject prefab = PrefabUtility.LoadPrefabContents(NETWORK_MANAGER_PATH);
 
-            if (server == null)
-                return;
-
-            SerializedObject serialized = new SerializedObject(server);
-            serialized.FindProperty(START_ON_HEADLESS_FIELD).boolValue = false;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            try
+            {
+                ServerManager server = prefab.GetComponentInChildren<ServerManager>(true);
+                SerializedObject serialized = new SerializedObject(server);
+                serialized.FindProperty(START_ON_HEADLESS_FIELD).boolValue = false;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(prefab, NETWORK_MANAGER_PATH);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(prefab);
+            }
         }
 
         private void ClearPlayerRigReference()

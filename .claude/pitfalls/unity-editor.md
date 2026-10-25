@@ -280,7 +280,7 @@ Direct eval waits 5 s; delayCall may never run in a background Editor. Start bui
 
 Symptom on 2026-10-07, Addressables 4.0.1: Stop Play reports `Unloading the last loaded scene ... is not supported`. Stack starts at `EditorApplication.Internal_PlayModeStateChanged` and passes through `Addressables.PlayModeStateChangedCleanup` → `AddressablesImpl.Dispose`. Cause: Single transition replaced Bootstrap with addressable Gameplay; package cleanup tried to unload Unity's only scene.
 
-Fix: keep Bootstrap as a regular startup scene without game assets. In Gameplay use `SceneContext._autoRun = false`. ContentStartup awaits additive loading, activates the loaded scene, then calls `SceneContext.Run()` and `Resolve<SceneKernel>().Initialize()`. Package/ISceneLoader can unload Gameplay while Bootstrap remains. Do not change the package or console filters.
+Fix: keep Bootstrap as a regular startup scene without game assets. In Gameplay use `SceneContext._autoRun = false`. `GameplaySceneLoader` awaits additive loading, activates the loaded scene, then calls `SceneContext.Run()` and `Resolve<SceneKernel>().Initialize()`. Package/ISceneLoader can unload Gameplay while Bootstrap remains. Do not change the package or console filters.
 
 Check on 2026-10-07: two consecutive Play → host → Stop Play cycles gave errors 0 / warnings 0 (nativeConsole seq 289→296 and 296→303). Gameplay is active and Initialize finished. Chunks, DebugUI, and player are in Gameplay; both connections run and rigs are ready. In a third Play after `ISceneLoader.UnloadAllAsync`, only Bootstrap is loaded/active; registry contains only its SceneContext. Stop Play also gives errors 0 / warnings 0.
 

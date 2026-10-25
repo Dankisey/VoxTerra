@@ -13,7 +13,6 @@ namespace VoxTerra.ReplicationGenerator
         private const string UNIQUE_ATTRIBUTE = "Entitas.CodeGeneration.Attributes.UniqueAttribute";
         private const string MATHEMATICS_NAMESPACE = "Unity.Mathematics";
         private const string COMPONENT_ACCESS = "replicated.";
-        private const string LOOKUP_TYPE = "GameComponentsLookup";
 
         private readonly ReplicationDiagnostics _diagnostics;
         private readonly PrimitiveCodecFinder _primitives;
@@ -65,7 +64,7 @@ namespace VoxTerra.ReplicationGenerator
 
         private bool IsInLookup(string lookupName)
         {
-            INamedTypeSymbol lookup = _compilation.GetTypeByMetadataName(LOOKUP_TYPE);
+            INamedTypeSymbol lookup = _compilation.GetTypeByMetadataName(ReplicationCodecGenerator.LOOKUP_TYPE);
 
             return lookup != null && lookup.GetMembers(lookupName).Length > 0;
         }

@@ -22,7 +22,6 @@ Delete closed entries. Accepted results belong in `milestones-done.md`; decision
 - **Predicted child projectile.** A projectile emitted by another projectile's hit on the owner's ability-start tick may share its prediction key. No such content exists; when added, split keys and test confirmation.
 - **Event visuals.** Clients do not receive hit/land events for other actors' actions. Add a one-time network fact with event and action instance when first needed, following `CombatParryMessage`.
 - **IL2CPP and fixed buffers.** Generated replication code copies buffers in a pointer block; verified in Editor and Mono builds. On the first IL2CPP build, run `ReplicationRecordedBytes` baselines and mirror smoke checks.
-- **Replication schema fingerprint (R29, stage 3).** User deferred this on 2026-10-10 until R03. Different server/client code currently fails packet parsing mid-game. Generate a hash of component IDs, fields, and types; reject a different hash with a clear message, preferably before spawn during R03 connection setup. Scheduled in [M9 step 2](plan-m9.md#шаги).
 - **Velocity traffic.** Moving combatant changes use reliable RPC every tick. If traffic grows, measure an unreliable channel and a change threshold.
 - **Debug team, PvP, and ability changes.** `CombatDebugAuthority` accepts requests from any client and registers on every server, including dedicated servers. In release, players could change their own team/loadout. Close this with the team/ability selection window, no later than release: remove it with the window or guard it with `UNITY_EDITOR || DEVELOPMENT_BUILD`, like `MobDebugSpawner`. Scheduled in [M9 step 10](plan-m9.md#отладка-и-читы): the operator cheat menu replaces it.
 
@@ -88,6 +87,7 @@ If it returns, apply `.codex/tools/diagnostics/arrow-diag.patch` (`git apply`), 
 ### Visual
 
 
+- **Esc menu dim.** `.game-escape-menu` has a full-screen `--game-color-overlay` (black, 0.6). The user saw it dim the screen, but Editor screenshots (`ScreenCapture`, `capture_game_view`) showed no change, and a grey overlay brightened the image. Check semi-transparent UI Toolkit blending over URP in [M9 step 3](plan-m9.md#шаги).
 - **Normal ground wing folding:** 70° lowering, 150° forearm bend. Tested; bat Stagger has a separate wing-support pose. Check normal landing with the first creature that both walks and flies.
 - **Remaining Vulkan checks.** User accepted it as the main API on 2026-10-09. Check world, water, shadows, outlines, combat effects, and host/client smoothness. Mass combat, moving with chunk loading, and other target GPUs remain unchecked. Compare the same build with `-force-d3d11` or `-force-d3d12`; completed measurement conditions/results: [architecture.md](../decisions/architecture.md#графический-api-windows).
 - **Bow aim camera and bow tilt (2026-10-08).** CameraSettings: 1.5 m behind eyes, (0.8, 0.35) m toward shoulder, 6 ticks. BowDraw: torso leans back −6°; bow tilt unchanged. Before/after frames: `.claude/otherFiles/aim-preview`. In-game check: transition feel, looking up/down and near walls, torso lean seen by others (player/goblin).

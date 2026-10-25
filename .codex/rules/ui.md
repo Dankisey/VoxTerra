@@ -10,7 +10,7 @@ paths:
 
 # Interface
 
-Before UI work, read the [UI principles](../docs/ui-principles.md). For UI motion, also check the applicable [animation principles](../docs/animation-principles.md). Runtime boundaries: [Unity-ECS bridge](mono-entity-bridge.md), [network layer](net-layer.md), and [code style](code-style.md).
+Before UI work, read the [UI principles](../docs/ui-principles.md). For UI motion, also check the applicable [animation principles](../docs/animation-principles.md). Runtime boundaries: [Unity-ECS bridge](mono-entity-bridge.md), [network layer](net-layer.md), [code style](code-style.md), and [USS style](uss-style.md).
 
 ## Design and pixel clarity
 

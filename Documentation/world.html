@@ -20,11 +20,12 @@
   <h2 id="seed">Почему базовый мир не передаётся</h2>
   <div class="flow">
     <div class="flow-step"><strong>Настройки</strong><small>Сервер читает параметры рельефа из <code>TerrainSettings.asset</code>.</small></div>
-    <div class="flow-step"><strong>Сессия</strong><small><code>WorldSeedBroadcaster</code> назначает сид при запуске. В <code>WorldSettings.asset</code> сейчас 12345; ноль означает случайный сид.</small></div>
+    <div class="flow-step"><strong>Выбор</strong><small>Хост вводит сид в меню или передаёт <code>-seed</code>: число, текст или пусто — случайный.</small></div><div class="flow-step"><strong>Сессия</strong><small><code>WorldSeedBroadcaster</code> назначает сид из <code>ServerSessionSettings</code> при старте сервера.</small></div>
     <div class="flow-step"><strong>Сообщение</strong><small><code>WorldSeedMessage</code> передаёт сид, версию генератора и <code>TerrainParams</code>.</small></div>
     <div class="flow-step"><strong>Приём</strong><small><code>WorldSeedReceiver</code> сверяет версию. При несовпадении соединение разрывается.</small></div>
     <div class="flow-step"><strong>Генерация</strong><small>Клиент начинает строить чанки после получения этих данных; сервер строит их тем же кодом.</small></div>
   </div>
+  <p><strong>Откуда сид.</strong> Хост задаёт его в меню или аргументом <code>-seed</code>; выделенный сервер — только аргументом. Число берётся как есть; любой другой текст <code>Shared/World/WorldSeedTextReader</code> превращает в число через FNV-1a, поэтому одни и те же слова дают один и тот же мир; пустое поле даёт случайный сид. <code>Server/Net/Session/ServerSessionSettings</code> хранит сид и лимит игроков на время сессии; в <code>WorldSettings</code> поля сида нет. Как начинается сессия — в <a href="architecture.html#session">архитектуре</a>.</p>
   <p>Сетевого потока базовых блоков сейчас нет. Дельты правок и сверка хэшей чанков относятся к будущему расширению, описанному <a href="#future">ниже</a>.</p>
 
 <p>Общие формулы рельефа и запросов к сериализованным настройкам оформлены как неизменяемые структуры с методами экземпляра: одни расчёты доступны обычному коду и Burst-заданиям. BlockProperties владеет неизменяемыми свойствами блоков; BlockPropertyTables создаёт нативные таблицы для WorldService и заданий. Арифметика и порядок операций сохранены; многопоточность сама по себе не требует статики.</p>

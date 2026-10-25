@@ -1,4 +1,5 @@
 using System;
+using _Project.Code.Server.Net.Session;
 using _Project.Code.Shared.Net.Messages;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Generation;
@@ -11,17 +12,15 @@ namespace _Project.Code.Server.Net
 {
     public sealed class WorldSeedBroadcaster : IInitializable, IDisposable
     {
-        private const int RANDOM_SEED_MARKER = 0;
-
         private readonly NetworkManager _network;
-        private readonly WorldSettings _settings;
+        private readonly ServerSessionSettings _session;
         private readonly TerrainSettings _terrain;
         private readonly WorldSeed _seed;
 
-        public WorldSeedBroadcaster(NetworkManager network, WorldSettings settings, TerrainSettings terrain, WorldSeed seed)
+        public WorldSeedBroadcaster(NetworkManager network, ServerSessionSettings session, TerrainSettings terrain, WorldSeed seed)
         {
             _network = network;
-            _settings = settings;
+            _session = session;
             _terrain = terrain;
             _seed = seed;
         }
@@ -45,10 +44,7 @@ namespace _Project.Code.Server.Net
             if (isStarted == false)
                 return;
 
-            bool wantsRandomSeed = _settings.Seed == RANDOM_SEED_MARKER;
-            int seed = wantsRandomSeed ? RandomSeed() : _settings.Seed;
-
-            _seed.Assign(seed, _terrain.Terrain);
+            _seed.Assign(_session.Seed, _terrain.Terrain);
         }
 
         private void OnClientLoadedStartScenes(NetworkConnection connection, bool asServer)
@@ -58,11 +54,6 @@ namespace _Project.Code.Server.Net
 
             WorldSeedMessage message = new(_seed.Value, TerrainShape.GENERATOR_VERSION, _seed.Terrain);
             _network.ServerManager.Broadcast(connection, message);
-        }
-
-        private int RandomSeed()
-        {
-            return new Random().Next(int.MinValue, int.MaxValue);
         }
     }
 }

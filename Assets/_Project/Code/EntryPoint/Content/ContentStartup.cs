@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using _Project.Code.EntryPoint.Session;
 using _Project.Code.Shared.Infrastructure;
+using _Project.Code.Shared.Net.Launch;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -13,14 +15,24 @@ namespace _Project.Code.EntryPoint.Content
     {
         private readonly AddressablesUpdateService _updates;
         private readonly ConfigLoader _configs;
-        private readonly ISceneLoader _scenes;
+        private readonly NetworkManagerLoader _network;
+        private readonly SessionCoordinator _session;
+        private readonly NetworkLaunchArguments _arguments;
         private readonly CancellationTokenSource _lifetime = new();
 
-        public ContentStartup(AddressablesUpdateService updates, ConfigLoader configs, ISceneLoader scenes)
+        public ContentStartup(
+            AddressablesUpdateService updates,
+            ConfigLoader configs,
+            NetworkManagerLoader network,
+            SessionCoordinator session,
+            NetworkLaunchArguments arguments
+        )
         {
             _updates = updates;
             _configs = configs;
-            _scenes = scenes;
+            _network = network;
+            _session = session;
+            _arguments = arguments;
         }
 
         public void Initialize()
@@ -47,10 +59,12 @@ namespace _Project.Code.EntryPoint.Content
 
                 await _updates.DownloadDependenciesAsync(GameplayAssets.CONFIG_LABEL, cancellationToken: cancellationToken);
                 await _updates.DownloadDependenciesAsync(GameplayAssets.SCENE_ADDRESS, cancellationToken: cancellationToken);
+                await _updates.DownloadDependenciesAsync(MenuSceneLoader.ADDRESS, cancellationToken: cancellationToken);
+                await _updates.DownloadDependenciesAsync(NetworkManagerLoader.ADDRESS, cancellationToken: cancellationToken);
                 await _configs.LoadAsync<GameplayAssets>(GameplayAssets.ADDRESS, cancellationToken);
-                Scene gameplay = await _scenes.LoadAsync(GameplayAssets.SCENE_ADDRESS, LoadSceneMode.Additive, cancellationToken);
-                StartGameplay(gameplay);
-                Debug.Log("[ContentStartup] Gameplay content and scene loaded.");
+                await _network.LoadAsync(cancellationToken);
+                Debug.Log("[ContentStartup] Content and network ready.");
+                await _session.StartAsync(ReadLaunchRequest(), cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -61,26 +75,14 @@ namespace _Project.Code.EntryPoint.Content
             }
         }
 
-        private void StartGameplay(Scene scene)
+        private NetworkLaunchRequest ReadLaunchRequest()
         {
-            bool isActive = SceneManager.SetActiveScene(scene);
-
-            if (isActive == false)
-                throw new InvalidOperationException("Gameplay scene could not be activated.");
-
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                SceneContext context = root.GetComponentInChildren<SceneContext>(true);
-
-                if (context == null)
-                    continue;
-
-                context.Run();
-                context.Container.Resolve<SceneKernel>().Initialize();
-                return;
-            }
-
-            throw new InvalidOperationException("Gameplay SceneContext is missing.");
+#if UNITY_SERVER && !UNITY_EDITOR
+            const bool IS_SERVER_BUILD = true;
+#else
+            const bool IS_SERVER_BUILD = false;
+#endif
+            return _arguments.Read(Environment.GetCommandLineArgs(), IS_SERVER_BUILD);
         }
     }
 }

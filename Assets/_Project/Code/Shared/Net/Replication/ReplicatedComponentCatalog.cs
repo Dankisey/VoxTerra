@@ -25,6 +25,8 @@ namespace _Project.Code.Shared.Net.Replication
 
         public int ComponentCount => _codecs.Length;
 
+        public ulong SchemaFingerprint => GeneratedReplicationCodecs.SCHEMA_FINGERPRINT;
+
         public IReadOnlyList<int> SortedIndexes => _indices;
 
         public bool IsReplicated(int index)

@@ -3,6 +3,7 @@ using _Project.Code.Server.Features.Combat;
 using _Project.Code.Server.Features.Mobs;
 using _Project.Code.Server.Features.Players;
 using _Project.Code.Server.Net;
+using _Project.Code.Server.Net.Session;
 using _Project.Code.Server.World;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat.Hitboxes;
@@ -42,7 +43,7 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindServer()
         {
             Container.Bind<NetworkObjectRegistry>().AsSingle();
-            Container.Bind<NetworkObjectSpawner>().AsSingle();
+            Container.BindInterfacesAndSelfTo<NetworkObjectSpawner>().AsSingle();
             Container.Bind<ICombatVisualSender>().To<CombatVisualBroadcaster>().AsSingle();
             Container.Bind<TerrainSettings>().FromInstance(_assets.TerrainSettings).AsSingle();
             Container.Bind<PlayerSettings>().FromInstance(_assets.PlayerSettings).AsSingle();
@@ -54,7 +55,9 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<PlayerFactory>().AsSingle();
             Container.BindInterfacesAndSelfTo<PlayerSpawner>().AsSingle();
             Container.BindInterfacesAndSelfTo<WorldSeedBroadcaster>().AsSingle();
-            Container.BindInterfacesAndSelfTo<CombatContentBroadcaster>().AsSingle();
+            Container.Bind<ConnectedPlayers>().AsSingle();
+            Container.Bind<JoinJudge>().AsSingle();
+            Container.BindInterfacesAndSelfTo<JoinGate>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatDebugAuthority>().AsSingle();
             BindServerMobs();
         }

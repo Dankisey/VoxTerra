@@ -14,6 +14,7 @@ using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Generation;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace _Project.Code.EntryPoint.Content
 {
@@ -43,6 +44,8 @@ namespace _Project.Code.EntryPoint.Content
         internal const string MOB_VISUAL_CATALOG_FIELD = nameof(_mobVisualCatalog);
         internal const string PATH_SEARCH_SETTINGS_FIELD = nameof(_pathSearchSettings);
         internal const string CHARACTER_RIG_FIELD = nameof(_characterRig);
+        internal const string PANEL_SETTINGS_FIELD = nameof(_panelSettings);
+        internal const string ESCAPE_MENU_LAYOUT_FIELD = nameof(_escapeMenuLayout);
 
         [SerializeField] private WorldSettings _worldSettings;
         [SerializeField] private TerrainSettings _terrainSettings;
@@ -63,6 +66,8 @@ namespace _Project.Code.EntryPoint.Content
         [SerializeField] private MobVisualCatalog _mobVisualCatalog;
         [SerializeField] private PathSearchSettings _pathSearchSettings;
         [SerializeField] private CreatureRigDefinition _characterRig;
+        [SerializeField] private PanelSettings _panelSettings;
+        [SerializeField] private VisualTreeAsset _escapeMenuLayout;
 
         public WorldSettings WorldSettings => _worldSettings;
         public TerrainSettings TerrainSettings => _terrainSettings;
@@ -83,5 +88,7 @@ namespace _Project.Code.EntryPoint.Content
         public MobVisualCatalog MobVisualCatalog => _mobVisualCatalog;
         public PathSearchSettings PathSearchSettings => _pathSearchSettings;
         public CreatureRigDefinition CharacterRig => _characterRig;
+        public PanelSettings PanelSettings => _panelSettings;
+        public VisualTreeAsset EscapeMenuLayout => _escapeMenuLayout;
     }
 }

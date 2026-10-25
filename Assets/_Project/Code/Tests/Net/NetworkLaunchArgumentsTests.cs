@@ -1,5 +1,6 @@
 using System;
 using _Project.Code.Shared.Net.Launch;
+using _Project.Code.Shared.Net.Session;
 using NUnit.Framework;
 
 namespace _Project.Code.Tests.Net
@@ -76,6 +77,49 @@ namespace _Project.Code.Tests.Net
         public void DedicatedWithBothClientModes_RejectsTheRequest()
         {
             Assert.Throws<ArgumentException>(() => _arguments.Read(new[] { APPLICATION, "-host", "-connect" }, true));
+        }
+
+        [Test]
+        public void WithoutSessionValues_UsesDefaults()
+        {
+            NetworkLaunchRequest request = _arguments.Read(new[] { APPLICATION, "-host" }, false);
+
+            Assert.That(request.Port, Is.EqualTo(SessionLimits.DEFAULT_PORT));
+            Assert.That(request.MaxPlayers, Is.EqualTo(SessionLimits.DEFAULT_MAX_PLAYERS));
+            Assert.That(request.SeedText, Is.Null);
+        }
+
+        [Test]
+        public void DedicatedSessionValues_AreRead()
+        {
+            string[] arguments = { APPLICATION, "-batchmode", "-port", "7800", "-seed", "-42", "-maxplayers", "16" };
+
+            NetworkLaunchRequest request = _arguments.Read(arguments, true);
+
+            Assert.That(request.Mode, Is.EqualTo(NetworkLaunchMode.Server));
+            Assert.That(request.Port, Is.EqualTo((ushort)7800));
+            Assert.That(request.SeedText, Is.EqualTo("-42"));
+            Assert.That(request.MaxPlayers, Is.EqualTo(16));
+        }
+
+        [Test]
+        public void ConnectWithPort_KeepsAddressAndPort()
+        {
+            NetworkLaunchRequest request = _arguments.Read(new[] { APPLICATION, "-connect", REMOTE_ADDRESS, "-port", "7771" }, false);
+
+            Assert.That(request.Address, Is.EqualTo(REMOTE_ADDRESS));
+            Assert.That(request.Port, Is.EqualTo((ushort)7771));
+        }
+
+        [TestCase("-port", "0")]
+        [TestCase("-port", "70000")]
+        [TestCase("-port", "-host")]
+        [TestCase("-maxplayers", "0")]
+        [TestCase("-maxplayers", "33")]
+        [TestCase("-seed", "-batchmode")]
+        public void InvalidSessionValue_IsRefused(string argument, string value)
+        {
+            Assert.Throws<ArgumentException>(() => _arguments.Read(new[] { APPLICATION, argument, value }, true));
         }
     }
 }

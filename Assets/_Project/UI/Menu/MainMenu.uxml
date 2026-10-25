@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="MainMenu.uss" />
+    <ui:VisualElement class="game-main-menu">
+        <ui:VisualElement class="game-main-menu__panel">
+            <ui:Label text="VoxTerra" class="game-main-menu__title" />
+            <ui:TextField name="nickname-field" label="Nickname" max-length="16" class="game-main-menu__field" />
+            <ui:Label text="Host" class="game-main-menu__section" />
+            <ui:TextField name="seed-field" label="Seed (empty is random)" class="game-main-menu__field" />
+            <ui:TextField name="host-port-field" label="Port" max-length="5" class="game-main-menu__field" />
+            <ui:TextField name="max-players-field" label="Player limit" max-length="2" class="game-main-menu__field" />
+            <ui:Button name="host-button" text="Host" class="game-main-menu__button" />
+            <ui:Label text="Join" class="game-main-menu__section" />
+            <ui:TextField name="address-field" label="Address" class="game-main-menu__field" />
+            <ui:TextField name="join-port-field" label="Port" max-length="5" class="game-main-menu__field" />
+            <ui:VisualElement class="game-main-menu__row">
+                <ui:Button name="join-button" text="Join" class="game-main-menu__button" />
+                <ui:Button name="reconnect-button" text="Last address" class="game-main-menu__button" />
+            </ui:VisualElement>
+            <ui:Label name="status-label" class="game-main-menu__status" />
+            <ui:Button name="quit-button" text="Quit" class="game-main-menu__button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

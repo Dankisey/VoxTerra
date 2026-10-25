@@ -72,7 +72,7 @@ History used the runner's time axis; ClaimedTick was local, and server LocalTick
 
 ## Client connects and immediately disconnects
 
-CombatContentReceiver.StopConnection may stop it on a combat hash mismatch; the host sees only Remote connection started. Check Builds/client.log first. After changing CombatCatalog/simulation content, rebuild the client for an Editor-host/build-client pair. Cosmetic catalogs are not part of the hash.
+`JoinGate` rejects a client whose build version, replication schema, or combat content hash differs; the menu shows the reason and the host log has `[JoinGate] ... rejected`. Check Builds/client.log first. After changing CombatCatalog/simulation content, rebuild the client for an Editor-host/build-client pair. Cosmetic catalogs are not part of the hash.
 
 <a id="поле-чистого-шага-не-переживает-тик"></a>
 

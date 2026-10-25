@@ -11,10 +11,12 @@ namespace VoxTerra.ReplicationGenerator
     {
         public const string SHARED_ASSEMBLY = "_Project.Shared";
         public const string REPLICATED_ATTRIBUTE = "_Project.Code.Shared.EntitasCore.ReplicatedAttribute";
+        public const string LOOKUP_TYPE = "GameComponentsLookup";
 
         private readonly CodecSourceWriter _writer = new CodecSourceWriter();
         private readonly ReplicationDiagnostics _diagnostics = new ReplicationDiagnostics();
         private readonly PrimitiveCodecFinder _primitives = new PrimitiveCodecFinder();
+        private readonly SchemaFingerprint _fingerprint = new SchemaFingerprint();
 
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {
@@ -28,7 +30,14 @@ namespace VoxTerra.ReplicationGenerator
                 (compilation, cancellation) => compilation.AssemblyName == SHARED_ASSEMBLY
             );
 
-            context.RegisterSourceOutput(plans.Collect().Combine(isShared), (output, source) => Emit(output, source.Left, source.Right));
+            IncrementalValueProvider<string> lookupLayout = context.CompilationProvider.Select(
+                (compilation, cancellation) => LookupLayoutOf(compilation)
+            );
+
+            context.RegisterSourceOutput(
+                plans.Collect().Combine(isShared).Combine(lookupLayout),
+                (output, source) => Emit(output, source.Left.Left, source.Left.Right, source.Right)
+            );
         }
 
         private ComponentCodecPlan PlanOf(GeneratorAttributeSyntaxContext attributeContext)
@@ -39,8 +48,26 @@ namespace VoxTerra.ReplicationGenerator
             return new ComponentCodecPlanner(compilation, component, _diagnostics, _primitives).Plan();
         }
 
+        // Indexes travel in every packet, so adding any component, replicated or not, changes the layout.
+        private string LookupLayoutOf(Compilation compilation)
+        {
+            INamedTypeSymbol lookup = compilation.GetTypeByMetadataName(LOOKUP_TYPE);
+
+            if (lookup == null)
+                return string.Empty;
+
+            IEnumerable<string> entries = lookup.GetMembers()
+                .OfType<IFieldSymbol>()
+                .Where(field => field.IsConst && field.ConstantValue is int)
+                .OrderBy(field => (int)field.ConstantValue)
+                .ThenBy(field => field.Name, System.StringComparer.Ordinal)
+                .Select(field => field.Name + "=" + field.ConstantValue);
+
+            return string.Join(";", entries);
+        }
+
         // Partial output would hide the original error under dependent compilation errors.
-        private void Emit(SourceProductionContext output, ImmutableArray<ComponentCodecPlan> plans, bool isShared)
+        private void Emit(SourceProductionContext output, ImmutableArray<ComponentCodecPlan> plans, bool isShared, string lookupLayout)
         {
             if (isShared == false)
                 return;
@@ -73,7 +100,8 @@ namespace VoxTerra.ReplicationGenerator
                 }
             }
 
-            output.AddSource(CodecSourceWriter.REGISTRY_NAME + ".g.cs", _writer.Registry(ordered));
+            ulong fingerprint = _fingerprint.Compute(lookupLayout, ordered);
+            output.AddSource(CodecSourceWriter.REGISTRY_NAME + ".g.cs", _writer.Registry(ordered, fingerprint));
         }
     }
 }

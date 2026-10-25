@@ -22,6 +22,7 @@ using _Project.Code.Client.Presentation.WorldDebug;
 #endif
 using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Client.UI.Crosshair;
+using _Project.Code.Client.UI.EscapeMenu;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Client.UI.Vitals;
 using _Project.Code.Client.World;
@@ -165,6 +166,10 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindInput()
         {
             Container.Bind<CameraSettings>().FromInstance(_assets.CameraSettings).AsSingle();
+            Container.Bind<EscapeMenuState>().AsSingle();
+            Container.BindInterfacesAndSelfTo<EscapeMenuPresenter>()
+                .AsSingle()
+                .WithArguments(_assets.PanelSettings, _assets.EscapeMenuLayout);
             Container.Bind<CombatCameraInputState>().AsSingle();
             Container.BindInterfacesAndSelfTo<MouseLook>().AsSingle();
             Container.BindInterfacesAndSelfTo<DesktopInputSource>().AsSingle();
@@ -184,13 +189,12 @@ namespace _Project.Code.EntryPoint.Installers
         {
             Container.BindInterfacesAndSelfTo<WorldSeedReceiver>().AsSingle();
             Container.Bind<CombatContentState>().AsSingle();
-            Container.BindInterfacesAndSelfTo<CombatContentReceiver>().AsSingle();
+            Container.BindInterfacesAndSelfTo<JoinRequester>().AsSingle();
             Container.BindInterfacesAndSelfTo<ClientEntityMirror>().AsSingle();
         }
 
         private void BindInputDebugKeys()
         {
-            Container.BindInterfacesAndSelfTo<NetworkDebugKeys>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatDebugKeys>().AsSingle();
             Container.BindInterfacesAndSelfTo<MobDebugKeys>().AsSingle();
         }

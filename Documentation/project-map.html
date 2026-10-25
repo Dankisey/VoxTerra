@@ -28,23 +28,24 @@
 │   ├── Shared/       ECS, чистая симуляция, world, network contracts
 │   ├── Client/       input, mirrors, presentation, mesh upload, UI
 │   ├── Server/       spawn, authority, sync, server residency
-│   ├── EntryPoint/   installers, bootstrap, launcher, simulation clock
+│   ├── EntryPoint/   installers, bootstrap, session start, simulation clock
 │   ├── Editor/       importers и editor tools; Poses/ — окно предпросмотра дорожек и стенды поз
 │   └── Tests/        edit-mode tests; Combat/Defaults/ — только тестовые рецепты
 ├── AddressablesResources/
 ├── Resources/       только обязательное синхронное startup-содержимое
 ├── Settings/        ScriptableObject-конфиги
 ├── Editor/          служебные данные Editor: CombatIdRegistry.asset
-├── Scenes/         Bootstrap.unity, Gameplay.unity
-├── Prefabs/         Player.prefab, Mob.prefab
+├── UI/             UXML/USS меню и Esc-меню (UI Toolkit)
+├── Scenes/         Bootstrap.unity, Menu.unity, Gameplay.unity
+├── Prefabs/         NetworkManager.prefab, Player.prefab, Mob.prefab
 └── Art/             materials, shaders, voxel parts, creature rigs</code></pre>
 
   <h2>Стартовая сцена</h2>
-  <p>Сборка и Play начинают с <code>Assets/_Project/Scenes/Bootstrap.unity</code>, первой сцены в Build Settings. <code>ContentStartup</code> готовит Addressables и конфиги, затем <code>ISceneLoader</code> загружает адресуемую <code>Gameplay.unity</code>. В игровой сцене есть <code>SceneContext</code> с <code>GameplayInstaller</code>, <code>NetworkManager</code>, камера с <code>FollowCamera</code> и свет.</p>
+  <p>Сборка и Play начинают с <code>Assets/_Project/Scenes/Bootstrap.unity</code>, первой сцены в Build Settings. <code>ContentStartup</code> готовит Addressables и конфиги, создаёт NetworkManager и передаёт запуск <code>SessionCoordinator</code>. Тот показывает адресуемую <code>Menu.unity</code> или на время сессии загружает <code>Gameplay.unity</code>. В игровой сцене есть <code>SceneContext</code> с <code>GameplayInstaller</code>, камера с <code>FollowCamera</code> и свет; NetworkManager в ней нет. Сцены и путь сессии — в <a href="architecture.html#session">архитектуре</a>.</p>
   <p><code>ProjectContext.prefab</code> из <code>Resources</code> создаёт сервисы приложения: загрузчик ассетов, обновления, сцены, ConfigLoader, фабрику и пулы. SceneContext собирает мир сессии, ECS, сеть и отображение из уже загруженного <code>GameplayAssets</code>. Порядок и владение описаны в <a href="architecture.html#startup">загрузке контента</a>.</p>
 
   <h2>NetworkManager и сетевые префабы</h2>
-  <p>NetworkManager содержит FishNet managers, <code>TimeManager</code> на 30 Гц и Tugboat 7770. Код получает его через <code>InstanceFinder</code>: FishNet переносит объект в DontDestroyOnLoad раньше, чем SceneContext успевает обычным образом найти его.</p>
+  <p><code>Prefabs/NetworkManager.prefab</code> — адресуемый префаб (адрес <code>prefabs/network-manager</code>) с FishNet managers, <code>TimeManager</code> на 30 Гц, Tugboat (порт по умолчанию 7770) и <code>JoinAuthenticator</code>. <code>NetworkManagerLoader</code> создаёт его один раз на срок приложения, FishNet переносит объект в DontDestroyOnLoad. Игровой код получает его через <code>InstanceFinder</code>.</p>
   <div class="table-wrap"><table><thead><tr><th>Префаб</th><th>Сетевой слой</th><th>Отображение</th></tr></thead><tbody>
     <tr><td><code>Prefabs/Player.prefab</code></td><td><code>NetworkObject</code> с prediction, server-authoritative <code>NetworkTransform</code>, <code>PlayerNetworkBridge</code>, <code>EntityReplicator</code>.</td><td><code>Rig</code> — graphical object сглаживания владельца; тело собирает <code>CharacterAssembler</code>.</td></tr>
     <tr><td><code>Prefabs/Mob.prefab</code></td><td><code>NetworkObject</code> без владельца и prediction, <code>NetworkTransform</code>, метка <code>MobNetworkBridge</code>, <code>EntityReplicator</code>.</td><td><code>MobView</code> выбирает тело по виду; укус, хвост, крылья и поза лука рассчитываются процедурно.</td></tr>
@@ -56,7 +57,8 @@
   <p>В настроенном проекте команды <code>VoxTerra &gt; Camera &gt; Create or Link Settings</code>, <code>VoxTerra &gt; Combat &gt; Link Combat Catalog</code> и <code>VoxTerra &gt; Mobs &gt; Create Mob Content</code> подключают настройки к этому корню. Открывать или сохранять игровую сцену для них не нужно. Рабочий боевой баланс редактируется в SO; <a href="combat.html#catalog-recipes">авторинг боевого каталога</a> включает выдачу ID, ручное добавление ссылок и проверку перед билдом.</p>
   <div class="table-wrap"><table><thead><tr><th>Asset</th><th>Содержимое</th></tr></thead><tbody>
     <tr><td><code>Settings/Content/GameplayAssets.asset</code></td><td>Корень конфигов, материалов и арматуры игрока; адрес <code>configs/gameplay</code>, загружается до игровой сцены.</td></tr>
-    <tr><td><code>Settings/World/WorldSettings.asset</code></td><td>Радиусы, budgets, capacity, материалы чанков.</td></tr>
+    <tr><td><code>Settings/World/WorldSettings.asset</code></td><td>Радиусы, budgets, capacity, материалы чанков. Сида здесь нет: его выбирает хост.</td></tr>
+    <tr><td><code>Settings/UI/PanelSettings.asset</code></td><td>Общие PanelSettings для UI Toolkit.</td></tr>
     <tr><td><code>Settings/World/TerrainSettings.asset</code></td><td>Авторитетные параметры генерации.</td></tr>
     <tr><td><code>Settings/Movement/MovementSettings.asset</code></td><td>Скорости и movement tuning.</td></tr>
     <tr><td><code>Settings/Players/PlayerSettings.asset</code></td><td>Скорость, прыжок, форма и стартовые способности игрока.</td></tr>

@@ -111,6 +111,7 @@ MonoBehaviour:
     - configs
     - scenes
     - materials
+    - prefabs
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: afe0bcfe3d36c474aa0dfb621d06ea21, type: 2}

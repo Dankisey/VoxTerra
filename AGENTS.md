@@ -10,7 +10,7 @@ VoxTerra is a co-op action RPG in an infinite, editable voxel world: “Terraria
 
 The shared world allows block destruction only. Building is on a personal island in a separate instance. Instances are required before MVP; placing them in M17 after MVP conflicts with this requirement. Agree on timing with the user; see [debts.md](.codex/docs/debts.md). Game concept: [concept.md](.codex/docs/concept.md). Stack and versions: [project-setup.md](.codex/rules/project-setup.md).
 
-M1–M8 are accepted. The user closed M8 on 2026-10-21; results, checks, and normal balance: [milestones-done.md](.codex/docs/milestones-done.md#m8-крупный-монстр). Current milestone: M9, session and menus; step 1 (rework R07–R09) accepted on 2026-10-24. Sequence: [roadmap-to-mvp.md](.codex/docs/roadmap-to-mvp.md). Open work: [debts.md](.codex/docs/debts.md).
+M1–M8 are accepted. The user closed M8 on 2026-10-21; results, checks, and normal balance: [milestones-done.md](.codex/docs/milestones-done.md#m8-крупный-монстр). Current milestone: M9, session and menus; steps 1 (rework R07–R09) and 2 (session lifecycle, handshake, scenes) accepted on 2026-10-24 and 2026-10-25. Sequence: [roadmap-to-mvp.md](.codex/docs/roadmap-to-mvp.md). Open work: [debts.md](.codex/docs/debts.md).
 
 <a id="обязательные-ограничения"></a>
 
@@ -61,6 +61,7 @@ Codex does not load frontmatter paths automatically. Before editing, read all ru
 | Area | Rule in .codex/rules/ |
 |---|---|
 | Any C# | [code-style.md](.codex/rules/code-style.md) |
+| USS and UXML | [uss-style.md](.codex/rules/uss-style.md) |
 | Packages, asmdef, Jenny, scenes, setup/Editor bridge | [project-setup.md](.codex/rules/project-setup.md) |
 | Components, attributes, Jenny/config/generated | [entitas-components.md](.codex/rules/entitas-components.md) |
 | Systems, ECS tick, randomness | [entitas-systems.md](.codex/rules/entitas-systems.md) |

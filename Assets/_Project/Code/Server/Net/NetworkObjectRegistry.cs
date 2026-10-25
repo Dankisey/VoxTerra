@@ -21,6 +21,18 @@ namespace _Project.Code.Server.Net
             _bridgesByNetworkId.Remove(networkId);
         }
 
+        public void Clear()
+        {
+            _transformsByNetworkId.Clear();
+            _bridgesByNetworkId.Clear();
+        }
+
+        public void CopyNetworkIdsTo(List<uint> networkIds)
+        {
+            networkIds.Clear();
+            networkIds.AddRange(_transformsByNetworkId.Keys);
+        }
+
         public bool TryGet(uint networkId, out Transform objectTransform)
         {
             return _transformsByNetworkId.TryGetValue(networkId, out objectTransform);

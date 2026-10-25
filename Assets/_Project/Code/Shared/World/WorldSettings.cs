@@ -9,10 +9,6 @@ namespace _Project.Code.Shared.World
         internal const string SIMULATION_RADIUS_CHUNKS_FIELD = nameof(_simulationRadiusChunks);
         internal const string UNLOAD_HYSTERESIS_CHUNKS_FIELD = nameof(_unloadHysteresisChunks);
 
-        [Header("Generation")]
-        [Tooltip("Seed of the world. The same seed must build the same world on every machine. Zero picks a random one when the server starts.")]
-        [SerializeField] private int _seed = 12345;
-
         [Header("Radii, in chunks")]
         [Tooltip("Radius around a player the server must hold real block data for, so collisions are correct. Strictly smaller than the visual radius: the player must not be able to run past the data.")]
         [SerializeField, Min(1)] private int _simulationRadiusChunks = 2;
@@ -53,8 +49,6 @@ namespace _Project.Code.Shared.World
         [Header("Updraft")]
         [Tooltip("Streaks that show where the updraft wind blows. Only the look.")]
         [SerializeField] private UpdraftVisualSettings _updraft = new UpdraftVisualSettings();
-
-        public int Seed => _seed;
 
         public int SimulationRadiusChunks => _simulationRadiusChunks;
 

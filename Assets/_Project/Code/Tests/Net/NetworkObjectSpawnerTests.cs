@@ -37,9 +37,9 @@ namespace _Project.Code.Tests.Net
             _prefabRoot.AddComponent<EntityReplicator>();
 
             _objects = new NetworkObjectRegistry();
-            _spawner = new NetworkObjectSpawner(network, _objects, new AuthoringComposition().Container);
-
             Contexts contexts = new Contexts();
+            _spawner = new NetworkObjectSpawner(network, _objects, new AuthoringComposition().Container, contexts);
+
             _entity = contexts.game.CreateEntity();
             _entity.AddNetworkId(NETWORK_ID);
             _entity.AddPosition(float3.zero);
@@ -51,6 +51,25 @@ namespace _Project.Code.Tests.Net
         {
             Object.DestroyImmediate(_prefabRoot);
             Object.DestroyImmediate(_networkRoot);
+        }
+
+        [Test]
+        public void ServerStop_ForgetsRegisteredObjectsAndDestroysTheirEntities()
+        {
+            GameObject removedObject = new GameObject("Spawner test removed object");
+            _objects.Register(NETWORK_ID, removedObject.transform, null);
+
+            try
+            {
+                _spawner.ForgetObjectsRemovedByServerStop();
+
+                Assert.That(_objects.TryGet(NETWORK_ID, out Transform _), Is.False);
+                Assert.That(_entity.isEnabled, Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(removedObject);
+            }
         }
 
         [Test]

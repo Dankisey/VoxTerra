@@ -8,7 +8,6 @@ using _Project.Code.Shared.Gameplay.Features;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.Navigation;
-using _Project.Code.Shared.Net.Launch;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
 using _Project.Code.Shared.World.Generation;
@@ -22,7 +21,6 @@ namespace _Project.Code.EntryPoint.Installers
     {
         private const int WORLD_ORDER = -100;
         private const int WORLD_DISPOSAL_ORDER = int.MaxValue;
-        private const int NETWORK_STARTUP_ORDER = int.MaxValue;
 
         private readonly GameplayAssets _assets;
 
@@ -48,16 +46,15 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindSimulation()
         {
             Container.Bind<Contexts>().AsSingle();
+#if !ENTITAS_DISABLE_VISUAL_DEBUGGING && UNITY_EDITOR
+            Container.BindInterfacesTo<ContextObserverRemover>().AsSingle().NonLazy();
+#endif
             Container.Bind<SystemsFactory>().AsSingle();
             Container.Bind<SimulationFeatureOrder>().AsSingle();
             Container.Bind<MovementSettings>().FromInstance(_assets.MovementSettings).AsSingle();
             Container.Bind<ECSRunner>().AsSingle();
             Container.Bind<NetworkManager>().FromMethod(_ => InstanceFinder.NetworkManager).AsSingle();
             Container.BindInterfacesAndSelfTo<NetworkSimulationClock>().AsSingle();
-            Container.BindInterfacesAndSelfTo<NetworkLauncher>().AsSingle();
-            Container.Bind<NetworkLaunchArguments>().AsSingle();
-            Container.BindInterfacesAndSelfTo<NetworkStartup>().AsSingle();
-            Container.BindInitializableExecutionOrder<NetworkStartup>(NETWORK_STARTUP_ORDER);
         }
 
         private void BindWorld()

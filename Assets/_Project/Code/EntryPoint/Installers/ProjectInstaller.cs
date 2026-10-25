@@ -1,5 +1,12 @@
-using _Project.Code.Shared.Infrastructure;
+using _Project.Code.Client.Meta.Profile;
+using _Project.Code.Client.Meta.Session;
 using _Project.Code.EntryPoint.Content;
+using _Project.Code.EntryPoint.Session;
+using _Project.Code.Server.Net.Session;
+using _Project.Code.Shared.Infrastructure;
+using _Project.Code.Shared.Net.Launch;
+using _Project.Code.Shared.Net.Session;
+using _Project.Code.Shared.World;
 using Zenject;
 
 namespace _Project.Code.EntryPoint.Installers
@@ -15,14 +22,35 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<GameObjectFactory>().AsSingle();
             Container.BindInterfacesAndSelfTo<GameObjectPool>().AsSingle();
             Container.BindInterfacesAndSelfTo<ContentStartup>().AsSingle();
+            BindSession();
 
             // Release scene instances before their config leases.
+            Container.BindDisposableExecutionOrder<SessionCoordinator>(60);
             Container.BindDisposableExecutionOrder<ContentStartup>(50);
+            Container.BindDisposableExecutionOrder<NetworkManagerLoader>(45);
             Container.BindDisposableExecutionOrder<GameObjectPool>(40);
             Container.BindDisposableExecutionOrder<GameObjectFactory>(40);
             Container.BindDisposableExecutionOrder<AddressableSceneLoader>(30);
             Container.BindDisposableExecutionOrder<ConfigLoader>(20);
             Container.BindDisposableExecutionOrder<AssetsLoader>(10);
+        }
+
+        private void BindSession()
+        {
+            Container.Bind<NetworkLaunchArguments>().AsSingle();
+            Container.Bind<BuildVersionReader>().AsSingle();
+            Container.Bind<NicknameRules>().AsSingle();
+            Container.Bind<ProfileIdRules>().AsSingle();
+            Container.Bind<WorldSeedTextReader>().AsSingle();
+            Container.Bind<ServerSessionSettings>().AsSingle();
+            Container.Bind<ProfileFileLocator>().AsSingle();
+            Container.Bind<PlayerProfileStore>().AsSingle();
+            Container.Bind<SessionEndNotice>().AsSingle();
+            Container.BindInterfacesAndSelfTo<NetworkManagerLoader>().AsSingle();
+            Container.Bind<GameplaySceneLoader>().AsSingle();
+            Container.Bind<MenuSceneLoader>().AsSingle();
+            Container.Bind<NetworkConnectionStarter>().AsSingle();
+            Container.BindInterfacesAndSelfTo<SessionCoordinator>().AsSingle();
         }
     }
 }

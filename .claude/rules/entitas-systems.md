@@ -66,7 +66,7 @@ RandomKey.Of(stream, worldSeed)
 ```
 
 - Give each new subsystem its own `RandomStream` with the next free ID. Use `WithRoll` to separate rolls within one decision. Check: `SimulationRandomnessBanTests`.
-- The only randomness exception is session seed selection in `WorldSeedBroadcaster` before simulation.
+- The only randomness exceptions run outside simulation: a random session seed in `SessionCoordinator` (EntryPoint) when the host gives none, and the default nickname of a new profile.
 - World generation must be bit-identical across platforms. Prediction needs reproducible replay with server correction. Simulation does not require fixed-point math.
 
 - Keep RandomStream IDs stable. Change golden random outputs only for intentional algorithm changes. Range uses multiply-high scaling; preserve its output when refactoring.

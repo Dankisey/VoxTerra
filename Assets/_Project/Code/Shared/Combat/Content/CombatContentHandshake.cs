@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat.Validation;
-using _Project.Code.Shared.Net.Messages;
 
 namespace _Project.Code.Shared.Combat.Content
 {
@@ -15,36 +14,29 @@ namespace _Project.Code.Shared.Combat.Content
             _hash = hash;
         }
 
-        public bool TryValidateClient(CombatCatalog localCatalog, CombatContentMessage serverMessage, out string error)
+        public bool TryComputeHash(CombatCatalog catalog, out ulong hash, out string error)
         {
-            if (localCatalog == null)
+            hash = 0;
+
+            if (catalog == null)
             {
-                error = "Client CombatCatalog is missing. Combat disabled.";
+                error = "CombatCatalog is missing.";
 
                 return false;
             }
 
             List<string> errors = new List<string>();
-            bool isLocalCatalogValid = _validator.TryValidate(localCatalog.Definitions, localCatalog.Aim, errors);
+            bool isCatalogValid = _validator.TryValidate(catalog.Definitions, catalog.Aim, errors);
 
-            if (isLocalCatalogValid == false)
+            if (isCatalogValid == false)
             {
                 string joinedErrors = string.Join("; ", errors);
-                error = "Client CombatCatalog is invalid: " + joinedErrors;
+                error = "CombatCatalog is invalid: " + joinedErrors;
 
                 return false;
             }
 
-            ulong localHash = _hash.Compute(localCatalog.Definitions, localCatalog.Aim);
-            bool isHashMatching = localHash == serverMessage.Hash;
-
-            if (isHashMatching == false)
-            {
-                error = "Combat content hash mismatch: server " + serverMessage.Hash + ", client " + localHash + ". Combat disabled.";
-
-                return false;
-            }
-
+            hash = _hash.Compute(catalog.Definitions, catalog.Aim);
             error = null;
 
             return true;

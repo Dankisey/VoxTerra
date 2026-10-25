@@ -1,0 +1,40 @@
+.game-main-menu {
+  flex-grow: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.game-main-menu__panel {
+  width: 640px;
+  padding: 24px 24px;
+}
+
+.game-main-menu__title {
+  margin-bottom: 16px;
+  font-size: 32px;
+  -unity-text-align: middle-center;
+}
+
+.game-main-menu__section {
+  margin-top: 16px;
+  font-size: 20px;
+}
+
+.game-main-menu__field {
+  margin-top: 4px;
+}
+
+.game-main-menu__row {
+  flex-direction: row;
+}
+
+.game-main-menu__button {
+  height: 32px;
+  margin-top: 8px;
+}
+
+.game-main-menu__status {
+  min-height: 48px;
+  margin-top: 16px;
+  white-space: normal;
+}

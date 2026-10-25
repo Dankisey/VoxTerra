@@ -91,6 +91,7 @@ namespace Game.Sample
             CheckValidSet(harness);
             CheckOtherAssembly(harness);
             CheckWaitingForJenny(harness);
+            CheckFingerprint(harness);
             CheckRefusal(harness, "CPGR001", "public string Name;");
             CheckRefusal(harness, "CPGR001", "public Flags Value;", "public unsafe partial struct Flags { private fixed bool _items[2]; }");
             CheckRefusal(harness, "CPGR002", "public Closed Value;", "public struct Closed { private int _hidden; }");
@@ -155,6 +156,41 @@ namespace Game.Sample
             Expect(result.CompileErrors.Count == 0, NAME, "compilation failed: " + Describe(result.CompileErrors));
             Expect(result.Sources.ContainsKey("FlagReplicationCodec.g.cs") == false, NAME, "generated a codec without an index");
             Expect(Contains(result, "GeneratedReplicationCodecs.g.cs", "EverythingReplicationCodec"), NAME, "the registry lost the other codecs");
+        }
+
+        private void CheckFingerprint(GeneratorHarness harness)
+        {
+            const string NAME = "schema fingerprint";
+            string original = FingerprintOf(harness.Run(VALID, _validNames));
+            string repeated = FingerprintOf(harness.Run(VALID, _validNames));
+            string changedField = FingerprintOf(harness.Run(VALID.Replace("public int Int;", "public uint Int;"), _validNames));
+            string reorderedFields = FingerprintOf(harness.Run(VALID.Replace("public bool Bool;", string.Empty).Replace("public byte Byte;", "public byte Byte; public bool Bool;"), _validNames));
+            string[] shiftedNames = { "Plain", "Everything", "SecondBuffer", "Flag" };
+            string shiftedIndexes = FingerprintOf(harness.Run(VALID, shiftedNames));
+
+            Expect(original.Length > 0, NAME, "the registry has no fingerprint");
+            Expect(original == repeated, NAME, "the same code gave different fingerprints");
+            Expect(original != changedField, NAME, "a field type change kept the fingerprint");
+            Expect(original != reorderedFields, NAME, "a field order change kept the fingerprint");
+            Expect(original != shiftedIndexes, NAME, "a component index shift kept the fingerprint");
+        }
+
+        private string FingerprintOf(GeneratorResult result)
+        {
+            const string MARKER = "SCHEMA_FINGERPRINT = ";
+
+            if (result.Sources.TryGetValue("GeneratedReplicationCodecs.g.cs", out string source) == false)
+                return string.Empty;
+
+            int start = source.IndexOf(MARKER, StringComparison.Ordinal);
+
+            if (start < 0)
+                return string.Empty;
+
+            start += MARKER.Length;
+            int end = source.IndexOf("UL;", start, StringComparison.Ordinal);
+
+            return source.Substring(start, end - start);
         }
 
         private void CheckRefusal(GeneratorHarness harness, string expectedId, string field, string extraTypes = "", string attributes = "[Game, Replicated]")

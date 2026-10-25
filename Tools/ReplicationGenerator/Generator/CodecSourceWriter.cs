@@ -67,12 +67,13 @@ namespace VoxTerra.ReplicationGenerator
             return source.ToString();
         }
 
-        public string Registry(IReadOnlyList<ComponentCodecPlan> plans)
+        public string Registry(IReadOnlyList<ComponentCodecPlan> plans, ulong schemaFingerprint)
         {
             StringBuilder source = new StringBuilder(HEADER);
             source.Append("namespace ").Append(REPLICATION_NAMESPACE).Append("\n{\n");
             source.Append("    /// <summary>Generated codecs by GameComponentsLookup index; null for non-replicated components.</summary>\n");
             source.Append("    internal sealed class ").Append(REGISTRY_NAME).Append("\n    {\n");
+            source.Append("        public const ulong SCHEMA_FINGERPRINT = ").Append(schemaFingerprint).Append("UL;\n\n");
             source.Append("        public ReplicatedComponentCodec[] CreateByComponentIndex()\n        {\n");
             source.Append("            ReplicatedComponentCodec[] codecs = new ReplicatedComponentCodec[global::GameComponentsLookup.TotalComponents];\n");
 
