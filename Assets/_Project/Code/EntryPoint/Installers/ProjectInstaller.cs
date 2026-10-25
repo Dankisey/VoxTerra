@@ -9,6 +9,7 @@ using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.Net.Launch;
 using _Project.Code.Shared.Net.Session;
 using _Project.Code.Shared.World;
+using UnityEngine;
 using Zenject;
 
 namespace _Project.Code.EntryPoint.Installers
@@ -46,7 +47,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<ProcessKey>().AsSingle();
             Container.Bind<WorldSeedTextReader>().AsSingle();
             Container.Bind<ServerSessionSettings>().AsSingle();
-            Container.Bind<ProfileFileLocator>().AsSingle();
+            Container.Bind<ProfileFileLocator>().AsSingle().WithArguments(Application.persistentDataPath);
             Container.Bind<PlayerProfileStore>().AsSingle();
             Container.Bind<SavedServerStore>().AsSingle();
             Container.Bind<ServerAddressParser>().AsSingle();

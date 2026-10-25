@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="loading-screen" class="game-screen game-screen--opaque">
+        <ui:Label name="loading-text" text="Loading..." class="game-screen__text" />
+        <ui:Button name="loading-cancel-button" text="Cancel" class="game-button game-button--half" />
+    </ui:VisualElement>
+</ui:UXML>

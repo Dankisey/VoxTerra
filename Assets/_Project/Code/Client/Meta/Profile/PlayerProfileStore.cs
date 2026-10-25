@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using _Project.Code.Shared.Net.Session;
+using R3;
 using UnityEngine;
 
 namespace _Project.Code.Client.Meta.Profile
@@ -17,6 +18,7 @@ namespace _Project.Code.Client.Meta.Profile
         private readonly ProfileIdRules _profileIds;
 
         private PlayerProfileData _profile;
+        private ReactiveProperty<string> _nickname;
         private string _path;
 
         public PlayerProfileStore(ProfileFileLocator files, NicknameRules nicknames, ProfileIdRules profileIds)
@@ -27,11 +29,12 @@ namespace _Project.Code.Client.Meta.Profile
         }
 
         public string ProfileId => Profile.ProfileId;
-        public string Nickname => Profile.Nickname;
+        public ReadOnlyReactiveProperty<string> Nickname => NicknameValue;
         public string LastAddress => Profile.LastAddress;
         public int LastPort => Profile.LastPort;
 
         private PlayerProfileData Profile => _profile ??= Load();
+        private ReactiveProperty<string> NicknameValue => _nickname ??= new ReactiveProperty<string>(Profile.Nickname);
 
         public bool TryRename(string nickname)
         {
@@ -40,6 +43,7 @@ namespace _Project.Code.Client.Meta.Profile
 
             Profile.Nickname = nickname;
             Save();
+            NicknameValue.Value = nickname;
 
             return true;
         }

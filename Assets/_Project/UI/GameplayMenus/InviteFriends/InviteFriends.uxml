@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="InviteFriends.uss" />
+    <ui:VisualElement name="invite-screen" class="game-screen game-screen--dimmed">
+        <ui:VisualElement class="game-invite-friends">
+            <ui:Label text="Invite friends" class="game-screen__title" />
+            <ui:Button name="invite-open-button" class="game-button game-button--wide" />
+            <ui:Label name="invite-status" class="game-screen__hint" />
+            <ui:Label text="Give a friend one of these addresses:" class="game-invite-friends__heading" />
+            <ui:VisualElement name="invite-addresses" class="game-invite-friends__addresses" />
+            <ui:Label text="Player limit" class="game-invite-friends__heading" />
+            <ui:VisualElement class="game-invite-friends__limit">
+                <ui:Button name="invite-fewer-button" text="-" class="game-button game-button--square" />
+                <ui:Label name="invite-limit" class="game-invite-friends__limit-value" />
+                <ui:Button name="invite-more-button" text="+" class="game-button game-button--square" />
+            </ui:VisualElement>
+            <ui:VisualElement class="game-screen__row">
+                <ui:Button name="invite-back-button" text="Back" class="game-button game-button--wide" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

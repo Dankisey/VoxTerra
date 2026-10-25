@@ -11,7 +11,6 @@
   -unity-text-align: middle-center;
 }
 
-.game-button:hover,
 .game-button:focus {
   border-color: var(--game-color-frame-focus);
   background-color: var(--game-color-plate-focus);

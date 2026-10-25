@@ -82,6 +82,7 @@ mono_crash.*
 
 # Builds
 /Builds/
+/ReleaseBuilds/
 *.apk
 *.aab
 *.unitypackage

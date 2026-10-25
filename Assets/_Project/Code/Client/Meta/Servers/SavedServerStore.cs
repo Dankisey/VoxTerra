@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using _Project.Code.Client.Meta.Profile;
+using R3;
 using UnityEngine;
 
 namespace _Project.Code.Client.Meta.Servers
@@ -9,6 +10,7 @@ namespace _Project.Code.Client.Meta.Servers
     public sealed class SavedServerStore
     {
         private readonly ProfileFileLocator _files;
+        private readonly Subject<Unit> _changed = new();
 
         private SavedServerList _list;
         private string _path;
@@ -19,6 +21,7 @@ namespace _Project.Code.Client.Meta.Servers
         }
 
         public IReadOnlyList<SavedServer> Servers => List.Servers;
+        public Observable<Unit> Changed => _changed;
 
         private SavedServerList List => _list ??= Load();
 
@@ -62,6 +65,7 @@ namespace _Project.Code.Client.Meta.Servers
         private void Save()
         {
             File.WriteAllText(_path, JsonUtility.ToJson(List, true));
+            _changed.OnNext(Unit.Default);
         }
     }
 }

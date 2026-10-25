@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="session-end-screen" class="game-screen">
+        <ui:Label text="Disconnected" class="game-screen__title" />
+        <ui:Label name="session-end-reason" class="game-screen__text" />
+        <ui:VisualElement class="game-screen__row">
+            <ui:Button name="session-end-back-button" text="Back to menu" class="game-button game-button--half" />
+            <ui:Button name="session-end-reconnect-button" text="Reconnect" class="game-button game-button--half" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

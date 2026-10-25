@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="play-screen" class="game-screen">
+        <ui:Label text="New world" class="game-screen__title" />
+        <ui:Label text="Seed" class="game-field__label" />
+        <ui:TextField name="seed-field" max-length="32" class="game-field" />
+        <ui:Label text="Leave empty for a random world. Friends can join after you open the world from the pause menu." class="game-screen__hint" />
+        <ui:VisualElement class="game-screen__row">
+            <ui:Button name="play-back-button" text="Back" class="game-button game-button--half" />
+            <ui:Button name="play-start-button" text="Start" class="game-button game-button--half" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

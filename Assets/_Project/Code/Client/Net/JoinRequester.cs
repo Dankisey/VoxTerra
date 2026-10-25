@@ -88,7 +88,7 @@ namespace _Project.Code.Client.Net
                 _replication.SchemaFingerprint,
                 contentHash,
                 _profile.ProfileId,
-                _profile.Nickname
+                _profile.Nickname.CurrentValue
             );
 
             _network.ClientManager.Broadcast(request.WithProcessKey(_processKey.Value));

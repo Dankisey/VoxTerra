@@ -15,6 +15,13 @@ namespace _Project.Code.Client.Meta.Profile
         private const string NUMBER_SUFFIX_FORMAT = "-{0}";
         private const string FILE_EXTENSION = ".json";
 
+        private readonly string _folder;
+
+        public ProfileFileLocator(string folder)
+        {
+            _folder = folder;
+        }
+
         public string PathFor(string[] arguments)
         {
             return PathOf(PROFILE_FILE, arguments);
@@ -29,7 +36,7 @@ namespace _Project.Code.Client.Meta.Profile
         {
             string fileName = baseName + SuffixFor(arguments) + FILE_EXTENSION;
 
-            return Path.Combine(Application.persistentDataPath, fileName);
+            return Path.Combine(_folder, fileName);
         }
 
         private string SuffixFor(string[] arguments)

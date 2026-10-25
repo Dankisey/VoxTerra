@@ -1,0 +1,24 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Common/Screen.uss" />
+    <Style src="../Common/Button.uss" />
+    <Style src="../Common/Field.uss" />
+    <Style src="MainMenu/MainMenu.uss" />
+    <ui:Template name="MainMenu" src="MainMenu/MainMenu.uxml" />
+    <ui:Template name="Play" src="Play/Play.uxml" />
+    <ui:Template name="ServerList" src="ServerList/ServerList.uxml" />
+    <ui:Template name="ServerEdit" src="ServerEdit/ServerEdit.uxml" />
+    <ui:Template name="DirectConnect" src="DirectConnect/DirectConnect.uxml" />
+    <ui:Template name="Nickname" src="Nickname/Nickname.uxml" />
+    <ui:Template name="SessionEnd" src="SessionEnd/SessionEnd.uxml" />
+    <ui:Template name="Confirm" src="../Common/Confirm.uxml" />
+    <ui:VisualElement class="game-main-menu">
+        <ui:Instance template="MainMenu" picking-mode="Ignore" class="game-screen__slot" />
+        <ui:Instance template="Play" picking-mode="Ignore" class="game-screen__slot" />
+        <ui:Instance template="ServerList" picking-mode="Ignore" class="game-screen__slot" />
+        <ui:Instance template="ServerEdit" picking-mode="Ignore" class="game-screen__slot" />
+        <ui:Instance template="DirectConnect" picking-mode="Ignore" class="game-screen__slot" />
+        <ui:Instance template="Nickname" picking-mode="Ignore" class="game-screen__slot" />
+        <ui:Instance template="SessionEnd" picking-mode="Ignore" class="game-screen__slot" />
+        <ui:Instance template="Confirm" picking-mode="Ignore" class="game-screen__slot" />
+    </ui:VisualElement>
+</ui:UXML>

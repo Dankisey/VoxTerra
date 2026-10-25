@@ -79,5 +79,5 @@ Group declarations in this order and keep each group together:
 ## Files and theme
 
 - One block per USS file, named after the block in PascalCase without the prefix: `MainMenu.uss` holds `.game-main-menu`.
-- The shared theme holds `:root` custom properties (colors, fonts, spacing) and the built-in control resets. Screen files use only variables for colors, fonts, and repeated sizes; no literal colors outside the theme.
+- The shared theme holds `:root` custom properties (colors, fonts, spacing) and the built-in control resets. Built-in controls carry Unity classes that outrank a type selector (`.unity-button` has side margins), so a reset targets the Unity class. Screen files use only variables for colors, fonts, and repeated sizes; no literal colors outside the theme.
 - `px` sizes are set at the reference resolution. Panel Settings scales the whole panel with the screen, so the UI stays readable at any resolution ([decision](../decisions/presentation.md#ui-stack-и-масштаб)). Use `%` for layout that must follow its parent, such as a bar fill or a column split.

@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="direct-screen" class="game-screen">
+        <ui:Label text="Direct connect" class="game-screen__title" />
+        <ui:Label text="Address" class="game-field__label" />
+        <ui:TextField name="direct-address-field" max-length="64" class="game-field" />
+        <ui:Label name="direct-error" class="game-screen__error" />
+        <ui:VisualElement class="game-screen__row">
+            <ui:Button name="direct-cancel-button" text="Cancel" class="game-button game-button--half" />
+            <ui:Button name="direct-join-button" text="Join" class="game-button game-button--half" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

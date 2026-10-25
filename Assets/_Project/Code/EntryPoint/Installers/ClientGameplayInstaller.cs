@@ -23,6 +23,9 @@ using _Project.Code.Client.Presentation.WorldDebug;
 using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Client.UI.Crosshair;
 using _Project.Code.Client.UI.GameplayMenus;
+using _Project.Code.Client.UI.GameplayMenus.EscapeMenu;
+using _Project.Code.Client.UI.GameplayMenus.InviteFriends;
+using _Project.Code.Client.UI.GameplayMenus.SessionLoading;
 using _Project.Code.Client.UI.Screens;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Client.UI.Vitals;
@@ -172,9 +175,13 @@ namespace _Project.Code.EntryPoint.Installers
                 .WithArguments(_assets.PanelSettings, _assets.GameplayMenusLayout);
             Container.BindInterfacesAndSelfTo<MenuScreenStack>().AsSingle();
             Container.BindInterfacesAndSelfTo<ConfirmDialog>().AsSingle();
-            Container.BindInterfacesAndSelfTo<InviteFriendsPresenter>().AsSingle();
-            Container.BindInterfacesAndSelfTo<EscapeMenuPresenter>().AsSingle();
-            Container.BindInterfacesAndSelfTo<SessionLoadingPresenter>().AsSingle();
+            Container.Bind<ElementBinder>().AsTransient();
+            Container.Bind<InviteFriendsViewModel>().AsSingle();
+            Container.BindInterfacesAndSelfTo<InviteFriendsView>().AsSingle();
+            Container.Bind<EscapeMenuViewModel>().AsSingle();
+            Container.BindInterfacesAndSelfTo<EscapeMenuView>().AsSingle();
+            Container.Bind<SessionLoadingViewModel>().AsSingle();
+            Container.BindInterfacesAndSelfTo<SessionLoadingView>().AsSingle();
         }
 
         private void BindInput()

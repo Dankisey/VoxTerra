@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="nickname-screen" class="game-screen">
+        <ui:Label text="Nickname" class="game-screen__title" />
+        <ui:TextField name="nickname-field" max-length="16" class="game-field" />
+        <ui:Label name="nickname-hint" class="game-screen__hint" />
+        <ui:Label name="nickname-error" class="game-screen__error" />
+        <ui:VisualElement class="game-screen__row">
+            <ui:Button name="nickname-cancel-button" text="Cancel" class="game-button game-button--half" />
+            <ui:Button name="nickname-done-button" text="Done" class="game-button game-button--half" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

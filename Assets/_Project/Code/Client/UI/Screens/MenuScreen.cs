@@ -17,6 +17,7 @@ namespace _Project.Code.Client.UI.Screens
             _root = root;
             _defaultFocus = defaultFocus;
             _root.AddToClassList(HIDDEN_CLASS);
+            _root.RegisterCallback<PointerEnterEvent>(FocusHoveredButton, TrickleDown.TrickleDown);
         }
 
         public bool IsShown => _root.ClassListContains(HIDDEN_CLASS) == false;
@@ -42,6 +43,16 @@ namespace _Project.Code.Client.UI.Screens
         internal void GoBack()
         {
             _back?.Invoke();
+        }
+
+        // Hover moves focus, so the mouse and the keyboard never highlight two buttons at once.
+        private void FocusHoveredButton(PointerEnterEvent pointerEnter)
+        {
+            if (pointerEnter.target is not Button button)
+                return;
+
+            if (button.enabledInHierarchy)
+                button.Focus();
         }
 
         private void FocusDefault()

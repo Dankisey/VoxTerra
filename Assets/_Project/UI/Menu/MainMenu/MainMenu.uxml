@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="main-screen" class="game-screen">
+        <ui:Label text="VoxTerra" class="game-main-menu__title" />
+        <ui:Button name="play-button" text="Play" class="game-button game-button--wide game-screen__column-button" />
+        <ui:Button name="join-button" text="Join" class="game-button game-button--wide game-screen__column-button" />
+        <ui:VisualElement class="game-main-menu__row">
+            <ui:Button name="profile-button" tooltip="Nickname" class="game-button game-button--square game-main-menu__profile-button">
+                <ui:VisualElement picking-mode="Ignore" class="game-main-menu__profile-head" />
+                <ui:VisualElement picking-mode="Ignore" class="game-main-menu__profile-body" />
+            </ui:Button>
+            <ui:Button name="settings-button" text="Settings" enabled="false" class="game-button game-button--half game-main-menu__half-button" />
+            <ui:Button name="quit-button" text="Quit" class="game-button game-button--half game-main-menu__half-button" />
+            <ui:VisualElement class="game-main-menu__spacer" />
+        </ui:VisualElement>
+        <ui:Label name="version-label" class="game-main-menu__version" />
+        <ui:Label name="nickname-label" class="game-main-menu__nickname" />
+    </ui:VisualElement>
+</ui:UXML>

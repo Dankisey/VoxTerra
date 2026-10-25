@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="ServerList.uss" />
+    <ui:VisualElement name="servers-screen" class="game-screen">
+        <ui:Label text="Join" class="game-screen__title" />
+        <ui:ScrollView name="server-list" mode="Vertical" horizontal-scroller-visibility="Hidden" class="game-server-list" />
+        <ui:Label name="server-list-empty" text="No saved servers yet. Add one, or use Direct connect." class="game-server-list__empty" />
+        <ui:VisualElement class="game-server-list__buttons">
+            <ui:Button name="servers-join-button" text="Join" class="game-button game-server-list__button" />
+            <ui:Button name="servers-direct-button" text="Direct connect" class="game-button game-server-list__button" />
+            <ui:Button name="servers-add-button" text="Add server" class="game-button game-server-list__button" />
+        </ui:VisualElement>
+        <ui:VisualElement class="game-server-list__buttons">
+            <ui:Button name="servers-edit-button" text="Edit" class="game-button game-server-list__button" />
+            <ui:Button name="servers-remove-button" text="Remove" class="game-button game-server-list__button" />
+            <ui:Button name="servers-back-button" text="Back" class="game-button game-server-list__button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

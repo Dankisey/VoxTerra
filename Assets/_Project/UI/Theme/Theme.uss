@@ -34,8 +34,10 @@
   --game-scroller-width: 8px;
 }
 
-Button {
-  margin: 0px;
+/* Unity's .unity-button side margins outrank a type selector and push buttons off the column edges. */
+.unity-button {
+  margin-right: 0px;
+  margin-left: 0px;
 }
 
 Label,

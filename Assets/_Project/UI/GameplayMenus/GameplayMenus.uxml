@@ -1,37 +1,14 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="../Common/Screen.uss" />
     <Style src="../Common/Button.uss" />
-    <Style src="InviteFriends.uss" />
+    <ui:Template name="EscapeMenu" src="EscapeMenu/EscapeMenu.uxml" />
+    <ui:Template name="InviteFriends" src="InviteFriends/InviteFriends.uxml" />
+    <ui:Template name="SessionLoading" src="SessionLoading/SessionLoading.uxml" />
     <ui:Template name="Confirm" src="../Common/Confirm.uxml" />
     <ui:VisualElement picking-mode="Ignore" class="game-screen__slot">
-        <ui:VisualElement name="escape-screen" class="game-screen game-screen--dimmed">
-            <ui:Button name="resume-button" text="Resume" class="game-button game-button--wide game-screen__column-button" />
-            <ui:Button name="invite-button" text="Invite friends" class="game-button game-button--wide game-screen__column-button" />
-            <ui:Button name="quit-to-menu-button" text="Quit to Menu" class="game-button game-button--wide game-screen__column-button" />
-            <ui:Button name="quit-to-desktop-button" text="Quit to Desktop" class="game-button game-button--wide game-screen__column-button" />
-        </ui:VisualElement>
-        <ui:VisualElement name="invite-screen" class="game-screen game-screen--dimmed">
-            <ui:VisualElement class="game-invite-friends">
-                <ui:Label text="Invite friends" class="game-screen__title" />
-                <ui:Button name="invite-open-button" class="game-button game-button--wide" />
-                <ui:Label name="invite-status" class="game-screen__hint" />
-                <ui:Label text="Give a friend one of these addresses:" class="game-invite-friends__heading" />
-                <ui:VisualElement name="invite-addresses" class="game-invite-friends__addresses" />
-                <ui:Label text="Player limit" class="game-invite-friends__heading" />
-                <ui:VisualElement class="game-invite-friends__limit">
-                    <ui:Button name="invite-fewer-button" text="-" class="game-button game-button--square" />
-                    <ui:Label name="invite-limit" class="game-invite-friends__limit-value" />
-                    <ui:Button name="invite-more-button" text="+" class="game-button game-button--square" />
-                </ui:VisualElement>
-                <ui:VisualElement class="game-screen__row">
-                    <ui:Button name="invite-back-button" text="Back" class="game-button game-button--wide" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-        </ui:VisualElement>
-        <ui:VisualElement name="loading-screen" class="game-screen game-screen--opaque">
-            <ui:Label name="loading-text" text="Loading..." class="game-screen__text" />
-            <ui:Button name="loading-cancel-button" text="Cancel" class="game-button game-button--half" />
-        </ui:VisualElement>
+        <ui:Instance template="EscapeMenu" picking-mode="Ignore" class="game-screen__slot" />
+        <ui:Instance template="InviteFriends" picking-mode="Ignore" class="game-screen__slot" />
+        <ui:Instance template="SessionLoading" picking-mode="Ignore" class="game-screen__slot" />
         <ui:Instance template="Confirm" picking-mode="Ignore" class="game-screen__slot" />
     </ui:VisualElement>
 </ui:UXML>
