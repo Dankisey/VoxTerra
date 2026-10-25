@@ -148,7 +148,6 @@ If it returns, apply `.claude/tools/diagnostics/arrow-diag.patch` (`git apply`),
 
 ### To do
 
-- **String literals as named constants.** Rule: [code-style.md](../rules/code-style.md#читаемость). Migrate existing code in its own step: about 280 code-dependent sites outside tests (61 `FindProperty`, 24 shader names/properties, 158 Editor asset paths, 32 object/bone lookups, reflection names) and 205 test asset paths. Own serialized fields get `nameof` constants in their owner; tests first switch to `GameplayAssets` references or `FindAssets` by type. Single-use human text stays inline; repeated messages become constants. Close with compilation, full EditMode, unchanged combat hash and assets.
 - **Debug path arrays.** Lower-priority allocation source from the post-static audit; measure with `AllocationCounter` before changing.
 - **Live code-documentation hooks.** Payload tests passed, but live Codex/Claude hook loading and firing remain unverified; Codex trust review is pending. Check both hosts in a live session and record the observed reminder before closing.
 - **Cloud config delivery.** Local Addressables need no cloud; CDN URL is unset. After choosing hosting, configure Remote.BuildPath/Remote.LoadPath and remote catalog; publish initial bundles and an update while retaining content state. Close with a build check: first load, cached restart, updated balance before a session, compatible host/client combat hash.
