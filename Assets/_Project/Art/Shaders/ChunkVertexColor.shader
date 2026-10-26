@@ -122,8 +122,8 @@ Shader "VoxTerra/Chunk Vertex Color"
                 ShadowVaryings output = (ShadowVaryings)0;
 
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
-                float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, _LightDirection));
+                float3 biasedPositionWS = positionWS + _LightDirection * _ShadowBias.x;
+                float4 positionCS = TransformWorldToHClip(biasedPositionWS);
 
                 #if UNITY_REVERSED_Z
                     positionCS.z = min(positionCS.z, UNITY_NEAR_CLIP_VALUE);

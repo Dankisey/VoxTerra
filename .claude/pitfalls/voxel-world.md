@@ -44,6 +44,10 @@ Check Shaders/Lit.shader in the **installed URP**. PC_RPAsset bias was raised fr
 
 Diagnosis: compare frames with/without shadows from the same point. With the sun overhead, top faces must have no false shadow. Unequal RGB darkening with blue remaining means loss of white direct light; AO multiplies all channels equally.
 
+**Bright seams inside terrain shadows:** `ApplyShadowBias` offsets separate flat faces along their different normals, opening edges in the shadow map. Chunk `ShadowCaster` uses `positionWS + _LightDirection * _ShadowBias.x`, preserving depth bias without normal bias. Do not reduce the shared pipeline bias to fix only terrain.
+
+Check on 2026-10-26, Editor Vulkan, seed `-2074251921`, test pad height 72: camera `(31, 84, -15)` looking at `(39, 73, 0)`. Normal bias `1 → 0 → 1` removed/restored the seams. Original/fixed/original/fixed shader captures reproduced the result; both original captures were pixel-identical, as were both fixed captures. Corridor, reverse, and distant views were inspected; shader messages and new Console warnings/errors were empty. Evidence: `Logs/Codex/2026-10-26/shadow-*.png`. The user confirmed the fix on 2026-10-26. A Player build was not checked.
+
 <a id="прямая-линия-тени-зависит-от-камеры"></a>
 
 ## A straight shadow line depends on the camera

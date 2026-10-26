@@ -78,6 +78,7 @@ Pitfalls: `.claude/pitfalls/voxel-world.md` and `.claude/pitfalls/determinism.md
 - Soft shadow variants: `_SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH`; compare with `Lit.shader` in installed URP.
 - Chunk and water shaders get main light through `GetMainLight(shadowCoord, positionWS, half4(1, 1, 1, 1))`, so URP applies shadow distance fade. The one-argument call reads only raw realtime shadow; distant fallback is in world pitfalls.
 - Accepted `PC_RPAsset.asset` settings: shadow depth/normal bias `1/1`, 2 cascades, map 4096, distance 100 m. Shadow diagnostics: world pitfalls.
+- Chunk `ShadowCaster` applies depth bias only. Normal bias separates adjoining voxel faces in the shadow map and leaks light through their edges; keep the pipeline settings unchanged.
 
 - IChunkMeshSink borrows caller-owned buffers: copy needed data before returning. ChunkMeshBuilder keeps both submeshes so pooled renderers retain their material layout.
 
