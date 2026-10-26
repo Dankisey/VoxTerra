@@ -59,7 +59,7 @@ Final acceptance, on a host plus a separate client and on a dedicated server wit
 
 ### Character
 
-- **Races:** human, orc, beastfolk, lizardfolk, frogfolk. A race changes appearance only: its own part sets and palettes on the shared rig. Capsule, `BodyHitbox`, eye height, and camera are the same for all. Tails and similar parts are attachments without their own animation.
+- **Races:** human, orc, beastfolk, lizardfolk, frogfolk. A race changes appearance only: its own part sets and palettes on the shared rig. Capsule, `BodyHitbox`, eye height, and camera are the same for all. Tails move through the shared `TailMotion` used by the werewolf ([step 5](#шаг-5-детали)).
 - **Colors:** race palettes for three groups: skin (head, hands, feet), hair, eyes. Clothing color for the torso uses a shared palette. Network data stores palette indices, not RGBA. This also closes the hair/eye tint debt.
 - **Torso** is the base body with starting clothing. M10 armor covers slots at display time and does not change the appearance data.
 - **Models** come from the Tools/Vox generators; the user accepts each race on the stand.
@@ -133,6 +133,27 @@ Reference: Risk of Rain 2 settings (tabs on top, description panel on the right,
 - **Client:** a `CharacterStage` prefab inside Gameplay, far from the world: small voxel podium, own camera, own light, idle pose through the shared frame assembler, mouse-drag orbit, wheel zoom. The panel is on the **left**, MVVM like step 3 screens. Done sends the appearance and stays pending until the answer. A disconnect during the editor returns to the menu with the reason. The profile file keeps the last appearance and fills the editor with it on a new world.
 - **Live change:** an Esc menu button Appearance opens the same stage and editor (one preview path, user choice on 2026-10-26); the world keeps running behind it. The button and the server receiver exist only in `UNITY_EDITOR || DEVELOPMENT_BUILD`; step 10 moves it into the cheat menu behind the operator check.
 - **One race:** human. The female head and torso are temporary copies of the male parts; real models come in step 5.
+
+<a id="шаг-5-детали"></a>
+
+**Step 5 details agreed on 2026-10-26:**
+
+- **Order:** tail first, then a real human female → orc → wolf beastfolk → lizardfolk → frogfolk. The user accepts each race on the stand before the next.
+- **Tail:** one bone. The humanoid rig gets a `Tail` bone and the humanoid layer order a `Tail` layer; the werewolf and players share one `TailMotion` (lift with speed, lag on turns, stride bob) plus a light idle sway. A 2–3 segment wave tail goes to debts if the long lizardfolk tail looks stiff on the stand. Ground clipping (stagger seat) is checked on the stand, not handled up front.
+- **Features per gender:** the feature list moves from `CharacterRace` into `CharacterGender` for every race; hairstyles and faces stay shared. Races with one feature set repeat it in both genders. A gender change in the editor resets an out-of-range feature to the first entry; the server checks the index against the chosen gender's list.
+- **Rows** (about 3–4 options each; each race has its own male and female head and torso):
+
+| Race | Hairstyle (hair palette) | Face | Feature | Skin |
+|---|---|---|---|---|
+| Human | short, long, ponytail, bald | 3 | male: beard none, stubble, full; female: none (row hidden) | natural tones |
+| Orc | mohawk, topknot, bald | 3 | tusks none, small, large, broken | greens, grays |
+| Wolf beastfolk | mane 3 + smooth | 3 fur patterns | tail 3 shapes | fur colors |
+| Lizardfolk | crest/spines 3 | 3 | tail 3 shapes | scale colors |
+| Frogfolk | row hidden | 3 (eyes, mouth) | back pattern none, spots, stripes | greens, yellows, poison colors |
+
+- **Generator:** shared helpers (skull, hands, feet, color groups) plus one module per race in `Tools/Vox`.
+- **Palettes:** 16–24 colors per group, picked by the agent and tuned by the user on the stand.
+- **Checks:** [auto] compilation, EditMode, catalog validation (color groups on every part, indexes in range), server rejection of a feature outside the chosen gender's list. [visual] each race, and the tail at rest, running, and turning.
 
 <a id="шаг-4-результаты"></a>
 

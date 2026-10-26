@@ -58,11 +58,11 @@ namespace _Project.Code.Client.Presentation.Creatures
         [SerializeField] private float _breathSeconds = 2.4f;
 
         [Header("Tail")]
-        [Tooltip("How the tail moves. Only a creature with a tail bone reads it.")]
+        [Tooltip("How the tail moves. Bodies without a tail bone ignore it.")]
         [SerializeField] private TailAnimationSettings _tail = new TailAnimationSettings();
 
         [Header("Idle motion")]
-        [Tooltip("Breathing, slow weight shifts and head and tail motion while standing. Disabled until enabled for this species.")]
+        [Tooltip("Breathing, slow weight shifts and head motion while standing. Disabled until enabled for this species.")]
         [SerializeField] private CreatureIdleAnimationSettings _idle = new CreatureIdleAnimationSettings();
 
         [Header("Swimming")]

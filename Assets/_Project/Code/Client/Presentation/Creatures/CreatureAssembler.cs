@@ -203,11 +203,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
 
             List<CreatureLimb> wings = _creatureWingFinder.WingsOf(species.Rig);
-            bool hasTail = rig.BoneOf(CreatureBone.Tail) != null;
-
-            if (hasTail)
-                body.WithTail(new TailMotion(footMotionMathDependency: _footMotionMath, movementStepDependency: _movementStep));
-
             if (wings.Count == 0 || species.Wings == null)
                 return body;
 

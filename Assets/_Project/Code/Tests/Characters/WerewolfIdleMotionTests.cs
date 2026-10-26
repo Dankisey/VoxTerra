@@ -103,7 +103,7 @@ namespace _Project.Code.Tests.Characters
             Assert.That(settings.BreathHeight, Is.InRange(0.005f, 0.04f));
             Assert.That(settings.WeightShiftDistance, Is.InRange(0.01f, 0.06f));
             Assert.That(settings.HeadYawDegrees, Is.InRange(2f, 12f));
-            Assert.That(settings.TailYawDegrees, Is.InRange(2f, 12f));
+            Assert.That(_species.Tail.IdleSwayDegrees, Is.InRange(2f, 12f));
             Assert.Greater(settings.WeightShiftSeconds, _species.BreathSeconds);
             Assert.Greater(settings.HeadLookSeconds, settings.WeightShiftSeconds);
             Assert.Less(settings.FadeOutSeconds, settings.FadeInSeconds);
@@ -148,7 +148,7 @@ namespace _Project.Code.Tests.Characters
             Assert.Greater(maximumX - minimumX, _species.Idle.WeightShiftDistance, "weight shift is not visible");
             Assert.Greater(maximumY - minimumY, _species.Idle.BreathHeight * 0.5f, "body does not breathe");
             Assert.Greater(headTurn, _species.Idle.HeadYawDegrees * 0.5f, "head does not look around");
-            Assert.Greater(tailTurn, _species.Idle.TailYawDegrees * 0.5f, "tail is still");
+            Assert.Greater(tailTurn, _species.Tail.IdleSwayDegrees * 0.5f, "tail is still");
         }
 
         [Test]
@@ -173,7 +173,7 @@ namespace _Project.Code.Tests.Characters
 
             Assert.AreEqual(0f, body.Idle.Weight, "idle remained during attack");
 
-            foreach (CreatureBone bone in new[] { CreatureBone.Spine, CreatureBone.Chest, CreatureBone.Neck, CreatureBone.Head, CreatureBone.Jaw, CreatureBone.Tail })
+            foreach (CreatureBone bone in new[] { CreatureBone.Spine, CreatureBone.Chest, CreatureBone.Neck, CreatureBone.Head, CreatureBone.Jaw })
             {
                 float difference = Quaternion.Angle(body.Rig.BoneOf(bone).localRotation, reference.Rig.BoneOf(bone).localRotation);
 

@@ -13,6 +13,7 @@ namespace _Project.Code.Client.Presentation.Characters
             {
                 PoseLayerKind.Stepper,
                 PoseLayerKind.BodyMotion,
+                PoseLayerKind.Tail,
                 PoseLayerKind.Strike,
                 PoseLayerKind.OffHand,
                 PoseLayerKind.Bow,

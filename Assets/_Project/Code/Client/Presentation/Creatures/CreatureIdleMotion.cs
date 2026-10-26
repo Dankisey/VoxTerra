@@ -18,14 +18,12 @@ namespace _Project.Code.Client.Presentation.Creatures
         private float _weight;
         private float _weightCycle;
         private float _lookCycle;
-        private float _tailCycle;
         private Vector3 _hipsLocalOffset;
         private Quaternion _hipsTurn = Quaternion.identity;
         private Quaternion _spineTurn = Quaternion.identity;
         private Quaternion _chestTurn = Quaternion.identity;
         private Quaternion _neckTurn = Quaternion.identity;
         private Quaternion _headTurn = Quaternion.identity;
-        private Quaternion _tailTurn = Quaternion.identity;
 
         public float Weight => _weight;
 
@@ -49,7 +47,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _weight = Mathf.MoveTowards(_weight, wantedWeight, weightStep);
             _weightCycle = AdvancedCycle(_weightCycle, frameSeconds, settings.WeightShiftSeconds);
             _lookCycle = AdvancedCycle(_lookCycle, frameSeconds, settings.HeadLookSeconds);
-            _tailCycle = AdvancedCycle(_tailCycle, frameSeconds, settings.TailSwingSeconds);
         }
 
         public void PreparePose(CreatureBody body)
@@ -69,7 +66,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             float lookCycle = FULL_TURN * _lookCycle;
             float headYaw = settings.HeadYawDegrees * math.sin(lookCycle) * _weight;
             float headPitch = settings.HeadPitchDegrees * math.sin(breathCycle) * _weight;
-            float tailYaw = settings.TailYawDegrees * math.sin(FULL_TURN * _tailCycle) * _weight;
             float chestLift = -settings.ChestBreathDegrees * inhaleShare * _weight;
             Vector3 bodyOffset = new Vector3(settings.WeightShiftDistance * weightShift, settings.BreathHeight * inhaleShare * _weight, 0f);
 
@@ -79,7 +75,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _chestTurn = TurnInBoneAxes(rig, CreatureBone.Chest, Quaternion.AngleAxis(chestLift, Vector3.right));
             _neckTurn = TurnInBoneAxes(rig, CreatureBone.Neck, Quaternion.AngleAxis(headYaw * NECK_YAW_SHARE, Vector3.up));
             _headTurn = TurnInBoneAxes(rig, CreatureBone.Head, Quaternion.Euler(headPitch, headYaw, 0f));
-            _tailTurn = TurnInBoneAxes(rig, CreatureBone.Tail, Quaternion.AngleAxis(tailYaw, Vector3.up));
         }
 
         public bool TryGetLocalPose(
@@ -122,10 +117,6 @@ namespace _Project.Code.Client.Presentation.Creatures
                     turnInBone = _headTurn;
                     return true;
 
-                case CreatureBone.Tail:
-                    turnInBone = _tailTurn;
-                    return true;
-
                 default:
                     return false;
             }
@@ -136,7 +127,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _weight = NO_WEIGHT;
             _weightCycle = 0f;
             _lookCycle = 0f;
-            _tailCycle = 0f;
             ResetPreparedPose();
         }
 
@@ -153,7 +143,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _chestTurn = Quaternion.identity;
             _neckTurn = Quaternion.identity;
             _headTurn = Quaternion.identity;
-            _tailTurn = Quaternion.identity;
         }
 
         private Vector3 HipOffsetInParent(CreatureRigView rig, Vector3 offset)

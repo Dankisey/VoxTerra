@@ -195,7 +195,7 @@ namespace _Project.Code.Tests.Characters
             float runningLift = TailTurnFromRestDegreesOf(body);
             float runningSlack = tail.StrideBobDegrees + ANGLE_TOLERANCE;
 
-            Assert.LessOrEqual(standingLift, _species.Idle.TailYawDegrees + ANGLE_TOLERANCE, "standing wolf swings tail beyond idle setting");
+            Assert.LessOrEqual(standingLift, tail.IdleSwayDegrees + ANGLE_TOLERANCE, "standing wolf swings tail beyond idle setting");
             Assert.AreEqual(tail.RunLiftDegrees, runningLift, runningSlack, "running wolf has wrong tail lift");
         }
 

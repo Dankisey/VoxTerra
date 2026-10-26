@@ -284,6 +284,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             );
             StaggerHeadLayer = new StaggerHeadLayer(HeadStagger);
             BellyLayer = new BellyLayer(Belly);
+            Tail = new TailMotion(footMotionMathDependency: _footMotionMath, movementStepDependency: _movementStep);
+            TailLayer = new TailLayer(Tail);
         }
 
         public CreatureRigView Rig => _rig;
@@ -301,6 +303,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         public StaggerSeatFader StaggerSeat { get; } = new StaggerSeatFader();
 
         public BellyMotion Belly { get; } = new BellyMotion();
+
+        public TailMotion Tail { get; }
 
         public CharacterClimbPose ClimbPose { get; }
         public CharacterSwimPose SwimPose { get; }
@@ -335,6 +339,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         public StaggerHeadLayer StaggerHeadLayer { get; }
 
         public BellyLayer BellyLayer { get; }
+
+        public TailLayer TailLayer { get; }
 
         public IReadOnlyList<IPoseLayer> Layers
         {
@@ -454,6 +460,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 PoseLayerKind.StaggerHead => StaggerHeadLayer,
 
                 PoseLayerKind.Belly => BellyLayer,
+
+                PoseLayerKind.Tail => TailLayer,
 
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "layer has no object")
             };

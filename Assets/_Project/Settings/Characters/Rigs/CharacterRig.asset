@@ -58,6 +58,8 @@ MonoBehaviour:
     _boneName: RightFoot
   - _slot: 21
     _boneName: WeaponSocket
+  - _slot: 28
+    _boneName: Tail
   _limbs:
   - _name: Left leg
     _kind: 0

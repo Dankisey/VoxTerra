@@ -17,7 +17,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         private readonly CreatureBody _body;
         private readonly PoseComposer _composer;
         private readonly CreatureBodyLayer _bodyLayer;
-        private readonly CreatureTailLayer _tailLayer;
+        private readonly TailLayer _tailLayer;
         private readonly CreatureActionLayer _actionLayer;
         private readonly CreatureIdleLayer _idleLayer;
         private readonly CreatureStaggerHeadLayer _headLayer;
@@ -66,7 +66,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             _composer = new PoseComposer(boneBlenderDependency: _boneBlender);
             _body = body;
             _bodyLayer = new CreatureBodyLayer(body, footMotionMathDependency: _footMotionMath);
-            _tailLayer = new CreatureTailLayer(body);
+            _tailLayer = new TailLayer(body.Tail);
             _actionLayer = new CreatureActionLayer(body);
             _idleLayer = new CreatureIdleLayer(body.Idle);
             _headLayer = new CreatureStaggerHeadLayer(body.HeadStagger);
@@ -100,8 +100,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             _bodyLayer.Advance(IsGrounded, deltaTime);
             AdvanceFlight(isStaggered, deltaTime);
 
-            if (_body.HasTail)
-                _body.Tail.Advance(_body, deltaTime);
+            _body.Tail.Advance(_body.Species.Tail, root.rotation, _body.Feet, deltaTime);
 
             _body.Idle.PreparePose(_body);
 

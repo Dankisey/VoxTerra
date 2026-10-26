@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace _Project.Code.Client.Presentation.Creatures
+namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
     [Serializable]
     public sealed class TailAnimationSettings
@@ -30,11 +30,21 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Min(0.01f)]
         [SerializeField] private float _timeConstant = 0.15f;
 
+        [Tooltip("How far the relaxed tail swings to either side while standing, in degrees. It fades out with speed.")]
+        [Range(0f, 30f)]
+        [SerializeField] private float _idleSwayDegrees = 6f;
+
+        [Tooltip("Length of the relaxed tail swing cycle, in seconds.")]
+        [Min(0.1f)]
+        [SerializeField] private float _idleSwaySeconds = 3.8f;
+
         public float RunLiftDegrees => _runLiftDegrees;
         public float FullLiftSpeed => _fullLiftSpeed;
         public float TurnSwingDegrees => _turnSwingDegrees;
         public float FullSwingTurnSpeed => _fullSwingTurnSpeed;
         public float StrideBobDegrees => _strideBobDegrees;
         public float TimeConstant => _timeConstant;
+        public float IdleSwayDegrees => _idleSwayDegrees;
+        public float IdleSwaySeconds => _idleSwaySeconds;
     }
 }

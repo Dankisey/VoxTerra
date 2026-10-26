@@ -8,7 +8,7 @@ namespace _Project.Code.Client.Presentation.Creatures
     {
         internal const string IS_ENABLED_FIELD = nameof(_isEnabled);
 
-        [Tooltip("Enable breathing, weight shifts and slow head and tail motion while standing. Other species keep their existing pose until enabled.")]
+        [Tooltip("Enable breathing, weight shifts and slow head motion while standing. Other species keep their existing pose until enabled.")]
         [SerializeField] private bool _isEnabled;
 
         [Tooltip("Speed at which idle motion is fully hidden, in meters per second.")]
@@ -55,14 +55,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Min(0.1f)]
         [SerializeField] private float _headLookSeconds = 8f;
 
-        [Tooltip("How far the relaxed tail swings to either side, in degrees.")]
-        [Range(0f, 30f)]
-        [SerializeField] private float _tailYawDegrees = 6f;
-
-        [Tooltip("Length of the relaxed tail cycle, in seconds.")]
-        [Min(0.1f)]
-        [SerializeField] private float _tailSwingSeconds = 3.8f;
-
         public bool IsEnabled => _isEnabled;
         public float FadeOutSpeed => _fadeOutSpeed;
         public float FadeInSeconds => _fadeInSeconds;
@@ -75,7 +67,5 @@ namespace _Project.Code.Client.Presentation.Creatures
         public float HeadYawDegrees => _headYawDegrees;
         public float HeadPitchDegrees => _headPitchDegrees;
         public float HeadLookSeconds => _headLookSeconds;
-        public float TailYawDegrees => _tailYawDegrees;
-        public float TailSwingSeconds => _tailSwingSeconds;
     }
 }

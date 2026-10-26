@@ -31,6 +31,11 @@ WRIST_SIDE = 0.65625
 HAND_TIP_SIDE = 0.8125
 WEAPON_SOCKET_SIDE = 0.875
 
+TAIL_ROOT_BACK = 0.1875
+TAIL_ROOT_HEIGHT = 0.5625
+TAIL_TIP_BACK = 0.4375
+TAIL_TIP_HEIGHT = 0.4375
+
 def bone_table():
     bones = [
         ("Hips", None, (0, 0, PELVIS), (0, 0, SPINE_BOTTOM)),
@@ -39,6 +44,7 @@ def bone_table():
         ("UpperChest", "Chest", (0, 0, UPPER_CHEST_BOTTOM), (0, 0, NECK_BOTTOM)),
         ("Neck", "UpperChest", (0, 0, NECK_BOTTOM), (0, 0, NECK_TOP)),
         ("Head", "Neck", (0, 0, NECK_TOP), (0, 0, HEAD_TOP)),
+        ("Tail", "Hips", (0, TAIL_ROOT_BACK, TAIL_ROOT_HEIGHT), (0, TAIL_TIP_BACK, TAIL_TIP_HEIGHT)),
     ]
 
     for side, sign in (("Left", 1.0), ("Right", -1.0)):

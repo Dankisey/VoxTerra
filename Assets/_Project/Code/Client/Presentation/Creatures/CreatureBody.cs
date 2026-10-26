@@ -66,6 +66,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             FootBones = footBones;
             RearJointRest = rearJointRest;
             Renderers = renderers;
+            Tail = new TailMotion(footMotionMathDependency: _footMotionMath, movementStepDependency: _movementStep);
             Pose = new CreaturePose(this,
                 boneBlenderDependency: _boneBlender,
                 bonePlacementDependency: _bonePlacement,
@@ -123,9 +124,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public GroundWingSupportPose GroundWings { get; } = new GroundWingSupportPose();
 
-        public TailMotion Tail { get; private set; }
-
-        public bool HasTail => Tail != null;
+        public TailMotion Tail { get; }
 
         public CreatureBody WithModel(GameObjectLease model, Renderer[] modelRenderers)
         {
@@ -157,13 +156,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         {
             Wings = wings;
             Flight = flight;
-
-            return this;
-        }
-
-        public CreatureBody WithTail(TailMotion tail)
-        {
-            Tail = tail;
 
             return this;
         }

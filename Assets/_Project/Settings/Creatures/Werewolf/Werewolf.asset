@@ -137,8 +137,6 @@ MonoBehaviour:
     _headYawDegrees: 7
     _headPitchDegrees: 1.5
     _headLookSeconds: 8
-    _tailYawDegrees: 6
-    _tailSwingSeconds: 3.8
   _swim:
     _enterSeconds: 0.2
     _exitSeconds: 0.25
