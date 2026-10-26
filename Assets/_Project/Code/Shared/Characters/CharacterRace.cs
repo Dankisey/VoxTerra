@@ -11,7 +11,7 @@ namespace _Project.Code.Shared.Characters
         [Tooltip("Name shown in the character editor.")]
         [SerializeField] private string _displayName;
 
-        [Tooltip("Head and torso for each gender, in editor order.")]
+        [Tooltip("Head, torso, faces, and features for each gender, in editor order.")]
         [SerializeField] private CharacterGender[] _genders = new CharacterGender[0];
 
         [Header("Hands and feet")]
@@ -25,13 +25,11 @@ namespace _Project.Code.Shared.Characters
         [SerializeField] private string _hairstyleTitle = "Hairstyle";
         [SerializeField] private CharacterRaceOption[] _hairstyles = new CharacterRaceOption[0];
 
-        [Tooltip("Row title in the editor. An empty list hides the row.")]
+        [Tooltip("Row title in the editor, such as Eyes. Each gender lists its own face options.")]
         [SerializeField] private string _faceTitle = "Face";
-        [SerializeField] private CharacterRaceOption[] _faces = new CharacterRaceOption[0];
 
-        [Tooltip("Row title in the editor, such as Beard or Tail. An empty list hides the row.")]
+        [Tooltip("Row title in the editor, such as Beard or Tail. Each gender lists its own feature options.")]
         [SerializeField] private string _featureTitle = "Feature";
-        [SerializeField] private CharacterRaceOption[] _features = new CharacterRaceOption[0];
 
         [Header("Palettes")]
         [Tooltip("Colors for skin voxels: head, hands, and bare feet.")]
@@ -53,9 +51,7 @@ namespace _Project.Code.Shared.Characters
         public string HairstyleTitle => _hairstyleTitle;
         public CharacterRaceOption[] Hairstyles => _hairstyles;
         public string FaceTitle => _faceTitle;
-        public CharacterRaceOption[] Faces => _faces;
         public string FeatureTitle => _featureTitle;
-        public CharacterRaceOption[] Features => _features;
         public Color[] SkinColors => _skinColors;
         public Color[] HairColors => _hairColors;
         public Color[] EyeColors => _eyeColors;
@@ -71,11 +67,9 @@ namespace _Project.Code.Shared.Characters
             _footRightPart = footRight;
         }
 
-        public void ApplyOptionsForAuthoring(CharacterRaceOption[] hairstyles, CharacterRaceOption[] faces, CharacterRaceOption[] features)
+        public void ApplyHairstylesForAuthoring(CharacterRaceOption[] hairstyles)
         {
             _hairstyles = hairstyles;
-            _faces = faces;
-            _features = features;
         }
 
         public void ApplyPalettesForAuthoring(Color[] skinColors, Color[] hairColors, Color[] eyeColors)

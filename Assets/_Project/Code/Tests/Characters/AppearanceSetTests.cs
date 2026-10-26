@@ -114,5 +114,15 @@ namespace _Project.Code.Tests.Characters
             Assert.IsTrue(_picker.TryPick(valid.WithFeature(0), _content.Catalog, _picked));
             Assert.IsFalse(_picker.TryPick(valid.WithFeature(1), _content.Catalog, _picked));
         }
+
+        [Test]
+        public void Pick_Feature_IsCheckedAgainstTheChosenGender()
+        {
+            AppearanceSet bearded = _content.FullFirstRaceAppearance.WithGender(0).WithFeature(1);
+
+            Assert.IsTrue(_picker.TryPick(bearded, _content.Catalog, _picked), "male beard");
+            Assert.Contains(TestCharacterCatalog.LONG_HAIR, _picked.Attachments);
+            Assert.IsFalse(_picker.TryPick(bearded.WithGender(1), _content.Catalog, _picked), "female has no beard");
+        }
     }
 }

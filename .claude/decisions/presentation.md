@@ -52,7 +52,7 @@ Model 2.0 m / 32 art voxels; shape 0.8 × 1.9375 m / 31 voxels (2026-08-29). Old
 
 Heights are multiples of 1/16 m. ScaleFor=shapeHeight/SHAPE_HEIGHT, normal scale 1. CharacterCatalogAssetTests links script HEIGHT, RIG_HEIGHT, SHAPE_HEIGHT, and PlayerSettings. Head is 12 voxels / 0.75 m; maximum part width 12.
 
-Torso bottom is at Hips and extends to UpperChest. Only this part stretches to meet the head. Raising the pelvis requires shortening Torso.vox: on 2026-08-30, pelvis 0.375→0.5 m, torso 14→12 layers.
+Torso bottom is at Hips and extends to UpperChest. Only this part stretches to meet the head. Raising the pelvis requires shortening the torso .vox parts: on 2026-08-30, pelvis 0.375→0.5 m, torso 14→12 layers.
 
 M8 troll (2026-10-17): its own armature with character bones, values at normal height 2.0, uniformly doubled by the prefab. Bones define proportions (plan: “do not fake them with scale”); uniform scale defines only size. Poses, guards, seats, and sway authored at normal height grow automatically. A 4 m armature at scale 1 would need copies of every setting/track in troll meters. Parts use half-sized art voxels, giving the same world grain as the player: 0.0625 m.
 
@@ -62,7 +62,7 @@ Belly has its own spine bone and composer layer, like werewolf tail/jaw. Moving 
 
 ## Appearance
 
-User choice on 2026-10-26: appearance is race, gender, and choice/palette indexes into a `CharacterRace` asset, not part ids and RGBA. A race cannot mix with another race's parts by construction, validation is a bounds check, and the packet is about ten bytes. Cost: reordering race lists changes saved looks, so M12 saves need stable ids. Gender changes only head and torso; hairstyle, face, and feature lists are shared, so step 5 content grows by two parts per race, not twice. Colors use per-vertex color groups and four shader colors instead of separate meshes per group: eye whites, belt, and soles keep their drawn color, and one part may mix skin and hair. Server validates/writes the component; replicator transfers it to observers.
+User choice on 2026-10-26: appearance is race, gender, and choice/palette indexes into a `CharacterRace` asset, not part ids and RGBA. A race cannot mix with another race's parts by construction, validation is a bounds check, and the packet is about ten bytes. Cost: reordering race lists changes saved looks, so M12 saves need stable ids. Gender owns head, torso, and the face and feature lists; hairstyles are shared. Faces moved to the gender on 2026-10-26 (user choice): female lashes belong to the eye part, so each eye shape needs a male and a female version, which the generator makes from one drawing; a lash part on the gender or on the head would fit only one eye shape. Colors use per-vertex color groups and four shader colors instead of separate meshes per group: eye whites, belt, and soles keep their drawn color, and one part may mix skin and hair. Server validates/writes the component; replicator transfers it to observers.
 
 Presentation ownership agreed on 2026-10-13 (R20): appearance, equipment, and action input have distinct owners. Appearance changes preserve armature, pose clocks, and weapon/glider instances. A shared Destroy formerly also rebuilt appearance, mixing two lifetimes. Final view teardown releases all instances, including hidden weapon pieces and the wing while Rig still exists. Meshes/materials remain shared catalog resources. Cost: explicit composition of three objects. Network reading is not unified here; that is R08.
 

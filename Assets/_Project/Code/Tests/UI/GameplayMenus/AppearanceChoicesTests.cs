@@ -48,7 +48,7 @@ namespace _Project.Code.Tests.UI.GameplayMenus
         [Test]
         public void EmptyRow_IsHidden_AndCannotBeStepped()
         {
-            AppearanceSet appearance = new AppearanceSet(TestCharacterCatalog.FIRST_RACE);
+            AppearanceSet appearance = new AppearanceSet(TestCharacterCatalog.FIRST_RACE).WithGender(1);
 
             Assert.IsFalse(_choices.IsShown(appearance, AppearanceRow.Feature));
             Assert.IsTrue(_choices.IsShown(appearance, AppearanceRow.Hairstyle));
@@ -75,6 +75,39 @@ namespace _Project.Code.Tests.UI.GameplayMenus
 
             Assert.AreEqual(TestCharacterCatalog.SECOND_RACE, second.RaceId);
             Assert.IsTrue(_picker.TryPick(second, _content.Catalog, _picked));
+        }
+
+        [Test]
+        public void ChangingGender_ResetsAFeatureTheNewGenderLacks()
+        {
+            AppearanceSet bearded = new AppearanceSet(TestCharacterCatalog.FIRST_RACE).WithFeature(1);
+
+            AppearanceSet female = _choices.Step(bearded, AppearanceRow.Gender, NEXT);
+
+            Assert.AreEqual(1, female.Gender);
+            Assert.AreEqual(0, female.Feature);
+            Assert.IsFalse(_choices.IsShown(female, AppearanceRow.Feature));
+            Assert.IsTrue(_picker.TryPick(female, _content.Catalog, _picked));
+        }
+
+        [Test]
+        public void ChangingGender_KeepsTheFace_WhenTheNewGenderHasIt()
+        {
+            CharacterRaceOption[] twoFaces =
+            {
+                new CharacterRaceOption("Calm", TestCharacterCatalog.FACE),
+                new CharacterRaceOption("Bright", TestCharacterCatalog.FACE)
+            };
+
+            foreach (CharacterGender gender in _content.FirstRace.Genders)
+                gender.WithFaces(twoFaces);
+
+            AppearanceSet bright = new AppearanceSet(TestCharacterCatalog.FIRST_RACE).WithFace(1);
+
+            AppearanceSet female = _choices.Step(bright, AppearanceRow.Gender, NEXT);
+
+            Assert.AreEqual(1, female.Face);
+            Assert.AreEqual("Bright", _choices.ValueOf(female, AppearanceRow.Face));
         }
 
         [Test]

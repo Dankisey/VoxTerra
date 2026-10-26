@@ -18,7 +18,7 @@ namespace _Project.Code.Editor.Poses.Stands
         {
             _play = play;
             _stand = new HumanoidPoseStand(world);
-            _stand.AssembleBody();
+            _stand.AssembleBody(_stand.DefaultAppearance);
             _write = WriteInput;
         }
 

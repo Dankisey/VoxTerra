@@ -140,12 +140,12 @@ Reference: Risk of Rain 2 settings (tabs on top, description panel on the right,
 
 - **Order:** tail first, then a real human female → orc → wolf beastfolk → lizardfolk → frogfolk. The user accepts each race on the stand before the next.
 - **Tail:** one bone. The humanoid rig gets a `Tail` bone and the humanoid layer order a `Tail` layer; the werewolf and players share one `TailMotion` (lift with speed, lag on turns, stride bob) plus a light idle sway. A 2–3 segment wave tail goes to debts if the long lizardfolk tail looks stiff on the stand. Ground clipping (stagger seat) is checked on the stand, not handled up front.
-- **Features per gender:** the feature list moves from `CharacterRace` into `CharacterGender` for every race; hairstyles and faces stay shared. Races with one feature set repeat it in both genders. A gender change in the editor resets an out-of-range feature to the first entry; the server checks the index against the chosen gender's list.
+- **Features and faces per gender:** the feature and face lists live in `CharacterGender` for every race; hairstyles stay shared. Races with one set repeat it in both genders. A gender change in the editor keeps an index the new list has and resets an out-of-range one to the first entry; the server checks the index against the chosen gender's list. Faces are eye sets: user choice on 2026-10-26, one face row per gender, so gender details that sit on the eyes (female lashes) belong to the eye part and fit every eye shape. Keep the same face count in every gender.
 - **Rows** (about 3–4 options each; each race has its own male and female head and torso):
 
 | Race | Hairstyle (hair palette) | Face | Feature | Skin |
 |---|---|---|---|---|
-| Human | short, long, ponytail, bald | 3 | male: beard none, stubble, full; female: none (row hidden) | natural tones |
+| Human | short, long, ponytail, bald | Eyes: 3 per gender | male: beard none, stubble, full; female: blush none, on | natural tones |
 | Orc | mohawk, topknot, bald | 3 | tusks none, small, large, broken | greens, grays |
 | Wolf beastfolk | mane 3 + smooth | 3 fur patterns | tail 3 shapes | fur colors |
 | Lizardfolk | crest/spines 3 | 3 | tail 3 shapes | scale colors |
@@ -154,6 +154,8 @@ Reference: Risk of Rain 2 settings (tabs on top, description panel on the right,
 - **Generator:** shared helpers (skull, hands, feet, color groups) plus one module per race in `Tools/Vox`.
 - **Palettes:** 16–24 colors per group, picked by the agent and tuned by the user on the stand.
 - **Checks:** [auto] compilation, EditMode, catalog validation (color groups on every part, indexes in range), server rejection of a feature outside the chosen gender's list. [visual] each race, and the tail at rest, running, and turning.
+- **Human head style (user, 2026-10-26):** Animal Crossing faces moved to voxels at half grain (1/32 m). One head shape for both genders (jaw corners cut in two steps), one skin tone over the whole head (light alone shades it), a round skin-colored nose two half voxels out, a 4-wide mouth on the head. Gender changes the body, brows (on the head), and lashes (on the eyes: the outer lid corner drops one row). Eye sets have no mouth or brows. Blush is a female feature.
+- **Progress:** shared tail done (commit `Share tail motion with humanoids`). Human: head, eyes Calm/Bright/Stern per gender, blush accepted on the stand. Torsos (user choice on 2026-10-26 from stand candidates): male sloped shoulders, three layers one voxel wider under a top layer of normal width; female hourglass (narrow shoulders, belt, and waist; full chest and hips) with a bust one voxel deep, rows 7, 7, 5 wide from the bottom up, over a shaded waist layer just as wide (its front corners filled), and hips one voxel fuller front and back from the hem up to the belt; the flared hem is gone. Torso pivot is custom, under the belt middle, so the bust and hips do not shift the body. Accepted on the stand by the user on 2026-10-26. [auto] 2026-10-26: EditMode 2835/2835. Next: hairstyles from 3–5 strand masses (ponytail with a fringe instead of a bald front, long hair not doughy), stubble flush with the skin, beard with volume at the sides.
 
 <a id="шаг-4-результаты"></a>
 

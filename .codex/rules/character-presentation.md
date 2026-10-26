@@ -21,6 +21,8 @@ paths:
   - "Assets/_Project/Art/Parts/**"
   - "Tools/Blender/**"
   - "Tools/Vox/build_*_parts.py"
+  - "Tools/Vox/character_*.py"
+  - "Assets/_Project/Code/Editor/Characters/**"
   - "Tools/Vox/vox_writer.py"
 ---
 
@@ -42,6 +44,12 @@ Required for every pose, track, composer-layer, or animation-settings change, fo
 
 The agent's `animation-reminder` hook supplies this reminder before edits.
 
+<a id="сверка-с-принципами-арта"></a>
+
+## Character art review
+
+Before drawing or changing character or creature parts, read [character-art-principles.md](../docs/character-art-principles.md), go through its review checklist on a rendered race sheet, and report principle → application. The look itself is the user's [visual] check.
+
 <a id="общий-путь-существ"></a>
 
 ## Shared creature path
@@ -57,8 +65,8 @@ The agent's `animation-reminder` hook supplies this reminder before edits.
 - CharacterAssembly and CreatureBody share HumanoidTorsoBinding. Torso sits under CreatureRigView, starts at Hips, stretches Hips→UpperChest. CreaturePart.Binding defaults to Bone; FittedHumanoidTorso explicitly chooses this path for the single Hips torso without bone offset/rotation. Account once for nested rig scale relative to the view, then change only torso length. CharacterView/MobView call FitTorso after final frame pose; CreaturePose does it after the entire composition, including ground-wing support and debug humanoids without bows. Species validator checks bones and a single torso.
 - Preserve `CreatureBone` values as serialized asset keys and keep its default enum storage; Unity serializes byte-enum arrays as opaque strings. Limb chains run root-to-tip; arm reach starts after the clavicle. Leg pairs are left then right, and rest measurements assume symmetry.
 - Character-part ID zero means absent; keep assigned IDs stable and do not reuse deleted IDs. Part offsets and orientations are authored in rig axes at rest, converted into bone-local space, and follow the posed bone. Fitted torsos use their separate binding.
-- `AppearanceSet` is nine bytes: race id (0 = none), gender, hairstyle, face, feature, and skin/hair/eye/clothing palette indexes. `CharacterRace` (Settings/Characters/Races/) lists head+torso per gender, shared hands/feet, option rows (an option part 0 adds nothing; an empty row hides in the editor and accepts only index 0), and skin/hair/eye palettes; clothing colors are shared in `CharacterPartCatalog`. `AppearancePartPicker` turns a set into part ids and four colors; `CharacterAssembler` writes the colors through `ColorGroupPainter` into each part's property block. Species defines mob models.
-- Color groups: `VoxImporter._hasColorGroups` writes `CharacterColorGroup` (palette row of 32 colors = group) into mesh UV1.x; `CharacterVertexColor` multiplies vertex color by `_Tint` and the group color (`_SkinColor`, `_HairColor`, `_EyeColor`, `_ClothingColor`, default white). Group-none voxels (eye whites, belt, boots) keep their drawn color. `build_character_parts.py` draws grouped voxels in grays and passes a color→group map per part. `BodyShatterer` colors death cubes the same way.
+- `AppearanceSet` is nine bytes: race id (0 = none), gender, hairstyle, face, feature, and skin/hair/eye/clothing palette indexes. `CharacterRace` (Settings/Characters/Races/) lists head+torso and the face and feature rows per gender (`CharacterGender.Faces`/`Features`; hairstyles are shared by the race), shared hands/feet, option rows (an option part 0 adds nothing; an empty row hides in the editor and accepts only index 0; a gender change resets a face or feature outside the new list), and skin/hair/eye palettes; clothing colors are shared in `CharacterPartCatalog`. `AppearancePartPicker` turns a set into part ids and four colors; `CharacterAssembler` writes the colors through `ColorGroupPainter` into each part's property block. Species defines mob models.
+- Color groups: `VoxImporter._hasColorGroups` writes `CharacterColorGroup` (palette row of 32 colors = group) into mesh UV1.x; `CharacterVertexColor` multiplies vertex color by `_Tint` and the group color (`_SkinColor`, `_HairColor`, `_EyeColor`, `_ClothingColor`, default white). Group-none voxels (eye whites, belt, boots) keep their drawn color. `build_character_parts.py` writes shared hands/feet and every race module (`character_<race>.py`, parts in `Art/Parts/<Race>/`) through `character_voxels.py`; parts draw grouped voxels in grays and pass a color→group map. Head attachments are drawn in head coordinates (`head_attachment` keeps the head pivot; `half_voxel_attachment` for parts on the half-voxel human head); new files need one Unity import, then a second run writes pivots. `VoxTerra > Characters > Render Race Sheets` (`AppearanceSheetRenderer`) renders every race option on the preview stand into `Logs/Codex/<date>/appearance-<Race>.png` for checks. `BodyShatterer` colors death cubes the same way.
 - `CharacterStage` (Client/Presentation/Characters/Stage, `CharacterStageSettings`) is the editor preview: a procedural podium at `Position` far from the world, its own camera drawn over the gameplay camera, and a `StageCharacter` without an entity, posed by the shared `HumanoidPoseDriver` over a flat `StageGround`. It is built on first show and lives until the session ends.
 - Every assembler registers Renderer in its view's shared CombatantRenderParts with role and CreatureBone. Remove body/attachment parts, weapon/string, glider, and built-in model geometry before destroying instances. Failed creature assembly rolls back added entries. The view owns the set even before late body creation. Effect subscriptions/filter rules: [combat-presentation.md](combat-presentation.md).
 - CharacterView keeps identity, ICombatantView, and motion input assembly. CharacterAppearanceBinding owns scale/body parts; CharacterActionPresentation owns action input/flash. HumanoidPose holds layer state and CharacterEquipment. Equipment owns weapon/glider instances; pose reads grips. Appearance changes replace only parts, retaining pose/weapons/wing. Full Destroy frees equipment before parts, tolerates repeats/already-destroyed Rig. Catalogs hold shared mesh/material until instances are removed. Closed views stop updating. Registry Removed runs before view Destroy so external cosmetics can detach.
@@ -145,7 +153,7 @@ The agent's `animation-reminder` hook supplies this reminder before edits.
 | Rig / model height | 2.0 m, 32 art voxels |
 | AABB width / height | 0.8 / 1.9375 m; height 31 art voxels |
 | Pelvis height | 0.5 m |
-| Torso.vox height | 12 layers |
+| Human torso height | 12 layers |
 
 - Position is at feet; root/rig feet are at zero. Bone heights are art-voxel multiples.
 - AABB is one voxel below model to clear a two-block ceiling. Do not equate model height and physical shape.

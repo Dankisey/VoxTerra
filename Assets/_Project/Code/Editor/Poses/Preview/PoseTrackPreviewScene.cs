@@ -61,6 +61,14 @@ namespace _Project.Code.Editor.Poses.Preview
             _preview.EndAndDrawPreview(view);
         }
 
+        public Texture2D RenderStill(int width, int height)
+        {
+            _preview.BeginStaticPreview(new Rect(0f, 0f, width, height));
+            _preview.Render(true);
+
+            return _preview.EndStaticPreview();
+        }
+
         public void Dispose()
         {
             if (_ground != null)

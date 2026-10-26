@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Characters.CharacterPartCatalog
   _parts:
   - _id: 1
-    _name: Head
+    _name: MaleHead
     _slot: 0
     _bone: 6
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: bfae18d0a369a4041889bbfd01d5497a, type: 3}
   - _id: 2
-    _name: Torso
+    _name: MaleTorso
     _slot: 1
     _bone: 1
     _offset: {x: 0, y: 0, z: 0}
@@ -56,19 +56,103 @@ MonoBehaviour:
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: c5a56667274ff7e4ebd9135c982edeca, type: 3}
   - _id: 7
-    _name: Face
+    _name: MaleEyesCalm
     _slot: 6
     _bone: 6
     _offset: {x: 0, y: 0, z: 0.28125}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 639c9ebc12167204399e4b50ec4ede03, type: 3}
   - _id: 8
-    _name: Hair
+    _name: HairShort
     _slot: 6
     _bone: 6
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 6e279c01155be254db887741ca5f9a91, type: 3}
+  - _id: 9
+    _name: FemaleHead
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 4b51382e9415a5a419015d82dc647de0, type: 3}
+  - _id: 10
+    _name: FemaleTorso
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 9901a3d8bae491c4283aaec383c3d006, type: 3}
+  - _id: 11
+    _name: HairLong
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 10a4e66e41b54884cbd30725d1dbd6ef, type: 3}
+  - _id: 12
+    _name: HairPonytail
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 6e64c89a6125d7e478ee886aaae358df, type: 3}
+  - _id: 13
+    _name: MaleEyesBright
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0.28125}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: afa5418e75141f049aa18a18657d0276, type: 3}
+  - _id: 14
+    _name: MaleEyesStern
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0.28125}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 1e312064f1e7dd44186f780dba1e1d53, type: 3}
+  - _id: 15
+    _name: BeardStubble
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 5ddc66a70af3a4648a6d99242858983e, type: 3}
+  - _id: 16
+    _name: BeardFull
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 29e7875af94870c419c602af22a26f3d, type: 3}
+  - _id: 30
+    _name: Blush
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0.003}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 756e695f950c211478f463ba7128f6dd, type: 3}
+  - _id: 31
+    _name: FemaleEyesCalm
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0.28125}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: dd4dc959eb93e384ab81f2698c7ddcbf, type: 3}
+  - _id: 32
+    _name: FemaleEyesBright
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0.28125}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: a21bffd498e34e344a76fad713d708f2, type: 3}
+  - _id: 33
+    _name: FemaleEyesStern
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0.28125}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 0cd8482ec765b144da850a89320a1e89, type: 3}
   _races:
   - {fileID: 11400000, guid: 13e218e461d22ca44b4af2c9fd90260e, type: 2}
   _clothingColors:

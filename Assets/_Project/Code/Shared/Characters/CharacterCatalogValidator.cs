@@ -76,6 +76,8 @@ namespace _Project.Code.Shared.Characters
             {
                 ValidateMainPart(title, gender.HeadPart, CharacterSlot.Head, parts, errors);
                 ValidateMainPart(title, gender.TorsoPart, CharacterSlot.Torso, parts, errors);
+                ValidateOptions(title + " " + gender.Name, gender.Faces, parts, errors);
+                ValidateOptions(title + " " + gender.Name, gender.Features, parts, errors);
             }
 
             ValidateMainPart(title, race.HandLeftPart, CharacterSlot.HandLeft, parts, errors);
@@ -83,8 +85,6 @@ namespace _Project.Code.Shared.Characters
             ValidateMainPart(title, race.FootLeftPart, CharacterSlot.FootLeft, parts, errors);
             ValidateMainPart(title, race.FootRightPart, CharacterSlot.FootRight, parts, errors);
             ValidateOptions(title, race.Hairstyles, parts, errors);
-            ValidateOptions(title, race.Faces, parts, errors);
-            ValidateOptions(title, race.Features, parts, errors);
 
             ValidatePalette(title + " skin", race.SkinColors, errors);
             ValidatePalette(title + " hair", race.HairColors, errors);

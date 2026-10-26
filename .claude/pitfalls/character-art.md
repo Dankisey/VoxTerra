@@ -46,7 +46,7 @@ This repeats the exporter's conversion; LeftHand ends up at +X. Do not enable it
 
 ## Raising the pelvis pushes the torso into the head
 
-The torso bottom is at Hips; the mesh has a fixed height to the head. When changing PELVIS, change Torso.vox height and check knee height separately. 2026-08-30: pelvis +2 art voxels, torso 14→12 layers. Rest scale 1 does not reveal the error.
+The torso bottom is at Hips; the mesh has a fixed height to the head. When changing PELVIS, change the human torso .vox heights and check knee height separately. 2026-08-30: pelvis +2 art voxels, torso 14→12 layers. Rest scale 1 does not reveal the error.
 
 <a id="vox-лежитзеркален"></a>
 

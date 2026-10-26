@@ -25,6 +25,7 @@ For technical decision discussions, follow [Workflow](../CLAUDE.md#рабочи�
 | docs/code-style-rewrite.md | Style rewrite results and remaining work |
 | [M8 accepted results](docs/milestones-done.md#m8-крупный-монстр) | Closed troll/gang milestone; checks and normal balance |
 | [docs/animation-principles.md](docs/animation-principles.md) | 12 animation principles for games and VoxTerra procedural poses |
+| [docs/character-art-principles.md](docs/character-art-principles.md) | Character and creature voxel art: silhouette, shape language, voxel craft, face and gender cues, hair, color, review checklist; read via [rules/character-presentation.md](rules/character-presentation.md) |
 | [docs/ui-principles.md](docs/ui-principles.md) | UI usability, motion, game UX, and actual-pixel PixelArt; read via [rules/ui.md](rules/ui.md) |
 | [docs/plan-m9.md](docs/plan-m9.md) | M9 session and menus: agreed behavior, steps, acceptance |
 | [docs/plan-code-rework.md](docs/plan-code-rework.md) | Proposed rework plan: audit findings, options, and checks |

@@ -16,12 +16,13 @@ namespace _Project.Code.Shared.Characters
             if (hasGender == false || hasColors == false)
                 return false;
 
-            PickBody(race, race.Genders[appearance.Gender], picked);
+            CharacterGender gender = race.Genders[appearance.Gender];
+            PickBody(race, gender, picked);
             picked.Attachments.Clear();
 
             bool hasOptions = TryAddOption(race.Hairstyles, appearance.Hairstyle, picked)
-                && TryAddOption(race.Faces, appearance.Face, picked)
-                && TryAddOption(race.Features, appearance.Feature, picked);
+                && TryAddOption(gender.Faces, appearance.Face, picked)
+                && TryAddOption(gender.Features, appearance.Feature, picked);
 
             if (hasOptions == false)
                 return false;

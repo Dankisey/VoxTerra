@@ -18,9 +18,35 @@ MonoBehaviour:
   - _name: Male
     _headPart: 1
     _torsoPart: 2
+    _faces:
+    - _name: Calm
+      _part: 7
+    - _name: Bright
+      _part: 13
+    - _name: Stern
+      _part: 14
+    _features:
+    - _name: None
+      _part: 0
+    - _name: Stubble
+      _part: 15
+    - _name: Beard
+      _part: 16
   - _name: Female
-    _headPart: 1
-    _torsoPart: 2
+    _headPart: 9
+    _torsoPart: 10
+    _faces:
+    - _name: Calm
+      _part: 31
+    - _name: Bright
+      _part: 32
+    - _name: Stern
+      _part: 33
+    _features:
+    - _name: None
+      _part: 0
+    - _name: Blush
+      _part: 30
   _handLeftPart: 3
   _handRightPart: 4
   _footLeftPart: 5
@@ -29,14 +55,14 @@ MonoBehaviour:
   _hairstyles:
   - _name: Short
     _part: 8
+  - _name: Long
+    _part: 11
+  - _name: Ponytail
+    _part: 12
   - _name: Bald
     _part: 0
-  _faceTitle: Face
-  _faces:
-  - _name: Calm
-    _part: 7
+  _faceTitle: Eyes
   _featureTitle: Feature
-  _features: []
   _skinColors:
   - {r: 0.94, g: 0.78, b: 0.62, a: 1}
   - {r: 0.98, g: 0.86, b: 0.74, a: 1}

@@ -149,7 +149,18 @@ namespace _Project.Code.Tests.Characters
             using TestCharacterCatalog content = new TestCharacterCatalog();
             CharacterRaceOption[] headAsHair = { new CharacterRaceOption("Head", TestCharacterCatalog.HEAD) };
 
-            content.SecondRace.ApplyOptionsForAuthoring(headAsHair, new CharacterRaceOption[0], new CharacterRaceOption[0]);
+            content.SecondRace.ApplyHairstylesForAuthoring(headAsHair);
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
+        }
+
+        [Test]
+        public void ValidateRaces_GenderFaceThatIsNotAnAttachment_Fails()
+        {
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+            CharacterRaceOption[] headAsFace = { new CharacterRaceOption("Head", TestCharacterCatalog.HEAD) };
+
+            content.SecondRace.Genders[0].WithFaces(headAsFace);
 
             Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
         }

@@ -30,16 +30,18 @@ namespace _Project.Code.Tests.Characters
             FirstRace.ApplyBodyForAuthoring(
                 FIRST_RACE,
                 "First",
-                new[] { new CharacterGender("Male", HEAD, TORSO), new CharacterGender("Female", HEAD, SECOND_TORSO) },
+                new[]
+                {
+                    new CharacterGender("Male", HEAD, TORSO).WithFaces(CalmFace()).WithFeatures(MaleFeatures()),
+                    new CharacterGender("Female", HEAD, SECOND_TORSO).WithFaces(CalmFace())
+                },
                 HAND_LEFT,
                 HAND_RIGHT,
                 FOOT_LEFT,
                 FOOT_RIGHT
             );
-            FirstRace.ApplyOptionsForAuthoring(
-                new[] { new CharacterRaceOption("Bald", CharacterRaceOption.NO_PART), new CharacterRaceOption("Short", HAIR), new CharacterRaceOption("Long", LONG_HAIR) },
-                new[] { new CharacterRaceOption("Calm", FACE) },
-                new CharacterRaceOption[0]
+            FirstRace.ApplyHairstylesForAuthoring(
+                new[] { new CharacterRaceOption("Bald", CharacterRaceOption.NO_PART), new CharacterRaceOption("Short", HAIR), new CharacterRaceOption("Long", LONG_HAIR) }
             );
             FirstRace.ApplyPalettesForAuthoring(ColorsOf(3), ColorsOf(3), ColorsOf(2));
 
@@ -47,17 +49,13 @@ namespace _Project.Code.Tests.Characters
             SecondRace.ApplyBodyForAuthoring(
                 SECOND_RACE,
                 "Second",
-                new[] { new CharacterGender("Only", HEAD, TORSO) },
+                new[] { new CharacterGender("Only", HEAD, TORSO).WithFaces(CalmFace()).WithFeatures(new[] { new CharacterRaceOption("Long hair", LONG_HAIR) }) },
                 HAND_LEFT,
                 HAND_RIGHT,
                 FOOT_LEFT,
                 FOOT_RIGHT
             );
-            SecondRace.ApplyOptionsForAuthoring(
-                new[] { new CharacterRaceOption("Short", HAIR) },
-                new[] { new CharacterRaceOption("Calm", FACE) },
-                new[] { new CharacterRaceOption("Long hair", LONG_HAIR) }
-            );
+            SecondRace.ApplyHairstylesForAuthoring(new[] { new CharacterRaceOption("Short", HAIR) });
             SecondRace.ApplyPalettesForAuthoring(ColorsOf(1), ColorsOf(1), ColorsOf(1));
 
             Catalog = ScriptableObject.CreateInstance<CharacterPartCatalog>();
@@ -94,6 +92,16 @@ namespace _Project.Code.Tests.Characters
                 colors[index] = new Color(index * 0.1f, 0.5f, 1f - index * 0.1f);
 
             return colors;
+        }
+
+        public CharacterRaceOption[] CalmFace()
+        {
+            return new[] { new CharacterRaceOption("Calm", FACE) };
+        }
+
+        public CharacterRaceOption[] MaleFeatures()
+        {
+            return new[] { new CharacterRaceOption("None", CharacterRaceOption.NO_PART), new CharacterRaceOption("Beard", LONG_HAIR) };
         }
 
         public CharacterPart PartOf(byte id, CharacterSlot slot)

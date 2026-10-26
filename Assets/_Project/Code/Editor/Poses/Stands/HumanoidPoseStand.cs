@@ -242,7 +242,9 @@ namespace _Project.Code.Editor.Poses.Stands
 
         public float Now => _now;
 
-        public void AssembleBody()
+        public AppearanceSet DefaultAppearance => AssetDatabase.LoadAssetAtPath<CharacterPartCatalog>(PARTS_PATH).DefaultAppearance;
+
+        public void AssembleBody(AppearanceSet appearance)
         {
             CharacterPartCatalog parts = AssetDatabase.LoadAssetAtPath<CharacterPartCatalog>(PARTS_PATH);
             Material material = AssetDatabase.LoadAssetAtPath<Material>(MATERIAL_PATH);
@@ -252,7 +254,7 @@ namespace _Project.Code.Editor.Poses.Stands
                 humanRestSizeReaderDependency: _composition.Get<HumanRestSizeReader>(),
                 partPicker: _composition.Get<AppearancePartPicker>(),
                 colorGroupPainter: _composition.Get<ColorGroupPainter>()
-            ).Assemble(_rig, parts.DefaultAppearance, _pose.Equipment.RenderParts);
+            ).Assemble(_rig, appearance, _pose.Equipment.RenderParts);
         }
 
         public void RunTicks(int ticks, InputChange change, IPoseFrameWatcher watcher)

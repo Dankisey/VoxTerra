@@ -12,6 +12,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
         private const string NOTHING = "None";
 
         private readonly CharacterPartCatalog _catalog;
+        private readonly CharacterGender _noGender = new CharacterGender();
 
         public AppearanceChoices(CharacterPartCatalog catalog)
         {
@@ -74,8 +75,8 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
                 AppearanceRow.Race => race.DisplayName,
                 AppearanceRow.Gender => NameAt(race.Genders, appearance.Gender, gender => gender.Name),
                 AppearanceRow.Hairstyle => NameAt(race.Hairstyles, appearance.Hairstyle, option => option.Name),
-                AppearanceRow.Face => NameAt(race.Faces, appearance.Face, option => option.Name),
-                _ => NameAt(race.Features, appearance.Feature, option => option.Name)
+                AppearanceRow.Face => NameAt(GenderOf(race, appearance).Faces, appearance.Face, option => option.Name),
+                _ => NameAt(GenderOf(race, appearance).Features, appearance.Feature, option => option.Name)
             };
         }
 
@@ -89,9 +90,9 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
             int next = Wrapped(IndexOf(appearance, row) + direction, count);
 
             if (row == AppearanceRow.Race)
-                return FitToRace(appearance.WithRaceId(_catalog.Races[next].Id));
+                return FitToLists(appearance.WithRaceId(_catalog.Races[next].Id));
 
-            return With(appearance, row, (byte)next);
+            return FitToLists(With(appearance, row, (byte)next));
         }
 
         public Color[] ColorsOf(AppearanceSet appearance, AppearancePalette palette)
@@ -178,9 +179,16 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
             {
                 AppearanceRow.Gender => race.Genders.Length,
                 AppearanceRow.Hairstyle => race.Hairstyles.Length,
-                AppearanceRow.Face => race.Faces.Length,
-                _ => race.Features.Length
+                AppearanceRow.Face => GenderOf(race, appearance).Faces.Length,
+                _ => GenderOf(race, appearance).Features.Length
             };
+        }
+
+        private CharacterGender GenderOf(CharacterRace race, AppearanceSet appearance)
+        {
+            bool hasGender = appearance.Gender < race.Genders.Length;
+
+            return hasGender ? race.Genders[appearance.Gender] : _noGender;
         }
 
         private int IndexOf(AppearanceSet appearance, AppearanceRow row)
@@ -220,8 +228,8 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
             };
         }
 
-        // Another race has other list lengths, so choices past the end start over from the first.
-        private AppearanceSet FitToRace(AppearanceSet appearance)
+        // Another race or gender has other list lengths, so choices past the end start over from the first.
+        private AppearanceSet FitToLists(AppearanceSet appearance)
         {
             foreach (AppearanceRow row in RandomRows)
             {
