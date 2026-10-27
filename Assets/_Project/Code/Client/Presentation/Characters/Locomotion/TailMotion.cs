@@ -13,6 +13,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const float MIN_SECONDS = 0.01f;
 
         private float _liftDegrees;
+        private float _seatedLiftDegrees;
         private float _swingDegrees;
         private float _swayCycle;
         private float _previousYaw;
@@ -30,15 +31,16 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             get
             {
-                Quaternion lift = Quaternion.AngleAxis(_liftDegrees, Vector3.right);
+                Quaternion lift = Quaternion.AngleAxis(_liftDegrees + _seatedLiftDegrees, Vector3.right);
                 Quaternion swing = Quaternion.AngleAxis(_swingDegrees, Vector3.up);
 
                 return swing * lift;
             }
         }
 
-        public void Advance(TailAnimationSettings settings, Quaternion bodyRotation, FootPlacement feet, float deltaTime)
+        public void Advance(TailAnimationSettings settings, Quaternion bodyRotation, FootPlacement feet, float deltaTime, float seatedWeight = 0f)
         {
+            _seatedLiftDegrees = settings.SeatedLiftDegrees * math.saturate(seatedWeight);
             float yaw = _movementStep.YawOf(bodyRotation);
             float turnRate = TurnRateOf(yaw, deltaTime);
             float3 velocity = feet.BodyVelocity;

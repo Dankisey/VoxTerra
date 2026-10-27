@@ -20,9 +20,9 @@ namespace _Project.Code.Shared.Characters
             PickBody(race, gender, picked);
             picked.Attachments.Clear();
 
-            bool hasOptions = TryAddOption(race.Hairstyles, appearance.Hairstyle, picked)
-                && TryAddOption(gender.Faces, appearance.Face, picked)
-                && TryAddOption(gender.Features, appearance.Feature, picked);
+            bool hasOptions = TryAddAttachment(race.Hairstyles, appearance.Hairstyle, catalog, picked)
+                && TryPickFace(gender.Faces, appearance.Face, catalog, picked)
+                && TryAddAttachment(gender.Features, appearance.Feature, catalog, picked);
 
             if (hasOptions == false)
                 return false;
@@ -45,19 +45,57 @@ namespace _Project.Code.Shared.Characters
             picked.MainParts[(int)CharacterSlot.FootRight] = race.FootRightPart;
         }
 
-        // An empty option list hides its editor row, so only index zero is valid there.
-        private bool TryAddOption(CharacterRaceOption[] options, byte index, PickedAppearance picked)
+        private bool TryPickFace(CharacterRaceOption[] options, byte index, CharacterPartCatalog catalog, PickedAppearance picked)
         {
+            if (TryGetOptionPart(options, index, out byte id) == false)
+                return false;
+
+            if (id == CharacterRaceOption.NO_PART)
+                return true;
+
+            if (catalog.TryGetPart(id, out CharacterPart part) == false)
+                return false;
+
+            if (part.Slot == CharacterSlot.Head)
+                picked.MainParts[(int)CharacterSlot.Head] = id;
+            else if (part.Slot == CharacterSlot.Attachment)
+                picked.Attachments.Add(id);
+            else
+                return false;
+
+            return true;
+        }
+
+        private bool TryAddAttachment(CharacterRaceOption[] options, byte index, CharacterPartCatalog catalog, PickedAppearance picked)
+        {
+            if (TryGetOptionPart(options, index, out byte id) == false)
+                return false;
+
+            if (id == CharacterRaceOption.NO_PART)
+                return true;
+
+            bool isAttachment = catalog.TryGetPart(id, out CharacterPart part)
+                && part.Slot == CharacterSlot.Attachment;
+
+            if (isAttachment == false)
+                return false;
+
+            picked.Attachments.Add(id);
+
+            return true;
+        }
+
+        private bool TryGetOptionPart(CharacterRaceOption[] options, byte index, out byte id)
+        {
+            id = CharacterRaceOption.NO_PART;
+
             if (options.Length == 0)
                 return index == 0;
 
             if (index >= options.Length)
                 return false;
 
-            byte part = options[index].Part;
-
-            if (part != CharacterRaceOption.NO_PART)
-                picked.Attachments.Add(part);
+            id = options[index].Part;
 
             return true;
         }

@@ -78,6 +78,8 @@ MonoBehaviour:
     _tumbleBlendSeconds: 0.1
     _flailSeconds: 0.45
     _hangPivotHeight: 1.45
+    _hangAhead: 0.35
+    _handReleaseSeconds: 0.1
     _hangSwingDegrees: 12
     _tumblePivotHeight: 1
     _tumbleDegreesPerSecond: 720
@@ -86,6 +88,16 @@ MonoBehaviour:
     _damping: 0.2
     _maxOffset: 0.06
     _teleportDistance: 1
+  _tail:
+    _seatedLiftDegrees: 85
+    _runLiftDegrees: 25
+    _fullLiftSpeed: 5
+    _turnSwingDegrees: 20
+    _fullSwingTurnSpeed: 180
+    _strideBobDegrees: 6
+    _timeConstant: 0.15
+    _idleSwayDegrees: 6
+    _idleSwaySeconds: 3.8
   _maxCrouch: 0.1422
   _landingCrouchPerFallSpeed: 0.0166
   _crouchRecoverySeconds: 0.28

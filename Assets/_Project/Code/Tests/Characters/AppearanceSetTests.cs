@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using _Project.Code.Shared.Characters;
 using NUnit.Framework;
 
@@ -6,6 +7,9 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class AppearanceSetTests
     {
+        private const byte REPLACEMENT_HEAD = 11;
+        private const byte UNKNOWN_PART = 200;
+
         private readonly AppearancePartPicker _picker = new AppearancePartPicker();
         private readonly PickedAppearance _picked = new PickedAppearance();
         private TestCharacterCatalog _content;
@@ -80,6 +84,84 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
+        public void Pick_HeadFace_ReplacesOnlyHead_WithoutAddingAnAttachment()
+        {
+            AddReplacementHead();
+            _content.FirstRace.Genders[1].WithFaces(new[] { new CharacterRaceOption("Head", REPLACEMENT_HEAD) });
+
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
+
+            Assert.AreEqual(REPLACEMENT_HEAD, _picked.MainParts[(int)CharacterSlot.Head]);
+            Assert.AreEqual(TestCharacterCatalog.SECOND_TORSO, _picked.MainParts[(int)CharacterSlot.Torso]);
+            Assert.AreEqual(TestCharacterCatalog.HAND_LEFT, _picked.MainParts[(int)CharacterSlot.HandLeft]);
+            CollectionAssert.AreEqual(new[] { TestCharacterCatalog.LONG_HAIR }, _picked.Attachments);
+        }
+
+        [Test]
+        public void Pick_AttachmentFace_AfterHeadFace_RestoresTheGenderHead()
+        {
+            AddReplacementHead();
+            _content.FirstRace.Genders[1].WithFaces(
+                new[]
+                {
+                    new CharacterRaceOption("Head", REPLACEMENT_HEAD),
+                    new CharacterRaceOption("Eyes", TestCharacterCatalog.FACE)
+                }
+            );
+
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance.WithFace(1), _content.Catalog, _picked));
+
+            Assert.AreEqual(TestCharacterCatalog.HEAD, _picked.MainParts[(int)CharacterSlot.Head]);
+            CollectionAssert.AreEqual(new[] { TestCharacterCatalog.LONG_HAIR, TestCharacterCatalog.FACE }, _picked.Attachments);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Pick_NoFace_AfterHeadFace_RestoresTheGenderHead(bool emptyRow)
+        {
+            AddReplacementHead();
+            CharacterGender gender = _content.FirstRace.Genders[1];
+            gender.WithFaces(new[] { new CharacterRaceOption("Head", REPLACEMENT_HEAD) });
+
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
+
+            CharacterRaceOption[] faces = emptyRow
+                ? new CharacterRaceOption[0]
+                : new[] { new CharacterRaceOption("None", CharacterRaceOption.NO_PART) };
+            gender.WithFaces(faces);
+
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
+            Assert.AreEqual(TestCharacterCatalog.HEAD, _picked.MainParts[(int)CharacterSlot.Head]);
+            CollectionAssert.AreEqual(new[] { TestCharacterCatalog.LONG_HAIR }, _picked.Attachments);
+        }
+
+        [TestCase(TestCharacterCatalog.TORSO)]
+        [TestCase(UNKNOWN_PART)]
+        public void Pick_WrongOrMissingFacePart_Fails(byte part)
+        {
+            _content.FirstRace.Genders[1].WithFaces(new[] { new CharacterRaceOption("Invalid", part) });
+
+            Assert.IsFalse(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
+        }
+
+        [Test]
+        public void Pick_HeadAsHairstyle_Fails()
+        {
+            _content.FirstRace.ApplyHairstylesForAuthoring(new[] { new CharacterRaceOption("Head", TestCharacterCatalog.HEAD) });
+
+            Assert.IsFalse(_picker.TryPick(_content.FullFirstRaceAppearance.WithHairstyle(0), _content.Catalog, _picked));
+        }
+
+        [Test]
+        public void Pick_HeadAsFeature_Fails()
+        {
+            _content.FirstRace.Genders[1].WithFeatures(new[] { new CharacterRaceOption("Head", TestCharacterCatalog.HEAD) });
+
+            Assert.IsFalse(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
+        }
+
+        [Test]
         public void Pick_PaletteIndexes_GiveRaceAndClothingColors()
         {
             Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
@@ -123,6 +205,16 @@ namespace _Project.Code.Tests.Characters
             Assert.IsTrue(_picker.TryPick(bearded, _content.Catalog, _picked), "male beard");
             Assert.Contains(TestCharacterCatalog.LONG_HAIR, _picked.Attachments);
             Assert.IsFalse(_picker.TryPick(bearded.WithGender(1), _content.Catalog, _picked), "female has no beard");
+        }
+
+        private void AddReplacementHead()
+        {
+            List<CharacterPart> parts = new List<CharacterPart>(_content.Catalog.Parts)
+            {
+                _content.PartOf(REPLACEMENT_HEAD, CharacterSlot.Head)
+            };
+            List<CharacterRace> races = new List<CharacterRace>(_content.Catalog.Races);
+            _content.Catalog.ApplyForAuthoring(parts, races, _content.Catalog.ClothingColors);
         }
     }
 }

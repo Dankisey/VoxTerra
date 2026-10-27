@@ -10,6 +10,10 @@ namespace _Project.Code.Shared.Characters
 
         public const int MAX_PART_WIDTH_VOXELS = 12;
 
+        public const int MAX_HEAD_DEPTH_VOXELS = 16;
+
         public const float MAX_PART_WIDTH = MAX_PART_WIDTH_VOXELS * ART_VOXEL_SIZE;
+
+        public const float MAX_HEAD_DEPTH = MAX_HEAD_DEPTH_VOXELS * ART_VOXEL_SIZE;
     }
 }

@@ -6,6 +6,10 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
     [Serializable]
     public sealed class TailAnimationSettings
     {
+        [Tooltip("Extra upward tail rotation at full stagger seating, in degrees. Blends with the seated pose.")]
+        [Range(0f, 150f)]
+        [SerializeField] private float _seatedLiftDegrees = 110f;
+
         [Tooltip("How far the tail lifts at a full run, in degrees. A running wolf carries its tail almost level with the back.")]
         [Range(0f, 60f)]
         [SerializeField] private float _runLiftDegrees = 25f;
@@ -39,6 +43,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [SerializeField] private float _idleSwaySeconds = 3.8f;
 
         public float RunLiftDegrees => _runLiftDegrees;
+        public float SeatedLiftDegrees => _seatedLiftDegrees;
         public float FullLiftSpeed => _fullLiftSpeed;
         public float TurnSwingDegrees => _turnSwingDegrees;
         public float FullSwingTurnSpeed => _fullSwingTurnSpeed;

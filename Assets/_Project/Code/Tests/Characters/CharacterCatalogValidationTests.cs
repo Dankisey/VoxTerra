@@ -9,6 +9,11 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class CharacterCatalogValidationTests
     {
+        private const float LONG_HEAD_WIDTH = 0.625f;
+        private const float LONG_HEAD_HEIGHT = 0.75f;
+        private const float LONG_HEAD_DEPTH = 0.9375f;
+        private const byte UNKNOWN_PART = 200;
+
         private readonly List<Mesh> _meshes = new List<Mesh>();
         private readonly List<string> _errors = new List<string>();
         private readonly CharacterCatalogValidator _characterCatalogValidator;
@@ -101,6 +106,32 @@ namespace _Project.Code.Tests.Characters
             Assert.IsTrue(_characterCatalogValidator.TryValidateParts(parts, _errors), Join());
         }
 
+        [TestCase(LONG_HEAD_DEPTH)]
+        [TestCase(CharacterCatalogLimits.MAX_HEAD_DEPTH)]
+        public void Validate_LongHeadWithinDepthLimit_Passes(float depth)
+        {
+            CharacterPart head = PartWithSize(CharacterSlot.Head, new Vector3(LONG_HEAD_WIDTH, LONG_HEAD_HEIGHT, depth));
+
+            Assert.IsTrue(_characterCatalogValidator.TryValidateParts(new[] { head }, _errors), Join());
+        }
+
+        [Test]
+        public void Validate_HeadBeyondDepthLimit_Fails()
+        {
+            float depth = CharacterCatalogLimits.MAX_HEAD_DEPTH + CharacterCatalogLimits.ART_VOXEL_SIZE;
+            CharacterPart head = PartWithSize(CharacterSlot.Head, new Vector3(LONG_HEAD_WIDTH, LONG_HEAD_HEIGHT, depth));
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateParts(new[] { head }, _errors));
+        }
+
+        [Test]
+        public void Validate_LongTorsoStillUsesPartDepthLimit_Fails()
+        {
+            CharacterPart torso = PartWithSize(CharacterSlot.Torso, new Vector3(LONG_HEAD_WIDTH, LONG_HEAD_HEIGHT, LONG_HEAD_DEPTH));
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateParts(new[] { torso }, _errors));
+        }
+
         [Test]
         public void ValidateRaces_TestCatalog_Passes()
         {
@@ -155,12 +186,31 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void ValidateRaces_GenderFaceThatIsNotAnAttachment_Fails()
+        public void ValidateRaces_HeadAsFace_Passes()
         {
             using TestCharacterCatalog content = new TestCharacterCatalog();
             CharacterRaceOption[] headAsFace = { new CharacterRaceOption("Head", TestCharacterCatalog.HEAD) };
 
             content.SecondRace.Genders[0].WithFaces(headAsFace);
+
+            Assert.IsTrue(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors), Join());
+        }
+
+        [TestCase(TestCharacterCatalog.TORSO)]
+        [TestCase(UNKNOWN_PART)]
+        public void ValidateRaces_WrongOrMissingFacePart_Fails(byte part)
+        {
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+            content.SecondRace.Genders[0].WithFaces(new[] { new CharacterRaceOption("Invalid", part) });
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
+        }
+
+        [Test]
+        public void ValidateRaces_HeadAsFeature_Fails()
+        {
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+            content.SecondRace.Genders[0].WithFeatures(new[] { new CharacterRaceOption("Head", TestCharacterCatalog.HEAD) });
 
             Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
         }
@@ -178,6 +228,14 @@ namespace _Project.Code.Tests.Characters
         private CharacterPart PartOf(byte id, CharacterSlot slot, float width)
         {
             return new CharacterPart(id, "Part " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf(width));
+        }
+
+        private CharacterPart PartWithSize(CharacterSlot slot, Vector3 size)
+        {
+            Mesh mesh = new Mesh { bounds = new Bounds(Vector3.zero, size) };
+            _meshes.Add(mesh);
+
+            return new CharacterPart(1, "Sized part", slot, CreatureBone.Head, Vector3.zero, Vector3.zero, mesh);
         }
 
         private Mesh MeshOf(float width)

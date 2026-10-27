@@ -1083,6 +1083,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eacee7a9e81393c43b6f2daab3d7b7c2
+    m_Address: Assets/_Project/Settings/Characters/Races/WolfBeastfolk.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ebab2811cc3a0d04095ecd0c10519bba
     m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/Mark.asset
     m_ReadOnly: 0

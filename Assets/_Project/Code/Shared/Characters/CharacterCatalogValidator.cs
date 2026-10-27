@@ -5,7 +5,7 @@ namespace _Project.Code.Shared.Characters
 {
     public sealed class CharacterCatalogValidator
     {
-        private const float WIDTH_TOLERANCE = 0.0001f;
+        private const float SIZE_TOLERANCE = 0.0001f;
         private const byte NO_PART = 0;
         private const byte NO_RACE = 0;
         private const int MAX_CHOICES = byte.MaxValue + 1;
@@ -13,13 +13,7 @@ namespace _Project.Code.Shared.Characters
 
         public bool IsWidthValid(Mesh mesh)
         {
-            if (mesh == null)
-                return false;
-
-            Vector3 size = mesh.bounds.size;
-            float allowedWidth = CharacterCatalogLimits.MAX_PART_WIDTH + WIDTH_TOLERANCE;
-
-            return size.x <= allowedWidth && size.z <= allowedWidth;
+            return IsSizeValid(mesh, CharacterSlot.Torso);
         }
 
         public bool TryValidateParts(IReadOnlyList<CharacterPart> parts, List<string> errors)
@@ -49,6 +43,20 @@ namespace _Project.Code.Shared.Characters
             return errors.Count == countBefore;
         }
 
+        private bool IsSizeValid(Mesh mesh, CharacterSlot slot)
+        {
+            if (mesh == null)
+                return false;
+
+            Vector3 size = mesh.bounds.size;
+            float allowedWidth = CharacterCatalogLimits.MAX_PART_WIDTH + SIZE_TOLERANCE;
+            float allowedDepth = slot == CharacterSlot.Head
+                ? CharacterCatalogLimits.MAX_HEAD_DEPTH + SIZE_TOLERANCE
+                : allowedWidth;
+
+            return size.x <= allowedWidth && size.z <= allowedDepth;
+        }
+
         private void ValidateRace(CharacterRace race, IReadOnlyList<CharacterPart> parts, HashSet<byte> seenIds, List<string> errors)
         {
             if (race == null)
@@ -76,22 +84,22 @@ namespace _Project.Code.Shared.Characters
             {
                 ValidateMainPart(title, gender.HeadPart, CharacterSlot.Head, parts, errors);
                 ValidateMainPart(title, gender.TorsoPart, CharacterSlot.Torso, parts, errors);
-                ValidateOptions(title + " " + gender.Name, gender.Faces, parts, errors);
-                ValidateOptions(title + " " + gender.Name, gender.Features, parts, errors);
+                ValidateOptions(title + " " + gender.Name, gender.Faces, CharacterSlot.Head, parts, errors);
+                ValidateOptions(title + " " + gender.Name, gender.Features, CharacterSlot.Attachment, parts, errors);
             }
 
             ValidateMainPart(title, race.HandLeftPart, CharacterSlot.HandLeft, parts, errors);
             ValidateMainPart(title, race.HandRightPart, CharacterSlot.HandRight, parts, errors);
             ValidateMainPart(title, race.FootLeftPart, CharacterSlot.FootLeft, parts, errors);
             ValidateMainPart(title, race.FootRightPart, CharacterSlot.FootRight, parts, errors);
-            ValidateOptions(title, race.Hairstyles, parts, errors);
+            ValidateOptions(title, race.Hairstyles, CharacterSlot.Attachment, parts, errors);
 
             ValidatePalette(title + " skin", race.SkinColors, errors);
             ValidatePalette(title + " hair", race.HairColors, errors);
             ValidatePalette(title + " eyes", race.EyeColors, errors);
         }
 
-        private void ValidateOptions(string title, CharacterRaceOption[] options, IReadOnlyList<CharacterPart> parts, List<string> errors)
+        private void ValidateOptions(string title, CharacterRaceOption[] options, CharacterSlot allowedSlot, IReadOnlyList<CharacterPart> parts, List<string> errors)
         {
             if (options.Length > MAX_CHOICES)
                 errors.Add(title + ": more than " + MAX_CHOICES + " options in one row");
@@ -99,7 +107,7 @@ namespace _Project.Code.Shared.Characters
             foreach (CharacterRaceOption option in options)
             {
                 if (option.Part != CharacterRaceOption.NO_PART)
-                    ValidateAttachment(title, option.Part, parts, errors);
+                    ValidateOptionPart(title, option.Part, allowedSlot, parts, errors);
             }
         }
 
@@ -126,8 +134,8 @@ namespace _Project.Code.Shared.Characters
 
             if (part.Mesh == null)
                 errors.Add(title + ": mesh is missing");
-            else if (isWidthLimited && IsWidthValid(part.Mesh) == false)
-                errors.Add(title + ": wider than " + CharacterCatalogLimits.MAX_PART_WIDTH + " m");
+            else if (isWidthLimited && IsSizeValid(part.Mesh, part.Slot) == false)
+                errors.Add(title + ": exceeds the part width or depth limit");
         }
 
         private void ValidateMainPart(
@@ -149,17 +157,19 @@ namespace _Project.Code.Shared.Characters
                 errors.Add(title + ": part " + part.Name + " is in the wrong slot");
         }
 
-        private void ValidateAttachment(string title, byte id, IReadOnlyList<CharacterPart> parts, List<string> errors)
+        private void ValidateOptionPart(string title, byte id, CharacterSlot allowedSlot, IReadOnlyList<CharacterPart> parts, List<string> errors)
         {
             if (TryFindPart(parts, id, out CharacterPart part) == false)
             {
-                errors.Add(title + ": attachment with ID " + id + " is missing from the catalog");
+                errors.Add(title + ": option part with ID " + id + " is missing from the catalog");
 
                 return;
             }
 
-            if (part.Slot != CharacterSlot.Attachment)
-                errors.Add(title + ": part " + part.Name + " is not an attachment");
+            bool isAllowed = part.Slot == CharacterSlot.Attachment || part.Slot == allowedSlot;
+
+            if (isAllowed == false)
+                errors.Add(title + ": part " + part.Name + " is not allowed in this option row");
         }
 
         private bool TryFindPart(IReadOnlyList<CharacterPart> parts, byte id, out CharacterPart found)

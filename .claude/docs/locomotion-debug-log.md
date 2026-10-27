@@ -322,6 +322,14 @@ Full EditMode 2026-10-07: **1784/1784**, failed **0**, 56.39 s. `BatFlightNaviga
 
 After the vertical-spin fix, full EditMode 2026-10-07: **1788/1788**, failed **0**, 57.71 s. Proportional remainder approach without normalization was unnecessary: overshoot outside 0.35 m does not reverse heading. Pack descent appearance in Play needs manual checking.
 
+<a id="хвост-волчьего-зверолюда-при-посадке"></a>
+
+## Wolf beastfolk seated tail, 2026-10-27
+
+The stagger seat lowered the tail root near the floor while the tail kept its downward pitch: vertex minima -0.374 m (short) and -0.493 m (bushy). TailMotion now adds BodyAnimationSettings.Tail.SeatedLiftDegrees by StaggerSeat.Weight through the existing composer, without a second smoothing lag. The user tuned the maximum to 85 degrees and accepted the resulting bushy ground overlap of 0.01357 m; short tail remains above ground. No mesh or attachment-position change. WolfTailPoseTests enforce a 0.014 m accepted overlap only for Bushy plus 0.001 m numerical tolerance, checking both genders through entry/exit. The three affected references change only Tail rotation; every other value matches exactly. Standing/running/turning samples are unchanged. Measurements: `Logs/Codex/2026-10-27/wolf-tail-85-checks.json`.
+
+Animation principles: secondary motion follows the main pose; shared seat easing keeps entry/exit continuous; composer rebuilds from rest so rotation does not accumulate. [visual] final 85-degree seated silhouette and small ground overlap accepted by the user; live transition feel remains unchecked.
+
 <a id="диагностика"></a>
 
 ## Diagnostics
