@@ -61,6 +61,12 @@ MonoBehaviour:
     _part: 12
   - _name: Bald
     _part: 0
+  - _name: Bun
+    _part: 34
+  - _name: Bob
+    _part: 35
+  - _name: Messy
+    _part: 36
   _faceTitle: Eyes
   _featureTitle: Feature
   _skinColors:

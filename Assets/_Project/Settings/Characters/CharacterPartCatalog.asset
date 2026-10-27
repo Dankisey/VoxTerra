@@ -153,8 +153,142 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0.28125}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 0cd8482ec765b144da850a89320a1e89, type: 3}
+  - _id: 34
+    _name: HairBun
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 6c1e5d1527e36b2429ae137e42a3b61f, type: 3}
+  - _id: 35
+    _name: HairBob
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: f6ea95b5abd2a194aaf7cc0e40d4231f, type: 3}
+  - _id: 36
+    _name: HairMessy
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 7ed8833b4d5838c42ab34e4ecc28732a, type: 3}
+  - _id: 37
+    _name: OrcMaleHead
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 03f0dc454e53f7a4ca42cd2ac4a3db6c, type: 3}
+  - _id: 38
+    _name: OrcMaleTorso
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 297eea54feb0c714da13eba184fcd545, type: 3}
+  - _id: 39
+    _name: OrcMaleEyesCalm
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 43e715dccff300441b88562858661447, type: 3}
+  - _id: 40
+    _name: OrcMaleEyesBright
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 4f5d040e1403db740b5ae090ed25fd97, type: 3}
+  - _id: 41
+    _name: OrcMaleEyesStern
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 5f331e34ffbcf77498e132f5c5be71d1, type: 3}
+  - _id: 42
+    _name: OrcFemaleHead
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 641cec31bdeed8f4592734c91c781d05, type: 3}
+  - _id: 43
+    _name: OrcFemaleTorso
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 2ee1a091971d6954a9c023dd8dae4aa2, type: 3}
+  - _id: 44
+    _name: OrcFemaleEyesCalm
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 71430c86758eea14ab17b5fff5ba65b0, type: 3}
+  - _id: 45
+    _name: OrcFemaleEyesBright
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 30b6bd08e5c89d245a1ccbebcc1b2b46, type: 3}
+  - _id: 46
+    _name: OrcFemaleEyesStern
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: cde3c1841fd652f4a8b7ee1ea355ca27, type: 3}
+  - _id: 47
+    _name: OrcHairMohawk
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: f46f06bee3f6d7643a7fefb3080b54e4, type: 3}
+  - _id: 48
+    _name: OrcHairTopknot
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 7cb5932e02e37074a8402468f63dc787, type: 3}
+  - _id: 49
+    _name: OrcHairBald
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: a0d5af194b0d6b34a95edff68161537f, type: 3}
+  - _id: 50
+    _name: OrcTusksSmall
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 2aa255422783e624a9ffed85dca8345e, type: 3}
+  - _id: 51
+    _name: OrcTusksLarge
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 2a32e66754321804caadcd88fd498f81, type: 3}
+  - _id: 52
+    _name: OrcTusksBroken
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: ed872f71852d38841ae48df1b406d0f1, type: 3}
   _races:
   - {fileID: 11400000, guid: 13e218e461d22ca44b4af2c9fd90260e, type: 2}
+  - {fileID: 11400000, guid: d1df21454415f4a45801c2ead662e8c0, type: 2}
   _clothingColors:
   - {r: 0.3, g: 0.52, b: 0.85, a: 1}
   - {r: 0.85, g: 0.35, b: 0.3, a: 1}

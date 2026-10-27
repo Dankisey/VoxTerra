@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 03f0dc454e53f7a4ca42cd2ac4a3db6c
+labels:
+- VoxTerraGenerated
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 9fcd805e31217214f9f2fa1753869af2, type: 3}
+  _detail: 2
+  _pivot: 2
+  _customPivotVoxels: {x: 10, y: 0, z: 11}
+  _hasColorGroups: 1

@@ -43,6 +43,7 @@ The style follows Cube World and Trove: cartoon voxel characters, bold shapes, a
 | Mouth | Wider | Smaller by a pixel | A small neutral mouth; a stylized smile at this size looks strange |
 | Face | Boxy | Softer, rounder | Avoid identical heads with different hair: the head itself carries the difference |
 
+- Iris and pupil front surfaces stay flush with the surrounding eye surface. Replace eye colors in the same voxel layer; do not add a raised iris or pupil layer.
 - Low eyes and a high forehead read younger and cuter; eyes in the middle or upper half read older. Keep about one eye width between the eyes.
 - Cube World references: female lizardfolk have long lashes and a short jaw; frogfolk change eyes instead of hairstyles.
 - Shade under features (brows, nose, lips) only; a fully shaded small face looks heavy.

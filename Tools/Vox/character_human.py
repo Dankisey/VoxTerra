@@ -18,6 +18,22 @@ MALE_SHOULDER_LAYERS = range(TORSO_HEIGHT - 4, TORSO_HEIGHT - 1)
 BUST_ROWS = {7: (1, 7), 8: (1, 7), 9: (2, 6)}
 HIP_LAYERS = range(0, TORSO_BELT)
 HIP_COLUMNS = range(2, 7)
+LOW_HAIRLINE_Z = 8
+TEMPLE_Z = 5
+NAPE_Z = 2
+SHORT_NAPE_Z = 4
+JAW_LOCK_Z = 2
+CHEEK_LOCK_Z = 4
+SWEPT_FRINGE_BOTTOMS = (9, 9, 8, 8, 8, 7, 7, 6)
+CURTAIN_FRINGE_BOTTOMS = (6, 7, 8, 9, 9, 8, 7, 6)
+BUN_CORNER = (3, -6, 8)
+BUN_SIZE = 6
+BOB_BANG_BOTTOMS = (7, 8, 8, 7, 7, 8, 8, 7)
+BOB_BOTTOM_Z = 1
+PONYTAIL_ROOT = (5, 6)
+PONYTAIL_FULL = (4, 5, 6, 7)
+LONG_SIDE_BOTTOMS = {1: -3, 2: -3, 3: -2, 4: -1, 5: -1}
+LONG_BACK_BOTTOMS = {0: -3, 1: -3, 2: -4, 3: -4, 4: -5, 5: -5, 6: -5, 7: -5, 8: -4, 9: -4, 10: -3, 11: -3}
 
 
 def skull():
@@ -98,56 +114,6 @@ def calm_face():
     put(14, 11, EYE_WHITE)
 
     return voxels
-
-
-def is_above_short_hairline(x, y, z):
-    """Hair grows above the forehead and ears, and lower at the back of the head."""
-    is_front = y >= SKULL_Y[-1]
-    is_face_side_lock = x <= SKULL_X[0] or x >= SKULL_X[-1]
-
-    if is_front:
-        return z >= (5 if is_face_side_lock else 9)
-
-    if y <= 1:
-        return z >= (3 if x % 3 == 1 else 2)
-
-    return z >= 6
-
-
-def short_hair_reach(x, y, z):
-    """Hair reach from the skull: close at the neck, fuller toward the crown, domed on top."""
-    if z >= SKULL_Z[-1]:
-        crown = 1.0 - ((x - 5.5) / 6.5) ** 2 - ((y - 4.0) / 6.5) ** 2
-        return 1.7 + 1.3 * max(crown, 0.0)
-
-    return 1.0 + 0.2 * max(z - 6, 0)
-
-
-def short_hair():
-    voxels = hair_cap(with_fringe=True)
-
-    for x, y in ((4, 7), (7, 5), (5, 2)):
-        column_top = max(z for (cx, cy, z) in voxels if cx == x and cy == y)
-        voxels[(x, y, column_top + 1)] = HAIR_TOP
-        voxels[(x, y - 1, column_top + 1)] = HAIR_TOP
-
-    shaded = {}
-
-    for (x, y, z), color in voxels.items():
-        is_hem = (x, y, z - 1) not in voxels and is_above_short_hairline(x, y, z - 1) is False
-        is_fringe_tip = y == 10 and (x, y, z - 1) not in voxels
-        is_strand = (x % 3 == 0 and y <= 1) or (y % 3 == 0 and (x <= 0 or x >= 11))
-
-        if is_hem or is_fringe_tip or (is_strand and z <= 9):
-            shade = HAIR_DARK
-        elif color == HAIR_TOP or z >= 11:
-            shade = HAIR_TOP
-        else:
-            shade = HAIR
-
-        shaded[(x, y, z)] = shade
-
-    return head_attachment(shaded)
 
 
 def torso(width_at):
@@ -261,77 +227,280 @@ def shaded_hair(voxels, is_strand):
     return shaded
 
 
-def hair_cap(with_fringe):
+def long_hair():
+    """A cascade: side hair behind the ears steps longer toward the back, the back falls in clumps, fuller in the middle."""
+    voxels = low_hair_cap()
+    add_face_locks(voxels, JAW_LOCK_Z)
+    head_cells = skull()
+
+    def put(x, y, z):
+        if (x, y, z) not in head_cells:
+            voxels[(x, y, z)] = HAIR
+
+    for side_x, inner_x in ((SKULL_X[0] - 2, SKULL_X[0] - 1), (SKULL_X[-1] + 2, SKULL_X[-1] + 1)):
+        for y, bottom in LONG_SIDE_BOTTOMS.items():
+            for z in range(bottom, 9):
+                put(side_x, y, z)
+
+                if z < TEMPLE_Z + 1:
+                    put(inner_x, y, z)
+
+    for x, bottom in LONG_BACK_BOTTOMS.items():
+        for z in range(bottom, 9):
+            put(x, -1, z)
+            put(x, 0, z)
+
+    for x in PONYTAIL_FULL:
+        for z in range(LONG_BACK_BOTTOMS[x] + 1, 7):
+            voxels[(x, -2, z)] = HAIR
+
+    def is_strand(x, y, z):
+        is_part = x in PONYTAIL_ROOT and y >= 7 and z >= SKULL_Z[-1]
+        is_back_gap = y <= 0 and x in (3, 8)
+        is_side_gap = x in (SKULL_X[0] - 2, SKULL_X[-1] + 2) and y == 2
+
+        return is_part or (z <= 4 and (is_back_gap or is_side_gap))
+
+    return head_attachment(shaded_hair(voxels, is_strand))
+
+
+def is_above_low_hairline(x, y, z):
+    """Hair starts just above the brows, at the temples, and low on the nape."""
+    is_front = y >= SKULL_Y[-1]
+    is_side = x <= SKULL_X[0] or x >= SKULL_X[-1]
+
+    if is_front:
+        return z >= LOW_HAIRLINE_Z
+
+    if is_side:
+        return z >= (TEMPLE_Z + 1 if y >= 6 else TEMPLE_Z)
+
+    if y <= 1:
+        return z >= NAPE_Z
+
+    return z >= TEMPLE_Z
+
+
+def low_hair_reach(x, y, z):
+    """Close to the skull on the sides, domed on top."""
+    if z >= SKULL_Z[-1]:
+        crown = 1.0 - ((x - 5.5) / 6.0) ** 2 - ((y - 4.5) / 6.0) ** 2
+        return 1.0 + 2.0 * max(crown, 0.0)
+
+    return 1.0
+
+
+def low_hair_cap():
+    """A domed cap over the skull down to the low hairline, with the forehead corners rounded off."""
     head_cells = skull()
     cells = shell_around(
         skull_cells(),
-        lambda x, y, z: (x, y, z) not in head_cells and is_above_short_hairline(x, y, z),
-        short_hair_reach,
+        lambda x, y, z: (x, y, z) not in head_cells and is_above_low_hairline(x, y, z),
+        low_hair_reach,
         ((-3, 15), (-3, 12), (0, 17))
     )
     voxels = {cell: HAIR for cell in cells}
 
-    if with_fringe:
-        for x, bottom in zip(range(2, 10), (9, 8, 9, 8, 8, 9, 8, 9)):
-            for z in range(bottom, 11):
-                voxels[(x, 10, z)] = HAIR
-    else:
-        for cell in [cell for cell in voxels if cell[1] >= SKULL_Y[-1] and 2 <= cell[0] <= 9]:
-            del voxels[cell]
+    for x in (SKULL_X[1], SKULL_X[-2]):
+        del voxels[(x, SKULL_Y[-1] + 1, LOW_HAIRLINE_Z)]
 
     return voxels
 
 
-def long_hair():
-    voxels = hair_cap(with_fringe=True)
-    head_cells = skull()
+def add_face_locks(voxels, bottom):
+    """Two locks from the part straight down to the bottom height, in front of the ears."""
+    for side_x, corner_x in ((SKULL_X[0] - 1, SKULL_X[0]), (SKULL_X[-1] + 1, SKULL_X[-1])):
+        for z in range(bottom, 9):
+            voxels[(corner_x, SKULL_Y[-1], z)] = HAIR
 
-    # Below the skull the hair bends in under the head, so it stays close to the back.
-    for x in range(0, 12):
-        for z in range(-3, 6):
-            back = -1 if z >= 0 else 1
-            is_cut_corner = z == -3 and x in (0, 11)
+        for z in range(bottom + 1, 9):
+            voxels[(side_x, 8, z)] = HAIR
+            voxels[(side_x, 9, z)] = HAIR
 
-            for y in range(back, back + 2):
-                if (x, y, z) not in head_cells and is_cut_corner is False:
-                    voxels[(x, y, z)] = HAIR
 
-    for side_x, inner_x in ((-1, 0), (12, 11)):
-        for y in range(0, 9):
-            for z in range(-2, 9):
-                is_front_tip = z == -2 and y >= 6
+def is_above_ears(x, y, z):
+    """Short sides stop above the ears and step up toward the nape."""
+    is_side = x <= SKULL_X[0] or x >= SKULL_X[-1]
 
-                if is_front_tip is False:
-                    voxels[(side_x, y, z)] = HAIR
+    if is_side and 2 <= y <= 7:
+        return z >= TEMPLE_Z + 1
 
-                if (inner_x, y, z) not in head_cells and z < 6:
-                    voxels[(inner_x, y, z)] = HAIR
+    if y <= 0:
+        return z >= SHORT_NAPE_Z
 
-    shaded = shaded_hair(voxels, lambda x, y, z: (x + y) % 4 == 0 and z <= 4)
+    return True
 
-    return head_attachment(shaded)
+
+def short_hair():
+    """A side part with one big fringe falling across the forehead to a point at the far temple, and locks to the cheeks."""
+    voxels = {cell: color for cell, color in low_hair_cap().items() if is_above_ears(*cell)}
+
+    for x, bottom in zip(range(2, 10), SWEPT_FRINGE_BOTTOMS):
+        for z in range(bottom, SKULL_Z[-1] + 1):
+            voxels[(x, SKULL_Y[-1] + 1, z)] = HAIR
+
+    add_face_locks(voxels, CHEEK_LOCK_Z)
+
+    def is_strand(x, y, z):
+        is_part = x == 3 and y >= 5 and z >= SKULL_Z[-1]
+        is_fringe_gap = y == SKULL_Y[-1] + 1 and x in (5, 8) and z <= 8
+
+        return is_part or is_fringe_gap
+
+    return head_attachment(shaded_hair(voxels, is_strand))
 
 
 def ponytail():
-    voxels = hair_cap(with_fringe=False)
+    """A center part, hair swept back to a tie high on the crown, and a tail that hugs the head down to the shoulders."""
+    voxels = low_hair_cap()
+    add_face_locks(voxels, JAW_LOCK_Z)
+    tie_z = max(z for (x, y, z) in voxels if y == 0 and x in PONYTAIL_ROOT)
 
-    for x in (5, 6):
-        for z in (7, 8):
-            voxels[(x, -2, z)] = BELT
+    for x in PONYTAIL_ROOT:
+        voxels[(x, -1, tie_z)] = BELT
+        voxels[(x, -1, tie_z - 1)] = BELT
 
-    for z in range(-3, 7):
-        for y in (-3, -2):
-            for x in (5, 6):
+    for z in range(-5, tie_z + 1):
+        if z >= tie_z - 1:
+            rows, columns = (-2,), PONYTAIL_ROOT
+        elif z >= 1:
+            rows, columns = (-2, -3), PONYTAIL_FULL
+        elif z >= -3:
+            rows, columns = (-1, -2), PONYTAIL_FULL
+        else:
+            rows, columns = (-1, -2), PONYTAIL_ROOT
+
+        for y in rows:
+            for x in columns:
                 voxels[(x, y, z)] = HAIR
 
-            if 0 <= z <= 5:
-                voxels[(4, y, z)] = HAIR
-                voxels[(7, y, z)] = HAIR
+    def is_strand(x, y, z):
+        is_part = x in PONYTAIL_ROOT and y >= 7 and z >= SKULL_Z[-1]
+        is_tail_edge = y <= -2 and x in (PONYTAIL_FULL[0], PONYTAIL_FULL[-1]) and z <= 3
 
-    for x in (5, 6):
-        voxels[(x, -2, -4)] = HAIR
+        return is_part or is_tail_edge
 
-    shaded = shaded_hair(voxels, lambda x, y, z: x in (4, 7) and z <= 2)
+    return head_attachment(shaded_hair(voxels, is_strand))
+
+
+def add_rounded_box(voxels, corner, size):
+    """A cube of hair with its edges and corners cut off, so it reads round."""
+    for dx in range(size):
+        for dy in range(size):
+            for dz in range(size):
+                edge_count = sum(1 for offset in (dx, dy, dz) if offset in (0, size - 1))
+
+                if edge_count < 2:
+                    voxels[(corner[0] + dx, corner[1] + dy, corner[2] + dz)] = HAIR
+
+
+def bun():
+    """A curtain fringe parted in the middle and swept out to the temples, and a round bun high on the back of the head."""
+    voxels = low_hair_cap()
+
+    for x, bottom in zip(range(2, 10), CURTAIN_FRINGE_BOTTOMS):
+        for z in range(bottom, SKULL_Z[-1] + 1):
+            voxels[(x, SKULL_Y[-1] + 1, z)] = HAIR
+
+    add_face_locks(voxels, CHEEK_LOCK_Z)
+
+    for x in PONYTAIL_FULL:
+        for z in (10, 11):
+            voxels[(x, -1, z)] = BELT
+
+    add_rounded_box(voxels, BUN_CORNER, BUN_SIZE)
+
+    def is_strand(x, y, z):
+        is_part = x in PONYTAIL_ROOT and y >= 7 and z >= SKULL_Z[-1]
+        is_fringe_gap = y == SKULL_Y[-1] + 1 and x in (3, 8) and z <= 8
+
+        return is_part or is_fringe_gap
+
+    return head_attachment(shaded_hair(voxels, is_strand))
+
+
+def bob():
+    """Jaw-length hair over the ears with tips turned under, uneven bangs in clumps of two, a little shorter at the back."""
+    voxels = low_hair_cap()
+    head_cells = skull()
+
+    def put(x, y, z):
+        if (x, y, z) not in head_cells:
+            voxels[(x, y, z)] = HAIR
+
+    for x, bottom in zip(range(2, 10), BOB_BANG_BOTTOMS):
+        for z in range(bottom, SKULL_Z[-1] + 1):
+            voxels[(x, SKULL_Y[-1] + 1, z)] = HAIR
+
+    for z in range(BOB_BOTTOM_Z, 9):
+        is_tip = z == BOB_BOTTOM_Z
+
+        for y in range(0, SKULL_Y[-1] + 1):
+            put(0 if is_tip else -1, y, z)
+            put(11 if is_tip else 12, y, z)
+            put(0, y, z)
+            put(11, y, z)
+
+        is_back_trimmed = z == BOB_BOTTOM_Z
+
+        for x in range(0, 12):
+            if is_back_trimmed is False:
+                put(x, -1, z)
+                put(x, 0, z)
+
+        put(SKULL_X[0], SKULL_Y[-1], z)
+        put(SKULL_X[-1], SKULL_Y[-1], z)
+
+    for x in range(0, 12):
+        voxels.pop((x, 0, BOB_BOTTOM_Z), None)
+
+    for x in range(1, 11):
+        put(x, 0, BOB_BOTTOM_Z + 1)
+
+    for side_x in (0, 11):
+        for y in (8, 9):
+            put(side_x, y, BOB_BOTTOM_Z - 1)
+
+    def is_strand(x, y, z):
+        is_bang_gap = y == SKULL_Y[-1] + 1 and x in (3, 5, 7) and z <= 8
+        is_side_gap = x in (-1, 12) and y in (3, 6)
+        is_back_gap = y == -1 and x in (3, 8)
+
+        return is_bang_gap or (z <= 4 and (is_side_gap or is_back_gap))
+
+    return head_attachment(shaded_hair(voxels, is_strand))
+
+
+def add_hair_crest(voxels, x, y, width, depth, height, lean):
+    for step in range(height):
+        inset = step // 2
+        left = x + lean * step
+
+        for dx in range(inset, width - inset):
+            for dy in range(inset, depth - inset):
+                for z in range(10, 13 + step):
+                    voxels[(left + dx, y + dy, z)] = HAIR
+
+
+def messy_hair():
+    voxels = {cell: color for cell, color in low_hair_cap().items() if is_above_ears(*cell)}
+
+    for x, bottom in zip(range(2, 10), (8, 7, 8, 9, 7, 6, 8, 9)):
+        for z in range(bottom, 11):
+            voxels[(x, 10, z)] = HAIR
+
+    add_face_locks(voxels, CHEEK_LOCK_Z)
+    add_hair_crest(voxels, 1, 5, 4, 4, 2, -1)
+    add_hair_crest(voxels, 7, 5, 4, 4, 1, 1)
+    add_hair_crest(voxels, 4, 1, 4, 4, 3, 0)
+
+    for side, dx in ((0, -1), (11, 1)):
+        for y in (1, 2):
+            for z in (7, 8):
+                voxels[(side + dx, y, z)] = HAIR
+                voxels[(side, y, z)] = HAIR
+
+    shaded = shaded_hair(voxels, lambda x, y, z: y == 10 and x in (3, 6, 8) and z <= 8)
 
     return head_attachment(shaded)
 
@@ -398,23 +567,47 @@ def with_lashes(eyes):
 
 
 def stubble():
-    """A half-voxel layer over the jaw and cheeks, just in front of the skull, with gaps for the mouth and nose."""
+    """A thin jaw layer with joined moustache, uneven front cheeks, and sides rising toward the ears."""
     voxels = {}
-    front_y = 21
+    skin = doubled(skull())
+    head_cells = head(MALE_BROWS)
+    front_y = FACE_Y + 1
+    side_tops = {12: 9, 13: 8, 14: 7, 15: 6, 16: 6, 17: 5, 18: 5, 19: 4}
 
-    for x in range(3, 21):
-        for z in range(0, 6):
-            is_mouth = 9 <= x <= 14 and 2 <= z <= 4
-            is_nose = 10 <= x <= 13 and z >= 5
+    for x, y, z in skin:
+        edge = min(x, 23 - x)
+        top = 6 if edge <= 4 else 5 if edge <= 6 else 3 if edge <= 8 else 1
+        cell = (x, front_y, z)
 
-            if is_mouth is False and is_nose is False:
-                voxels[(x, front_y, z)] = HAIR_DARK
+        if y == FACE_Y and z <= top and cell not in head_cells:
+            voxels[cell] = HAIR_DARK
 
-    for y in range(12, 21):
-        for z in range(0, 9):
-            side_offset = 0 if z >= 4 else 2
-            voxels[(1 + side_offset, y, z)] = HAIR_DARK
-            voxels[(22 - side_offset, y, z)] = HAIR_DARK
+        if y not in side_tops or z > side_tops[y]:
+            continue
+
+        for dx, dy, dz in ((-1, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, -1)):
+            cell = (x + dx, y + dy, z + dz)
+
+            if cell not in head_cells and cell[1] < front_y:
+                voxels[cell] = HAIR_DARK
+
+    for x in range(8, 16):
+        voxels[(x, front_y, 5)] = HAIR_DARK
+
+    for x in range(9, 15):
+        for z in (2, 3, 4):
+            voxels.pop((x, front_y, z), None)
+
+    for x in (7, 16):
+        for z in range(2, 6):
+            voxels[(x, front_y, z)] = HAIR_DARK
+
+    left_tops = (5, 5, 3, 3, 4)
+    right_tops = (4, 3, 3, 5, 5)
+
+    for x, top in list(zip(range(2, 7), left_tops)) + list(zip(range(17, 22), right_tops)):
+        for z in range(top + 1, 12):
+            voxels.pop((x, front_y, z), None)
 
     return half_voxel_attachment(voxels)
 
@@ -422,31 +615,36 @@ def stubble():
 def full_beard():
     voxels = {}
     head_cells = skull()
+    side_tops = {5: 4, 6: 4, 7: 3, 8: 3, 9: 2}
 
-    def put(x, y, z, color=HAIR):
+    def put(x, y, z):
         if (x, y, z) not in head_cells:
-            voxels[(x, y, z)] = color
+            voxels[(x, y, z)] = HAIR
 
-    # The beard narrows toward its tip: each row is the x range of the front layer.
-    rows = {3: (1, 10), 2: (1, 10), 1: (1, 10), 0: (1, 10), -1: (1, 10), -2: (2, 9), -3: (3, 8), -4: (4, 7)}
+    for x, y, z in head_cells:
+        if x < 1 or x > 10 or y not in side_tops or z > side_tops[y]:
+            continue
 
-    for z, (left, right) in rows.items():
+        for dx, dy, dz in ((-1, 0, 0), (1, 0, 0), (0, 1, 0)):
+            cell = (x + dx, y + dy, z + dz)
+            is_mouth = cell[1] == 10 and cell[2] == 1 and 4 <= cell[0] <= 7
+
+            if cell not in head_cells and is_mouth is False:
+                put(*cell)
+
+    lower_rows = {-1: (3, 8, 7, 10), -2: (4, 7, 8, 9)}
+
+    for z, (left, right, back, front) in lower_rows.items():
         for x in range(left, right + 1):
-            is_mouth = 4 <= x <= 7 and z == 1
-            is_under_nose = x in (5, 6) and z >= 3
+            for y in range(back, front + 1):
+                if x in (left, right) and y in (back, front):
+                    continue
 
-            if is_mouth is False and is_under_nose is False:
-                put(x, 10, z, HAIR_DARK if z == -4 else HAIR)
+                put(x, y, z)
 
-    for side_x in (1, 10):
-        for y in range(5, 10):
-            for z in range(0, 2):
-                put(side_x, y, z)
-
-    for side_x in (0, 11):
-        for y in range(6, 10):
-            for z in range(-1, 6):
-                put(side_x, y, z, HAIR_DARK)
+    for x, y, z in voxels:
+        if x in (0, 11) or y <= 6 or (z <= 0 and x in (3, 8)):
+            voxels[(x, y, z)] = HAIR_DARK
 
     return head_attachment(voxels)
 
@@ -501,6 +699,9 @@ def parts():
         hair_part("HairShort", short_hair()),
         hair_part("HairLong", long_hair()),
         hair_part("HairPonytail", ponytail()),
+        hair_part("HairBun", bun()),
+        hair_part("HairBob", bob()),
+        hair_part("HairMessy", messy_hair()),
         face_part("MaleEyesCalm", calm_face()),
         face_part("MaleEyesBright", bright_face()),
         face_part("MaleEyesStern", stern_face()),

@@ -1023,6 +1023,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d1df21454415f4a45801c2ead662e8c0
+    m_Address: Assets/_Project/Settings/Characters/Races/Orc.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d20cacb3fc6f8fa499ea574f96b9f4ea
     m_Address: scenes/gameplay
     m_ReadOnly: 0

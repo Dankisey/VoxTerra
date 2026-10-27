@@ -32,6 +32,7 @@ namespace _Project.Code.Client.Presentation.Characters.Stage
         private readonly CharacterProportionCalculator _proportions;
         private readonly MovementStep _movementStep;
         private readonly StagePodiumBuilder _podiumBuilder;
+        private readonly StageCameraFraming _cameraFraming;
 
         private GameObject _root;
         private UnityEngine.Camera _camera;
@@ -65,6 +66,7 @@ namespace _Project.Code.Client.Presentation.Characters.Stage
             _proportions = proportions;
             _movementStep = movementStep;
             _podiumBuilder = podiumBuilder;
+            _cameraFraming = new StageCameraFraming(settings);
         }
 
         public bool IsShown => _root != null && _root.activeSelf;
@@ -168,7 +170,7 @@ namespace _Project.Code.Client.Presentation.Characters.Stage
         // The camera looks along +Z; shifting it left puts the character right of the panel.
         private void PlaceCamera()
         {
-            Vector3 focus = Feet + new Vector3(-_settings.SideShift, _settings.FocusHeight, 0f);
+            Vector3 focus = Feet + _cameraFraming.FocusAt(_distance);
             Vector3 position = focus + Vector3.back * _distance;
             _camera.transform.SetPositionAndRotation(position, Quaternion.LookRotation(focus - position));
         }

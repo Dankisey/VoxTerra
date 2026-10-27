@@ -21,10 +21,11 @@ MonoBehaviour:
   _secondTopColor: {r: 0.5, g: 0.45, b: 0.38, a: 1}
   _backgroundColor: {r: 0.106, g: 0.125, b: 0.161, a: 1}
   _focusHeight: 1
+  _faceFocusHeight: 1.65
   _startDistance: 4
-  _minDistance: 2
+  _minDistance: 1.2
   _maxDistance: 6
-  _zoomStep: 0.5
+  _zoomStep: 0.25
   _sideShift: 0.8
   _turnDegreesPerPixel: 0.4
   _startYawDegrees: 20

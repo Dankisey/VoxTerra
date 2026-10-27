@@ -147,3 +147,15 @@ Fix: divide the grip point by `CreatureRigView.ArmatureScale` (guard uses normal
 ## Empty bounds corner of a tilted torso goes below ground
 
 `Renderer.bounds.min.y` may report false penetration: the wrap's bottom edge covers only part of the mesh depth, while the rotated AABB includes an empty lower corner. A roar check with a 45° lean gave −0.09647 m by bounds but +0.03523 m by actual vertices. For precise ground checks, measure world-space vertices of `MeshFilter.sharedMesh` with the same tolerance. Do not raise the pose for an empty corner. Check: `TrollPresentationTests`.
+
+<a id="зеркальные-глаза-и-клыки"></a>
+
+## Eyes and tusks lean the same way
+
+2026-10-26, orc parts: both tusk tips narrowed toward the same X side. The right eye iris was shifted one half voxel, making Stern uneven. Both sides had independent coordinate arithmetic. Draw one eye with its colors/lash, then reflect the whole drawing around the head center; use the same reflection for intact tusks. Keep unequal lengths only for Broken. `Tools/Vox/test_character_orc.py` checks colored-cell symmetry for both genders and intact tusks, pupil centering against the eye opening, and face contacts in all head combinations. A mirrored pair can still look cross-eyed: check pupil centering separately (user correction, 2026-10-27).
+
+<a id="нижняя-челюсть-вместо-всей-морды"></a>
+
+## Lower jaw versus the whole mouth area
+
+2026-10-27, orc: extending every authored jaw row also pushed the area above the mouth. The user marked the lower-lip/chin region. Limit the forward depth to that height band; restore the upper band separately. Move the mouth and tusk pivots with the lower edge, and compare the profile. `test_forward_projection_is_limited_to_the_lower_jaw` checks both the extended lower band and the restored upper band for both genders.

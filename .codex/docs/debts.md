@@ -80,6 +80,7 @@ If it returns, apply `.codex/tools/diagnostics/arrow-diag.patch` (`git apply`), 
 
 - **Weapon grip query separation.** Deferred: revisit extracting grip queries from `WeaponAssembly` when the weapon system expands. Queries currently depend on the same live weapon parts as placement, so splitting now adds coupling. Close by reviewing the need with that expansion; if extracted, preserve one owner of placement/lifetime and avoid duplicate state.
 - **Zoom sensitivity.** `MouseLook` divides wheel input by `WHEEL_NOTCH = 120`; `FreeZoomStep`/`CombatZoomStep = 30`. A fine wheel (~3°) gives smooth zoom; a normal wheel (120 per notch) jumps across the 3–12 m range. Decision 2026-09-03: address with settings UI, user sensitivity, and at most one notch per frame (`math.clamp(scroll / WHEEL_NOTCH, -1f, 1f)`). Show raw `mouse.scroll.ReadValue().y` for measurement. Scheduled in [M9 step 9](plan-m9.md#настройки).
+- **Hair swing.** Ponytail and long hair are rigid on `Head` (user choice 2026-10-26). Give them a bone and motion like `TailMotion` when the rigid look bothers on the stand or in play, and check with the [animation principles](animation-principles.md).
 - **Foot after turning.** A heading change of 5° or more leaves it at the old side position until the next step. If the user reports it visually, retarget during swing.
 
 <a id="глазами-1"></a>

@@ -26,17 +26,20 @@ namespace _Project.Code.Client.Presentation.Characters.Stage
         [SerializeField] private Color _backgroundColor = new Color(0.106f, 0.125f, 0.161f);
 
         [Header("Camera")]
-        [Tooltip("Height above the podium the camera looks at, in meters.")]
+        [Tooltip("Height above the podium for the full-body view, in meters.")]
         [SerializeField] private float _focusHeight = 1f;
 
+        [Tooltip("Height above the podium for the face close-up, in meters.")]
+        [SerializeField] private float _faceFocusHeight = 1.65f;
+
         [SerializeField] private float _startDistance = 4f;
-        [SerializeField] private float _minDistance = 2f;
+        [SerializeField] private float _minDistance = 1.2f;
         [SerializeField] private float _maxDistance = 6f;
 
         [Tooltip("Meters per wheel step.")]
-        [SerializeField] private float _zoomStep = 0.5f;
+        [SerializeField] private float _zoomStep = 0.25f;
 
-        [Tooltip("Moves the character right of the screen center, away from the left panel, in meters.")]
+        [Tooltip("Moves the character right of the screen center at StartDistance, in meters. Scales with zoom to keep its screen position.")]
         [SerializeField] private float _sideShift = 0.8f;
 
         [Tooltip("Degrees of character turn per screen pixel of mouse drag.")]
@@ -56,6 +59,7 @@ namespace _Project.Code.Client.Presentation.Characters.Stage
         public Color SecondTopColor => _secondTopColor;
         public Color BackgroundColor => _backgroundColor;
         public float FocusHeight => _focusHeight;
+        public float FaceFocusHeight => _faceFocusHeight;
         public float StartDistance => _startDistance;
         public float MinDistance => _minDistance;
         public float MaxDistance => _maxDistance;

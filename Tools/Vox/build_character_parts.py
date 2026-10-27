@@ -5,9 +5,10 @@ New files need one Unity import to get a .meta, then a second run to write pivot
 """
 
 import character_human
+import character_orc
 from character_voxels import PARTS_DIR, hands_and_feet, write_parts
 
-RACES = [character_human]
+RACES = [character_human, character_orc]
 
 
 def main():
