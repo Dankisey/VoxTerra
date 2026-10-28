@@ -16,3 +16,7 @@
 .game-side-panel__title {
   margin-bottom: var(--game-space-medium);
 }
+
+.game-side-panel__stage {
+  flex-grow: 1;
+}

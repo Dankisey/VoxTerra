@@ -1,5 +1,6 @@
 using System;
 using _Project.Code.Client.UI.Screens;
+using _Project.Code.Client.UI.GameplayMenus.CharacterEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Zenject;
@@ -9,6 +10,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.PalettePicker
     public sealed class PalettePickerView : IInitializable, IDisposable
     {
         private const string SCREEN = "palette-screen";
+        private const string STAGE_AREA = "palette-stage-area";
         private const string TITLE_LABEL = "palette-title";
         private const string GRID = "palette-grid";
         private const string BACK_BUTTON = "palette-back-button";
@@ -20,6 +22,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.PalettePicker
         private readonly PalettePickerViewModel _viewModel;
         private readonly ElementBinder _binder;
 
+        private CharacterStageInput _stageInput;
         private MenuScreen _screen;
         private Label _title;
         private VisualElement _grid;
@@ -36,6 +39,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.PalettePicker
         {
             VisualElement screen = _root.Root.Q(SCREEN);
             Button back = screen.Q<Button>(BACK_BUTTON);
+            _stageInput = new CharacterStageInput(screen.Q(STAGE_AREA), _viewModel.Turn, _viewModel.Zoom);
             _title = screen.Q<Label>(TITLE_LABEL);
             _grid = screen.Q(GRID);
             _screen = new MenuScreen(screen, back).WithBack(_viewModel.Cancel);
@@ -45,6 +49,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.PalettePicker
 
         public void Dispose()
         {
+            _stageInput.Dispose();
             _binder.Dispose();
         }
 

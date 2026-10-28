@@ -40,7 +40,3 @@
 .game-character-editor__button {
   width: 336px;
 }
-
-.game-character-editor__stage-area {
-  flex-grow: 1;
-}

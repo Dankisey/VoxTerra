@@ -27,6 +27,16 @@ namespace _Project.Code.Client.UI.GameplayMenus.PalettePicker
             _isOpen.Value = true;
         }
 
+        public void Turn(float pixels)
+        {
+            _editor.Turn(pixels);
+        }
+
+        public void Zoom(float steps)
+        {
+            _editor.Zoom(steps);
+        }
+
         public void Preview(int index)
         {
             if (_isOpen.Value)

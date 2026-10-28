@@ -27,7 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters.Stage
 
         [Header("Camera")]
         [Tooltip("Height above the podium for the full-body view, in meters.")]
-        [SerializeField] private float _focusHeight = 1f;
+        [SerializeField] private float _focusHeight = 1.6f;
 
         [Tooltip("Height above the podium for the face close-up, in meters.")]
         [SerializeField] private float _faceFocusHeight = 1.65f;

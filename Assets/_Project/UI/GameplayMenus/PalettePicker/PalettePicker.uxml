@@ -9,5 +9,6 @@
             </ui:ScrollView>
             <ui:Button name="palette-back-button" text="Back" class="game-button game-palette-picker__back" />
         </ui:VisualElement>
+        <ui:VisualElement name="palette-stage-area" class="game-side-panel__stage" />
     </ui:VisualElement>
 </ui:UXML>

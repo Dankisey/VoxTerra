@@ -60,6 +60,6 @@
                 <ui:Button name="editor-done-button" text="Done" class="game-button game-character-editor__button" />
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="editor-stage-area" class="game-character-editor__stage-area" />
+        <ui:VisualElement name="editor-stage-area" class="game-side-panel__stage" />
     </ui:VisualElement>
 </ui:UXML>

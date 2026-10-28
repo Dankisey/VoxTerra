@@ -20,7 +20,7 @@ MonoBehaviour:
   _topColor: {r: 0.55, g: 0.5, b: 0.42, a: 1}
   _secondTopColor: {r: 0.5, g: 0.45, b: 0.38, a: 1}
   _backgroundColor: {r: 0.106, g: 0.125, b: 0.161, a: 1}
-  _focusHeight: 1
+  _focusHeight: 1.6
   _faceFocusHeight: 1.65
   _startDistance: 4
   _minDistance: 1.2

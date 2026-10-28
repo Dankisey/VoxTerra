@@ -28,8 +28,6 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
         private const string PENDING_TEXT = "Waiting...";
         private const int PREVIOUS = -1;
         private const int NEXT = 1;
-        // One wheel notch reports a delta of this size.
-        private const float WHEEL_NOTCH = 3f;
 
         private readonly IMenuRoot _root;
         private readonly MenuScreenStack _screens;
@@ -42,7 +40,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
 
         private MenuScreen _screen;
         private Button _done;
-        private bool _isDragging;
+        private CharacterStageInput _stageInput;
 
         public CharacterEditorView(
             IMenuRoot root,
@@ -70,7 +68,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
 
             FindRows(screen);
             FindPalettes(screen);
-            BindStageArea(screen.Q(STAGE_AREA));
+            _stageInput = new CharacterStageInput(screen.Q(STAGE_AREA), _viewModel.Turn, _viewModel.Zoom);
 
             screen.Q<Button>(RANDOM_BUTTON).clicked += _viewModel.Randomize;
             _done.clicked += _viewModel.Done;
@@ -82,6 +80,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
 
         public void Dispose()
         {
+            _stageInput.Dispose();
             _binder.Dispose();
         }
 
@@ -105,14 +104,6 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
                 row.Q<Button>(PALETTE_BUTTON).clicked += () => _palettePicker.Open(palette);
                 _colors.Add(palette, row.Q(PALETTE_COLOR));
             }
-        }
-
-        private void BindStageArea(VisualElement area)
-        {
-            area.RegisterCallback<PointerDownEvent>(OnStagePointerDown);
-            area.RegisterCallback<PointerMoveEvent>(OnStagePointerMove);
-            area.RegisterCallback<PointerUpEvent>(OnStagePointerUp);
-            area.RegisterCallback<WheelEvent>(OnStageWheel);
         }
 
         private void Refresh(AppearanceSet appearance)
@@ -154,29 +145,6 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
                 _escapeMenu.Open();
             else
                 _viewModel.CloseUnlessFirstAppearance();
-        }
-
-        private void OnStagePointerDown(PointerDownEvent pointerDown)
-        {
-            _isDragging = true;
-            pointerDown.target.CapturePointer(pointerDown.pointerId);
-        }
-
-        private void OnStagePointerMove(PointerMoveEvent pointerMove)
-        {
-            if (_isDragging)
-                _viewModel.Turn(pointerMove.deltaPosition.x);
-        }
-
-        private void OnStagePointerUp(PointerUpEvent pointerUp)
-        {
-            _isDragging = false;
-            pointerUp.target.ReleasePointer(pointerUp.pointerId);
-        }
-
-        private void OnStageWheel(WheelEvent wheel)
-        {
-            _viewModel.Zoom(-wheel.delta.y / WHEEL_NOTCH);
         }
 
         private string NameOf(AppearanceRow row)
