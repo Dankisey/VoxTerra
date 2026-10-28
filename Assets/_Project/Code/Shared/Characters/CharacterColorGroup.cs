@@ -7,6 +7,9 @@ namespace _Project.Code.Shared.Characters
         Skin = 1,
         Hair = 2,
         Eyes = 3,
-        Clothing = 4
+        Clothing = 4,
+        SkinLight = 5,
+        SkinDark = 6,
+        SkinHorn = 7
     }
 }

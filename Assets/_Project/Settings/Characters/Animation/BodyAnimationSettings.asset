@@ -90,6 +90,8 @@ MonoBehaviour:
     _teleportDistance: 1
   _tail:
     _seatedLiftDegrees: 85
+    _chainSeatedPitchDegrees: 10
+    _chainSeatedRootSlide: 0.125
     _runLiftDegrees: 25
     _fullLiftSpeed: 5
     _turnSwingDegrees: 20
@@ -98,6 +100,10 @@ MonoBehaviour:
     _timeConstant: 0.15
     _idleSwayDegrees: 6
     _idleSwaySeconds: 3.8
+    _middleTurnShare: 0.3
+    _tipTurnShare: 0.2
+    _middleTimeConstant: 0.12
+    _tipTimeConstant: 0.24
   _maxCrouch: 0.1422
   _landingCrouchPerFallSpeed: 0.0166
   _crouchRecoverySeconds: 0.28

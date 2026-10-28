@@ -90,7 +90,9 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             Quaternion stanceRotation = rigTransform.rotation * Quaternion.Euler(0f, math.degrees(stanceYaw), 0f);
 
             pose.StepperLayer.Advance(input, rigTransform.position, stanceRotation, body, _world);
-            pose.Tail.Advance(_settings.Body.Tail, rigTransform.rotation, pose.Feet, deltaTime, seatedWeight: pose.StaggerSeat.Weight);
+            pose.Tail.Advance(_settings.Body.Tail, rigTransform.rotation, pose.Feet, deltaTime,
+                seatedWeight: pose.StaggerSeat.Weight, hasChainParts: pose.Rig.HasTailChainParts,
+                glideWeight: pose.GlidePose.Weight);
             float bodyYaw = _movementStep.YawOf(rigTransform.rotation);
             float headBaseYaw = bow.HeadBaseYawOf(bodyYaw);
             pose.BodyMotionLayer.Advance(input, rigTransform, body, headBaseYaw - bodyYaw);

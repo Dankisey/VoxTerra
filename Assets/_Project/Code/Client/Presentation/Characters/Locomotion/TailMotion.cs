@@ -15,9 +15,15 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private float _liftDegrees;
         private float _seatedLiftDegrees;
         private float _swingDegrees;
+        private float _middleLiftDegrees;
+        private float _middleSwingDegrees;
+        private float _tipLiftDegrees;
+        private float _tipSwingDegrees;
         private float _swayCycle;
         private float _previousYaw;
         private bool _hasPreviousYaw;
+        private float _seatedWeight;
+        private float _glideWeight;
         private readonly FootMotionMath _footMotionMath;
         private readonly MovementStep _movementStep;
 
@@ -38,9 +44,16 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
         }
 
-        public void Advance(TailAnimationSettings settings, Quaternion bodyRotation, FootPlacement feet, float deltaTime, float seatedWeight = 0f)
+        public Quaternion MiddleTurnInBodyAxes => TurnOf(_middleLiftDegrees, _middleSwingDegrees);
+        public Quaternion TipTurnInBodyAxes => TurnOf(_tipLiftDegrees, _tipSwingDegrees);
+        public float SeatedWeight => _seatedWeight;
+        public float GlideWeight => _glideWeight;
+
+        public void Advance(TailAnimationSettings settings, Quaternion bodyRotation, FootPlacement feet, float deltaTime, float seatedWeight = 0f, bool hasChainParts = false, float glideWeight = 0f)
         {
-            _seatedLiftDegrees = settings.SeatedLiftDegrees * math.saturate(seatedWeight);
+            _seatedWeight = math.saturate(seatedWeight);
+            _glideWeight = math.saturate(glideWeight);
+            _seatedLiftDegrees = hasChainParts ? NO_TURN : settings.SeatedLiftDegrees * _seatedWeight;
             float yaw = _movementStep.YawOf(bodyRotation);
             float turnRate = TurnRateOf(yaw, deltaTime);
             float3 velocity = feet.BodyVelocity;
@@ -59,6 +72,20 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             _liftDegrees = _footMotionMath.SmoothedScalar(_liftDegrees, wantedLift, deltaTime, settings.TimeConstant);
             _swingDegrees = _footMotionMath.SmoothedScalar(_swingDegrees, wantedSwing, deltaTime, settings.TimeConstant);
+
+            float rootLift = _liftDegrees + _seatedLiftDegrees;
+            _middleLiftDegrees = _footMotionMath.SmoothedScalar(_middleLiftDegrees, rootLift * settings.MiddleTurnShare, deltaTime, settings.MiddleTimeConstant);
+            _middleSwingDegrees = _footMotionMath.SmoothedScalar(_middleSwingDegrees, _swingDegrees * settings.MiddleTurnShare, deltaTime, settings.MiddleTimeConstant);
+            _tipLiftDegrees = _footMotionMath.SmoothedScalar(_tipLiftDegrees, rootLift * settings.TipTurnShare, deltaTime, settings.TipTimeConstant);
+            _tipSwingDegrees = _footMotionMath.SmoothedScalar(_tipSwingDegrees, _swingDegrees * settings.TipTurnShare, deltaTime, settings.TipTimeConstant);
+        }
+
+        private Quaternion TurnOf(float liftDegrees, float swingDegrees)
+        {
+            Quaternion lift = Quaternion.AngleAxis(liftDegrees, Vector3.right);
+            Quaternion swing = Quaternion.AngleAxis(swingDegrees, Vector3.up);
+
+            return swing * lift;
         }
 
         private float TurnRateOf(float yaw, float deltaTime)

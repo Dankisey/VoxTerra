@@ -20,6 +20,9 @@ namespace _Project.Code.Shared.Characters
         [SerializeField] private byte _footLeftPart;
         [SerializeField] private byte _footRightPart;
 
+        [Tooltip("Parts always present for this race, without an editor choice.")]
+        [SerializeField] private byte[] _bodyAttachments = new byte[0];
+
         [Header("Editor rows")]
         [Tooltip("Row title in the editor. An empty list hides the row.")]
         [SerializeField] private string _hairstyleTitle = "Hairstyle";
@@ -48,6 +51,7 @@ namespace _Project.Code.Shared.Characters
         public byte HandRightPart => _handRightPart;
         public byte FootLeftPart => _footLeftPart;
         public byte FootRightPart => _footRightPart;
+        public byte[] BodyAttachments => _bodyAttachments;
         public string HairstyleTitle => _hairstyleTitle;
         public CharacterRaceOption[] Hairstyles => _hairstyles;
         public string FaceTitle => _faceTitle;
@@ -70,6 +74,18 @@ namespace _Project.Code.Shared.Characters
         public void ApplyHairstylesForAuthoring(CharacterRaceOption[] hairstyles)
         {
             _hairstyles = hairstyles;
+        }
+
+        public void ApplyAttachmentsForAuthoring(byte[] parts)
+        {
+            _bodyAttachments = parts;
+        }
+
+        public void ApplyRowTitlesForAuthoring(string hairstyle, string face, string feature)
+        {
+            _hairstyleTitle = hairstyle;
+            _faceTitle = face;
+            _featureTitle = feature;
         }
 
         public void ApplyPalettesForAuthoring(Color[] skinColors, Color[] hairColors, Color[] eyeColors)

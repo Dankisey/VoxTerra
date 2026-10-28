@@ -168,6 +168,32 @@ namespace _Project.Code.Tests.Vox
                 Assert.AreEqual(expected, color);
         }
 
+        [TestCase(161, CharacterColorGroup.SkinLight)]
+        [TestCase(193, CharacterColorGroup.SkinDark)]
+        [TestCase(225, CharacterColorGroup.SkinHorn)]
+        [TestCase(255, CharacterColorGroup.SkinHorn)]
+        public void Build_DerivedSkinPaletteRows_ReachTheShader(byte colorIndex, CharacterColorGroup expectedGroup)
+        {
+            const int COLOR_GROUP_CHANNEL = 1;
+
+            Color32 expectedColor = new Color32(255, 255, 255, 255);
+            byte[] bytes = _voxTestFile.Build(_size, new[] { new VoxVoxel(0, 0, 0, colorIndex) }, _voxTestFile.PaletteWith(colorIndex, expectedColor));
+
+            Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
+
+            Mesh mesh = Track(_voxMeshBuilder.Build(model, VOXEL_SIZE, Vector3.zero, "derived skin", true));
+            List<Vector2> groups = new List<Vector2>();
+            mesh.GetUVs(COLOR_GROUP_CHANNEL, groups);
+
+            Assert.AreEqual(mesh.vertexCount, groups.Count);
+
+            foreach (Vector2 group in groups)
+                Assert.AreEqual((float)expectedGroup, group.x);
+
+            foreach (Color32 color in mesh.colors32)
+                Assert.AreEqual(expectedColor, color);
+        }
+
         [Test]
         public void Build_SingleVoxel_EmitsEveryFaceNormalOnce()
         {

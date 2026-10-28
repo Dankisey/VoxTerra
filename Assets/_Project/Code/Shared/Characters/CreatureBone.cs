@@ -43,6 +43,9 @@ namespace _Project.Code.Shared.Characters
 
         Jaw = 35,
 
-        Belly = 36
+        Belly = 36,
+
+        TailMiddle = 37,
+        TailTip = 38
     }
 }

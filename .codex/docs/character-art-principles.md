@@ -30,6 +30,7 @@ The style follows Cube World and Trove: cartoon voxel characters, bold shapes, a
 - **Screen size.** A voxel should cover at least 1–2 screen pixels at normal camera distance; smaller detail is lost and only adds noise.
 - **Attachments are drawn in place.** Head attachments are drawn in head coordinates and keep the head pivot (`head_attachment`), so they sit exactly where they were drawn.
 - **Moving parts follow their bone.** Hair, ponytails, and beards ride on `Head`; parts that should swing need their own bone and motion (as the tail). Long forms behind the head can enter the back when the head turns: keep them close to the skull and short enough.
+- **One bone, one rigid voxel part.** The user's Trove-inspired dragon art is the reference for continuous articulated forms: draw each bone's visible section as a separate solid voxel part, then assemble neighboring sections tightly at their joints. Gaps in an exploded authoring view show separate parts, not gaps to retain in the assembled model. Preserve each section's volume and stepped silhouette; bend the chain through bone transforms rather than filling the whole bent form into a slab or stretching its voxels. Place pivots at the joins and check contact in rest and bent poses. This applies to articulated forms such as tails and necks; keep the established floating hands/feet style. Reference images: `Logs/Codex/2026-10-28/user-voxel-art-rigid-parts-1.png` through `-5.png`.
 
 <a id="лицо-и-пол"></a>
 

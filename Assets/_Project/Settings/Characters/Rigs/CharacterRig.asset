@@ -60,32 +60,24 @@ MonoBehaviour:
     _boneName: WeaponSocket
   - _slot: 28
     _boneName: Tail
+  - _slot: 37
+    _boneName: TailMiddle
+  - _slot: 38
+    _boneName: TailTip
   _limbs:
   - _name: Left leg
     _kind: 0
     _side: 1
-    _bones:
-    - 15
-    - 16
-    - 17
+    _bones: 0f0000001000000011000000
   - _name: Right leg
     _kind: 0
     _side: 2
-    _bones:
-    - 18
-    - 19
-    - 20
+    _bones: 120000001300000014000000
   - _name: Left arm
     _kind: 1
     _side: 1
-    _bones:
-    - 8
-    - 9
-    - 10
+    _bones: 08000000090000000a000000
   - _name: Right arm
     _kind: 1
     _side: 2
-    _bones:
-    - 12
-    - 13
-    - 14
+    _bones: 0c0000000d0000000e000000

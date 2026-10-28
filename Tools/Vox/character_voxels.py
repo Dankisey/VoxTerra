@@ -51,6 +51,9 @@ GROUP_SKIN = 1
 GROUP_HAIR = 2
 GROUP_EYES = 3
 GROUP_CLOTHING = 4
+GROUP_SKIN_LIGHT = 5
+GROUP_SKIN_DARK = 6
+GROUP_SKIN_HORN = 7
 GROUP_ROW_SIZE = 32
 
 SKULL_X = range(1, 11)
@@ -251,13 +254,14 @@ def write_meta(path, pivot_mode, detail, pivot_unity):
         file.write(text)
 
 
-def write_parts(folder, parts):
+def write_parts(folder, parts, write_metadata=True):
     if os.path.isdir(folder) is False:
         os.makedirs(folder)
 
     for part in parts:
         path = os.path.join(folder, part.name + ".vox")
         written = write_vox(path, part.voxels, part.size, part.groups)
-        write_meta(path, part.pivot_mode, part.detail, part.pivot)
+        if write_metadata:
+            write_meta(path, part.pivot_mode, part.detail, part.pivot)
 
         print("PART %s size=%s voxels=%d" % (path, written, len(part.voxels)))

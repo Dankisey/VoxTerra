@@ -555,6 +555,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 78b21e1554da70e45b1b25f35c9d6586
+    m_Address: configs/characters/lizardfolk
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7bb67a08ca773c5439134dbb21593337
     m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/GoblinSpearBounce.asset
     m_ReadOnly: 0

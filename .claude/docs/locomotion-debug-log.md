@@ -330,6 +330,8 @@ The stagger seat lowered the tail root near the floor while the tail kept its do
 
 Animation principles: secondary motion follows the main pose; shared seat easing keeps entry/exit continuous; composer rebuilds from rest so rotation does not accumulate. [visual] final 85-degree seated silhouette and small ground overlap accepted by the user; live transition feel remains unchecked.
 
+Lizardfolk follow-up, 2026-10-28: the three-part tail was perpendicular to the torso in glide; the seated root lift accumulated with child turns and folded it forward (rear reach -0.429935 m). TailLayer now reads the already composed torso axis for glide, points the seated chain rearward, and slides its root 0.125 m up the torso for clearance. Child joints and voxel volumes stay fixed. All six new endpoint checks failed before the fix; all eight endpoint/entry/exit checks now pass, plus both existing seated ground-clearance cases. Secondary motion follows the main pose through the shared composer and pose weights; rest is rebuilt without accumulated rotation. [visual] the user accepted the tail flight/seated correction on 2026-10-28. Reports: Logs/Codex/2026-10-28/lizard-tail-pose-before.json and lizard-tail-pose-after.json.
+
 <a id="диагностика"></a>
 
 ## Diagnostics

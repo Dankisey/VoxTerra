@@ -16,7 +16,7 @@ namespace _Project.Code.Editor.Vox
         private const int COLOR_GROUP_ROW_SIZE = 32;
         private const int COLOR_GROUP_CHANNEL = 1;
         private const int FIRST_COLOR_INDEX = 1;
-        private const CharacterColorGroup LAST_COLOR_GROUP = CharacterColorGroup.Clothing;
+        private const CharacterColorGroup LAST_COLOR_GROUP = CharacterColorGroup.SkinHorn;
 
         private readonly float3 _cellCenter = new(HALF, HALF, HALF);
 

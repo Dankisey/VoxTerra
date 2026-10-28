@@ -94,6 +94,12 @@ namespace _Project.Code.Shared.Characters
             ValidateMainPart(title, race.FootRightPart, CharacterSlot.FootRight, parts, errors);
             ValidateOptions(title, race.Hairstyles, CharacterSlot.Attachment, parts, errors);
 
+            for (int index = 0; index < race.BodyAttachments.Length; index++)
+                ValidateMainPart(title, race.BodyAttachments[index], CharacterSlot.Attachment, parts, errors);
+
+            if (race.BodyAttachments.Length > CharacterCatalogLimits.MAX_ATTACHMENTS)
+                errors.Add(title + ": too many permanent attachments");
+
             ValidatePalette(title + " skin", race.SkinColors, errors);
             ValidatePalette(title + " hair", race.HairColors, errors);
             ValidatePalette(title + " eyes", race.EyeColors, errors);

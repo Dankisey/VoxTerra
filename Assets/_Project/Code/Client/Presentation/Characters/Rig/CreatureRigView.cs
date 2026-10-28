@@ -38,6 +38,12 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
         public IReadOnlyList<CreatureBone> PoseBoneOrder => _poseBoneOrder;
 
         public float ArmatureScale { get; private set; } = 1f;
+        public bool HasTailChainParts { get; private set; }
+
+        public void SetTailChainPresent(bool present)
+        {
+            HasTailChainParts = present;
+        }
 
         public void Bind(CreatureRigDefinition rig)
         {

@@ -8,7 +8,7 @@ namespace _Project.Code.Editor.Vox
     [ScriptedImporter(IMPORTER_VERSION, EXTENSION)]
     public sealed class VoxImporter : ScriptedImporter
     {
-        private const int IMPORTER_VERSION = 3;
+        private const int IMPORTER_VERSION = 4;
         private const string EXTENSION = "vox";
         private const string MESH_ID = "mesh";
 
@@ -22,6 +22,16 @@ namespace _Project.Code.Editor.Vox
         private readonly VoxParser _voxParser = new VoxParser();
         private readonly VoxSizeCalculator _voxSizeCalculator = new VoxSizeCalculator();
         public float VoxelSize => _voxSizeCalculator.VoxelSizeOf(_detail);
+
+        public bool ApplyColorGroupsForAuthoring(bool enabled)
+        {
+            if (_hasColorGroups == enabled)
+                return false;
+
+            _hasColorGroups = enabled;
+
+            return true;
+        }
 
         public bool ApplyForAuthoring(VoxDetail detail, VoxPivot pivot, Vector3 customPivotVoxels)
         {

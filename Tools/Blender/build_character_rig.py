@@ -35,6 +35,9 @@ TAIL_ROOT_BACK = 0.1875
 TAIL_ROOT_HEIGHT = 0.5625
 TAIL_TIP_BACK = 0.4375
 TAIL_TIP_HEIGHT = 0.4375
+TAIL_MIDDLE_BACK = 0.46875
+TAIL_CHAIN_TIP_BACK = 0.78125
+TAIL_CHAIN_END_BACK = 1.09375
 
 def bone_table():
     bones = [
@@ -45,6 +48,8 @@ def bone_table():
         ("Neck", "UpperChest", (0, 0, NECK_BOTTOM), (0, 0, NECK_TOP)),
         ("Head", "Neck", (0, 0, NECK_TOP), (0, 0, HEAD_TOP)),
         ("Tail", "Hips", (0, TAIL_ROOT_BACK, TAIL_ROOT_HEIGHT), (0, TAIL_TIP_BACK, TAIL_TIP_HEIGHT)),
+        ("TailMiddle", "Tail", (0, TAIL_MIDDLE_BACK, TAIL_ROOT_HEIGHT), (0, TAIL_CHAIN_TIP_BACK, TAIL_ROOT_HEIGHT)),
+        ("TailTip", "TailMiddle", (0, TAIL_CHAIN_TIP_BACK, TAIL_ROOT_HEIGHT), (0, TAIL_CHAIN_END_BACK, TAIL_ROOT_HEIGHT)),
     ]
 
     for side, sign in (("Left", 1.0), ("Right", -1.0)):

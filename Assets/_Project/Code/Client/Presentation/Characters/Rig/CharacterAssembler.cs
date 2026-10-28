@@ -52,6 +52,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             List<GameObject> objects = new List<GameObject>();
             List<MeshRenderer> renderers = new List<MeshRenderer>();
             Transform torso = null;
+            view.SetTailChainPresent(false);
 
             if (_partPicker.TryPick(appearance, _catalog, _picked) == false)
                 Debug.LogError($"Appearance of race {appearance.RaceId} is outside the character catalog; built without parts.");
@@ -72,6 +73,8 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
         private Transform CreateParts(CreatureRigView view, List<GameObject> objects, List<MeshRenderer> renderers, CombatantRenderParts renderParts)
         {
             Transform torso = null;
+            bool hasMiddle = false;
+            bool hasTip = false;
 
             for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
             {
@@ -90,7 +93,11 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
                     continue;
 
                 CreateOnBone(view, part, objects, renderers, renderParts, RenderPartKind.Attachment);
+                hasMiddle |= part.Bone == CreatureBone.TailMiddle;
+                hasTip |= part.Bone == CreatureBone.TailTip;
             }
+
+            view.SetTailChainPresent(hasMiddle && hasTip);
 
             return torso;
         }

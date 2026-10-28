@@ -1,0 +1,98 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cffe2ce35ab6e14a8f4ae31f12ac175, type: 3}
+  m_Name: Lizardfolk
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Characters.CharacterRace
+  _id: 4
+  _displayName: Lizardfolk
+  _genders:
+  - _name: Male
+    _headPart: 80
+    _torsoPart: 90
+    _faces:
+    - _name: Neutral
+      _part: 80
+    - _name: Open
+      _part: 81
+    _features:
+    - _name: Horns
+      _part: 84
+    - _name: Frill
+      _part: 86
+    - _name: Webbed crest
+      _part: 88
+  - _name: Female
+    _headPart: 82
+    _torsoPart: 91
+    _faces:
+    - _name: Neutral
+      _part: 82
+    - _name: Open
+      _part: 83
+    _features:
+    - _name: Horns
+      _part: 85
+    - _name: Frill
+      _part: 87
+    - _name: Webbed crest
+      _part: 89
+  _handLeftPart: 95
+  _handRightPart: 96
+  _footLeftPart: 5
+  _footRightPart: 6
+  _bodyAttachments: 5c5d5e
+  _hairstyleTitle: Hairstyle
+  _hairstyles: []
+  _faceTitle: Eyes
+  _featureTitle: Extra
+  _skinColors:
+  - {r: 0.59607846, g: 0.7019608, b: 0.53333336, a: 1}
+  - {r: 0.49019608, g: 0.63529414, b: 0.40392157, a: 1}
+  - {r: 0.31764707, g: 0.4117647, b: 0.2627451, a: 1}
+  - {r: 0.65882355, g: 0.67058825, b: 0.47843137, a: 1}
+  - {r: 0.5764706, g: 0.5921569, b: 0.3254902, a: 1}
+  - {r: 0.3764706, g: 0.38431373, b: 0.21176471, a: 1}
+  - {r: 0.78039217, g: 0.7019608, b: 0.5568628, a: 1}
+  - {r: 0.74509805, g: 0.63529414, b: 0.43529412, a: 1}
+  - {r: 0.4862745, g: 0.4117647, b: 0.28235295, a: 1}
+  - {r: 0.4745098, g: 0.6784314, b: 0.6313726, a: 1}
+  - {r: 0.32156864, g: 0.6039216, b: 0.5372549, a: 1}
+  - {r: 0.20784314, g: 0.39215687, b: 0.34901962, a: 1}
+  - {r: 0.56078434, g: 0.63529414, b: 0.69803923, a: 1}
+  - {r: 0.4392157, g: 0.54509807, b: 0.6313726, a: 1}
+  - {r: 0.28627452, g: 0.3529412, b: 0.4117647, a: 1}
+  - {r: 0.73333335, g: 0.5568628, b: 0.5019608, a: 1}
+  - {r: 0.68235296, g: 0.43529412, b: 0.35686275, a: 1}
+  - {r: 0.44313726, g: 0.28235295, b: 0.23137255, a: 1}
+  - {r: 0.6666667, g: 0.5411765, b: 0.7607843, a: 1}
+  - {r: 0.5882353, g: 0.4117647, b: 0.7176471, a: 1}
+  - {r: 0.38431373, g: 0.26666668, b: 0.46666667, a: 1}
+  - {r: 0.7607843, g: 0.45882353, b: 0.44313726, a: 1}
+  - {r: 0.72156864, g: 0.29803923, b: 0.2784314, a: 1}
+  - {r: 0.47058824, g: 0.19215687, b: 0.18039216, a: 1}
+  - {r: 0.9098039, g: 0.91764706, b: 0.8862745, a: 1}
+  - {r: 0.6, g: 0.6392157, b: 0.6509804, a: 1}
+  - {r: 0.85490197, g: 0.78431374, b: 0.45490196, a: 1}
+  - {r: 0.84705883, g: 0.7490196, b: 0.29411766, a: 1}
+  - {r: 0.54901963, g: 0.4862745, b: 0.19215687, a: 1}
+  - {r: 0.43137255, g: 0.53333336, b: 0.78039217, a: 1}
+  - {r: 0.25882354, g: 0.40392157, b: 0.74509805, a: 1}
+  - {r: 0.16862746, g: 0.2627451, b: 0.4862745, a: 1}
+  _hairColors:
+  - {r: 1, g: 1, b: 1, a: 1}
+  _eyeColors:
+  - {r: 0.8784314, g: 0.6784314, b: 0.25490198, a: 1}
+  - {r: 0.9098039, g: 0.48235294, b: 0.1882353, a: 1}
+  - {r: 0.67058825, g: 0.8392157, b: 0.3254902, a: 1}
+  - {r: 0.39215687, g: 0.7882353, b: 0.8784314, a: 1}
+  - {r: 0.827451, g: 0.34117648, b: 0.29411766, a: 1}
+  - {r: 0.6784314, g: 0.49019608, b: 0.8666667, a: 1}

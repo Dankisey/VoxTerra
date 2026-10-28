@@ -20,6 +20,9 @@ namespace _Project.Code.Shared.Characters
             PickBody(race, gender, picked);
             picked.Attachments.Clear();
 
+            if (TryAddBodyAttachments(race.BodyAttachments, catalog, picked) == false)
+                return false;
+
             bool hasOptions = TryAddAttachment(race.Hairstyles, appearance.Hairstyle, catalog, picked)
                 && TryPickFace(gender.Faces, appearance.Face, catalog, picked)
                 && TryAddAttachment(gender.Features, appearance.Feature, catalog, picked);
@@ -43,6 +46,22 @@ namespace _Project.Code.Shared.Characters
             picked.MainParts[(int)CharacterSlot.HandRight] = race.HandRightPart;
             picked.MainParts[(int)CharacterSlot.FootLeft] = race.FootLeftPart;
             picked.MainParts[(int)CharacterSlot.FootRight] = race.FootRightPart;
+        }
+
+        private bool TryAddBodyAttachments(byte[] parts, CharacterPartCatalog catalog, PickedAppearance picked)
+        {
+            for (int index = 0; index < parts.Length; index++)
+            {
+                bool isAttachment = catalog.TryGetPart(parts[index], out CharacterPart part)
+                    && part.Slot == CharacterSlot.Attachment;
+
+                if (isAttachment == false)
+                    return false;
+
+                picked.Attachments.Add(parts[index]);
+            }
+
+            return true;
         }
 
         private bool TryPickFace(CharacterRaceOption[] options, byte index, CharacterPartCatalog catalog, PickedAppearance picked)

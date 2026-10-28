@@ -94,6 +94,17 @@ Shader "VoxTerra/Character Vertex Color"
                 if (index == 4)
                     return UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _ClothingColor).rgb;
 
+                half3 skin = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _SkinColor).rgb;
+
+                if (index == 5)
+                    return saturate(skin * 0.82h + 49.0h / 255.0h) * (255.0h / 254.0h);
+
+                if (index == 6)
+                    return skin * 0.85h * (255.0h / 253.0h);
+
+                if (index == 7)
+                    return (skin * 0.4h + 10.0h / 255.0h) * (255.0h / 252.0h);
+
                 return half3(1, 1, 1);
             }
 

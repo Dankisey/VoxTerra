@@ -419,10 +419,130 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: e5b5f41116585a14b84caf9772860860, type: 3}
+  - _id: 80
+    _name: LizardMaleHeadNeutral
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 6fde4d3d1c2b508428b779505384da3b, type: 3}
+  - _id: 81
+    _name: LizardMaleHeadOpen
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 8a48294e1e55f4c49ad2debadf649fde, type: 3}
+  - _id: 82
+    _name: LizardFemaleHeadNeutral
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 9615d0bc6823d464681d183831f90054, type: 3}
+  - _id: 83
+    _name: LizardFemaleHeadOpen
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 8bf92222c90a79f4ea42b8394bcce8b9, type: 3}
+  - _id: 84
+    _name: LizardMaleHorns
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 2121090cf7db9e74d83b5b2a1bde00cd, type: 3}
+  - _id: 85
+    _name: LizardFemaleHorns
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 00c2d887b7bb5b24bb044a4cf3c83fa2, type: 3}
+  - _id: 86
+    _name: LizardMaleFrill
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: a394af151e958ff44bedbd041471f609, type: 3}
+  - _id: 87
+    _name: LizardFemaleFrill
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 1b07799762f60e346bc4dc965b6530b4, type: 3}
+  - _id: 88
+    _name: LizardMaleWebbedCrest
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: cddd75fb8b5a05142aa915c648b1f97c, type: 3}
+  - _id: 89
+    _name: LizardFemaleWebbedCrest
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 8ea750efdc6df4e4487dc208c7e3f85e, type: 3}
+  - _id: 90
+    _name: LizardMaleTorso
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 3ca6568205a57444abbd0a063b7902cc, type: 3}
+  - _id: 91
+    _name: LizardFemaleTorso
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: d6fd6918a49d19048badd8077e149619, type: 3}
+  - _id: 92
+    _name: LizardTailBase
+    _slot: 6
+    _bone: 28
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 7678cc174bc47f64baee5b067b61d772, type: 3}
+  - _id: 93
+    _name: LizardTailMiddle
+    _slot: 6
+    _bone: 37
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 9f5f5b9c77a2a3740a4162de91d8a7ab, type: 3}
+  - _id: 94
+    _name: LizardTailTip
+    _slot: 6
+    _bone: 38
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 682e6b90fa626db4388ab094c19e2533, type: 3}
+  - _id: 95
+    _name: LizardHandLeft
+    _slot: 2
+    _bone: 10
+    _offset: {x: -0.0625, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 8d3ff84962977664586140e9e2b29ef4, type: 3}
+  - _id: 96
+    _name: LizardHandRight
+    _slot: 3
+    _bone: 14
+    _offset: {x: 0.0625, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: bfa2edeb696eeba468d41bf1cfd8a739, type: 3}
   _races:
   - {fileID: 11400000, guid: 13e218e461d22ca44b4af2c9fd90260e, type: 2}
   - {fileID: 11400000, guid: d1df21454415f4a45801c2ead662e8c0, type: 2}
   - {fileID: 11400000, guid: eacee7a9e81393c43b6f2daab3d7b7c2, type: 2}
+  - {fileID: 11400000, guid: 78b21e1554da70e45b1b25f35c9d6586, type: 2}
   _clothingColors:
   - {r: 0.3, g: 0.52, b: 0.85, a: 1}
   - {r: 0.85, g: 0.35, b: 0.3, a: 1}
