@@ -288,6 +288,7 @@ MonoBehaviour:
         _frequency: 4
         _offset: 0
         _pulseShare: 1
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0.03, z: 0}
         _negativeAmplitude: {x: 0, y: 0.03, z: 0}
         _inWorldAxes: 0

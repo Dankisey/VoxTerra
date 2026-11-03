@@ -47,8 +47,8 @@ namespace _Project.Code.Editor.Mobs
 
         private const int PACK_ATTACK_LIMIT = 2;
         private const float MOVEMENT_RADIUS = 0.28f;
-        private const float MOVEMENT_HEIGHT = 1.32f;
-        private const float SWIMMING_HITBOX_PIVOT_HEIGHT = 1.1f;
+        private const float MOVEMENT_HEIGHT = 1.53f;
+        private const float SWIMMING_HITBOX_PIVOT_HEIGHT = 1.235f;
 
         private const float ATTACK_WAIT_DISTANCE = 4f;
         private const float ATTACK_APPROACH_DISTANCE = 9f;
@@ -71,8 +71,8 @@ namespace _Project.Code.Editor.Mobs
 
         private readonly Vector3 _spearGripVoxels = new Vector3(3f, 40f, 3f);
 
-        private readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 0.63f, 0f), new float3(0.36f, 0.54f, 0.36f));
-        private readonly BodyBox _headBox = new BodyBox(new float3(0f, 1.08f, 0.045f), new float3(0.54f, 0.54f, 0.54f));
+        private readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 0.765f, 0f), new float3(0.36f, 0.54f, 0.36f));
+        private readonly BodyBox _headBox = new BodyBox(new float3(0f, 1.215f, 0.045f), new float3(0.54f, 0.54f, 0.54f));
         private readonly ContentAssetStore _contentAssetStore = new ContentAssetStore();
         private readonly GoblinContentBuilder _goblinContentBuilder = new GoblinContentBuilder();
         private readonly GoblinSpearmanGaitSettings _goblinSpearmanGaitSettings = new GoblinSpearmanGaitSettings();

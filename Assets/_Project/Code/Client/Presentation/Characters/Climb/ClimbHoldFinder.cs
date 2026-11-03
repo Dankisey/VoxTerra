@@ -8,10 +8,10 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
     public sealed class ClimbHoldFinder
     {
         private const float SEARCH_STEP = 0.1f;
-        private const float HAND_MAX_RAISE = 0.5f;
-        private const float HAND_MAX_DROP = 1f;
-        private const float HAND_MAX_SLIDE = 0.5f;
-        private const float HAND_MAX_CEILING = 1f;
+        private const float HAND_MAX_RAISE = 0.625f;
+        private const float HAND_MAX_DROP = 1.25f;
+        private const float HAND_MAX_SLIDE = 0.625f;
+        private const float HAND_MAX_CEILING = 1.25f;
         private const float MIN_LENGTH = 0.0001f;
         private readonly VoxelRaycast _voxelRaycast;
 

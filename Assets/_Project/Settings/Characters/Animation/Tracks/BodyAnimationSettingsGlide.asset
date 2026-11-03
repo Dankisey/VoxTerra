@@ -121,14 +121,16 @@ MonoBehaviour:
       _from:
         _point: {x: 0, y: 0, z: 0}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: 90
+        _rollDegrees: 90
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
         _point: {x: 0, y: 0, z: 0}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: 90
+        _rollDegrees: 90
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
@@ -154,14 +156,16 @@ MonoBehaviour:
       _from:
         _point: {x: 0, y: 0, z: 0}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: -90
+        _rollDegrees: -90
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
         _point: {x: 0, y: 0, z: 0}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: -90
+        _rollDegrees: -90
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
@@ -207,6 +211,7 @@ MonoBehaviour:
         _wave: 0
         _frequency: 1
         _offset: 0
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0, z: 0.05}
         _negativeAmplitude: {x: 0, y: 0, z: 0.05}
         _inWorldAxes: 0
@@ -248,6 +253,7 @@ MonoBehaviour:
         _wave: 0
         _frequency: 1
         _offset: 0.5
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0, z: 0.05}
         _negativeAmplitude: {x: 0, y: 0, z: 0.05}
         _inWorldAxes: 0

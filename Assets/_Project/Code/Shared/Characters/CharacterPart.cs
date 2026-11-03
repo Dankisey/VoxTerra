@@ -27,6 +27,9 @@ namespace _Project.Code.Shared.Characters
         [Tooltip("Mesh drawn for this part. Its colour comes from the vertex colour.")]
         [SerializeField] private Mesh _mesh;
 
+        [Tooltip("Extra pieces of this part that follow their own bones, such as finger phalanges of a hand.")]
+        [SerializeField] private CharacterPartPiece[] _pieces = new CharacterPartPiece[0];
+
         public CharacterPart()
         {
         }
@@ -63,5 +66,14 @@ namespace _Project.Code.Shared.Characters
         public Vector3 Rotation => _rotation;
 
         public Mesh Mesh => _mesh;
+
+        public CharacterPartPiece[] Pieces => _pieces;
+
+        public CharacterPart WithPieces(CharacterPartPiece[] pieces)
+        {
+            _pieces = pieces;
+
+            return this;
+        }
     }
 }

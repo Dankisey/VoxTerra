@@ -116,8 +116,29 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             if (bone == null)
                 return;
 
-            GameObject partObject = CreatePartObject(part, objects, renderers, renderParts, kind);
+            GameObject partObject = CreatePartObject(part.Name, part.Mesh, part.Bone, objects, renderers, renderParts, kind);
             _bonePlacement.Apply(partObject.transform, bone, view.RestRotationOf(part.Bone), part.Offset, part.Rotation);
+
+            foreach (CharacterPartPiece piece in part.Pieces)
+                CreatePieceIfBoneExists(view, piece, objects, renderers, renderParts, kind);
+        }
+
+        private void CreatePieceIfBoneExists(
+            CreatureRigView view,
+            CharacterPartPiece piece,
+            List<GameObject> objects,
+            List<MeshRenderer> renderers,
+            CombatantRenderParts renderParts,
+            RenderPartKind kind
+        )
+        {
+            Transform bone = view.BoneOf(piece.Bone);
+
+            if (bone == null)
+                return;
+
+            GameObject pieceObject = CreatePartObject(piece.Name, piece.Mesh, piece.Bone, objects, renderers, renderParts, kind);
+            _bonePlacement.Apply(pieceObject.transform, bone, view.RestRotationOf(piece.Bone), piece.Offset, Vector3.zero);
         }
 
         private Transform CreateTorso(
@@ -128,24 +149,26 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             CombatantRenderParts renderParts
         )
         {
-            GameObject partObject = CreatePartObject(part, objects, renderers, renderParts, RenderPartKind.Body);
+            GameObject partObject = CreatePartObject(part.Name, part.Mesh, part.Bone, objects, renderers, renderParts, RenderPartKind.Body);
             partObject.transform.SetParent(view.transform, false);
 
             return partObject.transform;
         }
 
         private GameObject CreatePartObject(
-            CharacterPart part,
+            string name,
+            Mesh mesh,
+            CreatureBone bone,
             List<GameObject> objects,
             List<MeshRenderer> renderers,
             CombatantRenderParts renderParts,
             RenderPartKind kind
         )
         {
-            GameObject partObject = new GameObject(part.Name);
+            GameObject partObject = new GameObject(name);
             MeshRenderer renderer = partObject.AddComponent<MeshRenderer>();
 
-            partObject.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
+            partObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             renderer.sharedMaterial = _material;
 
             _properties.Clear();
@@ -154,7 +177,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
             objects.Add(partObject);
             renderers.Add(renderer);
-            renderParts.Add(renderer, kind, part.Bone);
+            renderParts.Add(renderer, kind, bone);
 
             return partObject;
         }

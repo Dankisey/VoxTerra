@@ -21,9 +21,9 @@ namespace _Project.Code.Tests.Combat
 
         private const float ALLOWED_PENETRATION = 0.03f;
 
-        private const float MIN_BOW_HAND_FORWARD = 0.3f;
+        private const float MIN_BOW_HAND_FORWARD = 0.375f;
 
-        private const float MAX_BOW_HAND_HORIZONTAL = 0.45f;
+        private const float MAX_BOW_HAND_HORIZONTAL = 0.5625f;
 
         private readonly CombatActionPhase[] _phases =
         {

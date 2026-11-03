@@ -16,7 +16,7 @@ MonoBehaviour:
   _speciesName: Goblin Spearman
   _faction: 2
   _radius: 0.28
-  _height: 1.32
+  _height: 1.53
   _personalSpaceRadius: 0.8
   _moveSpeed: 5
   _locomotion: 0
@@ -44,7 +44,7 @@ MonoBehaviour:
   _torsoBox:
     Center:
       x: 0
-      y: 0.63
+      y: 0.765
       z: 0
     Size:
       x: 0.36
@@ -53,14 +53,14 @@ MonoBehaviour:
   _headBox:
     Center:
       x: 0
-      y: 1.08
+      y: 1.215
       z: 0.045
     Size:
       x: 0.54
       y: 0.54
       z: 0.54
   _headDamageMultiplier: 1
-  _swimmingHitboxPivotHeight: 1.1
+  _swimmingHitboxPivotHeight: 1.235
   _hasStaggerHitbox: 0
   _staggerTorsoBox:
     Center:

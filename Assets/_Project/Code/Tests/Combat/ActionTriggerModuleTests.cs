@@ -24,7 +24,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class ActionTriggerModuleTests
     {
-        private const ulong BASELINE_HASH = 7001264534949003181UL;
+        private const ulong BASELINE_HASH = 14068719238058163201UL;
         private const ulong UNKNOWN_HASH = 12638153115695167455UL;
         private const ushort ACTION_ID = 501;
         private const ushort PROJECTILE_ID = 502;

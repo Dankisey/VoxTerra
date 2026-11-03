@@ -9,6 +9,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         internal const string POINT_FIELD = nameof(_point);
         internal const string LEAN_DEGREES_FIELD = nameof(_leanDegrees);
         internal const string TWIST_DEGREES_FIELD = nameof(_twistDegrees);
+        internal const string ROLL_DEGREES_FIELD = nameof(_rollDegrees);
         internal const string WEAPON_DIRECTION_FIELD = nameof(_weaponDirection);
         internal const string WEAPON_ROLL_DEGREES_FIELD = nameof(_weaponRollDegrees);
         internal const string HEIGHT_SHARE_FIELD = nameof(_heightShare);
@@ -24,6 +25,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         [Tooltip("Turn of the part around the body, in degrees.")]
         [SerializeField, Range(-180f, 180f)] private float _twistDegrees;
+
+        [Tooltip("Roll of the part around the body's forward axis, in degrees. Turns an empty hand palm down; plus rolls the top of the part to the left.")]
+        [SerializeField, Range(-180f, 180f)] private float _rollDegrees;
 
         [Tooltip("Which way the held weapon points from the hand: the blade of a sword, the upper limb of a bow. Length is ignored.")]
         [SerializeField] private Vector3 _weaponDirection = Vector3.up;
@@ -49,6 +53,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public float TwistDegrees => _twistDegrees;
 
+        public float RollDegrees => _rollDegrees;
+
         public Vector3 WeaponDirection =>
             _weaponDirection.sqrMagnitude < MIN_DIRECTION_SQR_LENGTH ? Vector3.up : _weaponDirection.normalized;
 
@@ -66,6 +72,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public PosePartKey WithTwist(float degrees)
         {
             _twistDegrees = degrees;
+
+            return this;
+        }
+
+        public PosePartKey WithRoll(float degrees)
+        {
+            _rollDegrees = degrees;
 
             return this;
         }

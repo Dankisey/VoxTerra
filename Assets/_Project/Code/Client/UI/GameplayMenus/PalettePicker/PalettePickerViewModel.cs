@@ -1,4 +1,5 @@
 using _Project.Code.Client.UI.GameplayMenus.CharacterEditor;
+using _Project.Code.Shared.Characters;
 using R3;
 using UnityEngine;
 
@@ -18,8 +19,13 @@ namespace _Project.Code.Client.UI.GameplayMenus.PalettePicker
         public ReadOnlyReactiveProperty<bool> IsOpen => _isOpen;
         public AppearancePalette Palette { get; private set; }
         public string Title => Palette.ToString();
-        public Color[] Colors => _editor.Choices.ColorsOf(_editor.Appearance.CurrentValue, Palette);
+        public ColorRamp[] Colors => _editor.Choices.ColorsOf(_editor.Appearance.CurrentValue, Palette);
         public int SelectedIndex => _editor.Choices.SelectedColorOf(_editor.Appearance.CurrentValue, Palette);
+
+        public Color SwatchColorOf(ColorRamp ramp)
+        {
+            return _editor.Choices.SwatchColorOf(ramp);
+        }
 
         public void Open(AppearancePalette palette)
         {

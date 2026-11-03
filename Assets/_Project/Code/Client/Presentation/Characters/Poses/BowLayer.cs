@@ -2,6 +2,7 @@ using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Aiming;
@@ -90,6 +91,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public float HeadPitch => _track.HeadLookPitch;
 
+        public CreatureBone StringHand => _stringHand;
+
+        public bool HoldsBow => _hasHeldBow;
+
+        public CombatActionPhase StringPhase => _stringPhase;
+
         public void SampleAt(in HumanoidPoseInput input, bool hasStrike, Transform rigTransform, IWorld world)
         {
             PoseClock clock = input.Clock;
@@ -133,14 +140,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public void ChooseHands(Transform rigTransform)
         {
-            CreatureBone bowHand = CreatureBone.RightHand;
-            Quaternion placement = Quaternion.identity;
-            _hasHeldBow = HasBow && _pose.Equipment.TryGetHeldPiece(out bowHand, out placement);
-            _stringHand = _handBonePicker.OppositeHandOf(bowHand);
+            WeaponHold hold = new WeaponHold(CreatureBone.RightHand);
+            _hasHeldBow = HasBow && _pose.Equipment.TryGetHeldPiece(out hold);
+            _stringHand = _handBonePicker.OppositeHandOf(hold.Bone);
 
             PoseTrackHands hands = _hasHeldBow
-                ? new PoseTrackHands(bowHand, PoseTrackGrip.Bow, placement)
-                : new PoseTrackHands(bowHand, PoseTrackGrip.IgnoreHandRoleTargets, UnityEngine.Quaternion.identity);
+                ? new PoseTrackHands(PoseTrackGrip.Bow, hold)
+                : new PoseTrackHands(PoseTrackGrip.IgnoreHandRoleTargets, new WeaponHold(hold.Bone));
             _track.ShowAt(_moment.Track, _moment.PhaseIndex, _moment.PhaseShare, Weight, hands);
 
             if (HasBow == false)
@@ -176,9 +182,17 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Transform stringHand = isDrawing ? rig.BoneOf(_stringHand) : null;
 
             if (stringHand != null)
-                _pose.Equipment.ApplyBowPose(stringHand.position, _aimDirection);
+                _pose.Equipment.ApplyBowPose(StringPointOf(rig, stringHand), _aimDirection);
             else
                 _pose.Equipment.ResetBowPose();
+        }
+
+        private Vector3 StringPointOf(CreatureRigView rig, Transform stringHand)
+        {
+            Vector3 hook = _settings.Body.HandShapes.StringHookPointOf(_stringHand);
+            Vector3 localHook = Quaternion.Inverse(rig.RestRotationOf(_stringHand)) * hook;
+
+            return stringHand.TransformPoint(localHook);
         }
 
         private void FollowAim(in HumanoidPoseInput input, Transform rigTransform, IWorld world)

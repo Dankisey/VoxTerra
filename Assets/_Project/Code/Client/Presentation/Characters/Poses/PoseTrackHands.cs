@@ -1,21 +1,20 @@
+using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Shared.Characters;
-using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     public readonly struct PoseTrackHands
     {
-        public PoseTrackHands(CreatureBone weaponHand, PoseTrackGrip grip, Quaternion weaponPlacement)
+        public PoseTrackHands(PoseTrackGrip grip, WeaponHold weaponHold)
         {
-            WeaponHand = weaponHand;
             Grip = grip;
-            WeaponPlacement = weaponPlacement;
+            WeaponHold = weaponHold;
         }
-
-        public CreatureBone WeaponHand { get; }
 
         public PoseTrackGrip Grip { get; }
 
-        public Quaternion WeaponPlacement { get; }
+        public WeaponHold WeaponHold { get; }
+
+        public CreatureBone WeaponHand => WeaponHold.Bone;
     }
-    }
+}

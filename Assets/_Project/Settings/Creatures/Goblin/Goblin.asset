@@ -15,7 +15,7 @@ MonoBehaviour:
   _speciesName: Goblin
   _rig: {fileID: 11400000, guid: 2587ae2cde404c8e2d03ace8c48b3a56, type: 2}
   _model: {fileID: 4082182535244632983, guid: 3d5d4fe75f28d5542a4d26fdc765c564, type: 3}
-  _animation: {fileID: 11400000, guid: 3cbf68dc8db980246849b73af10c4a91, type: 2}
+  _animation: {fileID: 11400000, guid: 6f6bb0e152995594897a8b234520724f, type: 2}
   _gaits:
     _gaits:
     - _name: Walk
@@ -35,6 +35,7 @@ MonoBehaviour:
       - 0.5
       _bodyWaveDegrees: 0
     _switchMargin: 0.3
+  _layerOrder: 010000000b000000020000000c0000000a0000000000000007000000
   _wings: {fileID: 0}
   _parts:
   - _name: Head and ears
@@ -85,12 +86,21 @@ MonoBehaviour:
   _jawBreathDegrees: 2
   _breathSeconds: 2.4
   _tail:
+    _seatedLiftDegrees: 110
+    _chainSeatedPitchDegrees: 10
+    _chainSeatedRootSlide: 0.125
     _runLiftDegrees: 25
     _fullLiftSpeed: 5
     _turnSwingDegrees: 20
     _fullSwingTurnSpeed: 180
     _strideBobDegrees: 6
     _timeConstant: 0.15
+    _idleSwayDegrees: 6
+    _idleSwaySeconds: 3.8
+    _middleTurnShare: 0.3
+    _tipTurnShare: 0.2
+    _middleTimeConstant: 0.12
+    _tipTimeConstant: 0.24
   _idle:
     _isEnabled: 0
     _fadeOutSpeed: 0.7

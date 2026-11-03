@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation.Characters.Hands;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Combat.Actions;
 using UnityEngine;
@@ -25,6 +26,12 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         [Tooltip("How far the second hand swings out from the straight way to the grip at its middle, in meters at the natural character size, along the body: x to the right, y up, z forward. Keeps the hand out of a wide body.")]
         [SerializeField] private Vector3 _gripReachArc;
 
+        [Tooltip("Shape of empty hands during the windup of a strike without a weapon. A fist for a punch or kick, a pinch for a thrown knife.")]
+        [SerializeField] private HandShape _emptyHandShape = HandShape.Fist;
+
+        [Tooltip("Shape of empty hands from the active phase on, after a thrown item leaves the hand.")]
+        [SerializeField] private HandShape _releasedHandShape = HandShape.Fist;
+
         [Tooltip("Whether this strike puts the weapon back into its sheath while it holds the final pose. True for the last strike of a combo, so the combo ends where it began.")]
         [SerializeField] private bool _sheathesOnFinish;
 
@@ -37,6 +44,8 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         public float GripReachSeconds => _gripReachSeconds;
         public Vector3 GripReachArc => _gripReachArc;
         public bool SheathesOnFinish => _sheathesOnFinish;
+        public HandShape EmptyHandShape => _emptyHandShape;
+        public HandShape ReleasedHandShape => _releasedHandShape;
 
         internal void Configure(PoseTrack track)
         {

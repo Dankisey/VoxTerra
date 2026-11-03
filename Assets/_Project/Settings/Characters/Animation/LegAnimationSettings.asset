@@ -19,6 +19,8 @@ MonoBehaviour:
   _footClearanceShare: 0.35
   _maxStepsPerSecond: 12
   _stepReachUseShare: 0.8
+  _relativeStepLength: 1.15
+  _stepLengthSpeedExponent: 0.3
   _minStepsPerSecond: 1.2
   _minStepLength: 0.0948
   _stepLeadShare: 1

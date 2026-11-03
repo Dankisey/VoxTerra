@@ -288,7 +288,7 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void ClimbingGoblin_KeepsBothHandsOnTheWallDuringItsClimbCycle()
         {
-            MovementBody shape = new MovementBody { Radius = 0.28f, Height = 1.32f };
+            MovementBody shape = new MovementBody { Radius = 0.28f, Height = 1.53f };
             ClimbState climb = new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ };
             MobHumanoidPose climbing = new MobHumanoidPose(_body, _bow, _combat, _presentation, new WallWorld(),
                 actionMotionFinderDependency: _testComposition.Get<ActionMotionFinder>(),
@@ -361,7 +361,7 @@ namespace _Project.Code.Tests.Creatures
         {
             const float SPEED = 3f;
             _body.Root.transform.position += Vector3.forward * SPEED * SimulationTime.TICK_DELTA;
-            MovementBody shape = new MovementBody { Radius = 0.28f, Height = 1.32f };
+            MovementBody shape = new MovementBody { Radius = 0.28f, Height = 1.53f };
             float3 aim = (float3)_body.Root.transform.position + new float3(0f, 1f, 10f);
             MobPoseFrame frame = new MobPoseFrame { Action = action, AimPoint = aim, LookPoint = aim, Shape = shape, IsSwimming = true, IsAlert = true };
             _pose.Drive(frame, Clock(tick));

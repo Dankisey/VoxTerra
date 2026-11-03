@@ -24,7 +24,7 @@ namespace _Project.Code.Client.Presentation.Characters.Glide
 
         [Header("Placement")]
         [Tooltip("Height above the feet origin the body turns around, in meters: about the chest, where the body hangs from the bar.")]
-        [SerializeField, Min(0f)] private float _bodyPivotHeight = 1.3f;
+        [SerializeField, Min(0f)] private float _bodyPivotHeight = 1.4875f;
 
         [Tooltip("Height of the wing above the body pivot along the glider up, in meters.")]
         [SerializeField, Min(0f)] private float _wingAbovePivot = 0.95f;

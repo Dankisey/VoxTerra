@@ -17,7 +17,7 @@ namespace _Project.Code.Tests.Characters
     public sealed class PlayerPresentationReaderTests
     {
         private const float RADIUS = 0.4f;
-        private const float HEIGHT = 1.9375f;
+        private const float HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const byte RACE = 1;
         private const byte OTHER_HAIRSTYLE = 2;
         private const uint ACTION_STARTED_AT_TICK = 40u;

@@ -84,12 +84,12 @@ namespace _Project.Code.Tests.Characters
             _objects.Clear();
         }
 
-        public Color[] ColorsOf(int count)
+        public ColorRamp[] ColorsOf(int count)
         {
-            Color[] colors = new Color[count];
+            ColorRamp[] colors = new ColorRamp[count];
 
             for (int index = 0; index < count; index++)
-                colors[index] = new Color(index * 0.1f, 0.5f, 1f - index * 0.1f);
+                colors[index] = new ColorRamp(new Color(index * 0.1f, 0.5f, 1f - index * 0.1f));
 
             return colors;
         }
@@ -109,6 +109,16 @@ namespace _Project.Code.Tests.Characters
             return new CharacterPart(id, "Part " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf());
         }
 
+        public CharacterPart HandOf(byte id, CharacterSlot slot, CreatureBone firstFinger, CreatureBone lastFinger)
+        {
+            List<CharacterPartPiece> pieces = new List<CharacterPartPiece>();
+
+            for (CreatureBone bone = firstFinger; bone <= lastFinger; bone++)
+                pieces.Add(new CharacterPartPiece(bone.ToString(), bone, Vector3.zero, MeshOf()));
+
+            return PartOf(id, slot).WithPieces(pieces.ToArray());
+        }
+
         private CharacterRace CreateRace(string name)
         {
             CharacterRace race = ScriptableObject.CreateInstance<CharacterRace>();
@@ -124,8 +134,8 @@ namespace _Project.Code.Tests.Characters
             {
                 PartOf(HEAD, CharacterSlot.Head),
                 PartOf(TORSO, CharacterSlot.Torso),
-                PartOf(HAND_LEFT, CharacterSlot.HandLeft),
-                PartOf(HAND_RIGHT, CharacterSlot.HandRight),
+                HandOf(HAND_LEFT, CharacterSlot.HandLeft, CreatureBone.LeftThumbProximal, CreatureBone.LeftLittleDistal),
+                HandOf(HAND_RIGHT, CharacterSlot.HandRight, CreatureBone.RightThumbProximal, CreatureBone.RightLittleDistal),
                 PartOf(FOOT_LEFT, CharacterSlot.FootLeft),
                 PartOf(FOOT_RIGHT, CharacterSlot.FootRight),
                 PartOf(FACE, CharacterSlot.Attachment),

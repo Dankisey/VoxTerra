@@ -18,7 +18,7 @@ MonoBehaviour:
   _straightDistance: 20
   _radius: 0.05
   _lifetimeTicks: 270
-  _launchOffset: {x: 0.421, y: -0.209, z: 0.305}
+  _launchOffset: {x: 0.525, y: -0.1625, z: 0.3813}
   _maxSubstep: 0.5
   _restTicks: 600
   _maxRestingOnBody: 3

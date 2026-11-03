@@ -25,7 +25,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public bool IsShown => Weight > NO_WEIGHT;
 
-        public PoseTrackHands Hands { get; private set; } = new PoseTrackHands(_Project.Code.Shared.Characters.CreatureBone.RightHand, PoseTrackGrip.EmptyHands, UnityEngine.Quaternion.identity);
+        public PoseTrackHands Hands { get; private set; } = new PoseTrackHands(PoseTrackGrip.EmptyHands, new _Project.Code.Client.Presentation.Combat.Weapons.WeaponHold(_Project.Code.Shared.Characters.CreatureBone.RightHand));
 
         public PosePartSample Hips => Of(PosePart.Hips);
 

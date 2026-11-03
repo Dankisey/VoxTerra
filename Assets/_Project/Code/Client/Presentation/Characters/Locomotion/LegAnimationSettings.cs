@@ -38,6 +38,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("How much of the allowed leg reach a normal step actually uses. Below one leaves room for uneven ground.")]
         [SerializeField, Range(0.3f, 1f)] private float _stepReachUseShare = 0.8f;
 
+        [Tooltip("Measured human gait: step length = this × hip height × Froude number ^ exponent, where the Froude number is speed² / (gravity × hip height). About 1.15 for people. Zero steps at the full usable reach at every speed.")]
+        [SerializeField, Min(0f)] private float _relativeStepLength;
+
+        [Tooltip("Exponent of the Froude number in the measured step length; about 0.3 for people.")]
+        [SerializeField, Range(0f, 1f)] private float _stepLengthSpeedExponent = 0.3f;
+
         [Tooltip("Lower limit on step frequency, so a crawl still reads as walking.")]
         [SerializeField, Range(0.2f, 4f)] private float _minStepsPerSecond = 1.2f;
 
@@ -98,6 +104,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("How far the feet are pulled up toward the hips while airborne, as a share of leg length.")]
         [SerializeField, Range(0.1f, 1f)] private float _airTuckShare = 0.72f;
 
+        [Tooltip("Seconds over which a leg stretched on the ground at takeoff shortens to the standing leg length in the air.")]
+        [SerializeField, Min(0.01f)] private float _takeoffStretchSeconds = 0.1f;
+
         [Tooltip("How quickly a foot chases its target point, in seconds. Smaller chases harder.")]
         [SerializeField, Min(0.01f)] private float _chaseTimeConstant = 0.07f;
 
@@ -154,6 +163,10 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float StepReachUseShare => _stepReachUseShare;
 
+        public float RelativeStepLength => _relativeStepLength;
+
+        public float StepLengthSpeedExponent => _stepLengthSpeedExponent;
+
         public float MinHalfStepLength => _minHalfStepLength;
 
         public float StepLeadShare => _stepLeadShare;
@@ -185,6 +198,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float PitchTimeConstant => _pitchTimeConstant;
 
         public float AirTuckShare => _airTuckShare;
+
+        public float TakeoffStretchSeconds => _takeoffStretchSeconds;
 
         public float ChaseTimeConstant => _chaseTimeConstant;
 

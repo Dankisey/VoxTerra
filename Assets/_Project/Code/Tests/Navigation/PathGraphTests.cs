@@ -86,7 +86,7 @@ namespace _Project.Code.Tests.Navigation
             _world.BuildPathGraph();
             PathAgent goblin = Wolf();
             goblin.Radius = 0.28f;
-            goblin.Height = 1.32f;
+            goblin.Height = 1.53f;
             goblin.ClimbBlocks = LEDGE_HEIGHT;
             goblin.JumpBlocks = 3;
             float3 start = new float3(33.5f, top, startZ + 0.5f);

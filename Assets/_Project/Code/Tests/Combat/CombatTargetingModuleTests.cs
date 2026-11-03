@@ -26,7 +26,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class CombatTargetingModuleTests
     {
-        private const ulong BASELINE_HASH = 7001264534949003181UL;
+        private const ulong BASELINE_HASH = 14068719238058163201UL;
         private const float AIM_REACH = 12f;
         private const float CHANGED_REACH = 13f;
         private const float RADIUS = 3f;

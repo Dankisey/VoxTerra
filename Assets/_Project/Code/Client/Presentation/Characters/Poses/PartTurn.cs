@@ -13,10 +13,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (sample.IsPosed == false)
                 return Quaternion.identity;
 
-            return math.mul(
-                quaternion.RotateY(math.radians(sample.TwistDegrees) * share),
-                quaternion.RotateX(math.radians(sample.LeanDegrees) * share)
-            );
+            quaternion twist = quaternion.RotateY(math.radians(sample.TwistDegrees) * share);
+            quaternion lean = quaternion.RotateX(math.radians(sample.LeanDegrees) * share);
+            quaternion roll = quaternion.RotateZ(math.radians(sample.RollDegrees) * share);
+
+            return math.mul(twist, math.mul(lean, roll));
         }
 
         public Quaternion InBody(in PoseFrame frame, Quaternion turn, CreatureBone bone)

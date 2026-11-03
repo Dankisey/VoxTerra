@@ -20,7 +20,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class LastingEffectModuleTests
     {
-        private const ulong BASELINE_HASH = 7001264534949003181UL;
+        private const ulong BASELINE_HASH = 14068719238058163201UL;
         private const ulong UNKNOWN_PAYLOAD_HASH = 12638153115695167455UL;
         private const float ADD = 2.5f;
         private const float CHANGED_ADD = 3.5f;

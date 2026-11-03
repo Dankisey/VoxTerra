@@ -85,7 +85,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         [Header("Hitbox")]
         [Tooltip("A glider hangs face down under the wing, so the torso and head hit boxes tip forward around this height above the feet, in meters.")]
-        [SerializeField, Min(0f)] private float _lyingHitboxCenterHeight = 1.1f;
+        [SerializeField, Min(0f)] private float _lyingHitboxCenterHeight = 1.2875f;
 
         public int OpenHoldTicks => _openHoldTicks;
         public float CrashSpeed => _crashSpeed;

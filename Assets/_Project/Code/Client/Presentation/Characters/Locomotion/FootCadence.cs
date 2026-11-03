@@ -12,6 +12,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const float HALF = 0.5f;
         private const float WHOLE = 1f;
         private const float TURNS_PER_ANGULAR_PERIOD = 2f;
+        private const float GRAVITY = 9.81f;
         private readonly FootReach _footReach;
 
         public FootCadence(FootReach footReachDependency)
@@ -28,7 +29,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             if (speed <= math.EPSILON)
                 return slowest;
 
-            float stance = HALVES_PER_STEP * _footReach.UsableStepReachOf(_footReach.MaxStepReachOf(body), settings) / speed;
+            float usable = _footReach.UsableStepReachOf(_footReach.MaxStepReachOf(body), settings);
+            float stance = HALVES_PER_STEP * PreferredHalfStepOf(speed, usable, body, legs) / speed;
             float longestSwing = legs.MaxSwingTicks * SimulationTime.TICK_DELTA;
             float shortestSwing = math.min(legs.MinSwingTicks * SimulationTime.TICK_DELTA, longestSwing);
             float unbounded = stance / math.max(WHOLE - swingShare, math.EPSILON);
@@ -102,6 +104,19 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float usable = _footReach.UsableStepReachOf(_footReach.MaxStepReachOf(body), settings);
 
             return HalfStepLengthOf(speed, body, swingShare, settings) >= usable * REACH_LIMIT_TOLERANCE;
+        }
+
+        // Human step length grows with speed; matching it keeps short legs from mincing.
+        private float PreferredHalfStepOf(float speed, float usable, in CharacterProportions body, LegAnimationSettings legs)
+        {
+            if (legs.RelativeStepLength <= 0f)
+                return usable;
+
+            float hipHeight = math.max(body.HipHeight, math.EPSILON);
+            float froude = speed * speed / (GRAVITY * hipHeight);
+            float stepLength = legs.RelativeStepLength * hipHeight * math.pow(froude, legs.StepLengthSpeedExponent);
+
+            return math.clamp(stepLength * HALF, math.min(legs.MinHalfStepLength, usable), usable);
         }
     }
 }

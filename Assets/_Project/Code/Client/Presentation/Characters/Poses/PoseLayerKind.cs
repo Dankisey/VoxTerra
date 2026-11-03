@@ -46,6 +46,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         Carried = 20,
 
-        HandReach = 21
+        HandReach = 21,
+
+        HandShape = 22
     }
 }

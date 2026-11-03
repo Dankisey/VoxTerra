@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Combat.Hitboxes;
@@ -28,7 +29,7 @@ namespace _Project.Code.Tests.AI
 
         private const uint FIRST_TICK = 1000u;
         private const float PLAYER_RADIUS = 0.4f;
-        private const float PLAYER_HEIGHT = 1.9375f;
+        private const float PLAYER_HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float PLAYER_HEALTH = 100f;
         private const float DURABLE_PLAYER_HEALTH = 100000f;
         private const byte PLAYER_TEAM = 0;

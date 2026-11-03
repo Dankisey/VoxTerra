@@ -39,6 +39,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 05fde16758aa7dc49920019a53fc2b48
+    m_Address: Assets/_Project/Settings/Creatures/Goblin/GoblinArcherBodyAnimationSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 06afa8a5aa52dca4ca4c34bc9a464fc9
     m_Address: Assets/_Project/Settings/Players/PlayerSettings.asset
     m_ReadOnly: 0
@@ -125,6 +131,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 19ec1a76a131d4d4397ebcc4d11580bd
     m_Address: Assets/_Project/Settings/Combat/Weapons/GoblinSpear.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1aee7aa16a6485d448b21e6022719362
+    m_Address: Assets/_Project/Settings/Creatures/Goblin/GoblinStaggerSeat.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -509,6 +521,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6e99225b22644ad4c8692a7a72ae5b1a
     m_Address: Assets/_Project/Settings/Combat/Animations/TrollEmptyHand.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6f6bb0e152995594897a8b234520724f
+    m_Address: Assets/_Project/Settings/Creatures/Goblin/GoblinArcherAnimationSettings.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

@@ -7,16 +7,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     {
         [Header("Mantle")]
         [Tooltip("Highest ledge the player pulls up onto, in meters above the feet. A jump alone reaches about 1.6 m.")]
-        [SerializeField, Min(0f)] private float _mantleMaxHeight = 2f;
+        [SerializeField, Min(0f)] private float _mantleMaxHeight = 2.19f;
 
         [Tooltip("Highest the ledge may be above the feet for a climber to pull up onto it, in meters. Lower than a pull up from a jump: the climber keeps climbing until the edge is at the hands, never higher, or the hands would grab the air above the wall.")]
-        [SerializeField, Min(0f)] private float _climbTopMantleHeight = 1.6f;
+        [SerializeField, Min(0f)] private float _climbTopMantleHeight = 1.75f;
 
         [Tooltip("Ticks the pull up takes from grabbing the edge to standing on it, for a ledge up to neck height.")]
         [SerializeField, Min(1)] private int _mantleTicks = 12;
 
         [Tooltip("Height of the ledge above the feet, in meters, above which the pull up slows down: roughly the neck.")]
-        [SerializeField, Min(0f)] private float _highMantleHeight = 1.5f;
+        [SerializeField, Min(0f)] private float _highMantleHeight = 1.65f;
 
         [Tooltip("Ticks the pull up takes onto the highest ledge. Between neck height and the highest ledge the time grows evenly.")]
         [SerializeField, Min(1)] private int _highMantleTicks = 20;

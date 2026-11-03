@@ -1,4 +1,5 @@
 using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Hitboxes;
@@ -40,7 +41,7 @@ namespace _Project.Code.Tests.AI
         private const uint AFTER_RELEASE_WATCH_TICKS = 45u;
         private const float TURNED_AWAY_MAXIMUM_DOT = -0.9f;
         private const float PLAYER_RADIUS = 0.4f;
-        private const float PLAYER_HEIGHT = 1.9375f;
+        private const float PLAYER_HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float PLAYER_HEALTH = 100f;
         private const byte PLAYER_TEAM = 0;
         private const float FACING_MINIMUM_DOT = 0.99f;

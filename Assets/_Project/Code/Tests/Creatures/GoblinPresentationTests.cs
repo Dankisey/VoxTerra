@@ -231,7 +231,7 @@ namespace _Project.Code.Tests.Creatures
                 try
                 {
                     MeshRenderer head = body.Renderers[0];
-                    Assert.That(head.bounds.max.y, Is.InRange(1.3f, 1.4f));
+                    Assert.That(head.bounds.max.y, Is.InRange(1.42f, 1.56f));
                     Assert.That(body.Renderers.Count, Is.EqualTo(CharacterCatalogLimits.MAIN_SLOT_COUNT));
                     Assert.That(head.bounds.size.x, Is.GreaterThan(body.Renderers[1].bounds.size.x));
                     Assert.That(body.Renderers[1].transform.parent, Is.SameAs(body.Rig.transform));

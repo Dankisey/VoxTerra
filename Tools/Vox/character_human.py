@@ -1,10 +1,10 @@
-"""Human parts: heads, eyes, and torsos per gender, hairstyles, beards, and blush. Drawn in grays for color groups."""
+"""Earlier-detail human shapes in grays for color groups. Orc, wolf, and lizardfolk parts are drawn from them.
 
-import os
+Production human parts come from character_study_import.py.
+"""
 
 from character_voxels import *
 
-FOLDER = os.path.join(PARTS_DIR, "Human")
 
 
 JAW_STEPS = 2
@@ -688,27 +688,3 @@ def blush_part(name, drawn):
     voxels, pivot = drawn
 
     return Part(name, voxels, PIVOT_CUSTOM, detail=DETAIL_DOUBLE, pivot=pivot)
-
-
-def parts():
-    return [
-        head_part("MaleHead", head(MALE_BROWS)),
-        head_part("FemaleHead", head(FEMALE_BROWS)),
-        torso_part("MaleTorso", male_torso()),
-        torso_part("FemaleTorso", female_torso()),
-        hair_part("HairShort", short_hair()),
-        hair_part("HairLong", long_hair()),
-        hair_part("HairPonytail", ponytail()),
-        hair_part("HairBun", bun()),
-        hair_part("HairBob", bob()),
-        hair_part("HairMessy", messy_hair()),
-        face_part("MaleEyesCalm", calm_face()),
-        face_part("MaleEyesBright", bright_face()),
-        face_part("MaleEyesStern", stern_face()),
-        face_part("FemaleEyesCalm", with_lashes(calm_face())),
-        face_part("FemaleEyesBright", with_lashes(bright_face())),
-        face_part("FemaleEyesStern", with_lashes(stern_face())),
-        blush_part("Blush", blush()),
-        stubble_part("BeardStubble", stubble()),
-        hair_part("BeardFull", full_beard()),
-    ]

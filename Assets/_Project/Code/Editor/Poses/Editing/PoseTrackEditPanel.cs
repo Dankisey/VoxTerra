@@ -87,6 +87,9 @@ namespace _Project.Code.Editor.Poses.Editing
 
                 if (hasTurn)
                     Slider(key, PosePartKey.TWIST_DEGREES_FIELD, "Turn", MIN_TURN, MAX_TURN);
+
+                if (_posePartCapabilities.IsHand(part))
+                    Slider(key, PosePartKey.ROLL_DEGREES_FIELD, "Roll", MIN_TURN, MAX_TURN);
             }
 
             bool hasHeight = part == PosePart.Torso && hasPlacement == false;

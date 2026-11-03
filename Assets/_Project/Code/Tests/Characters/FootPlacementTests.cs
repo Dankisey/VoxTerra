@@ -594,6 +594,42 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
+        public void Takeoff_ShortensAStretchedLegToTheStandingLengthOverTime()
+        {
+            const int runFrames = 60;
+            const int airFrames = 30;
+            const float risePerFrame = 0.1f;
+            const float stretchMargin = 0.05f;
+            const float tolerance = 0.001f;
+            int frame = 0;
+
+            for (; frame < runFrames; frame++)
+                Step(RunPosition(frame), 0f);
+
+            float groundLeg = LongestLegFrom(RunPosition(frame - 1));
+
+            Assert.Greater(groundLeg, _body.LegDrop + stretchMargin, "the run did not stretch a leg beyond the standing length");
+
+            for (int air = 1; air <= airFrames; air++, frame++)
+            {
+                float3 root = RunPosition(frame) + new float3(0f, air * risePerFrame, 0f);
+
+                Step(root, 0f, false);
+
+                float airLeg = LongestLegFrom(root);
+                float secondsAfterTakeoff = (air - 1) * FRAME;
+                bool isFirstAirFrame = air == 1;
+                bool hasShortened = secondsAfterTakeoff >= _settings.Legs.TakeoffStretchSeconds;
+
+                if (isFirstAirFrame)
+                    Assert.Greater(airLeg, _body.LegDrop + stretchMargin, "the stretched leg snapped to the standing length at takeoff");
+
+                if (hasShortened)
+                    Assert.LessOrEqual(airLeg, _body.LegDrop + tolerance, "frame " + air + ": the leg stays longer than standing in the air");
+            }
+        }
+
+        [Test]
         public void Airborne_PointsToesDownAndReturnsOnLanding()
         {
             float3 high = new float3(0f, MovementTestWorld.GROUND_HEIGHT + 10f, 0f);
@@ -1258,6 +1294,13 @@ namespace _Project.Code.Tests.Characters
                 return false;
 
             return root.y - ground <= GROUND_TOLERANCE;
+        }
+
+        private float LongestLegFrom(float3 root)
+        {
+            float3 hip = root + new float3(0f, HIP_HEIGHT, 0f);
+
+            return math.max(math.distance(hip, _feet.LeftFoot), math.distance(hip, _feet.RightFoot));
         }
 
         private float3 RunPosition(int frame)

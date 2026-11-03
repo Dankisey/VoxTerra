@@ -9,7 +9,7 @@ namespace _Project.Code.Editor.Poses.Editing
         private const float BUTTON_WIDTH = 26f;
         private const float DEFAULT_FREQUENCY = 1f;
 
-        private readonly string[] _angleFields = { "Lean", "Turn" };
+        private readonly string[] _angleFields = { "Lean", "Turn", "Roll" };
 
         private Object _track;
         private string _partPath;
@@ -86,6 +86,8 @@ namespace _Project.Code.Editor.Poses.Editing
 
             if (channel.FindPropertyRelative(WaveFieldOf(isPoint)).enumValueIndex == (int)PoseCycleWave.Pulse)
                 Field(channel, PulseShareFieldOf(isPoint), "Pulse share of a cycle");
+            else
+                Field(channel, FirstHalfShareFieldOf(isPoint), "First half share of a cycle");
 
             if (isPoint)
                 Field(channel, PosePointCycle.IN_WORLD_AXES_FIELD, "World axes");
@@ -162,6 +164,7 @@ namespace _Project.Code.Editor.Poses.Editing
             channel.FindPropertyRelative(FrequencyFieldOf(isPoint)).floatValue = DEFAULT_FREQUENCY;
             channel.FindPropertyRelative(OffsetFieldOf(isPoint)).floatValue = 0f;
             channel.FindPropertyRelative(PulseShareFieldOf(isPoint)).floatValue = 1f;
+            channel.FindPropertyRelative(FirstHalfShareFieldOf(isPoint)).floatValue = PoseTrackSampler.EVEN_FIRST_HALF_SHARE;
             SerializedProperty positive = channel.FindPropertyRelative(PositiveAmplitudeFieldOf(isPoint));
             SerializedProperty negative = channel.FindPropertyRelative(NegativeAmplitudeFieldOf(isPoint));
 
@@ -208,6 +211,11 @@ namespace _Project.Code.Editor.Poses.Editing
         private string PulseShareFieldOf(bool isPoint)
         {
             return isPoint ? PosePointCycle.PULSE_SHARE_FIELD : PoseAngleCycle.PULSE_SHARE_FIELD;
+        }
+
+        private string FirstHalfShareFieldOf(bool isPoint)
+        {
+            return isPoint ? PosePointCycle.FIRST_HALF_SHARE_FIELD : PoseAngleCycle.FIRST_HALF_SHARE_FIELD;
         }
 
         private string PositiveAmplitudeFieldOf(bool isPoint)

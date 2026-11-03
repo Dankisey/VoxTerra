@@ -121,7 +121,7 @@ namespace _Project.Code.Tests.Combat
             ResolvePlayerHitboxesSystem system = new ResolvePlayerHitboxesSystem(contexts, movement);
             GameEntity player = contexts.game.CreateEntity();
             player.isPlayer = true;
-            player.AddCapsuleShape(0.4f, 1.9375f);
+            player.AddCapsuleShape(0.4f, CharacterRigConstants.SHAPE_HEIGHT);
 
             system.Execute();
             AssertStanding(player.bodyHitbox.Value, "Standing on land");

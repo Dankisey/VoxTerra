@@ -14,6 +14,7 @@ namespace _Project.Code.Editor.Vox
         private const int X_SHIFT = 16;
         private const float HALF = 0.5f;
         private const int COLOR_GROUP_ROW_SIZE = 32;
+        private const int COLORS_PER_RAMP_STEP = 8;
         private const int COLOR_GROUP_CHANNEL = 1;
         private const int FIRST_COLOR_INDEX = 1;
         private const CharacterColorGroup LAST_COLOR_GROUP = CharacterColorGroup.SkinHorn;
@@ -58,6 +59,14 @@ namespace _Project.Code.Editor.Vox
             return isKnownGroup ? (CharacterColorGroup)row : CharacterColorGroup.None;
         }
 
+        public int RampStepOf(int colorIndex)
+        {
+            bool isGrouped = ColorGroupOf(colorIndex) != CharacterColorGroup.None;
+            int placeInRow = (colorIndex - FIRST_COLOR_INDEX) % COLOR_GROUP_ROW_SIZE;
+
+            return isGrouped ? placeInRow / COLORS_PER_RAMP_STEP : 0;
+        }
+
         public int3 ToUnityAxes(int3 fileCoordinate)
         {
             return new int3(fileCoordinate.x, fileCoordinate.z, fileCoordinate.y);
@@ -80,6 +89,7 @@ namespace _Project.Code.Editor.Vox
             int3 cell = ToUnityAxes(new int3(voxel.X, voxel.Y, voxel.Z));
             Color32 color = model.Palette[voxel.ColorIndex];
             float group = (float)ColorGroupOf(voxel.ColorIndex);
+            float step = RampStepOf(voxel.ColorIndex);
 
             for (int direction = 0; direction < ChunkFaces.DIRECTION_COUNT; direction++)
             {
@@ -87,7 +97,7 @@ namespace _Project.Code.Editor.Vox
                 bool isHidden = IsFilled(filled, cell + normal);
 
                 if (isHidden == false)
-                    AddFace(cell, normal, right, up, new FaceLook(color, group), voxelSize, pivot, lists);
+                    AddFace(cell, normal, right, up, new FaceLook(color, group, step), voxelSize, pivot, lists);
             }
         }
 
@@ -115,7 +125,7 @@ namespace _Project.Code.Editor.Vox
                 lists.Vertices.Add(position);
                 lists.Normals.Add((float3)normal);
                 lists.Colors.Add(look.Color);
-                lists.ColorGroups.Add(new Vector2(look.ColorGroup, 0f));
+                lists.ColorGroups.Add(new Vector2(look.ColorGroup, look.RampStep));
             }
 
             lists.AddQuad(firstVertex);
@@ -148,11 +158,13 @@ namespace _Project.Code.Editor.Vox
         {
             public readonly Color32 Color;
             public readonly float ColorGroup;
+            public readonly float RampStep;
 
-            public FaceLook(Color32 color, float colorGroup)
+            public FaceLook(Color32 color, float colorGroup, float rampStep)
             {
                 Color = color;
                 ColorGroup = colorGroup;
+                RampStep = rampStep;
             }
         }
 

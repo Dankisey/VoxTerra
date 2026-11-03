@@ -1,0 +1,507 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using _Project.Code.Editor.Content;
+using _Project.Code.Editor.Vox;
+using _Project.Code.EntryPoint.Content;
+using _Project.Code.Shared.Characters;
+using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Settings;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace _Project.Code.Editor.Characters
+{
+    // Builds one race from the manifest that Tools/Vox/character_study_import.py writes next to its parts.
+    public sealed class RaceContentBuilder
+    {
+        private const string HUMAN_MANIFEST_PATH = "Assets/_Project/Art/Parts/Human/HumanParts.json";
+        private const string CONFIGS_LABEL = "configs";
+        private const float COLOR_MAX = 255f;
+
+        private readonly ContentAuthoringGuard _guard = new ContentAuthoringGuard();
+        private readonly CharacterCatalogValidator _validator = new CharacterCatalogValidator();
+
+        [MenuItem("VoxTerra/Characters/Build Human Content")]
+        private static void BuildHumanFromMenu()
+        {
+            new RaceContentBuilder().Build(HUMAN_MANIFEST_PATH);
+        }
+
+        public void Build(string manifestPath)
+        {
+            _guard.RequireEditMode();
+            GameplayAssets root = AssetDatabase.LoadAssetAtPath<GameplayAssets>(AddressablesContentMenu.ROOT_PATH);
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
+            RequireContent(root, settings);
+            CharacterPartCatalog catalog = root.CharacterCatalog;
+            Manifest manifest = ReadManifest(manifestPath);
+            string folder = Path.GetDirectoryName(manifestPath).Replace('\\', '/');
+            ValidateOwnership(catalog, manifest);
+            List<CharacterPart> parts = ImportParts(catalog, manifest, folder);
+            CharacterRace candidate = CreateRace(manifest);
+            List<CharacterRace> races = ReplaceRace(catalog.Races, manifest.id, candidate);
+            ColorRamp[] clothing = RampsOf(manifest.palettes.clothing);
+
+            try
+            {
+                ValidateCatalog(parts, races, clothing);
+                CharacterRace saved = SaveRace(candidate, manifest);
+                races = ReplaceRace(catalog.Races, manifest.id, saved);
+                catalog.ApplyForAuthoring(parts, races, clothing);
+                EditorUtility.SetDirty(catalog);
+                AssetDatabase.SaveAssetIfDirty(catalog);
+                RegisterRace(settings, saved);
+                Debug.Log(manifest.name + " content built: " + manifest.parts.Length + " parts, " + manifest.removedParts.Length + " removed.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(candidate);
+            }
+        }
+
+        private void RequireContent(GameplayAssets root, AddressableAssetSettings settings)
+        {
+            if (root == null || root.CharacterCatalog == null)
+                throw new InvalidOperationException("GameplayAssets must reference a character catalog before building a race.");
+
+            if (settings == null || settings.DefaultGroup == null)
+                throw new InvalidOperationException("Configure Addressables before building a race.");
+        }
+
+        private Manifest ReadManifest(string path)
+        {
+            if (File.Exists(path) == false)
+                throw new InvalidOperationException("Run python Tools/Vox/character_study_import.py first: " + path + " is missing.");
+
+            Manifest manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(path));
+            bool isComplete = manifest != null && manifest.parts != null && manifest.genders != null
+                && manifest.palettes != null && manifest.removedParts != null && manifest.hairstyles != null;
+
+            if (isComplete == false || manifest.id == 0 || string.IsNullOrEmpty(manifest.asset))
+                throw new InvalidOperationException("The race manifest is incomplete: " + path);
+
+            HashSet<string> names = new HashSet<string>();
+            HashSet<int> ids = new HashSet<int>();
+
+            foreach (PartImport part in manifest.parts)
+            {
+                bool hasSlot = Enum.TryParse(part.slot, out CharacterSlot _);
+                bool hasBone = Enum.TryParse(part.bone, out CreatureBone _);
+                bool hasId = part.id > 0 && part.id <= byte.MaxValue;
+
+                if (hasSlot == false || hasBone == false || hasId == false || names.Add(part.name) == false || ids.Add(part.id) == false)
+                    throw new InvalidOperationException("The race manifest has an invalid part: " + part.name);
+
+                foreach (PieceImport piece in PiecesOf(part))
+                {
+                    bool hasPieceBone = Enum.TryParse(piece.bone, out CreatureBone _);
+
+                    if (hasPieceBone == false || names.Add(piece.name) == false)
+                        throw new InvalidOperationException("The race manifest has an invalid piece: " + piece.name);
+                }
+            }
+
+            return manifest;
+        }
+
+        private void ValidateOwnership(CharacterPartCatalog catalog, Manifest manifest)
+        {
+            for (int index = 0; index < catalog.Parts.Count; index++)
+            {
+                CharacterPart existing = catalog.Parts[index];
+                PartImport own = FindPartById(manifest, existing.Id);
+
+                if (own != null && own.name != existing.Name)
+                    throw new InvalidOperationException("Part ID " + existing.Id + " already belongs to " + existing.Name + ", not " + own.name + ".");
+            }
+
+            for (int index = 0; index < catalog.Races.Count; index++)
+            {
+                CharacterRace race = catalog.Races[index];
+                bool isOtherAsset = race != null && race.Id == manifest.id && AssetDatabase.GetAssetPath(race) != manifest.asset;
+
+                if (isOtherAsset)
+                    throw new InvalidOperationException("Race ID " + manifest.id + " is already used by another asset.");
+            }
+        }
+
+        private List<CharacterPart> ImportParts(CharacterPartCatalog catalog, Manifest manifest, string folder)
+        {
+            List<CharacterPart> parts = new List<CharacterPart>();
+
+            for (int index = 0; index < catalog.Parts.Count; index++)
+            {
+                CharacterPart part = catalog.Parts[index];
+                bool isReplaced = FindPartById(manifest, part.Id) != null || IsRemoved(manifest, part.Id);
+
+                if (isReplaced == false)
+                    parts.Add(part);
+            }
+
+            foreach (PartImport import in manifest.parts)
+            {
+                Vector3 pivot = new Vector3(import.pivotX, import.pivotY, import.pivotZ);
+                Mesh mesh = ImportMesh(folder + "/" + import.name + ".vox", import.detail, import.pivotMode, pivot);
+                CharacterSlot slot = (CharacterSlot)Enum.Parse(typeof(CharacterSlot), import.slot);
+                CreatureBone bone = (CreatureBone)Enum.Parse(typeof(CreatureBone), import.bone);
+                Vector3 offset = new Vector3(import.offsetX, import.offsetY, import.offsetZ);
+                CharacterPart part = new CharacterPart((byte)import.id, import.name, slot, bone, offset, Vector3.zero, mesh)
+                    .WithPieces(ImportPieces(import, folder));
+                parts.Add(part);
+            }
+
+            return parts;
+        }
+
+        private CharacterPartPiece[] ImportPieces(PartImport part, string folder)
+        {
+            PieceImport[] imports = PiecesOf(part);
+            CharacterPartPiece[] pieces = new CharacterPartPiece[imports.Length];
+
+            for (int index = 0; index < imports.Length; index++)
+            {
+                PieceImport import = imports[index];
+                Vector3 pivot = new Vector3(import.pivotX, import.pivotY, import.pivotZ);
+                Mesh mesh = ImportMesh(folder + "/" + import.name + ".vox", part.detail, part.pivotMode, pivot);
+                CreatureBone bone = (CreatureBone)Enum.Parse(typeof(CreatureBone), import.bone);
+                Vector3 offset = new Vector3(import.offsetX, import.offsetY, import.offsetZ);
+                pieces[index] = new CharacterPartPiece(import.name, bone, offset, mesh);
+            }
+
+            return pieces;
+        }
+
+        private PieceImport[] PiecesOf(PartImport part)
+        {
+            return part.pieces ?? new PieceImport[0];
+        }
+
+        private Mesh ImportMesh(string path, int detail, int pivotMode, Vector3 pivot)
+        {
+            if (File.Exists(path) == false)
+                throw new InvalidOperationException("Generated part is missing: " + path);
+
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            VoxImporter importer = AssetImporter.GetAtPath(path) as VoxImporter;
+
+            if (importer == null)
+                throw new InvalidOperationException("The generated part is not imported as a VOX mesh: " + path);
+
+            bool changed = importer.ApplyForAuthoring((VoxDetail)detail, (VoxPivot)pivotMode, pivot);
+            changed = importer.ApplyColorGroupsForAuthoring(true) || changed;
+
+            if (changed)
+            {
+                EditorUtility.SetDirty(importer);
+                AssetDatabase.WriteImportSettingsIfDirty(path);
+                importer.SaveAndReimport();
+            }
+
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+
+            if (mesh == null)
+                throw new InvalidOperationException("The generated mesh could not be loaded: " + path);
+
+            return mesh;
+        }
+
+        private CharacterRace CreateRace(Manifest manifest)
+        {
+            CharacterRace race = ScriptableObject.CreateInstance<CharacterRace>();
+            race.name = manifest.name;
+            CharacterGender[] genders = new CharacterGender[manifest.genders.Length];
+
+            for (int index = 0; index < genders.Length; index++)
+                genders[index] = GenderOf(manifest, manifest.genders[index]);
+
+            race.ApplyBodyForAuthoring((byte)manifest.id, manifest.name, genders,
+                IdOf(manifest, manifest.hands[0]), IdOf(manifest, manifest.hands[1]),
+                IdOf(manifest, manifest.feet[0]), IdOf(manifest, manifest.feet[1])
+            );
+            race.ApplyAttachmentsForAuthoring(IdsOf(manifest, manifest.bodyAttachments));
+            race.ApplyRowTitlesForAuthoring(manifest.hairstyleTitle, manifest.faceTitle, manifest.featureTitle);
+            race.ApplyHairstylesForAuthoring(OptionsOf(manifest, manifest.hairstyles));
+            race.ApplyPalettesForAuthoring(
+                RampsOf(manifest.palettes.skin),
+                RampsOf(manifest.palettes.hair),
+                RampsOf(manifest.palettes.eyes)
+            );
+
+            return race;
+        }
+
+        private CharacterGender GenderOf(Manifest manifest, GenderImport gender)
+        {
+            return new CharacterGender(gender.name, IdOf(manifest, gender.head), IdOf(manifest, gender.torso))
+                .WithFaces(OptionsOf(manifest, gender.faces))
+                .WithFeatures(OptionsOf(manifest, gender.features));
+        }
+
+        private CharacterRaceOption[] OptionsOf(Manifest manifest, OptionImport[] imports)
+        {
+            CharacterRaceOption[] options = new CharacterRaceOption[imports.Length];
+
+            for (int index = 0; index < imports.Length; index++)
+            {
+                bool isEmpty = string.IsNullOrEmpty(imports[index].part);
+                byte part = isEmpty ? CharacterRaceOption.NO_PART : IdOf(manifest, imports[index].part);
+                options[index] = new CharacterRaceOption(imports[index].name, part);
+            }
+
+            return options;
+        }
+
+        private ColorRamp[] RampsOf(RampImport[] imports)
+        {
+            ColorRamp[] ramps = new ColorRamp[imports.Length];
+
+            for (int index = 0; index < imports.Length; index++)
+            {
+                ColorImport[] steps = imports[index].steps;
+
+                if (steps == null || steps.Length != ColorRamp.STEP_COUNT)
+                    throw new InvalidOperationException("Every color ramp in the race manifest needs " + ColorRamp.STEP_COUNT + " steps.");
+
+                ramps[index] = new ColorRamp(ColorOf(steps[0]), ColorOf(steps[1]), ColorOf(steps[2]), ColorOf(steps[3]));
+            }
+
+            return ramps;
+        }
+
+        private Color ColorOf(ColorImport color)
+        {
+            bool isValid = color.r >= 0 && color.r <= COLOR_MAX
+                && color.g >= 0 && color.g <= COLOR_MAX
+                && color.b >= 0 && color.b <= COLOR_MAX;
+
+            if (isValid == false)
+                throw new InvalidOperationException("The race manifest has a color outside the RGB range.");
+
+            return new Color(color.r / COLOR_MAX, color.g / COLOR_MAX, color.b / COLOR_MAX);
+        }
+
+        private List<CharacterRace> ReplaceRace(IReadOnlyList<CharacterRace> existing, int raceId, CharacterRace replacement)
+        {
+            List<CharacterRace> races = new List<CharacterRace>();
+            bool replaced = false;
+
+            for (int index = 0; index < existing.Count; index++)
+            {
+                CharacterRace race = existing[index];
+                bool isOwn = race != null && race.Id == raceId;
+                races.Add(isOwn ? replacement : race);
+                replaced |= isOwn;
+            }
+
+            if (replaced == false)
+                races.Add(replacement);
+
+            return races;
+        }
+
+        private void ValidateCatalog(List<CharacterPart> parts, List<CharacterRace> races, ColorRamp[] clothing)
+        {
+            CharacterPartCatalog candidate = ScriptableObject.CreateInstance<CharacterPartCatalog>();
+            List<string> errors = new List<string>();
+
+            try
+            {
+                candidate.ApplyForAuthoring(parts, races, clothing);
+                _validator.TryValidateParts(parts, errors);
+                _validator.TryValidateRaces(candidate, errors);
+
+                if (errors.Count > 0)
+                    throw new InvalidOperationException(string.Join("; ", errors));
+            }
+            finally
+            {
+                Object.DestroyImmediate(candidate);
+            }
+        }
+
+        private CharacterRace SaveRace(CharacterRace candidate, Manifest manifest)
+        {
+            CharacterRace saved = AssetDatabase.LoadAssetAtPath<CharacterRace>(manifest.asset);
+
+            if (saved == null)
+            {
+                saved = Object.Instantiate(candidate);
+                saved.name = manifest.name;
+                AssetDatabase.CreateAsset(saved, manifest.asset);
+            }
+            else
+                EditorUtility.CopySerialized(candidate, saved);
+
+            EditorUtility.SetDirty(saved);
+            AssetDatabase.SaveAssetIfDirty(saved);
+
+            return saved;
+        }
+
+        private void RegisterRace(AddressableAssetSettings settings, CharacterRace race)
+        {
+            string path = AssetDatabase.GetAssetPath(race);
+            string guid = AssetDatabase.AssetPathToGUID(path);
+            AddressableAssetEntry entry = settings.FindAssetEntry(guid);
+            bool isRegistered = entry != null && entry.labels.Contains(CONFIGS_LABEL);
+
+            if (isRegistered)
+                return;
+
+            if (entry == null)
+            {
+                string rootGuid = AssetDatabase.AssetPathToGUID(AddressablesContentMenu.ROOT_PATH);
+                AddressableAssetEntry root = settings.FindAssetEntry(rootGuid);
+                AddressableAssetGroup group = root != null ? root.parentGroup : settings.DefaultGroup;
+                entry = settings.CreateOrMoveEntry(guid, group);
+                entry.address = path;
+            }
+
+            entry.SetLabel(CONFIGS_LABEL, true, true);
+            EditorUtility.SetDirty(settings);
+            AssetDatabase.SaveAssetIfDirty(settings);
+        }
+
+        private PartImport FindPartById(Manifest manifest, int id)
+        {
+            foreach (PartImport part in manifest.parts)
+            {
+                if (part.id == id)
+                    return part;
+            }
+
+            return null;
+        }
+
+        private bool IsRemoved(Manifest manifest, int id)
+        {
+            foreach (RemovedImport removed in manifest.removedParts)
+            {
+                if (removed.id == id)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private byte IdOf(Manifest manifest, string name)
+        {
+            foreach (PartImport part in manifest.parts)
+            {
+                if (part.name == name)
+                    return (byte)part.id;
+            }
+
+            throw new InvalidOperationException("The race manifest references an unknown part: " + name);
+        }
+
+        private byte[] IdsOf(Manifest manifest, string[] names)
+        {
+            byte[] ids = new byte[names.Length];
+
+            for (int index = 0; index < names.Length; index++)
+                ids[index] = IdOf(manifest, names[index]);
+
+            return ids;
+        }
+
+        [Serializable]
+        private sealed class Manifest
+        {
+            public int id;
+            public string name;
+            public string asset;
+            public string hairstyleTitle;
+            public string faceTitle;
+            public string featureTitle;
+            public string[] hands;
+            public string[] feet;
+            public string[] bodyAttachments;
+            public OptionImport[] hairstyles;
+            public GenderImport[] genders;
+            public PartImport[] parts;
+            public RemovedImport[] removedParts;
+            public PaletteImport palettes;
+        }
+
+        [Serializable]
+        private sealed class GenderImport
+        {
+            public string name;
+            public string head;
+            public string torso;
+            public OptionImport[] faces;
+            public OptionImport[] features;
+        }
+
+        [Serializable]
+        private sealed class OptionImport
+        {
+            public string name;
+            public string part;
+        }
+
+        [Serializable]
+        private sealed class PartImport
+        {
+            public int id;
+            public string name;
+            public string slot;
+            public string bone;
+            public int detail;
+            public int pivotMode;
+            public float pivotX;
+            public float pivotY;
+            public float pivotZ;
+            public float offsetX;
+            public float offsetY;
+            public float offsetZ;
+            public PieceImport[] pieces;
+        }
+
+        [Serializable]
+        private sealed class PieceImport
+        {
+            public string name;
+            public string bone;
+            public float pivotX;
+            public float pivotY;
+            public float pivotZ;
+            public float offsetX;
+            public float offsetY;
+            public float offsetZ;
+        }
+
+        [Serializable]
+        private sealed class RemovedImport
+        {
+            public string name;
+            public int id;
+        }
+
+        [Serializable]
+        private sealed class PaletteImport
+        {
+            public RampImport[] skin;
+            public RampImport[] hair;
+            public RampImport[] eyes;
+            public RampImport[] clothing;
+        }
+
+        [Serializable]
+        private sealed class RampImport
+        {
+            public ColorImport[] steps;
+        }
+
+        [Serializable]
+        private sealed class ColorImport
+        {
+            public int r;
+            public int g;
+            public int b;
+        }
+    }
+}

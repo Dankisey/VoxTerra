@@ -1,40 +1,55 @@
+using System.Globalization;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Rig
 {
+    // Ramp colors are written as vectors, so the shader reads them raw, the same way it reads vertex and block colors.
     public sealed class ColorGroupPainter
     {
-        private readonly int _skinId = Shader.PropertyToID(ShaderPropertyNames.SKIN_COLOR);
-        private readonly int _hairId = Shader.PropertyToID(ShaderPropertyNames.HAIR_COLOR);
-        private readonly int _eyeId = Shader.PropertyToID(ShaderPropertyNames.EYE_COLOR);
-        private readonly int _clothingId = Shader.PropertyToID(ShaderPropertyNames.CLOTHING_COLOR);
+        private readonly int[] _skinIds;
+        private readonly int[] _hairIds;
+        private readonly int[] _eyeIds;
+        private readonly int[] _clothingIds;
+
+        public ColorGroupPainter()
+        {
+            _skinIds = StepIdsOf(ShaderPropertyNames.SKIN_COLOR);
+            _hairIds = StepIdsOf(ShaderPropertyNames.HAIR_COLOR);
+            _eyeIds = StepIdsOf(ShaderPropertyNames.EYE_COLOR);
+            _clothingIds = StepIdsOf(ShaderPropertyNames.CLOTHING_COLOR);
+        }
 
         public void Write(PickedAppearance picked, MaterialPropertyBlock properties)
         {
-            properties.SetColor(_skinId, picked.SkinColor);
-            properties.SetColor(_hairId, picked.HairColor);
-            properties.SetColor(_eyeId, picked.EyeColor);
-            properties.SetColor(_clothingId, picked.ClothingColor);
+            WriteRamp(picked.SkinColor, _skinIds, properties);
+            WriteRamp(picked.HairColor, _hairIds, properties);
+            WriteRamp(picked.EyeColor, _eyeIds, properties);
+            WriteRamp(picked.ClothingColor, _clothingIds, properties);
         }
 
-        public Color ColorOf(CharacterColorGroup group, MaterialPropertyBlock properties)
+        public Color ColorOf(CharacterColorGroup group, int step, MaterialPropertyBlock properties)
         {
-            int id = group switch
+            bool isDerivedFromSkin = group == CharacterColorGroup.SkinLight
+                || group == CharacterColorGroup.SkinDark
+                || group == CharacterColorGroup.SkinHorn;
+            int rampStep = isDerivedFromSkin ? 0 : Mathf.Clamp(step, 0, ColorRamp.STEP_COUNT - 1);
+
+            int[] ids = group switch
             {
-                CharacterColorGroup.Skin => _skinId,
-                CharacterColorGroup.Hair => _hairId,
-                CharacterColorGroup.Eyes => _eyeId,
-                CharacterColorGroup.Clothing => _clothingId,
-                CharacterColorGroup.SkinLight => _skinId,
-                CharacterColorGroup.SkinDark => _skinId,
-                CharacterColorGroup.SkinHorn => _skinId,
-                _ => 0
+                CharacterColorGroup.Skin => _skinIds,
+                CharacterColorGroup.Hair => _hairIds,
+                CharacterColorGroup.Eyes => _eyeIds,
+                CharacterColorGroup.Clothing => _clothingIds,
+                CharacterColorGroup.SkinLight => _skinIds,
+                CharacterColorGroup.SkinDark => _skinIds,
+                CharacterColorGroup.SkinHorn => _skinIds,
+                _ => null
             };
 
-            bool hasColor = id != 0 && properties.HasColor(id);
+            bool hasColor = ids != null && properties.HasVector(ids[rampStep]);
 
-            Color color = hasColor ? properties.GetColor(id) : Color.white;
+            Color color = hasColor ? (Color)properties.GetVector(ids[rampStep]) : Color.white;
 
             return group switch
             {
@@ -43,6 +58,26 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
                 CharacterColorGroup.SkinHorn => DerivedColor(color, 0.4f, 10f / 255f, 255f / 252f),
                 _ => color
             };
+        }
+
+        private int[] StepIdsOf(string baseName)
+        {
+            int[] ids = new int[ColorRamp.STEP_COUNT];
+            ids[0] = Shader.PropertyToID(baseName);
+
+            for (int step = 1; step < ColorRamp.STEP_COUNT; step++)
+            {
+                string stepName = baseName + ShaderPropertyNames.SHADE_STEP_SUFFIX + step.ToString(CultureInfo.InvariantCulture);
+                ids[step] = Shader.PropertyToID(stepName);
+            }
+
+            return ids;
+        }
+
+        private void WriteRamp(ColorRamp ramp, int[] ids, MaterialPropertyBlock properties)
+        {
+            for (int step = 0; step < ids.Length; step++)
+                properties.SetVector(ids[step], ramp.StepAt(step));
         }
 
         private Color DerivedColor(Color color, float scale, float offset, float markerScale)

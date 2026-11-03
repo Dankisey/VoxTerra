@@ -6,9 +6,21 @@ Shader "VoxTerra/Character Vertex Color"
     {
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _SkinColor ("Skin Color", Color) = (1, 1, 1, 1)
+        _SkinColorShade1 ("Skin Color Shade 1", Color) = (1, 1, 1, 1)
+        _SkinColorShade2 ("Skin Color Shade 2", Color) = (1, 1, 1, 1)
+        _SkinColorShade3 ("Skin Color Shade 3", Color) = (1, 1, 1, 1)
         _HairColor ("Hair Color", Color) = (1, 1, 1, 1)
+        _HairColorShade1 ("Hair Color Shade 1", Color) = (1, 1, 1, 1)
+        _HairColorShade2 ("Hair Color Shade 2", Color) = (1, 1, 1, 1)
+        _HairColorShade3 ("Hair Color Shade 3", Color) = (1, 1, 1, 1)
         _EyeColor ("Eye Color", Color) = (1, 1, 1, 1)
+        _EyeColorShade1 ("Eye Color Shade 1", Color) = (1, 1, 1, 1)
+        _EyeColorShade2 ("Eye Color Shade 2", Color) = (1, 1, 1, 1)
+        _EyeColorShade3 ("Eye Color Shade 3", Color) = (1, 1, 1, 1)
         _ClothingColor ("Clothing Color", Color) = (1, 1, 1, 1)
+        _ClothingColorShade1 ("Clothing Color Shade 1", Color) = (1, 1, 1, 1)
+        _ClothingColorShade2 ("Clothing Color Shade 2", Color) = (1, 1, 1, 1)
+        _ClothingColorShade3 ("Clothing Color Shade 3", Color) = (1, 1, 1, 1)
         _AmbientBoost ("Ambient Boost", Range(0, 1)) = 0.05
         _DamageFlashColor ("Damage Flash Color", Color) = (1, 0.18, 0.08, 1)
         _DamageFlash ("Damage Flash", Range(0, 1)) = 0
@@ -47,9 +59,21 @@ Shader "VoxTerra/Character Vertex Color"
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _HairColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
@@ -73,26 +97,65 @@ Shader "VoxTerra/Character Vertex Color"
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
                 half4 color : COLOR;
-                nointerpolation float colorGroup : TEXCOORD2;
+                nointerpolation float2 colorGroup : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
-            // Groups match CharacterColorGroup; the vox importer writes them into UV1.x.
-            half3 GroupColorOf(float group)
+            // Groups match CharacterColorGroup and steps match ColorRamp; the vox importer writes both into UV1.
+            half3 RampColorOf(float4 base, float4 first, float4 second, float4 third, int step)
             {
-                int index = (int)round(group);
+                if (step == 1)
+                    return first.rgb;
+
+                if (step == 2)
+                    return second.rgb;
+
+                if (step == 3)
+                    return third.rgb;
+
+                return base.rgb;
+            }
+
+            half3 GroupColorOf(float2 groupAndStep)
+            {
+                int index = (int)round(groupAndStep.x);
+                int step = (int)round(groupAndStep.y);
 
                 if (index == 1)
-                    return UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _SkinColor).rgb;
+                    return RampColorOf(
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _SkinColor),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _SkinColorShade1),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _SkinColorShade2),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _SkinColorShade3),
+                        step
+                    );
 
                 if (index == 2)
-                    return UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _HairColor).rgb;
+                    return RampColorOf(
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _HairColor),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _HairColorShade1),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _HairColorShade2),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _HairColorShade3),
+                        step
+                    );
 
                 if (index == 3)
-                    return UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _EyeColor).rgb;
+                    return RampColorOf(
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _EyeColor),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _EyeColorShade1),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _EyeColorShade2),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _EyeColorShade3),
+                        step
+                    );
 
                 if (index == 4)
-                    return UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _ClothingColor).rgb;
+                    return RampColorOf(
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _ClothingColor),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _ClothingColorShade1),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _ClothingColorShade2),
+                        UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _ClothingColorShade3),
+                        step
+                    );
 
                 half3 skin = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _SkinColor).rgb;
 
@@ -122,7 +185,7 @@ Shader "VoxTerra/Character Vertex Color"
                 output.positionWS = positionInputs.positionWS;
                 output.normalWS = normalInputs.normalWS;
                 output.color = input.color;
-                output.colorGroup = input.colorGroup.x;
+                output.colorGroup = input.colorGroup;
 
                 return output;
             }
@@ -179,9 +242,21 @@ Shader "VoxTerra/Character Vertex Color"
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _HairColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
@@ -261,9 +336,21 @@ Shader "VoxTerra/Character Vertex Color"
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _SkinColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _HairColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _HairColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _EyeColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColor)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColorShade1)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColorShade2)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _ClothingColorShade3)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)

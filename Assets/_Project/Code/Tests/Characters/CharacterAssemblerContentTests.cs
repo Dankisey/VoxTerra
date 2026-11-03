@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
 using NUnit.Framework;
@@ -65,7 +66,7 @@ namespace _Project.Code.Tests.Characters
             CharacterAssembly assembly = assembler.Assemble(_view, appearance);
             PickedAppearance picked = new PickedAppearance();
             Assert.That(new AppearancePartPicker().TryPick(appearance, _parts, picked), Is.True);
-            int expectedParts = CharacterCatalogLimits.MAIN_SLOT_COUNT + picked.Attachments.Count;
+            int expectedParts = CharacterCatalogLimits.MAIN_SLOT_COUNT + picked.Attachments.Count + PieceCountOf(picked);
 
             Assert.That(_view.Definition, Is.SameAs(_rig));
             Assert.That(_view.BoneOf(CreatureBone.Head), Is.Not.Null);
@@ -88,6 +89,21 @@ namespace _Project.Code.Tests.Characters
 
             Assert.That(Quaternion.Angle(_view.RestRotationOf(CreatureBone.Head), rest), Is.LessThan(ANGLE_TOLERANCE));
             Assert.That(Quaternion.Angle(head.localRotation, posed), Is.LessThan(ANGLE_TOLERANCE));
+        }
+
+        private int PieceCountOf(PickedAppearance picked)
+        {
+            List<byte> ids = new List<byte>(picked.MainParts);
+            ids.AddRange(picked.Attachments);
+            int count = 0;
+
+            foreach (byte id in ids)
+            {
+                if (_parts.TryGetPart(id, out CharacterPart part))
+                    count += part.Pieces.Length;
+            }
+
+            return count;
         }
     }
 }

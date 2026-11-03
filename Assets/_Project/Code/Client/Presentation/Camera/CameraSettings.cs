@@ -7,7 +7,7 @@ namespace _Project.Code.Client.Presentation.Camera
     {
         [Header("Free camera")]
         [Tooltip("Height above the feet of the point the free camera orbits, in meters.")]
-        [Min(0f)] [SerializeField] private float _freePivotHeight = 1.6593f;
+        [Min(0f)] [SerializeField] private float _freePivotHeight = 1.8468f;
         [Tooltip("Closest the free camera may sit behind the character, in meters.")]
         [Min(0f)] [SerializeField] private float _freeMinDistance = 3f;
         [Tooltip("Furthest the free camera may sit behind the character, in meters.")]

@@ -17,7 +17,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class ProjectileLeadFlightTests
     {
-        private const float SHOOTER_HEIGHT = 1.32f;
+        private const float SHOOTER_HEIGHT = 1.53f;
         private const float BODY_HEIGHT = 1.8f;
         private const float BODY_RADIUS = 0.3f;
         private const float SHOOTER_RADIUS = 0.28f;

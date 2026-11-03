@@ -7,6 +7,7 @@ namespace _Project.Code.Client.Presentation
         public const string HAIR_COLOR = "_HairColor";
         public const string EYE_COLOR = "_EyeColor";
         public const string CLOTHING_COLOR = "_ClothingColor";
+        public const string SHADE_STEP_SUFFIX = "Shade";
         public const string GHOST = "_Ghost";
         public const string DAMAGE_FLASH = "_DamageFlash";
         public const string DAMAGE_FLASH_COLOR = "_DamageFlashColor";

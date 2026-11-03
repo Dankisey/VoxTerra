@@ -1,5 +1,6 @@
 using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
 
@@ -76,11 +77,15 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             Vector3 point = _points.PointOf(sample, side, frame);
             Transform shoulder = frame.Rig.BoneOf(upperArm);
+            Quaternion rotation = HandRotationOf(bone, part, sample, frame);
+
+            if (HoldsWeapon(part))
+                point = WristOnWeapon(bone, point, rotation, frame);
 
             if (sample.HasReachLimit && shoulder != null)
                 point = (Vector3)_footReach.WithinJointReach(point, shoulder.position, frame.Body.ArmReach);
 
-            target = new BoneTarget(point, true, HandRotationOf(bone, part, sample, frame), true, _track.Weight, false);
+            target = new BoneTarget(point, true, rotation, true, _track.Weight, false);
 
             return true;
         }
@@ -95,22 +100,42 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return hand == _track.Hands.WeaponHand ? PosePart.WeaponHand : PosePart.FreeHand;
         }
 
-        private Quaternion HandRotationOf(CreatureBone bone, PosePart part, in PosePartSample sample, in PoseFrame frame)
+        private bool HoldsWeapon(PosePart part)
         {
-            PoseTrackHands hands = _track.Hands;
-            bool isWeaponHand = part == PosePart.WeaponHand;
-            Quaternion weapon;
+            PoseTrackGrip grip = _track.Hands.Grip;
 
-            if (isWeaponHand && hands.Grip == PoseTrackGrip.Blade)
-                weapon = frame.RigTransform.rotation * BladeTurnOf(sample);
-            else if (isWeaponHand && hands.Grip == PoseTrackGrip.Bow)
-                weapon = _points.AimRotationOf(frame) * (Quaternion)_bowMotion.WeaponRotation(_track.BowShape());
-            else
-                return _partTurn.InBody(frame, _partTurn.Of(sample, PartTurn.WHOLE), bone);
-
-            return weapon * Quaternion.Inverse(hands.WeaponPlacement) * frame.Rig.RestRotationOf(bone);
+            return part == PosePart.WeaponHand && (grip == PoseTrackGrip.Blade || grip == PoseTrackGrip.Bow);
         }
 
+        private Quaternion HandRotationOf(CreatureBone bone, PosePart part, in PosePartSample sample, in PoseFrame frame)
+        {
+            if (HoldsWeapon(part) == false)
+                return _partTurn.InBody(frame, _partTurn.Of(sample, PartTurn.WHOLE), bone);
+
+            WeaponHold hold = _track.Hands.WeaponHold;
+            Quaternion weapon = _track.Hands.Grip == PoseTrackGrip.Blade
+                ? frame.RigTransform.rotation * BladeTurnOf(sample)
+                : _points.AimRotationOf(frame) * (Quaternion)_bowMotion.WeaponRotation(_track.BowShape());
+
+            return hold.HandAxesFor(weapon) * frame.Rig.RestRotationOf(bone);
+        }
+
+        // Track points mark the weapon origin, so the wrist moves back by the grip point and the weapon keeps its arc.
+        private Vector3 WristOnWeapon(CreatureBone bone, Vector3 weaponOrigin, Quaternion handRotation, in PoseFrame frame)
+        {
+            Quaternion handAxes = handRotation * Quaternion.Inverse(frame.Rig.RestRotationOf(bone));
+
+            return _track.Hands.WeaponHold.WristFor(weaponOrigin, handAxes, HandScaleOf(bone, frame));
+        }
+
+        private float HandScaleOf(CreatureBone bone, in PoseFrame frame)
+        {
+            Transform hand = frame.Rig.BoneOf(bone);
+
+            return hand != null ? hand.lossyScale.y : frame.Scale;
+        }
+
+        // Knuckles run along the string and the fingers point at the bow, so the string sits in the finger hook.
         private BoneTarget StringHandTarget(CreatureBone bone, in PoseFrame frame)
         {
             BowSample shape = _track.BowShape();
@@ -118,9 +143,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Vector3 nock = _points.AimedPoint(frame.PosePoint((Vector3)_bowMotion.ArrowNock(shape)), frame);
             Vector3 shot = aimRotation * (Vector3)_bowMotion.AimDirection(shape);
             Vector3 bowUp = aimRotation * (Vector3)shape.BowUp;
-            Quaternion rotation = Quaternion.LookRotation(shot, bowUp) * frame.Rig.RestRotationOf(bone);
+            Quaternion handAxes = Quaternion.LookRotation(bowUp, -shot);
+            Vector3 hook = frame.HasHumanoidPose ? frame.Settings.Body.HandShapes.StringHookPointOf(bone) : Vector3.zero;
+            Vector3 wrist = nock - handAxes * (hook * HandScaleOf(bone, frame));
 
-            return new BoneTarget(nock, true, rotation, true, _track.Weight, false);
+            return new BoneTarget(wrist, true, handAxes * frame.Rig.RestRotationOf(bone), true, _track.Weight, false);
         }
     }
 }

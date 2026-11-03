@@ -474,7 +474,7 @@ namespace _Project.Code.Tests.Creatures
                 try
                 {
                     PoseTrackLayer layer = new PoseTrackLayer(PoseLayerKind.Strike, null, bonePlacementDependency: _testComposition.Get<BonePlacement>(), bowMotionDependency: _testComposition.Get<BowMotion>(), footReachDependency: _testComposition.Get<FootReach>(), pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(), partTurnDependency: _testComposition.Get<PartTurn>(), poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(), torsoTurnDependency: _testComposition.Get<TorsoTurn>());
-                    layer.ShowAt(roar, 2, 0f, BoneTarget.FULL_WEIGHT, new PoseTrackHands(_Project.Code.Shared.Characters.CreatureBone.RightHand, PoseTrackGrip.EmptyHands, UnityEngine.Quaternion.identity));
+                    layer.ShowAt(roar, 2, 0f, BoneTarget.FULL_WEIGHT, new PoseTrackHands(PoseTrackGrip.EmptyHands, new _Project.Code.Client.Presentation.Combat.Weapons.WeaponHold(_Project.Code.Shared.Characters.CreatureBone.RightHand)));
                     Assert.That(layer.TryGetTarget(CreatureBone.Jaw, goblin.PreviewFrame, out BoneTarget target), Is.False);
                 }
                 finally

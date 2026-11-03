@@ -35,7 +35,7 @@ namespace _Project.Code.Shared.Combat.Definitions
         [Tooltip("How long the projectile lives before it disappears, in ticks.")]
         [Min(0)] [SerializeField] private int _lifetimeTicks = DEFAULT_LIFETIME_TICKS;
 
-        [Tooltip("Where the projectile leaves the shooter, measured from the chest point along the aim: right, up, forward, in meters for the standard character shape (1.9375 m tall). Shorter shooters scale it by their shape height. Zero leaves from the chest. For the arrow it is the nocked arrow between the hands at full draw; re-measure it with BowLaunchOffsetMeasurementTests after changing the bow pose.")]
+        [Tooltip("Where the projectile leaves the shooter, measured from the chest point along the aim: right, up, forward, in meters for the normal character shape height (CharacterRigConstants.SHAPE_HEIGHT). Smaller shooters scale it by their shape height. Zero leaves from the chest. For the arrow it is the nocked arrow between the hands at full draw; re-measure it with BowLaunchOffsetMeasurementTests after changing the bow pose.")]
         [SerializeField] private Vector3 _launchOffset;
 
         [Tooltip("Longest single step of flight, in meters. Keep it below a block or fast projectiles pass through walls.")]

@@ -159,3 +159,15 @@ Fix: divide the grip point by `CreatureRigView.ArmatureScale` (guard uses normal
 ## Lower jaw versus the whole mouth area
 
 2026-10-27, orc: extending every authored jaw row also pushed the area above the mouth. The user marked the lower-lip/chin region. Limit the forward depth to that height band; restore the upper band separately. Move the mouth and tusk pivots with the lower edge, and compare the profile. `test_forward_projection_is_limited_to_the_lower_jaw` checks both the extended lower band and the restored upper band for both genders.
+
+<a id="пивот-vox-порядок-осей"></a>
+
+## Study part pivot order is x, up, depth
+
+2026-10-31, human hair study: hair files sketched in the head frame landed in the wrong place (a hairstyle sank over the eyes). The `_customPivotVoxels` of a `.vox` study part is written as (x, up, depth), while the file cells are (x, depth, up): the second pivot number is the file Z (up) and the third is the file Y (depth). Fix: when moving a part into another frame, shift the file cells by (sx, sy, sz) and write the pivot as (px + sx, up + sz, depth + sy). The head frame is the head file itself; a part with pivot (px, up, depth) maps to head cells by `head = hair + (12 - px, 11 - depth, 0 - up)` for the head pivot (12, 0, 11). Check: render the part on the head; a transposed pivot shows as a vertical or depth offset.
+
+<a id="magicavoxel-пустой-воксель-ширины"></a>
+
+## Extra empty voxel of width shifts the cells
+
+2026-10-31, human Bob shading: the file had one extra empty voxel of width, and the mirror tool in MagicaVoxel worked about the wrong center. The user removed it, which moved every cell by -1 in x (bounds 1..28 became 0..27, mirror sum 29 became 27). Any change of the workspace bounds changes the cell coordinates, so the import pivot must change with it (Bob: pivot x 15 to 14). After each user save, compare the bounds and the mirror-symmetry sum (x + x' of paired cells) with the earlier file.

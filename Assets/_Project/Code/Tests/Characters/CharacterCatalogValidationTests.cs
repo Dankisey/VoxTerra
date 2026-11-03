@@ -220,9 +220,37 @@ namespace _Project.Code.Tests.Characters
         {
             using TestCharacterCatalog content = new TestCharacterCatalog();
 
-            content.SecondRace.ApplyPalettesForAuthoring(content.ColorsOf(1), new Color[0], content.ColorsOf(1));
+            content.SecondRace.ApplyPalettesForAuthoring(content.ColorsOf(1), new ColorRamp[0], content.ColorsOf(1));
 
             Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
+        }
+
+        [Test]
+        public void ValidateRaces_HandMissingAFingerPiece_Fails()
+        {
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+            List<CharacterPart> parts = new List<CharacterPart>(content.Catalog.Parts);
+            int handIndex = parts.FindIndex(part => part.Id == TestCharacterCatalog.HAND_LEFT);
+            parts[handIndex] = content.HandOf(
+                TestCharacterCatalog.HAND_LEFT,
+                CharacterSlot.HandLeft,
+                CreatureBone.LeftThumbProximal,
+                CreatureBone.LeftLittleIntermediate
+            );
+
+            content.Catalog.ApplyForAuthoring(parts, new List<CharacterRace>(content.Catalog.Races), content.Catalog.ClothingColors);
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
+            StringAssert.Contains(CreatureBone.LeftLittleDistal.ToString(), Join());
+        }
+
+        [Test]
+        public void Validate_TwoPiecesOnOneBone_Fails()
+        {
+            CharacterPartPiece piece = new CharacterPartPiece("Finger", CreatureBone.LeftIndexProximal, Vector3.zero, MeshOf(0.1f));
+            CharacterPart hand = PartOf(1, CharacterSlot.HandLeft, 0.2f).WithPieces(new[] { piece, piece });
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateParts(new[] { hand }, _errors));
         }
 
         private CharacterPart PartOf(byte id, CharacterSlot slot, float width)

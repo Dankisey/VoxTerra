@@ -288,6 +288,7 @@ MonoBehaviour:
         _frequency: 4
         _offset: 0
         _pulseShare: 1
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0.03, z: 0}
         _negativeAmplitude: {x: 0, y: 0.03, z: 0}
         _inWorldAxes: 0
@@ -494,6 +495,7 @@ MonoBehaviour:
         _frequency: 5
         _offset: 0
         _pulseShare: 0.9
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0.17, z: 0}
         _negativeAmplitude: {x: 0, y: 0.06, z: 0}
         _inWorldAxes: 0
@@ -505,6 +507,7 @@ MonoBehaviour:
         _frequency: 5
         _offset: 0
         _pulseShare: 0.9
+        _firstHalfShare: 0.5
         _positiveAmplitude: 0
         _negativeAmplitude: -5
       _anchor: 0
@@ -751,6 +754,7 @@ MonoBehaviour:
         _frequency: 5
         _offset: 0
         _pulseShare: 0.9
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0.12, z: 0}
         _negativeAmplitude: {x: 0, y: 0, z: 0}
         _inWorldAxes: 0

@@ -9,6 +9,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public readonly float3 Point;
         public readonly float LeanDegrees;
         public readonly float TwistDegrees;
+        public readonly float RollDegrees;
         public readonly float3 WeaponDirection;
         public readonly float WeaponRollDegrees;
         public readonly float HeightShare;
@@ -44,7 +45,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             bool usesPlacedBase = false,
             float pointShare = 0f,
             float3 fromPoint = default,
-            float3? fromPointContribution = null
+            float3? fromPointContribution = null,
+            float rollDegrees = 0f
         )
         {
             _posePartGeometryFactory = posePartGeometryFactoryDependency;
@@ -53,6 +55,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Point = point;
             LeanDegrees = leanDegrees;
             TwistDegrees = twistDegrees;
+            RollDegrees = rollDegrees;
             WeaponDirection = weaponDirection;
             WeaponRollDegrees = weaponRollDegrees;
             HeightShare = heightShare;
@@ -89,7 +92,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 pointShare: PointShare,
                 fromPoint: FromPoint,
                 fromPointContribution: FromPointContribution,
-                posePartGeometryFactoryDependency: _posePartGeometryFactory
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                rollDegrees: RollDegrees
             );
         }
 
@@ -117,7 +121,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 pointShare: PointShare,
                 fromPoint: FromPoint,
                 fromPointContribution: FromPointContribution,
-                posePartGeometryFactoryDependency: _posePartGeometryFactory
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                rollDegrees: RollDegrees
             );
         }
     }

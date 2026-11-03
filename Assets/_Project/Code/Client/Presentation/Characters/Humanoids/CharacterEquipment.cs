@@ -30,6 +30,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private GliderModel _appliedGliderModel;
         private ushort _appliedWeaponId;
         private bool _hasAppliedWeapon;
+        private bool _isBowEquipped;
         private readonly ActionMotionFinder _actionMotionFinder;
         private readonly ActionPoseTiming _actionPoseTiming;
 
@@ -62,6 +63,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public bool IsHoldingWeapon => _weapon != null && _weapon.IsDrawn && _weapon.IsStowed == false;
 
+        public bool IsBowEquipped => _isBowEquipped;
+
         private bool IsAbilityArmed => _weapon != null && _weapon.IsStowedInGuard && IsHoldingWeapon;
 
         public bool IsBodyAction(in HumanoidActionInput action)
@@ -86,20 +89,18 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             return _weapon != null && _weapon.TryGetOffHandRest(out localPosition, out offHandBone);
         }
 
-        public bool TryGetHeldPiece(out CreatureBone bone, out Quaternion placementRotation)
+        public bool TryGetHeldPiece(out WeaponHold hold)
         {
-            bone = CreatureBone.RightHand;
-            placementRotation = Quaternion.identity;
+            hold = new WeaponHold(CreatureBone.RightHand);
 
-            return _weapon != null && _weapon.TryGetHeldPiece(out bone, out placementRotation);
+            return _weapon != null && _weapon.TryGetHeldPiece(out hold);
         }
 
-        public bool TryGetPosedPieceOnHand(out CreatureBone bone, out Quaternion placementRotation)
+        public bool TryGetPosedPieceOnHand(out WeaponHold hold)
         {
-            bone = CreatureBone.RightHand;
-            placementRotation = Quaternion.identity;
+            hold = new WeaponHold(CreatureBone.RightHand);
 
-            return _weapon != null && _weapon.TryGetPosedPieceOnHand(out bone, out placementRotation);
+            return _weapon != null && _weapon.TryGetPosedPieceOnHand(out hold);
         }
 
         public bool TryGetGuard(out Vector3 localPosition, out CreatureBone holdingBone)
@@ -162,6 +163,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
                 _appliedWeaponId = weaponId;
                 _hasAppliedWeapon = true;
+                _isBowEquipped = _combatCatalog.Definitions.BowWeaponById(weaponId) != null;
                 _weapon = _weaponAssembler.Assemble(_rig, weaponId, _renderParts);
             }
 

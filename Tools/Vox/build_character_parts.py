@@ -1,17 +1,18 @@
-"""Write every playable character part: shared hands and feet, then each race's parts into its own folder.
+"""Write the generated character parts: shared hands and feet, then each listed race's parts into its own folder.
 
 Run from the project root: python Tools/Vox/build_character_parts.py
+Human parts come from accepted study files through character_study_import.py; character_human.py
+stays as the shape library the other races draw from.
 Lizardfolk importer settings come from its manifest through the Editor content builder.
 Other races retain their existing metadata authoring workflow.
 """
 
-import character_human
 import character_orc
 import character_wolf
 import character_lizard
 from character_voxels import PARTS_DIR, hands_and_feet, write_parts
 
-RACES = [character_human, character_orc, character_wolf, character_lizard]
+RACES = [character_orc, character_wolf, character_lizard]
 
 
 def main():

@@ -12,8 +12,8 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
         private const float OUTSIDE = 0f;
         private const int MIN_SEGMENT_STEPS = 1;
 
-        private readonly BodyBox _torso = new BodyBox(0.281f, 0.188f, 0.5f, 1.25f);
-        private readonly BodyBox _head = new BodyBox(0.375f, 0.344f, 1.25f, 2f);
+        private readonly BodyBox _torso = new BodyBox(0.281f, 0.188f, 0.6875f, 1.4375f);
+        private readonly BodyBox _head = new BodyBox(0.375f, 0.344f, 1.4375f, 2.1875f);
 
         public float Penetration(float3 point, float margin, float scale)
         {

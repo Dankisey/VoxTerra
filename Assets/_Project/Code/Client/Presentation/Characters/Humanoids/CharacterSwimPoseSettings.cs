@@ -30,7 +30,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         [SerializeField, Min(0.01f)] private float _leanTimeConstant = 0.15f;
 
         [Tooltip("Height above the feet origin the body turns around when it leans, in meters. A flat body lies at this height: at the surface, not at the feet of its box.")]
-        [SerializeField, Min(0f)] private float _bodyPivotHeight = 1.1f;
+        [SerializeField, Min(0f)] private float _bodyPivotHeight = 1.2875f;
 
         [Header("Cycles")]
         [Tooltip("Seconds of one bob up and down.")]

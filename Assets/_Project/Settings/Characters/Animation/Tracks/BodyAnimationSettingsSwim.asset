@@ -42,6 +42,7 @@ MonoBehaviour:
         _wave: 0
         _frequency: 1
         _offset: 0
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0.04, z: 0}
         _negativeAmplitude: {x: 0, y: 0.04, z: 0}
         _inWorldAxes: 1
@@ -127,16 +128,18 @@ MonoBehaviour:
     - _part: 3
       _space: 0
       _from:
-        _point: {x: -0.25, y: -0.15, z: 0.35}
+        _point: {x: -0.52, y: -0.1875, z: 0.18}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: 90
+        _rollDegrees: -90
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: -0.25, y: -0.15, z: 0.35}
+        _point: {x: -0.52, y: -0.1875, z: 0.18}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: 90
+        _rollDegrees: -90
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
@@ -149,11 +152,29 @@ MonoBehaviour:
         _wave: 0
         _frequency: 1
         _offset: 0
-        _positiveAmplitude: {x: -0.15, y: -0, z: -0}
-        _negativeAmplitude: {x: -0.15, y: -0, z: -0}
+        _firstHalfShare: 0.5
+        _positiveAmplitude: {x: -0.18, y: 0, z: 0}
+        _negativeAmplitude: {x: -0.18, y: 0, z: 0}
         _inWorldAxes: 0
         _weight: 0
-      _angleCycles: []
+      - _clock: 0
+        _wave: 1
+        _frequency: 1
+        _offset: 0
+        _firstHalfShare: 0.5
+        _positiveAmplitude: {x: 0, y: 0.05, z: 0.1375}
+        _negativeAmplitude: {x: 0, y: 0.05, z: 0.1375}
+        _inWorldAxes: 0
+        _weight: 0
+      _angleCycles:
+      - _channel: 0
+        _clock: 0
+        _wave: 1
+        _frequency: 1
+        _offset: 0.875
+        _firstHalfShare: 0.5
+        _positiveAmplitude: 40
+        _negativeAmplitude: 40
       _anchor: 1
       _pointFrame: 1
       _rotationFrame: 1
@@ -164,20 +185,22 @@ MonoBehaviour:
       _axisY: {x: 0, y: -1, z: 0}
       _gravityY: 0
       _ankleBack: 0
-      _reachDistance: 0
+      _reachDistance: 0.8
     - _part: 4
       _space: 0
       _from:
-        _point: {x: 0.25, y: -0.15, z: 0.35}
+        _point: {x: 0.52, y: -0.1875, z: 0.18}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: -90
+        _rollDegrees: 90
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: 0.25, y: -0.15, z: 0.35}
+        _point: {x: 0.52, y: -0.1875, z: 0.18}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: -90
+        _rollDegrees: 90
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
@@ -189,12 +212,30 @@ MonoBehaviour:
       - _clock: 0
         _wave: 0
         _frequency: 1
-        _offset: 0.5
-        _positiveAmplitude: {x: 0.15, y: 0, z: 0}
-        _negativeAmplitude: {x: 0.15, y: 0, z: 0}
+        _offset: 0
+        _firstHalfShare: 0.5
+        _positiveAmplitude: {x: 0.18, y: 0, z: 0}
+        _negativeAmplitude: {x: 0.18, y: 0, z: 0}
         _inWorldAxes: 0
         _weight: 0
-      _angleCycles: []
+      - _clock: 0
+        _wave: 1
+        _frequency: 1
+        _offset: 0
+        _firstHalfShare: 0.5
+        _positiveAmplitude: {x: 0, y: 0.05, z: 0.1375}
+        _negativeAmplitude: {x: 0, y: 0.05, z: 0.1375}
+        _inWorldAxes: 0
+        _weight: 0
+      _angleCycles:
+      - _channel: 0
+        _clock: 0
+        _wave: 1
+        _frequency: 1
+        _offset: 0.875
+        _firstHalfShare: 0.5
+        _positiveAmplitude: 40
+        _negativeAmplitude: 40
       _anchor: 1
       _pointFrame: 1
       _rotationFrame: 1
@@ -205,7 +246,7 @@ MonoBehaviour:
       _axisY: {x: 0, y: -1, z: 0}
       _gravityY: 0
       _ankleBack: 0
-      _reachDistance: 0
+      _reachDistance: 0.8
     - _part: 7
       _space: 0
       _from:
@@ -231,6 +272,7 @@ MonoBehaviour:
         _wave: 0
         _frequency: 2
         _offset: 0
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0, z: 0.08}
         _negativeAmplitude: {x: 0, y: 0, z: 0.08}
         _inWorldAxes: 0
@@ -241,6 +283,7 @@ MonoBehaviour:
         _wave: 0
         _frequency: 2
         _offset: -0.25
+        _firstHalfShare: 0.5
         _positiveAmplitude: 15
         _negativeAmplitude: 15
       _anchor: 2
@@ -279,6 +322,7 @@ MonoBehaviour:
         _wave: 0
         _frequency: 2
         _offset: 0.5
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0, z: 0.08}
         _negativeAmplitude: {x: 0, y: 0, z: 0.08}
         _inWorldAxes: 0
@@ -289,6 +333,7 @@ MonoBehaviour:
         _wave: 0
         _frequency: 2
         _offset: 0.25
+        _firstHalfShare: 0.5
         _positiveAmplitude: 15
         _negativeAmplitude: 15
       _anchor: 2
@@ -332,11 +377,20 @@ MonoBehaviour:
         _wave: 0
         _frequency: 1
         _offset: 0
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0.04, z: 0}
         _negativeAmplitude: {x: 0, y: 0.04, z: 0}
         _inWorldAxes: 1
         _weight: 1
-      _angleCycles: []
+      _angleCycles:
+      - _channel: 2
+        _clock: 0
+        _wave: 0
+        _frequency: 1
+        _offset: 0.5
+        _firstHalfShare: 0.65
+        _positiveAmplitude: -10
+        _negativeAmplitude: -10
       _anchor: 3
       _pointFrame: 1
       _rotationFrame: 0
@@ -369,7 +423,15 @@ MonoBehaviour:
       _hasReachLimit: 0
       _keepsWalkerStance: 0
       _pointCycles: []
-      _angleCycles: []
+      _angleCycles:
+      - _channel: 2
+        _clock: 0
+        _wave: 0
+        _frequency: 1
+        _offset: 0.5
+        _firstHalfShare: 0.65
+        _positiveAmplitude: -28
+        _negativeAmplitude: -28
       _anchor: 0
       _pointFrame: 0
       _rotationFrame: 0
@@ -417,16 +479,18 @@ MonoBehaviour:
     - _part: 3
       _space: 0
       _from:
-        _point: {x: -0.25, y: 0, z: 0}
+        _point: {x: -0.25, y: 0, z: 0.075}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: 90
+        _rollDegrees: -95
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: -0.25, y: 0, z: 0}
+        _point: {x: -0.25, y: 0, z: 0.075}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: 90
+        _rollDegrees: -95
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
@@ -439,19 +503,37 @@ MonoBehaviour:
         _wave: 1
         _frequency: 1
         _offset: 0
-        _positiveAmplitude: {x: 0, y: 0.55, z: 0}
-        _negativeAmplitude: {x: 0, y: 0.55, z: 0}
+        _firstHalfShare: 0.65
+        _positiveAmplitude: {x: 0, y: 0.6, z: 0.025}
+        _negativeAmplitude: {x: 0, y: 0.55, z: 0.025}
         _inWorldAxes: 0
         _weight: 0
       - _clock: 0
         _wave: 0
         _frequency: 1
         _offset: 0
-        _positiveAmplitude: {x: 0, y: 0, z: 0.35}
-        _negativeAmplitude: {x: 0, y: 0, z: 0.105000004}
+        _firstHalfShare: 0.65
+        _positiveAmplitude: {x: 0.3, y: 0, z: 0.325}
+        _negativeAmplitude: {x: 0.5, y: 0, z: 0.375}
         _inWorldAxes: 0
         _weight: 0
-      _angleCycles: []
+      _angleCycles:
+      - _channel: 2
+        _clock: 0
+        _wave: 1
+        _frequency: 1
+        _offset: 0
+        _firstHalfShare: 0.65
+        _positiveAmplitude: -65
+        _negativeAmplitude: -65
+      - _channel: 1
+        _clock: 0
+        _wave: 0
+        _frequency: 1
+        _offset: 0
+        _firstHalfShare: 0.65
+        _positiveAmplitude: 0
+        _negativeAmplitude: 20
       _anchor: 1
       _pointFrame: 1
       _rotationFrame: 1
@@ -462,20 +544,22 @@ MonoBehaviour:
       _axisY: {x: 0, y: -1, z: 0}
       _gravityY: 0
       _ankleBack: 0
-      _reachDistance: 0
+      _reachDistance: 0.7
     - _part: 4
       _space: 0
       _from:
-        _point: {x: 0.25, y: 0, z: 0}
+        _point: {x: 0.25, y: 0, z: 0.075}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: -90
+        _rollDegrees: 95
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: 0.25, y: 0, z: 0}
+        _point: {x: 0.25, y: 0, z: 0.075}
         _leanDegrees: 0
-        _twistDegrees: 0
+        _twistDegrees: -90
+        _rollDegrees: 95
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
@@ -488,19 +572,37 @@ MonoBehaviour:
         _wave: 1
         _frequency: 1
         _offset: 0.5
-        _positiveAmplitude: {x: 0, y: 0.55, z: 0}
-        _negativeAmplitude: {x: 0, y: 0.55, z: 0}
+        _firstHalfShare: 0.65
+        _positiveAmplitude: {x: 0, y: 0.6, z: 0.025}
+        _negativeAmplitude: {x: 0, y: 0.55, z: 0.025}
         _inWorldAxes: 0
         _weight: 0
       - _clock: 0
         _wave: 0
         _frequency: 1
         _offset: 0.5
-        _positiveAmplitude: {x: 0, y: 0, z: 0.35}
-        _negativeAmplitude: {x: 0, y: 0, z: 0.105000004}
+        _firstHalfShare: 0.65
+        _positiveAmplitude: {x: -0.3, y: 0, z: 0.325}
+        _negativeAmplitude: {x: -0.5, y: 0, z: 0.375}
         _inWorldAxes: 0
         _weight: 0
-      _angleCycles: []
+      _angleCycles:
+      - _channel: 2
+        _clock: 0
+        _wave: 1
+        _frequency: 1
+        _offset: 0.5
+        _firstHalfShare: 0.65
+        _positiveAmplitude: 65
+        _negativeAmplitude: 65
+      - _channel: 1
+        _clock: 0
+        _wave: 0
+        _frequency: 1
+        _offset: 0.5
+        _firstHalfShare: 0.65
+        _positiveAmplitude: 0
+        _negativeAmplitude: -20
       _anchor: 1
       _pointFrame: 1
       _rotationFrame: 1
@@ -511,7 +613,7 @@ MonoBehaviour:
       _axisY: {x: 0, y: -1, z: 0}
       _gravityY: 0
       _ankleBack: 0
-      _reachDistance: 0
+      _reachDistance: 0.7
     - _part: 7
       _space: 0
       _from:
@@ -537,6 +639,7 @@ MonoBehaviour:
         _wave: 0
         _frequency: 2
         _offset: 0
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0, z: 0.15}
         _negativeAmplitude: {x: 0, y: 0, z: 0.15}
         _inWorldAxes: 0
@@ -547,6 +650,7 @@ MonoBehaviour:
         _wave: 0
         _frequency: 2
         _offset: -0.25
+        _firstHalfShare: 0.5
         _positiveAmplitude: 30
         _negativeAmplitude: 30
       _anchor: 2
@@ -585,6 +689,7 @@ MonoBehaviour:
         _wave: 0
         _frequency: 2
         _offset: 0.5
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0, z: 0.15}
         _negativeAmplitude: {x: 0, y: 0, z: 0.15}
         _inWorldAxes: 0
@@ -595,6 +700,7 @@ MonoBehaviour:
         _wave: 0
         _frequency: 2
         _offset: 0.25
+        _firstHalfShare: 0.5
         _positiveAmplitude: 30
         _negativeAmplitude: 30
       _anchor: 2

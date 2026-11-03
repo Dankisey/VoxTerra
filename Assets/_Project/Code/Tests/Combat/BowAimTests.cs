@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
@@ -18,7 +19,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class BowAimTests
     {
-        private const float HEIGHT = 1.9375f;
+        private const float HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float WALL_DISTANCE = 8f;
         private const float TOLERANCE = 0.0001f;
         private const float OPEN_SKY_MAX_PARALLAX_DEGREES = 2f;

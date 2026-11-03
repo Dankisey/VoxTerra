@@ -8,7 +8,7 @@ namespace _Project.Code.Editor.Poses.Stands
         public readonly MobStandBody Goblin = new MobStandBody(
             GoblinContentBuilder.SPECIES_PATH,
             GoblinContentBuilder.BOW_VISUAL_PATH,
-            new MovementBody { Radius = 0.28f, Height = 1.32f },
+            new MovementBody { Radius = 0.28f, Height = 1.53f },
             0.7f
         );
         public readonly MobStandBody Troll = new MobStandBody(

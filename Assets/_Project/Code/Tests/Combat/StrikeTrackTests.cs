@@ -33,7 +33,7 @@ namespace _Project.Code.Tests.Combat
 
         private const float MIN_FINISH_SPREAD_DEGREES = 30f;
 
-        private const float HIP_HEIGHT = 0.5f;
+        private const float HIP_HEIGHT = 0.6875f;
         private const float LEG_REACH = HIP_HEIGHT * 1.85f;
         private const float FOOT_CLEARANCE = HIP_HEIGHT * 0.35f;
 

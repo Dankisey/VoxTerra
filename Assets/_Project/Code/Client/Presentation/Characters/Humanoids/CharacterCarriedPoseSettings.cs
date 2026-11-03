@@ -27,7 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         [SerializeField, Min(0.05f)] private float _flailSeconds = 0.45f;
 
         [Tooltip("Height of the scruff the body hangs from, in meters above the feet at ordinary size.")]
-        [SerializeField, Min(0f)] private float _hangPivotHeight = 1.45f;
+        [SerializeField, Min(0f)] private float _hangPivotHeight = 1.6375f;
 
         [Tooltip("How far ahead of the holding hand the body hangs, along the holder's forward, in meters at ordinary size: the fist holds the scruff and leaves the face open.")]
         [SerializeField, Min(0f)] private float _hangAhead = 0.35f;
@@ -39,7 +39,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         [SerializeField, Min(0f)] private float _hangSwingDegrees = 12f;
 
         [Tooltip("Height of the middle the thrown body tumbles around, in meters above the feet at ordinary size.")]
-        [SerializeField, Min(0f)] private float _tumblePivotHeight = 1f;
+        [SerializeField, Min(0f)] private float _tumblePivotHeight = 1.097f;
 
         [Tooltip("How fast the thrown body tumbles head over heels, in degrees per second.")]
         [SerializeField, Min(0f)] private float _tumbleDegreesPerSecond = 720f;

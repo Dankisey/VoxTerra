@@ -1,0 +1,141 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 786132cc63804d8e941e9b4c8ac76f69, type: 3}
+  m_Name: GoblinArcherBodyAnimationSettings
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.Locomotion.BodyAnimationSettings
+  _breathSeconds: 4
+  _breathHeight: 0.014
+  _breathHandLiftShare: 0.05
+  _jumpRollDegrees: 4
+  _jumpRollTimeConstant: 0.22
+  _bobHeight: 0.0593
+  _rollDegrees: 5
+  _swayTimeConstant: 0.09
+  _runLeanDegrees: 6
+  _leanDegreesPerAcceleration: 0.5
+  _maxLeanDegrees: 22
+  _leanTimeConstant: 0.1
+  _maxHeadYawDegrees: 70
+  _maxHeadPitchDegrees: 45
+  _headTimeConstant: 0.12
+  _headStagger:
+    _pitchDegrees: 7
+    _rollDegrees: 7
+    _cycleSeconds: 1.2
+    _fadeInSeconds: 0.12
+    _fadeOutSeconds: 0.2
+  _staggerPose:
+    _seat: {fileID: 11400000, guid: 1aee7aa16a6485d448b21e6022719362, type: 2}
+    _sitDownSeconds: 0.18
+    _standUpSeconds: 0.24
+  _climbPose:
+    _track: {fileID: 11400000, guid: 948f50e498c3702459c58d370b7a9f2d, type: 2}
+    _grabSeconds: 0.08
+    _releaseSeconds: 0.15
+    _handSide: 0.3
+    _handRaise: 0.15
+    _footSide: 0.18
+    _footRaise: 0.4125
+    _handReach: 1.375
+    _offWall: 0.05
+    _stride: 1.1
+    _plantShare: 0.75
+    _surgeHeight: 0.12
+  _swimPose:
+    _track: {fileID: 11400000, guid: 245b3981c9e111645a8608794a678320, type: 2}
+    _enterSeconds: 0.2
+    _exitSeconds: 0.25
+    _actionBlendSeconds: 0.15
+    _surfaceMaxLeanDegrees: 70
+    _fullStrokeSpeed: 2.5
+    _leanTimeConstant: 0.15
+    _bodyPivotHeight: 1.235
+    _bobSeconds: 2.2
+    _strokeSeconds: 0.9
+    _treadSeconds: 2.4
+  _glidePose:
+    _track: {fileID: 11400000, guid: e058c76f9a4f61540845ff7f55aa4abb, type: 2}
+    _model: {fileID: 4846832731117616297, guid: f2173343774399042aa5a63729193cc8, type: 3}
+    _enterSeconds: 0.15
+    _exitSeconds: 0.2
+    _angleTimeConstant: 0.08
+    _bodyPivotHeight: 1.4875
+    _wingAbovePivot: 0.95
+    _swaySeconds: 1.6
+  _carriedPose:
+    _track: {fileID: 11400000, guid: f8be7f661997b9a4d8d30a1cc8b09901, type: 2}
+    _enterSeconds: 0.1
+    _exitSeconds: 0.25
+    _tumbleBlendSeconds: 0.1
+    _flailSeconds: 0.45
+    _hangPivotHeight: 1.6375
+    _hangAhead: 0.35
+    _handReleaseSeconds: 0.1
+    _hangSwingDegrees: 12
+    _tumblePivotHeight: 1.097
+    _tumbleDegreesPerSecond: 720
+  _belly:
+    _swingsPerSecond: 3
+    _damping: 0.2
+    _maxOffset: 0.06
+    _teleportDistance: 1
+  _tail:
+    _seatedLiftDegrees: 85
+    _chainSeatedPitchDegrees: 10
+    _chainSeatedRootSlide: 0.125
+    _runLiftDegrees: 25
+    _fullLiftSpeed: 5
+    _turnSwingDegrees: 20
+    _fullSwingTurnSpeed: 180
+    _strideBobDegrees: 6
+    _timeConstant: 0.15
+    _idleSwayDegrees: 6
+    _idleSwaySeconds: 3.8
+    _middleTurnShare: 0.3
+    _tipTurnShare: 0.2
+    _middleTimeConstant: 0.12
+    _tipTimeConstant: 0.24
+  _handShapes:
+    _blendSeconds: 0.08
+    _relaxed:
+      _index: {x: 10, y: 15, z: 8}
+      _middle: {x: 15, y: 20, z: 10}
+      _little: {x: 20, y: 25, z: 15}
+      _thumb: {x: 10, y: 10, z: 10}
+    _bladeGrip:
+      _index: {x: 70, y: 80, z: 40}
+      _middle: {x: 75, y: 85, z: 45}
+      _little: {x: 85, y: 90, z: 50}
+      _thumb: {x: 0, y: 80, z: 30}
+    _bowGrip:
+      _index: {x: 55, y: 60, z: 30}
+      _middle: {x: 60, y: 60, z: 30}
+      _little: {x: 65, y: 65, z: 35}
+      _thumb: {x: 0, y: 60, z: 20}
+    _pinch:
+      _index: {x: 10, y: 85, z: 25}
+      _middle: {x: 10, y: 85, z: 25}
+      _little: {x: 10, y: 85, z: 25}
+      _thumb: {x: 0, y: 40, z: 20}
+    _fist:
+      _index: {x: 90, y: 95, z: 70}
+      _middle: {x: 90, y: 95, z: 70}
+      _little: {x: 90, y: 95, z: 70}
+      _thumb: {x: -30, y: 90, z: 40}
+    _open:
+      _index: {x: -5, y: 0, z: 0}
+      _middle: {x: -5, y: 0, z: 0}
+      _little: {x: -5, y: 0, z: 0}
+      _thumb: {x: 30, y: -15, z: 0}
+  _maxCrouch: 0.1422
+  _landingCrouchPerFallSpeed: 0.0166
+  _crouchRecoverySeconds: 0.28

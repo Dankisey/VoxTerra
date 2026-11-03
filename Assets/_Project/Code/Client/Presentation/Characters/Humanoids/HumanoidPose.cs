@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Climb;
 using _Project.Code.Client.Presentation.Characters.Glide;
+using _Project.Code.Client.Presentation.Characters.Hands;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Characters.Rig;
@@ -286,6 +287,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             BellyLayer = new BellyLayer(Belly);
             Tail = new TailMotion(footMotionMathDependency: _footMotionMath, movementStepDependency: _movementStep);
             TailLayer = new TailLayer(Tail);
+            HandShapeLayer = new HandShapeLayer(HandShapes);
         }
 
         public CreatureRigView Rig => _rig;
@@ -305,6 +307,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         public BellyMotion Belly { get; } = new BellyMotion();
 
         public TailMotion Tail { get; }
+
+        public HandShapeMotion HandShapes { get; } = new HandShapeMotion();
 
         public CharacterClimbPose ClimbPose { get; }
         public CharacterSwimPose SwimPose { get; }
@@ -342,6 +346,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public TailLayer TailLayer { get; }
 
+        public HandShapeLayer HandShapeLayer { get; }
+
         public IReadOnlyList<IPoseLayer> Layers
         {
             get
@@ -357,14 +363,14 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         {
             get
             {
-                bool holdsWeapon = Equipment.TryGetPosedPieceOnHand(out CreatureBone weaponHand, out Quaternion _);
-                bool isFreeLeft = holdsWeapon == false || weaponHand == CreatureBone.RightHand;
+                bool holdsWeapon = Equipment.TryGetPosedPieceOnHand(out WeaponHold weaponHold);
+                bool isFreeLeft = holdsWeapon == false || weaponHold.Bone == CreatureBone.RightHand;
 
                 return isFreeLeft ? CreatureBone.LeftHand : CreatureBone.RightHand;
             }
         }
 
-        public CreatureBone FirstHand => Equipment.TryGetHeldPiece(out CreatureBone bone, out _) ? bone : CreatureBone.RightHand;
+        public CreatureBone FirstHand => Equipment.TryGetHeldPiece(out WeaponHold hold) ? hold.Bone : CreatureBone.RightHand;
 
         public bool TryGetStrikeMoment(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
         {
@@ -462,6 +468,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 PoseLayerKind.Belly => BellyLayer,
 
                 PoseLayerKind.Tail => TailLayer,
+
+                PoseLayerKind.HandShape => HandShapeLayer,
 
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "layer has no object")
             };

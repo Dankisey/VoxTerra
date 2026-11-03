@@ -20,7 +20,7 @@ namespace _Project.Code.Tests.Characters
     {
         private const string RIG_SCRIPT_PATH = "Tools/Blender/build_character_rig.py";
         private const string RIG_HEIGHT_KEY = "HEIGHT = ";
-        private const float RIG_VOXELS = 32f;
+        private const float RIG_VOXELS = 35f;
         private const int COLOR_GROUP_UV_CHANNEL = 1;
 
         private readonly PreviewObjectCreator _previewObjectCreator;
@@ -243,12 +243,11 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void RigHeight_IsWholeArtVoxels_AndShapeFitsUnderTwoBlocks()
+        public void RigHeight_IsWholeArtVoxels_OneVoxelAboveTheShape()
         {
             float voxels = CharacterRigConstants.RIG_HEIGHT / CharacterCatalogLimits.ART_VOXEL_SIZE;
 
             Assert.AreEqual(RIG_VOXELS, voxels, 0.0001f, "Rig height is no longer a whole number of art voxels");
-            Assert.Less(CharacterRigConstants.SHAPE_HEIGHT, 2f, "Collision shape cannot fit under a two-block ceiling");
             Assert.AreEqual(
                 CharacterCatalogLimits.ART_VOXEL_SIZE,
                 CharacterRigConstants.RIG_HEIGHT - CharacterRigConstants.SHAPE_HEIGHT,

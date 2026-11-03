@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fae6290a7e14fce41bf9bc6ddfd8b9f0, type: 3}
+  m_Name: GoblinArcherAnimationSettings
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.CharacterAnimationSettings
+  _legs: {fileID: 11400000, guid: 7f2d476d3cb74544add1d2594594a1ea, type: 2}
+  _arms: {fileID: 11400000, guid: 35a9ff0e04fd41b1b019dd696b3855f8, type: 2}
+  _body: {fileID: 11400000, guid: 05fde16758aa7dc49920019a53fc2b48, type: 2}
+  _pose: {fileID: 11400000, guid: 705f590d14e04850924674ef53cf0f77, type: 2}
+  _layerOrder: 00000000010000000b000000020000000300000004000000050000000600000007000000080000001400000015000000090000000a0000001300000016000000

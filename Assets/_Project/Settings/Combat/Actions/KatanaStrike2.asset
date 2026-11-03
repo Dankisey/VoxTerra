@@ -49,8 +49,8 @@ MonoBehaviour:
         _volume:
           _type: 2
           _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 2.02
-          _height: 1.7778
+          _radius: 2.24
+          _height: 1.9498
           _halfAngleDegrees: 57.5
           _zoneIndex: 0
           _damageMultiplier: 1

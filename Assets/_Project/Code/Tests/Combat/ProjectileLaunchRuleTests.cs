@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
@@ -38,8 +39,8 @@ namespace _Project.Code.Tests.Combat
         private const uint SHOOTER_ID = 7u;
         private const uint RELEASE_TICK = 20u;
         private const float FULL_CHARGE = 1f;
-        private const float PLAYER_HEIGHT = 1.9375f;
-        private const float GOBLIN_HEIGHT = 1.32f;
+        private const float PLAYER_HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
+        private const float GOBLIN_HEIGHT = 1.53f;
         private const float SHOOTER_RADIUS = 0.3f;
         private const float CHEST_SHARE = 0.65f;
         private const float POSITION_TOLERANCE = 0.005f;
@@ -51,7 +52,7 @@ namespace _Project.Code.Tests.Combat
         private const float FULL_HEALTH = 100f;
         private const int MAX_FLIGHT_TICKS = 90;
 
-        private readonly float3 _measuredBowSide = new float3(0.421f, -0.209f, 0.305f);
+        private readonly float3 _measuredBowSide = new float3(0.525f, -0.1625f, 0.3813f);
 
         private readonly float3 _shoulderCamera = new float3(0.75f, 1.48f, -2f);
 

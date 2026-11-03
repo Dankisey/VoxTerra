@@ -194,6 +194,33 @@ namespace _Project.Code.Tests.Vox
                 Assert.AreEqual(expectedColor, color);
         }
 
+        [TestCase(33, CharacterColorGroup.Skin, 0)]
+        [TestCase(40, CharacterColorGroup.Skin, 0)]
+        [TestCase(41, CharacterColorGroup.Skin, 1)]
+        [TestCase(57, CharacterColorGroup.Skin, 3)]
+        [TestCase(81, CharacterColorGroup.Hair, 2)]
+        [TestCase(137, CharacterColorGroup.Clothing, 1)]
+        [TestCase(153, CharacterColorGroup.Clothing, 3)]
+        [TestCase(9, CharacterColorGroup.None, 0)]
+        public void Build_PlaceInGroupRow_PicksTheRampStep(byte colorIndex, CharacterColorGroup expectedGroup, int expectedStep)
+        {
+            const int COLOR_GROUP_CHANNEL = 1;
+
+            byte[] bytes = _voxTestFile.Build(_size, new[] { new VoxVoxel(0, 0, 0, colorIndex) }, _voxTestFile.PaletteWith(colorIndex, new Color32(255, 255, 255, 255)));
+
+            Assert.IsTrue(_voxParser.TryParse(bytes, out VoxModel model, out string error), error);
+
+            Mesh mesh = Track(_voxMeshBuilder.Build(model, VOXEL_SIZE, Vector3.zero, "ramp step", true));
+            List<Vector2> groups = new List<Vector2>();
+            mesh.GetUVs(COLOR_GROUP_CHANNEL, groups);
+
+            foreach (Vector2 group in groups)
+            {
+                Assert.AreEqual((float)expectedGroup, group.x);
+                Assert.AreEqual(expectedStep, group.y);
+            }
+        }
+
         [Test]
         public void Build_SingleVoxel_EmitsEveryFaceNormalOnce()
         {

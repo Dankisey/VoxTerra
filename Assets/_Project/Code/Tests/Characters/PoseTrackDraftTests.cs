@@ -273,7 +273,7 @@ namespace _Project.Code.Tests.Characters
             context.BodyWeight = 0f;
             context.Clocks = new PoseCycleTime(0f, BOB_TOP);
             Vector3 expectedHips = sourceHips + Vector3.up * (BOB_HEIGHT * scale);
-            Vector3 ankle = expectedHips + _heading * new Vector3(-_body.StanceHalfWidth, -_body.LegReach * LEG_LENGTH_SHARE, FOOT_TRAVEL * scale);
+            Vector3 ankle = expectedHips + _heading * new Vector3(-_body.StanceHalfWidth, -_body.LegDrop * LEG_LENGTH_SHARE, FOOT_TRAVEL * scale);
             Quaternion pitch = Quaternion.AngleAxis(TOE_LEAN, Vector3.right);
             Vector3 ankleFromFoot = new Vector3(0f, _body.AnkleHeight, -ANKLE_BACK * scale);
             Vector3 expectedFoot = ankle - _heading * pitch * ankleFromFoot;
@@ -289,7 +289,7 @@ namespace _Project.Code.Tests.Characters
             AssertRotation(Bone(CreatureBone.Hips).rotation, sourceRotation);
             AssertPoint(Bone(CreatureBone.LeftFoot).position, expectedFoot);
             AssertRotation(Bone(CreatureBone.LeftFoot).rotation, _heading * pitch * _rig.RestRotationOf(CreatureBone.LeftFoot));
-            Assert.That(Vector3.Distance(ankle, expectedHips), Is.LessThan(_body.LegReach));
+            Assert.That(Vector3.Distance(ankle, expectedHips), Is.LessThan(_body.LegDrop));
             AssertRoot();
         }
 

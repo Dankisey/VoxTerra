@@ -28,7 +28,7 @@ MonoBehaviour:
     Torso:
       Center:
         x: 0
-        y: 0.875
+        y: 1.0625
         z: 0
       Size:
         x: 0.5625
@@ -37,7 +37,7 @@ MonoBehaviour:
     Head:
       Center:
         x: 0
-        y: 1.59375
+        y: 1.78125
         z: 0
       Size:
         x: 0.75

@@ -1,0 +1,1199 @@
+{
+ "id": 1,
+ "name": "Human",
+ "asset": "Assets/_Project/Settings/Characters/Races/Human.asset",
+ "hairstyleTitle": "Hairstyle",
+ "faceTitle": "Face",
+ "featureTitle": "Feature",
+ "hands": [
+  "HumanHandLeft",
+  "HumanHandRight"
+ ],
+ "feet": [
+  "HumanFootLeft",
+  "HumanFootRight"
+ ],
+ "bodyAttachments": [
+  "BrowLeft",
+  "BrowRight"
+ ],
+ "hairstyles": [
+  {
+   "name": "Short",
+   "part": "HairShort"
+  },
+  {
+   "name": "Long",
+   "part": "HairLong"
+  },
+  {
+   "name": "Ponytail",
+   "part": "HairPonytail"
+  },
+  {
+   "name": "Bald",
+   "part": ""
+  },
+  {
+   "name": "Bun",
+   "part": "HairBun"
+  },
+  {
+   "name": "Bob",
+   "part": "HairBob"
+  },
+  {
+   "name": "Messy",
+   "part": "HairMessy"
+  }
+ ],
+ "genders": [
+  {
+   "name": "Male",
+   "head": "MaleHead",
+   "torso": "MaleTorso",
+   "faces": [
+    {
+     "name": "Default",
+     "part": "MaleHead"
+    }
+   ],
+   "features": [
+    {
+     "name": "None",
+     "part": ""
+    },
+    {
+     "name": "Stubble",
+     "part": "BeardStubble"
+    },
+    {
+     "name": "Beard",
+     "part": "BeardFull"
+    }
+   ]
+  },
+  {
+   "name": "Female",
+   "head": "FemaleHead",
+   "torso": "FemaleTorso",
+   "faces": [
+    {
+     "name": "Default",
+     "part": "FemaleHead"
+    }
+   ],
+   "features": []
+  }
+ ],
+ "parts": [
+  {
+   "id": 1,
+   "name": "MaleHead",
+   "slot": "Head",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 12,
+   "pivotY": 0,
+   "pivotZ": 11,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 2,
+   "name": "MaleTorso",
+   "slot": "Torso",
+   "bone": "Hips",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 11,
+   "pivotY": 0,
+   "pivotZ": 6,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 8,
+   "name": "HairShort",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 12,
+   "pivotY": -8,
+   "pivotZ": 13,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 9,
+   "name": "FemaleHead",
+   "slot": "Head",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 12,
+   "pivotY": 0,
+   "pivotZ": 11,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 10,
+   "name": "FemaleTorso",
+   "slot": "Torso",
+   "bone": "Hips",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 9,
+   "pivotY": 0,
+   "pivotZ": 8,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 11,
+   "name": "HairLong",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 15,
+   "pivotY": 10,
+   "pivotZ": 17,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 12,
+   "name": "HairPonytail",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 12,
+   "pivotY": 10,
+   "pivotZ": 20,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 15,
+   "name": "BeardStubble",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 11,
+   "pivotY": 1,
+   "pivotZ": -1,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 16,
+   "name": "BeardFull",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 12,
+   "pivotY": 4,
+   "pivotZ": 1,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 34,
+   "name": "HairBun",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 12,
+   "pivotY": -8,
+   "pivotZ": 23,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 35,
+   "name": "HairBob",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 14,
+   "pivotY": -2,
+   "pivotZ": 14,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 36,
+   "name": "HairMessy",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 12,
+   "pivotY": 0,
+   "pivotZ": 13,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 97,
+   "name": "BrowLeft",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 8,
+   "pivotY": -13,
+   "pivotZ": -9,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 98,
+   "name": "BrowRight",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": -3,
+   "pivotY": -13,
+   "pivotZ": -9,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 99,
+   "name": "HumanHandLeft",
+   "slot": "HandLeft",
+   "bone": "LeftHand",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 1,
+   "pivotY": 2,
+   "pivotZ": 3.5,
+   "offsetX": -0.0625,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": [
+    {
+     "name": "HumanHandLeftThumbProximal",
+     "bone": "LeftThumbProximal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandLeftThumbDistal",
+     "bone": "LeftThumbDistal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandLeftIndexProximal",
+     "bone": "LeftIndexProximal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandLeftIndexIntermediate",
+     "bone": "LeftIndexIntermediate",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandLeftIndexDistal",
+     "bone": "LeftIndexDistal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandLeftMiddleProximal",
+     "bone": "LeftMiddleProximal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandLeftMiddleIntermediate",
+     "bone": "LeftMiddleIntermediate",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandLeftMiddleDistal",
+     "bone": "LeftMiddleDistal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandLeftLittleProximal",
+     "bone": "LeftLittleProximal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandLeftLittleIntermediate",
+     "bone": "LeftLittleIntermediate",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandLeftLittleDistal",
+     "bone": "LeftLittleDistal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    }
+   ]
+  },
+  {
+   "id": 100,
+   "name": "HumanHandRight",
+   "slot": "HandRight",
+   "bone": "RightHand",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 1,
+   "pivotY": 2,
+   "pivotZ": 3.5,
+   "offsetX": 0.0625,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": [
+    {
+     "name": "HumanHandRightThumbProximal",
+     "bone": "RightThumbProximal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandRightThumbDistal",
+     "bone": "RightThumbDistal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandRightIndexProximal",
+     "bone": "RightIndexProximal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandRightIndexIntermediate",
+     "bone": "RightIndexIntermediate",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandRightIndexDistal",
+     "bone": "RightIndexDistal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandRightMiddleProximal",
+     "bone": "RightMiddleProximal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandRightMiddleIntermediate",
+     "bone": "RightMiddleIntermediate",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandRightMiddleDistal",
+     "bone": "RightMiddleDistal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandRightLittleProximal",
+     "bone": "RightLittleProximal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandRightLittleIntermediate",
+     "bone": "RightLittleIntermediate",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "HumanHandRightLittleDistal",
+     "bone": "RightLittleDistal",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    }
+   ]
+  },
+  {
+   "id": 101,
+   "name": "HumanFootLeft",
+   "slot": "FootLeft",
+   "bone": "LeftFoot",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4,
+   "pivotY": 4,
+   "pivotZ": 4,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 102,
+   "name": "HumanFootRight",
+   "slot": "FootRight",
+   "bone": "RightFoot",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4,
+   "pivotY": 4,
+   "pivotZ": 4,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "pieces": []
+  }
+ ],
+ "removedParts": [
+  {
+   "name": "MaleEyesCalm",
+   "id": 7
+  },
+  {
+   "name": "MaleEyesBright",
+   "id": 13
+  },
+  {
+   "name": "MaleEyesStern",
+   "id": 14
+  },
+  {
+   "name": "FemaleEyesCalm",
+   "id": 31
+  },
+  {
+   "name": "FemaleEyesBright",
+   "id": 32
+  },
+  {
+   "name": "FemaleEyesStern",
+   "id": 33
+  },
+  {
+   "name": "Blush",
+   "id": 30
+  }
+ ],
+ "palettes": {
+  "skin": [
+   {
+    "steps": [
+     {
+      "r": 251,
+      "g": 170,
+      "b": 132
+     },
+     {
+      "r": 229,
+      "g": 154,
+      "b": 124
+     },
+     {
+      "r": 213,
+      "g": 141,
+      "b": 107
+     },
+     {
+      "r": 210,
+      "g": 141,
+      "b": 122
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 255,
+      "g": 226,
+      "b": 207
+     },
+     {
+      "r": 235,
+      "g": 189,
+      "b": 157
+     },
+     {
+      "r": 212,
+      "g": 174,
+      "b": 170
+     },
+     {
+      "r": 213,
+      "g": 163,
+      "b": 154
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 213,
+      "g": 141,
+      "b": 107
+     },
+     {
+      "r": 193,
+      "g": 126,
+      "b": 122
+     },
+     {
+      "r": 173,
+      "g": 110,
+      "b": 81
+     },
+     {
+      "r": 172,
+      "g": 111,
+      "b": 110
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 173,
+      "g": 110,
+      "b": 81
+     },
+     {
+      "r": 172,
+      "g": 111,
+      "b": 110
+     },
+     {
+      "r": 154,
+      "g": 98,
+      "b": 76
+     },
+     {
+      "r": 152,
+      "g": 89,
+      "b": 90
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 136,
+      "g": 80,
+      "b": 65
+     },
+     {
+      "r": 124,
+      "g": 75,
+      "b": 71
+     },
+     {
+      "r": 115,
+      "g": 61,
+      "b": 59
+     },
+     {
+      "r": 99,
+      "g": 52,
+      "b": 50
+     }
+    ]
+   }
+  ],
+  "hair": [
+   {
+    "steps": [
+     {
+      "r": 136,
+      "g": 80,
+      "b": 65
+     },
+     {
+      "r": 97,
+      "g": 74,
+      "b": 60
+     },
+     {
+      "r": 88,
+      "g": 49,
+      "b": 38
+     },
+     {
+      "r": 88,
+      "g": 49,
+      "b": 38
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 45,
+      "g": 49,
+      "b": 54
+     },
+     {
+      "r": 34,
+      "g": 35,
+      "b": 35
+     },
+     {
+      "r": 29,
+      "g": 29,
+      "b": 33
+     },
+     {
+      "r": 29,
+      "g": 29,
+      "b": 33
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 232,
+      "g": 203,
+      "b": 130
+     },
+     {
+      "r": 204,
+      "g": 169,
+      "b": 110
+     },
+     {
+      "r": 178,
+      "g": 144,
+      "b": 98
+     },
+     {
+      "r": 178,
+      "g": 144,
+      "b": 98
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 191,
+      "g": 90,
+      "b": 62
+     },
+     {
+      "r": 148,
+      "g": 93,
+      "b": 79
+     },
+     {
+      "r": 156,
+      "g": 51,
+      "b": 39
+     },
+     {
+      "r": 156,
+      "g": 51,
+      "b": 39
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 171,
+      "g": 174,
+      "b": 190
+     },
+     {
+      "r": 132,
+      "g": 135,
+      "b": 149
+     },
+     {
+      "r": 115,
+      "g": 115,
+      "b": 127
+     },
+     {
+      "r": 115,
+      "g": 115,
+      "b": 127
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 245,
+      "g": 247,
+      "b": 250
+     },
+     {
+      "r": 166,
+      "g": 174,
+      "b": 186
+     },
+     {
+      "r": 205,
+      "g": 210,
+      "b": 218
+     },
+     {
+      "r": 205,
+      "g": 210,
+      "b": 218
+     }
+    ]
+   }
+  ],
+  "eyes": [
+   {
+    "steps": [
+     {
+      "r": 64,
+      "g": 151,
+      "b": 234
+     },
+     {
+      "r": 64,
+      "g": 151,
+      "b": 234
+     },
+     {
+      "r": 64,
+      "g": 151,
+      "b": 234
+     },
+     {
+      "r": 64,
+      "g": 151,
+      "b": 234
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 126,
+      "g": 97,
+      "b": 68
+     },
+     {
+      "r": 126,
+      "g": 97,
+      "b": 68
+     },
+     {
+      "r": 126,
+      "g": 97,
+      "b": 68
+     },
+     {
+      "r": 126,
+      "g": 97,
+      "b": 68
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 73,
+      "g": 137,
+      "b": 96
+     },
+     {
+      "r": 73,
+      "g": 137,
+      "b": 96
+     },
+     {
+      "r": 73,
+      "g": 137,
+      "b": 96
+     },
+     {
+      "r": 73,
+      "g": 137,
+      "b": 96
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 130,
+      "g": 139,
+      "b": 152
+     },
+     {
+      "r": 130,
+      "g": 139,
+      "b": 152
+     },
+     {
+      "r": 130,
+      "g": 139,
+      "b": 152
+     },
+     {
+      "r": 130,
+      "g": 139,
+      "b": 152
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     },
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     },
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     },
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     }
+    ]
+   }
+  ],
+  "clothing": [
+   {
+    "steps": [
+     {
+      "r": 35,
+      "g": 50,
+      "b": 77
+     },
+     {
+      "r": 29,
+      "g": 44,
+      "b": 67
+     },
+     {
+      "r": 24,
+      "g": 31,
+      "b": 47
+     },
+     {
+      "r": 24,
+      "g": 31,
+      "b": 47
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 82,
+      "g": 116,
+      "b": 197
+     },
+     {
+      "r": 81,
+      "g": 101,
+      "b": 174
+     },
+     {
+      "r": 61,
+      "g": 80,
+      "b": 131
+     },
+     {
+      "r": 61,
+      "g": 80,
+      "b": 131
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 205,
+      "g": 94,
+      "b": 70
+     },
+     {
+      "r": 182,
+      "g": 77,
+      "b": 70
+     },
+     {
+      "r": 148,
+      "g": 54,
+      "b": 58
+     },
+     {
+      "r": 148,
+      "g": 54,
+      "b": 58
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 73,
+      "g": 137,
+      "b": 96
+     },
+     {
+      "r": 65,
+      "g": 116,
+      "b": 85
+     },
+     {
+      "r": 50,
+      "g": 92,
+      "b": 64
+     },
+     {
+      "r": 50,
+      "g": 92,
+      "b": 64
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 232,
+      "g": 210,
+      "b": 75
+     },
+     {
+      "r": 209,
+      "g": 170,
+      "b": 57
+     },
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     },
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 121,
+      "g": 100,
+      "b": 186
+     },
+     {
+      "r": 100,
+      "g": 101,
+      "b": 157
+     },
+     {
+      "r": 88,
+      "g": 74,
+      "b": 127
+     },
+     {
+      "r": 88,
+      "g": 74,
+      "b": 127
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 132,
+      "g": 135,
+      "b": 149
+     },
+     {
+      "r": 115,
+      "g": 115,
+      "b": 127
+     },
+     {
+      "r": 91,
+      "g": 92,
+      "b": 105
+     },
+     {
+      "r": 91,
+      "g": 92,
+      "b": 105
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 245,
+      "g": 247,
+      "b": 250
+     },
+     {
+      "r": 205,
+      "g": 210,
+      "b": 218
+     },
+     {
+      "r": 166,
+      "g": 174,
+      "b": 186
+     },
+     {
+      "r": 166,
+      "g": 174,
+      "b": 186
+     }
+    ]
+   }
+  ]
+ }
+}

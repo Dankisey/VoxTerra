@@ -8,7 +8,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     public sealed class PoseComposer
     {
-        private const int MAX_LAYERS = 16;
+        private const int MAX_LAYERS = 32;
 
         private readonly BoneTarget[] _targets;
         private readonly BoneBlender _boneBlender;

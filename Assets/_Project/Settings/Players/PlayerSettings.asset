@@ -17,7 +17,7 @@ MonoBehaviour:
   _stepHeight: 1
   _stepSpeed: 6
   _capsuleRadius: 0.4
-  _capsuleHeight: 1.9375
+  _capsuleHeight: 2.125
   _firstAbility: {fileID: 11400000, guid: 9f1705b8836045b6ba816d1b91f33279, type: 2}
   _secondAbility: {fileID: 11400000, guid: 5a6e982e80594aee96d06bd63d44da97, type: 2}
   _thirdAbility: {fileID: 11400000, guid: 775f9d4a4af149a5b33e184d17ab37ef, type: 2}

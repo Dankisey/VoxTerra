@@ -154,8 +154,9 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         private Color GroupColorOf(Vector2 colorGroup)
         {
             CharacterColorGroup group = (CharacterColorGroup)Mathf.RoundToInt(colorGroup.x);
+            int step = Mathf.RoundToInt(colorGroup.y);
 
-            return _colorGroupPainter.ColorOf(group, _properties);
+            return _colorGroupPainter.ColorOf(group, step, _properties);
         }
 
         private ScatterCube CubeAt(int index, uint seed, Vector3 center, float cubeSize, DeathShatterVisual visual)

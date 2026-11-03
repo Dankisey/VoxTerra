@@ -35,14 +35,14 @@ namespace _Project.Code.Shared.Characters
         [SerializeField] private string _featureTitle = "Feature";
 
         [Header("Palettes")]
-        [Tooltip("Colors for skin voxels: head, hands, and bare feet.")]
-        [SerializeField] private Color[] _skinColors = new Color[0];
+        [Tooltip("Color ramps for skin voxels: head, hands, and bare feet.")]
+        [SerializeField] private ColorRamp[] _skinColors = new ColorRamp[0];
 
-        [Tooltip("Colors for hair voxels, brows included.")]
-        [SerializeField] private Color[] _hairColors = new Color[0];
+        [Tooltip("Color ramps for hair voxels, brows included.")]
+        [SerializeField] private ColorRamp[] _hairColors = new ColorRamp[0];
 
-        [Tooltip("Colors for eye voxels. Eye whites keep their drawn color.")]
-        [SerializeField] private Color[] _eyeColors = new Color[0];
+        [Tooltip("Color ramps for eye voxels. Eye whites keep their drawn color.")]
+        [SerializeField] private ColorRamp[] _eyeColors = new ColorRamp[0];
 
         public byte Id => _id;
         public string DisplayName => _displayName;
@@ -56,9 +56,9 @@ namespace _Project.Code.Shared.Characters
         public CharacterRaceOption[] Hairstyles => _hairstyles;
         public string FaceTitle => _faceTitle;
         public string FeatureTitle => _featureTitle;
-        public Color[] SkinColors => _skinColors;
-        public Color[] HairColors => _hairColors;
-        public Color[] EyeColors => _eyeColors;
+        public ColorRamp[] SkinColors => _skinColors;
+        public ColorRamp[] HairColors => _hairColors;
+        public ColorRamp[] EyeColors => _eyeColors;
 
         public void ApplyBodyForAuthoring(byte id, string displayName, CharacterGender[] genders, byte handLeft, byte handRight, byte footLeft, byte footRight)
         {
@@ -88,7 +88,7 @@ namespace _Project.Code.Shared.Characters
             _featureTitle = feature;
         }
 
-        public void ApplyPalettesForAuthoring(Color[] skinColors, Color[] hairColors, Color[] eyeColors)
+        public void ApplyPalettesForAuthoring(ColorRamp[] skinColors, ColorRamp[] hairColors, ColorRamp[] eyeColors)
         {
             _skinColors = skinColors;
             _hairColors = hairColors;

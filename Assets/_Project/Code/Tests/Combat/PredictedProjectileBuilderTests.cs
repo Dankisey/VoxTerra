@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
@@ -39,7 +40,7 @@ namespace _Project.Code.Tests.Combat
         private const uint BOW_STARTED_AT = 10u;
         private const uint LOCAL_TICK_OFFSET = 100u;
         private const float BODY_RADIUS = 0.4f;
-        private const float BODY_HEIGHT = 1.9375f;
+        private const float BODY_HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float LOCKED_YAW = 0.1f;
         private const float AIM_YAW = 0.3f;
         private const float AIM_PITCH = 0.05f;

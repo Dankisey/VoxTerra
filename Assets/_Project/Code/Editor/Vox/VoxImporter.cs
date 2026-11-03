@@ -8,7 +8,7 @@ namespace _Project.Code.Editor.Vox
     [ScriptedImporter(IMPORTER_VERSION, EXTENSION)]
     public sealed class VoxImporter : ScriptedImporter
     {
-        private const int IMPORTER_VERSION = 4;
+        private const int IMPORTER_VERSION = 5;
         private const string EXTENSION = "vox";
         private const string MESH_ID = "mesh";
 

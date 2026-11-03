@@ -32,6 +32,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public PoseLayerKind Kind => PoseLayerKind.OffHand;
 
+        public bool IsGripping => _hold == OffHandHold.Grip;
+
+        public bool IsResting => _hold == OffHandHold.Rest;
+
         public void ChooseHold(in HumanoidActionInput action, float deltaTime)
         {
             if (_strike.PosesFreeHand)
@@ -83,16 +87,20 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (hasGrip == false || grip.OffHandBone != bone)
                 return false;
 
-            Quaternion gripRotation = grip.Rotation * frame.Rig.RestRotationOf(bone);
+            Quaternion handAxes = grip.OffHandHold.HandAxesFor(grip.Rotation);
+            Quaternion gripRotation = handAxes * frame.Rig.RestRotationOf(bone);
+            Transform hand = frame.Rig.BoneOf(bone);
+            float handScale = hand != null ? hand.lossyScale.y : frame.Scale;
+            Vector3 wrist = grip.OffHandHold.WristFor(grip.Position, handAxes, handScale);
 
             if (_reach.IsReaching == false || _reach.Bone != bone)
             {
-                target = new BoneTarget(grip.Position, true, gripRotation, true, BoneTarget.FULL_WEIGHT, false);
+                target = new BoneTarget(wrist, true, gripRotation, true, BoneTarget.FULL_WEIGHT, false);
 
                 return true;
             }
 
-            target = new BoneTarget(_reach.PositionOf(frame, grip.Position),
+            target = new BoneTarget(_reach.PositionOf(frame, wrist),
                 true,
                 _reach.RotationOf(frame, gripRotation),
                 true,

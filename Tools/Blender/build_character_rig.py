@@ -8,36 +8,61 @@ OUTPUT_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx"
 RIG_NAME = "CharacterRig"
 
 
-HEIGHT = 2.0
+HEIGHT = 2.1875
 HEAD_TOP = HEIGHT
-NECK_TOP = 1.25
-NECK_BOTTOM = 1.125
-UPPER_CHEST_BOTTOM = 0.875
-CHEST_BOTTOM = 0.75
-SPINE_BOTTOM = 0.625
-PELVIS = 0.5
+NECK_TOP = 1.4375
+NECK_BOTTOM = 1.3125
+UPPER_CHEST_BOTTOM = 1.0625
+CHEST_BOTTOM = 0.9375
+SPINE_BOTTOM = 0.8125
+PELVIS = 0.6875
 
-KNEE = 0.3125
+KNEE = 0.40625
 ANKLE = 0.125
 TOE_HEIGHT = 0.0625
 TOE_FORWARD = -0.21875
 LEG_SIDE = 0.15625
 
-SHOULDER_HEIGHT = 1.125
+SHOULDER_HEIGHT = 1.3125
 CLAVICLE_SIDE = 0.03125
 SHOULDER_SIDE = 0.15625
-ELBOW_SIDE = 0.40625
-WRIST_SIDE = 0.65625
-HAND_TIP_SIDE = 0.8125
-WEAPON_SOCKET_SIDE = 0.875
+ELBOW_SIDE = 0.46875
+WRIST_SIDE = 0.78125
+HAND_TIP_SIDE = 0.9375
+WEAPON_SOCKET_SIDE = 1.0
 
 TAIL_ROOT_BACK = 0.1875
-TAIL_ROOT_HEIGHT = 0.5625
+TAIL_ROOT_HEIGHT = 0.75
 TAIL_TIP_BACK = 0.4375
-TAIL_TIP_HEIGHT = 0.4375
+TAIL_TIP_HEIGHT = 0.625
 TAIL_MIDDLE_BACK = 0.46875
 TAIL_CHAIN_TIP_BACK = 0.78125
 TAIL_CHAIN_END_BACK = 1.09375
+
+# Finger joints sit at the joint centers of the hand part pieces, which hang down from the palm at rest.
+HAND_PART_SIDE = 0.84375
+PHALANX_LENGTH = 0.0625
+FINGER_ROOT_HEIGHT = 1.25
+THUMB_ROOT_HEIGHT = 1.375
+THUMB_FORWARD = -0.140625
+FINGERS = (("Index", -0.078125), ("Middle", 0.0), ("Little", 0.078125))
+FINGER_PHALANGES = ("Proximal", "Intermediate", "Distal")
+THUMB_PHALANGES = ("Proximal", "Distal")
+
+
+def finger_chain(side, sign, finger, forward, phalanges, root_height):
+    bones = []
+    parent = side + "Hand"
+
+    for index, phalanx in enumerate(phalanges):
+        name = side + finger + phalanx
+        top = root_height - index * PHALANX_LENGTH
+        bones.append((name, parent,
+                      (sign * HAND_PART_SIDE, forward, top), (sign * HAND_PART_SIDE, forward, top - PHALANX_LENGTH)))
+        parent = name
+
+    return bones
+
 
 def bone_table():
     bones = [
@@ -69,6 +94,10 @@ def bone_table():
             (side + "Foot", side + "LowerLeg",
              (sign * LEG_SIDE, 0, ANKLE), (sign * LEG_SIDE, TOE_FORWARD, TOE_HEIGHT)),
         ]
+        bones += finger_chain(side, sign, "Thumb", THUMB_FORWARD, THUMB_PHALANGES, THUMB_ROOT_HEIGHT)
+
+        for finger, forward in FINGERS:
+            bones += finger_chain(side, sign, finger, forward, FINGER_PHALANGES, FINGER_ROOT_HEIGHT)
 
     bones.append(("WeaponSocket", "RightHand",
                   (-HAND_TIP_SIDE, 0, SHOULDER_HEIGHT), (-WEAPON_SOCKET_SIDE, 0, SHOULDER_HEIGHT)))

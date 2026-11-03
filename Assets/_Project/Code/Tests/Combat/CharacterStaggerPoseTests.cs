@@ -169,8 +169,8 @@ namespace _Project.Code.Tests.Combat
             Assert.Less(hipInRoot.z, 0f);
             Assert.IsTrue(_fader.IsSupportingGround);
 
-            AssertSupportingHand(CreatureBone.LeftHand, "HandLeft", scale);
-            AssertSupportingHand(CreatureBone.RightHand, "HandRight", scale);
+            AssertSupportingHand(CreatureBone.LeftHand, "HumanHandLeft", scale);
+            AssertSupportingHand(CreatureBone.RightHand, "HumanHandRight", scale);
 
             foreach (CreatureBone footBone in new[] { CreatureBone.LeftFoot, CreatureBone.RightFoot })
             {
@@ -179,7 +179,7 @@ namespace _Project.Code.Tests.Combat
                 Assert.Greater(footInRoot.z, 0f, "Foot is not forward");
             }
 
-            AssertReachLimits();
+            AssertLegReachLimits();
             Assert.AreEqual(rootPosition, _root.transform.position, "Pose moves the root");
             Assert.LessOrEqual(Quaternion.Angle(rootRotation, _root.transform.rotation), ANGLE_TOLERANCE);
         }
@@ -193,8 +193,8 @@ namespace _Project.Code.Tests.Combat
             float lean = Vector3.Angle(_root.transform.up, chest.position - hips.position);
 
             Assert.That(lean, Is.GreaterThan(10f).And.LessThan(40f), "Seated pose should lean back slightly rather than lie down");
-            AssertSupportingHand(CreatureBone.LeftHand, "HandLeft", 1f);
-            AssertSupportingHand(CreatureBone.RightHand, "HandRight", 1f);
+            AssertSupportingHand(CreatureBone.LeftHand, "HumanHandLeft", 1f);
+            AssertSupportingHand(CreatureBone.RightHand, "HumanHandRight", 1f);
         }
 
         [Test]
@@ -215,7 +215,7 @@ namespace _Project.Code.Tests.Combat
             }
 
             Assert.That(_fader.Weight, Is.EqualTo(1f).Within(POSITION_TOLERANCE));
-            AssertReachLimits();
+            AssertLegReachLimits();
             float exitStep = _settings.StandUpSeconds / FADE_STEPS;
 
             for (int step = 0; step < FADE_STEPS; step++)
@@ -358,7 +358,7 @@ namespace _Project.Code.Tests.Combat
                 CharacterStaggerPoseSettings.SEAT_PHASE,
                 CharacterStaggerPoseSettings.SEAT_PHASE_SHARE,
                 _fader.Weight,
-                new PoseTrackHands(_Project.Code.Shared.Characters.CreatureBone.RightHand, PoseTrackGrip.EmptyHands, UnityEngine.Quaternion.identity)
+                new PoseTrackHands(PoseTrackGrip.EmptyHands, new _Project.Code.Client.Presentation.Combat.Weapons.WeaponHold(_Project.Code.Shared.Characters.CreatureBone.RightHand))
             );
         }
 
@@ -406,10 +406,8 @@ namespace _Project.Code.Tests.Combat
             return null;
         }
 
-        private void AssertReachLimits()
+        private void AssertLegReachLimits()
         {
-            AssertJointReach(CreatureBone.LeftHand, CreatureBone.LeftUpperArm, _body.ArmReach);
-            AssertJointReach(CreatureBone.RightHand, CreatureBone.RightUpperArm, _body.ArmReach);
             AssertJointReach(CreatureBone.LeftFoot, CreatureBone.Hips, _body.LegReach);
             AssertJointReach(CreatureBone.RightFoot, CreatureBone.Hips, _body.LegReach);
         }

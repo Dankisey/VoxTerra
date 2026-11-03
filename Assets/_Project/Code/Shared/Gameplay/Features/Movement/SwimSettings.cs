@@ -34,7 +34,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         [Header("Hitbox")]
         [Tooltip("A swimmer lies along the water, so hits land on a capsule lying along the body. Height of its axis above the feet, in meters: the body lies near the surface.")]
-        [SerializeField, Min(0f)] private float _lyingHitboxCenterHeight = 1.1f;
+        [SerializeField, Min(0f)] private float _lyingHitboxCenterHeight = 1.2875f;
 
         public float SwimDepthShare => _swimDepthShare;
         public float LyingHitboxCenterHeight => _lyingHitboxCenterHeight;

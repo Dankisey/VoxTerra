@@ -124,10 +124,10 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
 
         private Color SelectedColorOf(AppearanceSet appearance, AppearancePalette palette)
         {
-            Color[] colors = _viewModel.Choices.ColorsOf(appearance, palette);
+            ColorRamp[] colors = _viewModel.Choices.ColorsOf(appearance, palette);
             int selected = _viewModel.Choices.SelectedColorOf(appearance, palette);
 
-            return selected < colors.Length ? colors[selected] : Color.clear;
+            return selected < colors.Length ? _viewModel.Choices.SwatchColorOf(colors[selected]) : Color.clear;
         }
 
         private void OnOpenChanged(bool isOpen)

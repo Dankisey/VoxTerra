@@ -255,12 +255,12 @@ namespace _Project.Code.Editor.Characters
             CharacterGender male = GenderOf("Male");
             CharacterGender female = GenderOf("Female");
             race.ApplyBodyForAuthoring(RACE_ID, RACE_NAME, new[] { male, female },
-                IdOf("HandLeft"), IdOf("HandRight"), reference.FootLeftPart, reference.FootRightPart
+                reference.HandLeftPart, reference.HandRightPart, reference.FootLeftPart, reference.FootRightPart
             );
             race.ApplyAttachmentsForAuthoring(new[] { IdOf("TailBase"), IdOf("TailMiddle"), IdOf("TailTip") });
             race.ApplyRowTitlesForAuthoring("Hairstyle", "Eyes", "Extra");
             race.ApplyHairstylesForAuthoring(Array.Empty<CharacterRaceOption>());
-            race.ApplyPalettesForAuthoring(ColorsOf(manifest.skinColors), new[] { Color.white }, ColorsOf(manifest.eyeColors));
+            race.ApplyPalettesForAuthoring(ColorsOf(manifest.skinColors), new[] { new ColorRamp(Color.white) }, ColorsOf(manifest.eyeColors));
 
             return race;
         }
@@ -281,12 +281,12 @@ namespace _Project.Code.Editor.Characters
                 });
         }
 
-        private Color[] ColorsOf(ColorImport[] values)
+        private ColorRamp[] ColorsOf(ColorImport[] values)
         {
-            Color[] colors = new Color[values.Length];
+            ColorRamp[] colors = new ColorRamp[values.Length];
 
             for (int index = 0; index < values.Length; index++)
-                colors[index] = new Color(values[index].r / COLOR_MAX, values[index].g / COLOR_MAX, values[index].b / COLOR_MAX);
+                colors[index] = new ColorRamp(new Color(values[index].r / COLOR_MAX, values[index].g / COLOR_MAX, values[index].b / COLOR_MAX));
 
             return colors;
         }
@@ -310,7 +310,7 @@ namespace _Project.Code.Editor.Characters
             return races;
         }
 
-        private void ValidateCatalog(List<CharacterPart> parts, List<CharacterRace> races, Color[] clothes)
+        private void ValidateCatalog(List<CharacterPart> parts, List<CharacterRace> races, ColorRamp[] clothes)
         {
             CharacterPartCatalog candidate = ScriptableObject.CreateInstance<CharacterPartCatalog>();
             List<string> errors = new List<string>();

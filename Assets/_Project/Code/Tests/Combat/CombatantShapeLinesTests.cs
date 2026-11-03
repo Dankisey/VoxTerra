@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Combat.Combatants;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.Combat.Targeting;
@@ -14,7 +15,7 @@ namespace _Project.Code.Tests.Combat
     public sealed class CombatantShapeLinesTests
     {
         private const float RADIUS = 0.4f;
-        private const float HEIGHT = 1.9375f;
+        private const float HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float TOLERANCE = 0.0001f;
         private readonly float3 _feet = new float3(10f, 20f, 30f);
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();

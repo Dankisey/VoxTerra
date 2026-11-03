@@ -98,7 +98,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                     return false;
                 }
 
-                Vector3 y = axisY.normalized * frame.Body.LegReach;
+                Vector3 y = axisY.normalized * frame.Body.LegDrop;
                 Vector3 x = rotation * Vector3.right * frame.Body.StanceHalfWidth;
                 Vector3 z = rotation * Vector3.forward * frame.Body.Scale;
                 matrix.SetColumn(0, new Vector4(x.x, x.y, x.z, 0f));
@@ -108,7 +108,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             Vector3 joint = JointOf(context, bone);
             float handReach = context.Draft.HandReach > 0f ? context.Draft.HandReach : frame.Body.ArmReach;
-            float naturalReach = isFoot ? frame.Body.LegReach : handReach;
+            bool isOnWall = geometry.Anchor == PoseAnchor.ExternalFrom || geometry.Anchor == PoseAnchor.ExternalTo;
+            bool keepsWithinStandingLeg = isFoot && isOnWall == false;
+            float legReach = keepsWithinStandingLeg ? frame.Body.LegDrop : frame.Body.LegReach;
+            float naturalReach = isFoot ? legReach : handReach;
             float reach = geometry.ReachDistance > 0f ? geometry.ReachDistance * frame.Body.Scale : naturalReach;
             Vector3 pivot = geometry.Pivot == PosePointPivot.Ankle ? new Vector3(0f, frame.Body.AnkleHeight, -geometry.AnkleBack * frame.Body.Scale) : Vector3.zero;
             int index = context.BoneIndex;
@@ -131,7 +134,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 toAnchor: to,
                 fromFallback: geometry.FromFallback, key: key, fromKeyPoint: fromKeyPoint,
                 footReachDependency: _footReach,
-                wallLimbReachDependency: _wallLimbReach
+                wallLimbReachDependency: _wallLimbReach,
+                keepsResultWithinReach: keepsWithinStandingLeg
             );
 
             return true;

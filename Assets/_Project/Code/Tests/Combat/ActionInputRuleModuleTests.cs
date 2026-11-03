@@ -22,7 +22,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class ActionInputRuleModuleTests
     {
-        private const ulong BASELINE_HASH = 7001264534949003181UL;
+        private const ulong BASELINE_HASH = 14068719238058163201UL;
         private const ulong UNKNOWN_LIST_HASH = 15568218984286027500UL;
         private const ushort ACTION_ID = 901;
         private const int MIN_CHARGE = 4;

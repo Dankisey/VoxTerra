@@ -176,7 +176,7 @@ namespace _Project.Code.Tests.Characters
             Assert.DoesNotThrow(() => _view.Destroy());
             Assert.DoesNotThrow(() => _appearance.Destroy());
             Assert.DoesNotThrow(() => _appearance.Destroy());
-            Assert.That(pose.Equipment.TryGetHeldPiece(out _, out _), Is.False);
+            Assert.That(pose.Equipment.TryGetHeldPiece(out _), Is.False);
             Assert.That(_view.ExistsInScene, Is.False);
             Assert.That(_appearance.HasAssembly, Is.False);
             Assert.That(sharedMesh != null, Is.True);

@@ -11,6 +11,22 @@ namespace _Project.Code.Shared.Characters
         private const int MAX_CHOICES = byte.MaxValue + 1;
         private const string CLOTHING_TITLE = "Catalog clothing";
 
+        private readonly CreatureBone[] _leftFingerBones =
+        {
+            CreatureBone.LeftThumbProximal, CreatureBone.LeftThumbDistal,
+            CreatureBone.LeftIndexProximal, CreatureBone.LeftIndexIntermediate, CreatureBone.LeftIndexDistal,
+            CreatureBone.LeftMiddleProximal, CreatureBone.LeftMiddleIntermediate, CreatureBone.LeftMiddleDistal,
+            CreatureBone.LeftLittleProximal, CreatureBone.LeftLittleIntermediate, CreatureBone.LeftLittleDistal
+        };
+
+        private readonly CreatureBone[] _rightFingerBones =
+        {
+            CreatureBone.RightThumbProximal, CreatureBone.RightThumbDistal,
+            CreatureBone.RightIndexProximal, CreatureBone.RightIndexIntermediate, CreatureBone.RightIndexDistal,
+            CreatureBone.RightMiddleProximal, CreatureBone.RightMiddleIntermediate, CreatureBone.RightMiddleDistal,
+            CreatureBone.RightLittleProximal, CreatureBone.RightLittleIntermediate, CreatureBone.RightLittleDistal
+        };
+
         public bool IsWidthValid(Mesh mesh)
         {
             return IsSizeValid(mesh, CharacterSlot.Torso);
@@ -90,6 +106,8 @@ namespace _Project.Code.Shared.Characters
 
             ValidateMainPart(title, race.HandLeftPart, CharacterSlot.HandLeft, parts, errors);
             ValidateMainPart(title, race.HandRightPart, CharacterSlot.HandRight, parts, errors);
+            ValidateFingers(title, race.HandLeftPart, _leftFingerBones, parts, errors);
+            ValidateFingers(title, race.HandRightPart, _rightFingerBones, parts, errors);
             ValidateMainPart(title, race.FootLeftPart, CharacterSlot.FootLeft, parts, errors);
             ValidateMainPart(title, race.FootRightPart, CharacterSlot.FootRight, parts, errors);
             ValidateOptions(title, race.Hairstyles, CharacterSlot.Attachment, parts, errors);
@@ -117,7 +135,7 @@ namespace _Project.Code.Shared.Characters
             }
         }
 
-        private void ValidatePalette(string title, Color[] colors, List<string> errors)
+        private void ValidatePalette(string title, ColorRamp[] colors, List<string> errors)
         {
             if (colors.Length == 0)
                 errors.Add(title + ": the palette is empty");
@@ -142,6 +160,58 @@ namespace _Project.Code.Shared.Characters
                 errors.Add(title + ": mesh is missing");
             else if (isWidthLimited && IsSizeValid(part.Mesh, part.Slot) == false)
                 errors.Add(title + ": exceeds the part width or depth limit");
+
+            ValidatePieces(title, part, errors);
+        }
+
+        private void ValidatePieces(string title, CharacterPart part, List<string> errors)
+        {
+            HashSet<CreatureBone> seenBones = new HashSet<CreatureBone> { part.Bone };
+
+            foreach (CharacterPartPiece piece in part.Pieces)
+            {
+                if (piece == null)
+                {
+                    errors.Add(title + ": a piece is empty");
+
+                    continue;
+                }
+
+                string pieceTitle = title + " piece " + piece.Name;
+
+                if (piece.Mesh == null)
+                    errors.Add(pieceTitle + ": mesh is missing");
+
+                if (piece.Bone == CreatureBone.None)
+                    errors.Add(pieceTitle + ": bone is missing");
+                else if (seenBones.Add(piece.Bone) == false)
+                    errors.Add(pieceTitle + ": bone " + piece.Bone + " is already used by this part");
+            }
+        }
+
+        private void ValidateFingers(string title, byte handId, CreatureBone[] fingerBones, IReadOnlyList<CharacterPart> parts, List<string> errors)
+        {
+            if (TryFindPart(parts, handId, out CharacterPart hand) == false)
+                return;
+
+            foreach (CreatureBone bone in fingerBones)
+            {
+                if (HasPieceOn(hand, bone) == false)
+                    errors.Add(title + ": hand " + hand.Name + " has no piece on " + bone);
+            }
+        }
+
+        private bool HasPieceOn(CharacterPart part, CreatureBone bone)
+        {
+            foreach (CharacterPartPiece piece in part.Pieces)
+            {
+                bool isMatch = piece != null && piece.Bone == bone;
+
+                if (isMatch)
+                    return true;
+            }
+
+            return false;
         }
 
         private void ValidateMainPart(

@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 143b70b797565674c9dd869036a0a517, type: 3}
   m_Name: ClimbSettings
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Movement.ClimbSettings
-  _mantleMaxHeight: 2
-  _climbTopMantleHeight: 1.6
+  _mantleMaxHeight: 2.19
+  _climbTopMantleHeight: 1.75
   _mantleTicks: 12
-  _highMantleHeight: 1.5
+  _highMantleHeight: 1.65
   _highMantleTicks: 20
   _mantleRiseShare: 0.6
   _climbUpSpeed: 2

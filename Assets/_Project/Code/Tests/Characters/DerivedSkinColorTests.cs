@@ -18,8 +18,8 @@ namespace _Project.Code.Tests.Characters
         {
             MaterialPropertyBlock properties = new MaterialPropertyBlock();
             Color skin = new Color(0.4f, 0.5f, 0.6f);
-            properties.SetColor(SKIN_PROPERTY, skin);
-            Color result = new ColorGroupPainter().ColorOf(group, properties) * marker;
+            properties.SetVector(SKIN_PROPERTY, skin);
+            Color result = new ColorGroupPainter().ColorOf(group, 0, properties) * marker;
             Assert.That(result.r, Is.EqualTo(Mathf.Clamp01(skin.r * scale + offset)).Within(TOLERANCE));
             Assert.That(result.g, Is.EqualTo(Mathf.Clamp01(skin.g * scale + offset)).Within(TOLERANCE));
             Assert.That(result.b, Is.EqualTo(Mathf.Clamp01(skin.b * scale + offset)).Within(TOLERANCE));

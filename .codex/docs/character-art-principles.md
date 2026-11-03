@@ -63,7 +63,7 @@ The style follows Cube World and Trove: cartoon voxel characters, bold shapes, a
 
 ## Color and value
 
-- **Value first.** A part must read in grayscale. Grouped voxels (skin, hair, eyes, clothing) are drawn in grays and tinted by the palette, so their gray steps are their value ramp ([color groups](../rules/character-presentation.md#общий-путь-существ)).
+- **Value first.** A part must read in grayscale. Grouped voxels (skin, hair, eyes, clothing) are tinted by the selected palette ramp: upgraded parts mark ramp steps, older parts use gray steps of the base color ([color groups](../rules/character-presentation.md#общий-путь-существ)).
 - **Short ramps.** 3–4 steps per color: shadow, base, highlight, optional deep shadow, with a clear gap between neighbors.
 - **Hue shift in palettes.** Shadows lean cool, highlights warm, moderately; full-saturation rainbow ramps look garish.
 - **Bold but balanced.** Trove asks for a bold palette whose colors complement each other, blending between a few chosen colors rather than many unrelated ones. Palettes stay small.

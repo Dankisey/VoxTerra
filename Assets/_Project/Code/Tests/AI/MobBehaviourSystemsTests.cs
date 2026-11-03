@@ -1,5 +1,6 @@
 using _Project.Code.Editor.Mobs;
 using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
@@ -41,7 +42,7 @@ namespace _Project.Code.Tests.AI
         private const uint START_TICK = 100u;
         private const float FACING_PLUS_Z = 0f;
         private const float PLAYER_RADIUS = 0.4f;
-        private const float PLAYER_HEIGHT = 1.9375f;
+        private const float PLAYER_HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float PLAYER_HEALTH = 100f;
         private const byte PLAYER_TEAM = 0;
         private const int TICKS_TO_REACT = 40;

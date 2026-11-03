@@ -233,7 +233,7 @@ namespace _Project.Code.Tests.Combat
         {
             const uint TICK = 100u;
             const float RADIUS = 0.4f;
-            const float HEIGHT = 1.9375f;
+            const float HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
             const float FULL_HEALTH = 100f;
 
             MovementSettings movement = _contentFinder.LoadGameplayAssets().MovementSettings;
@@ -302,7 +302,7 @@ namespace _Project.Code.Tests.Combat
         {
             MobSpeciesDefinition goblin = _contentFinder.FindSpecies(MobSpeciesIds.GOBLIN_ARCHER);
             Assert.That(goblin, Is.Not.Null);
-            Assert.That(goblin.SwimmingHitboxPivotHeight, Is.EqualTo(1.1f));
+            Assert.That(goblin.SwimmingHitboxPivotHeight, Is.EqualTo(1.235f));
             Contexts serverContexts = new Contexts();
             MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
             settings.AddSpeciesForAuthoring(goblin);
@@ -336,7 +336,7 @@ namespace _Project.Code.Tests.Combat
                 _replicatedChangeApplier.Apply(packet.WrittenBytes, mirror, _replicatedComponentCatalog, _replicatedChangeApplier.NothingSkipped);
                 Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(server.bodyHitbox.Value));
 
-                float3 localPoint = atLyingTorso ? new float3(0f, 1.1f, -0.47f) : new float3(0f, 0.63f, 0f);
+                float3 localPoint = atLyingTorso ? new float3(0f, 1.235f, -0.47f) : new float3(0f, 0.765f, 0f);
                 CombatHitShape attack = Sphere(math.mul(rotation, localPoint));
                 List<CombatHitShape> serverBody = new List<CombatHitShape>();
                 server.bodyHitbox.Value.AddZonesTo(serverBody, float3.zero, rotation, WHOLE_BODY, FULL_DAMAGE);

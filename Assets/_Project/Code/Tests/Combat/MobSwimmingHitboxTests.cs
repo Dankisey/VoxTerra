@@ -24,12 +24,12 @@ namespace _Project.Code.Tests.Combat
         private const uint ACTION_TICK = 11u;
         private const uint IDLE_TICK = 12u;
         private const uint LAND_TICK = 13u;
-        private const float GOBLIN_PIVOT_HEIGHT = 1.1f;
+        private const float GOBLIN_PIVOT_HEIGHT = 1.235f;
         private const float POINT_RADIUS = 0.01f;
         private const float FULL_DAMAGE = 1f;
         private readonly float3 _feet = new float3(10f, 3f, -5f);
-        private readonly float3 _lyingTorsoCenter = new float3(0f, 1.1f, -0.47f);
-        private readonly float3 _lyingHeadCenter = new float3(0f, 1.055f, -0.02f);
+        private readonly float3 _lyingTorsoCenter = new float3(0f, 1.235f, -0.47f);
+        private readonly float3 _lyingHeadCenter = new float3(0f, 1.19f, -0.02f);
 
         private Contexts _contexts;
         private MobSettings _settings;

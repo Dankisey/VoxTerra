@@ -8,8 +8,7 @@ ScriptedImporter:
   assetBundleName: 
   assetBundleVariant: 
   script: {fileID: 11500000, guid: 9fcd805e31217214f9f2fa1753869af2, type: 3}
-  _voxelSize: 0.0625
-  _detail: 1
+  _detail: 2
   _pivot: 2
-  _customPivotVoxels: {x: 5.5, y: 0, z: 3}
+  _customPivotVoxels: {x: 11, y: 0, z: 6}
   _hasColorGroups: 1

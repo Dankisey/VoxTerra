@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Content;
@@ -41,7 +42,7 @@ namespace _Project.Code.Tests.Combat
         private const uint FIRST_ACTION = 5u;
         private const uint SECOND_ACTION = 6u;
         private const float CASTER_RADIUS = 0.4f;
-        private const float CASTER_HEIGHT = 1.9375f;
+        private const float CASTER_HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float LOCKED_YAW = 0.1f;
         private const float AIM_YAW = 0.3f;
         private const float AIM_PITCH = 0.05f;

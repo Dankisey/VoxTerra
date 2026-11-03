@@ -23,9 +23,9 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int KICK_COOLDOWN_TICKS = 120;
         private const int KICK_CHARGES = 1;
 
-        private const float KICK_REACH = 1.4f;
+        private const float KICK_REACH = 1.925f;
         private const float KICK_ANGLE_DEGREES = 70f;
-        private const float KICK_HIT_HEIGHT = 1.4f;
+        private const float KICK_HIT_HEIGHT = 1.5355f;
         private const float KICK_DAMAGE = 10f;
         private const int KICK_STAGGER_TICKS = 12;
         private const int KICK_MAX_TARGETS = 2;

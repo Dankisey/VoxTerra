@@ -96,6 +96,42 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
         }
 
+        public void RememberTakeoffStretch(LegPairLayout[] pairs)
+        {
+            _memory.SecondsSinceTakeoff = 0f;
+
+            for (int leg = 0; leg < _memory.LegCount; leg++)
+            {
+                CharacterProportions body = pairs[_footLegIndices.PairOf(leg)].Body;
+                ref FootState foot = ref _memory.StateOf(leg);
+                float legLength = math.distance(foot.Rendered, _memory.Pairs[_footLegIndices.PairOf(leg)].Hip);
+
+                foot.TakeoffStretch = math.max(legLength - body.LegDrop, 0f);
+            }
+        }
+
+        public void KeepWithinStandingLegs(LegPairLayout[] pairs, CharacterAnimationSettings settings)
+        {
+            float takeoffShare = math.saturate(_memory.SecondsSinceTakeoff / settings.Legs.TakeoffStretchSeconds);
+            float remainingStretchShare = 1f - math.smoothstep(0f, 1f, takeoffShare);
+
+            for (int leg = 0; leg < _memory.LegCount; leg++)
+            {
+                CharacterProportions body = pairs[_footLegIndices.PairOf(leg)].Body;
+                ref FootState foot = ref _memory.StateOf(leg);
+                float reach = body.LegDrop + foot.TakeoffStretch * remainingStretchShare;
+
+                foot.Rendered = _footReach.ConstrainedToJoint(
+                    foot.Rendered,
+                    _memory.Pairs[_footLegIndices.PairOf(leg)].Hip,
+                    _memory.Rotation,
+                    reach,
+                    body.FootClearance,
+                    body.StanceHalfWidth
+                );
+            }
+        }
+
         private void SeparateAlongBody(int hindLeg, in CharacterProportions body)
         {
             int frontLeg = hindLeg - LEGS_PER_PAIR;

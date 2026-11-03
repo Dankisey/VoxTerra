@@ -24,8 +24,8 @@ MonoBehaviour:
       _held:
         _isVisible: 1
         _bone: 14
-        _offset: {x: 0.0593, y: 0, z: 0.0237}
-        _rotation: {x: 20, y: 0, z: 0}
+        _offset: {x: 0.005, y: -0.04, z: 0}
+        _rotation: {x: 90, y: 0, z: 0}
       _holstered:
         _isVisible: 1
         _bone: 1
@@ -35,9 +35,9 @@ MonoBehaviour:
       _offHandGripDistance: 0.25
       _isPosed: 1
       _isOnBowString: 0
-      _guardHandLocalPosition: {x: 0.18, y: 0.8, z: 0.42}
+      _guardHandLocalPosition: {x: 0.225, y: 0.90625, z: 0.525}
       _calmHandLocalPosition: {x: 0, y: 0, z: 0}
-      _offHandRestLocalPosition: {x: -0.38, y: 0.78, z: 0.22}
+      _offHandRestLocalPosition: {x: -0.475, y: 0.88125, z: 0.275}
     - _name: Sheath
       _mesh: {fileID: -8670151273213183110, guid: 1a3c2734b3874b1d972ad6f5bdc9c919, type: 3}
       _held:
@@ -68,7 +68,7 @@ MonoBehaviour:
       _held:
         _isVisible: 1
         _bone: 10
-        _offset: {x: -0.0356, y: 0, z: 0.0237}
+        _offset: {x: 0.01, y: -0.05, z: 0.12}
         _rotation: {x: 90, y: 0, z: 0}
       _holstered:
         _isVisible: 1
@@ -167,6 +167,6 @@ MonoBehaviour:
       _offHandGripDistance: 0.7
       _isPosed: 1
       _isOnBowString: 0
-      _guardHandLocalPosition: {x: 0.25, y: 0.85, z: 0.45}
+      _guardHandLocalPosition: {x: 0.3125, y: 0.96875, z: 0.5625}
       _calmHandLocalPosition: {x: 0, y: 0, z: 0}
       _offHandRestLocalPosition: {x: 0, y: 0, z: 0}

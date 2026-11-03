@@ -25,7 +25,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 PoseLayerKind.HandReach,
                 PoseLayerKind.StaggerSeat,
                 PoseLayerKind.StaggerHead,
-                PoseLayerKind.Belly
+                PoseLayerKind.Belly,
+                PoseLayerKind.HandShape
             };
         }
     }

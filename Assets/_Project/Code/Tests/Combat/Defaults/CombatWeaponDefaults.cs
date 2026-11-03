@@ -29,9 +29,9 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int SECOND_CONTINUE_WINDOW_TICKS = 13;
         private const int THIRD_CONTINUE_WINDOW_TICKS = 2;
 
-        private const float FIRST_KATANA_REACH = 1.98f;
-        private const float SECOND_KATANA_REACH = 2.02f;
-        private const float THIRD_KATANA_REACH = 2.11f;
+        private const float FIRST_KATANA_REACH = 2.11f;
+        private const float SECOND_KATANA_REACH = 2.24f;
+        private const float THIRD_KATANA_REACH = 2.27f;
         private const float FIRST_KATANA_ANGLE_DEGREES = 100f;
         private const float SECOND_KATANA_ANGLE_DEGREES = 115f;
         private const float THIRD_KATANA_ANGLE_DEGREES = 130f;
@@ -39,7 +39,7 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const float SECOND_KATANA_DAMAGE = 25f;
         private const float THIRD_KATANA_DAMAGE = 35f;
 
-        private const float KATANA_HIT_HEIGHT = 1.7778f;
+        private const float KATANA_HIT_HEIGHT = 1.9498f;
 
         private const int BOW_MIN_DRAW_TICKS = 6;
         private const int BOW_MAX_DRAW_TICKS = 30;
@@ -65,7 +65,7 @@ namespace _Project.Code.Tests.Combat.Defaults
         private const int ARROW_MAX_RESTING_ON_BODY = 3;
         private const float ARROW_MAX_SUBSTEP = 0.5f;
 
-        private readonly Unity.Mathematics.float3 _arrowLaunchOffset = new Unity.Mathematics.float3(0.421f, -0.209f, 0.305f);
+        private readonly Unity.Mathematics.float3 _arrowLaunchOffset = new Unity.Mathematics.float3(0.525f, -0.1625f, 0.3813f);
 
         private readonly CombatDefinitionFactory _factory;
         private readonly BowWeaponDefinition.BowWeaponDefinitionCreator _bowWeaponDefinitionCreator;

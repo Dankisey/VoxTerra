@@ -50,7 +50,7 @@ namespace _Project.Code.Tests.Combat
 
         private const int STUNNED_WATCH_TICKS = 45;
 
-        private readonly float3 _holdPoint = new float3(-1.8f, 2.8f, -0.15f);
+        private readonly float3 _holdPoint = new float3(-1.8f, 2.66f, -0.15f);
         private readonly BodyThrowArc _bodyThrowArc;
         private readonly CharacterCapabilityRules _characterCapabilityRules;
         private readonly CombatActionStateMachine _combatActionStateMachine;

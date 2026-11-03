@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Camera;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
@@ -14,7 +15,7 @@ namespace _Project.Code.Tests.Combat
     public sealed class CrosshairTargetFinderTests
     {
         private const float RADIUS = 0.4f;
-        private const float HEIGHT = 1.9375f;
+        private const float HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float RANGE = 64f;
         private const float TOLERANCE = 0.0001f;
 

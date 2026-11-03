@@ -7,13 +7,15 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
     {
         public readonly Vector3 Position;
         public readonly Quaternion Rotation;
-        public readonly CreatureBone OffHandBone;
+        public readonly WeaponHold OffHandHold;
 
-        public WeaponGrip(Vector3 position, Quaternion rotation, CreatureBone offHandBone)
+        public WeaponGrip(Vector3 position, Quaternion rotation, WeaponHold offHandHold)
         {
             Position = position;
             Rotation = rotation;
-            OffHandBone = offHandBone;
+            OffHandHold = offHandHold;
         }
+
+        public CreatureBone OffHandBone => OffHandHold.Bone;
     }
 }

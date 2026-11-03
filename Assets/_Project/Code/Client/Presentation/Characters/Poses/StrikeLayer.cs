@@ -1,10 +1,11 @@
+using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Shared.Characters;
 using Unity.Mathematics;
 using UnityEngine;
-using _Project.Code.Client.Presentation.Characters.Actions;
-using _Project.Code.Client.Presentation.Characters.Locomotion;
-using _Project.Code.Client.Presentation.Characters.Rig;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
@@ -61,6 +62,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public bool PosesFreeHand => _track.IsPosed(PosePart.FreeHand);
 
+        public bool IsEmptyHanded { get; private set; }
+
         public float HeadPitch => _track.HeadLookPitch;
 
         public void SampleAt(in HumanoidActionInput action, uint tick, float alpha, bool isStaggered, float deltaTime, float releaseSeconds)
@@ -81,13 +84,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public void ChooseHand(in HumanoidActionInput action)
         {
-            CreatureBone holdBone = CreatureBone.RightHand;
-            Quaternion placement = Quaternion.identity;
+            WeaponHold hold = new WeaponHold(CreatureBone.RightHand);
             bool holdsWeapon = _pose.Equipment.IsBodyAction(action) == false
                 && _pose.Equipment.IsHoldingWeapon
-                && _pose.Equipment.TryGetHeldPiece(out holdBone, out placement);
+                && _pose.Equipment.TryGetHeldPiece(out hold);
 
-            PoseTrackHands hands = holdsWeapon ? new PoseTrackHands(holdBone, PoseTrackGrip.Blade, placement) : new PoseTrackHands(holdBone, PoseTrackGrip.EmptyHands, UnityEngine.Quaternion.identity);
+            IsEmptyHanded = holdsWeapon == false;
+            PoseTrackHands hands = holdsWeapon ? new PoseTrackHands(PoseTrackGrip.Blade, hold) : new PoseTrackHands(PoseTrackGrip.EmptyHands, new WeaponHold(hold.Bone));
             _track.ShowAt(_moment.Track, _moment.PhaseIndex, _moment.PhaseShare, Weight, hands);
         }
 

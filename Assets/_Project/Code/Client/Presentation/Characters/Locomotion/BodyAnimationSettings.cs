@@ -1,5 +1,6 @@
 using _Project.Code.Client.Presentation.Characters.Climb;
 using _Project.Code.Client.Presentation.Characters.Glide;
+using _Project.Code.Client.Presentation.Characters.Hands;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Client.Presentation.Combat.Stagger;
 using UnityEngine;
@@ -83,6 +84,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("Tail motion of a body with a tail bone. Bodies without one ignore it.")]
         [SerializeField] private TailAnimationSettings _tail = new TailAnimationSettings();
 
+        [Tooltip("Finger shapes of the hands and how fast a hand changes between them.")]
+        [SerializeField] private HandShapeSettings _handShapes = new HandShapeSettings();
+
         [Tooltip("How far the hips may drop below the rest pose, in meters.")]
         [SerializeField, Min(0f)] private float _maxCrouch = 0.1422f;
 
@@ -124,6 +128,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public CharacterCarriedPoseSettings CarriedPose => _carriedPose;
         public BellyAnimationSettings Belly => _belly;
         public TailAnimationSettings Tail => _tail;
+        public HandShapeSettings HandShapes => _handShapes;
 
         public float MaxCrouch => _maxCrouch;
 

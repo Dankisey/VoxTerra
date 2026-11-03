@@ -68,20 +68,20 @@ MonoBehaviour:
     - _part: 5
       _space: 0
       _from:
-        _point: {x: -0.35, y: 0.816, z: 0.52}
+        _point: {x: -0.4375, y: 0.92625, z: 0.65}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: -0.25880772, z: -0.96592885}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: -0.6, y: 1.1, z: -0.08}
+        _point: {x: -0.75, y: 1.28125, z: -0.1}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: -0.41871986, y: 0.85744065, z: -0.2991142}
         _weaponRollDegrees: 0
         _heightShare: 1
-      _arc: {x: -0.16, y: 0.04, z: -0.12}
+      _arc: {x: -0.2, y: 0.05, z: -0.15}
       _tipArc: {x: 0, y: 0, z: 0}
       _hasReachLimit: 0
       _keepsWalkerStance: 0
@@ -265,20 +265,20 @@ MonoBehaviour:
     - _part: 5
       _space: 0
       _from:
-        _point: {x: -0.6, y: 1.1, z: -0.08}
+        _point: {x: -0.75, y: 1.28125, z: -0.1}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: -0.41871986, y: 0.85744065, z: -0.2991142}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: -0.26, y: 1.02, z: 0.68}
+        _point: {x: -0.325, y: 1.18125, z: 0.85}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0.05989985, y: 0.23969941, z: 0.96899754}
         _weaponRollDegrees: 0
         _heightShare: 1
-      _arc: {x: -0.14, y: 0.1, z: 0.14}
+      _arc: {x: -0.175, y: 0.125, z: 0.175}
       _tipArc: {x: 0, y: 0, z: 0}
       _hasReachLimit: 0
       _keepsWalkerStance: 0
@@ -462,20 +462,20 @@ MonoBehaviour:
     - _part: 5
       _space: 0
       _from:
-        _point: {x: -0.26, y: 1.02, z: 0.68}
+        _point: {x: -0.325, y: 1.18125, z: 0.85}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0.05989985, y: 0.23969941, z: 0.96899754}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: -0.35, y: 0.816, z: 0.52}
+        _point: {x: -0.4375, y: 0.92625, z: 0.65}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: -0.25880772, z: -0.96592885}
         _weaponRollDegrees: 0
         _heightShare: 1
-      _arc: {x: -0.08, y: -0.06, z: 0.04}
+      _arc: {x: -0.1, y: -0.075, z: 0.05}
       _tipArc: {x: 0, y: 0, z: 0}
       _hasReachLimit: 0
       _keepsWalkerStance: 0
@@ -659,14 +659,14 @@ MonoBehaviour:
     - _part: 5
       _space: 0
       _from:
-        _point: {x: -0.35, y: 0.816, z: 0.52}
+        _point: {x: -0.4375, y: 0.92625, z: 0.65}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: -0.25880772, z: -0.96592885}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: -0.35, y: 0.816, z: 0.52}
+        _point: {x: -0.4375, y: 0.92625, z: 0.65}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: -0.25880772, z: -0.96592885}

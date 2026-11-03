@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Combat.Combatants;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
@@ -31,7 +32,7 @@ namespace _Project.Code.Tests.Combat
         private const float BITE = 20f;
         private const byte PLAYER_TEAM = 0;
         private const float PLAYER_RADIUS = 0.4f;
-        private const float PLAYER_HEIGHT = 1.9375f;
+        private const float PLAYER_HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
 
         private Contexts _server;
         private GameContext _client;

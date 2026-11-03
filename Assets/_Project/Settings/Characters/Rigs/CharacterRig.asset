@@ -64,6 +64,50 @@ MonoBehaviour:
     _boneName: TailMiddle
   - _slot: 38
     _boneName: TailTip
+  - _slot: 39
+    _boneName: LeftThumbProximal
+  - _slot: 40
+    _boneName: LeftThumbDistal
+  - _slot: 41
+    _boneName: LeftIndexProximal
+  - _slot: 42
+    _boneName: LeftIndexIntermediate
+  - _slot: 43
+    _boneName: LeftIndexDistal
+  - _slot: 44
+    _boneName: LeftMiddleProximal
+  - _slot: 45
+    _boneName: LeftMiddleIntermediate
+  - _slot: 46
+    _boneName: LeftMiddleDistal
+  - _slot: 47
+    _boneName: LeftLittleProximal
+  - _slot: 48
+    _boneName: LeftLittleIntermediate
+  - _slot: 49
+    _boneName: LeftLittleDistal
+  - _slot: 50
+    _boneName: RightThumbProximal
+  - _slot: 51
+    _boneName: RightThumbDistal
+  - _slot: 52
+    _boneName: RightIndexProximal
+  - _slot: 53
+    _boneName: RightIndexIntermediate
+  - _slot: 54
+    _boneName: RightIndexDistal
+  - _slot: 55
+    _boneName: RightMiddleProximal
+  - _slot: 56
+    _boneName: RightMiddleIntermediate
+  - _slot: 57
+    _boneName: RightMiddleDistal
+  - _slot: 58
+    _boneName: RightLittleProximal
+  - _slot: 59
+    _boneName: RightLittleIntermediate
+  - _slot: 60
+    _boneName: RightLittleDistal
   _limbs:
   - _name: Left leg
     _kind: 0

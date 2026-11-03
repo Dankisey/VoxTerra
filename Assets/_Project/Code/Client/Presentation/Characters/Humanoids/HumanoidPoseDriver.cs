@@ -1,6 +1,8 @@
+using _Project.Code.Client.Presentation.Characters.Hands;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Client.Presentation.Combat.Stagger;
+using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
@@ -19,6 +21,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private readonly BoneBlender _boneBlender;
         private readonly CharacterProportionCalculator _characterProportionCalculator;
         private readonly MovementStep _movementStep;
+        private readonly HandShapeChooser _handShapeChooser = new HandShapeChooser();
 
         public HumanoidPoseDriver(IWorld world, CharacterAnimationSettings settings,
             BoneBlender boneBlenderDependency,
@@ -100,6 +103,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             pose.OffHandLayer.ChooseHold(input.Action, deltaTime);
             bow.ChooseHands(rigTransform);
             ShowStaggerSeat(pose);
+            AdvanceHandShapes(pose, input, deltaTime);
             pose.DamageLeanLayer.Advance(clock.UnscaledTime);
 
             if (input.IsDead == false)
@@ -124,8 +128,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         private void ShowStaggerSeat(HumanoidPose pose)
         {
-            bool holdsWeapon = pose.Equipment.TryGetPosedPieceOnHand(out CreatureBone holdBone, out Quaternion placement);
-            PoseTrackHands hands = holdsWeapon ? new PoseTrackHands(holdBone, PoseTrackGrip.Blade, placement) : new PoseTrackHands(_Project.Code.Shared.Characters.CreatureBone.RightHand, PoseTrackGrip.EmptyHands, UnityEngine.Quaternion.identity);
+            bool holdsWeapon = pose.Equipment.TryGetPosedPieceOnHand(out WeaponHold hold);
+            PoseTrackHands hands = new PoseTrackHands(holdsWeapon ? PoseTrackGrip.Blade : PoseTrackGrip.EmptyHands, hold);
 
             pose.StaggerSeatLayer.ShowAt(
                 _settings.Body.StaggerPose.Seat,
@@ -134,6 +138,13 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 pose.StaggerSeat.Weight,
                 hands
             );
+        }
+
+        private void AdvanceHandShapes(HumanoidPose pose, in HumanoidPoseInput input, float deltaTime)
+        {
+            HandShape left = _handShapeChooser.ShapeOf(pose, input, CreatureBone.LeftHand);
+            HandShape right = _handShapeChooser.ShapeOf(pose, input, CreatureBone.RightHand);
+            pose.HandShapes.Advance(left, right, deltaTime, _settings.Body.HandShapes);
         }
 
         private void AdvanceBelly(HumanoidPose pose, float scale, float deltaTime)

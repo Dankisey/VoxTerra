@@ -131,31 +131,28 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             Transform pieceTransform = piece.Instance.transform;
             Vector3 gripPoint = pieceTransform.TransformPoint(new Vector3(0f, -piece.Piece.OffHandGripDistance, 0f));
             CreatureBone offHand = OppositeHandOf(piece.Piece.Held.Bone);
+            WeaponHold offHandHold = HoldOf(piece.Piece.Held).MirroredTo(offHand);
 
-            grip = new WeaponGrip(gripPoint, pieceTransform.rotation, offHand);
+            grip = new WeaponGrip(gripPoint, pieceTransform.rotation, offHandHold);
 
             return true;
         }
 
-        public bool TryGetHeldPiece(out CreatureBone bone, out Quaternion placementRotation)
+        public bool TryGetHeldPiece(out WeaponHold hold)
         {
-            bone = CreatureBone.RightHand;
-            placementRotation = Quaternion.identity;
+            hold = new WeaponHold(CreatureBone.RightHand);
 
             if (_isDrawn == false || TryFindShownPiece(_isPosed, out WeaponPieceObject piece) == false)
                 return false;
 
-            WeaponVisualPlacement placement = piece.Piece.Held;
-            bone = placement.Bone;
-            placementRotation = Quaternion.Euler(placement.Rotation);
+            hold = HoldOf(piece.Piece.Held);
 
             return true;
         }
 
-        public bool TryGetPosedPieceOnHand(out CreatureBone bone, out Quaternion placementRotation)
+        public bool TryGetPosedPieceOnHand(out WeaponHold hold)
         {
-            bone = CreatureBone.RightHand;
-            placementRotation = Quaternion.identity;
+            hold = new WeaponHold(CreatureBone.RightHand);
 
             if (TryFindShownPiece(_isPosed, out WeaponPieceObject piece) == false)
                 return false;
@@ -167,8 +164,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             if (isOnHand == false)
                 return false;
 
-            bone = placement.Bone;
-            placementRotation = Quaternion.Euler(placement.Rotation);
+            hold = HoldOf(placement);
 
             return true;
         }
@@ -278,6 +274,11 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             found = default;
 
             return false;
+        }
+
+        private WeaponHold HoldOf(WeaponVisualPlacement placement)
+        {
+            return new WeaponHold(placement.Bone, Quaternion.Euler(placement.Rotation), placement.Offset);
         }
 
         private CreatureBone OppositeHandOf(CreatureBone holdingBone)

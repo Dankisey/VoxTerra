@@ -19,6 +19,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
     public enum PoseCycleClock { Main = 0, Secondary = 1 }
     public enum PoseCycleWave { Sine = 0, Cosine = 1, Pulse = 2 }
-    public enum PoseAngleChannel { Lean = 0, Twist = 1 }
+    public enum PoseAngleChannel { Lean = 0, Twist = 1, Roll = 2 }
     public enum PoseCycleWeight { Part = 0, Legs = 1 }
 }

@@ -28,7 +28,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class CombatEffectModuleTests
     {
-        private const ulong BASELINE_HASH = 7001264534949003181UL;
+        private const ulong BASELINE_HASH = 14068719238058163201UL;
         private const uint SOURCE_ID = 1u;
         private const uint FIRST_TARGET_ID = 2u;
         private const uint SECOND_TARGET_ID = 3u;

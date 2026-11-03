@@ -1,6 +1,7 @@
 using System;
 using _Project.Code.Client.UI.Screens;
 using _Project.Code.Client.UI.GameplayMenus.CharacterEditor;
+using _Project.Code.Shared.Characters;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Zenject;
@@ -73,7 +74,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.PalettePicker
         private Button BuildSwatches()
         {
             _grid.Clear();
-            Color[] colors = _viewModel.Colors;
+            ColorRamp[] colors = _viewModel.Colors;
             int selectedIndex = _viewModel.SelectedIndex;
             Button selected = null;
 
@@ -82,7 +83,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.PalettePicker
                 int colorIndex = index;
                 Button swatch = new Button(() => _viewModel.Pick(colorIndex));
                 swatch.AddToClassList(SWATCH_CLASS);
-                swatch.style.backgroundColor = colors[index];
+                swatch.style.backgroundColor = _viewModel.SwatchColorOf(colors[index]);
                 swatch.RegisterCallback<FocusInEvent>(_ => _viewModel.Preview(colorIndex));
                 _grid.Add(swatch);
 

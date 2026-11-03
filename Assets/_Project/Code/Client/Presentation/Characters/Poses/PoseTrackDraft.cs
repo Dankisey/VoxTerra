@@ -242,7 +242,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             CreatureRigView rig = _context.Frame.Rig;
             PosePartSample torso = _samples[(int)PosePart.Torso];
             PosePartSample head = _samples[(int)PosePart.Head];
-            Quaternion torsoTurn = _bodyRotation * Quaternion.Euler(torso.LeanDegrees, torso.TwistDegrees, 0f);
+            Quaternion torsoTurn = TorsoTurnOf(torso);
             float headInput = head.Geometry.LeanInputShare;
             Quaternion headTurn = _context.PoseRotation * Quaternion.Euler(head.LeanDegrees + _context.BodyLeanDegrees * headInput, head.TwistDegrees, 0f);
 
@@ -269,11 +269,22 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (torso.IsPosed == false)
                 return;
 
-            Quaternion turn = _bodyRotation * Quaternion.Euler(torso.LeanDegrees, torso.TwistDegrees, 0f);
+            Quaternion turn = TorsoTurnOf(torso);
             CapturePlacedBase(CreatureBone.Spine, torso);
             CapturePlacedBase(CreatureBone.Chest, torso);
             Turn(CreatureBone.Spine, turn, torso);
             Turn(CreatureBone.Chest, turn, torso);
+        }
+
+        private Quaternion TorsoTurnOf(in PosePartSample torso)
+        {
+            return _bodyRotation * Quaternion.Euler(torso.LeanDegrees, torso.TwistDegrees, 0f) * SpineRollOf(torso);
+        }
+
+        // Roll turns the body around its own spine after lean, so a swimmer lying flat rolls side to side.
+        private Quaternion SpineRollOf(in PosePartSample body)
+        {
+            return Quaternion.AngleAxis(body.RollDegrees, Vector3.up);
         }
 
         private PosePartSample SampleForPlacement(PosePart part)
@@ -286,7 +297,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float inputShare = _placedHips.Geometry.LeanInputShare;
             Quaternion desired = _context.PoseRotation * Quaternion.Euler(
                 _placedHips.LeanDegrees + _context.BodyLeanDegrees * inputShare, _placedHips.TwistDegrees, 0f
-            );
+            ) * SpineRollOf(_placedHips);
             _desiredBodyRotation = desired;
             Quaternion source = _sourceRotations[0] * Quaternion.Inverse(_context.Frame.Rig.RestRotationOf(CreatureBone.Hips));
             _bodyRotation = _placedHips.IsPosed ? Quaternion.Slerp(source, desired, _placedHips.PartWeight) : source;

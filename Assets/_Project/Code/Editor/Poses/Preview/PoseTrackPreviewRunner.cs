@@ -6,6 +6,7 @@ using _Project.Code.Client.Presentation.Characters.Climb;
 using _Project.Code.Client.Presentation.Characters.Glide;
 using _Project.Code.Client.Presentation.Characters.Humanoids;
 using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Editor.Poses.Editing;
 using _Project.Code.Editor.Poses.Plays;
 using _Project.Code.Editor.Poses.Stands;
@@ -167,10 +168,10 @@ namespace _Project.Code.Editor.Poses.Preview
             if (_play.MotionKind == PosePreviewMotionKind.Glide && pose.GlidePose.TryGetPointSpace(motion, out PoseAnchorSpace glideSpace))
                 return new PoseTrackPreviewSpace(glideSpace);
 
-            if (IsBow && TryGetBowShape(track, out BowSample shape) && pose.Equipment.TryGetHeldPiece(out CreatureBone bone, out Quaternion placement))
+            if (IsBow && TryGetBowShape(track, out BowSample shape) && pose.Equipment.TryGetHeldPiece(out WeaponHold hold))
             {
-                Transform hand = pose.Rig.BoneOf(bone);
-                Quaternion weapon = hand.rotation * Quaternion.Inverse(pose.Rig.RestRotationOf(bone)) * placement;
+                Transform hand = pose.Rig.BoneOf(hold.Bone);
+                Quaternion weapon = hand.rotation * Quaternion.Inverse(pose.Rig.RestRotationOf(hold.Bone)) * hold.Rotation;
                 Quaternion rotation = weapon * Quaternion.Inverse((Quaternion)_bowMotion.WeaponRotation(shape));
                 aim = new PoseTrackAim(rotation, frame.BodyYaw);
             }

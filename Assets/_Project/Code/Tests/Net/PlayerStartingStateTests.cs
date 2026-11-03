@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Effects;
@@ -31,7 +32,7 @@ namespace _Project.Code.Tests.Net
         private const float RESOLVED_MOVE_SPEED = 4.5f;
         private const float SWIM_SPEED_SHARE = 0.8f;
         private const float RADIUS = 0.4f;
-        private const float HEIGHT = 1.9375f;
+        private const float HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float STEP_HEIGHT = 1f;
         private const float STEP_SPEED = 6f;
         private const float JUMP_SPEED = 9f;

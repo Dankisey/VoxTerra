@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
@@ -41,7 +42,7 @@ namespace _Project.Code.Tests.Combat
         private const float HEAL = 10f;
         private const float DAMAGE = 20f;
         private const float BODY_RADIUS = 0.4f;
-        private const float BODY_HEIGHT = 1.9375f;
+        private const float BODY_HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float FULL_HEALTH = 100f;
         private const float STRIKE_REACH = 2f;
         private const float STRIKE_HALF_ANGLE_DEGREES = 60f;

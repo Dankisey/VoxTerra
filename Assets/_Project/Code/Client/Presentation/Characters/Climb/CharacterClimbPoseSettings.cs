@@ -28,7 +28,7 @@ namespace _Project.Code.Client.Presentation.Characters.Climb
         [SerializeField] private float _footRaise = 0.3f;
 
         [Tooltip("How far a hand on the wall may be from its shoulder, in meters. The character has no visible arms, so a hand reaches farther than the arm bones: to the next hold or the lip of an overhang.")]
-        [SerializeField, Min(0.1f)] private float _handReach = 1.1f;
+        [SerializeField, Min(0.1f)] private float _handReach = 1.375f;
 
         [Tooltip("How far the hands and feet stop short of the wall face, in meters.")]
         [SerializeField, Min(0f)] private float _offWall = 0.05f;

@@ -28,6 +28,7 @@ For technical decision discussions, follow [Workflow](../AGENTS.md#рабочи�
 | [docs/character-art-principles.md](docs/character-art-principles.md) | Character and creature voxel art: silhouette, shape language, voxel craft, face and gender cues, hair, color, review checklist; read via [rules/character-presentation.md](rules/character-presentation.md) |
 | [docs/ui-principles.md](docs/ui-principles.md) | UI usability, motion, game UX, and actual-pixel PixelArt; read via [rules/ui.md](rules/ui.md) |
 | [docs/plan-m9.md](docs/plan-m9.md) | M9 session and menus: agreed behavior, steps, acceptance |
+| [docs/character-study-workflow.md](docs/character-study-workflow.md) | Human detail upgrade: how the study files, renders and Codex history are used |
 | [docs/plan-code-rework.md](docs/plan-code-rework.md) | Proposed rework plan: audit findings, options, and checks |
 | [Comment translation and refactor](docs/milestones-done.md#post-translation-refactor) | Accepted cleanup, translation, refactor, and verification results |
 | [Pose and animation system](docs/milestones-done.md#система-поз-и-анимаций) | Accepted Э1–Э10; current contracts: [character-presentation.md](rules/character-presentation.md) |

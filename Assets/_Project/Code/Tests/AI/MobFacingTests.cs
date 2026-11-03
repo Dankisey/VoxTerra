@@ -27,7 +27,7 @@ namespace _Project.Code.Tests.AI
         private const float CELL_CENTER = 0.5f;
         private const float PLAYER_ABOVE = 5f;
         private const float CLOSE_FLY_DISTANCE = 0.8f;
-        private const float WITHIN_SIGHT_HEIGHT = 15.5f;
+        private const float WITHIN_SIGHT_HEIGHT = 15f;
         private const float BEYOND_SIGHT_HEIGHT = 17f;
         private const float SIGHT_DISTANCE = 16f;
         private const float MIN_FACING_DOT = 0.5f;

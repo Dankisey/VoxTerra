@@ -25,9 +25,9 @@ namespace _Project.Code.Editor.Characters
         private const int BODY_CELL_HEIGHT = 320;
         private const int HEAD_CELL_HEIGHT = 256;
         private const float SHAPE_RADIUS = 0.4f;
-        private const float BODY_FOCUS_HEIGHT = 1f;
-        private const float HEAD_FOCUS_HEIGHT = 1.5f;
-        private const float BODY_DISTANCE = 5f;
+        private const float BODY_FOCUS_HEIGHT = 1.1f;
+        private const float HEAD_FOCUS_HEIGHT = 1.72f;
+        private const float BODY_DISTANCE = 5.5f;
         private const float HEAD_DISTANCE = 2.6f;
         private const float CAMERA_PITCH = 8f;
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.EntitasCore;
@@ -52,7 +53,7 @@ namespace _Project.Code.Tests.Movement
         private const float TOLERANCE = 0.001f;
         private const float FULL_SPEED = 1f;
         private const float PLAYER_RADIUS = 0.4f;
-        private const float PLAYER_HEIGHT = 1.9375f;
+        private const float PLAYER_HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float PLAYER_HEALTH = 100f;
         private const byte PLAYER_TEAM = 0;
         private const float VISIBLE_TARGET_DISTANCE = 2f;

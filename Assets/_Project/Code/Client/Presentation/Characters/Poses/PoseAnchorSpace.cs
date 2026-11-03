@@ -20,6 +20,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private readonly float _scale;
         private readonly float _leanInput;
         private readonly PoseReachMode _reachMode;
+        private readonly bool _keepsResultWithinReach;
         private readonly Matrix4x4 _authoredMatrix;
         private readonly Vector3 _fromOrigin;
         private readonly Vector3 _toOrigin;
@@ -50,9 +51,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             PoseAnchorPoint? toAnchor = null,
             PosePointFallback fromFallback = PosePointFallback.Reject,
             PoseTrackKey key = PoseTrackKey.From,
-            Vector3? fromKeyPoint = null
+            Vector3? fromKeyPoint = null,
+            bool keepsResultWithinReach = false
         )
         {
+            _keepsResultWithinReach = keepsResultWithinReach;
             _footReach = footReachDependency;
             _wallLimbReach = wallLimbReachDependency;
             _pointMatrix = pointMatrix;
@@ -111,9 +114,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (_reachMode == PoseReachMode.AfterBlend)
                 point = (Vector3)_footReach.WithinJointReach(point, _joint, _reach);
 
-            return point
+            Vector3 result = point
                 + (Vector3)sample.WorldPointAddition * (_scale * weight)
                 + (Vector3)sample.WorldLegsAddition * (_scale * _legsWeight * sample.PartWeight);
+
+            // Blending with the lower pose and cycle additions can push a foot past the leg while the hips turn.
+            return _keepsResultWithinReach ? (Vector3)_footReach.WithinJointReach(result, _joint, _reach) : result;
         }
 
         public Quaternion RotationOf(in PosePartSample sample)
@@ -148,8 +154,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float inputShare = sample.Geometry.LeanInputShare;
             Quaternion lean = Quaternion.AngleAxis(sample.LeanDegrees + _leanInput * inputShare, Vector3.right);
             Quaternion twist = Quaternion.AngleAxis(sample.TwistDegrees, Vector3.up);
+            Quaternion roll = Quaternion.AngleAxis(sample.RollDegrees, Vector3.forward);
 
-            return _rotation * twist * lean;
+            return _rotation * twist * lean * roll;
         }
     }
 }

@@ -60,6 +60,8 @@ namespace _Project.Code.Tests.Characters
         private const int RUN_TICKS = 45;
         private const int STOP_TICKS = 30;
         private const int STEP_Z = 6;
+        private const int JUMP_TICKS = 40;
+        private const int RUN_UP_TICKS = 20;
         private const int SWIM_STILL_TICKS = 30;
         private const int SWIM_MOVING_TICKS = 45;
         private const float SWIM_SPEED = 2.5f;
@@ -120,6 +122,7 @@ namespace _Project.Code.Tests.Characters
             {
             new Scenario("Idle", PlayIdle),
             new Scenario("RunOverStepAndStop", PlayRunOverStepAndStop),
+            new Scenario("JumpInPlaceAndRunning", PlayJumpInPlaceAndRunning),
             new Scenario("KatanaCombo", PlayKatanaCombo),
             new Scenario("Kick", PlayKick),
             new Scenario("BowAimedUp", (stand, world, watcher) => PlayBow(stand, world, watcher, BOW_PITCH)),
@@ -161,6 +164,16 @@ namespace _Project.Code.Tests.Characters
                 ScenarioNamed(name).Play(stand, world, watcher);
         }
 
+        public void PlayWithBody(string name, IPoseFrameWatcher watcher)
+        {
+            using (MovementTestWorld world = new MovementTestWorld())
+            using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
+            {
+                stand.AssembleBody(stand.DefaultAppearance);
+                ScenarioNamed(name).Play(stand, world, watcher);
+            }
+        }
+
         private Scenario ScenarioNamed(string name)
         {
             foreach (Scenario scenario in _scenarios)
@@ -184,6 +197,19 @@ namespace _Project.Code.Tests.Characters
             SimulatedBody body = new SimulatedBody(world, new GroundPositionFinder().At(0.5f, 0.5f), this, _simulationShape);
 
             stand.RunTicks(RUN_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, _forward, false, ref input), watcher);
+            stand.RunTicks(STOP_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), watcher);
+        }
+
+        private void PlayJumpInPlaceAndRunning(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        {
+            SimulatedBody body = new SimulatedBody(world, new GroundPositionFinder().At(0.5f, 0.5f), this, _simulationShape);
+            uint inPlaceJumpTick = stand.Tick + SETTLE_TICKS;
+
+            stand.RunTicks(SETTLE_TICKS + JUMP_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, tick == inPlaceJumpTick, ref input), watcher);
+
+            uint runningJumpTick = stand.Tick + RUN_UP_TICKS;
+
+            stand.RunTicks(RUN_UP_TICKS + JUMP_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, _forward, tick == runningJumpTick, ref input), watcher);
             stand.RunTicks(STOP_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), watcher);
         }
 

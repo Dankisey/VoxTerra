@@ -13,20 +13,6 @@ MonoBehaviour:
   m_Name: CharacterPartCatalog
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Characters.CharacterPartCatalog
   _parts:
-  - _id: 1
-    _name: MaleHead
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: bfae18d0a369a4041889bbfd01d5497a, type: 3}
-  - _id: 2
-    _name: MaleTorso
-    _slot: 1
-    _bone: 1
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 9fd35dc4d330eb54e8ae0d927e5ac33a, type: 3}
   - _id: 3
     _name: HandLeft
     _slot: 2
@@ -34,6 +20,7 @@ MonoBehaviour:
     _offset: {x: -0.0625, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: e001a85d4c0a45847aaf6d3800cd0033, type: 3}
+    _pieces: []
   - _id: 4
     _name: HandRight
     _slot: 3
@@ -41,6 +28,7 @@ MonoBehaviour:
     _offset: {x: 0.0625, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 0f46e362226d1064cb41d3ad2284d48f, type: 3}
+    _pieces: []
   - _id: 5
     _name: FootLeft
     _slot: 4
@@ -48,6 +36,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: d7bfd73a96345b34c851d49d4bfd136e, type: 3}
+    _pieces: []
   - _id: 6
     _name: FootRight
     _slot: 5
@@ -55,125 +44,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: c5a56667274ff7e4ebd9135c982edeca, type: 3}
-  - _id: 7
-    _name: MaleEyesCalm
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0.28125}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 639c9ebc12167204399e4b50ec4ede03, type: 3}
-  - _id: 8
-    _name: HairShort
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 6e279c01155be254db887741ca5f9a91, type: 3}
-  - _id: 9
-    _name: FemaleHead
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 4b51382e9415a5a419015d82dc647de0, type: 3}
-  - _id: 10
-    _name: FemaleTorso
-    _slot: 1
-    _bone: 1
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 9901a3d8bae491c4283aaec383c3d006, type: 3}
-  - _id: 11
-    _name: HairLong
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 10a4e66e41b54884cbd30725d1dbd6ef, type: 3}
-  - _id: 12
-    _name: HairPonytail
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 6e64c89a6125d7e478ee886aaae358df, type: 3}
-  - _id: 13
-    _name: MaleEyesBright
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0.28125}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: afa5418e75141f049aa18a18657d0276, type: 3}
-  - _id: 14
-    _name: MaleEyesStern
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0.28125}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 1e312064f1e7dd44186f780dba1e1d53, type: 3}
-  - _id: 15
-    _name: BeardStubble
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 5ddc66a70af3a4648a6d99242858983e, type: 3}
-  - _id: 16
-    _name: BeardFull
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 29e7875af94870c419c602af22a26f3d, type: 3}
-  - _id: 30
-    _name: Blush
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0.003}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 756e695f950c211478f463ba7128f6dd, type: 3}
-  - _id: 31
-    _name: FemaleEyesCalm
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0.28125}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: dd4dc959eb93e384ab81f2698c7ddcbf, type: 3}
-  - _id: 32
-    _name: FemaleEyesBright
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0.28125}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: a21bffd498e34e344a76fad713d708f2, type: 3}
-  - _id: 33
-    _name: FemaleEyesStern
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0.28125}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 0cd8482ec765b144da850a89320a1e89, type: 3}
-  - _id: 34
-    _name: HairBun
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 6c1e5d1527e36b2429ae137e42a3b61f, type: 3}
-  - _id: 35
-    _name: HairBob
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: f6ea95b5abd2a194aaf7cc0e40d4231f, type: 3}
-  - _id: 36
-    _name: HairMessy
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 7ed8833b4d5838c42ab34e4ecc28732a, type: 3}
+    _pieces: []
   - _id: 37
     _name: OrcMaleHead
     _slot: 0
@@ -181,6 +52,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 03f0dc454e53f7a4ca42cd2ac4a3db6c, type: 3}
+    _pieces: []
   - _id: 38
     _name: OrcMaleTorso
     _slot: 1
@@ -188,6 +60,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 297eea54feb0c714da13eba184fcd545, type: 3}
+    _pieces: []
   - _id: 39
     _name: OrcMaleEyesCalm
     _slot: 6
@@ -195,6 +68,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 43e715dccff300441b88562858661447, type: 3}
+    _pieces: []
   - _id: 40
     _name: OrcMaleEyesBright
     _slot: 6
@@ -202,6 +76,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 4f5d040e1403db740b5ae090ed25fd97, type: 3}
+    _pieces: []
   - _id: 41
     _name: OrcMaleEyesStern
     _slot: 6
@@ -209,6 +84,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 5f331e34ffbcf77498e132f5c5be71d1, type: 3}
+    _pieces: []
   - _id: 42
     _name: OrcFemaleHead
     _slot: 0
@@ -216,6 +92,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 641cec31bdeed8f4592734c91c781d05, type: 3}
+    _pieces: []
   - _id: 43
     _name: OrcFemaleTorso
     _slot: 1
@@ -223,6 +100,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 2ee1a091971d6954a9c023dd8dae4aa2, type: 3}
+    _pieces: []
   - _id: 44
     _name: OrcFemaleEyesCalm
     _slot: 6
@@ -230,6 +108,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 71430c86758eea14ab17b5fff5ba65b0, type: 3}
+    _pieces: []
   - _id: 45
     _name: OrcFemaleEyesBright
     _slot: 6
@@ -237,6 +116,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 30b6bd08e5c89d245a1ccbebcc1b2b46, type: 3}
+    _pieces: []
   - _id: 46
     _name: OrcFemaleEyesStern
     _slot: 6
@@ -244,6 +124,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: cde3c1841fd652f4a8b7ee1ea355ca27, type: 3}
+    _pieces: []
   - _id: 47
     _name: OrcHairMohawk
     _slot: 6
@@ -251,6 +132,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: f46f06bee3f6d7643a7fefb3080b54e4, type: 3}
+    _pieces: []
   - _id: 48
     _name: OrcHairTopknot
     _slot: 6
@@ -258,6 +140,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 7cb5932e02e37074a8402468f63dc787, type: 3}
+    _pieces: []
   - _id: 49
     _name: OrcHairBald
     _slot: 6
@@ -265,6 +148,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: a0d5af194b0d6b34a95edff68161537f, type: 3}
+    _pieces: []
   - _id: 50
     _name: OrcTusksSmall
     _slot: 6
@@ -272,6 +156,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 2aa255422783e624a9ffed85dca8345e, type: 3}
+    _pieces: []
   - _id: 51
     _name: OrcTusksLarge
     _slot: 6
@@ -279,6 +164,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 2a32e66754321804caadcd88fd498f81, type: 3}
+    _pieces: []
   - _id: 52
     _name: OrcTusksBroken
     _slot: 6
@@ -286,6 +172,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: ed872f71852d38841ae48df1b406d0f1, type: 3}
+    _pieces: []
   - _id: 53
     _name: WolfMaleClassicCalm
     _slot: 0
@@ -293,6 +180,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: e3cfd4e1e710a3143ac0f6d1f1bb0006, type: 3}
+    _pieces: []
   - _id: 54
     _name: WolfMaleClassicStern
     _slot: 0
@@ -300,6 +188,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 5d928c8b3e945bb4eb9e0df34f520944, type: 3}
+    _pieces: []
   - _id: 55
     _name: WolfMaleDarkCrownCalm
     _slot: 0
@@ -307,6 +196,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 3bda81e46b2d04046a373379f5e8bc0f, type: 3}
+    _pieces: []
   - _id: 56
     _name: WolfMaleDarkCrownStern
     _slot: 0
@@ -314,6 +204,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 4722cc3431c64c344812ce93fa3a7a32, type: 3}
+    _pieces: []
   - _id: 57
     _name: WolfMalePaleCheeksCalm
     _slot: 0
@@ -321,6 +212,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 4413fdd9502a2974188813deb8b2a307, type: 3}
+    _pieces: []
   - _id: 58
     _name: WolfMalePaleCheeksStern
     _slot: 0
@@ -328,6 +220,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: fa2c79da883684a4187330e819927a8f, type: 3}
+    _pieces: []
   - _id: 59
     _name: WolfFemaleClassicCalm
     _slot: 0
@@ -335,6 +228,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: dc3c72c881847b54c9e7e4e71e80cbe9, type: 3}
+    _pieces: []
   - _id: 60
     _name: WolfFemaleClassicStern
     _slot: 0
@@ -342,6 +236,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 5806504a44d10a5459705bc42e70c10a, type: 3}
+    _pieces: []
   - _id: 61
     _name: WolfFemaleDarkCrownCalm
     _slot: 0
@@ -349,6 +244,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 16ec4b4608a6d2542ba0de5e02198730, type: 3}
+    _pieces: []
   - _id: 62
     _name: WolfFemaleDarkCrownStern
     _slot: 0
@@ -356,6 +252,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: df1b18d865031b941a0db49c0caee3d4, type: 3}
+    _pieces: []
   - _id: 63
     _name: WolfFemalePaleCheeksCalm
     _slot: 0
@@ -363,6 +260,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: b89f9f1f87e650f4eb403f59e11be420, type: 3}
+    _pieces: []
   - _id: 64
     _name: WolfFemalePaleCheeksStern
     _slot: 0
@@ -370,6 +268,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 5a3e74082b204c449941da4af6fa4ea0, type: 3}
+    _pieces: []
   - _id: 65
     _name: WolfManeCrest
     _slot: 6
@@ -377,6 +276,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 1f343c133ee6423469b9f9150d88bd3b, type: 3}
+    _pieces: []
   - _id: 66
     _name: WolfManeSideSweep
     _slot: 6
@@ -384,6 +284,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: d48552ca20eb1a343a1db25c8cd2e8bd, type: 3}
+    _pieces: []
   - _id: 67
     _name: WolfManeTousled
     _slot: 6
@@ -391,6 +292,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 98424e6e2dc79e4439364cf2f9b737dc, type: 3}
+    _pieces: []
   - _id: 68
     _name: WolfTailShort
     _slot: 6
@@ -398,6 +300,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: d99af8d396d1b6a4288dae878030ad2d, type: 3}
+    _pieces: []
   - _id: 69
     _name: WolfTailBushy
     _slot: 6
@@ -405,6 +308,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 54ec7958604de17489c46c6064736d04, type: 3}
+    _pieces: []
   - _id: 70
     _name: WolfHandLeft
     _slot: 2
@@ -412,6 +316,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 2076b06d0cc177645947e6fa7e9e6ed5, type: 3}
+    _pieces: []
   - _id: 71
     _name: WolfHandRight
     _slot: 3
@@ -419,6 +324,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: e5b5f41116585a14b84caf9772860860, type: 3}
+    _pieces: []
   - _id: 80
     _name: LizardMaleHeadNeutral
     _slot: 0
@@ -426,6 +332,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 6fde4d3d1c2b508428b779505384da3b, type: 3}
+    _pieces: []
   - _id: 81
     _name: LizardMaleHeadOpen
     _slot: 0
@@ -433,6 +340,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 8a48294e1e55f4c49ad2debadf649fde, type: 3}
+    _pieces: []
   - _id: 82
     _name: LizardFemaleHeadNeutral
     _slot: 0
@@ -440,6 +348,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 9615d0bc6823d464681d183831f90054, type: 3}
+    _pieces: []
   - _id: 83
     _name: LizardFemaleHeadOpen
     _slot: 0
@@ -447,6 +356,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 8bf92222c90a79f4ea42b8394bcce8b9, type: 3}
+    _pieces: []
   - _id: 84
     _name: LizardMaleHorns
     _slot: 6
@@ -454,6 +364,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 2121090cf7db9e74d83b5b2a1bde00cd, type: 3}
+    _pieces: []
   - _id: 85
     _name: LizardFemaleHorns
     _slot: 6
@@ -461,6 +372,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 00c2d887b7bb5b24bb044a4cf3c83fa2, type: 3}
+    _pieces: []
   - _id: 86
     _name: LizardMaleFrill
     _slot: 6
@@ -468,6 +380,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: a394af151e958ff44bedbd041471f609, type: 3}
+    _pieces: []
   - _id: 87
     _name: LizardFemaleFrill
     _slot: 6
@@ -475,6 +388,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 1b07799762f60e346bc4dc965b6530b4, type: 3}
+    _pieces: []
   - _id: 88
     _name: LizardMaleWebbedCrest
     _slot: 6
@@ -482,6 +396,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: cddd75fb8b5a05142aa915c648b1f97c, type: 3}
+    _pieces: []
   - _id: 89
     _name: LizardFemaleWebbedCrest
     _slot: 6
@@ -489,6 +404,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 8ea750efdc6df4e4487dc208c7e3f85e, type: 3}
+    _pieces: []
   - _id: 90
     _name: LizardMaleTorso
     _slot: 1
@@ -496,6 +412,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 3ca6568205a57444abbd0a063b7902cc, type: 3}
+    _pieces: []
   - _id: 91
     _name: LizardFemaleTorso
     _slot: 1
@@ -503,6 +420,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: d6fd6918a49d19048badd8077e149619, type: 3}
+    _pieces: []
   - _id: 92
     _name: LizardTailBase
     _slot: 6
@@ -510,6 +428,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 7678cc174bc47f64baee5b067b61d772, type: 3}
+    _pieces: []
   - _id: 93
     _name: LizardTailMiddle
     _slot: 6
@@ -517,6 +436,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 9f5f5b9c77a2a3740a4162de91d8a7ab, type: 3}
+    _pieces: []
   - _id: 94
     _name: LizardTailTip
     _slot: 6
@@ -524,6 +444,7 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 682e6b90fa626db4388ab094c19e2533, type: 3}
+    _pieces: []
   - _id: 95
     _name: LizardHandLeft
     _slot: 2
@@ -531,6 +452,7 @@ MonoBehaviour:
     _offset: {x: -0.0625, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 8d3ff84962977664586140e9e2b29ef4, type: 3}
+    _pieces: []
   - _id: 96
     _name: LizardHandRight
     _slot: 3
@@ -538,17 +460,274 @@ MonoBehaviour:
     _offset: {x: 0.0625, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: bfa2edeb696eeba468d41bf1cfd8a739, type: 3}
+    _pieces: []
+  - _id: 1
+    _name: MaleHead
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: bfae18d0a369a4041889bbfd01d5497a, type: 3}
+    _pieces: []
+  - _id: 2
+    _name: MaleTorso
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 9fd35dc4d330eb54e8ae0d927e5ac33a, type: 3}
+    _pieces: []
+  - _id: 8
+    _name: HairShort
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 6e279c01155be254db887741ca5f9a91, type: 3}
+    _pieces: []
+  - _id: 9
+    _name: FemaleHead
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 4b51382e9415a5a419015d82dc647de0, type: 3}
+    _pieces: []
+  - _id: 10
+    _name: FemaleTorso
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 9901a3d8bae491c4283aaec383c3d006, type: 3}
+    _pieces: []
+  - _id: 11
+    _name: HairLong
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 10a4e66e41b54884cbd30725d1dbd6ef, type: 3}
+    _pieces: []
+  - _id: 12
+    _name: HairPonytail
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 6e64c89a6125d7e478ee886aaae358df, type: 3}
+    _pieces: []
+  - _id: 15
+    _name: BeardStubble
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 5ddc66a70af3a4648a6d99242858983e, type: 3}
+    _pieces: []
+  - _id: 16
+    _name: BeardFull
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 29e7875af94870c419c602af22a26f3d, type: 3}
+    _pieces: []
+  - _id: 34
+    _name: HairBun
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 6c1e5d1527e36b2429ae137e42a3b61f, type: 3}
+    _pieces: []
+  - _id: 35
+    _name: HairBob
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: f6ea95b5abd2a194aaf7cc0e40d4231f, type: 3}
+    _pieces: []
+  - _id: 36
+    _name: HairMessy
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 7ed8833b4d5838c42ab34e4ecc28732a, type: 3}
+    _pieces: []
+  - _id: 97
+    _name: BrowLeft
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: fb47540aa749dc944b8700e5a3eee059, type: 3}
+    _pieces: []
+  - _id: 98
+    _name: BrowRight
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 3071fbd7adc03834e84ef5699e37915f, type: 3}
+    _pieces: []
+  - _id: 99
+    _name: HumanHandLeft
+    _slot: 2
+    _bone: 10
+    _offset: {x: -0.0625, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 1d30a1bcd4b8b9843aacc29586506bb8, type: 3}
+    _pieces:
+    - _name: HumanHandLeftThumbProximal
+      _bone: 39
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: bd76a49503ed57441898ba91faf0c5a8, type: 3}
+    - _name: HumanHandLeftThumbDistal
+      _bone: 40
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: e5ad45cdcf329cc44bb33d7c1eba778e, type: 3}
+    - _name: HumanHandLeftIndexProximal
+      _bone: 41
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: aee0fef16c31eba4e9a7be81dc440379, type: 3}
+    - _name: HumanHandLeftIndexIntermediate
+      _bone: 42
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: fa8f980ef4db2cb48b40693e77ba08f3, type: 3}
+    - _name: HumanHandLeftIndexDistal
+      _bone: 43
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: d7b22cc289a64154b98f51036b39a829, type: 3}
+    - _name: HumanHandLeftMiddleProximal
+      _bone: 44
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 6ce50105921218d469e53a463ac91019, type: 3}
+    - _name: HumanHandLeftMiddleIntermediate
+      _bone: 45
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 4ca3caf9dabbf9642baba7a533bf7aac, type: 3}
+    - _name: HumanHandLeftMiddleDistal
+      _bone: 46
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: b0e917e55a15ae24dba8673b113c31be, type: 3}
+    - _name: HumanHandLeftLittleProximal
+      _bone: 47
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 4f6a3069534d21e4eb6c0a3ab7f9c1b3, type: 3}
+    - _name: HumanHandLeftLittleIntermediate
+      _bone: 48
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 190f0647e23fa2344abb0cc5a6aa87f9, type: 3}
+    - _name: HumanHandLeftLittleDistal
+      _bone: 49
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: c2b66ec6c8b90964282673a93ef81d02, type: 3}
+  - _id: 100
+    _name: HumanHandRight
+    _slot: 3
+    _bone: 14
+    _offset: {x: 0.0625, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 4968c38d75839b04dbb9f5dfb81724bf, type: 3}
+    _pieces:
+    - _name: HumanHandRightThumbProximal
+      _bone: 50
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: b4e212ec1267eae4e8d9c5b0f1a9222b, type: 3}
+    - _name: HumanHandRightThumbDistal
+      _bone: 51
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 5913cf1d9a2222d4c9fddf72cab919c2, type: 3}
+    - _name: HumanHandRightIndexProximal
+      _bone: 52
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: ba9e3dc188074f6409fa3ca7c7ffc87c, type: 3}
+    - _name: HumanHandRightIndexIntermediate
+      _bone: 53
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 799f9fb6eb34d6e43b41f7c39c1a2eee, type: 3}
+    - _name: HumanHandRightIndexDistal
+      _bone: 54
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: a6a4a2cd497bebd4f8f60a6a560551ca, type: 3}
+    - _name: HumanHandRightMiddleProximal
+      _bone: 55
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 9f5ced2ce9d523440abed7ae16690861, type: 3}
+    - _name: HumanHandRightMiddleIntermediate
+      _bone: 56
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 3214520645ea88642beab45fd67c203f, type: 3}
+    - _name: HumanHandRightMiddleDistal
+      _bone: 57
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 90cd1c6c964238f489714560be2d12d9, type: 3}
+    - _name: HumanHandRightLittleProximal
+      _bone: 58
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 8e596993e8526ce4984d2dd448aec249, type: 3}
+    - _name: HumanHandRightLittleIntermediate
+      _bone: 59
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 32a1ab59185006047bd19ad1e038128c, type: 3}
+    - _name: HumanHandRightLittleDistal
+      _bone: 60
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 396ed8467c3f60b439212e1caefe2ca5, type: 3}
+  - _id: 101
+    _name: HumanFootLeft
+    _slot: 4
+    _bone: 17
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: d4185081b4bede04d80a87b6a2c21200, type: 3}
+    _pieces: []
+  - _id: 102
+    _name: HumanFootRight
+    _slot: 5
+    _bone: 20
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 31780f269943fc548b6288994379f4a0, type: 3}
+    _pieces: []
   _races:
   - {fileID: 11400000, guid: 13e218e461d22ca44b4af2c9fd90260e, type: 2}
   - {fileID: 11400000, guid: d1df21454415f4a45801c2ead662e8c0, type: 2}
   - {fileID: 11400000, guid: eacee7a9e81393c43b6f2daab3d7b7c2, type: 2}
   - {fileID: 11400000, guid: 78b21e1554da70e45b1b25f35c9d6586, type: 2}
   _clothingColors:
-  - {r: 0.3, g: 0.52, b: 0.85, a: 1}
-  - {r: 0.85, g: 0.35, b: 0.3, a: 1}
-  - {r: 0.35, g: 0.6, b: 0.35, a: 1}
-  - {r: 0.9, g: 0.8, b: 0.35, a: 1}
-  - {r: 0.55, g: 0.4, b: 0.75, a: 1}
-  - {r: 0.55, g: 0.55, b: 0.58, a: 1}
-  - {r: 0.92, g: 0.92, b: 0.9, a: 1}
-  - {r: 0.22, g: 0.22, b: 0.25, a: 1}
+  - _base: {r: 0.13725491, g: 0.19607843, b: 0.3019608, a: 1}
+    _firstShade: {r: 0.11372549, g: 0.17254902, b: 0.2627451, a: 1}
+    _secondShade: {r: 0.09411765, g: 0.12156863, b: 0.18431373, a: 1}
+    _thirdShade: {r: 0.09411765, g: 0.12156863, b: 0.18431373, a: 1}
+  - _base: {r: 0.32156864, g: 0.45490196, b: 0.77254903, a: 1}
+    _firstShade: {r: 0.31764707, g: 0.39607844, b: 0.68235296, a: 1}
+    _secondShade: {r: 0.23921569, g: 0.3137255, b: 0.5137255, a: 1}
+    _thirdShade: {r: 0.23921569, g: 0.3137255, b: 0.5137255, a: 1}
+  - _base: {r: 0.8039216, g: 0.36862746, b: 0.27450982, a: 1}
+    _firstShade: {r: 0.7137255, g: 0.3019608, b: 0.27450982, a: 1}
+    _secondShade: {r: 0.5803922, g: 0.21176471, b: 0.22745098, a: 1}
+    _thirdShade: {r: 0.5803922, g: 0.21176471, b: 0.22745098, a: 1}
+  - _base: {r: 0.28627452, g: 0.5372549, b: 0.3764706, a: 1}
+    _firstShade: {r: 0.25490198, g: 0.45490196, b: 0.33333334, a: 1}
+    _secondShade: {r: 0.19607843, g: 0.36078432, b: 0.2509804, a: 1}
+    _thirdShade: {r: 0.19607843, g: 0.36078432, b: 0.2509804, a: 1}
+  - _base: {r: 0.9098039, g: 0.8235294, b: 0.29411766, a: 1}
+    _firstShade: {r: 0.81960785, g: 0.6666667, b: 0.22352941, a: 1}
+    _secondShade: {r: 0.7294118, g: 0.53333336, b: 0.18039216, a: 1}
+    _thirdShade: {r: 0.7294118, g: 0.53333336, b: 0.18039216, a: 1}
+  - _base: {r: 0.4745098, g: 0.39215687, b: 0.7294118, a: 1}
+    _firstShade: {r: 0.39215687, g: 0.39607844, b: 0.6156863, a: 1}
+    _secondShade: {r: 0.34509805, g: 0.2901961, b: 0.49803922, a: 1}
+    _thirdShade: {r: 0.34509805, g: 0.2901961, b: 0.49803922, a: 1}
+  - _base: {r: 0.5176471, g: 0.5294118, b: 0.58431375, a: 1}
+    _firstShade: {r: 0.4509804, g: 0.4509804, b: 0.49803922, a: 1}
+    _secondShade: {r: 0.35686275, g: 0.36078432, b: 0.4117647, a: 1}
+    _thirdShade: {r: 0.35686275, g: 0.36078432, b: 0.4117647, a: 1}
+  - _base: {r: 0.9607843, g: 0.96862745, b: 0.98039216, a: 1}
+    _firstShade: {r: 0.8039216, g: 0.8235294, b: 0.85490197, a: 1}
+    _secondShade: {r: 0.6509804, g: 0.68235296, b: 0.7294118, a: 1}
+    _thirdShade: {r: 0.6509804, g: 0.68235296, b: 0.7294118, a: 1}

@@ -37,6 +37,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public int StartupLifts;
         public float StartupPhase;
         public bool WasAirborne;
+        public float SecondsSinceTakeoff;
         public float StoppingSwingSeconds;
         public int LeadingLedgeLeg = NO_LEG;
         public float3 StepUpDirection;

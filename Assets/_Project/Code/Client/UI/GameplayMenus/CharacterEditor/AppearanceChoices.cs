@@ -95,7 +95,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
             return FitToLists(With(appearance, row, (byte)next));
         }
 
-        public Color[] ColorsOf(AppearanceSet appearance, AppearancePalette palette)
+        public ColorRamp[] ColorsOf(AppearanceSet appearance, AppearancePalette palette)
         {
             CharacterRace race = RaceOf(appearance);
 
@@ -103,7 +103,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
                 return _catalog.ClothingColors;
 
             if (race == null)
-                return Array.Empty<Color>();
+                return Array.Empty<ColorRamp>();
 
             return palette switch
             {
@@ -111,6 +111,14 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
                 AppearancePalette.Hair => race.HairColors,
                 _ => race.EyeColors
             };
+        }
+
+        // The character shader reads ramp colors raw, so in linear color space a swatch shows the color the way it appears on the body.
+        public Color SwatchColorOf(ColorRamp ramp)
+        {
+            bool isLinear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+
+            return isLinear ? ramp.Base.gamma : ramp.Base;
         }
 
         public int SelectedColorOf(AppearanceSet appearance, AppearancePalette palette)

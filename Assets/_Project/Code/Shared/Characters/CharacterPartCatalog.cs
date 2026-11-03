@@ -12,12 +12,12 @@ namespace _Project.Code.Shared.Characters
         [Tooltip("Playable races. A new player starts the editor with the first one.")]
         [SerializeField] private List<CharacterRace> _races = new List<CharacterRace>();
 
-        [Tooltip("Torso clothing colors, shared by all races.")]
-        [SerializeField] private Color[] _clothingColors = new Color[0];
+        [Tooltip("Clothing color ramps, shared by all races. They also color underwear, sandal straps, and hair ties.")]
+        [SerializeField] private ColorRamp[] _clothingColors = new ColorRamp[0];
 
         public IReadOnlyList<CharacterPart> Parts => _parts;
         public IReadOnlyList<CharacterRace> Races => _races;
-        public Color[] ClothingColors => _clothingColors;
+        public ColorRamp[] ClothingColors => _clothingColors;
 
         public AppearanceSet DefaultAppearance
         {
@@ -65,7 +65,7 @@ namespace _Project.Code.Shared.Characters
             return false;
         }
 
-        public void ApplyForAuthoring(List<CharacterPart> parts, List<CharacterRace> races, Color[] clothingColors)
+        public void ApplyForAuthoring(List<CharacterPart> parts, List<CharacterRace> races, ColorRamp[] clothingColors)
         {
             _parts = parts;
             _races = races;

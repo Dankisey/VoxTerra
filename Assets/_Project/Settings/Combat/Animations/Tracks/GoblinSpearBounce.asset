@@ -20,14 +20,14 @@ MonoBehaviour:
     - _part: 0
       _space: 0
       _from:
-        _point: {x: 0, y: 0.45, z: 0.05}
+        _point: {x: 0, y: 0.61875, z: 0.05}
         _leanDegrees: 30
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: 0, y: 0.5, z: -0.12}
+        _point: {x: 0, y: 0.6875, z: -0.12}
         _leanDegrees: -20
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 1, z: 0}
@@ -164,14 +164,14 @@ MonoBehaviour:
     - _part: 5
       _space: 0
       _from:
-        _point: {x: 0.2, y: 0.8, z: 0.55}
+        _point: {x: 0.25, y: 0.90625, z: 0.6875}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 0.04993762, z: 0.99875236}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: 0.25, y: 1.1, z: 0.25}
+        _point: {x: 0.3125, y: 1.28125, z: 0.3125}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 0.8, z: 0.6}
@@ -217,14 +217,14 @@ MonoBehaviour:
     - _part: 0
       _space: 0
       _from:
-        _point: {x: 0, y: 0.5, z: -0.12}
+        _point: {x: 0, y: 0.6875, z: -0.12}
         _leanDegrees: -20
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: 0, y: 0.5, z: -0.12}
+        _point: {x: 0, y: 0.6875, z: -0.12}
         _leanDegrees: -20
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 1, z: 0}
@@ -361,14 +361,14 @@ MonoBehaviour:
     - _part: 5
       _space: 0
       _from:
-        _point: {x: 0.25, y: 1.1, z: 0.25}
+        _point: {x: 0.3125, y: 1.28125, z: 0.3125}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 0.8, z: 0.6}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: 0.25, y: 1.1, z: 0.25}
+        _point: {x: 0.3125, y: 1.28125, z: 0.3125}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 0.8, z: 0.6}
@@ -414,14 +414,14 @@ MonoBehaviour:
     - _part: 0
       _space: 0
       _from:
-        _point: {x: 0, y: 0.5, z: -0.12}
+        _point: {x: 0, y: 0.6875, z: -0.12}
         _leanDegrees: -20
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: 0, y: 0.5, z: 0}
+        _point: {x: 0, y: 0.6875, z: 0}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 1, z: 0}
@@ -437,6 +437,7 @@ MonoBehaviour:
         _frequency: 1
         _offset: 0
         _pulseShare: 0.6
+        _firstHalfShare: 0.5
         _positiveAmplitude: {x: 0, y: 0.12, z: 0}
         _negativeAmplitude: {x: 0, y: 0, z: 0}
         _inWorldAxes: 0
@@ -567,14 +568,14 @@ MonoBehaviour:
     - _part: 5
       _space: 0
       _from:
-        _point: {x: 0.25, y: 1.1, z: 0.25}
+        _point: {x: 0.3125, y: 1.28125, z: 0.3125}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 0.8, z: 0.6}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: 0.25, y: 0.85, z: 0.45}
+        _point: {x: 0.3125, y: 0.96875, z: 0.5625}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0.048450157, y: 0.24225079, z: 0.96900314}
@@ -620,14 +621,14 @@ MonoBehaviour:
     - _part: 0
       _space: 0
       _from:
-        _point: {x: 0, y: 0.5, z: 0}
+        _point: {x: 0, y: 0.6875, z: 0}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 1, z: 0}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: 0, y: 0.5, z: 0}
+        _point: {x: 0, y: 0.6875, z: 0}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0, y: 1, z: 0}
@@ -668,14 +669,14 @@ MonoBehaviour:
     - _part: 5
       _space: 0
       _from:
-        _point: {x: 0.25, y: 0.85, z: 0.45}
+        _point: {x: 0.3125, y: 0.96875, z: 0.5625}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0.048450157, y: 0.24225079, z: 0.96900314}
         _weaponRollDegrees: 0
         _heightShare: 1
       _to:
-        _point: {x: 0.25, y: 0.85, z: 0.45}
+        _point: {x: 0.3125, y: 0.96875, z: 0.5625}
         _leanDegrees: 0
         _twistDegrees: 0
         _weaponDirection: {x: 0.048450157, y: 0.24225079, z: 0.96900314}

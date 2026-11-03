@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using UnityEngine;
@@ -27,7 +28,7 @@ namespace _Project.Code.Server.Features.Players
         [SerializeField, Min(0.1f)] private float _capsuleRadius = 0.4f;
 
         [Tooltip("Height of the character from feet to the top of the head, in meters. One voxel lower than the model, so a two block tall character still fits under a two block ceiling.")]
-        [SerializeField, Min(0.1f)] private float _capsuleHeight = 1.9375f;
+        [SerializeField, Min(0.1f)] private float _capsuleHeight = CharacterRigConstants.SHAPE_HEIGHT;
 
         [Header("Starting abilities")]
         [Tooltip("Ability on the first slot. Leave empty for a slot the player starts without.")]

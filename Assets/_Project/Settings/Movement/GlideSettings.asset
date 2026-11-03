@@ -35,4 +35,4 @@ MonoBehaviour:
   _turnDrag: 0.1
   _updraftRiseSpeed: 12
   _updraftAcceleration: 30
-  _lyingHitboxCenterHeight: 1.1
+  _lyingHitboxCenterHeight: 1.2875

@@ -11,6 +11,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public const float MIN_PULSE_SHARE = 0.01f;
 
+        public const float MIN_FIRST_HALF_SHARE = 0.3f;
+        public const float MAX_FIRST_HALF_SHARE = 0.7f;
+        public const float EVEN_FIRST_HALF_SHARE = 0.5f;
+
         private const float MIN_DIRECTION_LENGTH = 1e-4f;
         private readonly MotionCurve _motionCurve;
         private readonly PosePartGeometryBlender _posePartGeometryBlender;
@@ -96,21 +100,48 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                     pointShare: math.lerp(from.PointShare, to.PointShare, blend),
                     fromPoint: math.lerp(from.FromPoint, to.FromPoint, blend),
                     fromPointContribution: math.lerp(from.FromPointContribution, to.FromPointContribution, blend),
-                    posePartGeometryFactoryDependency: _posePartGeometryFactory
+                    posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                    rollDegrees: math.lerp(from.RollDegrees, to.RollDegrees, blend)
                 );
             }
         }
 
-        public float WaveAt(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset, float pulseShare, in PoseCycleTime clocks)
+        public float WaveAt(
+            PoseCycleClock clock,
+            PoseCycleWave wave,
+            float frequency,
+            float offset,
+            float pulseShare,
+            float firstHalfShare,
+            in PoseCycleTime clocks
+        )
         {
             float turns = clocks.Of(clock) * frequency + offset;
 
             return wave switch
             {
-                PoseCycleWave.Cosine => math.cos(2f * math.PI * turns),
+                PoseCycleWave.Cosine => math.cos(2f * math.PI * UnevenTurnsOf(turns, firstHalfShare)),
                 PoseCycleWave.Pulse => PulseAt(turns, pulseShare),
-                _ => math.sin(2f * math.PI * turns)
+                _ => math.sin(2f * math.PI * UnevenTurnsOf(turns, firstHalfShare))
             };
+        }
+
+        // Bends time with a smooth curve, so the wave speed never jumps where the halves meet.
+        private float UnevenTurnsOf(float turns, float firstHalfShare)
+        {
+            float share = math.clamp(firstHalfShare, MIN_FIRST_HALF_SHARE, MAX_FIRST_HALF_SHARE);
+            bool isEven = share == EVEN_FIRST_HALF_SHARE;
+
+            if (isEven)
+                return turns;
+
+            float wholeTurns = math.floor(turns);
+            float periodShare = turns - wholeTurns;
+            float halfMeetSine = math.sin(math.PI * share);
+            float bend = (EVEN_FIRST_HALF_SHARE - share) / (halfMeetSine * halfMeetSine);
+            float periodSine = math.sin(math.PI * periodShare);
+
+            return wholeTurns + periodShare + bend * periodSine * periodSine;
         }
 
         private float PulseAt(float turns, float pulseShare)
@@ -152,6 +183,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float3 point = phase.IsCycle ? (float3)from.Point : _motionCurve.Arc(from.Point, to.Point, motion.Arc, pointShare);
             float lean = phase.IsCycle ? from.LeanDegrees : math.lerp(from.LeanDegrees, to.LeanDegrees, angleShare);
             float twist = phase.IsCycle ? from.TwistDegrees : math.lerp(from.TwistDegrees, to.TwistDegrees, angleShare);
+            float roll = phase.IsCycle ? from.RollDegrees : math.lerp(from.RollDegrees, to.RollDegrees, angleShare);
             float3 worldPoint = float3.zero;
             float3 worldLegs = float3.zero;
 
@@ -160,7 +192,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 if (cycle == null)
                     continue;
 
-                float wave = WaveAt(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset, cycle.PulseShare, clocks);
+                float wave = WaveAt(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset, cycle.PulseShare, cycle.FirstHalfShare, clocks);
                 float3 addition = (float3)(wave >= 0f ? cycle.PositiveAmplitude : cycle.NegativeAmplitude) * wave;
 
                 if (cycle.InWorldAxes == false)
@@ -176,11 +208,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 if (cycle == null)
                     continue;
 
-                float wave = WaveAt(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset, cycle.PulseShare, clocks);
+                float wave = WaveAt(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset, cycle.PulseShare, cycle.FirstHalfShare, clocks);
                 float addition = (wave >= 0f ? cycle.PositiveAmplitude : cycle.NegativeAmplitude) * wave;
 
                 if (cycle.Channel == PoseAngleChannel.Twist)
                     twist += addition;
+                else if (cycle.Channel == PoseAngleChannel.Roll)
+                    roll += addition;
                 else
                     lean += addition;
             }
@@ -200,7 +234,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 worldLegsAddition: worldLegs,
                 pointShare: pointShare,
                 fromPoint: from.Point,
-                posePartGeometryFactoryDependency: _posePartGeometryFactory
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                rollDegrees: roll
             );
         }
 

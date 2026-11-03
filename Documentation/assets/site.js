@@ -38,6 +38,6 @@
   }
 
   document.querySelectorAll("[data-updated]").forEach(node => {
-    node.textContent = "28 октября 2026";
+    node.textContent = "3 ноября 2026";
   });
 })();

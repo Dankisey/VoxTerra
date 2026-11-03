@@ -46,6 +46,29 @@ namespace _Project.Code.Shared.Characters
         Belly = 36,
 
         TailMiddle = 37,
-        TailTip = 38
+        TailTip = 38,
+
+        LeftThumbProximal = 39,
+        LeftThumbDistal = 40,
+        LeftIndexProximal = 41,
+        LeftIndexIntermediate = 42,
+        LeftIndexDistal = 43,
+        LeftMiddleProximal = 44,
+        LeftMiddleIntermediate = 45,
+        LeftMiddleDistal = 46,
+        LeftLittleProximal = 47,
+        LeftLittleIntermediate = 48,
+        LeftLittleDistal = 49,
+        RightThumbProximal = 50,
+        RightThumbDistal = 51,
+        RightIndexProximal = 52,
+        RightIndexIntermediate = 53,
+        RightIndexDistal = 54,
+        RightMiddleProximal = 55,
+        RightMiddleIntermediate = 56,
+        RightMiddleDistal = 57,
+        RightLittleProximal = 58,
+        RightLittleIntermediate = 59,
+        RightLittleDistal = 60
     }
 }

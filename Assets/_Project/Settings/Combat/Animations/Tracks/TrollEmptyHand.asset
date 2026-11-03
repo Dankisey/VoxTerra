@@ -487,6 +487,7 @@ MonoBehaviour:
         _frequency: 1.5
         _offset: 0
         _pulseShare: 1
+        _firstHalfShare: 0.5
         _positiveAmplitude: 35
         _negativeAmplitude: 35
       _anchor: 0
