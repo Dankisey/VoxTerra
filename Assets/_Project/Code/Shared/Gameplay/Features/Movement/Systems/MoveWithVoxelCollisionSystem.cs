@@ -7,16 +7,29 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
     public sealed class MoveWithVoxelCollisionSystem : IteratingSystem
     {
+        private const bool CANNOT_STEP_FROM_A_FALL = false;
+
         private readonly IWorld _world;
         private readonly MovementSettings _settings;
-        private readonly MovementStep _movementStep;
+        private readonly MovementBodyReader _movementBodyReader;
+        private readonly StepUpRules _stepUpRules;
+        private readonly SwimStep _swimStep;
+        private readonly WaterDepth _waterDepth;
 
-        public MoveWithVoxelCollisionSystem(Contexts contexts, IWorld world, MovementSettings settings, MovementStep movementStepDependency)
+        public MoveWithVoxelCollisionSystem(Contexts contexts, IWorld world, MovementSettings settings,
+            MovementBodyReader movementBodyReaderDependency,
+            StepUpRules stepUpRulesDependency,
+            SwimStep swimStepDependency,
+            WaterDepth waterDepthDependency
+        )
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Position, GameMatcher.Velocity, GameMatcher.CapsuleShape, GameMatcher.Alive)
                 .NoneOf(GameMatcher.PredictedMovement, GameMatcher.HeldBody)
             )
         {
-            _movementStep = movementStepDependency;
+            _movementBodyReader = movementBodyReaderDependency;
+            _stepUpRules = stepUpRulesDependency;
+            _swimStep = swimStepDependency;
+            _waterDepth = waterDepthDependency;
             _world = world;
             _settings = settings;
         }
@@ -30,12 +43,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
             float3 position = entity.position.Value;
             float3 velocity = entity.velocity.Value;
-            float halfWidth = entity.capsuleShape.Radius;
-            float height = entity.capsuleShape.Height;
-            _movementStep.MoveThroughVoxels(_world, _settings, halfWidth, height, ref position, ref velocity);
+            _stepUpRules.MoveThroughVoxelsSteppingUp(_world, _settings, _movementBodyReader.Read(entity), FootingOf(entity), ref position, ref velocity);
 
             entity.ReplacePosition(position);
             entity.ReplaceVelocity(velocity);
+        }
+
+        private StepUpFooting FootingOf(GameEntity entity)
+        {
+            bool canStep = entity.hasStepHeight && entity.isCanMove;
+
+            if (canStep == false)
+                return StepUpFooting.None;
+
+            bool isAfloat = entity.isSwimming && _swimStep.IsAtSurface(_settings.Swim, _waterDepth.Of(_world, entity.position.Value), entity.capsuleShape.Height);
+
+            return _stepUpRules.FootingOf(entity.isGrounded, isAfloat, CANNOT_STEP_FROM_A_FALL);
         }
     }
 }

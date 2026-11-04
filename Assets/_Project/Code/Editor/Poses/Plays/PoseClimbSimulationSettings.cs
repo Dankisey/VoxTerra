@@ -29,8 +29,7 @@ namespace _Project.Code.Editor.Poses.Plays
                 Height = player.CapsuleHeight,
                 Speed = player.Speed,
                 JumpSpeed = player.JumpSpeed,
-                StepHeight = player.StepHeight,
-                StepSpeed = player.StepSpeed
+                StepHeight = player.StepHeight
             };
         }
 

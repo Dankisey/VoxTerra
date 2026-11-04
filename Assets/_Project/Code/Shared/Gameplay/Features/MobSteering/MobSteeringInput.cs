@@ -35,7 +35,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
         public readonly bool HasPathRequest;
         public readonly bool IsGrounded;
         public readonly bool IsSwimming;
-        public readonly bool IsSteppingUp;
         public readonly float Radius;
         public readonly float Height;
         public readonly bool LooksWhileMoving;
@@ -71,7 +70,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             HasPathRequest = mob.hasFindPathSelfRequest;
             IsGrounded = mob.isGrounded;
             IsSwimming = mob.isSwimming;
-            IsSteppingUp = mob.hasSteppingUp;
             Radius = mob.hasCapsuleShape ? mob.capsuleShape.Radius : species.Radius;
             Height = mob.hasCapsuleShape ? mob.capsuleShape.Height : species.Height;
             LooksWhileMoving = mob.hasMobLookGoal && mob.mobLookGoal.WhileMoving;

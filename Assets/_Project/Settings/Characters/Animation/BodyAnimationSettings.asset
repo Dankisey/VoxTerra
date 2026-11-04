@@ -17,15 +17,17 @@ MonoBehaviour:
   _breathHandLiftShare: 0.05
   _jumpRollDegrees: 4
   _jumpRollTimeConstant: 0.22
-  _bobHeight: 0.0593
+  _bobHeight: 0.03
   _rollDegrees: 5
   _swayTimeConstant: 0.09
-  _runLeanDegrees: 6
+  _runLeanDegrees: 10
   _leanDegreesPerAcceleration: 0.5
   _maxLeanDegrees: 22
   _leanTimeConstant: 0.1
   _maxHeadYawDegrees: 70
   _maxHeadPitchDegrees: 45
+  _stepUpLeanDegrees: 15
+  _stepUpPoseTimeConstant: 0.05
   _headTimeConstant: 0.12
   _headStagger:
     _pitchDegrees: 7
@@ -62,6 +64,14 @@ MonoBehaviour:
     _bobSeconds: 2.2
     _strokeSeconds: 0.9
     _treadSeconds: 2.4
+  _fallPose:
+    _track: {fileID: 11400000, guid: 5465c2ed78df4d3ca50f5c1cd260f364, type: 2}
+    _fullRiseSpeed: 9
+    _enterSeconds: 0.15
+    _exitSeconds: 0.1
+    _actionBlendSeconds: 0.15
+    _bodyPivotHeight: 0.5
+    _swaySeconds: 0.8
   _glidePose:
     _track: {fileID: 11400000, guid: e058c76f9a4f61540845ff7f55aa4abb, type: 2}
     _model: {fileID: 4846832731117616297, guid: f2173343774399042aa5a63729193cc8, type: 3}

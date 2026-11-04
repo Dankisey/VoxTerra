@@ -178,6 +178,13 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 poseTrackSamplerDependency: _poseTrackSampler,
                 wallLimbReachDependency: _wallLimbReach
             );
+            FallPose = new CharacterFallPose(
+                movementStepDependency: _movementStep,
+                footReachDependency: _footReach,
+                posePartGeometryFactoryDependency: _posePartGeometryFactory,
+                poseTrackSamplerDependency: _poseTrackSampler,
+                wallLimbReachDependency: _wallLimbReach
+            );
             CarriedPose = new CharacterCarriedPose(
                 footReachDependency: _footReach,
                 posePartGeometryFactoryDependency: _posePartGeometryFactory,
@@ -269,6 +276,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 poseTrackSamplerDependency: _poseTrackSampler
             );
             DamageLeanLayer = new DamageLeanLayer(_hitReaction);
+            FallLayer = new OverlayPoseLayer(PoseLayerKind.Fall, FallPose);
             ClimbLayer = new OverlayPoseLayer(PoseLayerKind.Climb, ClimbPose);
             SwimLayer = new OverlayPoseLayer(PoseLayerKind.Swim, SwimPose);
             GlideLayer = new OverlayPoseLayer(PoseLayerKind.Glide, GlidePose);
@@ -285,6 +293,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             );
             StaggerHeadLayer = new StaggerHeadLayer(HeadStagger);
             BellyLayer = new BellyLayer(Belly);
+            StepUp = new StepUpSmoothing(_footMotionMath);
             Tail = new TailMotion(footMotionMathDependency: _footMotionMath, movementStepDependency: _movementStep);
             TailLayer = new TailLayer(Tail);
             HandShapeLayer = new HandShapeLayer(HandShapes);
@@ -308,10 +317,13 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public TailMotion Tail { get; }
 
+        public StepUpSmoothing StepUp { get; }
+
         public HandShapeMotion HandShapes { get; } = new HandShapeMotion();
 
         public CharacterClimbPose ClimbPose { get; }
         public CharacterSwimPose SwimPose { get; }
+        public CharacterFallPose FallPose { get; }
         public CharacterGlidePose GlidePose { get; }
         public CharacterCarriedPose CarriedPose { get; }
         public StepperLayer StepperLayer { get; }
@@ -327,6 +339,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         public float BowPhaseElapsedTicks => _actions.BowPhaseElapsedTicks;
 
         public DamageLeanLayer DamageLeanLayer { get; }
+
+        public OverlayPoseLayer FallLayer { get; }
 
         public OverlayPoseLayer ClimbLayer { get; }
 
@@ -450,6 +464,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 PoseLayerKind.Bow => BowLayer,
 
                 PoseLayerKind.DamageLean => DamageLeanLayer,
+
+                PoseLayerKind.Fall => FallLayer,
 
                 PoseLayerKind.Climb => ClimbLayer,
 

@@ -12,10 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ec99dd09697d654d9f9503cfd7d0541, type: 3}
   m_Name: PlayerSettings
   m_EditorClassIdentifier: _Project.Server::_Project.Code.Server.Features.Players.PlayerSettings
-  _speed: 6
+  _speed: 4
   _jumpSpeed: 9
   _stepHeight: 1
-  _stepSpeed: 6
   _capsuleRadius: 0.4
   _capsuleHeight: 2.125
   _firstAbility: {fileID: 11400000, guid: 9f1705b8836045b6ba816d1b91f33279, type: 2}

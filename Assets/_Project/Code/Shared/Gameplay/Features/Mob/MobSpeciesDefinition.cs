@@ -68,9 +68,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Highest ledge the creature walks up without jumping, in meters. One block by default.")]
         [Min(0f)] [SerializeField] private float _stepHeight = 1f;
 
-        [Tooltip("How fast the creature rises onto such a ledge, in m/s. Too fast reads as a jump cut, too slow as getting stuck.")]
-        [Min(0.1f)] [SerializeField] private float _stepSpeed = 6f;
-
         [Tooltip("Upward speed at the start of a jump, in m/s. Zero means the creature does not jump. With the default gravity of 25 m/s² a speed of v lifts the feet v²/50 m: 10.5 m/s gives 2.2 m, enough for a 2-block ledge. The jumps in its path settings, across gaps and onto ledges, must stay within that.")]
         [Min(0f)] [SerializeField] private float _jumpSpeed = DEFAULT_JUMP_SPEED;
 
@@ -176,7 +173,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float VerticalAcceleration => _verticalAcceleration;
         public FlightNavigationSettings FlightNavigation => _flightNavigation;
         public float StepHeight => _stepHeight;
-        public float StepSpeed => _stepSpeed;
         public float JumpSpeed => _jumpSpeed;
         public bool CanJump => _jumpSpeed > 0f;
         public bool CanSwim => _canSwim;

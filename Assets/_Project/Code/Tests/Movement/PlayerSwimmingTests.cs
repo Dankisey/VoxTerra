@@ -22,7 +22,6 @@ namespace _Project.Code.Tests.Movement
         private const float SPEED = 6f;
         private const float JUMP_SPEED = 9f;
         private const float STEP_HEIGHT = 1f;
-        private const float STEP_SPEED = 6f;
         private const float SWIM_SPEED_SHARE = 0.8f;
         private const float SLOW_SWIM_SPEED_SHARE = 0.5f;
         private const float FULL_STAMINA = 100f;
@@ -37,7 +36,7 @@ namespace _Project.Code.Tests.Movement
 
         private const float NEAR_THE_FAR_WALL_Z = 5.5f;
 
-        private const int FLOAT_TICKS = 90;
+        private const float FALL_INTO_WATER_SPEED = -20f;
         private const int SWIM_TICKS = 20;
         private const int JUMP_TICKS = 25;
         private const int EXIT_TICKS = 90;
@@ -88,7 +87,6 @@ namespace _Project.Code.Tests.Movement
                 Speed = SPEED,
                 JumpSpeed = JUMP_SPEED,
                 StepHeight = STEP_HEIGHT,
-                StepSpeed = STEP_SPEED
             };
             _tick = 100u;
             DigPool();
@@ -104,28 +102,9 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void DeepWater_FloatsUpToTheRestingDepthWithoutBobbingAboveIt()
+        public void SwimmerAtTheSurface_KeepsTheEyesAboveWater()
         {
-            PlayerSimulationState state = AtPoolBottom();
-            float restingFeet = RestingFeetHeight();
-            float highestFeet = state.Movement.Position.y;
-
-            for (int index = 0; index < FLOAT_TICKS; index++)
-            {
-                state = Step(state, float2.zero, false, false);
-                highestFeet = math.max(highestFeet, state.Movement.Position.y);
-            }
-
-            Assert.That(state.Movement.Position.y, Is.EqualTo(restingFeet).Within(TOLERANCE));
-            Assert.That(highestFeet, Is.LessThanOrEqualTo(restingFeet + TOLERANCE), "No overshoot above resting depth");
-            Assert.That(state.Movement.Velocity.y, Is.EqualTo(0f).Within(TOLERANCE));
-            Assert.That(state.Movement.IsSwimming, Is.True);
-        }
-
-        [Test]
-        public void RestingSwimmer_KeepsTheEyesAboveWater()
-        {
-            PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
+            PlayerSimulationState state = AtTheSurface();
             float eyes = state.Movement.Position.y + _combatAimParamsCreator.Create().PivotOffset.y;
 
             Assert.That(eyes, Is.GreaterThan(WaterSurface()));
@@ -140,7 +119,7 @@ namespace _Project.Code.Tests.Movement
             for (int index = 0; index < SWIM_TICKS; index++)
             {
                 float heightBefore = state.Movement.Position.y;
-                state = Step(state, float2.zero, true, false);
+                state = Step(state, float2.zero, true);
                 largestRise = math.max(largestRise, state.Movement.Position.y - heightBefore);
             }
 
@@ -149,28 +128,40 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void DiveFromTheSurface_SinksNoFasterThanTheDiveSpeed()
+        public void SwimmerWithoutJump_SinksAtTheSinkSpeed()
         {
-            PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
+            PlayerSimulationState state = AtTheSurface();
             float startFeet = state.Movement.Position.y;
             float largestDrop = 0f;
 
             for (int index = 0; index < SWIM_TICKS; index++)
             {
                 float heightBefore = state.Movement.Position.y;
-                state = Step(state, float2.zero, false, true);
+                state = Step(state, float2.zero, false);
                 largestDrop = math.max(largestDrop, heightBefore - state.Movement.Position.y);
             }
 
-            float diveLimit = _swim.DiveSpeed * SimulationTime.TICK_DELTA;
+            float sinkLimit = _swim.SinkSpeed * SimulationTime.TICK_DELTA;
             Assert.That(state.Movement.Position.y, Is.LessThan(startFeet));
-            Assert.That(largestDrop, Is.LessThanOrEqualTo(diveLimit + TOLERANCE));
+            Assert.That(largestDrop, Is.EqualTo(sinkLimit).Within(TOLERANCE));
+            Assert.That(state.Movement.IsSwimming, Is.True);
+        }
+
+        [Test]
+        public void FallIntoDeepWater_StopsAtTheSinkSpeed()
+        {
+            PlayerSimulationState falling = AtTheSurface();
+            falling.Movement.Velocity.y = FALL_INTO_WATER_SPEED;
+
+            PlayerSimulationState state = Step(falling, float2.zero, false);
+
+            Assert.That(state.Movement.Velocity.y, Is.EqualTo(-_swim.SinkSpeed).Within(TOLERANCE));
         }
 
         [Test]
         public void JumpAtTheSurface_LeapsOutOfTheWaterAsHighAsFromTheGround()
         {
-            PlayerSimulationState afloat = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
+            PlayerSimulationState afloat = AtTheSurface();
             PlayerSimulationState onGround = Standing(new GroundPositionFinder().At(0.5f, DRY_GROUND_Z));
 
             float riseFromWater = JumpRiseOf(afloat);
@@ -198,27 +189,21 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceBlocksInBox(new int3(-POOL_HALF_WIDTH, floorY - 1, POOL_FAR_Z + 2), new int3(POOL_HALF_WIDTH, floorY - 1, POOL_FAR_Z + 8), BlockType.Stone);
             PlayerSimulationState state = Standing(new float3(0.5f, floorY, POOL_FAR_Z + 3.5f));
 
-            state = Step(state, _forward, false, false);
+            state = Step(state, _forward, false);
             float zBefore = state.Movement.Position.z;
-            state = Step(state, _forward, false, false);
+            state = Step(state, _forward, false);
 
             Assert.That(state.Movement.IsSwimming, Is.False, "Knee-deep water is wading");
             Assert.That(state.Movement.Position.z - zBefore, Is.EqualTo(SPEED * SimulationTime.TICK_DELTA).Within(TOLERANCE));
         }
 
         [Test]
-        public void SwimmingToAFlushBank_PullsItselfOutWithoutJumping()
+        public void SwimmingToAFlushBankWithJumpHeld_GetsOut()
         {
-            PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
-            bool hasMantled = false;
+            PlayerSimulationState state = AtTheSurface();
+            state = StepMany(state, _forward, true, EXIT_TICKS);
+            state = StepMany(state, float2.zero, false, SETTLE_TICKS);
 
-            for (int index = 0; index < EXIT_TICKS; index++)
-            {
-                state = Step(state, _forward, false, false);
-                hasMantled |= state.Climb.Mode == ClimbMode.Mantling;
-            }
-
-            Assert.That(hasMantled, Is.True, "Player mantles out of water");
             Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
             Assert.That(state.Movement.Position.z, Is.GreaterThan(POOL_FAR_Z + 1));
             Assert.That(state.Movement.IsGrounded, Is.True);
@@ -226,29 +211,24 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void SwimmingToABankAStepAboveTheWater_PullsItselfOut()
+        public void SwimmingToABankAStepAboveTheWaterWithJumpHeld_GetsOut()
         {
             PlaceBankWall(1);
-            PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
-            bool hasMantled = false;
+            PlayerSimulationState state = AtTheSurface();
+            state = StepMany(state, _forward, true, EXIT_TICKS);
+            state = StepMany(state, float2.zero, false, SETTLE_TICKS);
 
-            for (int index = 0; index < EXIT_TICKS; index++)
-            {
-                state = Step(state, _forward, false, false);
-                hasMantled |= state.Climb.Mode == ClimbMode.Mantling;
-            }
-
-            Assert.That(hasMantled, Is.True);
             Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + 1f).Within(TOLERANCE));
             Assert.That(state.Movement.IsGrounded, Is.True);
+            Assert.That(state.Movement.IsSwimming, Is.False);
         }
 
         [Test]
         public void BankTooHighToStep_IsReachedByLeapingOutAndMantling()
         {
             PlaceBankWall(2);
-            PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
-            state = StepMany(state, _forward, false, false, SWIM_TICKS * 2);
+            PlayerSimulationState state = AtTheSurface();
+            state = StepMany(state, _forward, false, SWIM_TICKS * 2);
 
             Assert.That(state.Movement.IsSwimming, Is.True, "High bank requires a jump");
 
@@ -256,7 +236,7 @@ namespace _Project.Code.Tests.Movement
 
             for (int index = 0; index < EXIT_TICKS; index++)
             {
-                state = Step(state, _forward, true, false);
+                state = Step(state, _forward, true);
                 hasMantled |= state.Climb.Mode == ClimbMode.Mantling;
                 bool hasFinishedMantling = hasMantled && state.Climb.Mode == ClimbMode.None;
 
@@ -264,21 +244,21 @@ namespace _Project.Code.Tests.Movement
                     break;
             }
 
-            state = StepMany(state, float2.zero, false, false, SETTLE_TICKS);
+            state = StepMany(state, float2.zero, false, SETTLE_TICKS);
 
             Assert.That(hasMantled, Is.True);
             Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + 2f).Within(TOLERANCE));
         }
 
         [Test]
-        public void SwimmerDivingAlongAPoolWall_NeitherGrabsItNorStepsOut()
+        public void SwimmerSinkingAlongAPoolWall_NeitherGrabsItNorStepsOut()
         {
-            PlayerSimulationState state = StepMany(AtPoolBottomAt(NEAR_THE_FAR_WALL_Z), float2.zero, false, false, FLOAT_TICKS);
+            PlayerSimulationState state = AtTheSurfaceAt(NEAR_THE_FAR_WALL_Z);
             bool hasGrabbed = false;
 
             for (int index = 0; index < SWIM_TICKS; index++)
             {
-                state = Step(state, _forward, false, true);
+                state = Step(state, _forward, false);
                 hasGrabbed |= state.Climb.Mode != ClimbMode.None;
             }
 
@@ -308,12 +288,12 @@ namespace _Project.Code.Tests.Movement
             float startFeet = state.Movement.Position.y;
             float highestFeet = startFeet;
 
-            state = Step(state, float2.zero, true, false);
+            state = Step(state, float2.zero, true);
 
             for (int index = 0; index < JUMP_TICKS; index++)
             {
                 highestFeet = math.max(highestFeet, state.Movement.Position.y);
-                state = Step(state, float2.zero, false, false);
+                state = Step(state, float2.zero, false);
             }
 
             return highestFeet - startFeet;
@@ -322,7 +302,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Swimmer_StrikesAndShoots()
         {
-            PlayerSimulationState afloat = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
+            PlayerSimulationState afloat = AtTheSurface();
             PlayerSimulationState withBow = afloat;
             withBow.Combat.EquippedWeaponId = (ushort)CombatActionId.Bow;
 
@@ -337,7 +317,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Swimmer_NeitherDodgesNorUsesALandOnlyAbility()
         {
-            PlayerSimulationState afloat = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
+            PlayerSimulationState afloat = AtTheSurface();
             PlayerSimulationState onLand = Standing(new GroundPositionFinder().At(0.5f, DRY_GROUND_Z));
             afloat.Abilities.SlotOneCharges = 1;
             onLand.Abilities.SlotOneCharges = 1;
@@ -377,22 +357,36 @@ namespace _Project.Code.Tests.Movement
 
         private PlayerSimulationState SwimAround(PlayerSimulationState state)
         {
-            state = StepMany(state, float2.zero, true, false, SWIM_TICKS);
-            state = StepMany(state, new float2(1f, 0f), false, true, SWIM_TICKS);
-            state = StepMany(state, _forward, false, false, SWIM_TICKS);
+            state = StepMany(state, float2.zero, true, SWIM_TICKS);
+            state = StepMany(state, new float2(1f, 0f), false, SWIM_TICKS);
+            state = StepMany(state, _forward, false, SWIM_TICKS);
 
-            return StepMany(state, float2.zero, true, false, JUMP_TICKS);
+            return StepMany(state, float2.zero, true, JUMP_TICKS);
         }
 
         private float SwimAdvancePerTick(float swimSpeedShare)
         {
-            PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
+            PlayerSimulationState state = AtTheSurface();
             state.Stats.SwimSpeedShare = swimSpeedShare;
-            state = Step(state, _forward, false, false);
+            state = Step(state, _forward, false);
             float zBefore = state.Movement.Position.z;
-            state = Step(state, _forward, false, false);
+            state = Step(state, _forward, false);
 
             return state.Movement.Position.z - zBefore;
+        }
+
+        private PlayerSimulationState AtTheSurface()
+        {
+            return AtTheSurfaceAt(POOL_MIDDLE_Z);
+        }
+
+        private PlayerSimulationState AtTheSurfaceAt(float z)
+        {
+            PlayerSimulationState state = Standing(new float3(0.5f, RestingFeetHeight(), z));
+            state.Movement.IsGrounded = false;
+            state.Movement.IsSwimming = true;
+
+            return state;
         }
 
         private PlayerSimulationState AtPoolBottom()
@@ -420,19 +414,18 @@ namespace _Project.Code.Tests.Movement
             };
         }
 
-        private PlayerSimulationState StepMany(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld, bool isDiveHeld, int ticks)
+        private PlayerSimulationState StepMany(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld, int ticks)
         {
             for (int index = 0; index < ticks; index++)
-                state = Step(state, moveAxis, isJumpHeld, isDiveHeld);
+                state = Step(state, moveAxis, isJumpHeld);
 
             return state;
         }
 
-        private PlayerSimulationState Step(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld, bool isDiveHeld)
+        private PlayerSimulationState Step(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld)
         {
             _tick++;
-            PlayerInputButtons held = isDiveHeld ? PlayerInputButtons.SwimDown : PlayerInputButtons.None;
-            InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, isJumpHeld, held, PlayerInputButtons.None, byte.MinValue, 0);
+            InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, isJumpHeld);
             PlayerSimulationState next = _playerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(new DodgeDefinition()));
             bool isInsideBlocks = default(VoxelBox).IsBlocked(_world, next.Movement.Position, _body.Radius, _body.Height, out _, out _);
 

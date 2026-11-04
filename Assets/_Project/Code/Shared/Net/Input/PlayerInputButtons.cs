@@ -12,7 +12,6 @@ namespace _Project.Code.Shared.Net.Input
         AbilityTwo = 1 << 3,
         AbilityThree = 1 << 4,
         SwitchWeapon = 1 << 5,
-
-        SwimDown = 1 << 6
+        Run = 1 << 7
     }
 }

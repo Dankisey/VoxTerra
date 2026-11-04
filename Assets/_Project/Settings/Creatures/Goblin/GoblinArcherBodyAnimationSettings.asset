@@ -62,6 +62,14 @@ MonoBehaviour:
     _bobSeconds: 2.2
     _strokeSeconds: 0.9
     _treadSeconds: 2.4
+  _fallPose:
+    _track: {fileID: 11400000, guid: 5465c2ed78df4d3ca50f5c1cd260f364, type: 2}
+    _fullRiseSpeed: 9
+    _enterSeconds: 0.15
+    _exitSeconds: 0.1
+    _actionBlendSeconds: 0.15
+    _bodyPivotHeight: 0.5
+    _swaySeconds: 0.8
   _glidePose:
     _track: {fileID: 11400000, guid: e058c76f9a4f61540845ff7f55aa4abb, type: 2}
     _model: {fileID: 4846832731117616297, guid: f2173343774399042aa5a63729193cc8, type: 3}

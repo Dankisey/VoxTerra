@@ -55,7 +55,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 _memory.IsStoppingRecovery = false;
 
             bool ownsStoppingRecovery = isMoving == false
-                && _scheduler.UpdateStoppingRecovery(justStopped, frame.PreviousBodySpeed, frame.BodyYaw, frame.TimingBody, frame.SwingShare, settings);
+                && _scheduler.UpdateStoppingRecovery(justStopped, frame.PreviousBodySpeed, frame.BodyYaw, frame.TimingBody, frame.Stride, settings);
 
             if (ownsStoppingRecovery == false)
                 _planner.RefreshStepTargets(frame, frame.DeltaTime);
@@ -72,7 +72,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 _footMotion.Render(ref _memory.StateOf(leg));
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
-                _footMotion.ApplyPitch(ref _memory.StateOf(leg), frame.DeltaTime, settings);
+                _footMotion.ApplyPitch(ref _memory.StateOf(leg), _memory.PitchFrameOf(leg, frame), frame.DeltaTime, settings);
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
                 _footMotion.SettleOnGround(ref _memory.StateOf(leg), _memory.Pairs[_footLegIndices.PairOf(leg)].Root, IS_GROUNDED_TARGET, frame.DeltaTime, frame.Pairs[_footLegIndices.PairOf(leg)].Body, frame.World, settings);

@@ -32,7 +32,6 @@ MonoBehaviour:
     LocalRadius: 6
     LevelTolerance: 0.25
   _stepHeight: 1
-  _stepSpeed: 6
   _jumpSpeed: 10.5
   _canSwim: 1
   _acceleration: 8

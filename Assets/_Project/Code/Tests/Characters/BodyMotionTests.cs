@@ -16,6 +16,13 @@ namespace _Project.Code.Tests.Characters
         private const float FRAME = 1f / 60f;
         private const float SCALE = 1f;
         private const float RUN_SPEED = 6f;
+        private const float RUNNING = 1f;
+        private const float WALKING_SPEED = 4f;
+        private const int SETTLE_FRAMES = 60;
+        private const float WALKING = 0f;
+
+        // The held gait phase still bobs the body by a fixed amount, which the sway smoothing reaches over these frames.
+        private const int SWAY_SETTLE_FRAMES = 60;
         private const float ANKLE_HEIGHT = 0.125f;
         private const float HIP_HEIGHT = 0.5f;
         private const float SHOULDER_HEIGHT = 1.125f;
@@ -139,6 +146,19 @@ namespace _Project.Code.Tests.Characters
                 Assert.LessOrEqual(localLeft.x, -_settings.Arms.HandClearance + 0.001f, "left, frame " + frame);
                 Assert.GreaterOrEqual(localRight.x, _settings.Arms.HandClearance - 0.001f, "right, frame " + frame);
             }
+        }
+
+        [TestCase(WALKING_SPEED)]
+        [TestCase(RUN_SPEED)]
+        public void LeftLegForward_SwingsTheLeftHandBack(float speed)
+        {
+            float3 velocity = new float3(0f, 0f, speed);
+            float leftLegLandingPhase = _settings.Legs.SwingShare;
+
+            for (int frame = 0; frame < SETTLE_FRAMES; frame++)
+                Step(velocity, float3.zero, leftLegLandingPhase, false);
+
+            Assert.Less(_body.LeftHand.z, _body.RightHand.z, "the left hand swings with the left leg, like a pacing camel");
         }
 
         [Test]
@@ -283,6 +303,7 @@ namespace _Project.Code.Tests.Characters
                     false,
                     float3.zero,
                     0f,
+                    WALKING,
                     false,
                     _proportions,
                     FRAME,
@@ -335,7 +356,7 @@ namespace _Project.Code.Tests.Characters
             {
                 float phase = frame * FRAME / 0.625f % 1f;
 
-                motion.Update(float3.zero, quaternion.identity, float2.zero, false, velocity, phase, false, _proportions, FRAME, _settings);
+                motion.Update(float3.zero, quaternion.identity, float2.zero, false, velocity, phase, RunShareAt(velocity), false, _proportions, FRAME, _settings);
 
                 lowest = math.min(lowest, motion.LeftHand.z);
                 highest = math.max(highest, motion.LeftHand.z);
@@ -488,11 +509,17 @@ namespace _Project.Code.Tests.Characters
                     false,
                     velocity,
                     0.25f,
+                    RunShareAt(velocity),
                     false,
                     _proportions,
                     FRAME,
                     _settings
                 );
+
+                bool hasSettled = frame >= SWAY_SETTLE_FRAMES;
+
+                if (hasSettled == false)
+                    continue;
 
                 lowest = math.min(lowest, _body.HipDrop);
                 highest = math.max(highest, _body.HipDrop);
@@ -501,9 +528,17 @@ namespace _Project.Code.Tests.Characters
             return highest - lowest;
         }
 
+        // These tests treat the run speed as running and every slower speed as walking.
+        private float RunShareAt(float3 velocity)
+        {
+            float speed = math.length(new float2(velocity.x, velocity.z));
+
+            return speed >= RUN_SPEED ? RUNNING : WALKING;
+        }
+
         private void Step(float3 velocity, float3 root, float gaitPhase, bool isAirborne)
         {
-            _body.Update(root, quaternion.identity, float2.zero, false, velocity, gaitPhase, isAirborne, _proportions, FRAME, _settings);
+            _body.Update(root, quaternion.identity, float2.zero, false, velocity, gaitPhase, RunShareAt(velocity), isAirborne, _proportions, FRAME, _settings);
         }
 
         private float HeadYawAfterLooking(float lookYaw, float bodyYaw, bool isCombatMode, int frames)
@@ -525,7 +560,7 @@ namespace _Project.Code.Tests.Characters
             quaternion rotation = quaternion.RotateY(bodyYaw);
 
             for (int frame = 1; frame <= frames; frame++)
-                _body.Update(float3.zero, rotation, look, isCombatMode, float3.zero, 0f, false, _proportions, FRAME, _settings);
+                _body.Update(float3.zero, rotation, look, isCombatMode, float3.zero, 0f, WALKING, false, _proportions, FRAME, _settings);
         }
     }
 }

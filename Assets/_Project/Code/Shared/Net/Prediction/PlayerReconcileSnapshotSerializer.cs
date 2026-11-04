@@ -101,7 +101,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 && left.Yaw == right.Yaw
                 && left.IsGrounded == right.IsGrounded
                 && left.IsSwimming == right.IsSwimming
-                && AreEqual(left.StepUpDirection, right.StepUpDirection)
+                && left.IsRunning == right.IsRunning
                 && AreEqual(left.PendingImpulse, right.PendingImpulse);
         }
 
@@ -112,7 +112,7 @@ namespace _Project.Code.Shared.Net.Prediction
             writer.WriteSingle(movement.Yaw);
             writer.WriteBoolean(movement.IsGrounded);
             writer.WriteBoolean(movement.IsSwimming);
-            WriteFloat3(writer, movement.StepUpDirection);
+            writer.WriteBoolean(movement.IsRunning);
             WriteFloat3(writer, movement.PendingImpulse);
         }
 
@@ -125,7 +125,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 Yaw = reader.ReadSingle(),
                 IsGrounded = reader.ReadBoolean(),
                 IsSwimming = reader.ReadBoolean(),
-                StepUpDirection = ReadFloat3(reader),
+                IsRunning = reader.ReadBoolean(),
                 PendingImpulse = ReadFloat3(reader)
             };
         }

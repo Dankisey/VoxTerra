@@ -48,6 +48,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly IWorld _world;
         private readonly MobNetworkBridge _bridge;
         private readonly RigSmoothing _smoothing = new RigSmoothing();
+        private readonly StepUpSmoothing _creatureStepUp;
         private readonly HeldBodyPlacement _heldPlacement;
 
         private MobView _bodyInHand;
@@ -224,6 +225,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             _creatureSpeciesValidator = creatureSpeciesValidatorDependency;
             _damageFlashPainter = damageFlashPainterDependency;
             _footMotionMath = footMotionMathDependency;
+            _creatureStepUp = new StepUpSmoothing(_footMotionMath);
             _footReach = footReachDependency;
             _gripReachFactory = gripReachFactoryDependency;
             _handBonePicker = handBonePickerDependency;
@@ -568,6 +570,17 @@ namespace _Project.Code.Client.Presentation.Mobs
             _body.Root.transform.SetPositionAndRotation(position, rotation);
         }
 
+        private void ShowCreatureStepUp(GameEntity mob, float deltaTime)
+        {
+            const float NORMAL_SCALE = 1f;
+
+            Transform root = _body.Root.transform;
+            bool isClimbing = mob.hasClimb && mob.climb.Value.Mode != ClimbMode.None;
+            bool isOnSupport = mob.isGrounded && isClimbing == false && mob.isSwimming == false;
+            _creatureStepUp.Advance(root.position, isOnSupport, NORMAL_SCALE, deltaTime, _body.Species.Animation.Body);
+            root.position -= Vector3.up * _creatureStepUp.Drop;
+        }
+
         private void StopSmoothing()
         {
             _smoothing.Reset();
@@ -592,8 +605,9 @@ namespace _Project.Code.Client.Presentation.Mobs
             _attackPoser.Advance(_body, action.DefinitionId, phase, action.PhaseStartedAtTick, deltaTime);
 
             SmoothBody(tick, alpha);
+            ShowCreatureStepUp(mob, deltaTime);
 
-            bool isGrounded = mob.isGrounded || mob.hasSteppingUp;
+            bool isGrounded = mob.isGrounded;
             bool isStaggered = _staggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick);
 
             _body.IsFlightRequested = _body.HasWings && isStaggered == false;
@@ -629,8 +643,8 @@ namespace _Project.Code.Client.Presentation.Mobs
                 IsGrounded = mob.isGrounded,
                 IsStaggered = _staggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick),
                 IsDead = mob.isDead,
-                StepUpDirection = mob.hasSteppingUp ? mob.steppingUp.Direction : float3.zero,
                 IsSwimming = mob.isSwimming,
+                HorizontalSpeed = HorizontalSpeedOf(mob),
                 IsAlert = mob.isMobAlert,
                 Climb = mob.hasClimb ? mob.climb.Value : default(ClimbState),
                 IsHeld = mob.hasHeldBody && IsGrabbedAt(mob.heldBody, tick),
@@ -641,6 +655,13 @@ namespace _Project.Code.Client.Presentation.Mobs
 
             _humanoid.Drive(frame, clock);
             _body.FitTorso();
+        }
+
+        private float HorizontalSpeedOf(GameEntity mob)
+        {
+            float3 velocity = mob.hasVelocity ? mob.velocity.Value : float3.zero;
+
+            return math.length(new float2(velocity.x, velocity.z));
         }
 
         // Use the server holding point so the hand meets the body where pickup starts.

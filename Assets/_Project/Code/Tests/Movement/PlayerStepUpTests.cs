@@ -17,7 +17,6 @@ namespace _Project.Code.Tests.Movement
         private const float SPEED = 6f;
         private const float JUMP_SPEED = 9f;
         private const float STEP_HEIGHT = 1f;
-        private const float STEP_SPEED = 6f;
         private const float FULL_STAMINA = 100f;
         private const float TOLERANCE = 0.0001f;
         private const int STEP_Z = 2;
@@ -29,6 +28,9 @@ namespace _Project.Code.Tests.Movement
         private const float SHORT_OF_THE_STEP_Z = 2f;
 
         private const float JUMP_CLEARANCE_OVER_STEP = 0.25f;
+        private const float FARTHEST_JUMP_START_Z = -4f;
+        private const float JUMP_START_SPACING = 0.25f;
+        private const int HELD_JUMP_TICKS = 90;
 
         private readonly float2 _forward = new float2(0f, 1f);
 
@@ -56,7 +58,6 @@ namespace _Project.Code.Tests.Movement
                 Speed = SPEED,
                 JumpSpeed = JUMP_SPEED,
                 StepHeight = STEP_HEIGHT,
-                StepSpeed = STEP_SPEED
             };
             _tick = 100u;
         }
@@ -89,11 +90,11 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void StepUp_RisesNoFasterThanTheStepSpeedAndNeverAboveTheStep()
+        public void StepUp_RisesTheWholeStepInOneTickAndNeverAboveIt()
         {
             PlaceStep(1);
             PlayerSimulationState state = Standing();
-            float largestRise = 0f;
+            int risingTicks = 0;
             float highestFeet = state.Movement.Position.y;
 
             for (int index = 0; index < WALK_TICKS + SETTLE_TICKS; index++)
@@ -101,16 +102,36 @@ namespace _Project.Code.Tests.Movement
                 float heightBefore = state.Movement.Position.y;
                 bool isWalking = index < WALK_TICKS;
                 state = Step(state, isWalking ? _forward : float2.zero, false);
-                largestRise = math.max(largestRise, state.Movement.Position.y - heightBefore);
+                bool hasRisen = state.Movement.Position.y > heightBefore + TOLERANCE;
+                risingTicks += hasRisen ? 1 : 0;
                 highestFeet = math.max(highestFeet, state.Movement.Position.y);
             }
 
-            float riseLimit = STEP_SPEED * SimulationTime.TICK_DELTA;
-            Assert.That(largestRise, Is.GreaterThan(0f));
-            Assert.That(largestRise, Is.LessThanOrEqualTo(riseLimit + TOLERANCE), "Rise must not teleport");
+            Assert.That(risingTicks, Is.EqualTo(1), "A one-block step must rise in a single tick");
             Assert.That(highestFeet, Is.LessThanOrEqualTo(GroundHeightPlus(1) + TOLERANCE), "No overshoot above the step");
             Assert.That(state.Movement.Velocity.y, Is.EqualTo(0f));
-            Assert.That(state.Movement.IsSteppingUp, Is.False);
+            Assert.That(state.Movement.IsGrounded, Is.True);
+        }
+
+        [Test]
+        public void HeldJumpIntoAOneBlockStep_StepsOntoItWithoutMantling()
+        {
+            PlaceStep(1);
+
+            for (float startZ = FARTHEST_JUMP_START_Z; startZ <= START_Z; startZ += JUMP_START_SPACING)
+            {
+                PlayerSimulationState state = StandingAt(startZ);
+                bool hasMantled = false;
+
+                for (int index = 0; index < HELD_JUMP_TICKS; index++)
+                {
+                    state = Step(state, _forward, true);
+                    hasMantled |= state.Climb.Mode != ClimbMode.None;
+                }
+
+                Assert.That(hasMantled, Is.False, "Jump from z " + startZ + " mantled onto a one-block step");
+                Assert.That(state.Movement.Position.z, Is.GreaterThan(STEP_Z), "Jump from z " + startZ + " stayed below the step");
+            }
         }
 
         [Test]
@@ -159,7 +180,7 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void WalkingAtAStep_RisesWithoutStoppingAtTheWall()
+        public void WalkingAtAStep_RisesWithoutLosingHorizontalSpeed()
         {
             PlaceStep(1);
             PlayerSimulationState state = Standing();
@@ -169,44 +190,16 @@ namespace _Project.Code.Tests.Movement
             for (int index = 0; index < WALK_TICKS; index++)
             {
                 float zBefore = state.Movement.Position.z;
+                float heightBefore = state.Movement.Position.y;
                 state = Step(state, _forward, false);
                 slowestAdvance = math.min(slowestAdvance, state.Movement.Position.z - zBefore);
-                hasSteppedUp |= state.Movement.IsSteppingUp;
+                hasSteppedUp |= state.Movement.Position.y > heightBefore + TOLERANCE;
             }
 
             float fullAdvance = SPEED * SimulationTime.TICK_DELTA;
             Assert.That(hasSteppedUp, Is.True);
-            Assert.That(slowestAdvance, Is.EqualTo(fullAdvance).Within(TOLERANCE), "Body hit the wall before rising");
+            Assert.That(slowestAdvance, Is.EqualTo(fullAdvance).Within(TOLERANCE), "The step slowed the walk");
             Assert.That(state.Movement.Position.y, Is.EqualTo(GroundHeightPlus(1)).Within(TOLERANCE));
-        }
-
-        [Test]
-        public void ReleasingTheKeysMidRise_StillEndsOnTheStep()
-        {
-            PlaceStep(1);
-            PlayerSimulationState state = Standing();
-
-            for (int index = 0; index < WALK_TICKS && state.Movement.IsSteppingUp == false; index++)
-                state = Step(state, _forward, false);
-
-            Assert.That(state.Movement.IsSteppingUp, Is.True, "Step-up never started");
-
-            float lowestAfterRelease = state.Movement.Position.y;
-            float previousHeight = state.Movement.Position.y;
-            bool hasDropped = false;
-
-            for (int index = 0; index < SETTLE_TICKS; index++)
-            {
-                state = Step(state, float2.zero, false);
-                hasDropped |= state.Movement.Position.y < previousHeight - TOLERANCE;
-                previousHeight = state.Movement.Position.y;
-                lowestAfterRelease = math.min(lowestAfterRelease, state.Movement.Position.y);
-            }
-
-            Assert.That(hasDropped, Is.False, "Releasing input during step-up dropped the body");
-            Assert.That(state.Movement.Position.y, Is.EqualTo(GroundHeightPlus(1)).Within(TOLERANCE));
-            Assert.That(state.Movement.IsGrounded, Is.True);
-            Assert.That(state.Movement.IsSteppingUp, Is.False);
         }
 
         [Test]
@@ -223,16 +216,20 @@ namespace _Project.Code.Tests.Movement
 
             Assert.That(second.Movement.Position, Is.EqualTo(first.Movement.Position));
             Assert.That(second.Movement.Velocity, Is.EqualTo(first.Movement.Velocity));
-            Assert.That(second.Movement.StepUpDirection, Is.EqualTo(first.Movement.StepUpDirection));
         }
 
         private PlayerSimulationState Standing()
+        {
+            return StandingAt(START_Z);
+        }
+
+        private PlayerSimulationState StandingAt(float z)
         {
             return new PlayerSimulationState
             {
                 Movement = new MovementState
                 {
-                    Position = new GroundPositionFinder().At(0.5f, START_Z),
+                    Position = new GroundPositionFinder().At(0.5f, z),
                     Rotation = quaternion.identity,
                     IsGrounded = true
                 },

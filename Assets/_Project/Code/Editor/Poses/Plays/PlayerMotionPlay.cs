@@ -52,7 +52,12 @@ namespace _Project.Code.Editor.Poses.Plays
 
         public override string PhaseNameOf(CombatActionPhase phase)
         {
-            return _kind == PosePreviewMotionKind.Swim ? "Swimming" : "Gliding";
+            return _kind switch
+            {
+                PosePreviewMotionKind.Swim => "Swimming",
+                PosePreviewMotionKind.Fall => "Falling",
+                _ => "Gliding"
+            };
         }
 
         public override void Write(uint tick, uint startTick, ref HumanoidPoseInput input)
@@ -66,7 +71,8 @@ namespace _Project.Code.Editor.Poses.Plays
 
             int elapsedTicks = Mathf.Clamp((int)tick - (int)startTick, 0, MOTION_TICKS);
             float seconds = elapsedTicks * TICK_SECONDS;
-            input.IsGrounded = isMoving == false;
+            bool isFalling = _kind == PosePreviewMotionKind.Fall;
+            input.IsGrounded = isMoving == false && isFalling == false;
             input.IsSwimming = isMoving && _kind == PosePreviewMotionKind.Swim;
             input.RootPosition = _kind == PosePreviewMotionKind.Swim ? new float3(0f, 0f, seconds * _preview.SwimSpeed) : float3.zero;
             input.Glide = new GlideState
@@ -81,6 +87,7 @@ namespace _Project.Code.Editor.Poses.Plays
         {
             input.IsSwimming = _kind == PosePreviewMotionKind.Swim;
             input.Glide = new GlideState { IsOpen = _kind == PosePreviewMotionKind.Glide };
+            input.IsGrounded = _kind != PosePreviewMotionKind.Fall;
         }
     }
 }

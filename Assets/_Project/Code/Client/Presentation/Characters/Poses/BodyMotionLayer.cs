@@ -9,8 +9,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     public sealed class BodyMotionLayer : IPoseLayer
     {
-        private const float NO_PITCH = 0f;
-
         private readonly HumanoidPose _pose;
         private readonly CharacterAnimationSettings _settings;
         private readonly BonePlacement _bonePlacement;
@@ -29,6 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             FootPlacement feet = _pose.Feet;
             float2 look = new float2(input.Look.x - headTurnOffset, input.Look.y);
 
+            _pose.Body.UpdateStepUp(_pose.StepUp, input.Clock.DeltaTime, _settings);
             _pose.Body.Update(
                 rigTransform.position,
                 rigTransform.rotation,
@@ -36,6 +35,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 input.Action.IsCombatMode,
                 feet.BodyVelocity,
                 feet.GaitPhase,
+                feet.RunShare,
                 input.IsAirborne,
                 body,
                 input.Clock.DeltaTime,
@@ -55,12 +55,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                     return true;
 
                 case CreatureBone.LeftHand:
-                    target = HandTarget(bone, _pose.Body.LeftHand, frame);
+                    target = HandTarget(bone, _pose.Body.LeftHand, _pose.Body.LeftHandPitch, frame);
 
                     return true;
 
                 case CreatureBone.RightHand:
-                    target = HandTarget(bone, _pose.Body.RightHand, frame);
+                    target = HandTarget(bone, _pose.Body.RightHand, _pose.Body.RightHandPitch, frame);
 
                     return true;
 
@@ -81,7 +81,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             BodyMotion body = _pose.Body;
             Vector3 restPosition = frame.RigTransform.TransformPoint(frame.Rig.RestPositionOf(CreatureBone.Hips));
             quaternion orientation = math.mul(
-                quaternion.RotateY(frame.BodyYaw + frame.StanceYaw),
+                quaternion.RotateY(frame.BodyYaw + frame.StanceYaw + body.Twist),
                 math.mul(quaternion.RotateX(body.Lean), quaternion.RotateZ(body.Roll))
             );
             Vector3 position = restPosition - new Vector3(0f, body.HipDrop, 0f);
@@ -90,15 +90,17 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return new BoneTarget(position, true, rotation, true, BoneTarget.FULL_WEIGHT, false);
         }
 
-        private BoneTarget HandTarget(CreatureBone bone, float3 bodyPoint, in PoseFrame frame)
+        private BoneTarget HandTarget(CreatureBone bone, float3 bodyPoint, float pitch, in PoseFrame frame)
         {
             float3 point = bodyPoint;
             bool hasGuard = _pose.Equipment.TryGetGuard(out Vector3 guardLocal, out CreatureBone holdingBone);
+            bool isHoldingGuard = hasGuard && holdingBone == bone;
+            float placedPitch = isHoldingGuard ? 0f : pitch;
 
-            if (hasGuard && holdingBone == bone)
+            if (isHoldingGuard)
                 point = frame.PosePoint(guardLocal);
 
-            Quaternion rotation = _bonePlacement.TargetRotationOf(frame.Rig, bone, frame.BodyYaw, NO_PITCH);
+            Quaternion rotation = _bonePlacement.TargetRotationOf(frame.Rig, bone, frame.BodyYaw, -placedPitch);
 
             return new BoneTarget((Vector3)point, true, rotation, true, BoneTarget.FULL_WEIGHT, false);
         }

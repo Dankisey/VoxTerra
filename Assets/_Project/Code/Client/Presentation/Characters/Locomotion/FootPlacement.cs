@@ -17,6 +17,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const int FIRST_PAIR = 0;
         private const int BIPED_PAIR_COUNT = 1;
         private const int NO_LEG = -1;
+        private const float RUNNING = 1f;
+        private const float WALKING = 0f;
 
         private readonly FootPlacementMemory _memory;
         private readonly LegPairLayout[] _singlePair;
@@ -312,6 +314,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float GaitPhase => _memory.GaitPhase;
 
+        public float RunShare => _memory.RunShare;
+
         public float3 BodyVelocity => _memory.BodyVelocity;
 
         public float WalkingShare => _memory.WalkingShare;
@@ -384,6 +388,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _singlePair[FIRST_PAIR] = new LegPairLayout(0f, body);
 
             Place(root, rotation, _singlePair, SupportOf(isGrounded), deltaTime, world, settings);
+        }
+
+        public void UpdateRunShare(bool isRunning, float deltaTime, CharacterAnimationSettings settings)
+        {
+            float target = isRunning ? RUNNING : WALKING;
+            _memory.RunShare = _footMotionMath.SmoothedScalar(_memory.RunShare, target, deltaTime, settings.Legs.RunBlendTimeConstant);
         }
 
         public void UpdateSteppingUp(
@@ -464,7 +474,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float turnRate = deltaTime > 0f ? _footMotionMath.WrappedAngle(bodyYaw - _memory.PreviousBodyYaw) / deltaTime : 0f;
 
             Remember(root, bodyYaw);
-            _memory.SteadyTurn.Track(turnRate, deltaTime, settings.Legs.SteadyTurnTimeConstant);
+            _memory.HeadingCatchUpTurn = HeadingCatchUpTurnOf(velocity, bodyYaw, settings);
+            bool isCatchingUpWithHeading = _memory.HeadingCatchUpTurn != 0f;
+            _memory.SteadyTurn.Track(isCatchingUpWithHeading ? 0f : turnRate, deltaTime, settings.Legs.SteadyTurnTimeConstant);
 
             float bodySpeed = math.length(new float3(velocity.x, 0f, velocity.z));
             float previousBodySpeed = math.length(new float3(previousVelocity.x, 0f, previousVelocity.z));
@@ -473,10 +485,10 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             _scheduler.SelectGait(bodySpeed);
 
-            float swingShare = _memory.SwingShareOf(settings);
+            StrideShape stride = _memory.StrideShapeOf(settings);
             CharacterProportions timingBody = pairs[_memory.TimingPair].Body;
-            float gaitPeriod = _footCadence.GaitPeriodOf(bodySpeed, PacingTurnRateOf(turnRate), timingBody, swingShare, settings);
-            float swingSeconds = _footCadence.SwingSecondsForPeriod(gaitPeriod, swingShare, settings);
+            float gaitPeriod = _footCadence.GaitPeriodOf(bodySpeed, PacingTurnRateOf(turnRate), timingBody, stride, settings);
+            float swingSeconds = _footCadence.SwingSecondsForPeriod(gaitPeriod, stride, settings);
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
                 _memory.StateOf(leg).SecondsSinceStep += deltaTime;
@@ -484,7 +496,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             FootPlacementFrame frame = new FootPlacementFrame(
                 root, velocity, bodySpeed, previousBodySpeed, deltaTime, timingBody,
                 rotation, bodyYaw, turnRate, _memory.SteadyTurn.TurnRate, pairs,
-                swingSeconds, swingShare, gaitPeriod, world, settings
+                swingSeconds, stride, _memory.SwingArcHeightOf(settings), gaitPeriod, world, settings
             );
 
             if (isGrounded == false)
@@ -509,9 +521,34 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _scenario.Advance(frame);
         }
 
+        // Turning to face a new heading is handled by turn steps; pacing the gait by it would mince every direction change.
         private float PacingTurnRateOf(float turnRate)
         {
+            bool isCatchingUpWithHeading = _memory.HeadingCatchUpTurn != 0f;
+
+            if (isCatchingUpWithHeading)
+                return 0f;
+
             return _memory.PairCount > BIPED_PAIR_COUNT ? _memory.SteadyTurn.TurnRate : turnRate;
+        }
+
+        // A body far from its travel heading is turning to face it, not walking an arc, so it keeps no steady turn
+        // until the gap stops closing.
+        private float HeadingCatchUpTurnOf(float3 velocity, float bodyYaw, CharacterAnimationSettings settings)
+        {
+            float2 travel = new float2(velocity.x, velocity.z);
+
+            if (math.lengthsq(travel) <= math.EPSILON)
+                return 0f;
+
+            float headingYaw = math.atan2(travel.x, travel.y);
+            float turnLeft = _footMotionMath.WrappedAngle(headingYaw - bodyYaw);
+            bool isFarFromTheHeading = math.abs(turnLeft) > math.radians(settings.Legs.HeadingCatchUpDegrees);
+            bool wasCatchingUp = _memory.HeadingCatchUpTurn != 0f;
+            bool isStillClosingIn = wasCatchingUp && math.abs(turnLeft) < math.abs(_memory.HeadingCatchUpTurn) - math.EPSILON;
+            bool isCatchingUp = isFarFromTheHeading || isStillClosingIn;
+
+            return isCatchingUp ? turnLeft : 0f;
         }
 
         private void ResetPlacement(float3 root, float bodyYaw)
@@ -522,6 +559,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _memory.GaitIndex = 0;
             _memory.WalkingShare = 0f;
             _memory.SteadyTurn.Reset();
+            _memory.HeadingCatchUpTurn = 0f;
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
             {

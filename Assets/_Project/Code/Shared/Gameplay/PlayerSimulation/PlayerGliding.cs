@@ -86,8 +86,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                     && isHeldLongEnough
                     && canMove
                     && isIdle
-                    && isPushed == false
-                    && state.Movement.IsSteppingUp == false;
+                    && isPushed == false;
 
                 if (canOpen == false)
                 {
@@ -147,7 +146,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             movement.Yaw = yaw;
             movement.Rotation = quaternion.RotateY(yaw);
             movement.Direction = HeadingOf(yaw);
-            movement.StepUpDirection = float3.zero;
             movement.IsJumpRequested = false;
             state.Movement = movement;
             state.Glide = glide;

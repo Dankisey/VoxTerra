@@ -1,3 +1,4 @@
+using _Project.Code.Shared.EntitasCore;
 using System;
 using _Project.Code.Shared.Characters;
 using Unity.Mathematics;
@@ -23,12 +24,15 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float GaitPhase;
         public float StepPhaseProgress;
         public float3 BodyVelocity;
+        public float HeadingCatchUpTurn;
         public float WalkingShare;
         public quaternion Rotation = quaternion.identity;
         public int NextLeg;
         public int LastLeg = NO_LEG;
         public float LastLiftPhase;
         public int GaitIndex;
+
+        public float RunShare;
         public int TimingPair;
         public bool IsInitialized;
         public bool HasStepSequence;
@@ -110,6 +114,14 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return ref pair.RightHome;
         }
 
+        public FootPitchFrame PitchFrameOf(int leg, in FootPlacementFrame frame)
+        {
+            int pair = _footLegIndices.PairOf(leg);
+            float3 forward = math.mul(frame.Rotation, math.forward());
+
+            return new FootPitchFrame(Pairs[pair].Hip, forward, RunShare, frame.Pairs[pair].Body.LegReach);
+        }
+
         public ref bool OutOfTurnOf(int leg)
         {
             CheckLeg(leg);
@@ -149,7 +161,26 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float SwingShareOf(CharacterAnimationSettings settings)
         {
-            return Gaits == null ? settings.Legs.SwingShare : Gaits[GaitIndex].SwingShare;
+            LegAnimationSettings legs = settings.Legs;
+
+            return Gaits == null ? math.lerp(legs.SwingShare, legs.RunSwingShare, RunShare) : Gaits[GaitIndex].SwingShare;
+        }
+
+        public StrideShape StrideShapeOf(CharacterAnimationSettings settings)
+        {
+            LegAnimationSettings legs = settings.Legs;
+            bool isBiped = Gaits == null;
+            float longestTicks = isBiped ? math.lerp(legs.MaxSwingTicks, legs.RunMaxSwingTicks, RunShare) : legs.MaxSwingTicks;
+            float relativeStepLength = isBiped ? math.lerp(legs.RelativeStepLength, legs.RunRelativeStepLength, RunShare) : legs.RelativeStepLength;
+
+            return new StrideShape(SwingShareOf(settings), longestTicks * SimulationTime.TICK_DELTA, relativeStepLength);
+        }
+
+        public float SwingArcHeightOf(CharacterAnimationSettings settings)
+        {
+            LegAnimationSettings legs = settings.Legs;
+
+            return Gaits == null ? math.lerp(legs.SwingArcHeight, legs.RunSwingArcHeight, RunShare) : legs.SwingArcHeight;
         }
 
         public int MaxLegsInAir()

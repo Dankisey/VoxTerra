@@ -10,6 +10,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private const float HOP_SETTLED_HEIGHT = 0.02f;
 
+        private const float NO_FORWARD_OFFSET = 0f;
+
         private const float HOP_LANDING_HEIGHT = 0.1f;
 
         private readonly FootPlacementMemory _memory;
@@ -165,7 +167,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private float3 HopTargetOf(int leg, quaternion rotation, in CharacterProportions body, IWorld world, CharacterAnimationSettings settings)
         {
             float3 hip = _memory.Pairs[_footLegIndices.PairOf(leg)].Hip;
-            float3 air = _footPairTargets.AirTargetOf(hip, rotation, _footLegIndices.SideSignOf(leg) * body.StanceHalfWidth, body, settings);
+            float3 air = _footPairTargets.AirTargetOf(hip, rotation, _footLegIndices.SideSignOf(leg) * body.StanceHalfWidth, NO_FORWARD_OFFSET, body, settings);
             float3 current = _memory.StateOf(leg).Rendered;
             float probeDown = body.HipHeight + settings.Legs.GroundProbeDown;
             float targetGround = _pairGroundProbe.GroundBelow(world, new float3(air.x, hip.y, air.z), probeDown, air.y) + body.AnkleHeight;

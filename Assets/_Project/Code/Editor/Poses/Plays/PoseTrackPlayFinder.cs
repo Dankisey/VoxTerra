@@ -86,6 +86,9 @@ namespace _Project.Code.Editor.Poses.Plays
                 if (player.Body.SwimPose.Track == track)
                     AddPlayerMotionPlays(plays, player, PosePreviewMotionKind.Swim);
 
+                if (player.Body.FallPose.Track == track)
+                    AddPlayerMotionPlays(plays, player, PosePreviewMotionKind.Fall);
+
                 if (player.Body.GlidePose.Track == track)
                     AddPlayerMotionPlays(plays, player, PosePreviewMotionKind.Glide);
 
@@ -130,7 +133,12 @@ namespace _Project.Code.Editor.Poses.Plays
         private void AddPlayerMotionPlays(List<PoseTrackPlay> plays, CharacterAnimationSettings animation, PosePreviewMotionKind kind)
         {
             AbilitySlots abilities = new AbilitySlots(_combat.Definitions, PREVIEW_ABILITY_ID, NO_ABILITY, NO_ABILITY);
-            string label = kind == PosePreviewMotionKind.Swim ? "Player: swimming" : "Player: gliding";
+            string label = kind switch
+            {
+                PosePreviewMotionKind.Swim => "Player: swimming",
+                PosePreviewMotionKind.Fall => "Player: falling",
+                _ => "Player: gliding"
+            };
             plays.Add(PlayerMotionOf(label, NO_WEAPON, kind, animation, abilities));
 
             foreach (WeaponDefinition weapon in _combat.Definitions.Weapons)

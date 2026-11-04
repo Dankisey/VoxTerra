@@ -22,7 +22,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public bool IsSwimming;
 
-        public float3 StepUpDirection;
+        public bool IsRunning;
 
         public ClimbState Climb;
         public GlideState Glide;
@@ -43,8 +43,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public ProjectileDefinition BowProjectile;
 
-        public bool IsSteppingUp => math.lengthsq(StepUpDirection) > 0f;
-
-        public bool IsAirborne => IsGrounded == false && IsSteppingUp == false;
+        public bool IsAirborne => IsGrounded == false;
     }
 }

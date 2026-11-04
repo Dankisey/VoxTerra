@@ -93,7 +93,7 @@ namespace _Project.Code.Shared.Net.Prediction
 
         private bool HasBody => _entity.hasCapsuleShape
             && _entity.capsuleShape.Height > 0f
-            && _entity.hasStepUp
+            && _entity.hasStepHeight
             && _entity.hasJumpSpeed;
 
         private bool IsOwnMirrorReady => IsEntityLive

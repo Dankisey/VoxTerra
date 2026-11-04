@@ -109,10 +109,9 @@ namespace _Project.Code.Tests.Movement
             Assert.That(_movementStep.YawOf(mob.rotation.Value), Is.GreaterThan(INITIAL_YAW + YAW_TOLERANCE));
         }
 
-        [TestCase(true, false, false)]
-        [TestCase(false, true, false)]
-        [TestCase(false, false, true)]
-        public void FlightSwimmingAndStepUp_StillAllowTurning(bool isFlying, bool isSwimming, bool isSteppingUp)
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void FlightAndSwimming_StillAllowTurning(bool isFlying, bool isSwimming)
         {
             GameEntity mob = SpawnMob(FALL_SPEED);
             mob.ReplaceDirection(new float3(1f, 0f, 0f));
@@ -120,9 +119,6 @@ namespace _Project.Code.Tests.Movement
 
             if (isFlying)
                 mob.AddFlight(START_HEIGHT, JUMP_SPEED, JUMP_SPEED);
-
-            if (isSteppingUp)
-                mob.AddSteppingUp(new float3(1f, 0f, 0f));
 
             _turn.Execute();
 

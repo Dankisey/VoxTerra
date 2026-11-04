@@ -38,7 +38,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             float3 position = input.Position;
             float levelHeight = input.HasFlight ? input.Species.FlightNavigation.LevelTolerance : MobPathMath.GROUND_LEVEL_HEIGHT;
             bool isPassedOnOurLevel = math.abs(passed.Feet.y - position.y) <= levelHeight;
-            bool walksAroundCorner = next.Move == PathMove.Walk && input.IsGrounded && input.IsSteppingUp == false && input.HasFlight == false;
+            bool walksAroundCorner = next.Move == PathMove.Walk && input.IsGrounded && input.HasFlight == false;
             bool fliesAroundCorner = next.Move == PathMove.Fly && input.HasFlight;
             bool canCatchOnCorner = (walksAroundCorner || fliesAroundCorner) && isPassedOnOurLevel;
             float radius = input.Radius;

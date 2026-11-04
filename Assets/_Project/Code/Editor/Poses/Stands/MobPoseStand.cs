@@ -37,7 +37,6 @@ namespace _Project.Code.Editor.Poses.Stands
 
         public bool IsGrounded;
         public bool IsStaggered;
-        public float3 StepUpDirection;
         public bool IsSwimming;
 
         public bool IsAlert;
@@ -246,7 +245,6 @@ namespace _Project.Code.Editor.Poses.Stands
                 Shape = _shape,
                 IsGrounded = _frame.IsGrounded,
                 IsStaggered = _frame.IsStaggered,
-                StepUpDirection = _frame.StepUpDirection,
                 IsSwimming = _frame.IsSwimming,
                 IsAlert = _frame.IsAlert,
                 Climb = _frame.Climb,

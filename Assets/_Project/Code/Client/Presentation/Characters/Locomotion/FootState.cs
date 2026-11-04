@@ -38,5 +38,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float Pitch;
 
         public float TakeoffStretch;
+
+        public float TakeoffForward;
     }
 }

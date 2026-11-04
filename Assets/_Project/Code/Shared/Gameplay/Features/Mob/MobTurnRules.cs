@@ -8,7 +8,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         {
             bool isClimbing = mob.hasClimb && mob.climb.Value.Mode != ClimbMode.None;
 
-            return mob.isGrounded || mob.hasSteppingUp || mob.isSwimming || mob.hasFlight || isClimbing;
+            return mob.isGrounded || mob.isSwimming || mob.hasFlight || isClimbing;
         }
     }
 }

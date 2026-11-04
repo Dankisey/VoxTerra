@@ -56,13 +56,16 @@ namespace _Project.Code.Tests.Movement
             _systems.Add(new ApplyMoveDirectionSystem(contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new ApplyGravitySystem(contexts, _world, _world.MovementSettings,
                     flightStepDependency: _testComposition.Get<FlightStep>(),
-                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
                     movementStepDependency: _testComposition.Get<MovementStep>(),
-                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
                     swimStepDependency: _testComposition.Get<SwimStep>(),
                     waterDepthDependency: new WaterDepth()
                 ));
-            _systems.Add(new MoveWithVoxelCollisionSystem(contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new MoveWithVoxelCollisionSystem(contexts, _world, _world.MovementSettings,
+                movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                swimStepDependency: _testComposition.Get<SwimStep>(),
+                waterDepthDependency: new WaterDepth()
+            ));
             _systems.Add(new MarkGroundedSystem(contexts, _world));
             _systems.Add(new DecayPendingImpulsesSystem(contexts, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new ApplyKnockbackRequestsSystem(contexts, livingEntityFinderDependency: _testComposition.Get<LivingEntityFinder>()));

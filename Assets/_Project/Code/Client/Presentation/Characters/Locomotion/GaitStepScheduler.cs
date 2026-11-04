@@ -92,12 +92,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float previousBodySpeed,
             float bodyYaw,
             in CharacterProportions timingBody,
-            float swingShare,
+            in StrideShape stride,
             CharacterAnimationSettings settings
         )
         {
             if (justStopped)
-                BeginStoppingRecovery(previousBodySpeed, bodyYaw, timingBody, swingShare, settings);
+                BeginStoppingRecovery(previousBodySpeed, bodyYaw, timingBody, stride, settings);
 
             if (_memory.IsStoppingRecovery == false)
                 return false;
@@ -124,12 +124,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float previousBodySpeed,
             float bodyYaw,
             in CharacterProportions timingBody,
-            float swingShare,
+            in StrideShape stride,
             CharacterAnimationSettings settings
         )
         {
             _memory.IsStoppingRecovery = true;
-            _memory.StoppingSwingSeconds = _footCadence.SwingSecondsOf(previousBodySpeed, timingBody, swingShare, settings);
+            _memory.StoppingSwingSeconds = _footCadence.SwingSecondsOf(previousBodySpeed, timingBody, stride, settings);
             ResetStepSequence();
 
             for (int leg = 0; leg < _memory.LegCount; leg++)

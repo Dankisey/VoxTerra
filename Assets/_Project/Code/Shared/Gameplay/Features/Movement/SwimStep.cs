@@ -1,3 +1,4 @@
+using _Project.Code.Shared.EntitasCore;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
@@ -27,23 +28,31 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float waterDepth,
             float bodyHeight,
             bool wantsRise,
-            bool wantsDive,
+            bool sinksWithoutRise,
             SwimSettings settings
         )
         {
-            bool isRising = wantsRise && wantsDive == false && IsAtSurface(settings, waterDepth, bodyHeight) == false;
-            bool isDiving = wantsDive && wantsRise == false;
+            bool isRising = wantsRise && IsAtSurface(settings, waterDepth, bodyHeight) == false;
+            bool isSinking = sinksWithoutRise && wantsRise == false;
 
             if (isRising)
                 return settings.RiseSpeed;
 
-            if (isDiving)
-                return -settings.DiveSpeed;
+            if (isSinking)
+                return SinkingSpeedOf(verticalSpeed, settings);
 
-            float slowedSpeed = math.clamp(verticalSpeed, -settings.DiveSpeed, settings.RiseSpeed);
+            float slowedSpeed = math.clamp(verticalSpeed, -settings.SinkSpeed, settings.RiseSpeed);
             float distanceUp = waterDepth - FloatDepthOf(settings, bodyHeight);
 
             return _heightSeeker.SpeedToward(distanceUp, slowedSpeed, settings.RiseSpeed, settings.BuoyancyAcceleration);
+        }
+
+        // Falling into water stops at the sink speed at once, so momentum cannot carry the body to the bottom.
+        private float SinkingSpeedOf(float verticalSpeed, SwimSettings settings)
+        {
+            float speedChange = settings.BuoyancyAcceleration * SimulationTime.TICK_DELTA;
+
+            return math.max(verticalSpeed - speedChange, -settings.SinkSpeed);
         }
 
         private float FloatDepthOf(SwimSettings settings, float bodyHeight)

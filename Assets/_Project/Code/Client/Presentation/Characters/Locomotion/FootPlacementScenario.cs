@@ -42,10 +42,27 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 float dodgeTrail = frame.Settings.Pose.DodgeFootTrail * frame.Body.Scale;
                 position = _dodgePose.TrailingFoot(foot.Rendered, frame.Input.Action.DodgeYaw, frame.DodgePoseShare, dodgeTrail);
             }
+
+            bool pivotsOnTheToe = frame.HasHumanoidPose && foot.Mode == FootMode.Planted;
+
+            if (pivotsOnTheToe)
+                position.y += SoleLiftOf(foot.Pitch, frame.Body.Scale, frame.Settings.Legs);
+
             Quaternion rotation = _bonePlacement.TargetRotationOf(frame.Rig, bone, foot.RenderedYaw, foot.Pitch);
             target = new BoneTarget((Vector3)position, true, rotation, true, BoneTarget.FULL_WEIGHT, false);
 
             return true;
+        }
+
+        // A heel raised toe-down pivots on the tip of the sole, so the ankle rises and the toe stays on the ground.
+        private float SoleLiftOf(float pitch, float scale, LegAnimationSettings legs)
+        {
+            if (pitch <= 0f)
+                return 0f;
+
+            float toeDrop = legs.ToeLength * math.sin(pitch) - legs.SoleDepth * (1f - math.cos(pitch));
+
+            return math.max(toeDrop, 0f) * scale;
         }
     }
 }

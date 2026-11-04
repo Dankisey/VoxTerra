@@ -13,8 +13,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 Height = entity.capsuleShape.Height,
                 Speed = entity.hasCombatStats ? entity.combatStats.Value.BaseOf(CombatStatKind.MoveSpeed) : 0f,
                 JumpSpeed = entity.hasJumpSpeed ? entity.jumpSpeed.Value : 0f,
-                StepHeight = entity.hasStepUp ? entity.stepUp.MaxHeight : 0f,
-                StepSpeed = entity.hasStepUp ? entity.stepUp.Speed : 0f
+                StepHeight = entity.hasStepHeight ? entity.stepHeight.Value : 0f
             };
         }
     }

@@ -32,7 +32,10 @@ namespace _Project.Code.Client.Presentation.Characters.Hands
             if (TryGetWeaponShape(pose, input.Action, hand, out HandShape weaponShape))
                 return weaponShape;
 
-            return input.IsAirborne ? HandShape.Open : HandShape.Relaxed;
+            if (input.IsAirborne)
+                return HandShape.Open;
+
+            return input.IsRunning ? HandShape.Fist : HandShape.Relaxed;
         }
 
         private HandShape BowShapeOf(BowLayer bow, CreatureBone hand)

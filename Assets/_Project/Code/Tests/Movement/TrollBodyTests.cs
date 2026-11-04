@@ -95,13 +95,16 @@ namespace _Project.Code.Tests.Movement
             _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings,
                     flightStepDependency: _testComposition.Get<FlightStep>(),
-                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
                     movementStepDependency: _testComposition.Get<MovementStep>(),
-                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
                     swimStepDependency: _testComposition.Get<SwimStep>(),
                     waterDepthDependency: new WaterDepth()
                 ));
-            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings,
+                movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                swimStepDependency: _testComposition.Get<SwimStep>(),
+                waterDepthDependency: new WaterDepth()
+            ));
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
             _systems.Initialize();
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
@@ -127,7 +130,7 @@ namespace _Project.Code.Tests.Movement
 
             RunTicks(WALK_TICKS);
 
-            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded + ", stepping up " + troll.hasSteppingUp;
+            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded;
             Assert.That(troll.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + 2f).Within(TOLERANCE), state);
             Assert.That(troll.position.Value.x, Is.GreaterThan(STEP_X + 0.5f), state);
         }
@@ -142,7 +145,7 @@ namespace _Project.Code.Tests.Movement
 
             RunTicks(WALK_TICKS * 2);
 
-            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded + ", stepping up " + troll.hasSteppingUp;
+            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded;
             Assert.That(troll.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE), state);
             Assert.That(troll.position.Value.x, Is.LessThan(STEP_X - _troll.Radius), state);
         }
@@ -167,7 +170,7 @@ namespace _Project.Code.Tests.Movement
 
             RunTicks(WALK_TICKS);
 
-            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded + ", stepping up " + troll.hasSteppingUp + ", swimming " + troll.isSwimming;
+            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded + ", swimming " + troll.isSwimming;
             Assert.That(troll.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + bankHeight).Within(TOLERANCE), state);
             Assert.That(troll.position.Value.x, Is.GreaterThan(STEP_X + 0.5f), state);
         }
@@ -192,7 +195,7 @@ namespace _Project.Code.Tests.Movement
 
             RunTicks(WALK_TICKS * 2);
 
-            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded + ", stepping up " + troll.hasSteppingUp + ", swimming " + troll.isSwimming;
+            string state = "feet " + troll.position.Value + ", velocity " + troll.velocity.Value + ", grounded " + troll.isGrounded + ", swimming " + troll.isSwimming;
             Assert.That(troll.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + 2f).Within(TOLERANCE), state);
             Assert.That(troll.position.Value.x, Is.GreaterThan(TERRACE_X + TERRACE_LENGTH + 0.5f), state);
         }

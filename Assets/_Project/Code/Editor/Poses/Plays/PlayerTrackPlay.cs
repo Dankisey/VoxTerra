@@ -86,7 +86,6 @@ namespace _Project.Code.Editor.Poses.Plays
             input.Look = float2.zero;
             input.IsGrounded = true;
             input.IsSwimming = false;
-            input.StepUpDirection = float3.zero;
             input.Climb = default(ClimbState);
             input.Glide = default(GlideState);
             input.Shape = new MovementBody { Radius = SHAPE_RADIUS, Height = CharacterRigConstants.SHAPE_HEIGHT };

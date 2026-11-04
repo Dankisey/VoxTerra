@@ -6,6 +6,10 @@ namespace _Project.Code.Client.Features.Input
 {
     public sealed class DesktopKeyBindings
     {
+        private const PlayerInputButtons ACTION_BUTTONS = PlayerInputButtons.AbilityOne
+            | PlayerInputButtons.AbilityTwo
+            | PlayerInputButtons.AbilityThree;
+
         public bool IsF3ChordPressed(Keyboard keyboard, Key key)
         {
             if (keyboard == null)
@@ -44,6 +48,42 @@ namespace _Project.Code.Client.Features.Input
             return axis / math.sqrt(lengthSquared);
         }
 
+        public RunKeys ReadRunKeys(Keyboard keyboard, Mouse mouse)
+        {
+            if (keyboard == null)
+                return default;
+
+            bool isRunHeld = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+            bool isAttackPressed = mouse != null && mouse.leftButton.wasPressedThisFrame;
+            bool isAbilityPressed = (ReadPressedButtons(keyboard) & ACTION_BUTTONS) != PlayerInputButtons.None;
+
+            bool isMoveHeld = keyboard.wKey.isPressed || keyboard.sKey.isPressed || keyboard.aKey.isPressed || keyboard.dKey.isPressed;
+
+            return new RunKeys(
+                isMoveHeld: isMoveHeld,
+                pressedMoveKey: PressedMoveKeyOf(keyboard),
+                isRunHeld: isRunHeld,
+                isActionPressed: isAttackPressed || isAbilityPressed
+            );
+        }
+
+        private MoveKey PressedMoveKeyOf(Keyboard keyboard)
+        {
+            if (keyboard.wKey.wasPressedThisFrame)
+                return MoveKey.Forward;
+
+            if (keyboard.sKey.wasPressedThisFrame)
+                return MoveKey.Back;
+
+            if (keyboard.aKey.wasPressedThisFrame)
+                return MoveKey.Left;
+
+            if (keyboard.dKey.wasPressedThisFrame)
+                return MoveKey.Right;
+
+            return MoveKey.None;
+        }
+
         public bool IsJumpHeld(Keyboard keyboard)
         {
             return keyboard != null && keyboard.spaceKey.isPressed;
@@ -76,11 +116,6 @@ namespace _Project.Code.Client.Features.Input
                 if (keyboard.rKey.isPressed)
                     buttons |= PlayerInputButtons.AbilityThree;
             }
-
-            bool isSwimDownHeld = keyboard != null && (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed);
-
-            if (isSwimDownHeld)
-                buttons |= PlayerInputButtons.SwimDown;
 
             bool isAttackHeld = mouse != null && mouse.leftButton.isPressed;
 

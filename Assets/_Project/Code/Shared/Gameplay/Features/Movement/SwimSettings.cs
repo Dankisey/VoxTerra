@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
@@ -16,8 +17,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Speed up while jump is held under water, in m/s.")]
         [SerializeField, Min(0.1f)] private float _riseSpeed = 2.5f;
 
-        [Tooltip("Speed down while dive is held, in m/s.")]
-        [SerializeField, Min(0.1f)] private float _diveSpeed = 2.5f;
+        [Tooltip("Speed down while a player swims without holding jump, in m/s. Swimming creatures float instead.")]
+        [FormerlySerializedAs("_diveSpeed")]
+        [SerializeField, Min(0.1f)] private float _sinkSpeed = 1f;
 
         [Tooltip("Largest change of vertical speed per second while the water carries the body back to the surface, in m/s². The body stops at the surface without bobbing above it.")]
         [SerializeField, Min(0.1f)] private float _buoyancyAcceleration = 10f;
@@ -40,7 +42,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float LyingHitboxCenterHeight => _lyingHitboxCenterHeight;
         public float FloatDepthShare => _floatDepthShare;
         public float RiseSpeed => _riseSpeed;
-        public float DiveSpeed => _diveSpeed;
+        public float SinkSpeed => _sinkSpeed;
         public float BuoyancyAcceleration => _buoyancyAcceleration;
         public int BreathRecoveryPerTick => _breathRecoveryPerTick;
         public float DrowningDamage => _drowningDamage;

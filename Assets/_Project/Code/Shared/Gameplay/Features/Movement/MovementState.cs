@@ -18,12 +18,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         public bool IsSwimming;
 
-        public float3 StepUpDirection;
+        public bool IsRunning;
 
         public bool IsJumpRequested;
 
         public float3 PendingImpulse;
-
-        public bool IsSteppingUp => math.lengthsq(StepUpDirection) > 0f;
     }
 }

@@ -64,7 +64,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 
         private bool IsWallAhead(GameEntity entity, float lockedYaw)
         {
-            float stepHeight = entity.hasStepUp ? entity.stepUp.MaxHeight : 0f;
+            float stepHeight = entity.hasStepHeight ? entity.stepHeight.Value : 0f;
             float raise = stepHeight + ABOVE_STEP_MARGIN;
             float probeHeight = entity.capsuleShape.Height - raise;
 

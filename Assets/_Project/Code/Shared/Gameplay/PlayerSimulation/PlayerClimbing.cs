@@ -17,6 +17,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         private readonly ClimbTransition _climbTransition;
         private readonly LedgeMantle _ledgeMantle;
         private readonly MovementStep _movementStep;
+        private readonly StepUpRules _stepUpRules;
         private readonly SwimStep _swimStep;
         private readonly WallFinder _wallFinder;
         private readonly WaterDepth _waterDepth;
@@ -26,6 +27,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             ClimbTransition climbTransitionDependency,
             LedgeMantle ledgeMantleDependency,
             MovementStep movementStepDependency,
+            StepUpRules stepUpRulesDependency,
             SwimStep swimStepDependency,
             WallFinder wallFinderDependency,
             WaterDepth waterDepthDependency
@@ -35,6 +37,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             _climbTransition = climbTransitionDependency;
             _ledgeMantle = ledgeMantleDependency;
             _movementStep = movementStepDependency;
+            _stepUpRules = stepUpRulesDependency;
             _swimStep = swimStepDependency;
             _wallFinder = wallFinderDependency;
             _waterDepth = waterDepthDependency;
@@ -148,6 +151,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (hasWall == false)
                 return false;
 
+            if (IsLeftToTheStepUp(world, movement.Position, side, body, grabbed))
+                return false;
+
             if (_ledgeMantle.TryStart(world, movement.Position, side, body.Radius, body.Height, settings.MantleMaxHeight, ref grabbed))
                 return true;
 
@@ -163,6 +169,17 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             grabbed.HasReleasedJump = false;
 
             return true;
+        }
+
+        private bool IsLeftToTheStepUp(IWorld world, float3 feet, ClimbWallSide side, MovementBody body, ClimbState climb)
+        {
+            if (body.StepHeight <= 0f)
+                return false;
+
+            ClimbState lowLedge = climb;
+            bool isLedgeWithinAStep = _ledgeMantle.TryStart(world, feet, side, body.Radius, body.Height, body.StepHeight, ref lowLedge);
+
+            return isLedgeWithinAStep && _stepUpRules.IsStepFromTheGround(world, body, feet, lowLedge.TransitionTo.y);
         }
 
         private bool TryClimbOutOfWater(
@@ -181,11 +198,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             bool isAfloat = _swimStep.IsAtSurface(swim, waterDepth, body.Height);
             bool isBusy = state.Combat.Action.ActionId != (ushort)CombatActionId.None;
             bool isGrabBlocked = tick < state.Climb.GrabBlockedUntilTick;
-            bool isDiving = (input.HeldButtons & PlayerInputButtons.SwimDown) != PlayerInputButtons.None;
             bool canClimbOut = isAfloat
                 && isBusy == false
                 && isGrabBlocked == false
-                && isDiving == false
                 && _movementStep.HasMoveDirection(movement.Direction);
 
             if (canClimbOut == false)

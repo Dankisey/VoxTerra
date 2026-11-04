@@ -34,7 +34,6 @@ namespace _Project.Code.Tests.Net
         private const float RADIUS = 0.4f;
         private const float HEIGHT = CharacterRigConstants.SHAPE_HEIGHT;
         private const float STEP_HEIGHT = 1f;
-        private const float STEP_SPEED = 6f;
         private const float JUMP_SPEED = 9f;
         private const float RECEIVED_HEALTH = 37f;
 
@@ -133,7 +132,7 @@ namespace _Project.Code.Tests.Net
         }
 
         [TestCase(nameof(GameEntity.capsuleShape))]
-        [TestCase(nameof(GameEntity.stepUp))]
+        [TestCase(nameof(GameEntity.stepHeight))]
         [TestCase(nameof(GameEntity.jumpSpeed))]
         [TestCase(nameof(GameEntity.combatStats))]
         [TestCase(nameof(GameEntity.abilityLoadout))]
@@ -189,7 +188,6 @@ namespace _Project.Code.Tests.Net
             Assert.That(body.Speed, Is.EqualTo(BASE_MOVE_SPEED));
             Assert.That(body.JumpSpeed, Is.EqualTo(JUMP_SPEED));
             Assert.That(body.StepHeight, Is.EqualTo(STEP_HEIGHT));
-            Assert.That(body.StepSpeed, Is.EqualTo(STEP_SPEED));
         }
 
         private GameEntity CreateMirror()
@@ -207,8 +205,8 @@ namespace _Project.Code.Tests.Net
             if (ShouldAdd(nameof(GameEntity.capsuleShape)))
                 entity.AddCapsuleShape(RADIUS, HEIGHT);
 
-            if (ShouldAdd(nameof(GameEntity.stepUp)))
-                entity.AddStepUp(STEP_HEIGHT, STEP_SPEED);
+            if (ShouldAdd(nameof(GameEntity.stepHeight)))
+                entity.AddStepHeight(STEP_HEIGHT);
 
             if (ShouldAdd(nameof(GameEntity.jumpSpeed)))
                 entity.AddJumpSpeed(JUMP_SPEED);

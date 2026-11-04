@@ -23,7 +23,6 @@ namespace _Project.Code.Tests.Movement
         private const float SPEED = 6f;
         private const float JUMP_SPEED = 9f;
         private const float STEP_HEIGHT = 1f;
-        private const float STEP_SPEED = 6f;
         private const float FULL_STAMINA = 100f;
         private const float TOLERANCE = 0.001f;
 
@@ -110,7 +109,6 @@ namespace _Project.Code.Tests.Movement
                 Speed = SPEED,
                 JumpSpeed = JUMP_SPEED,
                 StepHeight = STEP_HEIGHT,
-                StepSpeed = STEP_SPEED
             };
             _tick = 100u;
         }

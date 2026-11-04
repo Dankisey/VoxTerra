@@ -37,7 +37,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             bool isTakingOff = _memory.WasAirborne == false;
 
             if (isTakingOff)
-                _constraints.RememberTakeoffStretch(frame.Pairs);
+                _constraints.RememberTakeoffLegs(frame.Pairs);
             else
                 _memory.SecondsSinceTakeoff += frame.DeltaTime;
 
@@ -45,16 +45,25 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _memory.WasAirborne = true;
             _memory.IsStoppingRecovery = false;
 
+            float releaseShare = math.saturate(_memory.SecondsSinceTakeoff / frame.Settings.Legs.AirStrideReleaseSeconds);
+            float heldStrideShare = 1f - math.smoothstep(0f, 1f, releaseShare);
+            float chaseTimeConstant = frame.Settings.Legs.ChaseTimeConstant;
+
+            // A smoothed chase trails a moving target by speed times its time constant; leading by that keeps feet under the hips.
+            float3 chaseLead = new float3(_memory.BodyVelocity.x, 0f, _memory.BodyVelocity.z) * chaseTimeConstant;
+
             for (int leg = 0; leg < _memory.LegCount; leg++)
             {
                 CharacterProportions body = frame.Pairs[_footLegIndices.PairOf(leg)].Body;
+                float sideOffset = _footLegIndices.SideSignOf(leg) * body.StanceHalfWidth;
+                float forwardOffset = _memory.StateOf(leg).TakeoffForward * heldStrideShare;
                 float3 airTarget = _footPairTargets.AirTargetOf(_memory.Pairs[_footLegIndices.PairOf(leg)].Hip, frame.Rotation,
-                    _footLegIndices.SideSignOf(leg) * body.StanceHalfWidth, body, frame.Settings);
-                _footMotion.Chase(ref _memory.StateOf(leg), airTarget, frame.BodyYaw, frame.DeltaTime, frame.Settings.Legs.ChaseTimeConstant);
+                    sideOffset, forwardOffset, body, frame.Settings);
+                _footMotion.Chase(ref _memory.StateOf(leg), airTarget + chaseLead, frame.BodyYaw, frame.DeltaTime, chaseTimeConstant);
             }
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
-                _footMotion.ApplyPitch(ref _memory.StateOf(leg), frame.DeltaTime, frame.Settings);
+                _footMotion.ApplyPitch(ref _memory.StateOf(leg), _memory.PitchFrameOf(leg, frame), frame.DeltaTime, frame.Settings);
 
             _constraints.ApplyConstraints(frame.Pairs, frame.Settings);
             _constraints.KeepWithinStandingLegs(frame.Pairs, frame.Settings);

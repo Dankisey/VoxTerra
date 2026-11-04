@@ -323,8 +323,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public bool IsSwimming => ExistsInScene && _reader.IsSwimming;
 
-        public float3 StepUpDirection => ExistsInScene ? _reader.StepUpDirection : float3.zero;
-
         public MovementBody Shape => ExistsInScene ? _reader.Shape : default(MovementBody);
 
         public bool IsCombatMode(uint tick)
@@ -422,7 +420,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 Look = Look,
                 IsGrounded = IsGrounded,
                 IsSwimming = IsSwimming,
-                StepUpDirection = StepUpDirection,
+                IsRunning = _reader.IsRunning,
                 Climb = Climb,
                 Glide = Glide,
                 Shape = Shape

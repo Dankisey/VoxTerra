@@ -51,6 +51,7 @@ namespace _Project.Code.Server.Features.Players
             WorldSeed seed,
             PlayerSettings settings,
             SpawnSettings spawn,
+            BlockProperties blocks,
             IWorld world,
             MovementSettings movement,
             CombatCatalog combatCatalog,
@@ -77,7 +78,7 @@ namespace _Project.Code.Server.Features.Players
             _world = world;
             _movement = movement;
             _combatCatalog = combatCatalog;
-            _spawnPoints = new SpawnPointFinder(seed, spawn);
+            _spawnPoints = new SpawnPointFinder(seed, spawn, blocks);
             _prefabs = new PlayerPrefabProvider(network, spawnablePrefabFinderDependency: _spawnablePrefabFinder);
             _teams = new PlayerTeamPicker(contexts);
             _startingState = new PlayerStartingStateWriter(combatCatalog.Definitions,
@@ -92,7 +93,7 @@ namespace _Project.Code.Server.Features.Players
         {
             int clientId = connection.ClientId;
             uint networkId = _networkIds.Allocate();
-            float3 spawnPosition = _spawnPoints.FindFor(clientId);
+            float3 spawnPosition = _spawnPoints.FindFor(clientId, new MovementBody { Radius = _settings.CapsuleRadius, Height = _settings.CapsuleHeight });
             byte teamId = _teams.FreeTeam();
             GameEntity entity = CreateEntity(networkId, clientId, spawnPosition, appearance, teamId);
 
@@ -141,7 +142,7 @@ namespace _Project.Code.Server.Features.Players
         private void AddBody(GameEntity entity)
         {
             entity.AddCapsuleShape(_settings.CapsuleRadius, _settings.CapsuleHeight);
-            entity.AddStepUp(_settings.StepHeight, _settings.StepSpeed);
+            entity.AddStepHeight(_settings.StepHeight);
             entity.AddJumpSpeed(_settings.JumpSpeed);
             entity.AddLook(float2.zero);
         }

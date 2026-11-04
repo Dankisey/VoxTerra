@@ -48,6 +48,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         HandReach = 21,
 
-        HandShape = 22
+        HandShape = 22,
+
+        Fall = 23
     }
 }

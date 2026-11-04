@@ -91,13 +91,16 @@ namespace _Project.Code.Tests.Movement
             _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings,
                     flightStepDependency: _testComposition.Get<FlightStep>(),
-                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
                     movementStepDependency: _testComposition.Get<MovementStep>(),
-                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
                     swimStepDependency: _testComposition.Get<SwimStep>(),
                     waterDepthDependency: new WaterDepth()
                 ));
-            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings,
+                movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                swimStepDependency: _testComposition.Get<SwimStep>(),
+                waterDepthDependency: new WaterDepth()
+            ));
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
             _systems.Initialize();
             _tick = 100u;
@@ -127,24 +130,23 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void StepUp_RisesNoFasterThanTheStepSpeedAndNeverAboveTheStep()
+        public void StepUp_RisesTheWholeStepInOneTickAndNeverAboveIt()
         {
             PlaceStep(1);
             GameEntity wolf = CreateWalkingWolf();
-            float largestRise = 0f;
+            int risingTicks = 0;
             float highestFeet = wolf.position.Value.y;
 
             for (int index = 0; index < WALK_TICKS; index++)
             {
                 float heightBefore = wolf.position.Value.y;
                 RunTicks(1);
-                largestRise = math.max(largestRise, wolf.position.Value.y - heightBefore);
+                bool hasRisen = wolf.position.Value.y > heightBefore + TOLERANCE;
+                risingTicks += hasRisen ? 1 : 0;
                 highestFeet = math.max(highestFeet, wolf.position.Value.y);
             }
 
-            float riseLimit = _species.StepSpeed * SimulationTime.TICK_DELTA;
-            Assert.That(largestRise, Is.GreaterThan(0f));
-            Assert.That(largestRise, Is.LessThanOrEqualTo(riseLimit + TOLERANCE), "Rise must not teleport");
+            Assert.That(risingTicks, Is.EqualTo(1), "A one-block step must rise in a single tick");
             Assert.That(highestFeet, Is.LessThanOrEqualTo(MovementTestWorld.GROUND_HEIGHT + 1f + TOLERANCE), "No overshoot above the step");
         }
 

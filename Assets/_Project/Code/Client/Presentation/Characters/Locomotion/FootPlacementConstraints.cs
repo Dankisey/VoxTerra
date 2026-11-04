@@ -96,9 +96,10 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             }
         }
 
-        public void RememberTakeoffStretch(LegPairLayout[] pairs)
+        public void RememberTakeoffLegs(LegPairLayout[] pairs)
         {
             _memory.SecondsSinceTakeoff = 0f;
+            float3 forward = math.mul(_memory.Rotation, math.forward());
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
             {
@@ -107,6 +108,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 float legLength = math.distance(foot.Rendered, _memory.Pairs[_footLegIndices.PairOf(leg)].Hip);
 
                 foot.TakeoffStretch = math.max(legLength - body.LegDrop, 0f);
+                foot.TakeoffForward = math.dot(foot.Rendered - _memory.Pairs[_footLegIndices.PairOf(leg)].Hip, forward);
             }
         }
 
@@ -244,7 +246,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             int pair = _footLegIndices.PairOf(leg);
 
-            if (_footTurnRules.IsCarriedByTurn(pairs[pair]) == false || _memory.StateOf(leg).Mode != FootMode.Planted)
+            if (_footTurnRules.IsCarriedByTurn(pairs[pair], _memory.SteadyTurn.TurnRate, _memory.HeadingCatchUpTurn, _memory.BodyVelocity) == false || _memory.StateOf(leg).Mode != FootMode.Planted)
                 return false;
 
             CharacterProportions body = pairs[pair].Body;

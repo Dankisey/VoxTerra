@@ -17,15 +17,16 @@ MonoBehaviour:
   _handRestDrop: 0.12
   _handSwingDegrees: 48
   _handArcRise: 0.45
-  _handSwingFullSpeed: 6
+  _handSwingFullSpeed: 4
   _handTimeConstant: 0.02
-  _runHandDropShare: 0.66
+  _runHandDropShare: 0.74
   _runHandForwardShare: 0.14
   _runSwingLengthShare: 0.32
-  _runSwingRiseShare: 0.12
+  _runSwingRiseShare: 0.08
   _runSwingSidewaysShare: 0.18
   _airArmSwingDegrees: -18
   _airArmSpreadDegrees: 16
   _landingArmSpreadDegrees: 20
   _airArmLiftShare: 0.26
   _airArmTimeConstant: 0.1
+  _stepUpArmSwingDegrees: 25

@@ -107,7 +107,12 @@ namespace _Project.Code.Tests.AI
                 windupTrackingDependency: _testComposition.Get<WindupTracking>()
             );
             _move = new ApplyMoveDirectionSystem(_contexts, movementStepDependency: _testComposition.Get<MovementStep>());
-            _collision = new MoveWithVoxelCollisionSystem(_contexts, _world, _movementSettings, movementStepDependency: _testComposition.Get<MovementStep>());
+            _collision = new MoveWithVoxelCollisionSystem(_contexts, _world, _movementSettings,
+                movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                swimStepDependency: _testComposition.Get<SwimStep>(),
+                waterDepthDependency: new WaterDepth()
+            );
             _grounded = new MarkGroundedSystem(_contexts, _world);
             _rotate = new RotateTowardsMoveDirectionSystem(_contexts, _movementSettings, _catalog,
                 mobTurnRulesDependency: _testComposition.Get<MobTurnRules>(),

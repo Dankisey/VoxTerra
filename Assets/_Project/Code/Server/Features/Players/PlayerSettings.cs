@@ -20,9 +20,6 @@ namespace _Project.Code.Server.Features.Players
         [Tooltip("Highest ledge the character walks up without jumping, in meters. One block, the same as for creatures.")]
         [SerializeField, Min(0f)] private float _stepHeight = 1f;
 
-        [Tooltip("How fast the character rises onto such a ledge, in m/s. Too fast reads as a jump cut, too slow as getting stuck.")]
-        [SerializeField, Min(0.1f)] private float _stepSpeed = 6f;
-
         [Header("Body size")]
         [Tooltip("Half the width of the character. Used both as the capsule radius against other characters and as half the box width against the voxel grid.")]
         [SerializeField, Min(0.1f)] private float _capsuleRadius = 0.4f;
@@ -46,7 +43,6 @@ namespace _Project.Code.Server.Features.Players
 
         public float StepHeight => _stepHeight;
 
-        public float StepSpeed => _stepSpeed;
 
         public float CapsuleRadius => _capsuleRadius;
 

@@ -48,7 +48,7 @@ namespace _Project.Code.Shared.Net.Prediction
             GameEntity entity = scratch.CreateEntity();
             PlayerSimulationState everythingSet = new PlayerSimulationState
             {
-                Movement = new MovementState { IsGrounded = true, IsSwimming = true, StepUpDirection = math.forward() },
+                Movement = new MovementState { IsGrounded = true, IsSwimming = true, IsRunning = true },
                 Health = new HealthState { IsDead = true }
             };
 
@@ -70,7 +70,7 @@ namespace _Project.Code.Shared.Net.Prediction
                 Yaw = entity.bodyYaw.Value,
                 IsGrounded = entity.isGrounded,
                 IsSwimming = entity.isSwimming,
-                StepUpDirection = StepUpDirectionOf(entity),
+                IsRunning = entity.isRunning,
                 IsJumpRequested = false,
                 PendingImpulse = entity.pendingImpulse.Value
             };
@@ -85,27 +85,10 @@ namespace _Project.Code.Shared.Net.Prediction
             entity.ReplaceBodyYaw(movement.Yaw);
             entity.isGrounded = movement.IsGrounded;
             entity.isSwimming = movement.IsSwimming;
-            WriteStepUp(entity, movement);
+            entity.isRunning = movement.IsRunning;
             entity.ReplacePendingImpulse(movement.PendingImpulse);
         }
 
-        private float3 StepUpDirectionOf(GameEntity entity)
-        {
-            return entity.hasSteppingUp ? entity.steppingUp.Direction : float3.zero;
-        }
-
-        private void WriteStepUp(GameEntity entity, MovementState movement)
-        {
-            if (movement.IsSteppingUp)
-            {
-                entity.ReplaceSteppingUp(movement.StepUpDirection);
-
-                return;
-            }
-
-            if (entity.hasSteppingUp)
-                entity.RemoveSteppingUp();
-        }
 
         private MovementStats StatsOf(GameEntity entity)
         {

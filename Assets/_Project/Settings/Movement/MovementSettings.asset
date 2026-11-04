@@ -18,6 +18,9 @@ MonoBehaviour:
   _standingTurnDeadZoneDegrees: 45
   _standingMaxTurnDegreesPerTick: 12
   _standingTurnCatchUpShare: 0.25
+  _runSpeedShare: 2
+  _runMinForwardShare: 0.5
+  _runDoubleTapSeconds: 0.3
   _knockbackKeptPerTick: 0.75
   _maxSubstepDistance: 0.9
   _overlapPushShare: 0.5

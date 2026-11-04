@@ -18,6 +18,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const float ON = 1f;
         private const float OFF = 0f;
         private const float WHOLE = 1f;
+        private const float HALF = 0.5f;
 
         private float3 _leftHand;
         private float3 _rightHand;
@@ -25,13 +26,19 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         // Smooth in body axes so sideways motion cannot drag hands through the torso.
         private float3 _leftLocalHand;
         private float3 _rightLocalHand;
+        private float _leftHandPitch;
+        private float _rightHandPitch;
         private float _bob;
         private float _roll;
+        private float _twist;
         private float _previousSpeed;
         private float _previousVerticalSpeed;
         private float _lean;
         private float _crouch;
         private float _airShare;
+        private float _stepUpShare;
+        private float _stepUpLean;
+        private float _stepUpDrop;
         private float _headYaw;
         private float _headPitch;
         private float _dodgePoseShare;
@@ -65,11 +72,18 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float3 LeftHand => _leftHand;
         public float3 RightHand => _rightHand;
 
+        // Positive tips the fingers forward, showing the bend of the hidden elbow.
+        public float LeftHandPitch => _leftHandPitch;
+
+        public float RightHandPitch => _rightHandPitch;
+
         public float HipDrop { get; private set; }
 
-        public float Lean => _lean + DodgeLean;
+        public float Lean => _lean + DodgeLean + _stepUpLean;
 
         public float Roll { get; private set; }
+
+        public float Twist => _twist;
 
         public float HeadYaw => _headYaw;
 
@@ -87,6 +101,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             bool isCombatMode,
             float3 velocity,
             float gaitPhase,
+            float runShare,
             bool isAirborne,
             in CharacterProportions body,
             float deltaTime,
@@ -96,37 +111,44 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         )
         {
             float speed = math.length(new float3(velocity.x, 0f, velocity.z));
-            float swingShare = math.saturate(speed / math.max(settings.Arms.HandSwingFullSpeed, math.EPSILON));
+            float moveShare = math.saturate(speed / math.max(settings.Arms.HandSwingFullSpeed, math.EPSILON));
             float bodyYaw = _movementStep.YawOf(rotation);
 
-            UpdateLean(speed, swingShare, deltaTime, settings);
+            UpdateLean(speed, moveShare * runShare, deltaTime, settings);
             UpdateCrouch(velocity.y, isAirborne, deltaTime, body.Scale, settings);
             UpdateAirShare(isAirborne, deltaTime, settings);
-            UpdateJumpRoll(isAirborne, swingShare, deltaTime, settings);
+            UpdateJumpRoll(isAirborne, moveShare, deltaTime, settings);
 
-            float breath = BreathOf(swingShare, deltaTime, settings);
+            float breath = BreathOf(moveShare, deltaTime, settings);
             UpdateHead(bodyYaw, look, isCombatMode, deltaTime, settings);
             UpdateDodgePose(isDodging, bodyYaw, dodgeYaw, deltaTime, settings);
-            UpdateSway(gaitPhase, swingShare, breath, body, deltaTime, settings);
-            UpdateHands(root, rotation, gaitPhase, swingShare, breath, body, deltaTime, settings);
+            UpdateSway(gaitPhase, moveShare, runShare, breath, body, deltaTime, settings);
+            UpdateHands(root, rotation, gaitPhase, moveShare, runShare, breath, body, deltaTime, settings);
         }
 
         private void UpdateSway(
             float gaitPhase,
-            float swingShare,
+            float moveShare,
+            float runShare,
             float breath,
             in CharacterProportions body,
             float deltaTime,
             CharacterAnimationSettings settings
         )
         {
-            float bobTarget = math.sin(gaitPhase * BOB_HALF_TURNS_PER_CYCLE * math.PI) * settings.Body.BobHeight * swingShare * body.Scale;
-            float rollTarget = math.sin(gaitPhase * HALF_TURNS_PER_WAVE * math.PI) * math.radians(settings.Body.RollDegrees) * swingShare;
+            BodyAnimationSettings bodySettings = settings.Body;
+            float walkingBob = BobAt(gaitPhase, WalkingBobPeakOf(settings)) * bodySettings.BobHeight;
+            float runningBob = BobAt(gaitPhase, RunningBobPeakOf(settings)) * bodySettings.RunBobHeight;
+            float bobTarget = math.lerp(walkingBob, runningBob, runShare) * moveShare * body.Scale;
+            float rollTarget = math.sin(gaitPhase * HALF_TURNS_PER_WAVE * math.PI) * math.radians(bodySettings.RollDegrees) * moveShare;
+            float twistDegrees = math.lerp(bodySettings.TwistDegrees, bodySettings.RunTwistDegrees, runShare);
+            float twistTarget = LeftArmSwingAt(gaitPhase) * math.radians(twistDegrees) * moveShare;
 
-            _bob = _footMotionMath.SmoothedScalar(_bob, bobTarget, deltaTime, settings.Body.SwayTimeConstant);
-            _roll = _footMotionMath.SmoothedScalar(_roll, rollTarget, deltaTime, settings.Body.SwayTimeConstant);
+            _bob = _footMotionMath.SmoothedScalar(_bob, bobTarget, deltaTime, bodySettings.SwayTimeConstant);
+            _roll = _footMotionMath.SmoothedScalar(_roll, rollTarget, deltaTime, bodySettings.SwayTimeConstant);
+            _twist = _footMotionMath.SmoothedScalar(_twist, twistTarget, deltaTime, bodySettings.SwayTimeConstant);
 
-            HipDrop = _crouch - _bob - breath * settings.Body.BreathHeight * body.Scale;
+            HipDrop = _crouch - _bob - breath * settings.Body.BreathHeight * body.Scale + _stepUpDrop;
             Roll = _roll * (WHOLE - _airShare) + DodgeRoll + _jumpRoll;
         }
 
@@ -134,7 +156,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float3 root,
             quaternion rotation,
             float gaitPhase,
-            float swingShare,
+            float moveShare,
+            float runShare,
             float breath,
             in CharacterProportions body,
             float deltaTime,
@@ -142,34 +165,53 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         )
         {
             ArmAnimationSettings arms = settings.Arms;
-            float leftSwing = math.sin(gaitPhase * HALF_TURNS_PER_WAVE * math.PI + math.PI) * swingShare;
+            float leftSwing = LeftArmSwingAt(gaitPhase) * moveShare;
             float landShare = math.saturate(_crouch / math.max(settings.Body.MaxCrouch * body.Scale, math.EPSILON));
-            float spread = math.radians(arms.AirArmSpreadDegrees) * _airShare + math.radians(arms.LandingArmSpreadDegrees) * landShare;
-            float airSwing = math.radians(arms.AirArmSwingDegrees) * _airShare;
+            float spread = math.radians(arms.AirArmSpreadDegrees) * _airShare
+                + math.radians(arms.LandingArmSpreadDegrees) * landShare;
+            float airSwing = math.radians(arms.AirArmSwingDegrees) * _airShare + math.radians(arms.StepUpArmSwingDegrees) * _stepUpShare;
             float3 dodgeTrail = new float3(-_dodgeLocalDirection.x, 0f, -_dodgeLocalDirection.y)
                 * settings.Pose.DodgeHandTrail * _dodgePoseShare * body.Scale;
-            quaternion torso = math.mul(quaternion.RotateX(_lean), quaternion.RotateZ(_roll));
+            quaternion torso = math.mul(quaternion.RotateY(_twist), math.mul(quaternion.RotateX(_lean), quaternion.RotateZ(_roll)));
             float lift = (arms.AirArmLiftShare * _airShare + settings.Body.BreathHandLiftShare * breath) * body.ArmReach;
 
-            float3 leftOffset = HandOffsetOf(torso, LEFT, leftSwing, swingShare, airSwing, spread, lift, body, settings);
-            float3 rightOffset = HandOffsetOf(torso, RIGHT, -leftSwing, swingShare, airSwing, spread, lift, body, settings);
+            float3 leftOffset = HandOffsetOf(torso, LEFT, leftSwing, runShare, airSwing, spread, lift, body, settings);
+            float3 rightOffset = HandOffsetOf(torso, RIGHT, -leftSwing, runShare, airSwing, spread, lift, body, settings);
             float3 leftTarget = WithDodgeTrail(leftOffset, dodgeTrail, LEFT, body);
             float3 rightTarget = WithDodgeTrail(rightOffset, dodgeTrail, RIGHT, body);
+
+            float groundShare = WHOLE - _airShare;
+            float leftPitch = HandPitchOf(leftSwing, runShare, arms) * groundShare;
+            float rightPitch = HandPitchOf(-leftSwing, runShare, arms) * groundShare;
 
             if (_isInitialized == false)
             {
                 _isInitialized = true;
                 _leftLocalHand = leftTarget;
                 _rightLocalHand = rightTarget;
+                _leftHandPitch = leftPitch;
+                _rightHandPitch = rightPitch;
             }
             else
             {
                 _leftLocalHand = _footMotionMath.SmoothedTowards(_leftLocalHand, leftTarget, deltaTime, arms.HandTimeConstant);
                 _rightLocalHand = _footMotionMath.SmoothedTowards(_rightLocalHand, rightTarget, deltaTime, arms.HandTimeConstant);
+                _leftHandPitch = _footMotionMath.SmoothedScalar(_leftHandPitch, leftPitch, deltaTime, arms.HandTimeConstant);
+                _rightHandPitch = _footMotionMath.SmoothedScalar(_rightHandPitch, rightPitch, deltaTime, arms.HandTimeConstant);
             }
 
             _leftHand = root + math.mul(rotation, _leftLocalHand);
             _rightHand = root + math.mul(rotation, _rightLocalHand);
+        }
+
+        // A walking elbow bends only on the forward swing; a running elbow stays bent and the forearm sweeps from down-back to ahead.
+        private float HandPitchOf(float swing, float runShare, ArmAnimationSettings arms)
+        {
+            float walking = math.radians(arms.WalkHandForwardPitchDegrees) * math.max(swing, 0f);
+            float forwardShare = swing * HALF + HALF;
+            float running = math.radians(math.lerp(arms.RunHandBackPitchDegrees, arms.RunHandForwardPitchDegrees, forwardShare));
+
+            return math.lerp(walking, running, runShare);
         }
 
         private float3 HandOffsetOf(
@@ -209,7 +251,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         )
         {
             float spread = SpreadOf(body) + extraSpread;
-            float angle = swing * math.radians(settings.Arms.HandSwingDegrees) + airSwing;
+            // A positive swing brings the hand forward, as in the running arm; a turn about X moves a hanging arm backward.
+            float angle = airSwing - swing * math.radians(settings.Arms.HandSwingDegrees);
             float3 arm = new float3(sideSign * math.sin(spread), -math.cos(spread), 0f) * body.ArmReach;
             float3 swung = math.mul(quaternion.RotateX(angle), arm);
 
@@ -236,6 +279,28 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float z = arms.RunHandForwardShare * reach + arms.RunSwingLengthShare * reach * swing + math.sin(airSwing) * reach;
 
             return new float3(x, y, z);
+        }
+
+        private float LeftArmSwingAt(float gaitPhase)
+        {
+            return math.sin(gaitPhase * HALF_TURNS_PER_WAVE * math.PI + math.PI);
+        }
+
+        private float BobAt(float gaitPhase, float peakPhase)
+        {
+            return math.cos((gaitPhase - peakPhase) * BOB_HALF_TURNS_PER_CYCLE * math.PI);
+        }
+
+        // A walker is highest over the standing foot, halfway through the swing of the other foot.
+        private float WalkingBobPeakOf(CharacterAnimationSettings settings)
+        {
+            return settings.Legs.SwingShare * HALF;
+        }
+
+        // A runner is highest halfway through the flight, when both feet are in the air.
+        private float RunningBobPeakOf(CharacterAnimationSettings settings)
+        {
+            return (settings.Legs.RunSwingShare - HALF) * HALF;
         }
 
         private float3 WithDodgeTrail(float3 hand, float3 dodgeTrail, float sideSign, in CharacterProportions body)
@@ -301,6 +366,14 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float desired = math.clamp(steady + fromAcceleration, -limit, limit);
 
             _lean = _footMotionMath.SmoothedAngleTowards(_lean, desired, deltaTime, settings.Body.LeanTimeConstant);
+        }
+
+        public void UpdateStepUp(StepUpSmoothing stepUp, float deltaTime, CharacterAnimationSettings settings)
+        {
+            float target = stepUp.IsSteppingUp ? ON : OFF;
+            _stepUpDrop = stepUp.Drop;
+            _stepUpShare = SmoothedShare(_stepUpShare, target, deltaTime, settings.Body.StepUpPoseTimeConstant);
+            _stepUpLean = math.radians(settings.Body.StepUpLeanDegrees) * _stepUpShare;
         }
 
         private void UpdateAirShare(bool isAirborne, float deltaTime, CharacterAnimationSettings settings)

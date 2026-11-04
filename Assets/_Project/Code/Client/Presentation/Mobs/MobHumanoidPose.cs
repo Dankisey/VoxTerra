@@ -36,10 +36,10 @@ namespace _Project.Code.Client.Presentation.Mobs
         public bool IsGrounded;
         public bool IsStaggered;
         public bool IsDead;
-        public float3 StepUpDirection;
 
         public bool IsAlert;
         public bool IsSwimming;
+        public float HorizontalSpeed;
         public ClimbState Climb;
         public bool IsHeld;
         public bool IsThrown;
@@ -329,7 +329,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 Look = LookOf(headPosition, frame.LookPoint),
                 IsGrounded = frame.IsGrounded,
                 IsSwimming = frame.IsSwimming && isClimbing == false,
-                StepUpDirection = frame.StepUpDirection,
+                IsRunning = frame.HorizontalSpeed >= _body.Species.Animation.Body.RunSpeedWithoutIntent,
                 Climb = frame.Climb,
                 IsHeld = frame.IsHeld,
                 IsThrown = frame.IsThrown,

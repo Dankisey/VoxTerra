@@ -30,8 +30,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 return;
             }
 
-            float3 wanted = entity.hasSteppingUp ? entity.steppingUp.Direction : entity.direction.Value;
-            float3 direction = entity.isCanMove ? wanted : float3.zero;
+            float3 direction = entity.isCanMove ? entity.direction.Value : float3.zero;
             float3 velocity = _movementStep.WithHorizontalSpeed(entity.velocity.Value, direction, SpeedOf(entity));
 
             if (entity.hasPendingImpulse)

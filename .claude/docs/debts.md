@@ -87,6 +87,7 @@ If it returns, apply `.claude/tools/diagnostics/arrow-diag.patch` (`git apply`),
 - **Human part IDs.** After all races are upgraded, renumber human parts to the start of the ID range (user wish 2026-11-01): new hands/feet are 99–102 and brows 97–98. Saved appearances store row indexes, not part IDs, so renumbering is safe, but the catalog, race assets, manifest, and tests must change together.
 - **Color space.** The project is linear, yet vertex, block, and ramp colors reach shaders raw, so everything looks lighter than in MagicaVoxel. Kept on purpose to match the accepted renders (2026-11-01). Fixing it means converting world, character, and UI swatch colors together and re-approving the look.
 - **Human blush and eye variants.** Blush was removed with the detail upgrade; redraw it at 1/32 m if wanted. Each gender has one face; decide how eye options change before adding more faces.
+- **Troll fall pose.** The troll has the `Fall` layer with an empty track (user 2026-11-04: all humanoids reuse one fall pose, troll later). Give `TrollBodyAnimationSettings.FallPose` the shared track or a heavier copy, then check the club hand, belly, and loincloth in the pose ([Fall](../rules/character-presentation.md#падение)).
 - **Taller body proportions (user decision 2026-11-02):** in progress; agreed values, order, and checks: [plan-m9.md](plan-m9.md).
 
 <a id="глазами-1"></a>

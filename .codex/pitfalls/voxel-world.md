@@ -82,14 +82,6 @@ ChunkStoreView reads shared native containers. Inserting/freeing a slot at the s
 
 **Fix:** `GroundSpawnPlacement` checks the whole shape before creation. `MovementStep` correction is limited to the original and requested coordinates. Contract: [movement.md](../rules/movement.md#начальное-размещение). On recurrence, compare ECS, network root, and body, then check the initial box with `VoxelBox.IsBlocked`. Presentation smoothing cannot fix server penetration. Four `EmbeddedMovementTests` failed before the fix and pass after it. Accepted milestone: [M7](../docs/milestones-done.md#m7-мобы-и-ии).
 
-<a id="моб-завис-у-угла-стены-в-подъёме"></a>
-
-## Mob hangs at a wall corner while stepping up
-
-**Symptom:** the path succeeds and direction changes, but `SteppingUp` keeps the old heading, `Grounded=false`, and the body does not move. **Cause:** `StepUpRules.TryContinue` held height based only on support at the next point, which could also intersect a wall. Gravity was skipped; horizontal movement kept the old direction.
-
-**Fix:** after ledge search fails, carry over the edge requires a free full box and support. Do not reset every step-up with zero vertical speed: free landing uses this carry. The shared fix applies to mobs and predicted players. Reproduction and regressions: [locomotion log](../docs/locomotion-debug-log.md#зависание-у-угла-стены-m7).
-
 <a id="летающее-существо-зависло-над-низиной"></a>
 
 ## Flying creature hangs above a hollow

@@ -15,7 +15,7 @@ MonoBehaviour:
   _swimDepthShare: 0.6
   _floatDepthShare: 0.7
   _riseSpeed: 2.5
-  _diveSpeed: 2.5
+  _sinkSpeed: 1
   _buoyancyAcceleration: 10
   _breathRecoveryPerTick: 4
   _drowningDamage: 10

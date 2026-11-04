@@ -26,13 +26,13 @@ namespace _Project.Code.Tests.Characters
         private const float SPEED = 6f;
         private const float JUMP_SPEED = 9f;
         private const float STEP_HEIGHT = 1f;
-        private const float STEP_SPEED = 6f;
         private const int FRAMES_PER_TICK = 2;
         private const float FRAME = 1f / (30f * FRAMES_PER_TICK);
         private const int STEP_Z = 3;
         private const int STEP_DEPTH = 12;
         private const int STEP_HALF_WIDTH = 4;
         private const int WALK_TICKS = 40;
+        private const float NORMAL_SCALE = 1f;
         private const float ON_LEDGE_TOLERANCE = 0.01f;
         private const int NOT_YET = -1;
 
@@ -94,7 +94,6 @@ namespace _Project.Code.Tests.Characters
                 Speed = SPEED,
                 JumpSpeed = JUMP_SPEED,
                 StepHeight = STEP_HEIGHT,
-                StepSpeed = STEP_SPEED
             };
 
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
@@ -204,6 +203,7 @@ namespace _Project.Code.Tests.Characters
             uint tick = 100u;
 
             _feet.Update(state.Movement.Position, quaternion.identity, _body, true, FRAME, _world, _settings);
+            StepUpSmoothing stepUp = new StepUpSmoothing(_testComposition.Get<FootMotionMath>());
 
             for (int index = 0; index < WALK_TICKS; index++)
             {
@@ -215,14 +215,16 @@ namespace _Project.Code.Tests.Characters
                 for (int frame = 1; frame <= FRAMES_PER_TICK; frame++)
                 {
                     float3 root = math.lerp(before, state.Movement.Position, frame / (float)FRAMES_PER_TICK);
-                    bool isSteppingUp = state.Movement.IsSteppingUp;
+                    stepUp.Advance(root, state.Movement.IsGrounded, NORMAL_SCALE, FRAME, _settings.Body);
+                    float3 shownRoot = root - new float3(0f, stepUp.Drop, 0f);
+                    bool isSteppingUp = stepUp.IsSteppingUp;
 
                     if (isSteppingUp)
-                        _feet.UpdateSteppingUp(root, state.Movement.Rotation, _body, state.Movement.StepUpDirection, FRAME, _world, _settings);
+                        _feet.UpdateSteppingUp(shownRoot, state.Movement.Rotation, _body, stepUp.Direction, FRAME, _world, _settings);
                     else
-                        _feet.Update(root, state.Movement.Rotation, _body, state.Movement.IsGrounded, FRAME, _world, _settings);
+                        _feet.Update(shownRoot, state.Movement.Rotation, _body, state.Movement.IsGrounded, FRAME, _world, _settings);
 
-                    afterFrame(isSteppingUp, root);
+                    afterFrame(isSteppingUp, shownRoot);
                 }
             }
         }

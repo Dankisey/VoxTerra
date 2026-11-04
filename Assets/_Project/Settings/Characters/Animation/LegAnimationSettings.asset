@@ -19,7 +19,8 @@ MonoBehaviour:
   _footClearanceShare: 0.35
   _maxStepsPerSecond: 12
   _stepReachUseShare: 0.8
-  _relativeStepLength: 1.15
+  _relativeStepLength: 2.1
+  _runRelativeStepLength: 0.95
   _stepLengthSpeedExponent: 0.3
   _minStepsPerSecond: 1.2
   _minStepLength: 0.0948
@@ -33,6 +34,10 @@ MonoBehaviour:
   _maxFootRise: 0.1185
   _groundSettleTimeConstant: 0.04
   _maxFootYawDrift: 30
+  _movingFootYawDrift: 45
+  _turnStepYawDegrees: 40
+  _swingRetargetYawDegrees: 45
+  _headingCatchUpDegrees: 30
   _footTurnLeadSeconds: 0.12
   _maxFootYawOffsetDegrees: 25
   _groundProbeUp: 0.0593
@@ -40,6 +45,12 @@ MonoBehaviour:
   _airToePitchDegrees: 35
   _pushOffPitchDegrees: 22
   _pitchTimeConstant: 0.08
+  _heelOffPitchDegrees: 20
+  _heelOffReachShare: 0.7
+  _heelStrikePitchDegrees: 10
+  _runShinTuckPitchDegrees: 45
+  _toeLength: 0.25
+  _soleDepth: 0.13
   _airTuckShare: 0.72
   _chaseTimeConstant: 0.07
   _teleportThreshold: 1.1852

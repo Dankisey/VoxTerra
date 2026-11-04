@@ -18,6 +18,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 PoseLayerKind.OffHand,
                 PoseLayerKind.Bow,
                 PoseLayerKind.DamageLean,
+                PoseLayerKind.Fall,
                 PoseLayerKind.Climb,
                 PoseLayerKind.Swim,
                 PoseLayerKind.Glide,

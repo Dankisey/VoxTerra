@@ -32,6 +32,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Once the body falls more than half a turn behind the look, it closes this share of the gap per tick instead of using the limit above. Without it a three turn mouse flick would take three seconds to catch up.")]
         [SerializeField, Range(0f, 1f)] private float _standingTurnCatchUpShare = 0.25f;
 
+        [Header("Running (players)")]
+        [Tooltip("Running speed as a multiple of the final walking speed, after every speed modifier.")]
+        [SerializeField, Min(1f)] private float _runSpeedShare = 2f;
+
+        [Tooltip("Smallest forward part of the move input that keeps a run going, as a share of a full press. Covers forward diagonals; sideways and backward never run.")]
+        [SerializeField, Range(0f, 1f)] private float _runMinForwardShare = 0.5f;
+
+        [Tooltip("Longest time between two presses of forward that starts a run, in seconds. Read by the client input only.")]
+        [SerializeField, Min(0.05f)] private float _runDoubleTapSeconds = 0.3f;
+
         [Header("Knockback")]
         [Tooltip("Share of an external push that survives into the next tick. Ordinary input rewrites horizontal speed every tick, so a push that lasts a single tick moves nobody.")]
         [SerializeField, Range(0f, 1f)] private float _knockbackKeptPerTick = 0.75f;
@@ -73,6 +83,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float StandingMaxTurnDegreesPerTick => _standingMaxTurnDegreesPerTick;
 
         public float StandingTurnCatchUpShare => _standingTurnCatchUpShare;
+
+        public float RunSpeedShare => _runSpeedShare;
+
+        public float RunMinForwardShare => _runMinForwardShare;
+
+        public float RunDoubleTapSeconds => _runDoubleTapSeconds;
 
         public float KnockbackKeptPerTick => _knockbackKeptPerTick;
 

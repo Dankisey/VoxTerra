@@ -132,15 +132,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public bool IsSwimming => Entity?.isSwimming ?? false;
 
-        public float3 StepUpDirection
-        {
-            get
-            {
-                GameEntity entity = Entity;
-
-                return entity != null && entity.hasSteppingUp ? entity.steppingUp.Direction : float3.zero;
-            }
-        }
+        public bool IsRunning => Entity?.isRunning ?? false;
 
         public uint CombatModeUntilTick
         {

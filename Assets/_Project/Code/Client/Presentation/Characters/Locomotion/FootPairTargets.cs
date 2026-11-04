@@ -43,11 +43,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float3 hip,
             quaternion rotation,
             float sideOffset,
+            float forwardOffset,
             in CharacterProportions body,
             CharacterAnimationSettings settings
         )
         {
-            float3 target = hip + math.mul(rotation, new float3(sideOffset, 0f, 0f));
+            float3 target = hip + math.mul(rotation, new float3(sideOffset, 0f, forwardOffset));
             target.y = hip.y - body.LegDrop * settings.Legs.AirTuckShare;
             return target;
         }

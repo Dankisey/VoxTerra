@@ -1,3 +1,4 @@
+using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Client.Presentation.Characters.Rig;
@@ -23,6 +24,11 @@ namespace _Project.Code.Tests.Characters
         private const float FRAME = 1f / 60f;
         private const float WALK_SPEED = 2f;
         private const float RUN_SPEED = 6f;
+        private const float SPRINT_SPEED = 8f;
+        private const bool IS_RUNNING = true;
+        private const bool IS_WALKING = false;
+        private const float GAIT_WARMUP_SECONDS = 1f;
+        private const float GAIT_SAMPLE_SECONDS = 3f;
 
         private const float CRAWL_SPEED = 0.5f;
 
@@ -203,14 +209,14 @@ namespace _Project.Code.Tests.Characters
         public void StepLength_GrowsWithSpeed()
         {
             float usable = _footReach.UsableStepReachOf(_footReach.MaxStepReachOf(_body), _settings);
-            float crawl = _footCadence.HalfStepLengthOf(CRAWL_SPEED, _body, _settings.Legs.SwingShare, _settings);
-            float run = _footCadence.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float crawl = _footCadence.HalfStepLengthOf(CRAWL_SPEED, _body, WalkingStride, _settings);
+            float run = _footCadence.HalfStepLengthOf(RUN_SPEED, _body, WalkingStride, _settings);
 
             Assert.Greater(run, crawl, "running step must be longer");
             Assert.LessOrEqual(run, _footReach.MaxStepReachOf(_body) + 0.0001f, "step exceeded reach");
             Assert.AreEqual(usable, run, 0.0001f, "running step must reach allowed limit");
             Assert.GreaterOrEqual(
-                _footCadence.HalfStepLengthOf(0f, _body, _settings.Legs.SwingShare, _settings), _settings.Legs.MinHalfStepLength - 0.0001f);
+                _footCadence.HalfStepLengthOf(0f, _body, WalkingStride, _settings), _settings.Legs.MinHalfStepLength - 0.0001f);
         }
 
         [TestCase(2f)]
@@ -219,8 +225,8 @@ namespace _Project.Code.Tests.Characters
         public void StepPeriod_IsTheLongestThatFitsTheLegReach(float speed)
         {
             float usable = _footReach.UsableStepReachOf(_footReach.MaxStepReachOf(_body), _settings);
-            float period = _footCadence.StepPeriodOf(speed, _body, _settings.Legs.SwingShare, _settings);
-            float stance = period - _footCadence.SwingSecondsOf(speed, _body, _settings.Legs.SwingShare, _settings);
+            float period = _footCadence.StepPeriodOf(speed, _body, WalkingStride, _settings);
+            float stance = period - _footCadence.SwingSecondsOf(speed, _body, WalkingStride, _settings);
 
             Assert.AreEqual(
                 usable,
@@ -296,11 +302,29 @@ namespace _Project.Code.Tests.Characters
 
             float cadence = plantings / SECONDS;
 
-            float expected = 2f / _footCadence.StepPeriodOf(WALK_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float expected = 2f / _footCadence.StepPeriodOf(WALK_SPEED, _body, WalkingStride, _settings);
 
             Assert.Greater(cadence, expected * 0.75f, "step count is well below speed requirement");
             Assert.Less(cadence, expected * 1.35f, "step count is well above speed requirement");
             Assert.LessOrEqual(cadence, _settings.Legs.MaxStepsPerSecond + 0.5f, "step rate exceeded limit");
+        }
+
+        [Test]
+        public void Walking_AlwaysKeepsAFootOnTheGround()
+        {
+            GaitContacts contacts = ContactsOverSteadyGait(WALK_SPEED, IS_WALKING);
+
+            Assert.That(contacts.FlightFrames, Is.Zero, "a walker left the ground with both feet");
+            Assert.That(contacts.DoubleSupportFrames, Is.GreaterThan(0), "a walker never stood on both feet between steps");
+        }
+
+        [Test]
+        public void Running_LeavesTheGroundWithBothFeetBetweenSteps()
+        {
+            GaitContacts contacts = ContactsOverSteadyGait(SPRINT_SPEED, IS_RUNNING);
+
+            Assert.That(contacts.FlightFrames, Is.GreaterThan(0), "a runner never left the ground with both feet");
+            Assert.That(contacts.DoubleSupportFrames, Is.Zero, "a runner stood on both feet between steps");
         }
 
         [Test]
@@ -816,7 +840,7 @@ namespace _Project.Code.Tests.Characters
             float3 root = new GroundPositionFinder().At(0f, 0f);
             float3 leftHome = root + new float3(-_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 rightHome = root + new float3(_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
-            float swingSeconds = _footCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float swingSeconds = _footCadence.SwingSecondsOf(RUN_SPEED, _body, WalkingStride, _settings);
 
             float3 rightLeading = StepTargetOf(rightHome, new float3(RUN_SPEED, 0f, 0f), root, leftHome, 1f, swingSeconds);
             float3 leftLeading = StepTargetOf(leftHome, new float3(-RUN_SPEED, 0f, 0f), root, rightHome, -1f, swingSeconds);
@@ -833,7 +857,7 @@ namespace _Project.Code.Tests.Characters
         {
             float speed = math.length(velocity);
             float reach = _footReach.StepReachOf(home, velocity, root, quaternion.identity, _body);
-            float halfStep = _footCadence.HalfStepLengthOf(speed, reach, _body, _settings.Legs.SwingShare, _settings);
+            float halfStep = _footCadence.HalfStepLengthOf(speed, reach, _body, WalkingStride, _settings);
 
             return _footStepper.StepTargetOf(
                 _world,
@@ -847,7 +871,7 @@ namespace _Project.Code.Tests.Characters
                 _body,
                 swingSeconds,
                 halfStep,
-                _stepLayoutCalculator.Of(velocity, quaternion.identity, _body, _settings.Legs.SwingShare, _settings),
+                _stepLayoutCalculator.Of(velocity, quaternion.identity, _body, WalkingStride, _settings),
                 _settings
             );
         }
@@ -862,7 +886,7 @@ namespace _Project.Code.Tests.Characters
             float3 leftHome = root + new float3(-_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 rightHome = root + new float3(_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 velocity = math.normalize(new float3(directionX, 0f, directionZ)) * RUN_SPEED;
-            float swingSeconds = _footCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float swingSeconds = _footCadence.SwingSecondsOf(RUN_SPEED, _body, WalkingStride, _settings);
 
             float3 left = StepTargetOf(leftHome, velocity, root, rightHome, -1f, swingSeconds);
             float3 right = StepTargetOf(rightHome, velocity, root, leftHome, 1f, swingSeconds);
@@ -914,7 +938,7 @@ namespace _Project.Code.Tests.Characters
 
             bool firstFootReturned = false;
 
-            int returnFrames = 1 + (int)math.ceil(_footCadence.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings) / FRAME
+            int returnFrames = 1 + (int)math.ceil(_footCadence.SwingSecondsOf(RUN_SPEED, _body, WalkingStride, _settings) / FRAME
             );
 
             for (int frame = 1; frame <= returnFrames; frame++)
@@ -1308,6 +1332,33 @@ namespace _Project.Code.Tests.Characters
             return new GroundPositionFinder().At(0f, frame * FRAME * RUN_SPEED);
         }
 
+        private GaitContacts ContactsOverSteadyGait(float speed, bool isRunning)
+        {
+            int warmupFrames = (int)(GAIT_WARMUP_SECONDS / FRAME);
+            int frames = (int)(GAIT_SAMPLE_SECONDS / FRAME);
+            GaitContacts contacts = new GaitContacts();
+
+            for (int frame = 0; frame <= warmupFrames + frames; frame++)
+            {
+                _feet.UpdateRunShare(isRunning, FRAME, _settings);
+                Step(new GroundPositionFinder().At(0f, frame * FRAME * speed), 0f);
+
+                if (frame <= warmupFrames)
+                    continue;
+
+                bool isFlight = _feet.IsLeftPlanted == false && _feet.IsRightPlanted == false;
+                bool isDoubleSupport = _feet.IsLeftPlanted && _feet.IsRightPlanted;
+
+                if (isFlight)
+                    contacts.FlightFrames++;
+
+                if (isDoubleSupport)
+                    contacts.DoubleSupportFrames++;
+            }
+
+            return contacts;
+        }
+
         private void Walk(float speed, float seconds)
         {
             int frames = (int)(seconds / FRAME);
@@ -1335,5 +1386,13 @@ namespace _Project.Code.Tests.Characters
 
             Assert.IsFalse(_world.IsSolid(block), message + ": foot in block " + block);
         }
+
+        private struct GaitContacts
+        {
+            public int FlightFrames;
+            public int DoubleSupportFrames;
+        }
+
+        private StrideShape WalkingStride => new StrideShape(_settings.Legs.SwingShare, _settings.Legs.MaxSwingTicks * SimulationTime.TICK_DELTA, _settings.Legs.RelativeStepLength);
     }
 }

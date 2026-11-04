@@ -8,7 +8,8 @@ namespace _Project.Code.Editor.Poses.Preview
         None = 0,
         Swim = 1,
         Glide = 2,
-        Climb = 3
+        Climb = 3,
+        Fall = 4
     }
 
     [Serializable]

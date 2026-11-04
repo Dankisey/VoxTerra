@@ -7,8 +7,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     public sealed class StepUpRules
     {
         private const float TOUCH_DISTANCE = 0.05f;
-
         private const float WALL_SEARCH_STEP = 0.1f;
+        private const float BLOCKED_TRAVEL = 0.001f;
+        private const float MIN_RISE = 0.001f;
+
         private readonly LedgeFinder _ledgeFinder;
         private readonly MovementStep _movementStep;
         private readonly WaterDepth _waterDepth;
@@ -20,125 +22,85 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             _waterDepth = waterDepthDependency;
         }
 
-        public bool TryRise(
+        // A move blocked by a ledge within step height runs again from the ledge top at the same horizontal speed; presentation smooths the visible rise.
+        public bool MoveThroughVoxelsSteppingUp(
             IWorld world,
+            MovementSettings settings,
             MovementBody body,
-            float3 feet,
-            float horizontalSpeed,
-            float3 wantedDirection,
-            bool isGrounded,
-            bool isAfloat,
-            float3 currentStep,
-            out float3 stepDirection,
-            out float riseSpeed
+            StepUpFooting footing,
+            ref float3 position,
+            ref float3 velocity
         )
         {
-            stepDirection = float3.zero;
-            riseSpeed = 0f;
+            float3 start = position;
+            float3 horizontalVelocity = new float3(velocity.x, 0f, velocity.z);
+            _movementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref position, ref velocity);
 
-            if (body.StepHeight <= 0f)
+            bool canStep = body.StepHeight > 0f && footing != StepUpFooting.None;
+
+            if (canStep == false || _movementStep.HasMoveDirection(horizontalVelocity) == false)
                 return false;
 
-            bool isSteppingUp = math.lengthsq(currentStep) > 0f;
-            float waterDepth = _waterDepth.Of(world, feet);
+            float wantedTravel = math.length(horizontalVelocity) * SimulationTime.TICK_DELTA;
+            float3 direction = math.normalize(horizontalVelocity);
+            float travel = math.dot(position - start, direction);
+            bool isBlocked = wantedTravel - travel > BLOCKED_TRAVEL;
 
-            if (isSteppingUp)
-            {
-                MovementBody fromSurface = WithShoreStepHeight(body, waterDepth);
-
-                return TryContinue(world, fromSurface, feet, horizontalSpeed, isGrounded, currentStep, out stepDirection, out riseSpeed);
-            }
-
-            float3 flatWanted = new float3(wantedDirection.x, 0f, wantedDirection.z);
-            bool canStart = (isGrounded || isAfloat) && _movementStep.HasMoveDirection(flatWanted);
-
-            if (canStart == false)
+            if (isBlocked == false)
                 return false;
 
-            float3 towardStep = flatWanted / math.length(flatWanted);
+            MovementBody stepping = footing == StepUpFooting.Afloat ? WithShoreStepHeight(body, _waterDepth.Of(world, start)) : body;
 
-            MovementBody starting = isAfloat ? WithShoreStepHeight(body, waterDepth) : body;
-
-            return TryStart(world, starting, feet, horizontalSpeed, towardStep, out stepDirection, out riseSpeed);
-        }
-
-        public float3 WithoutLeftoverRise(float3 velocity)
-        {
-            return new float3(velocity.x, 0f, velocity.z);
-        }
-
-        private bool TryStart(
-            IWorld world,
-            MovementBody body,
-            float3 feet,
-            float horizontalSpeed,
-            float3 towardStep,
-            out float3 stepDirection,
-            out float riseSpeed
-        )
-        {
-            stepDirection = float3.zero;
-            riseSpeed = 0f;
-            float farthestStart = StartDistanceOf(body, horizontalSpeed, body.StepHeight);
-
-            if (TryFindLedge(world, body, feet, towardStep, farthestStart, out float wallDistance, out float ledgeTop) == false)
+            if (TryFindLedge(world, stepping, start, direction, TOUCH_DISTANCE + wantedTravel, out float ledgeTop) == false)
                 return false;
 
-            bool isTimeToRise = wallDistance <= StartDistanceOf(body, horizontalSpeed, ledgeTop - feet.y);
+            bool isRise = ledgeTop - start.y > MIN_RISE;
+            bool isHigherThanAStepFromTheGround = footing == StepUpFooting.Falling && IsStepFromTheGround(world, body, start, ledgeTop) == false;
 
-            if (isTimeToRise == false)
+            if (isRise == false || isHigherThanAStepFromTheGround)
                 return false;
 
-            stepDirection = towardStep;
-            riseSpeed = RiseSpeedTo(ledgeTop, feet, body);
+            float3 raised = new float3(start.x, ledgeTop, start.z);
+            float3 raisedVelocity = horizontalVelocity;
+            _movementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref raised, ref raisedVelocity);
+            bool hasGoneFarther = math.dot(raised - start, direction) > travel;
+
+            if (hasGoneFarther == false)
+                return false;
+
+            position = raised;
+            velocity = raisedVelocity;
 
             return true;
         }
 
-        private bool TryContinue(
-            IWorld world,
-            MovementBody body,
-            float3 feet,
-            float horizontalSpeed,
-            bool isGrounded,
-            float3 currentStep,
-            out float3 stepDirection,
-            out float riseSpeed
-        )
+        // A rising jump stays a jump; once it stops rising, a ledge within step height is walked onto instead of mantled.
+        public bool CanStepFromAFall(bool isGrounded, float3 velocity, bool isSwimming)
         {
-            stepDirection = float3.zero;
-            riseSpeed = 0f;
+            bool isRising = velocity.y > 0f;
 
-            if (isGrounded)
-                return false;
-
-            stepDirection = currentStep;
-            float farthestWall = StartDistanceOf(body, horizontalSpeed, body.StepHeight);
-
-            if (TryFindLedge(world, body, feet, currentStep, farthestWall, out _, out float ledgeTop))
-            {
-                riseSpeed = RiseSpeedTo(ledgeTop, feet, body);
-
-                return true;
-            }
-
-            float3 nextFeet = feet + currentStep * (horizontalSpeed * SimulationTime.TICK_DELTA);
-            bool isFreeAhead = default(VoxelBox).IsBlocked(world, nextFeet, body.Radius, body.Height, out _, out _) == false;
-            bool isAboutToStand = isFreeAhead && default(VoxelBox).IsSupported(world, nextFeet, body.Radius);
-
-            if (isAboutToStand)
-                return true;
-
-            stepDirection = float3.zero;
-
-            return false;
+            return isGrounded == false && isRising == false && isSwimming == false;
         }
 
-        private float StartDistanceOf(MovementBody body, float horizontalSpeed, float rise)
+        // A ledge reached from a jump is a step only when the ground under the body is within a step below its top.
+        public bool IsStepFromTheGround(IWorld world, MovementBody body, float3 feet, float ledgeTop)
         {
-            float riseSeconds = rise / body.StepSpeed + SimulationTime.TICK_DELTA;
+            float3 stepBase = new float3(feet.x, ledgeTop - body.StepHeight, feet.z);
+            bool isGroundAtTheStepBase = default(VoxelBox).IsSupported(world, stepBase, body.Radius);
+            bool isGroundAboveTheStepBase = default(VoxelBox).IsBlocked(world, stepBase, body.Radius, body.Height, out _, out _);
 
-            return TOUCH_DISTANCE + horizontalSpeed * riseSeconds;
+            return isGroundAtTheStepBase || isGroundAboveTheStepBase;
+        }
+
+        public StepUpFooting FootingOf(bool isGrounded, bool isAfloat, bool canStepFromAFall)
+        {
+            if (isGrounded)
+                return StepUpFooting.Ground;
+
+            if (isAfloat)
+                return StepUpFooting.Afloat;
+
+            return canStepFromAFall ? StepUpFooting.Falling : StepUpFooting.None;
         }
 
         private bool TryFindLedge(
@@ -147,11 +109,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float3 feet,
             float3 direction,
             float farthest,
-            out float wallDistance,
             out float ledgeTop
         )
         {
-            wallDistance = 0f;
             ledgeTop = feet.y;
             int probes = (int)math.ceil(math.max(farthest - TOUCH_DISTANCE, 0f) / WALL_SEARCH_STEP);
 
@@ -164,19 +124,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 if (isWallAhead == false)
                     continue;
 
-                wallDistance = distance;
-
                 return _ledgeFinder.TryFindAhead(world, feet, direction, distance, body.Radius, body.Height, body.StepHeight, out ledgeTop);
             }
 
             return false;
-        }
-
-        private float RiseSpeedTo(float ledgeTop, float3 feet, MovementBody body)
-        {
-            float speedToTop = (ledgeTop - feet.y) / SimulationTime.TICK_DELTA;
-
-            return math.clamp(speedToTop, 0f, body.StepSpeed);
         }
 
         private MovementBody WithShoreStepHeight(MovementBody body, float waterDepth)

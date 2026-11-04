@@ -21,7 +21,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public readonly LegPairLayout[] Pairs;
         public readonly float SwingSeconds;
-        public readonly float SwingShare;
+        public readonly StrideShape Stride;
+        public readonly float SwingArcHeight;
         public readonly float GaitPeriod;
         public readonly IWorld World;
         public readonly CharacterAnimationSettings Settings;
@@ -39,7 +40,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float steadyTurnRate,
             LegPairLayout[] pairs,
             float swingSeconds,
-            float swingShare,
+            StrideShape stride,
+            float swingArcHeight,
             float gaitPeriod,
             IWorld world,
             CharacterAnimationSettings settings
@@ -57,7 +59,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             SteadyTurnRate = steadyTurnRate;
             Pairs = pairs;
             SwingSeconds = swingSeconds;
-            SwingShare = swingShare;
+            Stride = stride;
+            SwingArcHeight = swingArcHeight;
             GaitPeriod = gaitPeriod;
             World = world;
             Settings = settings;

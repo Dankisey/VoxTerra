@@ -20,7 +20,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _footReach = footReachDependency;
         }
 
-        public float StepPeriodOf(float speed, in CharacterProportions body, float swingShare, CharacterAnimationSettings settings)
+        public float StepPeriodOf(float speed, in CharacterProportions body, in StrideShape stride, CharacterAnimationSettings settings)
         {
             LegAnimationSettings legs = settings.Legs;
             float fastest = STEPS_PER_PERIOD / math.max(legs.MaxStepsPerSecond, math.EPSILON);
@@ -30,65 +30,73 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 return slowest;
 
             float usable = _footReach.UsableStepReachOf(_footReach.MaxStepReachOf(body), settings);
-            float stance = HALVES_PER_STEP * PreferredHalfStepOf(speed, usable, body, legs) / speed;
-            float longestSwing = legs.MaxSwingTicks * SimulationTime.TICK_DELTA;
+            float stance = HALVES_PER_STEP * PreferredHalfStepOf(speed, usable, body, stride, legs) / speed;
+            float longestSwing = stride.LongestSwingSeconds;
             float shortestSwing = math.min(legs.MinSwingTicks * SimulationTime.TICK_DELTA, longestSwing);
-            float unbounded = stance / math.max(WHOLE - swingShare, math.EPSILON);
-            float swing = math.clamp(unbounded * swingShare, shortestSwing, longestSwing);
+            float unbounded = stance / math.max(WHOLE - stride.SwingShare, math.EPSILON);
+            float swingSeconds = math.clamp(unbounded * stride.SwingShare, shortestSwing, longestSwing);
 
-            return math.clamp(stance + swing, fastest, slowest);
+            return math.clamp(stance + swingSeconds, fastest, slowest);
         }
 
         public float GaitPeriodOf(
             float speed,
             float turnRate,
             in CharacterProportions body,
-            float swingShare,
+            in StrideShape stride,
             CharacterAnimationSettings settings
         )
         {
-            float linearPeriod = StepPeriodOf(speed, body, swingShare, settings);
+            float linearPeriod = StepPeriodOf(speed, body, stride, settings);
             float angularSpeed = math.abs(turnRate);
 
             if (angularSpeed <= math.EPSILON)
                 return linearPeriod;
 
             float fastest = STEPS_PER_PERIOD / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON);
-            float angularPeriod = TURNS_PER_ANGULAR_PERIOD * math.radians(settings.Legs.MaxFootYawDrift) / angularSpeed;
+            float angularPeriod = TURNS_PER_ANGULAR_PERIOD * math.radians(FootYawDriftLimitOf(speed, settings)) / angularSpeed;
 
             return math.max(math.min(linearPeriod, angularPeriod), fastest);
         }
 
-        public float SwingSecondsOf(float speed, in CharacterProportions body, float swingShare, CharacterAnimationSettings settings)
+        // A walking body replants its feet anyway, so turning while moving tolerates more foot turn than turning in place.
+        public float FootYawDriftLimitOf(float speed, CharacterAnimationSettings settings)
         {
-            float period = StepPeriodOf(speed, body, swingShare, settings);
+            bool isWalking = speed > settings.Legs.WalkingFootSpeed;
 
-            return SwingSecondsForPeriod(period, swingShare, settings);
+            return isWalking ? settings.Legs.MovingFootYawDrift : settings.Legs.MaxFootYawDrift;
         }
 
-        public float SwingSecondsForPeriod(float period, float swingShare, CharacterAnimationSettings settings)
+        public float SwingSecondsOf(float speed, in CharacterProportions body, in StrideShape stride, CharacterAnimationSettings settings)
         {
-            float slowest = settings.Legs.MaxSwingTicks * SimulationTime.TICK_DELTA;
+            float period = StepPeriodOf(speed, body, stride, settings);
+
+            return SwingSecondsForPeriod(period, stride, settings);
+        }
+
+        public float SwingSecondsForPeriod(float period, in StrideShape stride, CharacterAnimationSettings settings)
+        {
+            float slowest = stride.LongestSwingSeconds;
             float fastest = settings.Legs.MinSwingTicks * SimulationTime.TICK_DELTA;
 
-            return math.clamp(period * swingShare, math.min(fastest, slowest), slowest);
+            return math.clamp(period * stride.SwingShare, math.min(fastest, slowest), slowest);
         }
 
-        public float HalfStepLengthOf(float speed, in CharacterProportions body, float swingShare, CharacterAnimationSettings settings)
+        public float HalfStepLengthOf(float speed, in CharacterProportions body, in StrideShape stride, CharacterAnimationSettings settings)
         {
-            return HalfStepLengthOf(speed, _footReach.MaxStepReachOf(body), body, swingShare, settings);
+            return HalfStepLengthOf(speed, _footReach.MaxStepReachOf(body), body, stride, settings);
         }
 
         public float HalfStepLengthOf(
             float speed,
             float maxReach,
             in CharacterProportions body,
-            float swingShare,
+            in StrideShape stride,
             CharacterAnimationSettings settings
         )
         {
-            float period = StepPeriodOf(speed, body, swingShare, settings);
-            float stanceSeconds = math.max(period - SwingSecondsOf(speed, body, swingShare, settings), 0f);
+            float period = StepPeriodOf(speed, body, stride, settings);
+            float stanceSeconds = math.max(period - SwingSecondsOf(speed, body, stride, settings), 0f);
             float usable = _footReach.UsableStepReachOf(maxReach, settings);
 
             return math.clamp(stanceSeconds * speed * HALF, math.min(settings.Legs.MinHalfStepLength, usable), usable);
@@ -97,24 +105,24 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public bool IsGaitAtReachLimit(
             float speed,
             in CharacterProportions body,
-            float swingShare,
+            in StrideShape stride,
             CharacterAnimationSettings settings
         )
         {
             float usable = _footReach.UsableStepReachOf(_footReach.MaxStepReachOf(body), settings);
 
-            return HalfStepLengthOf(speed, body, swingShare, settings) >= usable * REACH_LIMIT_TOLERANCE;
+            return HalfStepLengthOf(speed, body, stride, settings) >= usable * REACH_LIMIT_TOLERANCE;
         }
 
         // Human step length grows with speed; matching it keeps short legs from mincing.
-        private float PreferredHalfStepOf(float speed, float usable, in CharacterProportions body, LegAnimationSettings legs)
+        private float PreferredHalfStepOf(float speed, float usable, in CharacterProportions body, in StrideShape stride, LegAnimationSettings legs)
         {
-            if (legs.RelativeStepLength <= 0f)
+            if (stride.RelativeStepLength <= 0f)
                 return usable;
 
             float hipHeight = math.max(body.HipHeight, math.EPSILON);
             float froude = speed * speed / (GRAVITY * hipHeight);
-            float stepLength = legs.RelativeStepLength * hipHeight * math.pow(froude, legs.StepLengthSpeedExponent);
+            float stepLength = stride.RelativeStepLength * hipHeight * math.pow(froude, legs.StepLengthSpeedExponent);
 
             return math.clamp(stepLength * HALF, math.min(legs.MinHalfStepLength, usable), usable);
         }

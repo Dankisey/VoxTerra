@@ -11,7 +11,5 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float JumpSpeed;
 
         public float StepHeight;
-
-        public float StepSpeed;
     }
 }

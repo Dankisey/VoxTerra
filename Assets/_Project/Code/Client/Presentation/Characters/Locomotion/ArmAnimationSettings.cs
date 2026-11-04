@@ -23,7 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("How much the swinging hand rises at the ends of its arc, as a share of the swing.")]
         [SerializeField, Range(0f, 1f)] private float _handArcRise = 0.45f;
 
-        [Tooltip("Speed in meters per second at which the arm swing reaches full size.")]
+        [Tooltip("Speed in meters per second at which the arm swing and body sway reach full size. Running uses the same size, with its own arm shape.")]
         [SerializeField, Min(0.5f)] private float _handSwingFullSpeed = 6f;
 
         [Tooltip("How quickly a hand follows its target point, in seconds. Smaller follows faster.")]
@@ -44,6 +44,15 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("How far the running hand is drawn toward the middle of the body on the forward reach, as a share of arm length.")]
         [SerializeField, Range(0f, 0.8f)] private float _runSwingSidewaysShare = 0.18f;
 
+        [Tooltip("How far a walking hand tips its fingers forward at the front of the swing, as the hidden elbow bends, in degrees.")]
+        [SerializeField, Range(0f, 90f)] private float _walkHandForwardPitchDegrees = 25f;
+
+        [Tooltip("How far a running fist tips forward behind the body, where the hidden forearm points down, in degrees.")]
+        [SerializeField, Range(0f, 120f)] private float _runHandBackPitchDegrees = 40f;
+
+        [Tooltip("How far a running fist tips forward at the front of the swing, where the hidden forearm points ahead, in degrees.")]
+        [SerializeField, Range(0f, 120f)] private float _runHandForwardPitchDegrees = 95f;
+
         [Tooltip("How far the arms swing back while airborne, in degrees. Negative swings them forward.")]
         [SerializeField, Range(-60f, 60f)] private float _airArmSwingDegrees = -18f;
 
@@ -58,6 +67,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         [Tooltip("How quickly the airborne arm pose blends in and out, in seconds.")]
         [SerializeField, Min(0.01f)] private float _airArmTimeConstant = 0.1f;
+
+        [Tooltip("How far both arms swing forward while the body hops up onto a step, in degrees.")]
+        [SerializeField, Range(0f, 60f)] private float _stepUpArmSwingDegrees;
 
         public float ArmReachShare => _armReachShare;
 
@@ -82,6 +94,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float RunSwingSidewaysShare => _runSwingSidewaysShare;
 
+        public float WalkHandForwardPitchDegrees => _walkHandForwardPitchDegrees;
+
+        public float RunHandBackPitchDegrees => _runHandBackPitchDegrees;
+
+        public float RunHandForwardPitchDegrees => _runHandForwardPitchDegrees;
+
         public float AirArmSwingDegrees => _airArmSwingDegrees;
 
         public float AirArmSpreadDegrees => _airArmSpreadDegrees;
@@ -91,5 +109,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float AirArmLiftShare => _airArmLiftShare;
 
         public float AirArmTimeConstant => _airArmTimeConstant;
+
+        public float StepUpArmSwingDegrees => _stepUpArmSwingDegrees;
     }
 }

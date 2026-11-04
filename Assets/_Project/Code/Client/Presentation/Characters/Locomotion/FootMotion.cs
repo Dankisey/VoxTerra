@@ -9,6 +9,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const float PHASE_START = 0f;
         private const float PHASE_END = 1f;
         private const float FLAT = 0f;
+        private const float HEEL_STRIKE_FROM_PHASE = 0.5f;
+        private const float SHIN_TUCK_END_PHASE = 0.7f;
         private const float NO_ARC = 0f;
 
         private const float ALLOWED_PULL = 0.01f;
@@ -60,14 +62,14 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.IsLanding = false;
         }
 
-        public void StartStep(ref FootState foot, float3 target, float targetYaw, float swingSeconds, CharacterAnimationSettings settings)
+        public void StartStep(ref FootState foot, float3 target, float targetYaw, float swingSeconds, float arcHeight)
         {
             BeginSwingFromRendered(ref foot);
             foot.IsLanding = false;
             foot.SwingTo = target;
             foot.SwingToYaw = targetYaw;
             foot.SwingSeconds = swingSeconds;
-            foot.ArcHeight = settings.Legs.SwingArcHeight;
+            foot.ArcHeight = arcHeight;
             foot.SwingProgress = PHASE_START;
             foot.Mode = FootMode.Stepping;
         }
@@ -126,21 +128,46 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.RenderedYaw = foot.SwingFromYaw + _footMotionMath.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.SwingProgress);
         }
 
-        public void ApplyPitch(ref FootState foot, float deltaTime, CharacterAnimationSettings settings)
+        public void ApplyPitch(ref FootState foot, in FootPitchFrame pitchFrame, float deltaTime, CharacterAnimationSettings settings)
         {
+            LegAnimationSettings legs = settings.Legs;
+
             if (foot.Mode == FootMode.Stepping)
             {
                 float phase = math.saturate(foot.SwingProgress);
 
                 foot.Pitch = foot.IsLanding
                     ? math.lerp(foot.SwingFromPitch, FLAT, phase)
-                    : math.radians(settings.Legs.PushOffPitchDegrees) * (PHASE_END - phase);
+                    : SwingPitchOf(phase, pitchFrame.RunShare, legs);
 
                 return;
             }
 
-            float desired = foot.Mode == FootMode.Chasing ? math.radians(settings.Legs.AirToePitchDegrees) : FLAT;
-            foot.Pitch = _footMotionMath.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.Legs.PitchTimeConstant);
+            float desired = foot.Mode == FootMode.Chasing ? math.radians(legs.AirToePitchDegrees) : HeelOffPitchOf(foot, pitchFrame, legs);
+            foot.Pitch = _footMotionMath.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, legs.PitchTimeConstant);
+        }
+
+        // Toe down after push-off; a walker lifts the toe before the heel strikes, a runner folds the shin up behind first.
+        private float SwingPitchOf(float phase, float runShare, LegAnimationSettings legs)
+        {
+            float pushOff = math.radians(legs.PushOffPitchDegrees) * (PHASE_END - phase);
+            float heelStrikeShare = math.saturate((phase - HEEL_STRIKE_FROM_PHASE) / (PHASE_END - HEEL_STRIKE_FROM_PHASE));
+            float walking = pushOff - math.radians(legs.HeelStrikePitchDegrees) * heelStrikeShare;
+            float tuckShare = math.sin(math.PI * math.saturate(phase / SHIN_TUCK_END_PHASE));
+            float running = pushOff + math.radians(legs.RunShinTuckPitchDegrees) * tuckShare;
+
+            return math.lerp(walking, running, runShare);
+        }
+
+        // A planted foot raises its heel as the hips pass ahead of it.
+        private float HeelOffPitchOf(in FootState foot, in FootPitchFrame pitchFrame, LegAnimationSettings legs)
+        {
+            float3 offset = foot.Position - pitchFrame.Hip;
+            float behind = -math.dot(new float3(offset.x, 0f, offset.z), pitchFrame.Forward);
+            float fullRaiseDistance = math.max(pitchFrame.LegReach * legs.HeelOffReachShare, math.EPSILON);
+            float raiseShare = math.saturate(behind / fullRaiseDistance);
+
+            return math.radians(legs.HeelOffPitchDegrees) * raiseShare * raiseShare;
         }
 
         // Settle only the rendered height; moving the planted point would cause sliding.
@@ -178,12 +205,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return math.distance(constrained, foot.Position) > ALLOWED_PULL;
         }
 
-        public float PlantYawOf(float bodyYaw, float turnRate, CharacterAnimationSettings settings)
+        public float PlantYawOf(float bodyYaw, float turnLead, CharacterAnimationSettings settings)
         {
-            float lead = turnRate * settings.Legs.FootTurnLeadSeconds;
             float limit = math.radians(settings.Legs.MaxFootYawOffsetDegrees);
 
-            return bodyYaw + math.clamp(lead, -limit, limit);
+            return bodyYaw + math.clamp(turnLead, -limit, limit);
         }
 
         private void BeginSwingFromRendered(ref FootState foot)

@@ -29,39 +29,13 @@ namespace _Project.Code.Shared.World.Generation
                     int surfaceHeight = default(TerrainShape).SurfaceHeight(column, Seed, Terrain);
 
                     for (int y = 0; y < WorldConstants.CHUNK_SIZE; y++)
-                        Blocks[default(PackedVoxels).IndexOf(x, y, z)] = (byte)BlockAt(origin + new int3(x, y, z), surfaceHeight, padHeight);
+                    {
+                        int3 worldPosition = origin + new int3(x, y, z);
+                        BlockType block = default(TerrainBlockPicker).BlockAt(worldPosition, surfaceHeight, padHeight, Seed, Terrain);
+                        Blocks[default(PackedVoxels).IndexOf(x, y, z)] = (byte)block;
+                    }
                 }
             }
-        }
-
-        private BlockType BlockAt(int3 worldPosition, int surfaceHeight, int padHeight)
-        {
-            bool isCourseOn = default(TestCourse).IsOn(Terrain);
-            bool isOverhang = isCourseOn && default(TestCourse).IsOverhangBlock(worldPosition, padHeight);
-            bool isPoolFloor = isCourseOn && default(TestCourse).IsPoolFloor(worldPosition, padHeight);
-            bool isGapFloor = isCourseOn && default(TestCourse).IsJumpGapFloor(worldPosition, padHeight);
-
-            if (isOverhang || isPoolFloor || isGapFloor)
-                return BlockType.Stone;
-
-            if (isCourseOn && default(TestCourse).IsJumpGap(worldPosition, padHeight))
-                return BlockType.Air;
-
-            if (isCourseOn && default(TestCourse).IsPoolWater(worldPosition, padHeight))
-                return BlockType.Water;
-
-            BlockType block = default(TerrainShape).BlockAt(worldPosition.y, surfaceHeight, Terrain);
-
-            if (block == BlockType.Air && isCourseOn && default(TestCourse).IsUpdraft(worldPosition, padHeight))
-                return BlockType.Updraft;
-
-            if (block == BlockType.Air || block == BlockType.Water)
-                return block;
-
-            if (default(TerrainShape).IsCaveAt(worldPosition, surfaceHeight, Seed, Terrain))
-                return BlockType.Air;
-
-            return block;
         }
     }
 }

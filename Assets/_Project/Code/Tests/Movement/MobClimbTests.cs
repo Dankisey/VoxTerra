@@ -422,13 +422,16 @@ namespace _Project.Code.Tests.Movement
             systems.Add(new ApplyJumpSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
             systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings,
                     flightStepDependency: _testComposition.Get<FlightStep>(),
-                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
                     movementStepDependency: _testComposition.Get<MovementStep>(),
-                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
                     swimStepDependency: _testComposition.Get<SwimStep>(),
                     waterDepthDependency: new WaterDepth()
                 ));
-            systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
+            systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings,
+                movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                swimStepDependency: _testComposition.Get<SwimStep>(),
+                waterDepthDependency: new WaterDepth()
+            ));
             systems.Add(new ResolveCapsuleOverlapsSystem(_world.Contexts, _world, _world.MovementSettings,
                     bodySeparationDependency: _testComposition.Get<BodySeparation>(),
                     movementStepDependency: _testComposition.Get<MovementStep>()

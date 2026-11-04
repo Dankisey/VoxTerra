@@ -74,7 +74,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             if (species.IsStaggeredOnlyInWindows)
                 entity.AddStaggeredOnlyInWindows(species.WindowStaggerTicks);
 
-            entity.AddStepUp(species.StepHeight, species.StepSpeed);
+            entity.AddStepHeight(species.StepHeight);
 
             if (species.CanJump)
                 entity.AddJumpSpeed(species.JumpSpeed);

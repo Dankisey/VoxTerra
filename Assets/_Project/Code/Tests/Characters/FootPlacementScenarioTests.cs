@@ -238,22 +238,32 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void StepperAdvance_TreatsTheStepUpDirectionAsSupportBeforeUsingTheAirFlag()
+        public void StepperAdvance_TreatsAShownStepUpAsSupportBeforeUsingTheAirFlag()
         {
+            const float STEP_RISE = 1f;
+            const float STEP_TRAVEL = 0.2f;
+            const int CATCH_UP_FRAMES = 60;
+            const float NORMAL_SCALE = 1f;
+
             PlaceLedge();
             float3 root = StartRoot();
             Update(_feet, root, true);
             StepperLayer layer = new StepperLayer(_feet, _settings);
+            StepUpSmoothing stepUp = new StepUpSmoothing(_testComposition.Get<FootMotionMath>());
             HumanoidPoseInput input = InputAt(root, false);
-            input.StepUpDirection = _forward;
+            float3 raised = root + new float3(0f, STEP_RISE, 0f) + _forward * STEP_TRAVEL;
+            stepUp.Advance(root, true, NORMAL_SCALE, FRAME_SECONDS, _settings.Body);
+            stepUp.Advance(raised, true, NORMAL_SCALE, FRAME_SECONDS, _settings.Body);
 
-            layer.Advance(input, root, quaternion.identity, _body, _world);
+            layer.Advance(input, raised - new float3(0f, stepUp.Drop, 0f), quaternion.identity, _body, _world, stepUp);
 
             Assert.AreEqual(FootPlacementMode.StepUp, _feet.Mode);
             Assert.IsFalse(_feet.IsAirborne);
 
-            input.StepUpDirection = float3.zero;
-            layer.Advance(input, root, quaternion.identity, _body, _world);
+            for (int frame = 0; frame < CATCH_UP_FRAMES; frame++)
+                stepUp.Advance(raised, true, NORMAL_SCALE, FRAME_SECONDS, _settings.Body);
+
+            layer.Advance(input, raised, quaternion.identity, _body, _world, stepUp);
 
             Assert.AreEqual(FootPlacementMode.Air, _feet.Mode);
         }

@@ -51,16 +51,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     }
 
     [Game, Replicated]
-    public sealed class StepUpComponent : IComponent
+    public sealed class StepHeightComponent : IComponent
     {
-        public float MaxHeight;
-        public float Speed;
-    }
-
-    [Game, Replicated]
-    public sealed class SteppingUpComponent : IComponent
-    {
-        public float3 Direction;
+        public float Value;
     }
 
     [Game, Replicated]
@@ -87,6 +80,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
     [Game, Replicated]
     public sealed class SwimmingComponent : IComponent
+    {
+    }
+
+    [Game, Replicated]
+    public sealed class RunningComponent : IComponent
     {
     }
 

@@ -32,22 +32,20 @@ namespace _Project.Code.Tests.Characters
         {
             Radius = MovementTestWorld.CHARACTER_RADIUS,
             Height = MovementTestWorld.CHARACTER_HEIGHT,
-            Speed = RUN_SPEED,
+            Speed = WALK_SPEED,
             JumpSpeed = JUMP_SPEED,
             StepHeight = STEP_HEIGHT,
-            StepSpeed = STEP_SPEED
         };
         private const ushort KATANA_WEAPON_ID = 1;
         private const ushort BOW_WEAPON_ID = 2;
         private const ushort KICK_ABILITY_ID = 1;
         private const ushort NO_ABILITY_ID = 0;
         private const int KATANA_STRIKES = 3;
-        private const float RUN_SPEED = 6f;
+        private const float WALK_SPEED = 4f;
         private const float JUMP_SPEED = 9f;
 
         private const float STEP_HEIGHT = 1f;
 
-        private const float STEP_SPEED = 6f;
         private const float FULL_STAMINA = 100f;
         private const float BOW_PITCH = 0.45f;
         private const float AIM_ASIDE = 6f;
@@ -58,6 +56,8 @@ namespace _Project.Code.Tests.Characters
         private const int RELEASE_TICKS = 15;
         private const int IDLE_TICKS = 45;
         private const int RUN_TICKS = 45;
+        private const bool IS_RUNNING = true;
+        private const bool IS_WALKING = false;
         private const int STOP_TICKS = 30;
         private const int STEP_Z = 6;
         private const int JUMP_TICKS = 40;
@@ -121,7 +121,8 @@ namespace _Project.Code.Tests.Characters
             _scenarios = new Scenario[]
             {
             new Scenario("Idle", PlayIdle),
-            new Scenario("RunOverStepAndStop", PlayRunOverStepAndStop),
+            new Scenario("RunOverStepAndStop", (stand, world, watcher) => PlayOverStepAndStop(stand, world, watcher, IS_RUNNING)),
+            new Scenario("WalkOverStepAndStop", (stand, world, watcher) => PlayOverStepAndStop(stand, world, watcher, IS_WALKING)),
             new Scenario("JumpInPlaceAndRunning", PlayJumpInPlaceAndRunning),
             new Scenario("KatanaCombo", PlayKatanaCombo),
             new Scenario("Kick", PlayKick),
@@ -190,11 +191,14 @@ namespace _Project.Code.Tests.Characters
             stand.RunTicks(IDLE_TICKS, StandStill, watcher);
         }
 
-        private void PlayRunOverStepAndStop(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher)
+        private void PlayOverStepAndStop(HumanoidPoseStand stand, MovementTestWorld world, IPoseFrameWatcher watcher, bool isRunning)
         {
             int ground = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, ground, STEP_Z), new int3(WALL_HALF_WIDTH, ground, WALL_DEPTH), BlockType.Stone);
             SimulatedBody body = new SimulatedBody(world, new GroundPositionFinder().At(0.5f, 0.5f), this, _simulationShape);
+
+            if (isRunning)
+                body.StartRunning();
 
             stand.RunTicks(RUN_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, _forward, false, ref input), watcher);
             stand.RunTicks(STOP_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), watcher);
@@ -208,6 +212,7 @@ namespace _Project.Code.Tests.Characters
             stand.RunTicks(SETTLE_TICKS + JUMP_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, tick == inPlaceJumpTick, ref input), watcher);
 
             uint runningJumpTick = stand.Tick + RUN_UP_TICKS;
+            body.StartRunning();
 
             stand.RunTicks(RUN_UP_TICKS + JUMP_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, _forward, tick == runningJumpTick, ref input), watcher);
             stand.RunTicks(STOP_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), watcher);
@@ -615,7 +620,6 @@ namespace _Project.Code.Tests.Characters
             input.Look = float2.zero;
             input.IsGrounded = true;
             input.IsSwimming = false;
-            input.StepUpDirection = float3.zero;
             input.Climb = default(ClimbState);
             input.Glide = default(GlideState);
             input.Shape = _simulationShape;
@@ -663,6 +667,7 @@ namespace _Project.Code.Tests.Characters
             private readonly MovementTestWorld _world;
 
             private PlayerSimulationState _state;
+            private PlayerInputButtons _heldButtons;
             private readonly PlayerSimulationStep _playerSimulationStep;
             private readonly AuthoringComposition _testComposition = new AuthoringComposition();
             public SimulatedBody(MovementTestWorld world, float3 feet, HumanoidPoseScenarios scenarios, MovementBody shape)
@@ -684,9 +689,14 @@ namespace _Project.Code.Tests.Characters
                 };
             }
 
+            public void StartRunning()
+            {
+                _heldButtons = PlayerInputButtons.Run;
+            }
+
             public void Step(uint tick, float2 moveAxis, bool isJumpRequested, ref HumanoidPoseInput input)
             {
-                InputCommand command = new InputCommand(tick, moveAxis, 0f, 0f, isJumpRequested);
+                InputCommand command = new InputCommand(tick, moveAxis, 0f, 0f, isJumpRequested, _heldButtons, PlayerInputButtons.None, byte.MinValue, 0);
                 _state = _playerSimulationStep.Execute(
                     _state,
                     command, _shape,
@@ -710,7 +720,7 @@ namespace _Project.Code.Tests.Characters
                 input.RootRotation = _state.Movement.Rotation;
                 input.IsGrounded = _state.Movement.IsGrounded;
                 input.IsSwimming = _state.Movement.IsSwimming;
-                input.StepUpDirection = _state.Movement.StepUpDirection;
+                input.IsRunning = _state.Movement.IsRunning;
                 input.Climb = _state.Climb;
                 input.Glide = _state.Glide;
             }

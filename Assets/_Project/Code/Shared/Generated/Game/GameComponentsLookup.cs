@@ -108,8 +108,8 @@ public static class GameComponentsLookup {
     public const int JumpSelfRequest = 97;
     public const int JumpSpeed = 98;
     public const int PersonalSpace = 99;
-    public const int SteppingUp = 100;
-    public const int StepUp = 101;
+    public const int Running = 100;
+    public const int StepHeight = 101;
     public const int Swimmer = 102;
     public const int Swimming = 103;
     public const int TurnSpeedLimit = 104;
@@ -250,8 +250,8 @@ public static class GameComponentsLookup {
         "JumpSelfRequest",
         "JumpSpeed",
         "PersonalSpace",
-        "SteppingUp",
-        "StepUp",
+        "Running",
+        "StepHeight",
         "Swimmer",
         "Swimming",
         "TurnSpeedLimit",
@@ -391,8 +391,8 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.JumpSelfRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.JumpSpeedComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.PersonalSpaceComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Movement.SteppingUpComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Movement.StepUpComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Movement.RunningComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Movement.StepHeightComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.SwimmerComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.SwimmingComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.TurnSpeedLimitComponent),

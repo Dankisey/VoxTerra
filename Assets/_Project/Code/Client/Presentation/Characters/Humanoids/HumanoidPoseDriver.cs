@@ -51,6 +51,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 pose.StaggerSeat.Reset();
                 pose.ClimbPose.Reset();
                 pose.SwimPose.Reset();
+                pose.FallPose.Reset();
+                pose.StepUp.Reset();
                 pose.GlidePose.Reset();
                 pose.CarriedPose.Reset();
                 pose.Belly.Reset();
@@ -92,7 +94,10 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             float stanceYaw = math.radians(_settings.Pose.AimStanceDegrees) * pose.AdvanceAimStance(bow.HasBow, deltaTime) + math.radians(guardDegrees);
             Quaternion stanceRotation = rigTransform.rotation * Quaternion.Euler(0f, math.degrees(stanceYaw), 0f);
 
-            pose.StepperLayer.Advance(input, rigTransform.position, stanceRotation, body, _world);
+            AdvanceStepUp(pose, input, rigTransform.position, body.Scale, deltaTime);
+            float3 shownRoot = (float3)rigTransform.position - math.up() * pose.StepUp.Drop;
+            pose.StepperLayer.Advance(input, shownRoot, stanceRotation, body, _world, pose.StepUp);
+            AdvanceFall(pose, input, actionWeight, deltaTime);
             pose.Tail.Advance(_settings.Body.Tail, rigTransform.rotation, pose.Feet, deltaTime,
                 seatedWeight: pose.StaggerSeat.Weight, hasChainParts: pose.Rig.HasTailChainParts,
                 glideWeight: pose.GlidePose.Weight);
@@ -124,6 +129,24 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             _composer.Compose(pose.Layers, frame, pose.FirstHand);
             bow.FitStringToHand(rig);
             pose.Equipment.RefreshGliderWing(pose.GlidePose);
+        }
+
+        private void AdvanceStepUp(HumanoidPose pose, in HumanoidPoseInput input, float3 root, float scale, float deltaTime)
+        {
+            bool isClimbing = input.Climb.Mode != ClimbMode.None;
+            bool isOnSupport = input.IsGrounded && isClimbing == false && input.IsSwimming == false;
+
+            pose.StepUp.Advance(root, isOnSupport, scale, deltaTime, _settings.Body);
+        }
+
+        private void AdvanceFall(HumanoidPose pose, in HumanoidPoseInput input, float actionWeight, float deltaTime)
+        {
+            bool isClimbing = input.Climb.Mode != ClimbMode.None;
+            bool isHeldUp = isClimbing || input.IsSwimming || input.Glide.IsOpen || input.IsHeld || input.IsThrown;
+            bool isInFreeAir = input.IsAirborne && isHeldUp == false;
+            float verticalSpeed = pose.Feet.BodyVelocity.y;
+
+            pose.FallPose.Advance(isInFreeAir, input.IsDead, verticalSpeed, actionWeight, deltaTime, _settings.Body.FallPose);
         }
 
         private void ShowStaggerSeat(HumanoidPose pose)

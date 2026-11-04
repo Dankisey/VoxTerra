@@ -126,6 +126,16 @@ namespace _Project.Code.Editor.Poses.Preview
                     return CycleOf(swim.Track, swim.FirstPhase, swim.SecondPhase, swim.Blend, swim.MainCycle, swim.SecondaryCycle, swim.MainPeriodSeconds, swim.SecondaryPeriodSeconds);
                 }
 
+                if (_play.MotionKind == PosePreviewMotionKind.Fall)
+                {
+                    CharacterFallPose fall = pose.FallPose;
+
+                    if (fall.IsShown == false)
+                        return default(PoseTrackPreviewCycle);
+
+                    return CycleOf(fall.Track, fall.FirstPhase, fall.SecondPhase, fall.Blend, fall.MainCycle, fall.SecondaryCycle, fall.MainPeriodSeconds, fall.SecondaryPeriodSeconds);
+                }
+
                 if (_play.MotionKind == PosePreviewMotionKind.Glide)
                 {
                     CharacterGlidePose glide = pose.GlidePose;
@@ -164,6 +174,9 @@ namespace _Project.Code.Editor.Poses.Preview
 
             if (_play.MotionKind == PosePreviewMotionKind.Swim && pose.SwimPose.TryGetPointSpace(motion, out PoseAnchorSpace swimSpace))
                 return new PoseTrackPreviewSpace(swimSpace);
+
+            if (_play.MotionKind == PosePreviewMotionKind.Fall && pose.FallPose.TryGetPointSpace(motion, out PoseAnchorSpace fallSpace))
+                return new PoseTrackPreviewSpace(fallSpace);
 
             if (_play.MotionKind == PosePreviewMotionKind.Glide && pose.GlidePose.TryGetPointSpace(motion, out PoseAnchorSpace glideSpace))
                 return new PoseTrackPreviewSpace(glideSpace);

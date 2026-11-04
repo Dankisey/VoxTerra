@@ -39,7 +39,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 _footMotion.Render(ref _memory.StateOf(leg));
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
-                _footMotion.ApplyPitch(ref _memory.StateOf(leg), frame.DeltaTime, frame.Settings);
+                _footMotion.ApplyPitch(ref _memory.StateOf(leg), _memory.PitchFrameOf(leg, frame), frame.DeltaTime, frame.Settings);
 
             _constraints.ApplyConstraints(frame.Pairs, frame.Settings);
         }

@@ -52,6 +52,7 @@ namespace _Project.Code.Server.Features.Mobs
             MobSettings settings,
             WorldSeed seed,
             SpawnSettings spawn,
+            BlockProperties blocks,
             IWorld world,
             GroundSpawnPlacement groundSpawnPlacementDependency,
             LivingEntityFinder livingEntityFinderDependency,
@@ -71,7 +72,7 @@ namespace _Project.Code.Server.Features.Mobs
             _packs = packs;
             _seed = seed;
             _settings = settings;
-            _surface = new SpawnPointFinder(seed, spawn);
+            _surface = new SpawnPointFinder(seed, spawn, blocks);
             _world = world;
         }
 
@@ -233,7 +234,7 @@ namespace _Project.Code.Server.Features.Mobs
 
         private bool TryCreateAt(MobSpeciesDefinition species, float3 spot, float yaw, uint packId, bool isLeader)
         {
-            float3 feet = _surface.FeetOnSurfaceAt(spot.xz);
+            float3 feet = _surface.FeetOnSurfaceAt(spot.xz, species.Radius);
             MovementBody body = new() { Radius = species.Radius, Height = species.Height };
 
             if (_groundSpawnPlacement.TryAt(_world, feet, body, out float3 safeFeet) == false)

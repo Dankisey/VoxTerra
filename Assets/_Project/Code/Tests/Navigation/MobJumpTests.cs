@@ -89,13 +89,16 @@ namespace _Project.Code.Tests.Navigation
             _systems.Add(new ApplyJumpSystem(_world.Contexts, movementStepDependency: _testComposition.Get<MovementStep>()));
             _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings,
                     flightStepDependency: _testComposition.Get<FlightStep>(),
-                    movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
                     movementStepDependency: _testComposition.Get<MovementStep>(),
-                    stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
                     swimStepDependency: _testComposition.Get<SwimStep>(),
                     waterDepthDependency: new WaterDepth()
                 ));
-            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings, movementStepDependency: _testComposition.Get<MovementStep>()));
+            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings,
+                movementBodyReaderDependency: _testComposition.Get<MovementBodyReader>(),
+                stepUpRulesDependency: _testComposition.Get<StepUpRules>(),
+                swimStepDependency: _testComposition.Get<SwimStep>(),
+                waterDepthDependency: new WaterDepth()
+            ));
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
             _systems.Initialize();
             _tick = FIRST_TICK;
