@@ -26,7 +26,6 @@ namespace _Project.Code.Tests.Characters
             Assert.That(catalog.TryGetRace(LIZARD_RACE_ID, out CharacterRace race), Is.True);
             Assert.That(race.SkinColors.Length, Is.EqualTo(32));
             Assert.That(race.EyeColors.Length, Is.EqualTo(6));
-            Assert.That(race.BodyAttachments.Length, Is.EqualTo(FIXED_PART_COUNT));
             AppearancePartPicker picker = new AppearancePartPicker();
             PickedAppearance picked = new PickedAppearance();
 
@@ -34,6 +33,7 @@ namespace _Project.Code.Tests.Characters
             {
                 Assert.That(race.Genders[gender].Faces.Length, Is.EqualTo(2));
                 Assert.That(race.Genders[gender].Features.Length, Is.EqualTo(3));
+                Assert.That(race.Genders[gender].BodyAttachments.Length, Is.EqualTo(FIXED_PART_COUNT));
 
                 for (byte face = 0; face < 2; face++)
                 for (byte feature = 0; feature < 3; feature++)
@@ -46,7 +46,7 @@ namespace _Project.Code.Tests.Characters
                     Assert.That(picked.Attachments.Count, Is.EqualTo(FIXED_PART_COUNT + EXTRA_PART_COUNT));
 
                     for (int index = 0; index < FIXED_PART_COUNT; index++)
-                        Assert.That(picked.Attachments[index], Is.EqualTo(race.BodyAttachments[index]));
+                        Assert.That(picked.Attachments[index], Is.EqualTo(race.Genders[gender].BodyAttachments[index]));
                 }
             }
 
@@ -98,10 +98,10 @@ namespace _Project.Code.Tests.Characters
                 AppearancePartPicker picker = new AppearancePartPicker();
                 PickedAppearance picked = new PickedAppearance();
                 List<string> errors = new List<string>();
-                content.FirstRace.ApplyAttachmentsForAuthoring(new[] { TestCharacterCatalog.HEAD });
+                content.FirstRace.Genders[content.FullFirstRaceAppearance.Gender].WithBodyAttachments(new[] { TestCharacterCatalog.HEAD });
                 Assert.That(picker.TryPick(content.FullFirstRaceAppearance, content.Catalog, picked), Is.False);
                 Assert.That(new CharacterCatalogValidator().TryValidateRaces(content.Catalog, errors), Is.False);
-                content.FirstRace.ApplyAttachmentsForAuthoring(new byte[] { 255 });
+                content.FirstRace.Genders[content.FullFirstRaceAppearance.Gender].WithBodyAttachments(new byte[] { 255 });
                 Assert.That(picker.TryPick(content.FullFirstRaceAppearance, content.Catalog, picked), Is.False);
             }
         }

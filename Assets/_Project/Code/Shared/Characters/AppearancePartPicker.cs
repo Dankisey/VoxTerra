@@ -20,7 +20,7 @@ namespace _Project.Code.Shared.Characters
             PickBody(race, gender, picked);
             picked.Attachments.Clear();
 
-            if (TryAddBodyAttachments(race.BodyAttachments, catalog, picked) == false)
+            if (TryAddBodyAttachments(gender.BodyAttachments, catalog, picked) == false)
                 return false;
 
             bool hasOptions = TryAddAttachment(race.Hairstyles, appearance.Hairstyle, catalog, picked)

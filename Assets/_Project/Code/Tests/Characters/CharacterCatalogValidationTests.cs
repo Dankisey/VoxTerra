@@ -98,12 +98,10 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Validate_PartAtExactWidthLimit_Passes()
         {
-            List<CharacterPart> parts = new List<CharacterPart>
-            {
-                PartOf(1, CharacterSlot.Head, CharacterCatalogLimits.MAX_PART_WIDTH)
-            };
+            Vector3 size = new Vector3(CharacterCatalogLimits.MAX_PART_WIDTH, LONG_HEAD_HEIGHT, CharacterCatalogLimits.MAX_PART_DEPTH);
+            CharacterPart head = PartWithSize(CharacterSlot.Head, size);
 
-            Assert.IsTrue(_characterCatalogValidator.TryValidateParts(parts, _errors), Join());
+            Assert.IsTrue(_characterCatalogValidator.TryValidateParts(new[] { head }, _errors), Join());
         }
 
         [TestCase(LONG_HEAD_DEPTH)]

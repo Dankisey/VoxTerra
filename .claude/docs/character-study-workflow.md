@@ -13,6 +13,7 @@ All current races are redone at the new detail level (1/32 m parts, Duel256 colo
 - The user draws or edits in MagicaVoxel and says “updated”. Check the file time (`find ... -mmin`), read the voxel count and bounds, then render. If nothing changed on disk, say so: MagicaVoxel keeps unsaved work only in `Desktop/MagicaVoxel/cache/backup-unsaved.vox`.
 - Do not retell what the user changed. Give links, technical facts (voxels, components, colors, size, pivot) and a short opinion; the look is the user's [visual] check.
 - For a new piece the user asks for 3–4 sketches first; then edits the chosen one. Hand and foot were drawn symmetric; the right side is the `x -> sizeX-1-x` mirror of the left.
+- Sketch files are cropped to the occupied voxels and centered in width, so the model's symmetry axis is the file center and MagicaVoxel mirroring works (user 2026-11-05). Recompute the pivot by the same shift.
 
 ## Pipeline
 

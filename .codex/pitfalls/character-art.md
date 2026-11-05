@@ -152,7 +152,7 @@ Fix: divide the grip point by `CreatureRigView.ArmatureScale` (guard uses normal
 
 ## Eyes and tusks lean the same way
 
-2026-10-26, orc parts: both tusk tips narrowed toward the same X side. The right eye iris was shifted one half voxel, making Stern uneven. Both sides had independent coordinate arithmetic. Draw one eye with its colors/lash, then reflect the whole drawing around the head center; use the same reflection for intact tusks. Keep unequal lengths only for Broken. `Tools/Vox/test_character_orc.py` checks colored-cell symmetry for both genders and intact tusks, pupil centering against the eye opening, and face contacts in all head combinations. A mirrored pair can still look cross-eyed: check pupil centering separately (user correction, 2026-10-27).
+2026-10-26, orc parts: both tusk tips narrowed toward the same X side. The right eye iris was shifted one half voxel, making Stern uneven. Both sides had independent coordinate arithmetic. Draw one eye with its colors/lash, then reflect the whole drawing around the head center; use the same reflection for intact tusks. Keep unequal lengths only for Broken. The orc generator and its test were removed with the orc detail upgrade; the reflection rule still applies to new drafts. A mirrored pair can still look cross-eyed: check pupil centering separately (user correction, 2026-10-27).
 
 <a id="нижняя-челюсть-вместо-всей-морды"></a>
 

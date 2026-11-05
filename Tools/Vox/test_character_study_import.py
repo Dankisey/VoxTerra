@@ -12,9 +12,9 @@ def project_path(*parts):
     return os.path.join(PROJECT_ROOT, *parts)
 
 
-class HumanStudyImportTests(unittest.TestCase):
-    def setUp(self):
-        self.race = study.HUMAN
+class RaceStudyImportChecks:
+    race = None
+    palette_counts = {}
 
     def source_of(self, part):
         return project_path(study.SOURCE_ROOT, self.race["folder"], part["name"] + ".vox")
@@ -57,9 +57,11 @@ class HumanStudyImportTests(unittest.TestCase):
             self.assertEqual(len(part["pivot"]), 3, part["name"])
             self.assertTrue(os.path.isfile(self.source_of(part)), part["name"])
 
-    def test_EveryHandPiece_HasAPivotAndASourceFile_OnItsOwnSide(self):
-        for name in self.race["race"]["hands"]:
-            part = next(part for part in self.race["parts"] if part["name"] == name)
+    def test_EveryOwnHandPiece_HasAPivotAndASourceFile_OnItsOwnSide(self):
+        own_hands = [part for part in self.race["parts"] if part["name"] in self.race["race"]["hands"]]
+
+        for part in own_hands:
+            name = part["name"]
             side = part["bone"][:-len("Hand")]
             bones = [piece["bone"] for piece in part["pieces"]]
 
@@ -76,7 +78,7 @@ class HumanStudyImportTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(names), len(set(names)))
 
-    def test_FirstRampOfEachPalette_IsTheAcceptedStudyLook(self):
+    def test_EachPalette_HoldsTheAcceptedStudyLook(self):
         palettes = self.race["palettes"]
         roles_by_group = {}
 
@@ -93,13 +95,11 @@ class HumanStudyImportTests(unittest.TestCase):
         }
 
         for key, steps in expected.items():
-            first = palettes[key][0]
-            self.assertEqual(first, [steps[step] for step in sorted(steps)], key)
+            accepted = [steps[step] for step in sorted(steps)]
+            self.assertIn(accepted, [ramp[:len(accepted)] for ramp in palettes[key]], key)
 
     def test_Palettes_HaveTheEditorCounts_AndValidSteps(self):
-        counts = {"skin": 5, "hair": 6, "eyes": 5, "clothing": 8}
-
-        for key, count in counts.items():
+        for key, count in self.palette_counts.items():
             ramps = self.race["palettes"][key]
             self.assertEqual(len(ramps), count, key)
 
@@ -111,16 +111,30 @@ class HumanStudyImportTests(unittest.TestCase):
                     self.assertTrue(all(0 <= value <= 255 for value in color), key)
 
     def test_EveryRowPart_IsAnImportedPart(self):
-        names = {part["name"] for part in self.race["parts"]}
+        names = {part["name"] for other in study.RACES.values() for part in other["parts"]}
         race = self.race["race"]
-        referenced = set(race["hands"] + race["feet"] + race["bodyAttachments"])
+        referenced = set(race["hands"] + race["feet"])
         referenced.update(part for name, part in race["hairstyles"] if part)
 
         for gender in race["genders"]:
-            referenced.update([gender["head"], gender["torso"]])
+            referenced.update([gender["head"], gender["torso"]] + gender["bodyAttachments"])
             referenced.update(part for name, part in gender["faces"] + gender["features"] if part)
 
         self.assertEqual(referenced - names, set())
+
+
+class HumanStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
+    race = study.HUMAN
+    palette_counts = {"skin": 16, "hair": 32, "eyes": 32, "clothing": 32}
+
+
+class OrcStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
+    race = study.ORC
+    palette_counts = {"skin": 16, "hair": 32, "eyes": 32, "clothing": 32}
+
+    def test_EyesAndClothing_AreTheSharedPalettes(self):
+        self.assertEqual(self.race["palettes"]["clothing"], study.HUMAN["palettes"]["clothing"])
+        self.assertEqual(self.race["palettes"]["eyes"], study.HUMAN["palettes"]["eyes"])
 
 
 if __name__ == "__main__":

@@ -68,7 +68,7 @@ namespace _Project.Code.Shared.Characters
             float allowedWidth = CharacterCatalogLimits.MAX_PART_WIDTH + SIZE_TOLERANCE;
             float allowedDepth = slot == CharacterSlot.Head
                 ? CharacterCatalogLimits.MAX_HEAD_DEPTH + SIZE_TOLERANCE
-                : allowedWidth;
+                : CharacterCatalogLimits.MAX_PART_DEPTH + SIZE_TOLERANCE;
 
             return size.x <= allowedWidth && size.z <= allowedDepth;
         }
@@ -102,6 +102,7 @@ namespace _Project.Code.Shared.Characters
                 ValidateMainPart(title, gender.TorsoPart, CharacterSlot.Torso, parts, errors);
                 ValidateOptions(title + " " + gender.Name, gender.Faces, CharacterSlot.Head, parts, errors);
                 ValidateOptions(title + " " + gender.Name, gender.Features, CharacterSlot.Attachment, parts, errors);
+                ValidateBodyAttachments(title + " " + gender.Name, gender.BodyAttachments, parts, errors);
             }
 
             ValidateMainPart(title, race.HandLeftPart, CharacterSlot.HandLeft, parts, errors);
@@ -111,16 +112,18 @@ namespace _Project.Code.Shared.Characters
             ValidateMainPart(title, race.FootLeftPart, CharacterSlot.FootLeft, parts, errors);
             ValidateMainPart(title, race.FootRightPart, CharacterSlot.FootRight, parts, errors);
             ValidateOptions(title, race.Hairstyles, CharacterSlot.Attachment, parts, errors);
-
-            for (int index = 0; index < race.BodyAttachments.Length; index++)
-                ValidateMainPart(title, race.BodyAttachments[index], CharacterSlot.Attachment, parts, errors);
-
-            if (race.BodyAttachments.Length > CharacterCatalogLimits.MAX_ATTACHMENTS)
-                errors.Add(title + ": too many permanent attachments");
-
             ValidatePalette(title + " skin", race.SkinColors, errors);
             ValidatePalette(title + " hair", race.HairColors, errors);
             ValidatePalette(title + " eyes", race.EyeColors, errors);
+        }
+
+        private void ValidateBodyAttachments(string title, byte[] attachments, IReadOnlyList<CharacterPart> parts, List<string> errors)
+        {
+            for (int index = 0; index < attachments.Length; index++)
+                ValidateMainPart(title, attachments[index], CharacterSlot.Attachment, parts, errors);
+
+            if (attachments.Length > CharacterCatalogLimits.MAX_ATTACHMENTS)
+                errors.Add(title + ": too many permanent attachments");
         }
 
         private void ValidateOptions(string title, CharacterRaceOption[] options, CharacterSlot allowedSlot, IReadOnlyList<CharacterPart> parts, List<string> errors)

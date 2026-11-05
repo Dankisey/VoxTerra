@@ -31,11 +31,13 @@ MonoBehaviour:
       _part: 57
     - _name: Pale Cheeks Stern
       _part: 58
+    _featureTitle: Tail
     _features:
     - _name: Short
       _part: 68
     - _name: Bushy
       _part: 69
+    _bodyAttachments: 
   - _name: Female
     _headPart: 59
     _torsoPart: 10
@@ -52,11 +54,13 @@ MonoBehaviour:
       _part: 63
     - _name: Pale Cheeks Stern
       _part: 64
+    _featureTitle: Tail
     _features:
     - _name: Short
       _part: 68
     - _name: Bushy
       _part: 69
+    _bodyAttachments: 
   _handLeftPart: 99
   _handRightPart: 100
   _footLeftPart: 5
@@ -72,7 +76,6 @@ MonoBehaviour:
   - _name: Tousled
     _part: 67
   _faceTitle: Face
-  _featureTitle: Tail
   _skinColors:
   - _base: {r: 0.7254902, g: 0.78039217, b: 0.8352941, a: 1}
     _firstShade: {r: 0.7254902, g: 0.78039217, b: 0.8352941, a: 1}

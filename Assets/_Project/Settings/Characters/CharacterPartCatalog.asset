@@ -45,134 +45,6 @@ MonoBehaviour:
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: c5a56667274ff7e4ebd9135c982edeca, type: 3}
     _pieces: []
-  - _id: 37
-    _name: OrcMaleHead
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 03f0dc454e53f7a4ca42cd2ac4a3db6c, type: 3}
-    _pieces: []
-  - _id: 38
-    _name: OrcMaleTorso
-    _slot: 1
-    _bone: 1
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 297eea54feb0c714da13eba184fcd545, type: 3}
-    _pieces: []
-  - _id: 39
-    _name: OrcMaleEyesCalm
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 43e715dccff300441b88562858661447, type: 3}
-    _pieces: []
-  - _id: 40
-    _name: OrcMaleEyesBright
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 4f5d040e1403db740b5ae090ed25fd97, type: 3}
-    _pieces: []
-  - _id: 41
-    _name: OrcMaleEyesStern
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 5f331e34ffbcf77498e132f5c5be71d1, type: 3}
-    _pieces: []
-  - _id: 42
-    _name: OrcFemaleHead
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 641cec31bdeed8f4592734c91c781d05, type: 3}
-    _pieces: []
-  - _id: 43
-    _name: OrcFemaleTorso
-    _slot: 1
-    _bone: 1
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 2ee1a091971d6954a9c023dd8dae4aa2, type: 3}
-    _pieces: []
-  - _id: 44
-    _name: OrcFemaleEyesCalm
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 71430c86758eea14ab17b5fff5ba65b0, type: 3}
-    _pieces: []
-  - _id: 45
-    _name: OrcFemaleEyesBright
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 30b6bd08e5c89d245a1ccbebcc1b2b46, type: 3}
-    _pieces: []
-  - _id: 46
-    _name: OrcFemaleEyesStern
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: cde3c1841fd652f4a8b7ee1ea355ca27, type: 3}
-    _pieces: []
-  - _id: 47
-    _name: OrcHairMohawk
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: f46f06bee3f6d7643a7fefb3080b54e4, type: 3}
-    _pieces: []
-  - _id: 48
-    _name: OrcHairTopknot
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 7cb5932e02e37074a8402468f63dc787, type: 3}
-    _pieces: []
-  - _id: 49
-    _name: OrcHairBald
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: a0d5af194b0d6b34a95edff68161537f, type: 3}
-    _pieces: []
-  - _id: 50
-    _name: OrcTusksSmall
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 2aa255422783e624a9ffed85dca8345e, type: 3}
-    _pieces: []
-  - _id: 51
-    _name: OrcTusksLarge
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 2a32e66754321804caadcd88fd498f81, type: 3}
-    _pieces: []
-  - _id: 52
-    _name: OrcTusksBroken
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: ed872f71852d38841ae48df1b406d0f1, type: 3}
-    _pieces: []
   - _id: 53
     _name: WolfMaleClassicCalm
     _slot: 0
@@ -693,12 +565,180 @@ MonoBehaviour:
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 31780f269943fc548b6288994379f4a0, type: 3}
     _pieces: []
+  - _id: 37
+    _name: OrcMaleHead
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 5446bde4423bfe04c9d1551474e56799, type: 3}
+    _pieces: []
+  - _id: 38
+    _name: OrcMaleTorso
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: fc8576954338c664eb5a8694820e9e9e, type: 3}
+    _pieces: []
+  - _id: 42
+    _name: OrcFemaleHead
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: fe0ffd33c4ed98f47bc4bfb98c284541, type: 3}
+    _pieces: []
+  - _id: 43
+    _name: OrcFemaleTorso
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: ad9c85b8decd5e04e850c8926cb3c05c, type: 3}
+    _pieces: []
+  - _id: 47
+    _name: OrcHairMohawk
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 687097829cd62684783e0f93ffe0b8b6, type: 3}
+    _pieces: []
+  - _id: 48
+    _name: OrcHairTopknot
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 34f6bef1dbb2f3c45af9a196bf82fc41, type: 3}
+    _pieces: []
+  - _id: 50
+    _name: OrcTusksSmall
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: a3748ecb9f28877428d73c9261780e88, type: 3}
+    _pieces: []
+  - _id: 51
+    _name: OrcTusksLarge
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 217ed25f6a698334bb634cac67211801, type: 3}
+    _pieces: []
+  - _id: 52
+    _name: OrcTusksBroken
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 19c0bd37780dff047a08d098155904cc, type: 3}
+    _pieces: []
+  - _id: 103
+    _name: OrcMaleBrows
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: edbdb31b90c823c40af4269e78f4f0af, type: 3}
+    _pieces: []
+  - _id: 104
+    _name: OrcFemaleBrows
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: a9bcdffb6fd330a44a79eb19b15b8f80, type: 3}
+    _pieces: []
+  - _id: 105
+    _name: OrcFootLeft
+    _slot: 4
+    _bone: 17
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 1e5bcf844dedb934d82f9382dca99e13, type: 3}
+    _pieces: []
+  - _id: 106
+    _name: OrcFootRight
+    _slot: 5
+    _bone: 20
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: d93b70c2f41260a4aa180f63e9fda3ed, type: 3}
+    _pieces: []
   _races:
   - {fileID: 11400000, guid: 13e218e461d22ca44b4af2c9fd90260e, type: 2}
   - {fileID: 11400000, guid: d1df21454415f4a45801c2ead662e8c0, type: 2}
   - {fileID: 11400000, guid: eacee7a9e81393c43b6f2daab3d7b7c2, type: 2}
   - {fileID: 11400000, guid: 78b21e1554da70e45b1b25f35c9d6586, type: 2}
   _clothingColors:
+  - _base: {r: 0.2627451, g: 0.27058825, b: 0.28627452, a: 1}
+    _firstShade: {r: 0.13333334, g: 0.13725491, b: 0.13725491, a: 1}
+    _secondShade: {r: 0, g: 0, b: 0, a: 1}
+    _thirdShade: {r: 0, g: 0, b: 0, a: 1}
+  - _base: {r: 0.35686275, g: 0.36078432, b: 0.4117647, a: 1}
+    _firstShade: {r: 0.28235295, g: 0.2784314, b: 0.3019608, a: 1}
+    _secondShade: {r: 0.1764706, g: 0.19215687, b: 0.21176471, a: 1}
+    _thirdShade: {r: 0.1764706, g: 0.19215687, b: 0.21176471, a: 1}
+  - _base: {r: 0.5176471, g: 0.5294118, b: 0.58431375, a: 1}
+    _firstShade: {r: 0.4509804, g: 0.4509804, b: 0.49803922, a: 1}
+    _secondShade: {r: 0.35686275, g: 0.36078432, b: 0.4117647, a: 1}
+    _thirdShade: {r: 0.35686275, g: 0.36078432, b: 0.4117647, a: 1}
+  - _base: {r: 0.67058825, g: 0.68235296, b: 0.74509805, a: 1}
+    _firstShade: {r: 0.5176471, g: 0.5294118, b: 0.58431375, a: 1}
+    _secondShade: {r: 0.4509804, g: 0.4509804, b: 0.49803922, a: 1}
+    _thirdShade: {r: 0.4509804, g: 0.4509804, b: 0.49803922, a: 1}
+  - _base: {r: 0.9607843, g: 0.96862745, b: 0.98039216, a: 1}
+    _firstShade: {r: 0.8039216, g: 0.8235294, b: 0.85490197, a: 1}
+    _secondShade: {r: 0.6509804, g: 0.68235296, b: 0.7294118, a: 1}
+    _thirdShade: {r: 0.6509804, g: 0.68235296, b: 0.7294118, a: 1}
+  - _base: {r: 0.44705883, g: 0.3529412, b: 0.31764707, a: 1}
+    _firstShade: {r: 0.36862746, g: 0.27450982, b: 0.27450982, a: 1}
+    _secondShade: {r: 0.2901961, g: 0.20784314, b: 0.23529412, a: 1}
+    _thirdShade: {r: 0.2901961, g: 0.20784314, b: 0.23529412, a: 1}
+  - _base: {r: 0.61960787, g: 0.54901963, b: 0.4745098, a: 1}
+    _firstShade: {r: 0.52156866, g: 0.45882353, b: 0.39607844, a: 1}
+    _secondShade: {r: 0.38431373, g: 0.3647059, b: 0.32941177, a: 1}
+    _thirdShade: {r: 0.38431373, g: 0.3647059, b: 0.32941177, a: 1}
+  - _base: {r: 0.69803923, g: 0.5647059, b: 0.38431373, a: 1}
+    _firstShade: {r: 0.6, g: 0.4745098, b: 0.31764707, a: 1}
+    _secondShade: {r: 0.49411765, g: 0.38039216, b: 0.26666668, a: 1}
+    _thirdShade: {r: 0.49411765, g: 0.38039216, b: 0.26666668, a: 1}
+  - _base: {r: 0.8039216, g: 0.36862746, b: 0.27450982, a: 1}
+    _firstShade: {r: 0.7137255, g: 0.3019608, b: 0.27450982, a: 1}
+    _secondShade: {r: 0.5803922, g: 0.21176471, b: 0.22745098, a: 1}
+    _thirdShade: {r: 0.5803922, g: 0.21176471, b: 0.22745098, a: 1}
+  - _base: {r: 0.7137255, g: 0.23529412, b: 0.20784314, a: 1}
+    _firstShade: {r: 0.50980395, g: 0.12941177, b: 0.11372549, a: 1}
+    _secondShade: {r: 0.36862746, g: 0.02745098, b: 0.06666667, a: 1}
+    _thirdShade: {r: 0.36862746, g: 0.02745098, b: 0.06666667, a: 1}
+  - _base: {r: 0.5647059, g: 0.27450982, b: 0.2784314, a: 1}
+    _firstShade: {r: 0.43137255, g: 0.14117648, b: 0.20392157, a: 1}
+    _secondShade: {r: 0.37254903, g: 0.03529412, b: 0.14901961, a: 1}
+    _thirdShade: {r: 0.37254903, g: 0.03529412, b: 0.14901961, a: 1}
+  - _base: {r: 0.9137255, g: 0.5254902, b: 0.15294118, a: 1}
+    _firstShade: {r: 0.7490196, g: 0.3529412, b: 0.24313726, a: 1}
+    _secondShade: {r: 0.6117647, g: 0.2, b: 0.15294118, a: 1}
+    _thirdShade: {r: 0.6117647, g: 0.2, b: 0.15294118, a: 1}
+  - _base: {r: 0.9098039, g: 0.8235294, b: 0.29411766, a: 1}
+    _firstShade: {r: 0.81960785, g: 0.6666667, b: 0.22352941, a: 1}
+    _secondShade: {r: 0.7294118, g: 0.53333336, b: 0.18039216, a: 1}
+    _thirdShade: {r: 0.7294118, g: 0.53333336, b: 0.18039216, a: 1}
+  - _base: {r: 0.81960785, g: 0.6666667, b: 0.22352941, a: 1}
+    _firstShade: {r: 0.7294118, g: 0.53333336, b: 0.18039216, a: 1}
+    _secondShade: {r: 0.61960787, g: 0.39607844, b: 0.1254902, a: 1}
+    _thirdShade: {r: 0.61960787, g: 0.39607844, b: 0.1254902, a: 1}
+  - _base: {r: 0.972549, g: 0.3647059, b: 0.5019608, a: 1}
+    _firstShade: {r: 0.8509804, g: 0.2901961, b: 0.4117647, a: 1}
+    _secondShade: {r: 0.62352943, g: 0.23137255, b: 0.32156864, a: 1}
+    _thirdShade: {r: 0.62352943, g: 0.23137255, b: 0.32156864, a: 1}
+  - _base: {r: 0.5921569, g: 0.32941177, b: 0.45882353, a: 1}
+    _firstShade: {r: 0.4, g: 0.21176471, b: 0.34901962, a: 1}
+    _secondShade: {r: 0.28627452, g: 0.15686275, b: 0.23921569, a: 1}
+    _thirdShade: {r: 0.28627452, g: 0.15686275, b: 0.23921569, a: 1}
   - _base: {r: 0.13725491, g: 0.19607843, b: 0.3019608, a: 1}
     _firstShade: {r: 0.11372549, g: 0.17254902, b: 0.2627451, a: 1}
     _secondShade: {r: 0.09411765, g: 0.12156863, b: 0.18431373, a: 1}
@@ -707,27 +747,59 @@ MonoBehaviour:
     _firstShade: {r: 0.31764707, g: 0.39607844, b: 0.68235296, a: 1}
     _secondShade: {r: 0.23921569, g: 0.3137255, b: 0.5137255, a: 1}
     _thirdShade: {r: 0.23921569, g: 0.3137255, b: 0.5137255, a: 1}
-  - _base: {r: 0.8039216, g: 0.36862746, b: 0.27450982, a: 1}
-    _firstShade: {r: 0.7137255, g: 0.3019608, b: 0.27450982, a: 1}
-    _secondShade: {r: 0.5803922, g: 0.21176471, b: 0.22745098, a: 1}
-    _thirdShade: {r: 0.5803922, g: 0.21176471, b: 0.22745098, a: 1}
-  - _base: {r: 0.28627452, g: 0.5372549, b: 0.3764706, a: 1}
-    _firstShade: {r: 0.25490198, g: 0.45490196, b: 0.33333334, a: 1}
-    _secondShade: {r: 0.19607843, g: 0.36078432, b: 0.2509804, a: 1}
-    _thirdShade: {r: 0.19607843, g: 0.36078432, b: 0.2509804, a: 1}
-  - _base: {r: 0.9098039, g: 0.8235294, b: 0.29411766, a: 1}
-    _firstShade: {r: 0.81960785, g: 0.6666667, b: 0.22352941, a: 1}
-    _secondShade: {r: 0.7294118, g: 0.53333336, b: 0.18039216, a: 1}
-    _thirdShade: {r: 0.7294118, g: 0.53333336, b: 0.18039216, a: 1}
+  - _base: {r: 0.2509804, g: 0.5921569, b: 0.91764706, a: 1}
+    _firstShade: {r: 0.078431375, g: 0.4627451, b: 0.7529412, a: 1}
+    _secondShade: {r: 0.0627451, g: 0.3647059, b: 0.63529414, a: 1}
+    _thirdShade: {r: 0.0627451, g: 0.3647059, b: 0.63529414, a: 1}
+  - _base: {r: 0.19607843, g: 0.54901963, b: 0.654902, a: 1}
+    _firstShade: {r: 0, g: 0.43529412, b: 0.5372549, a: 1}
+    _secondShade: {r: 0.043137256, g: 0.4, b: 0.49803922, a: 1}
+    _thirdShade: {r: 0.043137256, g: 0.4, b: 0.49803922, a: 1}
+  - _base: {r: 0, g: 0.50980395, b: 0.4745098, a: 1}
+    _firstShade: {r: 0, g: 0.41960785, b: 0.42745098, a: 1}
+    _secondShade: {r: 0, g: 0.31764707, b: 0.38431373, a: 1}
+    _thirdShade: {r: 0, g: 0.31764707, b: 0.38431373, a: 1}
+  - _base: {r: 0.5254902, g: 0.5647059, b: 0.69803923, a: 1}
+    _firstShade: {r: 0.47843137, g: 0.46666667, b: 0.6, a: 1}
+    _secondShade: {r: 0.38039216, g: 0.37254903, b: 0.5176471, a: 1}
+    _thirdShade: {r: 0.38039216, g: 0.37254903, b: 0.5176471, a: 1}
   - _base: {r: 0.4745098, g: 0.39215687, b: 0.7294118, a: 1}
     _firstShade: {r: 0.39215687, g: 0.39607844, b: 0.6156863, a: 1}
     _secondShade: {r: 0.34509805, g: 0.2901961, b: 0.49803922, a: 1}
     _thirdShade: {r: 0.34509805, g: 0.2901961, b: 0.49803922, a: 1}
-  - _base: {r: 0.5176471, g: 0.5294118, b: 0.58431375, a: 1}
-    _firstShade: {r: 0.4509804, g: 0.4509804, b: 0.49803922, a: 1}
-    _secondShade: {r: 0.35686275, g: 0.36078432, b: 0.4117647, a: 1}
-    _thirdShade: {r: 0.35686275, g: 0.36078432, b: 0.4117647, a: 1}
-  - _base: {r: 0.9607843, g: 0.96862745, b: 0.98039216, a: 1}
-    _firstShade: {r: 0.8039216, g: 0.8235294, b: 0.85490197, a: 1}
-    _secondShade: {r: 0.6509804, g: 0.68235296, b: 0.7294118, a: 1}
-    _thirdShade: {r: 0.6509804, g: 0.68235296, b: 0.7294118, a: 1}
+  - _base: {r: 0.47058824, g: 0.46666667, b: 0.75686276, a: 1}
+    _firstShade: {r: 0.39215687, g: 0.39607844, b: 0.6156863, a: 1}
+    _secondShade: {r: 0.2901961, g: 0.32156864, b: 0.5019608, a: 1}
+    _thirdShade: {r: 0.2901961, g: 0.32156864, b: 0.5019608, a: 1}
+  - _base: {r: 0.28627452, g: 0.5372549, b: 0.3764706, a: 1}
+    _firstShade: {r: 0.25490198, g: 0.45490196, b: 0.33333334, a: 1}
+    _secondShade: {r: 0.19607843, g: 0.36078432, b: 0.2509804, a: 1}
+    _thirdShade: {r: 0.19607843, g: 0.36078432, b: 0.2509804, a: 1}
+  - _base: {r: 0.18431373, g: 0.4117647, b: 0.047058824, a: 1}
+    _firstShade: {r: 0.13333334, g: 0.34901962, b: 0.09411765, a: 1}
+    _secondShade: {r: 0.09019608, g: 0.2901961, b: 0.105882354, a: 1}
+    _thirdShade: {r: 0.09019608, g: 0.2901961, b: 0.105882354, a: 1}
+  - _base: {r: 0.49019608, g: 0.6431373, b: 0.1764706, a: 1}
+    _firstShade: {r: 0.31764707, g: 0.53333336, b: 0.13333334, a: 1}
+    _secondShade: {r: 0.18431373, g: 0.4117647, b: 0.047058824, a: 1}
+    _thirdShade: {r: 0.18431373, g: 0.4117647, b: 0.047058824, a: 1}
+  - _base: {r: 0.41960785, g: 0.5176471, b: 0.1764706, a: 1}
+    _firstShade: {r: 0.34509805, g: 0.44313726, b: 0.17254902, a: 1}
+    _secondShade: {r: 0.29803923, g: 0.37254903, b: 0.2, a: 1}
+    _thirdShade: {r: 0.29803923, g: 0.37254903, b: 0.2, a: 1}
+  - _base: {r: 0.5882353, g: 0.6039216, b: 0.14901961, a: 1}
+    _firstShade: {r: 0.4862745, g: 0.5137255, b: 0.11764706, a: 1}
+    _secondShade: {r: 0.38039216, g: 0.4509804, b: 0.03137255, a: 1}
+    _thirdShade: {r: 0.38039216, g: 0.4509804, b: 0.03137255, a: 1}
+  - _base: {r: 0.44313726, g: 0.58431375, b: 0.49019608, a: 1}
+    _firstShade: {r: 0.35686275, g: 0.48235294, b: 0.4117647, a: 1}
+    _secondShade: {r: 0.2784314, g: 0.39607844, b: 0.3529412, a: 1}
+    _thirdShade: {r: 0.2784314, g: 0.39607844, b: 0.3529412, a: 1}
+  - _base: {r: 0.21960784, g: 0.31764707, b: 0.2509804, a: 1}
+    _firstShade: {r: 0.18431373, g: 0.24705882, b: 0.21960784, a: 1}
+    _secondShade: {r: 0.101960786, g: 0.2, b: 0.17254902, a: 1}
+    _thirdShade: {r: 0.101960786, g: 0.2, b: 0.17254902, a: 1}
+  - _base: {r: 0, g: 0.7490196, b: 0.6392157, a: 1}
+    _firstShade: {r: 0, g: 0.627451, b: 0.5294118, a: 1}
+    _secondShade: {r: 0, g: 0.50980395, b: 0.4745098, a: 1}
+    _thirdShade: {r: 0, g: 0.50980395, b: 0.4745098, a: 1}

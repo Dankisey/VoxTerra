@@ -18,8 +18,14 @@ namespace _Project.Code.Shared.Characters
         [Tooltip("Options of the race's face row for this gender. Keep the same count in every gender so a gender change keeps the choice. An empty list hides the row.")]
         [SerializeField] private CharacterRaceOption[] _faces = new CharacterRaceOption[0];
 
-        [Tooltip("Options of the race's feature row for this gender, such as beards. An empty list hides the row.")]
+        [Tooltip("Title of the feature row in the editor for this gender, such as Beard, Tusks, or Tail.")]
+        [SerializeField] private string _featureTitle = "Feature";
+
+        [Tooltip("Options of the feature row for this gender, such as beards. An empty list hides the row.")]
         [SerializeField] private CharacterRaceOption[] _features = new CharacterRaceOption[0];
+
+        [Tooltip("Parts always present for this gender, without an editor choice, such as brows or a tail.")]
+        [SerializeField] private byte[] _bodyAttachments = new byte[0];
 
         public CharacterGender()
         {
@@ -36,7 +42,9 @@ namespace _Project.Code.Shared.Characters
         public byte HeadPart => _headPart;
         public byte TorsoPart => _torsoPart;
         public CharacterRaceOption[] Faces => _faces;
+        public string FeatureTitle => _featureTitle;
         public CharacterRaceOption[] Features => _features;
+        public byte[] BodyAttachments => _bodyAttachments;
 
         public CharacterGender WithFaces(CharacterRaceOption[] faces)
         {
@@ -45,9 +53,23 @@ namespace _Project.Code.Shared.Characters
             return this;
         }
 
+        public CharacterGender WithFeatureTitle(string title)
+        {
+            _featureTitle = title;
+
+            return this;
+        }
+
         public CharacterGender WithFeatures(CharacterRaceOption[] features)
         {
             _features = features;
+
+            return this;
+        }
+
+        public CharacterGender WithBodyAttachments(byte[] parts)
+        {
+            _bodyAttachments = parts;
 
             return this;
         }

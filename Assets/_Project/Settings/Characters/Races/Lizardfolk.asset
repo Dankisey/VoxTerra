@@ -23,6 +23,7 @@ MonoBehaviour:
       _part: 80
     - _name: Open
       _part: 81
+    _featureTitle: Extra
     _features:
     - _name: Horns
       _part: 84
@@ -30,6 +31,7 @@ MonoBehaviour:
       _part: 86
     - _name: Webbed crest
       _part: 88
+    _bodyAttachments: 5c5d5e
   - _name: Female
     _headPart: 82
     _torsoPart: 91
@@ -38,6 +40,7 @@ MonoBehaviour:
       _part: 82
     - _name: Open
       _part: 83
+    _featureTitle: Extra
     _features:
     - _name: Horns
       _part: 85
@@ -45,15 +48,14 @@ MonoBehaviour:
       _part: 87
     - _name: Webbed crest
       _part: 89
+    _bodyAttachments: 5c5d5e
   _handLeftPart: 99
   _handRightPart: 100
   _footLeftPart: 5
   _footRightPart: 6
-  _bodyAttachments: 5c5d5e
   _hairstyleTitle: Hairstyle
   _hairstyles: []
   _faceTitle: Eyes
-  _featureTitle: Extra
   _skinColors:
   - _base: {r: 0.59607846, g: 0.7019608, b: 0.53333336, a: 1}
     _firstShade: {r: 0.59607846, g: 0.7019608, b: 0.53333336, a: 1}

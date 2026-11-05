@@ -17,6 +17,7 @@ namespace _Project.Code.Editor.Characters
     public sealed class RaceContentBuilder
     {
         private const string HUMAN_MANIFEST_PATH = "Assets/_Project/Art/Parts/Human/HumanParts.json";
+        private const string ORC_MANIFEST_PATH = "Assets/_Project/Art/Parts/Orc/OrcParts.json";
         private const string CONFIGS_LABEL = "configs";
         private const float COLOR_MAX = 255f;
 
@@ -27,6 +28,12 @@ namespace _Project.Code.Editor.Characters
         private static void BuildHumanFromMenu()
         {
             new RaceContentBuilder().Build(HUMAN_MANIFEST_PATH);
+        }
+
+        [MenuItem("VoxTerra/Characters/Build Orc Content")]
+        private static void BuildOrcFromMenu()
+        {
+            new RaceContentBuilder().Build(ORC_MANIFEST_PATH);
         }
 
         public void Build(string manifestPath)
@@ -40,7 +47,7 @@ namespace _Project.Code.Editor.Characters
             string folder = Path.GetDirectoryName(manifestPath).Replace('\\', '/');
             ValidateOwnership(catalog, manifest);
             List<CharacterPart> parts = ImportParts(catalog, manifest, folder);
-            CharacterRace candidate = CreateRace(manifest);
+            CharacterRace candidate = CreateRace(manifest, parts);
             List<CharacterRace> races = ReplaceRace(catalog.Races, manifest.id, candidate);
             ColorRamp[] clothing = RampsOf(manifest.palettes.clothing);
 
@@ -207,22 +214,21 @@ namespace _Project.Code.Editor.Characters
             return mesh;
         }
 
-        private CharacterRace CreateRace(Manifest manifest)
+        private CharacterRace CreateRace(Manifest manifest, List<CharacterPart> parts)
         {
             CharacterRace race = ScriptableObject.CreateInstance<CharacterRace>();
             race.name = manifest.name;
             CharacterGender[] genders = new CharacterGender[manifest.genders.Length];
 
             for (int index = 0; index < genders.Length; index++)
-                genders[index] = GenderOf(manifest, manifest.genders[index]);
+                genders[index] = GenderOf(parts, manifest.genders[index]);
 
             race.ApplyBodyForAuthoring((byte)manifest.id, manifest.name, genders,
-                IdOf(manifest, manifest.hands[0]), IdOf(manifest, manifest.hands[1]),
-                IdOf(manifest, manifest.feet[0]), IdOf(manifest, manifest.feet[1])
+                IdOf(parts, manifest.hands[0]), IdOf(parts, manifest.hands[1]),
+                IdOf(parts, manifest.feet[0]), IdOf(parts, manifest.feet[1])
             );
-            race.ApplyAttachmentsForAuthoring(IdsOf(manifest, manifest.bodyAttachments));
-            race.ApplyRowTitlesForAuthoring(manifest.hairstyleTitle, manifest.faceTitle, manifest.featureTitle);
-            race.ApplyHairstylesForAuthoring(OptionsOf(manifest, manifest.hairstyles));
+            race.ApplyRowTitlesForAuthoring(manifest.hairstyleTitle, manifest.faceTitle);
+            race.ApplyHairstylesForAuthoring(OptionsOf(parts, manifest.hairstyles));
             race.ApplyPalettesForAuthoring(
                 RampsOf(manifest.palettes.skin),
                 RampsOf(manifest.palettes.hair),
@@ -232,21 +238,23 @@ namespace _Project.Code.Editor.Characters
             return race;
         }
 
-        private CharacterGender GenderOf(Manifest manifest, GenderImport gender)
+        private CharacterGender GenderOf(List<CharacterPart> parts, GenderImport gender)
         {
-            return new CharacterGender(gender.name, IdOf(manifest, gender.head), IdOf(manifest, gender.torso))
-                .WithFaces(OptionsOf(manifest, gender.faces))
-                .WithFeatures(OptionsOf(manifest, gender.features));
+            return new CharacterGender(gender.name, IdOf(parts, gender.head), IdOf(parts, gender.torso))
+                .WithFaces(OptionsOf(parts, gender.faces))
+                .WithFeatureTitle(gender.featureTitle)
+                .WithFeatures(OptionsOf(parts, gender.features))
+                .WithBodyAttachments(IdsOf(parts, gender.bodyAttachments));
         }
 
-        private CharacterRaceOption[] OptionsOf(Manifest manifest, OptionImport[] imports)
+        private CharacterRaceOption[] OptionsOf(List<CharacterPart> parts, OptionImport[] imports)
         {
             CharacterRaceOption[] options = new CharacterRaceOption[imports.Length];
 
             for (int index = 0; index < imports.Length; index++)
             {
                 bool isEmpty = string.IsNullOrEmpty(imports[index].part);
-                byte part = isEmpty ? CharacterRaceOption.NO_PART : IdOf(manifest, imports[index].part);
+                byte part = isEmpty ? CharacterRaceOption.NO_PART : IdOf(parts, imports[index].part);
                 options[index] = new CharacterRaceOption(imports[index].name, part);
             }
 
@@ -386,23 +394,23 @@ namespace _Project.Code.Editor.Characters
             return false;
         }
 
-        private byte IdOf(Manifest manifest, string name)
+        private byte IdOf(List<CharacterPart> parts, string name)
         {
-            foreach (PartImport part in manifest.parts)
+            for (int index = 0; index < parts.Count; index++)
             {
-                if (part.name == name)
-                    return (byte)part.id;
+                if (parts[index].Name == name)
+                    return parts[index].Id;
             }
 
-            throw new InvalidOperationException("The race manifest references an unknown part: " + name);
+            throw new InvalidOperationException("The race manifest references a part that is neither in it nor in the catalog: " + name);
         }
 
-        private byte[] IdsOf(Manifest manifest, string[] names)
+        private byte[] IdsOf(List<CharacterPart> parts, string[] names)
         {
             byte[] ids = new byte[names.Length];
 
             for (int index = 0; index < names.Length; index++)
-                ids[index] = IdOf(manifest, names[index]);
+                ids[index] = IdOf(parts, names[index]);
 
             return ids;
         }
@@ -415,10 +423,8 @@ namespace _Project.Code.Editor.Characters
             public string asset;
             public string hairstyleTitle;
             public string faceTitle;
-            public string featureTitle;
             public string[] hands;
             public string[] feet;
-            public string[] bodyAttachments;
             public OptionImport[] hairstyles;
             public GenderImport[] genders;
             public PartImport[] parts;
@@ -433,7 +439,9 @@ namespace _Project.Code.Editor.Characters
             public string head;
             public string torso;
             public OptionImport[] faces;
+            public string featureTitle;
             public OptionImport[] features;
+            public string[] bodyAttachments;
         }
 
         [Serializable]

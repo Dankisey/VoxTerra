@@ -59,7 +59,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
                 AppearanceRow.Gender => GENDER_TITLE,
                 AppearanceRow.Hairstyle => race != null ? race.HairstyleTitle : string.Empty,
                 AppearanceRow.Face => race != null ? race.FaceTitle : string.Empty,
-                _ => race != null ? race.FeatureTitle : string.Empty
+                _ => race != null ? GenderOf(race, appearance).FeatureTitle : string.Empty
             };
         }
 

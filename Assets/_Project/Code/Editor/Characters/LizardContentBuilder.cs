@@ -257,8 +257,7 @@ namespace _Project.Code.Editor.Characters
             race.ApplyBodyForAuthoring(RACE_ID, RACE_NAME, new[] { male, female },
                 reference.HandLeftPart, reference.HandRightPart, reference.FootLeftPart, reference.FootRightPart
             );
-            race.ApplyAttachmentsForAuthoring(new[] { IdOf("TailBase"), IdOf("TailMiddle"), IdOf("TailTip") });
-            race.ApplyRowTitlesForAuthoring("Hairstyle", "Eyes", "Extra");
+            race.ApplyRowTitlesForAuthoring("Hairstyle", "Eyes");
             race.ApplyHairstylesForAuthoring(Array.Empty<CharacterRaceOption>());
             race.ApplyPalettesForAuthoring(ColorsOf(manifest.skinColors), new[] { new ColorRamp(Color.white) }, ColorsOf(manifest.eyeColors));
 
@@ -273,12 +272,14 @@ namespace _Project.Code.Editor.Characters
                     new CharacterRaceOption("Neutral", IdOf(name + "HeadNeutral")),
                     new CharacterRaceOption("Open", IdOf(name + "HeadOpen"))
                 })
+                .WithFeatureTitle("Extra")
                 .WithFeatures(new[]
                 {
                     new CharacterRaceOption("Horns", IdOf(name + "Horns")),
                     new CharacterRaceOption("Frill", IdOf(name + "Frill")),
                     new CharacterRaceOption("Webbed crest", IdOf(name + "WebbedCrest"))
-                });
+                })
+                .WithBodyAttachments(new[] { IdOf("TailBase"), IdOf("TailMiddle"), IdOf("TailTip") });
         }
 
         private ColorRamp[] ColorsOf(ColorImport[] values)
