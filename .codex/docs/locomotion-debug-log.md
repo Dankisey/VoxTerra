@@ -352,6 +352,12 @@ Symptom after the turn fix: in free mode a reversal left the feet facing back fo
 
 **Instant step-ups, 2026-11-04.** User: with jump held while running uphill the feet flew away further each frame, and the step-up itself was too fast and unlike common practice. Cause: chained jump step-ups kept `SteppingUp` for hundreds of frames, so the stepper never replanted and stretched the planted leg up to `StepUpLegReach` (2.45 m measured on 2–4 block terraces). Fix (user choice): the simulation now steps like other engines, the move is repeated from the ledge top in the same tick at the same horizontal speed (`StepUpRules.MoveThroughVoxelsSteppingUp`), and `StepUpSmoothing` shows the body catching up over about 0.12 s. Same probe after the fix: at most 1.35 m from the root on the detecting frame. `SteppingUp`, `StepUpDirection`, and `StepSpeed` are gone; `StepHeight` replaced `StepUp`. **[visual]:** walk, run, and jump-hold up stairs; mobs on steps.
 
+<a id="ходьба-боком-в-бою"></a>
+
+## Combat strafing, 2026-11-06
+
+Symptom: in combat mode, walking sideways put both feet far to the side of the body, toes along the travel, stepping together. Cause: the heading catch-up rule from the sharp-turn fix treats any body more than 30° off its travel as turning toward it; a combat body faces the aim, so a strafe kept a permanent 90° catch-up, turning targets and plant yaw by the whole gap. A goblin archer in its 90° bow stance hit the same rule (its `GoblinShotWhileBackingAway` reference was recorded with it and is re-recorded). Fix: catch-up only for a body that turns to its travel ([character-presentation.md](../rules/character-presentation.md#шагатель)). Measured strafe right at 4 m/s (combat mode walks): before 186 planted turned-away frames, 207 frames without support, feet center up to 0.81 m from the body; after 0, 0, 0.51 m (straight walk 0.27 m; the sideways stride is about 1.7 m with the accepted ±0.24 m diagonal split). Test: `HumanoidGaitStandTests.StrafingInCombatMode_KeepsTheFeetUnderTheBodyFacingItsHeading` (fails on the old code).
+
 <a id="диагностика"></a>
 
 ## Diagnostics

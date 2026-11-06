@@ -25,6 +25,7 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class FootPlacementScenarioTests
     {
+        private const bool IS_OUT_OF_STANCE = false;
         private const float FRAME_SECONDS = 1f / 60f;
         private const float ANKLE_HEIGHT = 0.125f;
         private const float HIP_HEIGHT = 0.5f;
@@ -255,7 +256,7 @@ namespace _Project.Code.Tests.Characters
             stepUp.Advance(root, true, NORMAL_SCALE, FRAME_SECONDS, _settings.Body);
             stepUp.Advance(raised, true, NORMAL_SCALE, FRAME_SECONDS, _settings.Body);
 
-            layer.Advance(input, raised - new float3(0f, stepUp.Drop, 0f), quaternion.identity, _body, _world, stepUp);
+            layer.Advance(input, raised - new float3(0f, stepUp.Drop, 0f), quaternion.identity, IS_OUT_OF_STANCE, _body, _world, stepUp);
 
             Assert.AreEqual(FootPlacementMode.StepUp, _feet.Mode);
             Assert.IsFalse(_feet.IsAirborne);
@@ -263,7 +264,7 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 0; frame < CATCH_UP_FRAMES; frame++)
                 stepUp.Advance(raised, true, NORMAL_SCALE, FRAME_SECONDS, _settings.Body);
 
-            layer.Advance(input, raised, quaternion.identity, _body, _world, stepUp);
+            layer.Advance(input, raised, quaternion.identity, IS_OUT_OF_STANCE, _body, _world, stepUp);
 
             Assert.AreEqual(FootPlacementMode.Air, _feet.Mode);
         }

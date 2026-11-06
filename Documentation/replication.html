@@ -18,7 +18,7 @@
 <tr><td>Боец</td><td>Health, Dead, TeamId, PvPEnabled, Player, Mob</td><td>Полоска здоровья, смерть, отношение к цели, вид сущности.</td></tr>
 <tr><td>Действие</td><td>CombatActionState, EquippedWeaponId, CombatModeUntilTick</td><td>Поза действия и состояние оружия.</td></tr>
 <tr><td>Эффекты и движение</td><td>CombatStatuses, CombatStats, Velocity, Grounded, Climb, Swimming, Glide</td><td>Защита, невидимость, параметры, походка, опора Stagger-позы, поза на стене, в воде и на планере.</td></tr>
-<tr><td>Моб</td><td>MobSpeciesId, CapsuleShape, BodyHitbox, MobFaction, MobAimPoint</td><td>Тело, формы движения и попадания, отношения фракций и серверная точка прицела лука. Незаданный бит отношений означает нейтральность; PvP-команды игроков существуют отдельно.</td></tr>
+<tr><td>Моб</td><td>MobSpeciesId, CapsuleShape, BodyHitbox, MobFaction, MobAimPoint, MobAlert, MobLooksWhileMoving</td><td>Тело, формы движения и попадания, отношения фракций, серверная точка прицела лука, флаги «есть враг» (оружие наготове) и «смотрит на цель на ходу» (ноги шагают боком, а не разворачиваются по движению). Незаданный бит отношений означает нейтральность; PvP-команды игроков существуют отдельно.</td></tr>
 </tbody></table></div>
 <p>Положение и поворот идут через NetworkTransform. Ввод и полный снимок владельца, данные сессии и разовые эффекты используют <a href="networking.html#channels">свои потоки</a>. Внешность, взгляд, тело и набор способностей игрока тоже идут компонентами; SyncVar остался только у <code>NetworkId</code>.</p>
 

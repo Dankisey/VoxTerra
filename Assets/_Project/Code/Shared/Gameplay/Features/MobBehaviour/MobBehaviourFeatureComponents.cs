@@ -110,6 +110,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     {
     }
 
+    [Game, Replicated]
+    public sealed class MobLooksWhileMovingComponent : IComponent
+    {
+    }
+
     [Game]
     public sealed class MobStatusSelfRequestComponent : IComponent
     {

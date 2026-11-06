@@ -66,6 +66,8 @@ namespace _Project.Code.Tests.Characters
         private const float MIN_STEP_UP_LEAN_DEGREES = 8f;
         private const float FULL_STAMINA = 100f;
         private const float SWIM_SPEED_SHARE = 0.8f;
+        private const float MAX_STRAFE_FEET_CENTER_OFFSET = 0.6f;
+        private const int MOST_STRAFE_FRAMES_WITHOUT_SUPPORT = 0;
 
         private readonly float2 _forward = new float2(0f, 1f);
         private readonly float2 _back = new float2(0f, -1f);
@@ -162,6 +164,41 @@ namespace _Project.Code.Tests.Characters
 
                 Assert.That(heldStride, Is.GreaterThanOrEqualTo(MIN_HELD_STRIDE), "feet collapsed together right after takeoff");
                 Assert.That(trailingFoot, Is.LessThanOrEqualTo(MAX_TRAILING_FOOT), "feet trail behind the hips instead of gathering under them");
+            }
+        }
+
+        [Test]
+        public void StrafingInCombatMode_KeepsTheFeetUnderTheBodyFacingItsHeading()
+        {
+            using (MovementTestWorld world = new MovementTestWorld())
+            using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
+            {
+                SimulatedRunner runner = new SimulatedRunner(world, new GroundPositionFinder().At(START_HEIGHT, START_HEIGHT), IS_WALKING, this);
+                runner.HoldCombatMode();
+                int turnedAwayFrames = 0;
+                int framesWithoutSupport = 0;
+                float widestCenterOffset = 0f;
+
+                for (int frame = 0; frame < SETTLE_FRAMES + MEASURED_FRAMES; frame++)
+                {
+                    stand.RunFrame((uint tick, ref HumanoidPoseInput input) => runner.Step(tick, 0f, _right, ref input), null);
+
+                    if (frame < SETTLE_FRAMES)
+                        continue;
+
+                    FootPlacement feet = stand.Pose.Feet;
+                    float bodyYaw = YawOf(stand);
+                    float3 feetCenter = (feet.LeftFoot + feet.RightFoot) * HALF;
+                    bool hasNoSupport = feet.IsLeftPlanted == false && feet.IsRightPlanted == false;
+                    turnedAwayFrames += IsPlantedAndTurnedAway(feet.IsLeftPlanted, feet.LeftYaw, bodyYaw) ? 1 : 0;
+                    turnedAwayFrames += IsPlantedAndTurnedAway(feet.IsRightPlanted, feet.RightYaw, bodyYaw) ? 1 : 0;
+                    framesWithoutSupport += hasNoSupport ? 1 : 0;
+                    widestCenterOffset = math.max(widestCenterOffset, HorizontalDistanceOf(feetCenter, stand.RigTransform.position));
+                }
+
+                Assert.That(turnedAwayFrames, Is.Zero, "planted feet turned toward the travel instead of the body heading");
+                Assert.That(widestCenterOffset, Is.LessThanOrEqualTo(MAX_STRAFE_FEET_CENTER_OFFSET), "both feet went off to one side of the body");
+                Assert.That(framesWithoutSupport, Is.LessThanOrEqualTo(MOST_STRAFE_FRAMES_WITHOUT_SUPPORT), "both feet swung together");
             }
         }
 
@@ -411,6 +448,11 @@ namespace _Project.Code.Tests.Characters
             return math.abs(math.dot(offset, right));
         }
 
+        private float HorizontalDistanceOf(float3 point, float3 other)
+        {
+            return math.distance(new float2(point.x, point.z), new float2(other.x, other.z));
+        }
+
         private float AheadOf(float3 foot, HumanoidPoseStand stand)
         {
             float3 offset = foot - (float3)stand.RigTransform.position;
@@ -459,6 +501,7 @@ namespace _Project.Code.Tests.Characters
             private PlayerSimulationState _state;
             private float _yaw;
             private bool _isJumpRequested;
+            private bool _isInCombatMode;
 
             public SimulatedRunner(MovementTestWorld world, float3 feet, bool isRunning, HumanoidGaitStandTests tests)
             {
@@ -482,6 +525,11 @@ namespace _Project.Code.Tests.Characters
                 _isJumpRequested = true;
             }
 
+            public void HoldCombatMode()
+            {
+                _isInCombatMode = true;
+            }
+
             public void Step(uint tick, float turn, ref HumanoidPoseInput input)
             {
                 Step(tick, turn, _tests._forward, ref input);
@@ -492,6 +540,10 @@ namespace _Project.Code.Tests.Characters
                 _yaw += turn;
                 InputCommand command = new InputCommand(tick, moveAxis, _yaw, 0f, _isJumpRequested, _heldButtons, PlayerInputButtons.None, byte.MinValue, 0);
                 _isJumpRequested = false;
+
+                if (_isInCombatMode)
+                    _state.CombatModeUntilTick = uint.MaxValue;
+
                 _state = _tests._playerSimulationStep.Execute(
                     _state,
                     command,
@@ -505,6 +557,7 @@ namespace _Project.Code.Tests.Characters
                 input.RootRotation = _state.Movement.Rotation;
                 input.IsGrounded = _state.Movement.IsGrounded;
                 input.IsRunning = _state.Movement.IsRunning;
+                input.HasOwnHeading = _isInCombatMode;
                 input.Shape = _tests._shape;
                 input.NeedsOwnSmoothing = true;
             }

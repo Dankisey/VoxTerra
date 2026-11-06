@@ -28,6 +28,7 @@ namespace _Project.Code.Tests.Net
             { "Look", "0000104000005040" },
             { "MobAimPoint", "00001040000050400000884005000000" },
             { "MobAlert", "" },
+            { "MobLooksWhileMoving", "" },
             { "MobCombatPhase", "01" },
             { "MobFaction", "0102000000000000000300000000000000" },
             { "MobSpeciesId", "0100" },

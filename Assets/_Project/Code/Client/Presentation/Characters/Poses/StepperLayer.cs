@@ -20,10 +20,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public PoseLayerKind Kind => PoseLayerKind.Stepper;
 
-        public void Advance(in HumanoidPoseInput input, float3 root, quaternion rotation, in CharacterProportions body, IWorld world, StepUpSmoothing stepUp)
+        public void Advance(in HumanoidPoseInput input, float3 root, quaternion rotation, bool isInStance, in CharacterProportions body, IWorld world, StepUpSmoothing stepUp)
         {
             float deltaTime = input.Clock.DeltaTime;
+            bool hasOwnHeading = input.HasOwnHeading || isInStance;
             _feet.UpdateRunShare(input.IsRunning, deltaTime, _settings);
+            _feet.UpdateOwnHeading(hasOwnHeading);
 
             if (stepUp.IsSteppingUp)
             {

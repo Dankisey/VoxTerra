@@ -61,6 +61,7 @@ Decision components are server-only. `MobAimPoint` replicates for procedural ran
 | `MobLookGoal`: look `Point`, including while moving (`WhileMoving`) | `DecideMobBehaviourSystem` |
 | `MobArrived`: arrived or cannot get closer | `SteerMobsAlongPathsSystem` |
 | `MobAlert` (replicated): has enemy, observers ready the weapon | `DecideMobBehaviourSystem`, every tick from `MobTarget` |
+| `MobLooksWhileMoving` (replicated): faces the look goal while moving, observers keep strafing feet | `DecideMobBehaviourSystem`, with `MobLookGoal` |
 | `MobSteering`: speed share, path point, path request, progress | `SteerMobsAlongPathsSystem` |
 | Creature `Direction`, mob `FindPathSelfRequest`, `JumpSelfRequest` | Set by `SteerMobsAlongPathsSystem` |
 | `MobShotBlockedByNonEnemy`: non-enemy blocks shot, sidestep point (`StepAside`) | `CheckMobShotLinesSystem` |

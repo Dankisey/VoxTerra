@@ -38,6 +38,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         public bool IsDead;
 
         public bool IsAlert;
+        public bool LooksWhileMoving;
         public bool IsSwimming;
         public float HorizontalSpeed;
         public ClimbState Climb;
@@ -330,6 +331,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 IsGrounded = frame.IsGrounded,
                 IsSwimming = frame.IsSwimming && isClimbing == false,
                 IsRunning = frame.HorizontalSpeed >= _body.Species.Animation.Body.RunSpeedWithoutIntent,
+                HasOwnHeading = frame.LooksWhileMoving,
                 Climb = frame.Climb,
                 IsHeld = frame.IsHeld,
                 IsThrown = frame.IsThrown,

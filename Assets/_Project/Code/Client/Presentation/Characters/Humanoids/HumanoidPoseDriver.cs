@@ -90,13 +90,15 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             pose.RefreshWeapon(input.Action);
             pose.HandReachLayer.ReachFor(pose.FreeHand, input.FreeHandReach);
 
-            float guardDegrees = pose.AdvanceGuardStance(pose.Equipment.GuardStanceDegreesOf(), deltaTime);
+            float guardTargetDegrees = pose.Equipment.GuardStanceDegreesOf();
+            float guardDegrees = pose.AdvanceGuardStance(guardTargetDegrees, deltaTime);
+            bool isInStance = bow.HasBow || guardTargetDegrees != 0f;
             float stanceYaw = math.radians(_settings.Pose.AimStanceDegrees) * pose.AdvanceAimStance(bow.HasBow, deltaTime) + math.radians(guardDegrees);
             Quaternion stanceRotation = rigTransform.rotation * Quaternion.Euler(0f, math.degrees(stanceYaw), 0f);
 
             AdvanceStepUp(pose, input, rigTransform.position, body.Scale, deltaTime);
             float3 shownRoot = (float3)rigTransform.position - math.up() * pose.StepUp.Drop;
-            pose.StepperLayer.Advance(input, shownRoot, stanceRotation, body, _world, pose.StepUp);
+            pose.StepperLayer.Advance(input, shownRoot, stanceRotation, isInStance, body, _world, pose.StepUp);
             AdvanceFall(pose, input, actionWeight, deltaTime);
             pose.Tail.Advance(_settings.Body.Tail, rigTransform.rotation, pose.Feet, deltaTime,
                 seatedWeight: pose.StaggerSeat.Weight, hasChainParts: pose.Rig.HasTailChainParts,

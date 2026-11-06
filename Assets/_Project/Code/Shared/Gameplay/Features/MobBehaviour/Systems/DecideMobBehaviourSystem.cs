@@ -227,6 +227,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 mob.ReplaceMobLookGoal(decision.LookGoal, decision.LooksWhileMoving);
             else if (mob.hasMobLookGoal)
                 mob.RemoveMobLookGoal();
+
+            mob.isMobLooksWhileMoving = decision.HasLookGoal && decision.LooksWhileMoving;
         }
 
         private void ForgetTarget(GameEntity mob)

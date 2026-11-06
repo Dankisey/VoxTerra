@@ -396,6 +396,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _memory.RunShare = _footMotionMath.SmoothedScalar(_memory.RunShare, target, deltaTime, settings.Legs.RunBlendTimeConstant);
         }
 
+        // A body with its own heading never turns to face its travel, so its feet never catch up with that heading.
+        public void UpdateOwnHeading(bool hasOwnHeading)
+        {
+            _memory.HasOwnHeading = hasOwnHeading;
+        }
+
         public void UpdateSteppingUp(
             float3 root,
             quaternion rotation,
@@ -537,8 +543,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private float HeadingCatchUpTurnOf(float3 velocity, float bodyYaw, CharacterAnimationSettings settings)
         {
             float2 travel = new float2(velocity.x, velocity.z);
+            bool isStill = math.lengthsq(travel) <= math.EPSILON;
 
-            if (math.lengthsq(travel) <= math.EPSILON)
+            if (isStill || _memory.HasOwnHeading)
                 return 0f;
 
             float headingYaw = math.atan2(travel.x, travel.y);

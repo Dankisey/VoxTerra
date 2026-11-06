@@ -421,6 +421,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 IsGrounded = IsGrounded,
                 IsSwimming = IsSwimming,
                 IsRunning = _reader.IsRunning,
+                HasOwnHeading = _reader.IsInCombatMode(clock.Tick),
                 Climb = Climb,
                 Glide = Glide,
                 Shape = Shape

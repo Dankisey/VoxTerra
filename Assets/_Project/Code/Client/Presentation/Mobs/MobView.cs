@@ -646,6 +646,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 IsSwimming = mob.isSwimming,
                 HorizontalSpeed = HorizontalSpeedOf(mob),
                 IsAlert = mob.isMobAlert,
+                LooksWhileMoving = mob.isMobLooksWhileMoving,
                 Climb = mob.hasClimb ? mob.climb.Value : default(ClimbState),
                 IsHeld = mob.hasHeldBody && IsGrabbedAt(mob.heldBody, tick),
                 IsThrown = mob.hasThrownBody,

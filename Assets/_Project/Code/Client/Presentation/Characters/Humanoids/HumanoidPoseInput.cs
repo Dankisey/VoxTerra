@@ -24,6 +24,9 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public bool IsRunning;
 
+        // The body faces an aim or a target of its own instead of turning to its travel direction.
+        public bool HasOwnHeading;
+
         public ClimbState Climb;
         public GlideState Glide;
 
