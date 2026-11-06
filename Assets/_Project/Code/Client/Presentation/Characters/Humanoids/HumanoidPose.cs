@@ -60,8 +60,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private readonly FootPairTargets _footPairTargets;
         private readonly FootReach _footReach;
         private readonly FootReachLimit _footReachLimit;
-        private readonly FootStepper _footStepper;
-        private readonly FootTurnRules _footTurnRules;
         private readonly GripReachFactory _gripReachFactory;
         private readonly HandBonePicker _handBonePicker;
         private readonly HumanoidLayerOrderFactory _humanoidLayerOrderFactory;
@@ -72,7 +70,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         private readonly PairGroundProbe _pairGroundProbe;
         private readonly PartTurn _partTurn;
         private readonly PoseTrackSampler _poseTrackSampler;
-        private readonly StepLayoutCalculator _stepLayoutCalculator;
         private readonly TorsoTurn _torsoTurn;
         private readonly WallFinder _wallFinder;
         private readonly WallGrip _wallGrip;
@@ -109,8 +106,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             FootPairTargets footPairTargetsDependency,
             FootReach footReachDependency,
             FootReachLimit footReachLimitDependency,
-            FootStepper footStepperDependency,
-            FootTurnRules footTurnRulesDependency,
             GripReachFactory gripReachFactoryDependency,
             HandBonePicker handBonePickerDependency,
             HumanoidLayerOrderFactory humanoidLayerOrderFactoryDependency,
@@ -121,7 +116,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             PairGroundProbe pairGroundProbeDependency,
             PartTurn partTurnDependency,
             PoseTrackSampler poseTrackSamplerDependency,
-            StepLayoutCalculator stepLayoutCalculatorDependency,
             TorsoTurn torsoTurnDependency,
             WallFinder wallFinderDependency,
             WallGrip wallGripDependency,
@@ -155,8 +149,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             _footPairTargets = footPairTargetsDependency;
             _footReach = footReachDependency;
             _footReachLimit = footReachLimitDependency;
-            _footStepper = footStepperDependency;
-            _footTurnRules = footTurnRulesDependency;
             _gripReachFactory = gripReachFactoryDependency;
             _handBonePicker = handBonePickerDependency;
             _humanoidLayerOrderFactory = humanoidLayerOrderFactoryDependency;
@@ -167,7 +159,6 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             _pairGroundProbe = pairGroundProbeDependency;
             _partTurn = partTurnDependency;
             _poseTrackSampler = poseTrackSamplerDependency;
-            _stepLayoutCalculator = stepLayoutCalculatorDependency;
             _torsoTurn = torsoTurnDependency;
             _wallFinder = wallFinderDependency;
             _wallGrip = wallGripDependency;
@@ -225,11 +216,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 footPairTargetsDependency: _footPairTargets,
                 footReachDependency: _footReach,
                 footReachLimitDependency: _footReachLimit,
-                footStepperDependency: _footStepper,
-                footTurnRulesDependency: _footTurnRules,
                 movementStepDependency: _movementStep,
                 pairGroundProbeDependency: _pairGroundProbe,
-                stepLayoutCalculatorDependency: _stepLayoutCalculator,
                 bonePlacementDependency: _bonePlacement,
                 dodgePoseDependency: _dodgePose
             );

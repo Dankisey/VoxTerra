@@ -48,5 +48,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public bool IsWaitingToLift;
 
         public bool HasDeclinedLift;
+
+        public bool IsAwaitingFirstStep;
     }
 }

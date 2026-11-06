@@ -82,14 +82,11 @@ namespace _Project.Code.EntryPoint.Installers
         private readonly FootPairTargets _footPairTargets;
         private readonly FootReach _footReach;
         private readonly FootReachLimit _footReachLimit;
-        private readonly FootStepper _footStepper;
-        private readonly FootTurnRules _footTurnRules;
         private readonly GenericPoseLayerOrder _genericPoseLayerOrder;
         private readonly GroundWingSupportPose _groundWingSupportPose;
         private readonly HumanRestSizeReader _humanRestSizeReader;
         private readonly MovementStep _movementStep;
         private readonly PairGroundProbe _pairGroundProbe;
-        private readonly StepLayoutCalculator _stepLayoutCalculator;
         private readonly WallPawPlacement _wallPawPlacement;
         private readonly BoneBlender _boneBlender;
         private readonly DodgePose _dodgePose;
@@ -109,14 +106,11 @@ namespace _Project.Code.EntryPoint.Installers
             FootPairTargets footPairTargetsDependency,
             FootReach footReachDependency,
             FootReachLimit footReachLimitDependency,
-            FootStepper footStepperDependency,
-            FootTurnRules footTurnRulesDependency,
             GenericPoseLayerOrder genericPoseLayerOrderDependency,
             GroundWingSupportPose groundWingSupportPoseDependency,
             HumanRestSizeReader humanRestSizeReaderDependency,
             MovementStep movementStepDependency,
             PairGroundProbe pairGroundProbeDependency,
-            StepLayoutCalculator stepLayoutCalculatorDependency,
             WallPawPlacement wallPawPlacementDependency,
             BoneBlender boneBlenderDependency,
             DodgePose dodgePoseDependency
@@ -138,14 +132,11 @@ namespace _Project.Code.EntryPoint.Installers
             _footPairTargets = footPairTargetsDependency;
             _footReach = footReachDependency;
             _footReachLimit = footReachLimitDependency;
-            _footStepper = footStepperDependency;
-            _footTurnRules = footTurnRulesDependency;
             _genericPoseLayerOrder = genericPoseLayerOrderDependency;
             _groundWingSupportPose = groundWingSupportPoseDependency;
             _humanRestSizeReader = humanRestSizeReaderDependency;
             _movementStep = movementStepDependency;
             _pairGroundProbe = pairGroundProbeDependency;
-            _stepLayoutCalculator = stepLayoutCalculatorDependency;
             _wallPawPlacement = wallPawPlacementDependency;
             _assets = assets;
         }
@@ -303,14 +294,11 @@ namespace _Project.Code.EntryPoint.Installers
                     footPairTargetsDependency: _footPairTargets,
                     footReachDependency: _footReach,
                     footReachLimitDependency: _footReachLimit,
-                    footStepperDependency: _footStepper,
-                    footTurnRulesDependency: _footTurnRules,
                     genericPoseLayerOrderDependency: _genericPoseLayerOrder,
                     groundWingSupportPoseDependency: _groundWingSupportPose,
                     humanRestSizeReaderDependency: _humanRestSizeReader,
                     movementStepDependency: _movementStep,
                     pairGroundProbeDependency: _pairGroundProbe,
-                    stepLayoutCalculatorDependency: _stepLayoutCalculator,
                     wallPawPlacementDependency: _wallPawPlacement,
                     boneBlenderDependency: _boneBlender,
                     dodgePoseDependency: _dodgePose,

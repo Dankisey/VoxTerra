@@ -24,8 +24,6 @@ MonoBehaviour:
   _stepLengthSpeedExponent: 0.3
   _minStepsPerSecond: 1.2
   _minStepLength: 0.0948
-  _stepLeadShare: 1
-  _flightThresholdShare: 2
   _swingShare: 0.35
   _maxSwingTicks: 6
   _minSwingTicks: 2
@@ -38,8 +36,6 @@ MonoBehaviour:
   _turnStepYawDegrees: 40
   _swingRetargetYawDegrees: 45
   _headingCatchUpDegrees: 30
-  _footTurnLeadSeconds: 0.12
-  _maxFootYawOffsetDegrees: 25
   _groundProbeUp: 0.0593
   _groundProbeDown: 1.4222
   _airToePitchDegrees: 35

@@ -109,12 +109,9 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly FootMotion _footMotion;
         private readonly FootPairTargets _footPairTargets;
         private readonly FootReachLimit _footReachLimit;
-        private readonly FootStepper _footStepper;
-        private readonly FootTurnRules _footTurnRules;
         private readonly PairGroundProbe _pairGroundProbe;
         private readonly PoseTrackSampler _poseTrackSampler;
         private readonly SeededFraction _seededFraction;
-        private readonly StepLayoutCalculator _stepLayoutCalculator;
         private readonly PosePartGeometryFactory _posePartGeometryFactory;
         private readonly WallLimbReach _wallLimbReach;
 
@@ -175,12 +172,9 @@ namespace _Project.Code.Client.Presentation.Mobs
             FootMotion footMotionDependency,
             FootPairTargets footPairTargetsDependency,
             FootReachLimit footReachLimitDependency,
-            FootStepper footStepperDependency,
-            FootTurnRules footTurnRulesDependency,
             PairGroundProbe pairGroundProbeDependency,
             PoseTrackSampler poseTrackSamplerDependency,
             SeededFraction seededFractionDependency,
-            StepLayoutCalculator stepLayoutCalculatorDependency,
             PosePartGeometryFactory posePartGeometryFactoryDependency,
             WallLimbReach wallLimbReachDependency
         )
@@ -197,12 +191,9 @@ namespace _Project.Code.Client.Presentation.Mobs
             _footMotion = footMotionDependency;
             _footPairTargets = footPairTargetsDependency;
             _footReachLimit = footReachLimitDependency;
-            _footStepper = footStepperDependency;
-            _footTurnRules = footTurnRulesDependency;
             _pairGroundProbe = pairGroundProbeDependency;
             _poseTrackSampler = poseTrackSamplerDependency;
             _seededFraction = seededFractionDependency;
-            _stepLayoutCalculator = stepLayoutCalculatorDependency;
             _actionMotionFinder = actionMotionFinderDependency;
             _actionPoseTiming = actionPoseTimingDependency;
             _bodyZoneMeshes = bodyZoneMeshesDependency;
@@ -540,11 +531,8 @@ namespace _Project.Code.Client.Presentation.Mobs
                         footMotionDependency: _footMotion,
                         footPairTargetsDependency: _footPairTargets,
                         footReachLimitDependency: _footReachLimit,
-                        footStepperDependency: _footStepper,
-                        footTurnRulesDependency: _footTurnRules,
                         pairGroundProbeDependency: _pairGroundProbe,
                         poseTrackSamplerDependency: _poseTrackSampler,
-                        stepLayoutCalculatorDependency: _stepLayoutCalculator,
                         posePartGeometryFactoryDependency: _posePartGeometryFactory,
                         wallLimbReachDependency: _wallLimbReach
                     );

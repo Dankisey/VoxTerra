@@ -15,11 +15,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return leg / LEGS_PER_PAIR;
         }
 
-        public int PartnerOf(int leg)
-        {
-            return leg % LEGS_PER_PAIR == LEFT ? leg + 1 : leg - 1;
-        }
-
         public float SideSignOf(int leg)
         {
             return leg % LEGS_PER_PAIR == LEFT ? LEFT_SIDE : RIGHT_SIDE;

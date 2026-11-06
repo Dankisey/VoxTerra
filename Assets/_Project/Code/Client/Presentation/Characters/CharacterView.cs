@@ -78,11 +78,8 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly FootMotion _footMotion;
         private readonly FootPairTargets _footPairTargets;
         private readonly FootReachLimit _footReachLimit;
-        private readonly FootStepper _footStepper;
-        private readonly FootTurnRules _footTurnRules;
         private readonly PairGroundProbe _pairGroundProbe;
         private readonly PoseTrackSampler _poseTrackSampler;
-        private readonly StepLayoutCalculator _stepLayoutCalculator;
         private readonly PosePartGeometryFactory _posePartGeometryFactory;
         private readonly WallLimbReach _wallLimbReach;
 
@@ -136,11 +133,8 @@ namespace _Project.Code.Client.Presentation.Characters
             FootMotion footMotionDependency,
             FootPairTargets footPairTargetsDependency,
             FootReachLimit footReachLimitDependency,
-            FootStepper footStepperDependency,
-            FootTurnRules footTurnRulesDependency,
             PairGroundProbe pairGroundProbeDependency,
             PoseTrackSampler poseTrackSamplerDependency,
-            StepLayoutCalculator stepLayoutCalculatorDependency,
             PosePartGeometryFactory posePartGeometryFactoryDependency,
             WallLimbReach wallLimbReachDependency
         )
@@ -156,11 +150,8 @@ namespace _Project.Code.Client.Presentation.Characters
             _footMotion = footMotionDependency;
             _footPairTargets = footPairTargetsDependency;
             _footReachLimit = footReachLimitDependency;
-            _footStepper = footStepperDependency;
-            _footTurnRules = footTurnRulesDependency;
             _pairGroundProbe = pairGroundProbeDependency;
             _poseTrackSampler = poseTrackSamplerDependency;
-            _stepLayoutCalculator = stepLayoutCalculatorDependency;
             _actionMotionFinder = actionMotionFinderDependency;
             _actionPoseTiming = actionPoseTimingDependency;
             _bodyZoneMeshes = bodyZoneMeshesDependency;
@@ -231,8 +222,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 footPairTargetsDependency: _footPairTargets,
                 footReachDependency: _footReach,
                 footReachLimitDependency: _footReachLimit,
-                footStepperDependency: _footStepper,
-                footTurnRulesDependency: _footTurnRules,
                 gripReachFactoryDependency: _gripReachFactory,
                 handBonePickerDependency: _handBonePicker,
                 humanoidLayerOrderFactoryDependency: _humanoidLayerOrderFactory,
@@ -243,7 +232,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 pairGroundProbeDependency: _pairGroundProbe,
                 partTurnDependency: _partTurn,
                 poseTrackSamplerDependency: _poseTrackSampler,
-                stepLayoutCalculatorDependency: _stepLayoutCalculator,
                 torsoTurnDependency: _torsoTurn,
                 wallFinderDependency: _wallFinder,
                 wallGripDependency: _wallGrip,

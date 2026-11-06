@@ -82,14 +82,11 @@ namespace _Project.Code.Tests.Creatures
                 footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
                 footReachDependency: _testComposition.Get<FootReach>(),
                 footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                footStepperDependency: _testComposition.Get<FootStepper>(),
-                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
                 genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
                 groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
                 humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
                 movementStepDependency: _testComposition.Get<MovementStep>(),
                 pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
-                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
                 wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
                 boneBlenderDependency: _testComposition.Get<BoneBlender>(),
                 dodgePoseDependency: _dodgePose,
@@ -139,11 +136,8 @@ namespace _Project.Code.Tests.Creatures
                 footMotionDependency: _testComposition.Get<FootMotion>(),
                 footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
                 footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                footStepperDependency: _testComposition.Get<FootStepper>(),
-                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
                 pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
                 poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
-                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
                 posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
                 wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
             );
@@ -330,11 +324,8 @@ namespace _Project.Code.Tests.Creatures
                 footMotionDependency: _testComposition.Get<FootMotion>(),
                 footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
                 footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                footStepperDependency: _testComposition.Get<FootStepper>(),
-                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
                 pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
                 poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
-                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
                 posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
                 wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
             );

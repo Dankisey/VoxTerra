@@ -17,8 +17,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public readonly float TurnRate;
 
-        public readonly float SteadyTurnRate;
-
         public readonly LegPairLayout[] Pairs;
         public readonly float SwingSeconds;
         public readonly StrideShape Stride;
@@ -37,7 +35,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             quaternion rotation,
             float bodyYaw,
             float turnRate,
-            float steadyTurnRate,
             LegPairLayout[] pairs,
             float swingSeconds,
             StrideShape stride,
@@ -56,7 +53,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             Rotation = rotation;
             BodyYaw = bodyYaw;
             TurnRate = turnRate;
-            SteadyTurnRate = steadyTurnRate;
             Pairs = pairs;
             SwingSeconds = swingSeconds;
             Stride = stride;

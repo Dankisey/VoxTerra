@@ -8,8 +8,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public FootState RightFoot;
         public float3 LeftHome;
         public float3 RightHome;
-        public bool IsLeftSteppedOutOfTurn;
-        public bool IsRightSteppedOutOfTurn;
 
         public float3 Hip;
         public float3 Root;

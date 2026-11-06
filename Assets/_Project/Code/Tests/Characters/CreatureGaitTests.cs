@@ -85,11 +85,8 @@ namespace _Project.Code.Tests.Characters
                 footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
                 footReachDependency: _testComposition.Get<FootReach>(),
                 footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                footStepperDependency: _testComposition.Get<FootStepper>(),
-                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
                 movementStepDependency: _testComposition.Get<MovementStep>(),
                 pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
-                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
                 bonePlacementDependency: _bonePlacement,
                 dodgePoseDependency: _dodgePose
             );
@@ -163,11 +160,8 @@ namespace _Project.Code.Tests.Characters
                     footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
                     footReachDependency: _testComposition.Get<FootReach>(),
                     footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                    footStepperDependency: _testComposition.Get<FootStepper>(),
-                    footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
                     movementStepDependency: _testComposition.Get<MovementStep>(),
                     pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
-                    stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
                     bonePlacementDependency: _bonePlacement,
                     dodgePoseDependency: _dodgePose
                 ));
@@ -186,11 +180,8 @@ namespace _Project.Code.Tests.Characters
                 footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
                 footReachDependency: _testComposition.Get<FootReach>(),
                 footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                footStepperDependency: _testComposition.Get<FootStepper>(),
-                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
                 movementStepDependency: _testComposition.Get<MovementStep>(),
                 pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
-                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
                 bonePlacementDependency: _bonePlacement,
                 dodgePoseDependency: _dodgePose
             );
@@ -244,11 +235,8 @@ namespace _Project.Code.Tests.Characters
                 footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
                 footReachDependency: _testComposition.Get<FootReach>(),
                 footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                footStepperDependency: _testComposition.Get<FootStepper>(),
-                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
                 movementStepDependency: _testComposition.Get<MovementStep>(),
                 pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
-                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
                 bonePlacementDependency: _bonePlacement,
                 dodgePoseDependency: _dodgePose
             );
@@ -291,11 +279,8 @@ namespace _Project.Code.Tests.Characters
                 footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
                 footReachDependency: _testComposition.Get<FootReach>(),
                 footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                footStepperDependency: _testComposition.Get<FootStepper>(),
-                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
                 movementStepDependency: _testComposition.Get<MovementStep>(),
                 pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
-                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
                 bonePlacementDependency: _bonePlacement,
                 dodgePoseDependency: _dodgePose
             );

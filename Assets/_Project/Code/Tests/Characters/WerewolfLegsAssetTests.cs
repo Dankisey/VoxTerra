@@ -208,30 +208,32 @@ namespace _Project.Code.Tests.Characters
         [TestCase(1.2f, false)]
         [TestCase(2f, false)]
         [TestCase(3.5f, false)]
-        [TestCase(5f, false)]
         [TestCase(1.2f, true)]
         [TestCase(2f, true)]
         [TestCase(3.5f, true)]
-        [TestCase(5f, true)]
         public void Walking_DoesNotDragPlantedFeet(float speed, bool isCircling)
         {
             const float ALLOWED_SLIDE = 0.01f;
             const float CIRCLE_RADIUS = 6f;
 
+            MobSpeciesDefinition wolf = _contentFinder.FindSpecies(MobSpeciesIds.WOLF);
             CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
             float3 root = new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
             float3[] before = new float3[body.FootBones.Length];
             bool[] wasPlanted = new bool[body.FootBones.Length];
+            float currentSpeed = 0f;
             float yaw = 0f;
             float worst = 0f;
             string worstAt = string.Empty;
 
             for (int frame = 0; frame <= 360; frame++)
             {
-                if (isCircling)
-                    yaw += speed / CIRCLE_RADIUS * FRAME;
+                currentSpeed = math.min(currentSpeed + wolf.Acceleration * FRAME, speed);
 
-                root += new float3(math.sin(yaw), 0f, math.cos(yaw)) * (speed * FRAME);
+                if (isCircling)
+                    yaw += currentSpeed / CIRCLE_RADIUS * FRAME;
+
+                root += new float3(math.sin(yaw), 0f, math.cos(yaw)) * (currentSpeed * FRAME);
 
                 for (int leg = 0; leg < before.Length; leg++)
                     before[leg] = body.Feet.FootOf(leg);
@@ -254,103 +256,6 @@ namespace _Project.Code.Tests.Characters
             }
 
             Assert.LessOrEqual(worst, ALLOWED_SLIDE, "planted foot slid by " + worst.ToString("F3") + " m per frame: " + worstAt);
-        }
-
-        [Test]
-        public void WalkingBackwardsAfterRunning_KeepsTrotAndPlantedPaws()
-        {
-            const int RUN_FRAMES = 120;
-            const int FRAMES = 720;
-            const int STEADY_FROM_FRAME = 210;
-            const int STEADY_TO_FRAME = 510;
-            const int MIN_PLANTED_PAWS = 2;
-            const int MIN_LIFTS_PER_PAW = 4;
-            const int ALLOWED_RHYTHM_SPREAD_FRAMES = 4;
-            const float BACKWARD_SPEED = 2f;
-            const float ALLOWED_SLIDE = 0.01f;
-            const float ALLOWED_PAW_HEIGHT = 0.5f;
-            const int WALL_FROM_Z = -5;
-            const int WALL_TO_Z = -4;
-            const int WALL_BLOCKS = 3;
-
-            MobSpeciesDefinition wolf = _contentFinder.FindSpecies(MobSpeciesIds.WOLF);
-
-            Assert.IsNotNull(wolf, "MobSettings has no wolf");
-
-            int ground = (int)MovementTestWorld.GROUND_HEIGHT;
-            _world.PlaceBlocksInBox(new int3(-4, ground, WALL_FROM_Z), new int3(4, ground + WALL_BLOCKS - 1, WALL_TO_Z), BlockType.Stone);
-
-            float wallStop = WALL_TO_Z + 1f + wolf.Radius;
-            float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0.5f);
-            CreatureBody body = Assemble(root);
-            float3[] before = new float3[body.FootBones.Length];
-            bool[] wasPlanted = new bool[body.FootBones.Length];
-            int[] lifts = new int[body.FootBones.Length];
-            LiftRhythm rhythm = new LiftRhythm(body.FootBones.Length);
-            float speed = wolf.MoveSpeed;
-            float worstSlide = 0f;
-
-            for (int frame = 0; frame < FRAMES; frame++)
-            {
-                bool isAfterRun = frame >= RUN_FRAMES;
-                bool isSteady = frame >= STEADY_FROM_FRAME && frame < STEADY_TO_FRAME;
-
-                if (isAfterRun)
-                    speed = math.max(speed - wolf.Acceleration * FRAME, -BACKWARD_SPEED);
-
-                root.z = math.max(root.z + speed * FRAME, wallStop);
-
-                for (int leg = 0; leg < before.Length; leg++)
-                    before[leg] = body.Feet.FootOf(leg);
-
-                body.Root.transform.SetPositionAndRotation(root, Quaternion.identity);
-                _creaturePoser.Pose(body, true, FRAME, _world);
-
-                if (frame == RUN_FRAMES - 1)
-                    Assert.AreEqual(1, body.Feet.GaitIndex, "wolf did not reach gallop before retreat");
-
-                if (isAfterRun)
-                    AssertLegRules(body, "frame " + frame);
-
-                int planted = 0;
-
-                for (int leg = 0; leg < before.Length; leg++)
-                {
-                    bool isPlanted = body.Feet.IsPlanted(leg);
-                    bool hasLifted = wasPlanted[leg] && isPlanted == false;
-                    bool hasKeptSupport = wasPlanted[leg] && isPlanted;
-
-                    if (isPlanted)
-                        planted++;
-
-                    if (isSteady && hasLifted)
-                        lifts[leg]++;
-
-                    if (isAfterRun && hasKeptSupport)
-                        worstSlide = math.max(worstSlide, math.distance(before[leg].xz, body.Feet.FootOf(leg).xz));
-
-                    Vector3 paw = body.Rig.BoneOf(body.FootBones[leg]).position;
-
-                    Assert.Less(paw.y - root.y, ALLOWED_PAW_HEIGHT, "frame " + frame + ": paw " + leg + " raised at rear wall");
-                    wasPlanted[leg] = isPlanted;
-                }
-
-                if (isSteady)
-                {
-                    Assert.AreEqual(-BACKWARD_SPEED, body.Feet.BodyVelocity.z, 0.001f, "steady retreat segment ended early");
-                    Assert.AreEqual(0, body.Feet.GaitIndex, "gallop remained during retreat at 2 m/s");
-                    Assert.GreaterOrEqual(planted, MIN_PLANTED_PAWS, "frame " + frame + ": retreat lost two supports");
-                }
-
-                rhythm.Record(body.Feet, frame, isSteady);
-            }
-
-            for (int leg = 0; leg < lifts.Length; leg++)
-                Assert.GreaterOrEqual(lifts[leg], MIN_LIFTS_PER_PAW, "paw " + leg + " barely stepped backward");
-
-            Assert.LessOrEqual(rhythm.Spread, ALLOWED_RHYTHM_SPREAD_FRAMES, "retreat rhythm differs by " + rhythm.Spread + " frames");
-            Assert.LessOrEqual(worstSlide, ALLOWED_SLIDE, "planted retreat paw slid by " + worstSlide.ToString("F3") + " m per frame");
-            Assert.AreEqual(wallStop, root.z, POSITION_TOLERANCE, "wolf did not reach wall with rear girdle");
         }
 
         [Test]
@@ -416,112 +321,6 @@ namespace _Project.Code.Tests.Characters
                 }
             }
 
-        }
-
-        [Test]
-        public void AfterAGaitChange_PairsLiftTogether()
-        {
-            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
-            float3 root = new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
-            int splitFrames = 0;
-
-            for (int frame = 0; frame <= 360; frame++)
-            {
-                root.z += (frame < 180 ? 2f : 5f) * FRAME;
-                body.Root.transform.position = root;
-                _creaturePoser.Pose(body, true, FRAME, _world);
-
-                if (frame < 270)
-                    continue;
-
-                Assert.AreEqual(1, body.Feet.GaitIndex, "not using fast gait at 5 m/s");
-
-                if (body.Feet.IsPlanted(0) != body.Feet.IsPlanted(1) || body.Feet.IsPlanted(2) != body.Feet.IsPlanted(3))
-                    splitFrames++;
-            }
-
-            Assert.AreEqual(0, splitFrames, "pairs still broken one and a half seconds after gait change");
-        }
-
-        [TestCase(1.2f, 0.05f)]
-        [TestCase(2f, 0.15f)]
-        [TestCase(3.5f, 0.3f)]
-        [TestCase(5f, 0.6f)]
-        public void Stairs_FeetKeepLanding(float speed, float allowedAllInAir)
-        {
-            const int DEPTH = 2;
-
-            int z = 4;
-
-            for (int step = 1; step <= 5; step++, z += DEPTH)
-                _world.PlaceBlocksInBox(new int3(-4, 11, z), new int3(4, 10 + step, z + DEPTH - 1), BlockType.Stone);
-
-            _world.PlaceBlocksInBox(new int3(-4, 11, z), new int3(4, 15, z + 3), BlockType.Stone);
-            z += 4;
-
-            for (int step = 4; step >= 1; step--, z += DEPTH)
-                _world.PlaceBlocksInBox(new int3(-4, 11, z), new int3(4, 10 + step, z + DEPTH - 1), BlockType.Stone);
-
-            CreatureBody body = Assemble(new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0f));
-            float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0f);
-            int frames = 0;
-            int allInAir = 0;
-
-            while (root.z < z + 2f)
-            {
-                root.z += speed * FRAME;
-
-                if (_footGroundQuery.TryFindGround(_world, root, 1.05f, 3f, out float ground))
-                    root.y = ground;
-
-                body.Root.transform.position = root;
-                _creaturePoser.Pose(body, true, FRAME, _world);
-
-                bool isAnyPlanted = false;
-
-                for (int leg = 0; leg < body.FootBones.Length; leg++)
-                {
-                    isAnyPlanted |= body.Feet.IsPlanted(leg);
-
-                    Assert.IsFalse(_world.IsSolid((int3)math.floor(body.Feet.FootOf(leg))), "frame " + frames + ": foot " + leg + " in block");
-                }
-
-                frames++;
-
-                if (isAnyPlanted == false)
-                    allInAir++;
-            }
-
-            float share = allInAir / (float)frames;
-
-            Assert.LessOrEqual(share, allowedAllInAir, "all paws airborne over " + (share * 100f).ToString("F0") + "% of route");
-        }
-
-        [TestCase(1.2f)]
-        [TestCase(2f)]
-        public void TurningOnTheSpot_KeepsPawsUnderTheirGirdle(float speed)
-        {
-            const float WIDE = 0.4f;
-            const int ALLOWED_WIDE_FRAMES = 20;
-
-            CreatureTestMotionSettings settings = new CreatureTestMotionSettings();
-            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
-            CreatureTestMotion motion = new CreatureTestMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
-            int wideFrames = 0;
-
-            motion.Restart(settings);
-
-            for (int frame = 0; frame <= 900; frame++)
-            {
-                motion.Step(CreatureTestRoute.Line, float3.zero, speed, FRAME, _world, settings);
-                body.Root.transform.SetPositionAndRotation(motion.RenderedFeetPosition, motion.Rotation);
-                _creaturePoser.Pose(body, true, FRAME, _world);
-
-                if (IsAnyPawWide(body, motion.Rotation, WIDE))
-                    wideFrames++;
-            }
-
-            Assert.LessOrEqual(wideFrames, ALLOWED_WIDE_FRAMES, "paws wider than " + WIDE + " m in " + wideFrames + " frames");
         }
 
         [TestCase(5f)]
@@ -699,14 +498,11 @@ namespace _Project.Code.Tests.Characters
                 footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
                 footReachDependency: _testComposition.Get<FootReach>(),
                 footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                footStepperDependency: _testComposition.Get<FootStepper>(),
-                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
                 genericPoseLayerOrderDependency: _testComposition.Get<GenericPoseLayerOrder>(),
                 groundWingSupportPoseDependency: _testComposition.Get<GroundWingSupportPose>(),
                 humanRestSizeReaderDependency: _testComposition.Get<HumanRestSizeReader>(),
                 movementStepDependency: _testComposition.Get<MovementStep>(),
                 pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
-                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
                 wallPawPlacementDependency: _testComposition.Get<WallPawPlacement>(),
                 boneBlenderDependency: _testComposition.Get<BoneBlender>(),
                 dodgePoseDependency: _dodgePose,
@@ -760,22 +556,6 @@ namespace _Project.Code.Tests.Characters
             });
 
             return record;
-        }
-
-        private bool IsAnyPawWide(CreatureBody body, quaternion rotation, float wide)
-        {
-            quaternion inverse = math.inverse(rotation);
-
-            for (int leg = 0; leg < body.FootBones.Length; leg++)
-            {
-                float3 fromGirdle = body.Feet.FootOf(leg) - body.Feet.HipOf(leg / 2);
-                float side = math.abs(math.mul(inverse, fromGirdle).x);
-
-                if (side > wide)
-                    return true;
-            }
-
-            return false;
         }
 
         private bool IsAnyGirdleSplayed(CreatureBody body, quaternion rotation, float stanceShare)

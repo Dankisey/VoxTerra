@@ -21,8 +21,6 @@ MonoBehaviour:
   _stepReachUseShare: 0.8
   _minStepsPerSecond: 0.8
   _minHalfStepLength: 0.0948
-  _stepLeadShare: 1
-  _flightThresholdShare: 2
   _swingShare: 0.4
   _maxSwingTicks: 12
   _minSwingTicks: 4
@@ -31,8 +29,6 @@ MonoBehaviour:
   _maxFootRise: 0.1185
   _groundSettleTimeConstant: 0.04
   _maxFootYawDrift: 30
-  _footTurnLeadSeconds: 0.12
-  _maxFootYawOffsetDegrees: 25
   _groundProbeUp: 0.0593
   _groundProbeDown: 1.4222
   _airToePitchDegrees: 35
@@ -45,7 +41,6 @@ MonoBehaviour:
   _girdleHeightTimeConstant: 0.05
   _girdleHopHeight: 0.3
   _hopChaseTimeConstant: 0.035
-  _steadyTurnTimeConstant: 0.1
   _stepUpSwingSeconds: 0.15
   _stepUpFootPastEdge: 0.15
   _stepUpSearchDistance: 1.6

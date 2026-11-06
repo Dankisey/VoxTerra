@@ -53,12 +53,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("Shortest movement, in meters, that still starts a step instead of a shuffle.")]
         [FormerlySerializedAs("_minStepLength")] [SerializeField, Min(0.02f)] private float _minHalfStepLength = 0.0948f;
 
-        [Tooltip("How far ahead of the body a foot is planted, as a share of the half step.")]
-        [SerializeField, Range(0f, 2f)] private float _stepLeadShare = 1f;
-
-        [Tooltip("How far past the allowed reach a foot must be dragged before it is treated as flight rather than a step.")]
-        [SerializeField, Min(1f)] private float _flightThresholdShare = 2f;
-
         [Tooltip("Share of the step period the foot spends in the air rather than on the ground while walking. Below one half, so both feet share the ground between steps.")]
         [SerializeField, Range(0.05f, 0.9f)] private float _swingShare = 0.35f;
 
@@ -97,12 +91,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         [Tooltip("The same limit while the body walks or runs, in degrees. Walking replants the feet anyway; a low limit adds short extra steps on every turn.")]
         [SerializeField, Range(5f, 180f)] private float _movingFootYawDrift = 30f;
-
-        [Tooltip("How far ahead of the current turn a foot is aimed, in seconds. Keeps the stance from lagging in a spin.")]
-        [SerializeField, Min(0f)] private float _footTurnLeadSeconds = 0.12f;
-
-        [Tooltip("How far a foot is splayed out from the body direction while standing, in degrees.")]
-        [SerializeField, Range(0f, 60f)] private float _maxFootYawOffsetDegrees = 25f;
 
         [Tooltip("How far above the foot the ground search starts, in meters.")]
         [SerializeField, Min(0f)] private float _groundProbeUp = 0.0593f;
@@ -164,9 +152,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("How quickly a tucked foot follows its target while its pair of legs hops onto a ledge, in seconds. Smaller lands sooner.")]
         [SerializeField, Min(0.005f)] private float _hopChaseTimeConstant = 0.035f;
 
-        [Tooltip("How long a turn has to last before a body with several pairs of legs plans its steps for it, in seconds. A course correction of one frame is not a turn. A biped ignores it.")]
-        [SerializeField, Min(0.01f)] private float _steadyTurnTimeConstant = 0.1f;
-
         [Tooltip("Body speed at which a foot that a strike pose lifts only for weight is given back to the walker whole, in meters per second.")]
         [SerializeField, Min(0.01f)] private float _walkingFootSpeed = 0.6f;
 
@@ -215,10 +200,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float MinHalfStepLength => _minHalfStepLength;
 
-        public float StepLeadShare => _stepLeadShare;
-
-        public float FlightThresholdShare => _flightThresholdShare;
-
         public float SwingShare => _swingShare;
         public int MaxSwingTicks => _maxSwingTicks;
         public int RunMaxSwingTicks => _runMaxSwingTicks;
@@ -236,8 +217,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         public float MovingFootYawDrift => _movingFootYawDrift;
 
-        public float FootTurnLeadSeconds => _footTurnLeadSeconds;
-        public float MaxFootYawOffsetDegrees => _maxFootYawOffsetDegrees;
         public float MaxFootRise => _maxFootRise;
 
         public float GroundSettleTimeConstant => _groundSettleTimeConstant;
@@ -279,8 +258,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float GirdleHopHeight => _girdleHopHeight;
 
         public float HopChaseTimeConstant => _hopChaseTimeConstant;
-
-        public float SteadyTurnTimeConstant => _steadyTurnTimeConstant;
 
         public float WalkingFootSpeed => _walkingFootSpeed;
         public float WalkingFootTimeConstant => _walkingFootTimeConstant;

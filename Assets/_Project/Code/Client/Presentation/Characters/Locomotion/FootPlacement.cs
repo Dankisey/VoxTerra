@@ -22,9 +22,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private readonly FootPlacementMemory _memory;
         private readonly LegPairLayout[] _singlePair;
         private readonly FootPairPlacement _placement;
-        private readonly GaitStepScheduler _scheduler;
         private readonly BodyPathPredictor _path;
-        private readonly IGroundStepper _stepper;
+        private readonly GroundStepper _stepper;
         private readonly GroundFootPlacement _ground;
         private readonly AirFootPlacement _air;
         private readonly LandingFootPlacement _landing;
@@ -37,11 +36,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private readonly FootPairTargets _footPairTargets;
         private readonly FootReach _footReach;
         private readonly FootReachLimit _footReachLimit;
-        private readonly FootStepper _footStepper;
-        private readonly FootTurnRules _footTurnRules;
         private readonly MovementStep _movementStep;
         private readonly PairGroundProbe _pairGroundProbe;
-        private readonly StepLayoutCalculator _stepLayoutCalculator;
 
         public FootPlacement(
             FootCadence footCadenceDependency,
@@ -52,11 +48,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             FootPairTargets footPairTargetsDependency,
             FootReach footReachDependency,
             FootReachLimit footReachLimitDependency,
-            FootStepper footStepperDependency,
-            FootTurnRules footTurnRulesDependency,
             MovementStep movementStepDependency,
             PairGroundProbe pairGroundProbeDependency,
-            StepLayoutCalculator stepLayoutCalculatorDependency,
             BonePlacement bonePlacementDependency,
             DodgePose dodgePoseDependency
         )
@@ -69,11 +62,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             footPairTargetsDependency: footPairTargetsDependency,
             footReachDependency: footReachDependency,
             footReachLimitDependency: footReachLimitDependency,
-            footStepperDependency: footStepperDependency,
-            footTurnRulesDependency: footTurnRulesDependency,
             movementStepDependency: movementStepDependency,
             pairGroundProbeDependency: pairGroundProbeDependency,
-            stepLayoutCalculatorDependency: stepLayoutCalculatorDependency,
             bonePlacementDependency: bonePlacementDependency,
             dodgePoseDependency: dodgePoseDependency
         )
@@ -86,11 +76,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _footPairTargets = footPairTargetsDependency;
             _footReach = footReachDependency;
             _footReachLimit = footReachLimitDependency;
-            _footStepper = footStepperDependency;
-            _footTurnRules = footTurnRulesDependency;
             _movementStep = movementStepDependency;
             _pairGroundProbe = pairGroundProbeDependency;
-            _stepLayoutCalculator = stepLayoutCalculatorDependency;
             _singlePair = new LegPairLayout[BIPED_PAIR_COUNT];
         }
 
@@ -103,11 +90,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             FootPairTargets footPairTargetsDependency,
             FootReach footReachDependency,
             FootReachLimit footReachLimitDependency,
-            FootStepper footStepperDependency,
-            FootTurnRules footTurnRulesDependency,
             MovementStep movementStepDependency,
             PairGroundProbe pairGroundProbeDependency,
-            StepLayoutCalculator stepLayoutCalculatorDependency,
             BonePlacement bonePlacementDependency,
             DodgePose dodgePoseDependency
         )
@@ -121,11 +105,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             footPairTargetsDependency: footPairTargetsDependency,
             footReachDependency: footReachDependency,
             footReachLimitDependency: footReachLimitDependency,
-            footStepperDependency: footStepperDependency,
-            footTurnRulesDependency: footTurnRulesDependency,
             movementStepDependency: movementStepDependency,
             pairGroundProbeDependency: pairGroundProbeDependency,
-            stepLayoutCalculatorDependency: stepLayoutCalculatorDependency,
             bonePlacementDependency: bonePlacementDependency,
             dodgePoseDependency: dodgePoseDependency
         )
@@ -138,11 +119,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _footPairTargets = footPairTargetsDependency;
             _footReach = footReachDependency;
             _footReachLimit = footReachLimitDependency;
-            _footStepper = footStepperDependency;
-            _footTurnRules = footTurnRulesDependency;
             _movementStep = movementStepDependency;
             _pairGroundProbe = pairGroundProbeDependency;
-            _stepLayoutCalculator = stepLayoutCalculatorDependency;
         }
 
         public FootPlacement(GaitSet gaits, CreatureBone[] footBones,
@@ -154,11 +132,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             FootPairTargets footPairTargetsDependency,
             FootReach footReachDependency,
             FootReachLimit footReachLimitDependency,
-            FootStepper footStepperDependency,
-            FootTurnRules footTurnRulesDependency,
             MovementStep movementStepDependency,
             PairGroundProbe pairGroundProbeDependency,
-            StepLayoutCalculator stepLayoutCalculatorDependency,
             BonePlacement bonePlacementDependency,
             DodgePose dodgePoseDependency
         )
@@ -172,11 +147,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             footPairTargetsDependency: footPairTargetsDependency,
             footReachDependency: footReachDependency,
             footReachLimitDependency: footReachLimitDependency,
-            footStepperDependency: footStepperDependency,
-            footTurnRulesDependency: footTurnRulesDependency,
             movementStepDependency: movementStepDependency,
             pairGroundProbeDependency: pairGroundProbeDependency,
-            stepLayoutCalculatorDependency: stepLayoutCalculatorDependency,
             bonePlacementDependency: bonePlacementDependency,
             dodgePoseDependency: dodgePoseDependency
         )
@@ -189,11 +161,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _footPairTargets = footPairTargetsDependency;
             _footReach = footReachDependency;
             _footReachLimit = footReachLimitDependency;
-            _footStepper = footStepperDependency;
-            _footTurnRules = footTurnRulesDependency;
             _movementStep = movementStepDependency;
             _pairGroundProbe = pairGroundProbeDependency;
-            _stepLayoutCalculator = stepLayoutCalculatorDependency;
         }
 
         private FootPlacement(GaitSet gaits, int pairCount, CreatureBone[] footBones,
@@ -205,11 +174,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             FootPairTargets footPairTargetsDependency,
             FootReach footReachDependency,
             FootReachLimit footReachLimitDependency,
-            FootStepper footStepperDependency,
-            FootTurnRules footTurnRulesDependency,
             MovementStep movementStepDependency,
             PairGroundProbe pairGroundProbeDependency,
-            StepLayoutCalculator stepLayoutCalculatorDependency,
             BonePlacement bonePlacementDependency,
             DodgePose dodgePoseDependency
         )
@@ -222,29 +188,14 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _footPairTargets = footPairTargetsDependency;
             _footReach = footReachDependency;
             _footReachLimit = footReachLimitDependency;
-            _footStepper = footStepperDependency;
-            _footTurnRules = footTurnRulesDependency;
             _movementStep = movementStepDependency;
             _pairGroundProbe = pairGroundProbeDependency;
-            _stepLayoutCalculator = stepLayoutCalculatorDependency;
-            _memory = new FootPlacementMemory(gaits, pairCount, footBones, footLegIndicesDependency: _footLegIndices, footMotionMathDependency: _footMotionMath);
+            _memory = new FootPlacementMemory(gaits, pairCount, footBones, footLegIndicesDependency: _footLegIndices);
             FootPlacementConstraints constraints = new FootPlacementConstraints(_memory,
                 footLegIndicesDependency: _footLegIndices,
                 footMotionDependency: _footMotion,
                 footReachDependency: _footReach,
-                footReachLimitDependency: _footReachLimit,
-                footStepperDependency: _footStepper,
-                footTurnRulesDependency: _footTurnRules
-            );
-            FootStepPlanner planner = new FootStepPlanner(_memory, constraints,
-                footCadenceDependency: _footCadence,
-                footLegIndicesDependency: _footLegIndices,
-                footMotionDependency: _footMotion,
-                footMotionMathDependency: _footMotionMath,
-                footReachDependency: _footReach,
-                footStepperDependency: _footStepper,
-                footTurnRulesDependency: _footTurnRules,
-                stepLayoutCalculatorDependency: _stepLayoutCalculator
+                footReachLimitDependency: _footReachLimit
             );
             _placement = new FootPairPlacement(_memory, constraints,
                 footGroundQueryDependency: _footGroundQuery,
@@ -255,14 +206,17 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 pairGroundProbeDependency: _pairGroundProbe
             );
             LeadingLegFinder leadingLegFinder = new LeadingLegFinder(_memory);
-            _scheduler = new GaitStepScheduler(_memory, planner, constraints, leadingLegFinder,
+            _path = new BodyPathPredictor(footMotionMathDependency: _footMotionMath);
+            FootprintPredictor footprints = new FootprintPredictor(_memory, _path,
+                footGroundQueryDependency: _footGroundQuery,
+                footLegIndicesDependency: _footLegIndices
+            );
+            _stepper = new GroundStepper(_memory, _path, footprints, constraints, leadingLegFinder,
                 footCadenceDependency: _footCadence,
                 footLegIndicesDependency: _footLegIndices,
                 footMotionDependency: _footMotion,
-                footStepperDependency: _footStepper
+                footMotionMathDependency: _footMotionMath
             );
-            _path = new BodyPathPredictor(footMotionMathDependency: _footMotionMath);
-            _stepper = CreateStepper(planner, constraints, leadingLegFinder);
             _ground = new GroundFootPlacement(_memory, _placement, _stepper, constraints,
                 footCadenceDependency: _footCadence,
                 footLegIndicesDependency: _footLegIndices,
@@ -464,18 +418,17 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             Remember(root, bodyYaw);
             _path.Observe(velocity, turnRate, deltaTime, settings.Legs);
-            _memory.SteadyTurn.Track(turnRate, deltaTime, settings.Legs.SteadyTurnTimeConstant);
 
             float bodySpeed = math.length(new float3(velocity.x, 0f, velocity.z));
             float previousBodySpeed = math.length(new float3(previousVelocity.x, 0f, previousVelocity.z));
             float walkingTarget = math.saturate(bodySpeed / settings.Legs.WalkingFootSpeed);
             _memory.WalkingShare = _footMotionMath.SmoothedScalar(_memory.WalkingShare, walkingTarget, deltaTime, settings.Legs.WalkingFootTimeConstant);
 
-            _scheduler.SelectGait(bodySpeed);
+            _stepper.ChooseGait(bodySpeed);
 
             StrideShape stride = _memory.StrideShapeOf(settings);
             CharacterProportions timingBody = pairs[_memory.TimingPair].Body;
-            float gaitPeriod = _footCadence.GaitPeriodOf(bodySpeed, PacingTurnRateOf(turnRate), timingBody, stride, settings);
+            float gaitPeriod = _footCadence.GaitPeriodOf(bodySpeed, turnRate, timingBody, stride, settings);
             float swingSeconds = _footCadence.SwingSecondsForPeriod(gaitPeriod, stride, settings);
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
@@ -483,7 +436,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             FootPlacementFrame frame = new FootPlacementFrame(
                 root, velocity, bodySpeed, previousBodySpeed, deltaTime, timingBody,
-                rotation, bodyYaw, turnRate, _memory.SteadyTurn.TurnRate, pairs,
+                rotation, bodyYaw, turnRate, pairs,
                 swingSeconds, stride, _memory.SwingArcHeightOf(settings), gaitPeriod, world, settings
             );
 
@@ -495,37 +448,13 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _scenario.Advance(frame);
         }
 
-        private float PacingTurnRateOf(float turnRate)
-        {
-            return _memory.PairCount > BIPED_PAIR_COUNT ? _memory.SteadyTurn.TurnRate : turnRate;
-        }
-
-        // Two legs share one cycle and aim at the predicted path; creature gaits keep their queue of legs.
-        private IGroundStepper CreateStepper(FootStepPlanner planner, FootPlacementConstraints constraints, LeadingLegFinder leadingLegFinder)
-        {
-            if (_memory.Gaits != null)
-                return new QueuedGroundStepper(_memory, _scheduler, planner, footCadenceDependency: _footCadence, footMotionDependency: _footMotion);
-
-            FootprintPredictor footprints = new FootprintPredictor(_memory, _path,
-                footGroundQueryDependency: _footGroundQuery,
-                footLegIndicesDependency: _footLegIndices
-            );
-
-            return new BipedGroundStepper(_memory, _path, footprints, constraints, leadingLegFinder,
-                footCadenceDependency: _footCadence,
-                footLegIndicesDependency: _footLegIndices,
-                footMotionDependency: _footMotion,
-                footMotionMathDependency: _footMotionMath
-            );
-        }
-
         private void ResetPlacement(float3 root, float bodyYaw)
         {
             _memory.IsInitialized = true;
             _memory.WasAirborne = false;
             _memory.GaitIndex = 0;
+            _memory.WantedGaitIndex = 0;
             _memory.WalkingShare = 0f;
-            _memory.SteadyTurn.Reset();
             _path.Reset();
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
@@ -534,8 +463,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 _memory.StateOf(leg).SecondsSinceStep = INITIAL_REST_SECONDS;
                 _memory.StateOf(leg).Pitch = 0f;
             }
-
-            _memory.IsStoppingRecovery = false;
 
             _stepper.Reset();
             Remember(root, bodyYaw);

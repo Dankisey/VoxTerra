@@ -28,16 +28,17 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _path = path;
         }
 
-        // Where the leg's standing point under the body will be after the given time, on the predicted path.
+        // Where the leg's standing point under its girdle will be after the given time, on the predicted path.
         public Footprint HomeAfter(int leg, float seconds, in FootPlacementFrame frame)
         {
             LegAnimationSettings legs = frame.Settings.Legs;
-            CharacterProportions body = frame.Pairs[_footLegIndices.PairOf(leg)].Body;
+            int pair = _footLegIndices.PairOf(leg);
+            CharacterProportions body = frame.Pairs[pair].Body;
             float bodyTurn = BodyTurnAfter(seconds, frame);
             quaternion rotation = math.mul(quaternion.RotateY(bodyTurn), frame.Rotation);
             float halfWidth = StanceHalfWidthOf(rotation, body);
-            float3 side = new float3(_footLegIndices.SideSignOf(leg) * halfWidth, 0f, 0f);
-            float3 position = RootAfter(seconds, legs, frame) + math.mul(rotation, side);
+            float3 offset = new float3(_footLegIndices.SideSignOf(leg) * halfWidth, 0f, frame.Pairs[pair].ForwardOffset);
+            float3 position = RootAfter(seconds, legs, frame) + math.mul(rotation, offset);
             position.y = _memory.HomeOf(leg).y;
 
             return new Footprint(position, frame.BodyYaw + bodyTurn);
@@ -46,11 +47,15 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public Footprint FootprintAfter(int leg, float seconds, in FootPlacementFrame frame)
         {
             Footprint home = HomeAfter(leg, seconds, frame);
-            CharacterProportions body = frame.Pairs[_footLegIndices.PairOf(leg)].Body;
+            int pair = _footLegIndices.PairOf(leg);
+            CharacterProportions body = frame.Pairs[pair].Body;
             float3 position = home.Position;
-            float ground = _footGroundQuery.SupportedGroundOf(frame.World, frame.Root, position, IS_GROUNDED_TARGET, frame.Settings);
+            float ground = _footGroundQuery.SupportedGroundOf(frame.World, _memory.Pairs[pair].Root, position, IS_GROUNDED_TARGET, frame.Settings);
 
-            if (TryFindStepTop(position, RootAfter(seconds, frame.Settings.Legs, frame), body, frame, out float stepTop))
+            // Creature girdles hop onto blocks with both paws instead.
+            bool climbsStepsInTheCycle = _memory.Gaits == null;
+
+            if (climbsStepsInTheCycle && TryFindStepTop(position, RootAfter(seconds, frame.Settings.Legs, frame), body, frame, out float stepTop))
                 ground = stepTop;
 
             position.y = ground + body.AnkleHeight;

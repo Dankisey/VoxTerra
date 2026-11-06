@@ -112,11 +112,8 @@ namespace _Project.Code.Tests.Combat
                 footMotionDependency: _testComposition.Get<FootMotion>(),
                 footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
                 footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                footStepperDependency: _testComposition.Get<FootStepper>(),
-                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
                 pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
                 poseTrackSamplerDependency: _testComposition.Get<PoseTrackSampler>(),
-                stepLayoutCalculatorDependency: _testComposition.Get<StepLayoutCalculator>(),
                 posePartGeometryFactoryDependency: _testComposition.Get<PosePartGeometryFactory>(),
                 wallLimbReachDependency: _testComposition.Get<WallLimbReach>()
             );

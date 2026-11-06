@@ -9,7 +9,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private readonly FootPlacementMemory _memory;
         private readonly FootPairPlacement _placement;
-        private readonly IGroundStepper _stepper;
+        private readonly GroundStepper _stepper;
         private readonly FootPlacementConstraints _constraints;
         private readonly FootCadence _footCadence;
         private readonly FootLegIndices _footLegIndices;
@@ -18,7 +18,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public GroundFootPlacement(
             FootPlacementMemory memory,
             FootPairPlacement placement,
-            IGroundStepper stepper,
+            GroundStepper stepper,
             FootPlacementConstraints constraints,
             FootCadence footCadenceDependency,
             FootLegIndices footLegIndicesDependency,

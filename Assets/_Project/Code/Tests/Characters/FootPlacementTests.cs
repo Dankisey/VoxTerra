@@ -44,8 +44,6 @@ namespace _Project.Code.Tests.Characters
         private readonly FootGroundQuery _footGroundQuery;
         private readonly FootMotionMath _footMotionMath;
         private readonly FootReach _footReach;
-        private readonly FootStepper _footStepper;
-        private readonly StepLayoutCalculator _stepLayoutCalculator;
         private readonly BonePlacement _bonePlacement = new BonePlacement();
         private readonly DodgePose _dodgePose = new DodgePose(footMotionMathDependency: new FootMotionMath());
         private readonly AuthoringComposition _testComposition = new AuthoringComposition();
@@ -57,8 +55,6 @@ namespace _Project.Code.Tests.Characters
             _footGroundQuery = _testComposition.Get<FootGroundQuery>();
             _footMotionMath = _testComposition.Get<FootMotionMath>();
             _footReach = _testComposition.Get<FootReach>();
-            _footStepper = _testComposition.Get<FootStepper>();
-            _stepLayoutCalculator = _testComposition.Get<StepLayoutCalculator>();
         }
 
         [SetUp]
@@ -75,11 +71,8 @@ namespace _Project.Code.Tests.Characters
                 footPairTargetsDependency: _testComposition.Get<FootPairTargets>(),
                 footReachDependency: _footReach,
                 footReachLimitDependency: _testComposition.Get<FootReachLimit>(),
-                footStepperDependency: _footStepper,
-                footTurnRulesDependency: _testComposition.Get<FootTurnRules>(),
                 movementStepDependency: _testComposition.Get<MovementStep>(),
                 pairGroundProbeDependency: _testComposition.Get<PairGroundProbe>(),
-                stepLayoutCalculatorDependency: _stepLayoutCalculator,
                 bonePlacementDependency: _bonePlacement,
                 dodgePoseDependency: _dodgePose
             );
@@ -844,71 +837,6 @@ namespace _Project.Code.Tests.Characters
                 + " m (frame " + largestLeftSlideFrame + ", " + largestLeftFrom + " -> " + largestLeftTo
                 + "), right by " + largestRightSlide.ToString("F3") + " m (frame " + largestRightSlideFrame
                 + ", " + largestRightFrom + " -> " + largestRightTo + ")"
-            );
-        }
-
-        [Test]
-        public void SidewaysStepTargets_AreMirrorSymmetric()
-        {
-            float3 root = new GroundPositionFinder().At(0f, 0f);
-            float3 leftHome = root + new float3(-_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
-            float3 rightHome = root + new float3(_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
-            float swingSeconds = _footCadence.SwingSecondsOf(RUN_SPEED, _body, WalkingStride, _settings);
-
-            float3 rightLeading = StepTargetOf(rightHome, new float3(RUN_SPEED, 0f, 0f), root, leftHome, 1f, swingSeconds);
-            float3 leftLeading = StepTargetOf(leftHome, new float3(-RUN_SPEED, 0f, 0f), root, rightHome, -1f, swingSeconds);
-            float3 rightTrailing = StepTargetOf(leftHome, new float3(RUN_SPEED, 0f, 0f), root, rightHome, -1f, swingSeconds);
-            float3 leftTrailing = StepTargetOf(rightHome, new float3(-RUN_SPEED, 0f, 0f), root, leftHome, 1f, swingSeconds);
-
-            Assert.AreEqual(rightLeading.x - root.x, -(leftLeading.x - root.x), 0.0001f, "leading feet are not mirrored on X");
-            Assert.AreEqual(rightLeading.z - root.z, leftLeading.z - root.z, 0.0001f, "leading feet have different spacing along body");
-            Assert.AreEqual(rightTrailing.x - root.x, -(leftTrailing.x - root.x), 0.0001f, "trailing feet are not mirrored on X");
-            Assert.AreEqual(rightTrailing.z - root.z, leftTrailing.z - root.z, 0.0001f, "trailing feet have different spacing along body");
-        }
-
-        private float3 StepTargetOf(float3 home, float3 velocity, float3 root, float3 otherFoot, float sideSign, float swingSeconds)
-        {
-            float speed = math.length(velocity);
-            float reach = _footReach.StepReachOf(home, velocity, root, quaternion.identity, _body);
-            float halfStep = _footCadence.HalfStepLengthOf(speed, reach, _body, WalkingStride, _settings);
-
-            return _footStepper.StepTargetOf(
-                _world,
-                home,
-                velocity,
-                root,
-                quaternion.identity,
-                otherFoot,
-                sideSign,
-                true,
-                _body,
-                swingSeconds,
-                halfStep,
-                _stepLayoutCalculator.Of(velocity, quaternion.identity, _body, WalkingStride, _settings),
-                _settings
-            );
-        }
-
-        [TestCase(1f, 1f, "forward-right")]
-        [TestCase(-1f, 1f, "forward-left")]
-        [TestCase(1f, -1f, "backward-right")]
-        [TestCase(-1f, -1f, "backward-left")]
-        public void DiagonalStepTargets_KeepLeftAndRightOrder(float directionX, float directionZ, string motion)
-        {
-            float3 root = new GroundPositionFinder().At(0f, 0f);
-            float3 leftHome = root + new float3(-_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
-            float3 rightHome = root + new float3(_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
-            float3 velocity = math.normalize(new float3(directionX, 0f, directionZ)) * RUN_SPEED;
-            float swingSeconds = _footCadence.SwingSecondsOf(RUN_SPEED, _body, WalkingStride, _settings);
-
-            float3 left = StepTargetOf(leftHome, velocity, root, rightHome, -1f, swingSeconds);
-            float3 right = StepTargetOf(rightHome, velocity, root, leftHome, 1f, swingSeconds);
-
-            Assert.Less(left.x, right.x, motion + ": left target is right of right target");
-            Assert.GreaterOrEqual(
-                math.distance(new float2(left.x, left.z), new float2(right.x, right.z)),
-                _body.MinFootSeparation - 0.001f,
-                motion + ": diagonal targets are too close"
             );
         }
 

@@ -106,14 +106,11 @@ namespace _Project.Code.Editor.Poses.Stands
                 footPairTargetsDependency: _composition.Get<FootPairTargets>(),
                 footReachDependency: _composition.Get<FootReach>(),
                 footReachLimitDependency: _composition.Get<FootReachLimit>(),
-                footStepperDependency: _composition.Get<FootStepper>(),
-                footTurnRulesDependency: _composition.Get<FootTurnRules>(),
                 genericPoseLayerOrderDependency: _composition.Get<GenericPoseLayerOrder>(),
                 groundWingSupportPoseDependency: _composition.Get<GroundWingSupportPose>(),
                 humanRestSizeReaderDependency: _composition.Get<HumanRestSizeReader>(),
                 movementStepDependency: _composition.Get<MovementStep>(),
                 pairGroundProbeDependency: _composition.Get<PairGroundProbe>(),
-                stepLayoutCalculatorDependency: _composition.Get<StepLayoutCalculator>(),
                 wallPawPlacementDependency: _composition.Get<WallPawPlacement>(),
                 boneBlenderDependency: new BoneBlender(bonePlacementDependency: new BonePlacement()),
                 dodgePoseDependency: _dodgePose,
@@ -165,17 +162,11 @@ namespace _Project.Code.Editor.Poses.Stands
                 ),
                 footPairTargetsDependency: new FootPairTargets(),
                 footReachLimitDependency: new FootReachLimit(),
-                footStepperDependency: new FootStepper(footGroundQueryDependency: new FootGroundQuery(), footReachDependency: new FootReach()),
-                footTurnRulesDependency: new FootTurnRules(),
                 pairGroundProbeDependency: new PairGroundProbe(footGroundQueryDependency: new FootGroundQuery(), footReachDependency: new FootReach()),
                 poseTrackSamplerDependency: new PoseTrackSampler(
                     motionCurveDependency: new MotionCurve(),
                     posePartGeometryBlenderDependency: new PosePartGeometryBlender(),
                     posePartGeometryFactoryDependency: new PosePartGeometryFactory()
-                ),
-                stepLayoutCalculatorDependency: new StepLayoutCalculator(
-                    footCadenceDependency: new FootCadence(footReachDependency: new FootReach()),
-                    footStepperDependency: new FootStepper(footGroundQueryDependency: new FootGroundQuery(), footReachDependency: new FootReach())
                 ),
                 posePartGeometryFactoryDependency: new PosePartGeometryFactory(),
                 wallLimbReachDependency: new WallLimbReach(footReachDependency: new FootReach())

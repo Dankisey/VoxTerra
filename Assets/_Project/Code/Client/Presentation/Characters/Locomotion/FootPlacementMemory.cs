@@ -18,20 +18,16 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public readonly GaitSet Gaits;
         public readonly LegPairState[] Pairs;
         public readonly CreatureBone[] FootBones;
-        public readonly SteadyTurnTracker SteadyTurn;
         public float3 PreviousRoot;
         public float PreviousBodyYaw;
         public float GaitPhase;
-        public float StepPhaseProgress;
         public float3 BodyVelocity;
         public bool HasOwnHeading;
         public bool IsBodyClimbingAStep;
         public float WalkingShare;
         public quaternion Rotation = quaternion.identity;
-        public int NextLeg;
-        public int LastLeg = NO_LEG;
-        public float LastLiftPhase;
         public int GaitIndex;
+        public int WantedGaitIndex;
         public bool IsCycleRunning;
         public int PreferredLeader = NO_LEG;
         public float CyclePeriod;
@@ -39,25 +35,15 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float RunShare;
         public int TimingPair;
         public bool IsInitialized;
-        public bool HasStepSequence;
-        public bool IsStoppingRecovery;
-        public bool IsStartingUp;
-        public int StartupLifts;
-        public float StartupPhase;
         public bool WasAirborne;
         public float SecondsSinceTakeoff;
-        public float StoppingSwingSeconds;
         private readonly FootLegIndices _footLegIndices;
-        private readonly FootMotionMath _footMotionMath;
 
         public FootPlacementMemory(GaitSet gaits, int pairCount, CreatureBone[] footBones,
-            FootLegIndices footLegIndicesDependency,
-            FootMotionMath footMotionMathDependency
+            FootLegIndices footLegIndicesDependency
         )
         {
             _footLegIndices = footLegIndicesDependency;
-            _footMotionMath = footMotionMathDependency;
-            SteadyTurn = new SteadyTurnTracker(footMotionMathDependency: _footMotionMath);
             Gaits = gaits;
             Pairs = new LegPairState[pairCount];
             FootBones = new CreatureBone[LegCount];
@@ -123,17 +109,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return new FootPitchFrame(Pairs[pair].Hip, forward, RunShare, frame.Pairs[pair].Body.LegReach);
         }
 
-        public ref bool OutOfTurnOf(int leg)
-        {
-            CheckLeg(leg);
-            ref LegPairState pair = ref Pairs[_footLegIndices.PairOf(leg)];
-
-            if (leg % LEGS_PER_PAIR == LEFT)
-                return ref pair.IsLeftSteppedOutOfTurn;
-
-            return ref pair.IsRightSteppedOutOfTurn;
-        }
-
         private void CheckLeg(int leg)
         {
             bool isOutside = (uint)leg >= (uint)LegCount;
@@ -184,31 +159,13 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return Gaits == null ? math.lerp(legs.SwingArcHeight, legs.RunSwingArcHeight, RunShare) : legs.SwingArcHeight;
         }
 
-        public int MaxLegsInAir()
+        // Without a gait table, a walking biped keeps one foot down and a running one may have both up.
+        public int MaxLegsInAir(bool keepsAFootDown)
         {
-            return Gaits == null ? LegCount : Gaits[GaitIndex].MaxLegsInAir;
-        }
+            if (Gaits != null)
+                return Gaits[GaitIndex].MaxLegsInAir;
 
-        public bool IsPastTheAirLimitAllowed()
-        {
-            return IsStartingUp || IsAnyPairHoppingOrLanding();
-        }
-
-        public bool IsAnyPairHoppingOrLanding()
-        {
-            for (int pair = 0; pair < PairCount; pair++)
-            {
-                if (Pairs[pair].IsHopping)
-                    return true;
-            }
-
-            for (int leg = 0; leg < LegCount; leg++)
-            {
-                if (StateOf(leg).IsLanding && StateOf(leg).Mode == FootMode.Stepping)
-                    return true;
-            }
-
-            return false;
+            return keepsAFootDown ? LegCount - 1 : LegCount;
         }
 
         public bool HasLandingFeet()

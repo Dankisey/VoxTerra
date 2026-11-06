@@ -97,8 +97,6 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<FootPairTargets>().AsSingle();
             Container.Bind<FootReach>().AsSingle();
             Container.Bind<FootReachLimit>().AsSingle();
-            Container.Bind<FootStepper>().AsSingle();
-            Container.Bind<FootTurnRules>().AsSingle();
             Container.Bind<GenericPoseLayerOrder>().AsSingle();
             Container.Bind<GripReachFactory>().AsSingle();
             Container.Bind<GroundWingSupportPose>().AsSingle();
@@ -127,7 +125,6 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<SparkMesh>().AsSingle();
             Container.Bind<StaggerPresentationRules>().AsSingle();
             Container.Bind<StaggerStarMesh>().AsSingle();
-            Container.Bind<StepLayoutCalculator>().AsSingle();
             Container.Bind<StrikeAnimationFactory>().AsSingle();
             Container.Bind<StrikeMarkerTiming>().AsSingle();
             Container.Bind<TorsoTurn>().AsSingle();

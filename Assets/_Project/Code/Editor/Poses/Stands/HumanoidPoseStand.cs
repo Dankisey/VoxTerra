@@ -175,8 +175,6 @@ namespace _Project.Code.Editor.Poses.Stands
                 footPairTargetsDependency: new FootPairTargets(),
                 footReachDependency: new FootReach(),
                 footReachLimitDependency: new FootReachLimit(),
-                footStepperDependency: new FootStepper(footGroundQueryDependency: new FootGroundQuery(), footReachDependency: new FootReach()),
-                footTurnRulesDependency: new FootTurnRules(),
                 gripReachFactoryDependency: new GripReachFactory(),
                 handBonePickerDependency: new HandBonePicker(),
                 humanoidLayerOrderFactoryDependency: new HumanoidLayerOrderFactory(),
@@ -193,10 +191,6 @@ namespace _Project.Code.Editor.Poses.Stands
                     motionCurveDependency: new MotionCurve(),
                     posePartGeometryBlenderDependency: new PosePartGeometryBlender(),
                     posePartGeometryFactoryDependency: new PosePartGeometryFactory()
-                ),
-                stepLayoutCalculatorDependency: new StepLayoutCalculator(
-                    footCadenceDependency: new FootCadence(footReachDependency: new FootReach()),
-                    footStepperDependency: new FootStepper(footGroundQueryDependency: new FootGroundQuery(), footReachDependency: new FootReach())
                 ),
                 torsoTurnDependency: new TorsoTurn(),
                 wallFinderDependency: new WallFinder(),

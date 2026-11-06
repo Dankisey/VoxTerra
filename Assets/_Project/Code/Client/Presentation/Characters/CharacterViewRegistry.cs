@@ -76,11 +76,8 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly FootMotion _footMotion;
         private readonly FootPairTargets _footPairTargets;
         private readonly FootReachLimit _footReachLimit;
-        private readonly FootStepper _footStepper;
-        private readonly FootTurnRules _footTurnRules;
         private readonly PairGroundProbe _pairGroundProbe;
         private readonly PoseTrackSampler _poseTrackSampler;
-        private readonly StepLayoutCalculator _stepLayoutCalculator;
         private readonly PosePartGeometryFactory _posePartGeometryFactory;
         private readonly WallLimbReach _wallLimbReach;
         public event Action<CharacterView> Removed;
@@ -150,11 +147,8 @@ namespace _Project.Code.Client.Presentation.Characters
             FootMotion footMotionDependency,
             FootPairTargets footPairTargetsDependency,
             FootReachLimit footReachLimitDependency,
-            FootStepper footStepperDependency,
-            FootTurnRules footTurnRulesDependency,
             PairGroundProbe pairGroundProbeDependency,
             PoseTrackSampler poseTrackSamplerDependency,
-            StepLayoutCalculator stepLayoutCalculatorDependency,
             PosePartGeometryFactory posePartGeometryFactoryDependency,
             WallLimbReach wallLimbReachDependency,
             Zenject.DiContainer container
@@ -172,11 +166,8 @@ namespace _Project.Code.Client.Presentation.Characters
             _footMotion = footMotionDependency;
             _footPairTargets = footPairTargetsDependency;
             _footReachLimit = footReachLimitDependency;
-            _footStepper = footStepperDependency;
-            _footTurnRules = footTurnRulesDependency;
             _pairGroundProbe = pairGroundProbeDependency;
             _poseTrackSampler = poseTrackSamplerDependency;
-            _stepLayoutCalculator = stepLayoutCalculatorDependency;
             _actionMotionFinder = actionMotionFinderDependency;
             _actionPoseTiming = actionPoseTimingDependency;
             _bodyZoneMeshes = bodyZoneMeshesDependency;
@@ -337,11 +328,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 footMotionDependency: _footMotion,
                 footPairTargetsDependency: _footPairTargets,
                 footReachLimitDependency: _footReachLimit,
-                footStepperDependency: _footStepper,
-                footTurnRulesDependency: _footTurnRules,
                 pairGroundProbeDependency: _pairGroundProbe,
                 poseTrackSamplerDependency: _poseTrackSampler,
-                stepLayoutCalculatorDependency: _stepLayoutCalculator,
                 posePartGeometryFactoryDependency: _posePartGeometryFactory,
                 wallLimbReachDependency: _wallLimbReach
             );

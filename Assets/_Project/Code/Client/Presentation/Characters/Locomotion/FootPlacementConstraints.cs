@@ -22,24 +22,18 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private readonly FootMotion _footMotion;
         private readonly FootReach _footReach;
         private readonly FootReachLimit _footReachLimit;
-        private readonly FootStepper _footStepper;
-        private readonly FootTurnRules _footTurnRules;
 
         public FootPlacementConstraints(FootPlacementMemory memory,
             FootLegIndices footLegIndicesDependency,
             FootMotion footMotionDependency,
             FootReach footReachDependency,
-            FootReachLimit footReachLimitDependency,
-            FootStepper footStepperDependency,
-            FootTurnRules footTurnRulesDependency
+            FootReachLimit footReachLimitDependency
         )
         {
             _footLegIndices = footLegIndicesDependency;
             _footMotion = footMotionDependency;
             _footReach = footReachDependency;
             _footReachLimit = footReachLimitDependency;
-            _footStepper = footStepperDependency;
-            _footTurnRules = footTurnRulesDependency;
             _memory = memory;
         }
 
@@ -192,8 +186,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             quaternion inverse = math.inverse(_memory.Rotation);
             float3 localLeft = math.mul(inverse, left.Rendered - hip);
             float3 localRight = math.mul(inverse, right.Rendered - hip);
-            bool hasLateralMovement = _footStepper.IsSidewaysMovement(_memory.BodyVelocity, _memory.Rotation)
-                || _footStepper.IsDiagonalMovement(_memory.BodyVelocity, _memory.Rotation);
+            bool hasLateralMovement = IsMovingAcrossTheBody();
             float leftShare = ShareOfSeparation(left, right);
             float rightShare = MOVES_ALONE - leftShare;
 
@@ -238,22 +231,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return isLeftPlanted ? STANDS_STILL : MOVES_ALONE;
         }
 
-        public bool IsPastSidewaysRoom(int leg, LegPairLayout[] pairs)
-        {
-            int pair = _footLegIndices.PairOf(leg);
-
-            if (_footTurnRules.IsCarriedByTurn(pairs[pair], _memory.SteadyTurn.TurnRate, _memory.BodyVelocity) == false || _memory.StateOf(leg).Mode != FootMode.Planted)
-                return false;
-
-            CharacterProportions body = pairs[pair].Body;
-            float3 local = math.mul(math.inverse(_memory.Rotation), _memory.StateOf(leg).Position - _memory.Pairs[pair].Root);
-            float outward = local.x * _footLegIndices.SideSignOf(leg);
-            bool isTooWide = outward > body.MaxFootSideways;
-            bool isUnderPartner = outward < -body.MinFootSeparation * EVEN_SHARE;
-
-            return isTooWide || isUnderPartner;
-        }
-
         // A planted foot left on the ground below a body that has climbed a step.
         public bool IsBelowTheBody(int leg, in CharacterProportions body, CharacterAnimationSettings settings)
         {
@@ -269,9 +246,17 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return _footMotion.IsOutOfReach(_memory.StateOf(leg), _memory.Pairs[_footLegIndices.PairOf(leg)].Hip, _memory.Rotation, body);
         }
 
-        public bool IsOutOfRoom(int leg, LegPairLayout[] pairs)
+        // Sideways or diagonal travel moves the feet across the body, where they may pass close to each other.
+        private bool IsMovingAcrossTheBody()
         {
-            return IsOutOfReach(leg, pairs[_footLegIndices.PairOf(leg)].Body) || IsPastSidewaysRoom(leg, pairs);
+            float3 horizontal = new float3(_memory.BodyVelocity.x, 0f, _memory.BodyVelocity.z);
+            float3 local = math.mul(math.inverse(_memory.Rotation), horizontal);
+            float across = math.abs(local.x);
+            float along = math.abs(local.z);
+            bool isSideways = across > along;
+            bool isDiagonal = across > math.EPSILON && along > math.EPSILON;
+
+            return isSideways || isDiagonal;
         }
     }
 }

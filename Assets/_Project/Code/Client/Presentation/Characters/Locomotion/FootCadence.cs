@@ -6,7 +6,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
     public sealed class FootCadence
     {
-        private const float REACH_LIMIT_TOLERANCE = 0.999f;
         private const float STEPS_PER_PERIOD = 2f;
         private const float HALVES_PER_STEP = 2f;
         private const float HALF = 0.5f;
@@ -106,18 +105,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float usable = _footReach.UsableStepReachOf(maxReach, settings);
 
             return math.clamp(stanceSeconds * speed * HALF, math.min(settings.Legs.MinHalfStepLength, usable), usable);
-        }
-
-        public bool IsGaitAtReachLimit(
-            float speed,
-            in CharacterProportions body,
-            in StrideShape stride,
-            CharacterAnimationSettings settings
-        )
-        {
-            float usable = _footReach.UsableStepReachOf(_footReach.MaxStepReachOf(body), settings);
-
-            return HalfStepLengthOf(speed, body, stride, settings) >= usable * REACH_LIMIT_TOLERANCE;
         }
 
         // Human step length grows with speed; matching it keeps short legs from mincing.

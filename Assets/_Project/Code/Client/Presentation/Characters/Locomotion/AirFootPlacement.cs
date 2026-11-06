@@ -40,7 +40,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 _memory.SecondsSinceTakeoff += frame.DeltaTime;
 
             _memory.WasAirborne = true;
-            _memory.IsStoppingRecovery = false;
 
             float releaseShare = math.saturate(_memory.SecondsSinceTakeoff / frame.Settings.Legs.AirStrideReleaseSeconds);
             float heldStrideShare = 1f - math.smoothstep(0f, 1f, releaseShare);

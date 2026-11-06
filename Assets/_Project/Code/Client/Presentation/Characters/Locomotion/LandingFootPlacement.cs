@@ -6,14 +6,14 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
     internal sealed class LandingFootPlacement : GroundFootPlacement
     {
         private readonly FootPlacementMemory _memory;
-        private readonly IGroundStepper _stepper;
+        private readonly GroundStepper _stepper;
         private readonly LeadingLegFinder _leadingLegFinder;
         private readonly FootMotion _footMotion;
 
         public LandingFootPlacement(
             FootPlacementMemory memory,
             FootPairPlacement placement,
-            IGroundStepper stepper,
+            GroundStepper stepper,
             LeadingLegFinder leadingLegFinder,
             FootPlacementConstraints constraints,
             FootCadence footCadenceDependency,
@@ -44,7 +44,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 return;
 
             _memory.WasAirborne = false;
-            _memory.IsStoppingRecovery = false;
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
                 _footMotion.StartLanding(ref _memory.StateOf(leg), _memory.HomeOf(leg), frame.BodyYaw, frame.SwingSeconds);

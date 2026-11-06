@@ -39,57 +39,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return maxReach * settings.Legs.StepReachUseShare;
         }
 
-        public float StepReachOf(
-            float3 home,
-            float3 velocity,
-            float3 root,
-            quaternion rotation,
-            in CharacterProportions body
-        )
-        {
-            float3 horizontal = new float3(velocity.x, 0f, velocity.z);
-
-            if (math.length(horizontal) <= math.EPSILON)
-                return MaxStepReachOf(body);
-
-            quaternion inverse = math.inverse(rotation);
-
-            return MaxStepReachOf(body, math.mul(inverse, home - root), math.mul(inverse, horizontal));
-        }
-
-        public float3 ClampedBesideOther(
-            float3 target,
-            float3 otherFoot,
-            float3 root,
-            quaternion rotation,
-            float sideSign,
-            in CharacterProportions body
-        )
-        {
-            quaternion inverse = math.inverse(rotation);
-            float3 local = math.mul(inverse, target - root);
-            float otherSide = math.mul(inverse, otherFoot - root).x * sideSign;
-            float nearest = otherSide + body.MinFootSeparation;
-            float side = math.clamp(local.x * sideSign, math.min(nearest, body.MaxFootSideways), body.MaxFootSideways);
-
-            local.x = side * sideSign;
-
-            return root + math.mul(rotation, local);
-        }
-
-        public float3 ClampedToReach(float3 target, float3 home, float maxReach)
-        {
-            float3 offset = new float3(target.x - home.x, 0f, target.z - home.z);
-            float distance = math.length(offset);
-
-            if (distance <= maxReach || distance <= math.EPSILON)
-                return target;
-
-            offset = offset / distance * maxReach;
-
-            return new float3(home.x + offset.x, target.y, home.z + offset.z);
-        }
-
         public float3 ClampedToJoint(float3 point, float3 joint, float maxDistance)
         {
             float3 offset = point - joint;

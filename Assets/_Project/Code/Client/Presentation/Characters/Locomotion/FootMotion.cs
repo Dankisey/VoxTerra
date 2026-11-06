@@ -50,18 +50,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             foot.IsLanding = true;
         }
 
-        public void StartReturnStep(ref FootState foot, float3 home, float bodyYaw, float swingSeconds, CharacterAnimationSettings settings)
-        {
-            BeginSwingFromRendered(ref foot);
-            foot.SwingTo = home;
-            foot.SwingToYaw = bodyYaw;
-            foot.SwingSeconds = swingSeconds;
-            foot.ArcHeight = settings.Legs.SwingArcHeight;
-            foot.SwingProgress = PHASE_START;
-            foot.Mode = FootMode.Stepping;
-            foot.IsLanding = false;
-        }
-
         public void StartStep(ref FootState foot, float3 target, float targetYaw, float swingSeconds, float arcHeight)
         {
             BeginSwingFromRendered(ref foot);
@@ -203,13 +191,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             );
 
             return math.distance(constrained, foot.Position) > ALLOWED_PULL;
-        }
-
-        public float PlantYawOf(float bodyYaw, float turnLead, CharacterAnimationSettings settings)
-        {
-            float limit = math.radians(settings.Legs.MaxFootYawOffsetDegrees);
-
-            return bodyYaw + math.clamp(turnLead, -limit, limit);
         }
 
         // The bend fades in and out with the swing, so the foot still leaves and lands exactly on its points.
