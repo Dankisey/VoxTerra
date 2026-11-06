@@ -98,15 +98,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("The same limit while the body walks or runs, in degrees. Walking replants the feet anyway; a low limit adds short extra steps on every turn.")]
         [SerializeField, Range(5f, 180f)] private float _movingFootYawDrift = 30f;
 
-        [Tooltip("A planted foot turned this far from the body steps at once, without waiting for the shortest step interval, in degrees. 180 turns it off.")]
-        [SerializeField, Range(30f, 180f)] private float _turnStepYawDegrees = 180f;
-
-        [Tooltip("A swinging foot whose landing heading is this far from the body heading picks a new landing point, in degrees. 180 turns it off. Without it a foot set before a sharp turn lands behind the body.")]
-        [SerializeField, Range(10f, 180f)] private float _swingRetargetYawDegrees = 180f;
-
-        [Tooltip("A body this far from its travel heading is catching up with it, in degrees: steps expect it to stop turning there and the travel direction to stay put. Closer than that, the body and its path turn together. 180 turns it off.")]
-        [SerializeField, Range(5f, 180f)] private float _headingCatchUpDegrees = 180f;
-
         [Tooltip("How far ahead of the current turn a foot is aimed, in seconds. Keeps the stance from lagging in a spin.")]
         [SerializeField, Min(0f)] private float _footTurnLeadSeconds = 0.12f;
 
@@ -182,15 +173,22 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("How quickly such a foot is given to the walker or taken back as the body starts or stops, in seconds.")]
         [SerializeField, Min(0.01f)] private float _walkingFootTimeConstant = 0.12f;
 
+        [Header("Two-legged step prediction")]
+        [Tooltip("How quickly the body speed and turn that steps are predicted from follow the shown body, in seconds. Smooths out the jumps between simulation ticks.")]
+        [SerializeField, Min(0.005f)] private float _predictionTimeConstant = 0.05f;
+
+        [Tooltip("How long the travel direction has to keep turning before steps are placed along a curve, in seconds. A sharp change of direction is not a curve.")]
+        [SerializeField, Min(0.01f)] private float _travelTurnTimeConstant = 0.25f;
+
+        [Tooltip("Largest turn of the body or of its path that a step expects before the foot lands, in degrees. Keeps a fast spin from aiming the feet behind the body.")]
+        [SerializeField, Range(5f, 180f)] private float _maxPredictedTurnDegrees = 45f;
+
+        [Tooltip("How firmly a swinging foot holds its landing point as the swing ends, in seconds. Early in the swing the foot follows a new landing point at once; at contact it follows it this slowly.")]
+        [SerializeField, Min(0f)] private float _landingSettleTimeConstant = 0.08f;
+
         [Header("Walking up a step")]
-        [Tooltip("How long the leading foot takes to step onto a ledge while the body walks up onto it, in seconds. About as long as the body rises.")]
-        [SerializeField, Min(0.02f)] private float _stepUpSwingSeconds = 0.15f;
-
-        [Tooltip("How far past the edge of the ledge a foot lands, in meters.")]
-        [SerializeField, Min(0.02f)] private float _stepUpFootPastEdge = 0.15f;
-
-        [Tooltip("How far ahead of the body the edge of a ledge is looked for while walking up onto it, in meters. The body starts rising before it reaches the wall.")]
-        [SerializeField, Min(0.2f)] private float _stepUpSearchDistance = 1.6f;
+        [Tooltip("Highest block, in meters, that a walking foot steps up onto before the body climbs it. Matches the step the movement climbs.")]
+        [SerializeField, Min(0f)] private float _stepClimbHeight = 1f;
 
         [Tooltip("How long a leg may stretch from the hip, in meters, while the body walks up a step: the foot below keeps its support, the foot going up reaches for the ledge. There are no visible thighs or shins, so a leg may stretch far past its bones.")]
         [SerializeField, Min(0.1f)] private float _stepUpLegReach = 2.5f;
@@ -237,12 +235,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float MaxFootYawDrift => _maxFootYawDrift;
 
         public float MovingFootYawDrift => _movingFootYawDrift;
-
-        public float TurnStepYawDegrees => _turnStepYawDegrees;
-
-        public float SwingRetargetYawDegrees => _swingRetargetYawDegrees;
-
-        public float HeadingCatchUpDegrees => _headingCatchUpDegrees;
 
         public float FootTurnLeadSeconds => _footTurnLeadSeconds;
         public float MaxFootYawOffsetDegrees => _maxFootYawOffsetDegrees;
@@ -293,11 +285,15 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float WalkingFootSpeed => _walkingFootSpeed;
         public float WalkingFootTimeConstant => _walkingFootTimeConstant;
 
-        public float StepUpSwingSeconds => _stepUpSwingSeconds;
+        public float PredictionTimeConstant => _predictionTimeConstant;
 
-        public float StepUpFootPastEdge => _stepUpFootPastEdge;
+        public float TravelTurnTimeConstant => _travelTurnTimeConstant;
 
-        public float StepUpSearchDistance => _stepUpSearchDistance;
+        public float MaxPredictedTurnDegrees => _maxPredictedTurnDegrees;
+
+        public float LandingSettleTimeConstant => _landingSettleTimeConstant;
+
+        public float StepClimbHeight => _stepClimbHeight;
 
         public float StepUpLegReach => _stepUpLegReach;
     }

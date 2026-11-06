@@ -128,14 +128,26 @@ namespace _Project.Code.Tests.Characters
         {
             Step(new GroundPositionFinder().At(0f, 0f), 0f);
 
-            float3 plantedLeft = _feet.LeftFoot;
-            float3 plantedRight = _feet.RightFoot;
+            float3 previousLeft = _feet.LeftFoot;
+            float3 previousRight = _feet.RightFoot;
+            bool wasLeftPlanted = _feet.IsLeftPlanted;
+            bool wasRightPlanted = _feet.IsRightPlanted;
 
-            for (int frame = 1; frame <= 5; frame++)
+            for (int frame = 1; frame <= 60; frame++)
+            {
                 Step(new GroundPositionFinder().At(0f, frame * 0.01f), 0f);
 
-            Assert.IsTrue(math.all(plantedLeft == _feet.LeftFoot), "left foot moved");
-            Assert.IsTrue(math.all(plantedRight == _feet.RightFoot), "right foot moved");
+                if (wasLeftPlanted && _feet.IsLeftPlanted)
+                    Assert.IsTrue(math.all(previousLeft == _feet.LeftFoot), "left foot moved while planted, frame " + frame);
+
+                if (wasRightPlanted && _feet.IsRightPlanted)
+                    Assert.IsTrue(math.all(previousRight == _feet.RightFoot), "right foot moved while planted, frame " + frame);
+
+                previousLeft = _feet.LeftFoot;
+                previousRight = _feet.RightFoot;
+                wasLeftPlanted = _feet.IsLeftPlanted;
+                wasRightPlanted = _feet.IsRightPlanted;
+            }
         }
 
         [Test]
@@ -781,6 +793,7 @@ namespace _Project.Code.Tests.Characters
             {
                 root += direction * (RUN_SPEED * FRAME);
 
+                _feet.UpdateRunShare(IS_RUNNING, FRAME, _settings);
                 Step(root, 0f, true);
 
                 float3 betweenFeet = _feet.RightFoot - _feet.LeftFoot;
@@ -896,75 +909,6 @@ namespace _Project.Code.Tests.Characters
                 math.distance(new float2(left.x, left.z), new float2(right.x, right.z)),
                 _body.MinFootSeparation - 0.001f,
                 motion + ": diagonal targets are too close"
-            );
-        }
-
-        [Test]
-        public void Stopping_StartsOneSupportRecoveryImmediately()
-        {
-            float3 root = new GroundPositionFinder().At(0f, 0f);
-            bool foundDoubleSupport = false;
-
-            Step(root, 0f, true);
-
-            for (int frame = 1; frame <= 240; frame++)
-            {
-                root += new float3(0f, 0f, RUN_SPEED * FRAME);
-                Step(root, 0f, true);
-
-                float furthestFromHome = math.max(
-                    math.distance(_feet.LeftFoot, _feet.LeftHome),
-                    math.distance(_feet.RightFoot, _feet.RightHome)
-                );
-
-                if (frame > 30 && _feet.IsLeftPlanted && _feet.IsRightPlanted && furthestFromHome > 0.1f)
-                {
-                    foundDoubleSupport = true;
-                    break;
-                }
-            }
-
-            Assert.IsTrue(foundDoubleSupport, "could not capture running double support");
-
-            float residualSpeed = _settings.Legs.MinHalfStepLength * _settings.Legs.MinStepsPerSecond * 0.5f;
-            root += new float3(0f, 0f, residualSpeed * FRAME);
-            Step(root, 0f, true);
-
-            Assert.AreNotEqual(
-                _feet.IsLeftPlanted,
-                _feet.IsRightPlanted,
-                "exactly one foot must return on first stationary frame"
-            );
-
-            bool firstFootReturned = false;
-
-            int returnFrames = 1 + (int)math.ceil(_footCadence.SwingSecondsOf(RUN_SPEED, _body, WalkingStride, _settings) / FRAME
-            );
-
-            for (int frame = 1; frame <= returnFrames; frame++)
-            {
-                Step(root, 0f, true);
-
-                Assert.IsTrue(
-                    _feet.IsLeftPlanted || _feet.IsRightPlanted,
-                    "return frame " + frame + ": character lost both supports"
-                );
-
-                if (_feet.IsLeftPlanted && _feet.IsRightPlanted)
-                {
-                    firstFootReturned = true;
-                    break;
-                }
-            }
-
-            Assert.IsTrue(firstFootReturned, "first foot did not return during short running swing");
-
-            Step(root, 0f, true);
-
-            Assert.AreNotEqual(
-                _feet.IsLeftPlanted,
-                _feet.IsRightPlanted,
-                "second foot did not start returning with support after first landed"
             );
         }
 

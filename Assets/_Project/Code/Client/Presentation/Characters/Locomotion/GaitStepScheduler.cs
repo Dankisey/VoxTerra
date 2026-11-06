@@ -5,15 +5,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
     internal sealed class GaitStepScheduler
     {
-        private const int LEFT = 0;
-
-        private const int RIGHT = 1;
-
-        private const int LEGS_PER_PAIR = 2;
-
         private const int NO_LEG = -1;
-
-        private const float BODY_CENTER = 0f;
 
         private const float FULL_DRIFT = 1f;
 
@@ -37,8 +29,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private readonly FootLegIndices _footLegIndices;
         private readonly FootMotion _footMotion;
         private readonly FootStepper _footStepper;
+        private readonly LeadingLegFinder _leadingLegFinder;
 
-        public GaitStepScheduler(FootPlacementMemory memory, FootStepPlanner planner, FootPlacementConstraints constraints,
+        public GaitStepScheduler(FootPlacementMemory memory, FootStepPlanner planner, FootPlacementConstraints constraints, LeadingLegFinder leadingLegFinder,
             FootCadence footCadenceDependency,
             FootLegIndices footLegIndicesDependency,
             FootMotion footMotionDependency,
@@ -52,6 +45,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _memory = memory;
             _planner = planner;
             _constraints = constraints;
+            _leadingLegFinder = leadingLegFinder;
         }
 
         public void SelectGait(float bodySpeed)
@@ -166,7 +160,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public void StartDueSteps(in FootPlacementFrame frame, float3 velocity, float gaitPeriod, float deltaTime)
         {
             if (_memory.HasStepSequence == false)
-                BeginStartup(LeadingLegOf(velocity, frame.Rotation));
+                BeginStartup(_leadingLegFinder.LeadingLegOf(velocity, frame.Rotation));
 
             StartStretchedStepIfAny(frame);
 
@@ -379,7 +373,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private bool IsEarlierInCycle(int leg, int other)
         {
-            return _memory.PhaseOf(leg) < _memory.PhaseOf(other) || (_memory.PhaseOf(leg) == _memory.PhaseOf(other) && leg < other);
+            return _leadingLegFinder.IsEarlierInCycle(leg, other);
         }
 
         public void AdvanceGaitPhase(float gaitPeriod, float deltaTime)
@@ -416,25 +410,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _memory.LastLeg = NO_LEG;
             _memory.StepPhaseProgress = FULL_PHASE;
             _memory.HasStepSequence = true;
-        }
-
-        public int LeadingLegOf(float3 velocity, quaternion rotation)
-        {
-            float3 local = math.mul(math.inverse(rotation), new float3(velocity.x, 0f, velocity.z));
-            int side = LEFT;
-
-            if (math.abs(local.x) > math.abs(local.z))
-                side = local.x >= BODY_CENTER ? RIGHT : LEFT;
-
-            int leading = side;
-
-            for (int leg = side + LEGS_PER_PAIR; leg < _memory.LegCount; leg += LEGS_PER_PAIR)
-            {
-                if (IsEarlierInCycle(leg, leading))
-                    leading = leg;
-            }
-
-            return leading;
         }
 
         public void ResetStepSequence()

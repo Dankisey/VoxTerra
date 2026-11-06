@@ -40,5 +40,13 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float TakeoffStretch;
 
         public float TakeoffForward;
+
+        public float3 SwingFromHome;
+
+        public float3 SwingBend;
+
+        public bool IsWaitingToLift;
+
+        public bool HasDeclinedLift;
     }
 }

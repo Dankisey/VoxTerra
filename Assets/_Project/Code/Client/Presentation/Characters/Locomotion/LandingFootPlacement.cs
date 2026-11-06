@@ -6,21 +6,24 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
     internal sealed class LandingFootPlacement : GroundFootPlacement
     {
         private readonly FootPlacementMemory _memory;
-        private readonly GaitStepScheduler _scheduler;
+        private readonly IGroundStepper _stepper;
+        private readonly LeadingLegFinder _leadingLegFinder;
         private readonly FootMotion _footMotion;
 
         public LandingFootPlacement(
             FootPlacementMemory memory,
             FootPairPlacement placement,
-            GaitStepScheduler scheduler,
-            FootStepPlanner planner,
+            IGroundStepper stepper,
+            LeadingLegFinder leadingLegFinder,
             FootPlacementConstraints constraints,
+            FootCadence footCadenceDependency,
             FootMotion footMotionDependency,
             FootLegIndices footLegIndicesDependency,
             BonePlacement bonePlacementDependency,
             DodgePose dodgePoseDependency
         )
-            : base(memory, placement, scheduler, planner, constraints,
+            : base(memory, placement, stepper, constraints,
+            footCadenceDependency,
             footLegIndicesDependency,
             footMotionDependency,
             bonePlacementDependency,
@@ -29,7 +32,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             _footMotion = footMotionDependency;
             _memory = memory;
-            _scheduler = scheduler;
+            _stepper = stepper;
+            _leadingLegFinder = leadingLegFinder;
         }
 
         public override FootPlacementMode Mode => FootPlacementMode.Landing;
@@ -45,7 +49,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             for (int leg = 0; leg < _memory.LegCount; leg++)
                 _footMotion.StartLanding(ref _memory.StateOf(leg), _memory.HomeOf(leg), frame.BodyYaw, frame.SwingSeconds);
 
-            _scheduler.BeginStepSequence(_scheduler.LeadingLegOf(frame.Velocity, frame.Rotation));
+            _stepper.RestartFrom(_leadingLegFinder.LeadingLegOf(frame.Velocity, frame.Rotation));
         }
     }
 }

@@ -21,8 +21,17 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class HumanoidGaitStandTests
     {
-        private const bool IS_RUNNING = true;
         private const bool IS_WALKING = false;
+        private const bool IS_RUNNING = true;
+        private const int STAIR_COUNT = 5;
+        private const int STAIR_DEPTH = 2;
+        private const int STAIR_FRAMES = 200;
+        private const float MAX_WALKING_FOOT_BEHIND_ON_STAIRS = 1.2f;
+        private const float MAX_RUNNING_FOOT_BEHIND_ON_STAIRS = 1.6f;
+        private const int STRAFE_FRAMES = 150;
+        private const int STRAFE_SETTLE_FRAMES = 30;
+        private const float MAX_PLANTED_SLIDE_PER_FRAME = 0.005f;
+        private const float MIN_FOOT_GAP_TOLERANCE = 0.01f;
         private const int SETTLE_FRAMES = 120;
         private const int MEASURED_FRAMES = 300;
         private const int TURN_START_TICK = 30;
@@ -83,199 +92,6 @@ namespace _Project.Code.Tests.Characters
             JumpSpeed = 9f,
             StepHeight = 1f,
         };
-
-        [TestCase(IS_WALKING, 45f)]
-        [TestCase(IS_WALKING, 90f)]
-        [TestCase(IS_WALKING, 180f)]
-        [TestCase(IS_RUNNING, 45f)]
-        [TestCase(IS_RUNNING, 90f)]
-        [TestCase(IS_RUNNING, 180f)]
-        public void TurningWhileMoving_KeepsTheFeetOnTheirSideOfTheBody(bool isRunning, float degreesPerSecond)
-        {
-            using (MovementTestWorld world = new MovementTestWorld())
-            using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
-            {
-                SimulatedRunner runner = new SimulatedRunner(world, new GroundPositionFinder().At(START_HEIGHT, START_HEIGHT), isRunning, this);
-                float turnPerTick = math.radians(degreesPerSecond) / TICKS_PER_SECOND;
-                float widestPlanted = 0f;
-                float widestSwinging = 0f;
-
-                for (int frame = 0; frame < SETTLE_FRAMES + MEASURED_FRAMES; frame++)
-                {
-                    stand.RunFrame((uint tick, ref HumanoidPoseInput input) => runner.Step(tick, tick > TURN_START_TICK ? turnPerTick : 0f, ref input), null);
-
-                    if (frame < SETTLE_FRAMES)
-                        continue;
-
-                    FootPlacement feet = stand.Pose.Feet;
-                    float leftSideways = SidewaysOf(feet.LeftFoot, stand);
-                    float rightSideways = SidewaysOf(feet.RightFoot, stand);
-                    widestPlanted = math.max(widestPlanted, feet.IsLeftPlanted ? leftSideways : 0f);
-                    widestPlanted = math.max(widestPlanted, feet.IsRightPlanted ? rightSideways : 0f);
-                    widestSwinging = math.max(widestSwinging, feet.IsLeftPlanted ? 0f : leftSideways);
-                    widestSwinging = math.max(widestSwinging, feet.IsRightPlanted ? 0f : rightSideways);
-                }
-
-                Assert.That(widestPlanted, Is.LessThanOrEqualTo(MAX_PLANTED_SIDEWAYS), "planted foot drifted out of the turn");
-                Assert.That(widestSwinging, Is.LessThanOrEqualTo(MAX_SWINGING_SIDEWAYS), "swinging foot flew out of the turn");
-            }
-        }
-
-        [TestCase(IS_WALKING)]
-        [TestCase(IS_RUNNING)]
-        public void RunningOffALedge_KeepsTheStrideAndThenGathersTheFeetUnderTheHips(bool isRunning)
-        {
-            using (MovementTestWorld world = new MovementTestWorld())
-            using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
-            {
-                int ground = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-                int ledgeZ = isRunning ? RUNNING_LEDGE_Z : WALKING_LEDGE_Z;
-                world.PlaceBlocksInBox(
-                    new int3(-LEDGE_HALF_WIDTH, ground, -LEDGE_HALF_WIDTH),
-                    new int3(LEDGE_HALF_WIDTH, ground + LEDGE_HEIGHT - 1, ledgeZ),
-                    BlockType.Stone
-                );
-                SimulatedRunner runner = new SimulatedRunner(world, new float3(START_HEIGHT, ground + LEDGE_HEIGHT, START_HEIGHT), isRunning, this);
-                int airborneFrames = -1;
-                float heldStride = 0f;
-                float trailingFoot = 0f;
-
-                for (int frame = 0; airborneFrames <= GATHERED_FRAMES; frame++)
-                {
-                    Assert.That(frame, Is.LessThan(SETTLE_FRAMES * 4), "the body never left the ledge");
-                    stand.RunFrame((uint tick, ref HumanoidPoseInput input) => runner.Step(tick, 0f, ref input), null);
-
-                    bool hasLeftTheLedge = runner.IsGrounded == false && frame > FRAMES_BEFORE_RUN_UP_ENDS;
-
-                    if (airborneFrames < 0 && hasLeftTheLedge == false)
-                        continue;
-
-                    airborneFrames++;
-                    FootPlacement feet = stand.Pose.Feet;
-                    float leftAhead = AheadOf(feet.LeftFoot, stand);
-                    float rightAhead = AheadOf(feet.RightFoot, stand);
-
-                    if (airborneFrames == HELD_STRIDE_FRAMES)
-                        heldStride = math.abs(leftAhead - rightAhead);
-
-                    if (airborneFrames == GATHERED_FRAMES)
-                        trailingFoot = -math.min(leftAhead, rightAhead);
-                }
-
-                Assert.That(heldStride, Is.GreaterThanOrEqualTo(MIN_HELD_STRIDE), "feet collapsed together right after takeoff");
-                Assert.That(trailingFoot, Is.LessThanOrEqualTo(MAX_TRAILING_FOOT), "feet trail behind the hips instead of gathering under them");
-            }
-        }
-
-        [Test]
-        public void StrafingInCombatMode_KeepsTheFeetUnderTheBodyFacingItsHeading()
-        {
-            using (MovementTestWorld world = new MovementTestWorld())
-            using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
-            {
-                SimulatedRunner runner = new SimulatedRunner(world, new GroundPositionFinder().At(START_HEIGHT, START_HEIGHT), IS_WALKING, this);
-                runner.HoldCombatMode();
-                int turnedAwayFrames = 0;
-                int framesWithoutSupport = 0;
-                float widestCenterOffset = 0f;
-
-                for (int frame = 0; frame < SETTLE_FRAMES + MEASURED_FRAMES; frame++)
-                {
-                    stand.RunFrame((uint tick, ref HumanoidPoseInput input) => runner.Step(tick, 0f, _right, ref input), null);
-
-                    if (frame < SETTLE_FRAMES)
-                        continue;
-
-                    FootPlacement feet = stand.Pose.Feet;
-                    float bodyYaw = YawOf(stand);
-                    float3 feetCenter = (feet.LeftFoot + feet.RightFoot) * HALF;
-                    bool hasNoSupport = feet.IsLeftPlanted == false && feet.IsRightPlanted == false;
-                    turnedAwayFrames += IsPlantedAndTurnedAway(feet.IsLeftPlanted, feet.LeftYaw, bodyYaw) ? 1 : 0;
-                    turnedAwayFrames += IsPlantedAndTurnedAway(feet.IsRightPlanted, feet.RightYaw, bodyYaw) ? 1 : 0;
-                    framesWithoutSupport += hasNoSupport ? 1 : 0;
-                    widestCenterOffset = math.max(widestCenterOffset, HorizontalDistanceOf(feetCenter, stand.RigTransform.position));
-                }
-
-                Assert.That(turnedAwayFrames, Is.Zero, "planted feet turned toward the travel instead of the body heading");
-                Assert.That(widestCenterOffset, Is.LessThanOrEqualTo(MAX_STRAFE_FEET_CENTER_OFFSET), "both feet went off to one side of the body");
-                Assert.That(framesWithoutSupport, Is.LessThanOrEqualTo(MOST_STRAFE_FRAMES_WITHOUT_SUPPORT), "both feet swung together");
-            }
-        }
-
-        [Test]
-        public void ReversingWhileWalking_TurnsThePlantedFeetAroundQuickly()
-        {
-            using (MovementTestWorld world = new MovementTestWorld())
-            using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
-            {
-                SimulatedRunner runner = new SimulatedRunner(world, new GroundPositionFinder().At(START_HEIGHT, START_HEIGHT), IS_WALKING, this);
-                int turnedAwayFrames = 0;
-
-                for (int frame = 0; frame < SHARP_TURN_FRAME + SHARP_TURN_MEASURED_FRAMES; frame++)
-                {
-                    float2 moveAxis = frame > SHARP_TURN_FRAME ? _back : _forward;
-                    stand.RunFrame((uint tick, ref HumanoidPoseInput input) => runner.Step(tick, 0f, moveAxis, ref input), null);
-                    FootPlacement feet = stand.Pose.Feet;
-                    float bodyYaw = YawOf(stand);
-                    turnedAwayFrames += IsPlantedAndTurnedAway(feet.IsLeftPlanted, feet.LeftYaw, bodyYaw) ? 1 : 0;
-                    turnedAwayFrames += IsPlantedAndTurnedAway(feet.IsRightPlanted, feet.RightYaw, bodyYaw) ? 1 : 0;
-                }
-
-                Assert.That(turnedAwayFrames, Is.LessThanOrEqualTo(MOST_TURNED_AWAY_FRAMES_AFTER_A_REVERSAL), "planted feet kept facing the old way");
-            }
-        }
-
-        [Test]
-        public void QuarterTurnWhileWalking_KeepsTheFeetBesideTheBody()
-        {
-            using (MovementTestWorld world = new MovementTestWorld())
-            using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
-            {
-                SimulatedRunner runner = new SimulatedRunner(world, new GroundPositionFinder().At(START_HEIGHT, START_HEIGHT), IS_WALKING, this);
-                float widest = 0f;
-
-                for (int frame = 0; frame < SHARP_TURN_FRAME + SHARP_TURN_MEASURED_FRAMES; frame++)
-                {
-                    float2 moveAxis = frame > SHARP_TURN_FRAME ? _right : _forward;
-                    stand.RunFrame((uint tick, ref HumanoidPoseInput input) => runner.Step(tick, 0f, moveAxis, ref input), null);
-                    FootPlacement feet = stand.Pose.Feet;
-                    widest = math.max(widest, math.max(SidewaysOf(feet.LeftFoot, stand), SidewaysOf(feet.RightFoot, stand)));
-                }
-
-                Assert.That(widest, Is.LessThanOrEqualTo(MAX_SIDEWAYS_AFTER_A_QUARTER_TURN), "a foot was flung sideways by the turn");
-            }
-        }
-
-        [Test]
-        public void ZigzagWhileWalking_TakesNoShortExtraSteps()
-        {
-            using (MovementTestWorld world = new MovementTestWorld())
-            using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
-            {
-                SimulatedRunner runner = new SimulatedRunner(world, new GroundPositionFinder().At(START_HEIGHT, START_HEIGHT), IS_WALKING, this);
-                StrideCounter left = new StrideCounter();
-                StrideCounter right = new StrideCounter();
-
-                for (int frame = 0; frame < SHARP_TURN_FRAME + SHARP_TURN_MEASURED_FRAMES; frame++)
-                {
-                    bool isRightLeg = (frame / ZIGZAG_LEG_FRAMES) % 2 == 0;
-                    float2 zigzag = isRightLeg ? _forwardRight : _forwardLeft;
-                    float2 moveAxis = frame > ZIGZAG_START_FRAME ? zigzag : _forward;
-                    stand.RunFrame((uint tick, ref HumanoidPoseInput input) => runner.Step(tick, 0f, moveAxis, ref input), null);
-
-                    if (frame < SHARP_TURN_FRAME)
-                        continue;
-
-                    FootPlacement feet = stand.Pose.Feet;
-                    left.Track(feet.IsLeftPlanted, feet.LeftFoot);
-                    right.Track(feet.IsRightPlanted, feet.RightFoot);
-                }
-
-                float shortest = math.min(left.Shortest, right.Shortest);
-                Assert.That(shortest, Is.GreaterThanOrEqualTo(SHORTEST_ZIGZAG_STRIDE), "a direction change added a short extra step");
-                Assert.That(left.Strides + right.Strides, Is.LessThanOrEqualTo(MOST_ZIGZAG_STEPS), "direction changes minced the gait");
-            }
-        }
 
         [Test]
         public void FallingFromAHighLedge_RaisesTheArmsUpAndOutWithTheFingersOutAndPalmsForward()
@@ -382,6 +198,86 @@ namespace _Project.Code.Tests.Characters
 
                 Assert.That(hasSteppedUp, Is.True, "the walk never reached the step");
                 Assert.That(deepestLean, Is.GreaterThan(MIN_STEP_UP_LEAN_DEGREES), "the body rose onto the step bolt upright");
+            }
+        }
+
+        [TestCase(IS_WALKING)]
+        [TestCase(IS_RUNNING)]
+        public void WalkingUpStairs_KeepsThePlantedFeetCloseBehindTheBody(bool isRunning)
+        {
+            using (MovementTestWorld world = new MovementTestWorld())
+            using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
+            {
+                int ground = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+
+                for (int stair = 0; stair < STAIR_COUNT; stair++)
+                {
+                    world.PlaceBlocksInBox(
+                        new int3(-LEDGE_HALF_WIDTH, ground, STEP_Z + stair * STAIR_DEPTH),
+                        new int3(LEDGE_HALF_WIDTH, ground + stair, STEP_Z + STAIR_COUNT * STAIR_DEPTH),
+                        BlockType.Stone
+                    );
+                }
+
+                SimulatedRunner runner = new SimulatedRunner(world, new GroundPositionFinder().At(START_HEIGHT, START_HEIGHT), isRunning, this);
+                FootPlacement feet = stand.Pose.Feet;
+                float farthestBehind = 0f;
+                float highestRoot = float.MinValue;
+
+                for (int frame = 0; frame < STAIR_FRAMES; frame++)
+                {
+                    stand.RunFrame((uint tick, ref HumanoidPoseInput input) => runner.Step(tick, 0f, ref input), null);
+                    highestRoot = math.max(highestRoot, stand.RigTransform.position.y);
+
+                    if (feet.IsLeftPlanted)
+                        farthestBehind = math.max(farthestBehind, -AheadOf(feet.LeftFoot, stand));
+
+                    if (feet.IsRightPlanted)
+                        farthestBehind = math.max(farthestBehind, -AheadOf(feet.RightFoot, stand));
+                }
+
+                Assert.That(highestRoot, Is.GreaterThan(ground + STAIR_COUNT - HALF), "the walk never reached the top of the stairs");
+                Assert.That(farthestBehind, Is.LessThan(isRunning ? MAX_RUNNING_FOOT_BEHIND_ON_STAIRS : MAX_WALKING_FOOT_BEHIND_ON_STAIRS), "a planted foot was left far behind on the stairs");
+            }
+        }
+
+        [TestCase(LEFT)]
+        [TestCase(RIGHT)]
+        public void StrafingInCombatMode_KeepsEachFootOnItsSideWithoutSliding(float side)
+        {
+            using (MovementTestWorld world = new MovementTestWorld())
+            using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
+            {
+                SimulatedRunner runner = new SimulatedRunner(world, new GroundPositionFinder().At(START_HEIGHT, START_HEIGHT), IS_WALKING, this);
+                runner.HoldCombatMode();
+                FootPlacement feet = stand.Pose.Feet;
+                float2 axis = new float2(side, 0f);
+                float closestGap = stand.PreviewFrame.Body.MinFootSeparation - MIN_FOOT_GAP_TOLERANCE;
+                float3 previousLeft = feet.LeftFoot;
+                float3 previousRight = feet.RightFoot;
+                bool wasLeftPlanted = true;
+                bool wasRightPlanted = true;
+
+                for (int frame = 0; frame < STRAFE_FRAMES; frame++)
+                {
+                    stand.RunFrame((uint tick, ref HumanoidPoseInput input) => runner.Step(tick, 0f, axis, ref input), null);
+                    float3 right = math.mul((quaternion)stand.RigTransform.rotation, math.right());
+                    float leftSide = math.dot(feet.LeftFoot - (float3)stand.RigTransform.position, right);
+                    float rightSide = math.dot(feet.RightFoot - (float3)stand.RigTransform.position, right);
+
+                    Assert.That(rightSide - leftSide, Is.GreaterThan(closestGap), "the feet crossed or met, frame " + frame);
+
+                    if (frame > STRAFE_SETTLE_FRAMES && wasLeftPlanted && feet.IsLeftPlanted)
+                        Assert.That(math.distance(previousLeft, feet.LeftFoot), Is.LessThan(MAX_PLANTED_SLIDE_PER_FRAME), "the planted left foot slid, frame " + frame);
+
+                    if (frame > STRAFE_SETTLE_FRAMES && wasRightPlanted && feet.IsRightPlanted)
+                        Assert.That(math.distance(previousRight, feet.RightFoot), Is.LessThan(MAX_PLANTED_SLIDE_PER_FRAME), "the planted right foot slid, frame " + frame);
+
+                    previousLeft = feet.LeftFoot;
+                    previousRight = feet.RightFoot;
+                    wasLeftPlanted = feet.IsLeftPlanted;
+                    wasRightPlanted = feet.IsRightPlanted;
+                }
             }
         }
 

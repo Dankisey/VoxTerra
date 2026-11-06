@@ -24,14 +24,17 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public float GaitPhase;
         public float StepPhaseProgress;
         public float3 BodyVelocity;
-        public float HeadingCatchUpTurn;
         public bool HasOwnHeading;
+        public bool IsBodyClimbingAStep;
         public float WalkingShare;
         public quaternion Rotation = quaternion.identity;
         public int NextLeg;
         public int LastLeg = NO_LEG;
         public float LastLiftPhase;
         public int GaitIndex;
+        public bool IsCycleRunning;
+        public int PreferredLeader = NO_LEG;
+        public float CyclePeriod;
 
         public float RunShare;
         public int TimingPair;
@@ -44,9 +47,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public bool WasAirborne;
         public float SecondsSinceTakeoff;
         public float StoppingSwingSeconds;
-        public int LeadingLedgeLeg = NO_LEG;
-        public float3 StepUpDirection;
-        public bool HasTrailingLegStartedOnLedge;
         private readonly FootLegIndices _footLegIndices;
         private readonly FootMotionMath _footMotionMath;
 

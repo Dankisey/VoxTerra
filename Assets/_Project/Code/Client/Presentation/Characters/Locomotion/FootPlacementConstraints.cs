@@ -11,8 +11,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private const int LEGS_PER_PAIR = 2;
 
-        private const int NO_LEG = -1;
-
         private const float EVEN_SHARE = 0.5f;
 
         private const float MOVES_ALONE = 1f;
@@ -63,9 +61,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             bool isReachingForLedge = foot.Mode == FootMode.Stepping && foot.IsOverLedge;
             float bodyGround = _memory.Pairs[_footLegIndices.PairOf(leg)].Root.y;
             bool isPlanted = foot.Mode == FootMode.Planted;
-            bool isLeftBelow = isPlanted && foot.Position.y - body.AnkleHeight < bodyGround - settings.Legs.MaxFootRise;
-            bool isHoldingDuringStepUp = isPlanted && _memory.LeadingLedgeLeg != NO_LEG;
-            bool isStretched = isReachingForLedge || isLeftBelow || isHoldingDuringStepUp;
+            bool isStretched = isReachingForLedge || IsBelowTheBody(leg, body, settings);
 
             return isStretched ? _footReachLimit.StretchedReachOf(body, settings) : body.LegReach;
         }
@@ -246,7 +242,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             int pair = _footLegIndices.PairOf(leg);
 
-            if (_footTurnRules.IsCarriedByTurn(pairs[pair], _memory.SteadyTurn.TurnRate, _memory.HeadingCatchUpTurn, _memory.BodyVelocity) == false || _memory.StateOf(leg).Mode != FootMode.Planted)
+            if (_footTurnRules.IsCarriedByTurn(pairs[pair], _memory.SteadyTurn.TurnRate, _memory.BodyVelocity) == false || _memory.StateOf(leg).Mode != FootMode.Planted)
                 return false;
 
             CharacterProportions body = pairs[pair].Body;
@@ -256,6 +252,16 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             bool isUnderPartner = outward < -body.MinFootSeparation * EVEN_SHARE;
 
             return isTooWide || isUnderPartner;
+        }
+
+        // A planted foot left on the ground below a body that has climbed a step.
+        public bool IsBelowTheBody(int leg, in CharacterProportions body, CharacterAnimationSettings settings)
+        {
+            FootState foot = _memory.StateOf(leg);
+            float bodyGround = _memory.Pairs[_footLegIndices.PairOf(leg)].Root.y;
+            bool isPlanted = foot.Mode == FootMode.Planted;
+
+            return isPlanted && foot.Position.y - body.AnkleHeight < bodyGround - settings.Legs.MaxFootRise;
         }
 
         public bool IsOutOfReach(int leg, in CharacterProportions body)

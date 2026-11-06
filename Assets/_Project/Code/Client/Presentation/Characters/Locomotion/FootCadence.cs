@@ -59,6 +59,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return math.max(math.min(linearPeriod, angularPeriod), fastest);
         }
 
+        // Slower than the shortest step at the slowest pace, the body is standing.
+        public float StoppingSpeedOf(CharacterAnimationSettings settings)
+        {
+            return settings.Legs.MinHalfStepLength * settings.Legs.MinStepsPerSecond;
+        }
+
         // A walking body replants its feet anyway, so turning while moving tolerates more foot turn than turning in place.
         public float FootYawDriftLimitOf(float speed, CharacterAnimationSettings settings)
         {

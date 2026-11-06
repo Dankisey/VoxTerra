@@ -124,7 +124,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             foot.Rendered = foot.IsOverLedge
                 ? _footMotionMath.LedgeSwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight)
-                : _footMotionMath.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight);
+                : _footMotionMath.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight) + SwingBendAt(foot);
             foot.RenderedYaw = foot.SwingFromYaw + _footMotionMath.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.SwingProgress);
         }
 
@@ -212,9 +212,18 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return bodyYaw + math.clamp(turnLead, -limit, limit);
         }
 
+        // The bend fades in and out with the swing, so the foot still leaves and lands exactly on its points.
+        private float3 SwingBendAt(in FootState foot)
+        {
+            float bendShare = math.sin(math.saturate(foot.SwingProgress) * math.PI);
+
+            return foot.SwingBend * bendShare;
+        }
+
         private void BeginSwingFromRendered(ref FootState foot)
         {
             foot.IsOverLedge = false;
+            foot.SwingBend = float3.zero;
             foot.SwingFrom = foot.Rendered;
             foot.SwingFromYaw = foot.RenderedYaw;
             foot.SwingFromPitch = foot.Pitch;

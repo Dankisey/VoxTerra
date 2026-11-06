@@ -16,7 +16,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const int RIGHT = 1;
         private const int FIRST_PAIR = 0;
         private const int BIPED_PAIR_COUNT = 1;
-        private const int NO_LEG = -1;
         private const float RUNNING = 1f;
         private const float WALKING = 0f;
 
@@ -24,11 +23,11 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private readonly LegPairLayout[] _singlePair;
         private readonly FootPairPlacement _placement;
         private readonly GaitStepScheduler _scheduler;
-        private readonly LedgeFootPlacement _ledge;
+        private readonly BodyPathPredictor _path;
+        private readonly IGroundStepper _stepper;
         private readonly GroundFootPlacement _ground;
         private readonly AirFootPlacement _air;
         private readonly LandingFootPlacement _landing;
-        private readonly StepUpFootPlacement _stepUp;
         private FootPlacementScenario _scenario;
         private readonly FootCadence _footCadence;
         private readonly FootGroundQuery _footGroundQuery;
@@ -255,19 +254,17 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 footPairTargetsDependency: _footPairTargets,
                 pairGroundProbeDependency: _pairGroundProbe
             );
-            _scheduler = new GaitStepScheduler(_memory, planner, constraints,
+            LeadingLegFinder leadingLegFinder = new LeadingLegFinder(_memory);
+            _scheduler = new GaitStepScheduler(_memory, planner, constraints, leadingLegFinder,
                 footCadenceDependency: _footCadence,
                 footLegIndicesDependency: _footLegIndices,
                 footMotionDependency: _footMotion,
                 footStepperDependency: _footStepper
             );
-            _ledge = new LedgeFootPlacement(_memory, _scheduler,
-                footGroundQueryDependency: _footGroundQuery,
-                footLegIndicesDependency: _footLegIndices,
-                footMotionDependency: _footMotion,
-                footReachLimitDependency: _footReachLimit
-            );
-            _ground = new GroundFootPlacement(_memory, _placement, _scheduler, planner, constraints,
+            _path = new BodyPathPredictor(footMotionMathDependency: _footMotionMath);
+            _stepper = CreateStepper(planner, constraints, leadingLegFinder);
+            _ground = new GroundFootPlacement(_memory, _placement, _stepper, constraints,
+                footCadenceDependency: _footCadence,
                 footLegIndicesDependency: _footLegIndices,
                 footMotionDependency: _footMotion,
                 bonePlacementDependency: bonePlacementDependency,
@@ -280,16 +277,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 bonePlacementDependency: bonePlacementDependency,
                 dodgePoseDependency: dodgePoseDependency
             );
-            _landing = new LandingFootPlacement(_memory, _placement, _scheduler, planner, constraints,
+            _landing = new LandingFootPlacement(_memory, _placement, _stepper, leadingLegFinder, constraints,
+                footCadenceDependency: _footCadence,
                 footMotionDependency: _footMotion,
                 bonePlacementDependency: bonePlacementDependency,
                 dodgePoseDependency: dodgePoseDependency,
                 footLegIndicesDependency: _footLegIndices
-            );
-            _stepUp = new StepUpFootPlacement(_memory, _ledge, constraints,
-                footMotionDependency: _footMotion,
-                bonePlacementDependency: bonePlacementDependency,
-                dodgePoseDependency: dodgePoseDependency
             );
             _scenario = _ground;
         }
@@ -396,26 +389,16 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             _memory.RunShare = _footMotionMath.SmoothedScalar(_memory.RunShare, target, deltaTime, settings.Legs.RunBlendTimeConstant);
         }
 
-        // A body with its own heading never turns to face its travel, so its feet never catch up with that heading.
+        // A body with its own heading never turns to face its travel, so its steps never expect it to.
         public void UpdateOwnHeading(bool hasOwnHeading)
         {
             _memory.HasOwnHeading = hasOwnHeading;
         }
 
-        public void UpdateSteppingUp(
-            float3 root,
-            quaternion rotation,
-            in CharacterProportions body,
-            float3 stepDirection,
-            float deltaTime,
-            IWorld world,
-            CharacterAnimationSettings settings
-        )
+        // The simulation has already lifted the body onto a step that the shown body is still rising to.
+        public void UpdateClimbingAStep(bool isClimbing)
         {
-            _singlePair[FIRST_PAIR] = new LegPairLayout(0f, body);
-            _memory.StepUpDirection = stepDirection;
-
-            Place(root, rotation, _singlePair, BodySupport.StepUp, deltaTime, world, settings);
+            _memory.IsBodyClimbingAStep = isClimbing;
         }
 
         public void Update(
@@ -480,9 +463,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float turnRate = deltaTime > 0f ? _footMotionMath.WrappedAngle(bodyYaw - _memory.PreviousBodyYaw) / deltaTime : 0f;
 
             Remember(root, bodyYaw);
-            _memory.HeadingCatchUpTurn = HeadingCatchUpTurnOf(velocity, bodyYaw, settings);
-            bool isCatchingUpWithHeading = _memory.HeadingCatchUpTurn != 0f;
-            _memory.SteadyTurn.Track(isCatchingUpWithHeading ? 0f : turnRate, deltaTime, settings.Legs.SteadyTurnTimeConstant);
+            _path.Observe(velocity, turnRate, deltaTime, settings.Legs);
+            _memory.SteadyTurn.Track(turnRate, deltaTime, settings.Legs.SteadyTurnTimeConstant);
 
             float bodySpeed = math.length(new float3(velocity.x, 0f, velocity.z));
             float previousBodySpeed = math.length(new float3(previousVelocity.x, 0f, previousVelocity.z));
@@ -506,67 +488,45 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             );
 
             if (isGrounded == false)
-            {
                 _scenario = _air;
-            }
             else
-            {
-                bool isSteppingUp = support == BodySupport.StepUp && _ledge.TryBegin(frame, root);
-
-                if (isSteppingUp)
-                {
-                    _scenario = _stepUp;
-                }
-                else
-                {
-                    _ledge.FinishSteppingUp();
-                    _scenario = _memory.WasAirborne || _memory.HasLandingFeet() ? _landing : _ground;
-                }
-            }
+                _scenario = _memory.WasAirborne || _memory.HasLandingFeet() ? _landing : _ground;
 
             _scenario.Advance(frame);
         }
 
-        // Turning to face a new heading is handled by turn steps; pacing the gait by it would mince every direction change.
         private float PacingTurnRateOf(float turnRate)
         {
-            bool isCatchingUpWithHeading = _memory.HeadingCatchUpTurn != 0f;
-
-            if (isCatchingUpWithHeading)
-                return 0f;
-
             return _memory.PairCount > BIPED_PAIR_COUNT ? _memory.SteadyTurn.TurnRate : turnRate;
         }
 
-        // A body far from its travel heading is turning to face it, not walking an arc, so it keeps no steady turn
-        // until the gap stops closing.
-        private float HeadingCatchUpTurnOf(float3 velocity, float bodyYaw, CharacterAnimationSettings settings)
+        // Two legs share one cycle and aim at the predicted path; creature gaits keep their queue of legs.
+        private IGroundStepper CreateStepper(FootStepPlanner planner, FootPlacementConstraints constraints, LeadingLegFinder leadingLegFinder)
         {
-            float2 travel = new float2(velocity.x, velocity.z);
-            bool isStill = math.lengthsq(travel) <= math.EPSILON;
+            if (_memory.Gaits != null)
+                return new QueuedGroundStepper(_memory, _scheduler, planner, footCadenceDependency: _footCadence, footMotionDependency: _footMotion);
 
-            if (isStill || _memory.HasOwnHeading)
-                return 0f;
+            FootprintPredictor footprints = new FootprintPredictor(_memory, _path,
+                footGroundQueryDependency: _footGroundQuery,
+                footLegIndicesDependency: _footLegIndices
+            );
 
-            float headingYaw = math.atan2(travel.x, travel.y);
-            float turnLeft = _footMotionMath.WrappedAngle(headingYaw - bodyYaw);
-            bool isFarFromTheHeading = math.abs(turnLeft) > math.radians(settings.Legs.HeadingCatchUpDegrees);
-            bool wasCatchingUp = _memory.HeadingCatchUpTurn != 0f;
-            bool isStillClosingIn = wasCatchingUp && math.abs(turnLeft) < math.abs(_memory.HeadingCatchUpTurn) - math.EPSILON;
-            bool isCatchingUp = isFarFromTheHeading || isStillClosingIn;
-
-            return isCatchingUp ? turnLeft : 0f;
+            return new BipedGroundStepper(_memory, _path, footprints, constraints, leadingLegFinder,
+                footCadenceDependency: _footCadence,
+                footLegIndicesDependency: _footLegIndices,
+                footMotionDependency: _footMotion,
+                footMotionMathDependency: _footMotionMath
+            );
         }
 
         private void ResetPlacement(float3 root, float bodyYaw)
         {
             _memory.IsInitialized = true;
             _memory.WasAirborne = false;
-            _memory.LeadingLedgeLeg = NO_LEG;
             _memory.GaitIndex = 0;
             _memory.WalkingShare = 0f;
             _memory.SteadyTurn.Reset();
-            _memory.HeadingCatchUpTurn = 0f;
+            _path.Reset();
 
             for (int leg = 0; leg < _memory.LegCount; leg++)
             {
@@ -577,7 +537,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
             _memory.IsStoppingRecovery = false;
 
-            _scheduler.ResetStepSequence();
+            _stepper.Reset();
             Remember(root, bodyYaw);
         }
 
@@ -590,8 +550,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private enum BodySupport
         {
             Air,
-            Ground,
-            StepUp
+            Ground
         }
     }
 }

@@ -6,8 +6,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 {
     internal sealed class AirFootPlacement : FootPlacementScenario
     {
-        private const int NO_LEG = -1;
-
         private readonly FootPlacementMemory _memory;
         private readonly FootPlacementConstraints _constraints;
         private readonly FootLegIndices _footLegIndices;
@@ -41,7 +39,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             else
                 _memory.SecondsSinceTakeoff += frame.DeltaTime;
 
-            _memory.LeadingLedgeLeg = NO_LEG;
             _memory.WasAirborne = true;
             _memory.IsStoppingRecovery = false;
 

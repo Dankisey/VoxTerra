@@ -4,7 +4,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
     {
         Ground,
         Air,
-        Landing,
-        StepUp
+        Landing
     }
 }

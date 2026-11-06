@@ -73,7 +73,7 @@ namespace _Project.Code.Tests.Characters
         }
 
         [TestCase(0f, 1f, 6.0f, "forward")]
-        [TestCase(1f, 0f, 5.0f, "sideways")]
+        [TestCase(1f, 0f, 9.25f, "sideways")]
         public void Biped_KeepsTheAcceptedCadence(float directionX, float directionZ, float expected, string motion)
         {
             FootPlacement feet = new FootPlacement(

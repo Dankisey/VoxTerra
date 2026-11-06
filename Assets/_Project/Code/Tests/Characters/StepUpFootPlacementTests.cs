@@ -220,7 +220,7 @@ namespace _Project.Code.Tests.Characters
                     bool isSteppingUp = stepUp.IsSteppingUp;
 
                     if (isSteppingUp)
-                        _feet.UpdateSteppingUp(shownRoot, state.Movement.Rotation, _body, stepUp.Direction, FRAME, _world, _settings);
+                        _feet.Update(shownRoot, state.Movement.Rotation, _body, true, FRAME, _world, _settings);
                     else
                         _feet.Update(shownRoot, state.Movement.Rotation, _body, state.Movement.IsGrounded, FRAME, _world, _settings);
 

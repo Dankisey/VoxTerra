@@ -26,15 +26,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             bool hasOwnHeading = input.HasOwnHeading || isInStance;
             _feet.UpdateRunShare(input.IsRunning, deltaTime, _settings);
             _feet.UpdateOwnHeading(hasOwnHeading);
+            _feet.UpdateClimbingAStep(stepUp.IsSteppingUp);
 
-            if (stepUp.IsSteppingUp)
-            {
-                _feet.UpdateSteppingUp(root, rotation, body, stepUp.Direction, deltaTime, world, _settings);
+            bool isOnSupport = input.IsGrounded || stepUp.IsSteppingUp;
 
-                return;
-            }
-
-            _feet.Update(root, rotation, body, input.IsGrounded, deltaTime, world, _settings);
+            _feet.Update(root, rotation, body, isOnSupport, deltaTime, world, _settings);
         }
 
         public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)

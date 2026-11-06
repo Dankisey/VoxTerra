@@ -13,8 +13,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private const float STEPS_PER_PERIOD = 2f;
 
-        private const float NO_TURN_LEAD = 0f;
-
         private readonly FootPlacementMemory _memory;
         private readonly FootPlacementConstraints _constraints;
         private readonly FootCadence _footCadence;
@@ -72,14 +70,12 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             if (foot.Mode != FootMode.Stepping || foot.IsLanding || foot.IsOverLedge)
                 return;
 
-            RetargetIfTurnedAway(leg, frame);
-
             int pair = _footLegIndices.PairOf(leg);
             CharacterProportions body = frame.Pairs[pair].Body;
             StrideShape stride = frame.Stride;
             CharacterAnimationSettings settings = frame.Settings;
             float remainingSwing = math.max(foot.SwingSeconds * (FULL_PHASE - foot.SwingProgress) - deltaTime, 0f);
-            bool isCarriedByTurn = _footTurnRules.IsCarriedByTurn(frame.Pairs[pair], frame.SteadyTurnRate, _memory.HeadingCatchUpTurn, _memory.BodyVelocity);
+            bool isCarriedByTurn = _footTurnRules.IsCarriedByTurn(frame.Pairs[pair], frame.SteadyTurnRate, _memory.BodyVelocity);
             quaternion turn = TurnOver(remainingSwing, frame);
             quaternion rotation = isCarriedByTurn ? math.mul(turn, frame.Rotation) : frame.Rotation;
             float3 velocity = isCarriedByTurn ? ChordVelocityOver(remainingSwing, frame) : _memory.Pairs[pair].Velocity;
@@ -96,7 +92,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             {
                 float3 partnerPlace = isCarriedByTurn
                     ? PartnerHomeAtLanding(leg, turn, futureRoot - pairRoot, frame)
-                    : PartnerPlaceOf(leg, frame);
+                    : PartnerPlaceOf(leg);
 
                 foot.SwingTo = _footReach.ClampedBesideOther(
                     foot.SwingTo,
@@ -133,10 +129,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             CharacterProportions body = frame.Pairs[pair].Body;
             CharacterAnimationSettings settings = frame.Settings;
             float yawDrift = math.abs(_footMotionMath.WrappedAngle(frame.BodyYaw - foot.Yaw));
-            bool isTurnStep = yawDrift > math.radians(settings.Legs.TurnStepYawDegrees);
             bool isOutOfReach = _footMotion.IsOutOfReach(foot, _memory.Pairs[pair].Hip, frame.Rotation, body) || _constraints.IsPastSidewaysRoom(leg, frame.Pairs);
             float shortestStepInterval = STEPS_PER_PERIOD / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON);
-            bool isTooSoon = isForced == false && isOutOfReach == false && isTurnStep == false && foot.SecondsSinceStep < shortestStepInterval;
+            bool isTooSoon = isForced == false && isOutOfReach == false && foot.SecondsSinceStep < shortestStepInterval;
 
             if (isTooSoon)
                 return false;
@@ -176,25 +171,6 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return true;
         }
 
-        // A sharp turn leaves a swinging foot aimed along the old heading, so it picks a new landing point from where it is.
-        private void RetargetIfTurnedAway(int leg, in FootPlacementFrame frame)
-        {
-            ref FootState foot = ref _memory.StateOf(leg);
-            CharacterAnimationSettings settings = frame.Settings;
-            float targetYaw = PlantYawOf(frame);
-            float landingYawOffset = math.abs(_footMotionMath.WrappedAngle(targetYaw - foot.SwingToYaw));
-            bool hasTurnedAway = landingYawOffset > math.radians(settings.Legs.SwingRetargetYawDegrees);
-
-            if (hasTurnedAway == false)
-                return;
-
-            float3 target = StepTargetOf(leg, HalfStepOf(leg, frame), frame);
-            float remainingSwing = foot.SwingSeconds * (FULL_PHASE - math.saturate(foot.SwingProgress));
-            float swingSeconds = math.max(remainingSwing, frame.SwingSeconds * EVEN_SHARE);
-
-            _footMotion.StartStep(ref foot, target, targetYaw, swingSeconds, frame.SwingArcHeight);
-        }
-
         private float HalfStepOf(int leg, in FootPlacementFrame frame)
         {
             int pair = _footLegIndices.PairOf(leg);
@@ -213,7 +189,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             float3 velocity = _memory.Pairs[pair].Velocity;
             CharacterProportions body = frame.Pairs[pair].Body;
 
-            if (_footTurnRules.IsCarriedByTurn(frame.Pairs[pair], frame.SteadyTurnRate, _memory.HeadingCatchUpTurn, _memory.BodyVelocity))
+            if (_footTurnRules.IsCarriedByTurn(frame.Pairs[pair], frame.SteadyTurnRate, _memory.BodyVelocity))
                 return TurningStepTargetOf(leg, home, halfStep, body, frame);
 
             return _footStepper.StepTargetOf(
@@ -222,7 +198,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
                 velocity,
                 _memory.Pairs[pair].Root,
                 frame.Rotation,
-                PartnerPlaceOf(leg, frame),
+                PartnerPlaceOf(leg),
                 _footLegIndices.SideSignOf(leg),
                 IS_GROUNDED_TARGET,
                 body,
@@ -302,12 +278,8 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
             return math.clamp(stanceSeconds * speed * EVEN_SHARE, shortest, usable);
         }
 
-        // A body catching up with its travel heading turns alone and soon faces it; the travel direction stays where it is.
         private float3 ChordVelocityOver(float seconds, in FootPlacementFrame frame)
         {
-            if (IsCatchingUpWithHeading())
-                return _memory.BodyVelocity;
-
             quaternion halfTurn = TurnOver(seconds * EVEN_SHARE, frame);
 
             return math.mul(halfTurn, _memory.BodyVelocity);
@@ -315,35 +287,21 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
 
         private quaternion TurnOver(float seconds, in FootPlacementFrame frame)
         {
-            float turn = IsCatchingUpWithHeading() ? _memory.HeadingCatchUpTurn : frame.SteadyTurnRate * seconds;
+            float turn = frame.SteadyTurnRate * seconds;
 
             return quaternion.RotateY(turn);
         }
 
         private float PlantYawOf(in FootPlacementFrame frame)
         {
-            if (IsCatchingUpWithHeading())
-                return _footMotion.PlantYawOf(frame.BodyYaw + _memory.HeadingCatchUpTurn, NO_TURN_LEAD, frame.Settings);
-
             float turnLead = frame.TurnRate * frame.Settings.Legs.FootTurnLeadSeconds;
 
             return _footMotion.PlantYawOf(frame.BodyYaw, turnLead, frame.Settings);
         }
 
-        // A planted partner still facing the old heading steps next; spacing from where it stands now would chain the feet outward.
-        private float3 PartnerPlaceOf(int leg, in FootPlacementFrame frame)
+        private float3 PartnerPlaceOf(int leg)
         {
-            int partnerLeg = _footLegIndices.PartnerOf(leg);
-            FootState partner = _memory.StateOf(partnerLeg);
-            float partnerYawOffset = math.abs(_footMotionMath.WrappedAngle(PlantYawOf(frame) - partner.Yaw));
-            bool isPartnerTurnedAway = partner.Mode == FootMode.Planted && partnerYawOffset > math.radians(frame.Settings.Legs.SwingRetargetYawDegrees);
-
-            return isPartnerTurnedAway ? _memory.HomeOf(partnerLeg) : partner.Position;
-        }
-
-        private bool IsCatchingUpWithHeading()
-        {
-            return _memory.HeadingCatchUpTurn != 0f;
+            return _memory.StateOf(_footLegIndices.PartnerOf(leg)).Position;
         }
 
         private float3 TurnedAroundRoot(float3 point, quaternion turn)

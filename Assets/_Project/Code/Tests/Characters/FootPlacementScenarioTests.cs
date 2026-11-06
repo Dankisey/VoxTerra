@@ -166,79 +166,6 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void AirToFoundLedge_EntersStepUpWithoutPlayingLanding()
-        {
-            PlaceLedge();
-            float3 root = StartRoot();
-            EnterAir(root);
-
-            UpdateStepUp(root + new float3(0f, AIR_HEIGHT, 0f));
-
-            Assert.AreEqual(FootPlacementMode.StepUp, _feet.Mode);
-            Assert.IsFalse(_feet.IsAirborne);
-            Assert.IsTrue(_feet.IsStepping);
-        }
-
-        [TestCase(false, FootPlacementMode.Ground)]
-        [TestCase(true, FootPlacementMode.Landing)]
-        public void StepUpWithoutALedge_UsesTheOrdinaryGroundOrLandingScenario(bool wasAirborne, FootPlacementMode expected)
-        {
-            float3 root = StartRoot();
-
-            if (wasAirborne)
-                EnterAir(root);
-            else
-                Update(_feet, root, true);
-
-            UpdateStepUp(root);
-
-            Assert.AreEqual(expected, _feet.Mode);
-            Assert.IsFalse(_feet.IsAirborne);
-        }
-
-        [Test]
-        public void FinishedLedgeTransfer_KeepsStepUpWhileTheInputStillRequestsIt()
-        {
-            PlaceLedge();
-            float3 root = StartRoot();
-            Update(_feet, root, true);
-            UpdateStepUp(root);
-
-            for (int frame = 0; frame < SETTLE_FRAMES && (_feet.IsLeftPlanted == false || _feet.IsRightPlanted == false); frame++)
-                UpdateStepUp(root);
-
-            Assert.IsTrue(_feet.IsLeftPlanted && _feet.IsRightPlanted, "the test must finish both ledge transfers");
-            Assert.AreEqual(FootPlacementMode.StepUp, _feet.Mode);
-
-            UpdateStepUp(root);
-
-            Assert.AreEqual(FootPlacementMode.StepUp, _feet.Mode);
-
-            Update(_feet, root, true);
-
-            Assert.AreEqual(FootPlacementMode.Ground, _feet.Mode);
-        }
-
-        [Test]
-        public void LosingGroundDuringStepUp_EntersAirAndThenLanding()
-        {
-            PlaceLedge();
-            float3 root = StartRoot();
-            Update(_feet, root, true);
-            UpdateStepUp(root);
-            Assert.AreEqual(FootPlacementMode.StepUp, _feet.Mode);
-
-            Update(_feet, root + new float3(0f, AIR_HEIGHT, 0f), false);
-
-            Assert.AreEqual(FootPlacementMode.Air, _feet.Mode);
-            Assert.IsTrue(_feet.IsAirborne);
-
-            Update(_feet, root, true);
-
-            Assert.AreEqual(FootPlacementMode.Landing, _feet.Mode);
-        }
-
-        [Test]
         public void StepperAdvance_TreatsAShownStepUpAsSupportBeforeUsingTheAirFlag()
         {
             const float STEP_RISE = 1f;
@@ -258,7 +185,7 @@ namespace _Project.Code.Tests.Characters
 
             layer.Advance(input, raised - new float3(0f, stepUp.Drop, 0f), quaternion.identity, IS_OUT_OF_STANCE, _body, _world, stepUp);
 
-            Assert.AreEqual(FootPlacementMode.StepUp, _feet.Mode);
+            Assert.AreNotEqual(FootPlacementMode.Air, _feet.Mode);
             Assert.IsFalse(_feet.IsAirborne);
 
             for (int frame = 0; frame < CATCH_UP_FRAMES; frame++)
@@ -272,7 +199,6 @@ namespace _Project.Code.Tests.Characters
         [TestCase(FootPlacementMode.Ground)]
         [TestCase(FootPlacementMode.Air)]
         [TestCase(FootPlacementMode.Landing)]
-        [TestCase(FootPlacementMode.StepUp)]
         public void FacadeAndStepper_ExposeTheSameFootTargetsInEveryScenario(FootPlacementMode mode)
         {
             float3 root = StartRoot();
@@ -414,9 +340,6 @@ namespace _Project.Code.Tests.Characters
 
         private void EnterMode(FootPlacementMode mode, float3 root)
         {
-            if (mode == FootPlacementMode.StepUp)
-                PlaceLedge();
-
             Update(_feet, root, true);
 
             if (mode == FootPlacementMode.Air || mode == FootPlacementMode.Landing)
@@ -424,9 +347,6 @@ namespace _Project.Code.Tests.Characters
 
             if (mode == FootPlacementMode.Landing)
                 Update(_feet, root, true);
-
-            if (mode == FootPlacementMode.StepUp)
-                UpdateStepUp(root);
 
             Assert.AreEqual(mode, _feet.Mode);
         }
@@ -441,11 +361,6 @@ namespace _Project.Code.Tests.Characters
         private void Update(FootPlacement feet, float3 root, bool isGrounded)
         {
             feet.Update(root, quaternion.identity, _body, isGrounded, FRAME_SECONDS, _world, _settings);
-        }
-
-        private void UpdateStepUp(float3 root)
-        {
-            _feet.UpdateSteppingUp(root, quaternion.identity, _body, _forward, FRAME_SECONDS, _world, _settings);
         }
 
         private void PlaceLedge()
