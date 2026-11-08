@@ -18,6 +18,9 @@ namespace _Project.Code.Shared.Characters
         [Tooltip("Mesh drawn for this piece, colored like its part.")]
         [SerializeField] private Mesh _mesh;
 
+        [Tooltip("Claw: a small piece on the bone of a regular piece that grows to full size while the body acts. Its mesh pivot is the claw base.")]
+        [SerializeField] private CharacterPieceKind _kind = CharacterPieceKind.Regular;
+
         public CharacterPartPiece()
         {
         }
@@ -37,5 +40,16 @@ namespace _Project.Code.Shared.Characters
         public Vector3 Offset => _offset;
 
         public Mesh Mesh => _mesh;
+
+        public CharacterPieceKind Kind => _kind;
+
+        public bool IsClaw => _kind == CharacterPieceKind.Claw;
+
+        public CharacterPartPiece WithKind(CharacterPieceKind kind)
+        {
+            _kind = kind;
+
+            return this;
+        }
     }
 }

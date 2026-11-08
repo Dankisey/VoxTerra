@@ -103,6 +103,7 @@ namespace _Project.Code.Shared.Characters
                 ValidateOptions(title + " " + gender.Name, gender.Faces, CharacterSlot.Head, parts, errors);
                 ValidateOptions(title + " " + gender.Name, gender.Features, CharacterSlot.Attachment, parts, errors);
                 ValidateBodyAttachments(title + " " + gender.Name, gender.BodyAttachments, parts, errors);
+                ValidateSwaps(title + " " + gender.Name, race, gender, parts, errors);
             }
 
             ValidateMainPart(title, race.HandLeftPart, CharacterSlot.HandLeft, parts, errors);
@@ -136,6 +137,84 @@ namespace _Project.Code.Shared.Characters
                 if (option.Part != CharacterRaceOption.NO_PART)
                     ValidateOptionPart(title, option.Part, allowedSlot, parts, errors);
             }
+        }
+
+        private void ValidateSwaps(string title, CharacterRace race, CharacterGender gender, IReadOnlyList<CharacterPart> parts, List<string> errors)
+        {
+            HashSet<byte> pickableParts = PickablePartsOf(race, gender);
+
+            ValidateRowSwaps(title, race.Hairstyles, pickableParts, parts, errors);
+            ValidateRowSwaps(title, gender.Faces, pickableParts, parts, errors);
+            ValidateRowSwaps(title, gender.Features, pickableParts, parts, errors);
+        }
+
+        private HashSet<byte> PickablePartsOf(CharacterRace race, CharacterGender gender)
+        {
+            HashSet<byte> found = new HashSet<byte>
+            {
+                gender.HeadPart, gender.TorsoPart, race.HandLeftPart, race.HandRightPart, race.FootLeftPart, race.FootRightPart
+            };
+
+            found.UnionWith(gender.BodyAttachments);
+            AddOptionParts(race.Hairstyles, found);
+            AddOptionParts(gender.Faces, found);
+            AddOptionParts(gender.Features, found);
+            found.Remove(NO_PART);
+
+            return found;
+        }
+
+        private void AddOptionParts(CharacterRaceOption[] options, HashSet<byte> found)
+        {
+            foreach (CharacterRaceOption option in options)
+                found.Add(option.Part);
+        }
+
+        private void ValidateRowSwaps(
+            string title,
+            CharacterRaceOption[] options,
+            HashSet<byte> pickableParts,
+            IReadOnlyList<CharacterPart> parts,
+            List<string> errors
+        )
+        {
+            foreach (CharacterRaceOption option in options)
+            {
+                string optionTitle = title + " option " + option.Name;
+                HashSet<byte> swappedParts = new HashSet<byte>();
+
+                foreach (CharacterPartSwap swap in option.PartSwaps)
+                {
+                    ValidateSwap(optionTitle, swap, pickableParts, parts, errors);
+
+                    if (swappedParts.Add(swap.From) == false)
+                        errors.Add(optionTitle + ": part ID " + swap.From + " is swapped twice");
+                }
+            }
+        }
+
+        private void ValidateSwap(
+            string title,
+            CharacterPartSwap swap,
+            HashSet<byte> pickableParts,
+            IReadOnlyList<CharacterPart> parts,
+            List<string> errors
+        )
+        {
+            if (pickableParts.Contains(swap.From) == false)
+                errors.Add(title + ": part ID " + swap.From + " is never picked for this gender, so swapping it does nothing");
+
+            if (TryFindPart(parts, swap.To, out CharacterPart to) == false)
+            {
+                errors.Add(title + ": swap part with ID " + swap.To + " is missing from the catalog");
+
+                return;
+            }
+
+            bool fillsAnotherSlot = TryFindPart(parts, swap.From, out CharacterPart from) && from.Slot != to.Slot;
+
+            if (fillsAnotherSlot)
+                errors.Add(title + ": part " + to.Name + " does not fill the slot of " + from.Name);
         }
 
         private void ValidatePalette(string title, ColorRamp[] colors, List<string> errors)
@@ -185,11 +264,49 @@ namespace _Project.Code.Shared.Characters
                 if (piece.Mesh == null)
                     errors.Add(pieceTitle + ": mesh is missing");
 
+                bool isRegularOnUsedBone = piece.IsClaw == false && seenBones.Add(piece.Bone) == false;
+
                 if (piece.Bone == CreatureBone.None)
                     errors.Add(pieceTitle + ": bone is missing");
-                else if (seenBones.Add(piece.Bone) == false)
+                else if (isRegularOnUsedBone)
                     errors.Add(pieceTitle + ": bone " + piece.Bone + " is already used by this part");
             }
+
+            ValidateClaws(title, part, errors);
+        }
+
+        private void ValidateClaws(string title, CharacterPart part, List<string> errors)
+        {
+            HashSet<CreatureBone> clawBones = new HashSet<CreatureBone>();
+
+            foreach (CharacterPartPiece piece in part.Pieces)
+            {
+                bool isClawWithBone = piece != null && piece.IsClaw && piece.Bone != CreatureBone.None;
+
+                if (isClawWithBone == false)
+                    continue;
+
+                string pieceTitle = title + " claw " + piece.Name;
+
+                if (HasRegularPieceOn(part, piece.Bone) == false)
+                    errors.Add(pieceTitle + ": no regular piece of this part sits on " + piece.Bone);
+
+                if (clawBones.Add(piece.Bone) == false)
+                    errors.Add(pieceTitle + ": bone " + piece.Bone + " already has a claw");
+            }
+        }
+
+        private bool HasRegularPieceOn(CharacterPart part, CreatureBone bone)
+        {
+            foreach (CharacterPartPiece piece in part.Pieces)
+            {
+                bool isMatch = piece != null && piece.IsClaw == false && piece.Bone == bone;
+
+                if (isMatch)
+                    return true;
+            }
+
+            return false;
         }
 
         private void ValidateFingers(string title, byte handId, CreatureBone[] fingerBones, IReadOnlyList<CharacterPart> parts, List<string> errors)
@@ -199,22 +316,9 @@ namespace _Project.Code.Shared.Characters
 
             foreach (CreatureBone bone in fingerBones)
             {
-                if (HasPieceOn(hand, bone) == false)
+                if (HasRegularPieceOn(hand, bone) == false)
                     errors.Add(title + ": hand " + hand.Name + " has no piece on " + bone);
             }
-        }
-
-        private bool HasPieceOn(CharacterPart part, CreatureBone bone)
-        {
-            foreach (CharacterPartPiece piece in part.Pieces)
-            {
-                bool isMatch = piece != null && piece.Bone == bone;
-
-                if (isMatch)
-                    return true;
-            }
-
-            return false;
         }
 
         private void ValidateMainPart(

@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: e5b5f41116585a14b84caf9772860860
+guid: 45635736ac03f3c41b96d9fa51678876
 ScriptedImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -8,7 +8,7 @@ ScriptedImporter:
   assetBundleName: 
   assetBundleVariant: 
   script: {fileID: 11500000, guid: 9fcd805e31217214f9f2fa1753869af2, type: 3}
-  _detail: 1
-  _pivot: 1
-  _customPivotVoxels: {x: 0, y: 0, z: 0}
+  _detail: 2
+  _pivot: 2
+  _customPivotVoxels: {x: 1, y: 2, z: 1.5}
   _hasColorGroups: 1

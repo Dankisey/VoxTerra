@@ -2,6 +2,7 @@
 // Run from the project root: unity command eval --timeout 280 "$(cat .codex/tools/character-study/render_sketch_sheet.cs)"
 // Edit per task: outPath, appearance, swaps (column -> catalog part name -> sketch .vox under Assets), pivots (x, up, depth),
 // and views (focus: "body" or a catalog part name; yaw; pitch; distance). Sketches import with colors baked (no color groups).
+// A pivot keyed by a sketch path overrides the part-name pivot for that file (columns whose sketches differ in size).
 string outPath = "F:/UnityProjects/VoxTerra/Logs/Codex/2026-11-01/Sketches.png";
 _Project.Code.Shared.Characters.AppearanceSet appearance = new _Project.Code.Shared.Characters.AppearanceSet(1).WithGender(1);
 string sketchRoot = "Assets/_Project/Art/Parts/Studies/Sketches/Human/";
@@ -32,7 +33,7 @@ try
         {
             UnityEditor.AssetDatabase.ImportAsset(swap.Value, UnityEditor.ImportAssetOptions.ForceSynchronousImport);
             _Project.Code.Editor.Vox.VoxImporter importer = (_Project.Code.Editor.Vox.VoxImporter)UnityEditor.AssetImporter.GetAtPath(swap.Value);
-            importer.ApplyForAuthoring(_Project.Code.Editor.Vox.VoxDetail.Double, _Project.Code.Editor.Vox.VoxPivot.Custom, pivots[swap.Key]);
+            importer.ApplyForAuthoring(_Project.Code.Editor.Vox.VoxDetail.Double, _Project.Code.Editor.Vox.VoxPivot.Custom, pivots.ContainsKey(swap.Value) ? pivots[swap.Value] : pivots[swap.Key]);
             importer.ApplyColorGroupsForAuthoring(false);
             UnityEditor.EditorUtility.SetDirty(importer);
             UnityEditor.AssetDatabase.WriteImportSettingsIfDirty(importer.assetPath);

@@ -63,6 +63,12 @@ namespace _Project.Code.Shared.Characters
             _footRightPart = footRight;
         }
 
+        public void ApplyHandsForAuthoring(byte handLeft, byte handRight)
+        {
+            _handLeftPart = handLeft;
+            _handRightPart = handRight;
+        }
+
         public void ApplyHairstylesForAuthoring(CharacterRaceOption[] hairstyles)
         {
             _hairstyles = hairstyles;

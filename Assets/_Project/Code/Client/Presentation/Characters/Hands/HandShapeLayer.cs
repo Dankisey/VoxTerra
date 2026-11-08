@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
 
@@ -57,7 +58,7 @@ namespace _Project.Code.Client.Presentation.Characters.Hands
             float curlSign = isLeft ? LEFT_CURL_SIGN : RIGHT_CURL_SIGN;
             HandShapeBlend blend = isLeft ? _motion.Left : _motion.Right;
             Quaternion turn = finger == THUMB
-                ? ThumbTurnOf(phalanx, palm, curlSign, blend.Thumb)
+                ? ThumbTurnOf(phalanx, palm, curlSign, blend.Thumb, OwnThumbTurnOf(isLeft, palm, frame.Rig))
                 : FingerTurnOf(finger, phalanx, palm, curlSign, blend);
             target = new BoneTarget(Vector3.zero, false, turn, true, BoneTarget.FULL_WEIGHT, true);
 
@@ -71,12 +72,13 @@ namespace _Project.Code.Client.Presentation.Characters.Hands
             return Quaternion.AngleAxis(curlSign * curls[phalanx], palm * Vector3.forward);
         }
 
-        private Quaternion ThumbTurnOf(int phalanx, Quaternion palm, float curlSign, Vector3 thumb)
+        private Quaternion ThumbTurnOf(int phalanx, Quaternion palm, float curlSign, Vector3 thumb, Quaternion ownTurn)
         {
-            Quaternion rootTurn = palm
+            Quaternion shapeTurn = palm
                 * Quaternion.Euler(0f, 0f, curlSign * thumb.y)
                 * Quaternion.Euler(-thumb.x, 0f, 0f)
                 * Quaternion.Inverse(palm);
+            Quaternion rootTurn = shapeTurn * ownTurn;
 
             if (phalanx == PROXIMAL)
                 return rootTurn;
@@ -84,6 +86,21 @@ namespace _Project.Code.Client.Presentation.Characters.Hands
             Vector3 tipAxis = rootTurn * (palm * Vector3.forward);
 
             return Quaternion.AngleAxis(curlSign * thumb.z, tipAxis);
+        }
+
+        // The hand part's own thumb turn is in the thumb root's axes, before the shape turns it; returned as a turn in world axes.
+        private Quaternion OwnThumbTurnOf(bool isLeft, Quaternion palm, CreatureRigView rig)
+        {
+            Quaternion ownTurn = rig.Hands.ThumbTurnOf(isLeft);
+            bool hasOwnTurn = ownTurn != Quaternion.identity;
+
+            if (hasOwnTurn == false)
+                return Quaternion.identity;
+
+            CreatureBone thumbRoot = isLeft ? CreatureBone.LeftThumbProximal : CreatureBone.RightThumbProximal;
+            Quaternion restAxes = palm * rig.RestRotationOf(thumbRoot);
+
+            return restAxes * ownTurn * Quaternion.Inverse(restAxes);
         }
 
         private bool TryFindJoint(CreatureBone[][] fingers, CreatureBone bone, out int finger, out int phalanx)

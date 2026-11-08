@@ -70,6 +70,7 @@ HAND_PIECES = (
     "LittleProximal", "LittleIntermediate", "LittleDistal",
 )
 PHALANX_PIVOT = [1, 2, 1]
+ART_VOXEL = 1 / 32
 
 
 def hand_pieces(part_name, side):
@@ -296,7 +297,83 @@ ORC = {
     },
 }
 
-RACES = {"human": HUMAN, "orc": ORC}
+WOLF_FUR = {
+    (142, 153, 164): (GROUP_SKIN, 0),
+}
+WOLF_HAND_BAKED = {
+    (222, 224, 220): (GROUP_NONE, 0),
+    (196, 200, 200): (GROUP_NONE, 0),
+    (70, 52, 60): (GROUP_NONE, 0),
+    (36, 40, 49): (GROUP_NONE, 0),
+}
+# Fingers are 3 voxels wide on joints 2.5 voxels apart, so each finger's pieces take its own half-voxel depth shift.
+WOLF_FINGER_DEPTHS = {"Thumb": 1.5, "Index": 1.0, "Middle": 1.5, "Little": 2.0}
+WOLF_FINGER_PHALANGES = {
+    "Thumb": ("Proximal", "Distal"),
+    "Index": ("Proximal", "Intermediate", "Distal"),
+    "Middle": ("Proximal", "Intermediate", "Distal"),
+    "Little": ("Proximal", "Intermediate", "Distal"),
+}
+# Claw pivot in the source drawing: the distal joint, so a claw file fits its finger tip.
+WOLF_CLAW_SOURCE_PIVOTS = {"Thumb": [1, 5, 0.5], "Index": [1, 6, 0], "Middle": [1, 7, 0.5], "Little": [1, 6, 1]}
+WOLF_CLAW_LENGTHS = {"Thumb": 3, "Index": 4, "Middle": 5, "Little": 4}
+WOLF_CLAW_BASE_DEPTH = 0.5
+WOLF_LEFT_THUMB_TURN = [25, 0, 20]
+
+
+def mirrored_turn(turn):
+    """Euler degrees of a turn seen in a mirror across the x plane."""
+    return [turn[0], -turn[1], -turn[2]]
+
+
+def claw_piece(part_name, side, finger):
+    """A claw scales around its pivot, so the pivot moves to the claw base and the offset keeps it on the finger tip."""
+    source = WOLF_CLAW_SOURCE_PIVOTS[finger]
+    base = [source[0], WOLF_CLAW_LENGTHS[finger], WOLF_CLAW_BASE_DEPTH]
+    offset = [(base[axis] - source[axis]) * ART_VOXEL for axis in range(3)]
+    return {
+        "name": part_name + finger + "Claw", "bone": side + finger + "Distal", "pivot": base, "offset": offset, "kind": "Claw",
+    }
+
+
+def wolf_hand_pieces(part_name, side):
+    pieces = []
+
+    for finger, phalanges in WOLF_FINGER_PHALANGES.items():
+        for phalanx in phalanges:
+            pivot = [PHALANX_PIVOT[0], PHALANX_PIVOT[1], WOLF_FINGER_DEPTHS[finger]]
+            pieces.append({"name": part_name + finger + phalanx, "bone": side + finger + phalanx, "pivot": pivot})
+
+        pieces.append(claw_piece(part_name, side, finger))
+
+    return pieces
+
+
+# Only the hands come from accepted study files for now; the rest of the wolf keeps the race asset as it is.
+WOLF = {
+    "race": {
+        "id": 3,
+        "name": "WolfBeastfolk",
+        "asset": "Assets/_Project/Settings/Characters/Races/WolfBeastfolk.asset",
+        "hairstyleTitle": "",
+        "faceTitle": "",
+        "hands": ["WolfHandLeft", "WolfHandRight"],
+        "feet": [],
+        "hairstyles": [],
+        "genders": [],
+    },
+    "folder": "Wolf",
+    "removed": [["HandLeft", 70], ["HandRight", 71]],
+    "parts": [
+        {"name": "WolfHandLeft", "id": 107, "slot": "HandLeft", "bone": "LeftHand", "offset": [-0.0625, 0, 0], "pivot": [1, 2, 4.5],
+         "thumbTurn": WOLF_LEFT_THUMB_TURN, "roles": roles(WOLF_FUR, WOLF_HAND_BAKED), "pieces": wolf_hand_pieces("WolfHandLeft", "Left")},
+        {"name": "WolfHandRight", "id": 108, "slot": "HandRight", "bone": "RightHand", "offset": [0.0625, 0, 0], "pivot": [1, 2, 4.5],
+         "thumbTurn": mirrored_turn(WOLF_LEFT_THUMB_TURN), "roles": roles(WOLF_FUR, WOLF_HAND_BAKED), "pieces": wolf_hand_pieces("WolfHandRight", "Right")},
+    ],
+    "palettes": {"skin": [], "hair": [], "eyes": [], "clothing": []},
+}
+
+RACES = {"human": HUMAN, "orc": ORC, "wolf": WOLF}
 
 
 def read_vox(path):
@@ -393,6 +470,7 @@ def build(race):
         convert_file(race, folder, part["name"], part["roles"])
         pivot = part["pivot"]
         offset = part.get("offset", [0, 0, 0])
+        thumb_turn = part.get("thumbTurn", [0, 0, 0])
         pieces = []
 
         for piece in part.get("pieces", []):
@@ -400,7 +478,7 @@ def build(race):
             piece_pivot = piece["pivot"]
             piece_offset = piece.get("offset", [0, 0, 0])
             pieces.append({
-                "name": piece["name"], "bone": piece["bone"],
+                "name": piece["name"], "bone": piece["bone"], "kind": piece.get("kind", "Regular"),
                 "pivotX": piece_pivot[0], "pivotY": piece_pivot[1], "pivotZ": piece_pivot[2],
                 "offsetX": piece_offset[0], "offsetY": piece_offset[1], "offsetZ": piece_offset[2],
             })
@@ -410,6 +488,7 @@ def build(race):
             "detail": DETAIL_DOUBLE, "pivotMode": PIVOT_CUSTOM,
             "pivotX": pivot[0], "pivotY": pivot[1], "pivotZ": pivot[2],
             "offsetX": offset[0], "offsetY": offset[1], "offsetZ": offset[2],
+            "thumbTurnX": thumb_turn[0], "thumbTurnY": thumb_turn[1], "thumbTurnZ": thumb_turn[2],
             "pieces": pieces,
         })
 

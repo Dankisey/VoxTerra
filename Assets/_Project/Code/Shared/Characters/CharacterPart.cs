@@ -30,6 +30,9 @@ namespace _Project.Code.Shared.Characters
         [Tooltip("Extra pieces of this part that follow their own bones, such as finger phalanges of a hand.")]
         [SerializeField] private CharacterPartPiece[] _pieces = new CharacterPartPiece[0];
 
+        [Tooltip("Hand only: extra turn of the thumb root in its own axes, in degrees, added on top of every hand shape.")]
+        [SerializeField] private Vector3 _thumbTurn;
+
         public CharacterPart()
         {
         }
@@ -69,9 +72,18 @@ namespace _Project.Code.Shared.Characters
 
         public CharacterPartPiece[] Pieces => _pieces;
 
+        public Vector3 ThumbTurn => _thumbTurn;
+
         public CharacterPart WithPieces(CharacterPartPiece[] pieces)
         {
             _pieces = pieces;
+
+            return this;
+        }
+
+        public CharacterPart WithThumbTurn(Vector3 thumbTurn)
+        {
+            _thumbTurn = thumbTurn;
 
             return this;
         }

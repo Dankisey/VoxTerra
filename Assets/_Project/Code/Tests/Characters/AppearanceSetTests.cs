@@ -207,6 +207,85 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(_picker.TryPick(bearded.WithGender(1), _content.Catalog, _picked), "female has no beard");
         }
 
+        [Test]
+        public void Pick_OptionSwaps_ReplaceTheBodyPartsAndAttachmentsTheyName()
+        {
+            _content.FirstRace.Genders[1].WithFaces(
+                new[]
+                {
+                    _content.MarkedFace(
+                        new CharacterPartSwap(TestCharacterCatalog.SECOND_TORSO, TestCharacterCatalog.MARKED_SECOND_TORSO),
+                        new CharacterPartSwap(TestCharacterCatalog.HAND_LEFT, TestCharacterCatalog.MARKED_HAND_LEFT),
+                        new CharacterPartSwap(TestCharacterCatalog.LONG_HAIR, TestCharacterCatalog.MARKED_LONG_HAIR)
+                    )
+                }
+            );
+
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
+
+            Assert.AreEqual(TestCharacterCatalog.HEAD, _picked.MainParts[(int)CharacterSlot.Head]);
+            Assert.AreEqual(TestCharacterCatalog.MARKED_SECOND_TORSO, _picked.MainParts[(int)CharacterSlot.Torso]);
+            Assert.AreEqual(TestCharacterCatalog.MARKED_HAND_LEFT, _picked.MainParts[(int)CharacterSlot.HandLeft]);
+            Assert.AreEqual(TestCharacterCatalog.HAND_RIGHT, _picked.MainParts[(int)CharacterSlot.HandRight]);
+            CollectionAssert.AreEqual(new[] { TestCharacterCatalog.MARKED_LONG_HAIR, TestCharacterCatalog.FACE }, _picked.Attachments);
+        }
+
+        [Test]
+        public void Pick_SwapOfAnAttachmentThatIsNotChosen_AddsNothing()
+        {
+            _content.FirstRace.Genders[1].WithFaces(
+                new[] { _content.MarkedFace(new CharacterPartSwap(TestCharacterCatalog.LONG_HAIR, TestCharacterCatalog.MARKED_LONG_HAIR)) }
+            );
+
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance.WithHairstyle(1), _content.Catalog, _picked));
+
+            CollectionAssert.AreEqual(new[] { TestCharacterCatalog.HAIR, TestCharacterCatalog.FACE }, _picked.Attachments);
+        }
+
+        [Test]
+        public void Pick_EachGender_UsesTheSwapsOfItsOwnOption()
+        {
+            _content.FirstRace.Genders[0].WithFaces(
+                new[] { _content.MarkedFace(new CharacterPartSwap(TestCharacterCatalog.TORSO, TestCharacterCatalog.MARKED_TORSO)) }
+            );
+            _content.FirstRace.Genders[1].WithFaces(
+                new[] { _content.MarkedFace(new CharacterPartSwap(TestCharacterCatalog.SECOND_TORSO, TestCharacterCatalog.MARKED_SECOND_TORSO)) }
+            );
+
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance.WithGender(0), _content.Catalog, _picked));
+            Assert.AreEqual(TestCharacterCatalog.MARKED_TORSO, _picked.MainParts[(int)CharacterSlot.Torso]);
+
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance.WithGender(1), _content.Catalog, _picked));
+            Assert.AreEqual(TestCharacterCatalog.MARKED_SECOND_TORSO, _picked.MainParts[(int)CharacterSlot.Torso]);
+        }
+
+        [Test]
+        public void Pick_PlainOption_AfterASwappingOne_RestoresTheUsualParts()
+        {
+            _content.FirstRace.Genders[1].WithFaces(
+                new[]
+                {
+                    new CharacterRaceOption("Plain", TestCharacterCatalog.FACE),
+                    _content.MarkedFace(new CharacterPartSwap(TestCharacterCatalog.SECOND_TORSO, TestCharacterCatalog.MARKED_SECOND_TORSO))
+                }
+            );
+
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance.WithFace(1), _content.Catalog, _picked));
+            Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance.WithFace(0), _content.Catalog, _picked));
+
+            Assert.AreEqual(TestCharacterCatalog.SECOND_TORSO, _picked.MainParts[(int)CharacterSlot.Torso]);
+        }
+
+        [Test]
+        public void Pick_SwapIntoAnotherSlot_Fails()
+        {
+            _content.FirstRace.Genders[1].WithFaces(
+                new[] { _content.MarkedFace(new CharacterPartSwap(TestCharacterCatalog.SECOND_TORSO, TestCharacterCatalog.MARKED_HAND_LEFT)) }
+            );
+
+            Assert.IsFalse(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
+        }
+
         private void AddReplacementHead()
         {
             List<CharacterPart> parts = new List<CharacterPart>(_content.Catalog.Parts)

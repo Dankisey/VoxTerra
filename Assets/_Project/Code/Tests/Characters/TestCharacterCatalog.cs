@@ -19,6 +19,10 @@ namespace _Project.Code.Tests.Characters
         public const byte HAIR = 8;
         public const byte LONG_HAIR = 9;
         public const byte SECOND_TORSO = 10;
+        public const byte MARKED_TORSO = 12;
+        public const byte MARKED_SECOND_TORSO = 13;
+        public const byte MARKED_HAND_LEFT = 14;
+        public const byte MARKED_LONG_HAIR = 15;
         public const byte FIRST_RACE = 1;
         public const byte SECOND_RACE = 2;
 
@@ -104,6 +108,11 @@ namespace _Project.Code.Tests.Characters
             return new[] { new CharacterRaceOption("None", CharacterRaceOption.NO_PART), new CharacterRaceOption("Beard", LONG_HAIR) };
         }
 
+        public CharacterRaceOption MarkedFace(params CharacterPartSwap[] swaps)
+        {
+            return new CharacterRaceOption("Marked", FACE).WithPartSwaps(swaps);
+        }
+
         public CharacterPart PartOf(byte id, CharacterSlot slot)
         {
             return new CharacterPart(id, "Part " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf());
@@ -141,7 +150,11 @@ namespace _Project.Code.Tests.Characters
                 PartOf(FACE, CharacterSlot.Attachment),
                 PartOf(HAIR, CharacterSlot.Attachment),
                 PartOf(LONG_HAIR, CharacterSlot.Attachment),
-                PartOf(SECOND_TORSO, CharacterSlot.Torso)
+                PartOf(SECOND_TORSO, CharacterSlot.Torso),
+                PartOf(MARKED_TORSO, CharacterSlot.Torso),
+                PartOf(MARKED_SECOND_TORSO, CharacterSlot.Torso),
+                HandOf(MARKED_HAND_LEFT, CharacterSlot.HandLeft, CreatureBone.LeftThumbProximal, CreatureBone.LeftLittleDistal),
+                PartOf(MARKED_LONG_HAIR, CharacterSlot.Attachment)
             };
         }
 

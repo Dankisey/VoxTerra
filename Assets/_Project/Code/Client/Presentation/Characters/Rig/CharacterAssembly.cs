@@ -61,6 +61,11 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
             _objects.Clear();
             _renderers.Clear();
+
+            bool isViewAlive = _view != null;
+
+            if (isViewAlive)
+                _view.Hands.Clear();
         }
     }
 }

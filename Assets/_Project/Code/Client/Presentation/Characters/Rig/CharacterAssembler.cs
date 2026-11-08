@@ -53,6 +53,7 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             List<MeshRenderer> renderers = new List<MeshRenderer>();
             Transform torso = null;
             view.SetTailChainPresent(false);
+            view.Hands.Clear();
 
             if (_partPicker.TryPick(appearance, _catalog, _picked) == false)
                 Debug.LogError($"Appearance of race {appearance.RaceId} is outside the character catalog; built without parts.");
@@ -118,9 +119,18 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
             GameObject partObject = CreatePartObject(part.Name, part.Mesh, part.Bone, objects, renderers, renderParts, kind);
             _bonePlacement.Apply(partObject.transform, bone, view.RestRotationOf(part.Bone), part.Offset, part.Rotation);
+            SetThumbTurnIfHand(view, part);
 
             foreach (CharacterPartPiece piece in part.Pieces)
                 CreatePieceIfBoneExists(view, piece, objects, renderers, renderParts, kind);
+        }
+
+        private void SetThumbTurnIfHand(CreatureRigView view, CharacterPart part)
+        {
+            bool isHand = part.Slot == CharacterSlot.HandLeft || part.Slot == CharacterSlot.HandRight;
+
+            if (isHand)
+                view.Hands.SetThumbTurn(part.Slot == CharacterSlot.HandLeft, part.ThumbTurn);
         }
 
         private void CreatePieceIfBoneExists(
@@ -139,6 +149,9 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
             GameObject pieceObject = CreatePartObject(piece.Name, piece.Mesh, piece.Bone, objects, renderers, renderParts, kind);
             _bonePlacement.Apply(pieceObject.transform, bone, view.RestRotationOf(piece.Bone), piece.Offset, Vector3.zero);
+
+            if (piece.IsClaw)
+                view.Hands.AddClaw(pieceObject.transform);
         }
 
         private Transform CreateTorso(

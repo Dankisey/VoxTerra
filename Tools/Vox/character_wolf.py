@@ -227,9 +227,6 @@ def parts():
     for bushy, name in ((False,'TailShort'),(True,'TailBushy')):
         cells = tail(bushy)
         result.append(normalized_part(name,cells,DETAIL_BASE,(0.5,0.5,0.5),all_in(GROUP_SKIN,cells)))
-    for name in ('HandLeft','HandRight'):
-        cells = {p:gray(round(c[0]*196/255)) for p,c in hand().items()}
-        result.append(Part(name,cells,PIVOT_CENTER,groups=all_in(GROUP_SKIN,cells)))
     return result
 
 

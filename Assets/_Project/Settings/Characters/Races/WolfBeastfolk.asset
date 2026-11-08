@@ -61,8 +61,8 @@ MonoBehaviour:
     - _name: Bushy
       _part: 69
     _bodyAttachments: 
-  _handLeftPart: 99
-  _handRightPart: 100
+  _handLeftPart: 107
+  _handRightPart: 108
   _footLeftPart: 5
   _footRightPart: 6
   _hairstyleTitle: Mane

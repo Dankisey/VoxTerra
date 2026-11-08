@@ -309,6 +309,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         public HandShapeMotion HandShapes { get; } = new HandShapeMotion();
 
+        public ClawMotion Claws { get; } = new ClawMotion();
+
         public CharacterClimbPose ClimbPose { get; }
         public CharacterSwimPose SwimPose { get; }
         public CharacterFallPose FallPose { get; }

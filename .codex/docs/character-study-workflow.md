@@ -21,10 +21,12 @@ All current races are redone at the new detail level (1/32 m parts, Duel256 colo
 2. Sketches: write each variant with a short one-off script (`Tools/Vox/vox_writer.py`, `character_study_import.read_vox`) into `Assets/_Project/Art/Parts/Studies/Sketches/<Race>/<Piece>/<Variant>/`; print voxel counts and face-connected components. Delete the script and rejected sketches after the choice.
 3. Import and render: `unity command eval --timeout 280 "$(cat .codex/tools/character-study/render_sketch_sheet.cs)"`. The template builds the production character on the stand with the Gameplay light, swaps catalog parts (by part name) for sketch meshes per column, imports sketches with a custom pivot (see the pitfall on pivot order), renders the listed views and writes a PNG sheet. Edit `swaps`, `pivots`, and the view arrays per task.
 4. Label the sheet with `label_sheet.py` (column labels come from the command line) and read it.
+   Other tools in `.codex/tools/character-study/`: `label_columns.py` (one label per column of a sketch sheet), `reference_sheet.py` (labeled contact sheet of reference images), `part_sizes.py` (size, voxels, pieces, symmetry; without arguments it lists every accepted part in `ArtSource/Characters`), `tail_chain_cut.py` (cuts a whole straight tail into bone sections joined by beads). The render template takes a pivot keyed by sketch path when columns differ in size.
 5. Result files go to `Logs/Codex/<date>/` (that folder is the project's existing log place).
 
 ## Facts worth knowing
 
+- A detail laid on a sloped surface (brows on a forehead) keeps to one row of height and hugs the surface; where the surface steps in depth, fill the step so each side stays one face-connected piece. Climbing rows on a slope spreads the detail over depth layers and tears it (user 2026-11-07). Check the piece count before rendering.
 - Hair parts are drawn in the head frame: head cells = hair cells shifted by the pivot difference (formula in the pitfall).
 - Colors: Duel256 human ramp roles; underwear (35, 50, 77), underwear edge (24, 31, 47); the ponytail tie uses the edge color; hair one color (136, 80, 65).
 - Skin gaps under a new hairstyle are checked by counting head voxels that become open to air compared with the previous hairstyle.

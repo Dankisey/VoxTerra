@@ -70,7 +70,7 @@ class WolfContentTests(unittest.TestCase):
 
     def test_parts_use_the_intended_groups_and_resolutions(self):
         parts = wolf.parts()
-        self.assertEqual(19,len(parts))
+        self.assertEqual(17,len(parts))
         for part in parts:
             self.assertTrue(part.voxels)
             self.assertTrue(all(min(p)>=0 for p in part.voxels))

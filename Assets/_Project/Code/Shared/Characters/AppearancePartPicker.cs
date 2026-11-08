@@ -30,6 +30,13 @@ namespace _Project.Code.Shared.Characters
             if (hasOptions == false)
                 return false;
 
+            bool hasSwaps = TrySwapParts(race.Hairstyles, appearance.Hairstyle, catalog, picked)
+                && TrySwapParts(gender.Faces, appearance.Face, catalog, picked)
+                && TrySwapParts(gender.Features, appearance.Feature, catalog, picked);
+
+            if (hasSwaps == false)
+                return false;
+
             picked.SkinColor = race.SkinColors[appearance.SkinColor];
             picked.HairColor = race.HairColors[appearance.HairColor];
             picked.EyeColor = race.EyeColors[appearance.EyeColor];
@@ -104,9 +111,67 @@ namespace _Project.Code.Shared.Characters
             return true;
         }
 
+        private bool TrySwapParts(CharacterRaceOption[] options, byte index, CharacterPartCatalog catalog, PickedAppearance picked)
+        {
+            if (TryGetOption(options, index, out CharacterRaceOption option) == false)
+                return false;
+
+            bool isEmptyRow = option == null;
+
+            if (isEmptyRow)
+                return true;
+
+            foreach (CharacterPartSwap swap in option.PartSwaps)
+            {
+                if (TrySwapPart(swap, catalog, picked) == false)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private bool TrySwapPart(CharacterPartSwap swap, CharacterPartCatalog catalog, PickedAppearance picked)
+        {
+            bool fillsTheSameSlot = catalog.TryGetPart(swap.From, out CharacterPart from)
+                && catalog.TryGetPart(swap.To, out CharacterPart to)
+                && from.Slot == to.Slot;
+
+            if (fillsTheSameSlot == false)
+                return false;
+
+            for (int slot = 0; slot < picked.MainParts.Length; slot++)
+            {
+                if (picked.MainParts[slot] == swap.From)
+                    picked.MainParts[slot] = swap.To;
+            }
+
+            for (int index = 0; index < picked.Attachments.Count; index++)
+            {
+                if (picked.Attachments[index] == swap.From)
+                    picked.Attachments[index] = swap.To;
+            }
+
+            return true;
+        }
+
         private bool TryGetOptionPart(CharacterRaceOption[] options, byte index, out byte id)
         {
             id = CharacterRaceOption.NO_PART;
+
+            if (TryGetOption(options, index, out CharacterRaceOption option) == false)
+                return false;
+
+            bool isEmptyRow = option == null;
+
+            if (isEmptyRow == false)
+                id = option.Part;
+
+            return true;
+        }
+
+        private bool TryGetOption(CharacterRaceOption[] options, byte index, out CharacterRaceOption option)
+        {
+            option = null;
 
             if (options.Length == 0)
                 return index == 0;
@@ -114,7 +179,7 @@ namespace _Project.Code.Shared.Characters
             if (index >= options.Length)
                 return false;
 
-            id = options[index].Part;
+            option = options[index];
 
             return true;
         }

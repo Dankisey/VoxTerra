@@ -170,6 +170,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             HandShape left = _handShapeChooser.ShapeOf(pose, input, CreatureBone.LeftHand);
             HandShape right = _handShapeChooser.ShapeOf(pose, input, CreatureBone.RightHand);
             pose.HandShapes.Advance(left, right, deltaTime, _settings.Body.HandShapes);
+            pose.Claws.Advance(input.Action.HasVisibleAction, deltaTime, _settings.Body.Claws);
+            pose.Rig.Hands.ResizeClaws(pose.Claws.SizeOf(_settings.Body.Claws));
         }
 
         private void AdvanceBelly(HumanoidPose pose, float scale, float deltaTime)

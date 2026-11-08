@@ -12,9 +12,8 @@ def project_path(*parts):
     return os.path.join(PROJECT_ROOT, *parts)
 
 
-class RaceStudyImportChecks:
+class PartStudyImportChecks:
     race = None
-    palette_counts = {}
 
     def source_of(self, part):
         return project_path(study.SOURCE_ROOT, self.race["folder"], part["name"] + ".vox")
@@ -63,7 +62,7 @@ class RaceStudyImportChecks:
         for part in own_hands:
             name = part["name"]
             side = part["bone"][:-len("Hand")]
-            bones = [piece["bone"] for piece in part["pieces"]]
+            bones = [piece["bone"] for piece in part["pieces"] if piece.get("kind", "Regular") == "Regular"]
 
             self.assertEqual(sorted(bones), sorted(side + piece for piece in study.HAND_PIECES), name)
 
@@ -77,6 +76,22 @@ class RaceStudyImportChecks:
 
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(names), len(set(names)))
+
+    def test_EveryRowPart_IsAnImportedPart(self):
+        names = {part["name"] for other in study.RACES.values() for part in other["parts"]}
+        race = self.race["race"]
+        referenced = set(race["hands"] + race["feet"])
+        referenced.update(part for name, part in race["hairstyles"] if part)
+
+        for gender in race["genders"]:
+            referenced.update([gender["head"], gender["torso"]] + gender["bodyAttachments"])
+            referenced.update(part for name, part in gender["faces"] + gender["features"] if part)
+
+        self.assertEqual(referenced - names, set())
+
+
+class RaceStudyImportChecks(PartStudyImportChecks):
+    palette_counts = {}
 
     def test_EachPalette_HoldsTheAcceptedStudyLook(self):
         palettes = self.race["palettes"]
@@ -110,18 +125,6 @@ class RaceStudyImportChecks:
                 for color in ramp:
                     self.assertTrue(all(0 <= value <= 255 for value in color), key)
 
-    def test_EveryRowPart_IsAnImportedPart(self):
-        names = {part["name"] for other in study.RACES.values() for part in other["parts"]}
-        race = self.race["race"]
-        referenced = set(race["hands"] + race["feet"])
-        referenced.update(part for name, part in race["hairstyles"] if part)
-
-        for gender in race["genders"]:
-            referenced.update([gender["head"], gender["torso"]] + gender["bodyAttachments"])
-            referenced.update(part for name, part in gender["faces"] + gender["features"] if part)
-
-        self.assertEqual(referenced - names, set())
-
 
 class HumanStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
     race = study.HUMAN
@@ -135,6 +138,41 @@ class OrcStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
     def test_EyesAndClothing_AreTheSharedPalettes(self):
         self.assertEqual(self.race["palettes"]["clothing"], study.HUMAN["palettes"]["clothing"])
         self.assertEqual(self.race["palettes"]["eyes"], study.HUMAN["palettes"]["eyes"])
+
+
+class WolfHandsStudyImportTests(PartStudyImportChecks, unittest.TestCase):
+    race = study.WOLF
+
+    def claws(self):
+        return [piece for part in self.race["parts"] for piece in part["pieces"] if piece.get("kind") == "Claw"]
+
+    def test_EveryFinger_HasOneClaw_OnItsDistalBone(self):
+        for part in self.race["parts"]:
+            side = part["bone"][:-len("Hand")]
+            claw_bones = sorted(piece["bone"] for piece in part["pieces"] if piece.get("kind") == "Claw")
+
+            self.assertEqual(claw_bones, sorted(side + finger + "Distal" for finger in study.WOLF_FINGER_PHALANGES), part["name"])
+
+    def test_ClawPivot_IsTheCenterOfTheClawBase_SoTheClawGrowsFromTheFingerTip(self):
+        for claw in self.claws():
+            size, voxels, palette = study.read_vox(self.source_of(claw))
+            width, depth, height = size
+
+            self.assertEqual(claw["pivot"], [width / 2, height, depth / 2], claw["name"])
+
+    def test_ClawOffset_KeepsTheClawWhereTheSourceDrawingPutsIt(self):
+        for claw in self.claws():
+            finger = next(name for name in study.WOLF_CLAW_SOURCE_PIVOTS if claw["name"].endswith(name + "Claw"))
+            source = study.WOLF_CLAW_SOURCE_PIVOTS[finger]
+            moved = [(claw["pivot"][axis] - source[axis]) * study.ART_VOXEL for axis in range(3)]
+
+            self.assertEqual(claw["offset"], moved, claw["name"])
+
+    def test_RightThumbTurn_IsTheMirrorOfTheLeft(self):
+        left, right = self.race["parts"]
+        x, y, z = left["thumbTurn"]
+
+        self.assertEqual(right["thumbTurn"], [x, -y, -z])
 
 
 if __name__ == "__main__":

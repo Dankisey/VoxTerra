@@ -114,6 +114,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("Finger shapes of the hands and how fast a hand changes between them.")]
         [SerializeField] private HandShapeSettings _handShapes = new HandShapeSettings();
 
+        [Tooltip("Claws of hands that have claw pieces: their rest size and how they come out with an action. Hands without claws ignore it.")]
+        [SerializeField] private ClawSettings _claws = new ClawSettings();
+
         [Tooltip("How far the hips may drop below the rest pose, in meters.")]
         [SerializeField, Min(0f)] private float _maxCrouch = 0.1422f;
 
@@ -167,6 +170,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public BellyAnimationSettings Belly => _belly;
         public TailAnimationSettings Tail => _tail;
         public HandShapeSettings HandShapes => _handShapes;
+        public ClawSettings Claws => _claws;
 
         public float MaxCrouch => _maxCrouch;
 

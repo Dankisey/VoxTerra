@@ -18,6 +18,7 @@ namespace _Project.Code.Editor.Characters
     {
         private const string HUMAN_MANIFEST_PATH = "Assets/_Project/Art/Parts/Human/HumanParts.json";
         private const string ORC_MANIFEST_PATH = "Assets/_Project/Art/Parts/Orc/OrcParts.json";
+        private const string WOLF_MANIFEST_PATH = "Assets/_Project/Art/Parts/Wolf/WolfBeastfolkParts.json";
         private const string CONFIGS_LABEL = "configs";
         private const float COLOR_MAX = 255f;
 
@@ -36,6 +37,12 @@ namespace _Project.Code.Editor.Characters
             new RaceContentBuilder().Build(ORC_MANIFEST_PATH);
         }
 
+        [MenuItem("VoxTerra/Characters/Build Wolf Hands")]
+        private static void BuildWolfHandsFromMenu()
+        {
+            new RaceContentBuilder().Build(WOLF_MANIFEST_PATH);
+        }
+
         public void Build(string manifestPath)
         {
             _guard.RequireEditMode();
@@ -47,6 +54,14 @@ namespace _Project.Code.Editor.Characters
             string folder = Path.GetDirectoryName(manifestPath).Replace('\\', '/');
             ValidateOwnership(catalog, manifest);
             List<CharacterPart> parts = ImportParts(catalog, manifest, folder);
+
+            if (manifest.IsHandsOnly)
+            {
+                ApplyHands(catalog, manifest, parts);
+
+                return;
+            }
+
             CharacterRace candidate = CreateRace(manifest, parts);
             List<CharacterRace> races = ReplaceRace(catalog.Races, manifest.id, candidate);
             ColorRamp[] clothing = RampsOf(manifest.palettes.clothing);
@@ -61,6 +76,35 @@ namespace _Project.Code.Editor.Characters
                 AssetDatabase.SaveAssetIfDirty(catalog);
                 RegisterRace(settings, saved);
                 Debug.Log(manifest.name + " content built: " + manifest.parts.Length + " parts, " + manifest.removedParts.Length + " removed.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(candidate);
+            }
+        }
+
+        private void ApplyHands(CharacterPartCatalog catalog, Manifest manifest, List<CharacterPart> parts)
+        {
+            CharacterRace saved = AssetDatabase.LoadAssetAtPath<CharacterRace>(manifest.asset);
+
+            if (saved == null)
+                throw new InvalidOperationException("A hands manifest needs an existing race asset: " + manifest.asset);
+
+            byte handLeft = IdOf(parts, manifest.hands[0]);
+            byte handRight = IdOf(parts, manifest.hands[1]);
+            CharacterRace candidate = Object.Instantiate(saved);
+
+            try
+            {
+                candidate.ApplyHandsForAuthoring(handLeft, handRight);
+                ValidateCatalog(parts, ReplaceRace(catalog.Races, manifest.id, candidate), catalog.ClothingColors);
+                saved.ApplyHandsForAuthoring(handLeft, handRight);
+                EditorUtility.SetDirty(saved);
+                AssetDatabase.SaveAssetIfDirty(saved);
+                catalog.ApplyForAuthoring(parts, ReplaceRace(catalog.Races, manifest.id, saved), catalog.ClothingColors);
+                EditorUtility.SetDirty(catalog);
+                AssetDatabase.SaveAssetIfDirty(catalog);
+                Debug.Log(manifest.name + " hands built: " + manifest.parts.Length + " parts, " + manifest.removedParts.Length + " removed.");
             }
             finally
             {
@@ -86,7 +130,9 @@ namespace _Project.Code.Editor.Characters
             bool isComplete = manifest != null && manifest.parts != null && manifest.genders != null
                 && manifest.palettes != null && manifest.removedParts != null && manifest.hairstyles != null;
 
-            if (isComplete == false || manifest.id == 0 || string.IsNullOrEmpty(manifest.asset))
+            bool hasHands = manifest != null && manifest.hands != null && manifest.hands.Length == 2;
+
+            if (isComplete == false || hasHands == false || manifest.id == 0 || string.IsNullOrEmpty(manifest.asset))
                 throw new InvalidOperationException("The race manifest is incomplete: " + path);
 
             HashSet<string> names = new HashSet<string>();
@@ -104,8 +150,9 @@ namespace _Project.Code.Editor.Characters
                 foreach (PieceImport piece in PiecesOf(part))
                 {
                     bool hasPieceBone = Enum.TryParse(piece.bone, out CreatureBone _);
+                    bool hasKind = string.IsNullOrEmpty(piece.kind) || Enum.TryParse(piece.kind, out CharacterPieceKind _);
 
-                    if (hasPieceBone == false || names.Add(piece.name) == false)
+                    if (hasPieceBone == false || hasKind == false || names.Add(piece.name) == false)
                         throw new InvalidOperationException("The race manifest has an invalid piece: " + piece.name);
                 }
             }
@@ -154,8 +201,10 @@ namespace _Project.Code.Editor.Characters
                 CharacterSlot slot = (CharacterSlot)Enum.Parse(typeof(CharacterSlot), import.slot);
                 CreatureBone bone = (CreatureBone)Enum.Parse(typeof(CreatureBone), import.bone);
                 Vector3 offset = new Vector3(import.offsetX, import.offsetY, import.offsetZ);
+                Vector3 thumbTurn = new Vector3(import.thumbTurnX, import.thumbTurnY, import.thumbTurnZ);
                 CharacterPart part = new CharacterPart((byte)import.id, import.name, slot, bone, offset, Vector3.zero, mesh)
-                    .WithPieces(ImportPieces(import, folder));
+                    .WithPieces(ImportPieces(import, folder))
+                    .WithThumbTurn(thumbTurn);
                 parts.Add(part);
             }
 
@@ -174,10 +223,18 @@ namespace _Project.Code.Editor.Characters
                 Mesh mesh = ImportMesh(folder + "/" + import.name + ".vox", part.detail, part.pivotMode, pivot);
                 CreatureBone bone = (CreatureBone)Enum.Parse(typeof(CreatureBone), import.bone);
                 Vector3 offset = new Vector3(import.offsetX, import.offsetY, import.offsetZ);
-                pieces[index] = new CharacterPartPiece(import.name, bone, offset, mesh);
+                pieces[index] = new CharacterPartPiece(import.name, bone, offset, mesh)
+                    .WithKind(KindOf(import));
             }
 
             return pieces;
+        }
+
+        private CharacterPieceKind KindOf(PieceImport piece)
+        {
+            return string.IsNullOrEmpty(piece.kind)
+                ? CharacterPieceKind.Regular
+                : (CharacterPieceKind)Enum.Parse(typeof(CharacterPieceKind), piece.kind);
         }
 
         private PieceImport[] PiecesOf(PartImport part)
@@ -430,6 +487,8 @@ namespace _Project.Code.Editor.Characters
             public PartImport[] parts;
             public RemovedImport[] removedParts;
             public PaletteImport palettes;
+
+            public bool IsHandsOnly => genders.Length == 0;
         }
 
         [Serializable]
@@ -466,6 +525,9 @@ namespace _Project.Code.Editor.Characters
             public float offsetX;
             public float offsetY;
             public float offsetZ;
+            public float thumbTurnX;
+            public float thumbTurnY;
+            public float thumbTurnZ;
             public PieceImport[] pieces;
         }
 
@@ -480,6 +542,7 @@ namespace _Project.Code.Editor.Characters
             public float offsetX;
             public float offsetY;
             public float offsetZ;
+            public string kind;
         }
 
         [Serializable]

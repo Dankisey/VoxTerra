@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Characters.Hands;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
@@ -39,6 +40,8 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
         public float ArmatureScale { get; private set; } = 1f;
         public bool HasTailChainParts { get; private set; }
+
+        public AssembledHands Hands { get; } = new AssembledHands();
 
         public void SetTailChainPresent(bool present)
         {

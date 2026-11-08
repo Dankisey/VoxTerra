@@ -251,6 +251,98 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(_characterCatalogValidator.TryValidateParts(new[] { hand }, _errors));
         }
 
+        [Test]
+        public void Validate_ClawOnTheBoneOfARegularPiece_Passes()
+        {
+            CharacterPartPiece finger = new CharacterPartPiece("Finger", CreatureBone.LeftIndexDistal, Vector3.zero, MeshOf(0.1f));
+            CharacterPart hand = PartOf(1, CharacterSlot.HandLeft, 0.2f).WithPieces(new[] { finger, ClawOn(CreatureBone.LeftIndexDistal) });
+
+            Assert.IsTrue(_characterCatalogValidator.TryValidateParts(new[] { hand }, _errors), Join());
+        }
+
+        [Test]
+        public void Validate_ClawWithoutARegularPieceOnItsBone_Fails()
+        {
+            CharacterPartPiece finger = new CharacterPartPiece("Finger", CreatureBone.LeftIndexDistal, Vector3.zero, MeshOf(0.1f));
+            CharacterPart hand = PartOf(1, CharacterSlot.HandLeft, 0.2f).WithPieces(new[] { finger, ClawOn(CreatureBone.LeftMiddleDistal) });
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateParts(new[] { hand }, _errors));
+            StringAssert.Contains(CreatureBone.LeftMiddleDistal.ToString(), Join());
+        }
+
+        [Test]
+        public void Validate_TwoClawsOnOneBone_Fails()
+        {
+            CharacterPartPiece finger = new CharacterPartPiece("Finger", CreatureBone.LeftIndexDistal, Vector3.zero, MeshOf(0.1f));
+            CharacterPartPiece claw = ClawOn(CreatureBone.LeftIndexDistal);
+            CharacterPart hand = PartOf(1, CharacterSlot.HandLeft, 0.2f).WithPieces(new[] { finger, claw, claw });
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateParts(new[] { hand }, _errors));
+        }
+
+        private CharacterPartPiece ClawOn(CreatureBone bone)
+        {
+            return new CharacterPartPiece("Claw", bone, Vector3.zero, MeshOf(0.05f)).WithKind(CharacterPieceKind.Claw);
+        }
+
+        [Test]
+        public void ValidateRaces_OptionSwappingPickedPartsWithinTheirSlots_Passes()
+        {
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+            content.FirstRace.Genders[1].WithFaces(
+                new[]
+                {
+                    content.MarkedFace(
+                        new CharacterPartSwap(TestCharacterCatalog.SECOND_TORSO, TestCharacterCatalog.MARKED_SECOND_TORSO),
+                        new CharacterPartSwap(TestCharacterCatalog.HAND_LEFT, TestCharacterCatalog.MARKED_HAND_LEFT),
+                        new CharacterPartSwap(TestCharacterCatalog.LONG_HAIR, TestCharacterCatalog.MARKED_LONG_HAIR)
+                    )
+                }
+            );
+
+            Assert.IsTrue(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors), Join());
+        }
+
+        [TestCase(TestCharacterCatalog.MARKED_HAND_LEFT)]
+        [TestCase(UNKNOWN_PART)]
+        public void ValidateRaces_SwapIntoAnotherSlotOrAMissingPart_Fails(byte to)
+        {
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+            content.FirstRace.Genders[1].WithFaces(new[] { content.MarkedFace(new CharacterPartSwap(TestCharacterCatalog.SECOND_TORSO, to)) });
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
+        }
+
+        [Test]
+        public void ValidateRaces_SwapOfAPartTheGenderNeverGets_Fails()
+        {
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+            content.FirstRace.Genders[0].WithFaces(
+                new[] { content.MarkedFace(new CharacterPartSwap(TestCharacterCatalog.SECOND_TORSO, TestCharacterCatalog.MARKED_SECOND_TORSO)) }
+            );
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
+            StringAssert.Contains("never picked", Join());
+        }
+
+        [Test]
+        public void ValidateRaces_OnePartSwappedTwiceInAnOption_Fails()
+        {
+            using TestCharacterCatalog content = new TestCharacterCatalog();
+            content.FirstRace.Genders[1].WithFaces(
+                new[]
+                {
+                    content.MarkedFace(
+                        new CharacterPartSwap(TestCharacterCatalog.SECOND_TORSO, TestCharacterCatalog.MARKED_SECOND_TORSO),
+                        new CharacterPartSwap(TestCharacterCatalog.SECOND_TORSO, TestCharacterCatalog.MARKED_TORSO)
+                    )
+                }
+            );
+
+            Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
+            StringAssert.Contains("swapped twice", Join());
+        }
+
         private CharacterPart PartOf(byte id, CharacterSlot slot, float width)
         {
             return new CharacterPart(id, "Part " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf(width));
