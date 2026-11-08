@@ -40,7 +40,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Radius of the body, in meters. It is also half the width of the box that collides with blocks: keep it under 0.5 for the creature to fit through a gap one block wide.")]
         [Min(0.05f)] [SerializeField] private float _radius = DEFAULT_RADIUS;
 
-        [Tooltip("Height of the body from the feet, in meters. The werewolf body stands 1.25 m at the withers with its mane.")]
+        [Tooltip("Height of the body from the feet, in meters. The wolf body stands 1.25 m at the withers with its mane.")]
         [Min(0.1f)] [SerializeField] private float _height = DEFAULT_HEIGHT;
 
         [Tooltip("Preferred distance radius around this creature, in meters. Other creatures with personal space move apart gently; the physical capsule stays unchanged. Zero turns this off.")]

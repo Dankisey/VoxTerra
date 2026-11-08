@@ -23,7 +23,7 @@ Only some models are at the new level. The accepted 1/32 m parts are the files i
 
     python .claude/tools/character-study/part_sizes.py
 
-Everything else in `Assets/_Project/Art/Parts/` (races not yet moved, the werewolf, winged, goblin, and troll parts, the shared `HandLeft`/`FootLeft`) is old: drawn at 1/16 m or upscaled from it with flat ramps. Use old parts only for rig fit and the part's slot, never as the style or detail target. An `_detail: 2` import setting does not prove a part is new.
+Everything else in `Assets/_Project/Art/Parts/` (races not yet moved, the wolf, winged, goblin, and troll parts, the shared `HandLeft`/`FootLeft`) is old: drawn at 1/16 m or upscaled from it with flat ramps. Use old parts only for rig fit and the part's slot, never as the style or detail target. An `_detail: 2` import setting does not prove a part is new.
 
 For the part being drawn:
 - Take the matching accepted part of another race (torso → human and orc torsos, feet → human and orc feet) as the size and proportion baseline. Print its size, voxel count, and profile rows; state how far the sketch departs and why.

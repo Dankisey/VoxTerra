@@ -37,7 +37,7 @@ namespace _Project.Code.Editor.Mobs
         private const string PATH_SEARCH_SETTINGS_FILE = "PathSearchSettings.asset";
         private const string WOLF_BITE_PATH = SETTINGS_ROOT + "/Combat/Actions/WolfBite.asset";
         private const string COMBAT_CATALOG_PATH = SETTINGS_ROOT + "/Combat/CombatCatalog.asset";
-        private const string WEREWOLF_BODY_PATH = SETTINGS_ROOT + "/Creatures/Werewolf/Werewolf.asset";
+        private const string WOLF_BODY_PATH = SETTINGS_ROOT + "/Creatures/Wolf/Wolf.asset";
         private const string BAT_BODY_PATH = SETTINGS_ROOT + "/Creatures/Winged/Winged.asset";
         private const string MOB_SETTINGS_FILE = "MobSettings.asset";
         private const string MOB_VISUAL_CATALOG_FILE = "MobVisualCatalog.asset";
@@ -91,7 +91,7 @@ namespace _Project.Code.Editor.Mobs
             );
 
             CombatActionDefinition bite = _contentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "restore the bite combat asset and add it to CombatCatalog");
-            CreatureSpecies werewolf = _contentAssetStore.LoadRequired<CreatureSpecies>(WEREWOLF_BODY_PATH, "first run VoxTerra > Creatures > Build Werewolf Content");
+            CreatureSpecies wolfBody = _contentAssetStore.LoadRequired<CreatureSpecies>(WOLF_BODY_PATH, "first run VoxTerra > Creatures > Build Wolf Content");
             CreatureSpecies batBody = _contentAssetStore.LoadRequired<CreatureSpecies>(BAT_BODY_PATH, "build the winged species first");
             DefaultPrefabObjects networkPrefabs = _contentAssetStore.LoadRequired<DefaultPrefabObjects>(NETWORK_PREFABS_PATH, "FishNet network prefab collection");
             RequireNetworkPrefab();
@@ -121,7 +121,7 @@ namespace _Project.Code.Editor.Mobs
 
             settings.AddSpeciesForAuthoring(wolf);
             settings.AddSpeciesForAuthoring(bat);
-            visuals.ApplyVisualForAuthoring(wolf, werewolf);
+            visuals.ApplyVisualForAuthoring(wolf, wolfBody);
             visuals.ApplyVisualForAuthoring(bat, batBody);
             EditorUtility.SetDirty(settings);
             EditorUtility.SetDirty(visuals);

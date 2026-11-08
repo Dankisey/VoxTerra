@@ -1,0 +1,60 @@
+{
+  "_parts": [
+    {
+      "_name": "WolfTorso",
+      "_pivot": {
+        "x": 5,
+        "y": 2,
+        "z": 11
+      }
+    },
+    {
+      "_name": "WolfNeck",
+      "_pivot": {
+        "x": 5,
+        "y": 2,
+        "z": 2
+      }
+    },
+    {
+      "_name": "WolfHead",
+      "_pivot": {
+        "x": 5,
+        "y": 3,
+        "z": 1
+      }
+    },
+    {
+      "_name": "WolfEyes",
+      "_pivot": {
+        "x": 4,
+        "y": 0,
+        "z": -3
+      }
+    },
+    {
+      "_name": "WolfJaw",
+      "_pivot": {
+        "x": 2,
+        "y": 3,
+        "z": 0
+      }
+    },
+    {
+      "_name": "WolfTail",
+      "_pivot": {
+        "x": 3,
+        "y": 9,
+        "z": 9
+      }
+    },
+    {
+      "_name": "WolfFoot",
+      "_pivot": {
+        "x": 2,
+        "y": 2,
+        "z": 2
+      }
+    }
+  ]
+}

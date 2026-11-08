@@ -136,7 +136,7 @@ Removed code took **17 ClipPlayback tests** and **3 LimitedAnimationHipsPosition
 
 - **2026-09-29, steps 1–2:** shared `CombatActionStateMachine` and stateless deterministic randomness. Checkpoint 1 accepted: player behavior unchanged; `Stagger` blocks new actions until `PhaseEndsAtTick`. Unused `StaggerUntilTick` removed.
 - **2026-10-01, step 3:** all seven combat-content steps and checkpoints К1–К3 accepted. Status is an effect container; zones hold entry/stay effects; actions hold triggered instructions and input rules; client tracks hold poses and visual instructions.
-- **2026-10-02, step 4 checkpoint 2 accepted:** mob simulation/network, werewolf with separate jaw/tail, bite pose, gallop; component replicator; health bar and shared combatant outlines. Old debug quadruped removed.
+- **2026-10-02, step 4 checkpoint 2 accepted:** mob simulation/network, wolf with separate jaw/tail, bite pose, gallop; component replicator; health bar and shared combatant outlines. Old debug quadruped removed.
 - **2026-10-06, step 7 checkpoint 3 accepted:** species behavior graph, vision/short sensing, chase/bite, paths toward unreachable enemies, camp mob return under a shield with full healing. Cornering, +2 ledge jump, feet/hitboxes, and death scattering fixes accepted. Ignore after failure: 5 s; glider crash: 3 s stagger.
 - **2026-10-06, step 8 accepted:** dynamic packs of compatible nonhostile species, shared enemy memory, attack queue, backward retreat. Type hitboxes/factions are separate from actual size and player PvP teams.
 - **2026-10-07, step 9 accepted:** seeded 6–8 mob camps, hidden roamers, unloading, and shared recovery memory in ECS. Each kill resets it; any player in camp bounds plus one chunk XYZ pauses it. Fixed target memory after death/respawn and client hit shape. Restored normal 27000 ticks / 15 minutes after acceptance; accelerated testing does not validate normal-duration balance. Memory stays in RAM until M12.
@@ -144,9 +144,9 @@ Removed code took **17 ClipPlayback tests** and **3 LimitedAnimationHipsPosition
 - **2026-10-08, step 10:** melee Wolf, flying Bat, and Goblin Archer (ID 3) built from data. Goblin fires shared Arrow through GoblinBowShot (302). Lead aim, head/torso box aim, deflection, and embedded arrows are included. Mob projectiles/zones replicate without a source-player bridge.
 - **2026-10-08, final fixes:** goblin swims, climbs 6 blocks, jumps gaps, and chases a diving player. Attackers are remembered until full healing: nearest visible attacker → fresh remembered attacker → normal nearest enemy. Provocation and ally line-of-fire protection accepted. A started shot finishes as the target closes in; backward retreat is allowed. A partial ledge path uses the reachable edge; after retreat ends, the archer can shoot from the reached distance. Swimming hit shape matches history/prediction.
 
-Werewolf: `WolfBite` id 301, creature team 255. Temporary F2 spawns a mob 6 m ahead; `MobBrain` chooses behavior; `StartRequestedMobAttacksSystem` executes the bite request.
+Wolf: `WolfBite` id 301, creature team 255. Temporary F2 spawns a mob 6 m ahead; `MobBrain` chooses behavior; `StartRequestedMobAttacksSystem` executes the bite request.
 
-Tail accepted visually on 2026-10-02. `TailAnimationSettings` defaults in `Werewolf.asset`: 25° lift at 5 m/s, 20° deflection at 180°/s, 6° sway, 0,15 s smoothing. Eyes are bright through tint: the material is not emissive; without bloom this is only bright tint.
+Tail accepted visually on 2026-10-02. `TailAnimationSettings` defaults in `Wolf.asset`: 25° lift at 5 m/s, 20° deflection at 180°/s, 6° sway, 0,15 s smoothing. Eyes are bright through tint: the material is not emissive; without bloom this is only bright tint.
 
 <a id="проверки-при-приёмке-1"></a>
 
@@ -163,11 +163,11 @@ Current contracts: [navigation.md](../rules/navigation.md), [mob-behaviour.md](.
 
 ## Pose and animation system
 
-**Э1–Э10 accepted by the user; plan closed 2026-10-13.** Player, goblin, werewolf, and Bat use shared IPoseLayer/PoseFrame/PoseComposer. Separate pose apply/clear branches were removed. Winged has 13 layers. Current contracts: [character-presentation.md](../rules/character-presentation.md), [combat-presentation.md](../rules/combat-presentation.md). Reasons: [presentation decisions](../decisions/presentation.md).
+**Э1–Э10 accepted by the user; plan closed 2026-10-13.** Player, goblin, wolf, and Bat use shared IPoseLayer/PoseFrame/PoseComposer. Separate pose apply/clear branches were removed. Winged has 13 layers. Current contracts: [character-presentation.md](../rules/character-presentation.md), [combat-presentation.md](../rules/combat-presentation.md). Reasons: [presentation decisions](../decisions/presentation.md).
 
 PoseTrack describes actions, exact cycles, blending, and climbing transitions; owners provide clocks and anchors. Preview uses the runtime executor, weapon selection, sliders, and handles; Undo/Redo and Revert saved return to the last saved version. Glider is a separate replaceable model with grip points. FootPlacement is split into shared pair memory, calculations, and Ground/Air/Landing/StepUp scenarios with a pure query.
 
-**[auto], 2026-10-13:** final EditMode **2151/2151, 42.73 s**. Bat migration comparison before separate wing pitch: maximum **0.0000022161 m / 0.000215841°**, all **2 332 690** clock/weight fields matched exactly. Werewolf: **0.0000028 m / 0.0000330224°**, all **2 022 258** clock/weight fields matched exactly. Existing tolerances were not widened; random baseline differences were not overwritten. **[visual]:** the user accepted the full plan and separate RootPitchDegrees = −15° to reduce the inner wing gap; meshes and rig were unchanged.
+**[auto], 2026-10-13:** final EditMode **2151/2151, 42.73 s**. Bat migration comparison before separate wing pitch: maximum **0.0000022161 m / 0.000215841°**, all **2 332 690** clock/weight fields matched exactly. Wolf: **0.0000028 m / 0.0000330224°**, all **2 022 258** clock/weight fields matched exactly. Existing tolerances were not widened; random baseline differences were not overwritten. **[visual]:** the user accepted the full plan and separate RootPitchDegrees = −15° to reduce the inner wing gap; meshes and rig were unchanged.
 
 <a id="m8-крупный-монстр"></a>
 
@@ -203,7 +203,7 @@ The user closed the remaining visual acceptance. No balance or pose-reference va
 
 **Accepted by the user on 2026-10-25.** Serialized field paths use `nameof` constants in their owners (`internal`, visible to Editor and Tests); third-party fields keep editor-local constants. Shader names and properties live in `Client/Presentation/ShaderNames` and `ShaderPropertyNames`. Test reflection on project members became direct `internal` calls; FishNet `SerializeComponents` goes through `Tests/Infrastructure/NetworkBehaviourLinker`. Object names come from their creators. Tests load content through `Tests/Infrastructure/TestContentFinder` (`GameplayAssets`, species, bodies, weapons, and actions by id); `TestAssetPaths` keeps only what no reference reaches. New contracts: `MobSpeciesIds`, troll and goblin spear action ids and `GOBLIN_RALLY` in `CombatContentIds`. Tests reference EntryPoint. Rules added: no reflection in game code, Unity null checks, `readonly` struct members, invariant number formatting, `using` aliases for Unity name clashes.
 
-**[auto], 2026-10-25:** compilation without errors; EditMode **2731/2731**; combat content hash `7053633448104944857` unchanged. Deliberate path loads remain where a test checks that a reference points at that exact asset (`WerewolfAssetTests`, `TrollCombatTests`).
+**[auto], 2026-10-25:** compilation without errors; EditMode **2731/2731**; combat content hash `7053633448104944857` unchanged. Deliberate path loads remain where a test checks that a reference points at that exact asset (`WolfAssetTests`, `TrollCombatTests`).
 
 <a id="архив-планов"></a>
 

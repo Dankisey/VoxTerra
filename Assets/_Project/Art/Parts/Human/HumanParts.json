@@ -1,7 +1,9 @@
 {
  "id": 1,
  "name": "Human",
+ "displayName": "Human",
  "asset": "Assets/_Project/Settings/Characters/Races/Human.asset",
+ "hasClothing": true,
  "hairstyleTitle": "Hairstyle",
  "faceTitle": "Face",
  "hands": [
@@ -95,6 +97,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -110,6 +115,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -125,6 +133,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -140,6 +151,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -155,6 +169,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -170,6 +187,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -185,6 +205,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -200,6 +223,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -215,6 +241,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -230,6 +259,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -245,6 +277,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -260,6 +295,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -275,6 +313,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -290,6 +331,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -305,10 +349,14 @@
    "offsetX": -0.0625,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": [
     {
      "name": "HumanHandLeftThumbProximal",
      "bone": "LeftThumbProximal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -319,6 +367,7 @@
     {
      "name": "HumanHandLeftThumbDistal",
      "bone": "LeftThumbDistal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -329,6 +378,7 @@
     {
      "name": "HumanHandLeftIndexProximal",
      "bone": "LeftIndexProximal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -339,6 +389,7 @@
     {
      "name": "HumanHandLeftIndexIntermediate",
      "bone": "LeftIndexIntermediate",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -349,6 +400,7 @@
     {
      "name": "HumanHandLeftIndexDistal",
      "bone": "LeftIndexDistal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -359,6 +411,7 @@
     {
      "name": "HumanHandLeftMiddleProximal",
      "bone": "LeftMiddleProximal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -369,6 +422,7 @@
     {
      "name": "HumanHandLeftMiddleIntermediate",
      "bone": "LeftMiddleIntermediate",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -379,6 +433,7 @@
     {
      "name": "HumanHandLeftMiddleDistal",
      "bone": "LeftMiddleDistal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -389,6 +444,7 @@
     {
      "name": "HumanHandLeftLittleProximal",
      "bone": "LeftLittleProximal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -399,6 +455,7 @@
     {
      "name": "HumanHandLeftLittleIntermediate",
      "bone": "LeftLittleIntermediate",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -409,6 +466,7 @@
     {
      "name": "HumanHandLeftLittleDistal",
      "bone": "LeftLittleDistal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -431,10 +489,14 @@
    "offsetX": 0.0625,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": [
     {
      "name": "HumanHandRightThumbProximal",
      "bone": "RightThumbProximal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -445,6 +507,7 @@
     {
      "name": "HumanHandRightThumbDistal",
      "bone": "RightThumbDistal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -455,6 +518,7 @@
     {
      "name": "HumanHandRightIndexProximal",
      "bone": "RightIndexProximal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -465,6 +529,7 @@
     {
      "name": "HumanHandRightIndexIntermediate",
      "bone": "RightIndexIntermediate",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -475,6 +540,7 @@
     {
      "name": "HumanHandRightIndexDistal",
      "bone": "RightIndexDistal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -485,6 +551,7 @@
     {
      "name": "HumanHandRightMiddleProximal",
      "bone": "RightMiddleProximal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -495,6 +562,7 @@
     {
      "name": "HumanHandRightMiddleIntermediate",
      "bone": "RightMiddleIntermediate",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -505,6 +573,7 @@
     {
      "name": "HumanHandRightMiddleDistal",
      "bone": "RightMiddleDistal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -515,6 +584,7 @@
     {
      "name": "HumanHandRightLittleProximal",
      "bone": "RightLittleProximal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -525,6 +595,7 @@
     {
      "name": "HumanHandRightLittleIntermediate",
      "bone": "RightLittleIntermediate",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -535,6 +606,7 @@
     {
      "name": "HumanHandRightLittleDistal",
      "bone": "RightLittleDistal",
+     "kind": "Regular",
      "pivotX": 1,
      "pivotY": 2,
      "pivotZ": 1,
@@ -557,6 +629,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   },
   {
@@ -572,6 +647,9 @@
    "offsetX": 0,
    "offsetY": 0,
    "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
    "pieces": []
   }
  ],

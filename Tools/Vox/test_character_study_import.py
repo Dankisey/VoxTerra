@@ -87,6 +87,9 @@ class PartStudyImportChecks:
             referenced.update([gender["head"], gender["torso"]] + gender["bodyAttachments"])
             referenced.update(part for name, part in gender["faces"] + gender["features"] if part)
 
+            for swaps in gender.get("faceSwaps", {}).values():
+                referenced.update(name for swap in swaps for name in swap)
+
         self.assertEqual(referenced - names, set())
 
 
@@ -102,12 +105,8 @@ class RaceStudyImportChecks(PartStudyImportChecks):
                 if group != study.GROUP_NONE:
                     roles_by_group.setdefault(group, {})[step] = color
 
-        expected = {
-            "skin": roles_by_group[study.GROUP_SKIN],
-            "hair": roles_by_group[study.GROUP_HAIR],
-            "eyes": roles_by_group[study.GROUP_EYES],
-            "clothing": roles_by_group[study.GROUP_CLOTHING],
-        }
+        groups = {"skin": study.GROUP_SKIN, "hair": study.GROUP_HAIR, "eyes": study.GROUP_EYES, "clothing": study.GROUP_CLOTHING}
+        expected = {key: roles_by_group[group] for key, group in groups.items() if group in roles_by_group}
 
         for key, steps in expected.items():
             accepted = [steps[step] for step in sorted(steps)]
@@ -140,14 +139,21 @@ class OrcStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
         self.assertEqual(self.race["palettes"]["eyes"], study.HUMAN["palettes"]["eyes"])
 
 
-class WolfHandsStudyImportTests(PartStudyImportChecks, unittest.TestCase):
+class WolfStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
     race = study.WOLF
+    palette_counts = {"skin": 16, "hair": 16, "eyes": 16, "clothing": 32}
+
+    def part(self, name):
+        return next(part for part in self.race["parts"] if part["name"] == name)
+
+    def hands(self):
+        return [part for part in self.race["parts"] if part["slot"] in ("HandLeft", "HandRight")]
 
     def claws(self):
-        return [piece for part in self.race["parts"] for piece in part["pieces"] if piece.get("kind") == "Claw"]
+        return [piece for part in self.hands() for piece in part["pieces"] if piece.get("kind") == "Claw"]
 
     def test_EveryFinger_HasOneClaw_OnItsDistalBone(self):
-        for part in self.race["parts"]:
+        for part in self.hands():
             side = part["bone"][:-len("Hand")]
             claw_bones = sorted(piece["bone"] for piece in part["pieces"] if piece.get("kind") == "Claw")
 
@@ -169,10 +175,43 @@ class WolfHandsStudyImportTests(PartStudyImportChecks, unittest.TestCase):
             self.assertEqual(claw["offset"], moved, claw["name"])
 
     def test_RightThumbTurn_IsTheMirrorOfTheLeft(self):
-        left, right = self.race["parts"]
-        x, y, z = left["thumbTurn"]
+        x, y, z = self.part("WolfHandLeft")["thumbTurn"]
 
-        self.assertEqual(right["thumbTurn"], [x, -y, -z])
+        self.assertEqual(self.part("WolfHandRight")["thumbTurn"], [x, -y, -z])
+
+    def test_MarkedHand_TakesOnlyThePalmAndFurredPhalangesFromItsOwnFiles(self):
+        for marking in study.WOLF_MARKINGS:
+            for side in ("Left", "Right"):
+                classic = self.part("WolfHand" + side)["pieces"]
+                marked = self.part("WolfHand" + side + marking)["pieces"]
+
+                for plain, own in zip(classic, marked):
+                    is_furred = plain["name"].endswith("Proximal") and "Thumb" not in plain["name"]
+                    expected = plain["name"] + marking if is_furred else plain["name"]
+
+                    self.assertEqual(own["name"], expected)
+                    self.assertEqual(own["pivot"], plain["pivot"], own["name"])
+
+    def test_FlameTail_HangsItsSectionsOnTheThreeTailBones(self):
+        for marking in ("",) + study.WOLF_MARKINGS:
+            tail = self.part("WolfTailFlame" + marking + "1")
+
+            self.assertEqual([tail["bone"]] + [piece["bone"] for piece in tail["pieces"]], ["Tail", "TailMiddle", "TailTip"])
+
+    def test_EveryMarking_SwapsTheSameClassicPartsInBothGenders(self):
+        for gender in self.race["race"]["genders"]:
+            swaps = gender["faceSwaps"]
+
+            self.assertEqual(sorted(swaps), sorted(study.WOLF_MARKING_NAMES.values()))
+
+            for marking, name in study.WOLF_MARKING_NAMES.items():
+                for source, target in swaps[name]:
+                    self.assertEqual(self.part(source)["slot"], self.part(target)["slot"], target)
+                    self.assertIn(marking, target)
+
+    def test_TemporaryPalettes_StartWithTheDrawnColors(self):
+        self.assertEqual(self.race["palettes"]["skin"][0], study.WOLF_DRAWN_FUR)
+        self.assertEqual(self.race["palettes"]["hair"][0], study.WOLF_DRAWN_MANE)
 
 
 if __name__ == "__main__":

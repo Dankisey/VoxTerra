@@ -130,7 +130,7 @@ A probe on 2026-08-29 showed +90° rotation survives Blender clip baking. The cl
 
 ## Arrow floats at the model edge
 
-2026-10-08: a stuck arrow tip sometimes floated a few centimeters off the model, near edges. Two causes: the BodyHitbox zone box is the model's rest-pose bounds, not its shape. Box placement left 32% of werewolf torso tips outside the mesh (back behind the withers below the box, up to 19 cm); goblin and bat heads had fractions of a percent (cut edges, roundness). On a humanoid, the arrow followed Chest, but the one-piece torso sits between Hips and UpperChest and turns half as much; torso rotation moved edge tips outside the model.
+2026-10-08: a stuck arrow tip sometimes floated a few centimeters off the model, near edges. Two causes: the BodyHitbox zone box is the model's rest-pose bounds, not its shape. Box placement left 32% of wolf torso tips outside the mesh (back behind the withers below the box, up to 19 cm); goblin and bat heads had fractions of a percent (cut edges, roundness). On a humanoid, the arrow followed Chest, but the one-piece torso sits between Hips and UpperChest and turns half as much; torso rotation moved edge tips outside the model.
 
 Fix: choose the location by the box, then seat the tip in visible zone-part triangles in the current pose (BodyRestFitter). Anchor the arrow by its tip in the axes of the part it entered. Do not compensate with box size, inset, or depth: the box does not know model shape or pose. Check: ProjectileBodyRestTests.
 

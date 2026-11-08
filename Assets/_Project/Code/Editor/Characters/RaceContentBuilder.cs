@@ -18,7 +18,7 @@ namespace _Project.Code.Editor.Characters
     {
         private const string HUMAN_MANIFEST_PATH = "Assets/_Project/Art/Parts/Human/HumanParts.json";
         private const string ORC_MANIFEST_PATH = "Assets/_Project/Art/Parts/Orc/OrcParts.json";
-        private const string WOLF_MANIFEST_PATH = "Assets/_Project/Art/Parts/Wolf/WolfBeastfolkParts.json";
+        private const string BEASTFOLK_MANIFEST_PATH = "Assets/_Project/Art/Parts/Beastfolk/WolfBeastfolkParts.json";
         private const string CONFIGS_LABEL = "configs";
         private const float COLOR_MAX = 255f;
 
@@ -37,10 +37,10 @@ namespace _Project.Code.Editor.Characters
             new RaceContentBuilder().Build(ORC_MANIFEST_PATH);
         }
 
-        [MenuItem("VoxTerra/Characters/Build Wolf Hands")]
-        private static void BuildWolfHandsFromMenu()
+        [MenuItem("VoxTerra/Characters/Build Beastfolk Content")]
+        private static void BuildBeastfolkFromMenu()
         {
-            new RaceContentBuilder().Build(WOLF_MANIFEST_PATH);
+            new RaceContentBuilder().Build(BEASTFOLK_MANIFEST_PATH);
         }
 
         public void Build(string manifestPath)
@@ -54,14 +54,6 @@ namespace _Project.Code.Editor.Characters
             string folder = Path.GetDirectoryName(manifestPath).Replace('\\', '/');
             ValidateOwnership(catalog, manifest);
             List<CharacterPart> parts = ImportParts(catalog, manifest, folder);
-
-            if (manifest.IsHandsOnly)
-            {
-                ApplyHands(catalog, manifest, parts);
-
-                return;
-            }
-
             CharacterRace candidate = CreateRace(manifest, parts);
             List<CharacterRace> races = ReplaceRace(catalog.Races, manifest.id, candidate);
             ColorRamp[] clothing = RampsOf(manifest.palettes.clothing);
@@ -76,35 +68,6 @@ namespace _Project.Code.Editor.Characters
                 AssetDatabase.SaveAssetIfDirty(catalog);
                 RegisterRace(settings, saved);
                 Debug.Log(manifest.name + " content built: " + manifest.parts.Length + " parts, " + manifest.removedParts.Length + " removed.");
-            }
-            finally
-            {
-                Object.DestroyImmediate(candidate);
-            }
-        }
-
-        private void ApplyHands(CharacterPartCatalog catalog, Manifest manifest, List<CharacterPart> parts)
-        {
-            CharacterRace saved = AssetDatabase.LoadAssetAtPath<CharacterRace>(manifest.asset);
-
-            if (saved == null)
-                throw new InvalidOperationException("A hands manifest needs an existing race asset: " + manifest.asset);
-
-            byte handLeft = IdOf(parts, manifest.hands[0]);
-            byte handRight = IdOf(parts, manifest.hands[1]);
-            CharacterRace candidate = Object.Instantiate(saved);
-
-            try
-            {
-                candidate.ApplyHandsForAuthoring(handLeft, handRight);
-                ValidateCatalog(parts, ReplaceRace(catalog.Races, manifest.id, candidate), catalog.ClothingColors);
-                saved.ApplyHandsForAuthoring(handLeft, handRight);
-                EditorUtility.SetDirty(saved);
-                AssetDatabase.SaveAssetIfDirty(saved);
-                catalog.ApplyForAuthoring(parts, ReplaceRace(catalog.Races, manifest.id, saved), catalog.ClothingColors);
-                EditorUtility.SetDirty(catalog);
-                AssetDatabase.SaveAssetIfDirty(catalog);
-                Debug.Log(manifest.name + " hands built: " + manifest.parts.Length + " parts, " + manifest.removedParts.Length + " removed.");
             }
             finally
             {
@@ -127,16 +90,17 @@ namespace _Project.Code.Editor.Characters
                 throw new InvalidOperationException("Run python Tools/Vox/character_study_import.py first: " + path + " is missing.");
 
             Manifest manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(path));
-            bool isComplete = manifest != null && manifest.parts != null && manifest.genders != null
+            bool isComplete = manifest != null && manifest.parts != null && manifest.genders != null && manifest.genders.Length > 0
                 && manifest.palettes != null && manifest.removedParts != null && manifest.hairstyles != null;
 
             bool hasHands = manifest != null && manifest.hands != null && manifest.hands.Length == 2;
 
-            if (isComplete == false || hasHands == false || manifest.id == 0 || string.IsNullOrEmpty(manifest.asset))
+            if (isComplete == false || hasHands == false || manifest.id == 0 || string.IsNullOrEmpty(manifest.asset) || string.IsNullOrEmpty(manifest.displayName))
                 throw new InvalidOperationException("The race manifest is incomplete: " + path);
 
             HashSet<string> names = new HashSet<string>();
             HashSet<int> ids = new HashSet<int>();
+            Dictionary<string, Vector3> piecePivots = new Dictionary<string, Vector3>();
 
             foreach (PartImport part in manifest.parts)
             {
@@ -152,12 +116,28 @@ namespace _Project.Code.Editor.Characters
                     bool hasPieceBone = Enum.TryParse(piece.bone, out CreatureBone _);
                     bool hasKind = string.IsNullOrEmpty(piece.kind) || Enum.TryParse(piece.kind, out CharacterPieceKind _);
 
-                    if (hasPieceBone == false || hasKind == false || names.Add(piece.name) == false)
+                    if (hasPieceBone == false || hasKind == false || TryRegisterPieceFile(piece, names, piecePivots) == false)
                         throw new InvalidOperationException("The race manifest has an invalid piece: " + piece.name);
                 }
             }
 
             return manifest;
+        }
+
+        // One piece file may serve several parts, such as a Classic finger in a marked hand, when it imports with one pivot.
+        private bool TryRegisterPieceFile(PieceImport piece, HashSet<string> partNames, Dictionary<string, Vector3> piecePivots)
+        {
+            Vector3 pivot = new Vector3(piece.pivotX, piece.pivotY, piece.pivotZ);
+
+            if (partNames.Contains(piece.name))
+                return false;
+
+            if (piecePivots.TryGetValue(piece.name, out Vector3 firstPivot))
+                return firstPivot == pivot;
+
+            piecePivots.Add(piece.name, pivot);
+
+            return true;
         }
 
         private void ValidateOwnership(CharacterPartCatalog catalog, Manifest manifest)
@@ -280,11 +260,12 @@ namespace _Project.Code.Editor.Characters
             for (int index = 0; index < genders.Length; index++)
                 genders[index] = GenderOf(parts, manifest.genders[index]);
 
-            race.ApplyBodyForAuthoring((byte)manifest.id, manifest.name, genders,
+            race.ApplyBodyForAuthoring((byte)manifest.id, manifest.displayName, genders,
                 IdOf(parts, manifest.hands[0]), IdOf(parts, manifest.hands[1]),
                 IdOf(parts, manifest.feet[0]), IdOf(parts, manifest.feet[1])
             );
             race.ApplyRowTitlesForAuthoring(manifest.hairstyleTitle, manifest.faceTitle);
+            race.ApplyClothingForAuthoring(manifest.hasClothing);
             race.ApplyHairstylesForAuthoring(OptionsOf(parts, manifest.hairstyles));
             race.ApplyPalettesForAuthoring(
                 RampsOf(manifest.palettes.skin),
@@ -312,10 +293,24 @@ namespace _Project.Code.Editor.Characters
             {
                 bool isEmpty = string.IsNullOrEmpty(imports[index].part);
                 byte part = isEmpty ? CharacterRaceOption.NO_PART : IdOf(parts, imports[index].part);
-                options[index] = new CharacterRaceOption(imports[index].name, part);
+                options[index] = new CharacterRaceOption(imports[index].name, part)
+                    .WithPartSwaps(SwapsOf(parts, imports[index].swaps));
             }
 
             return options;
+        }
+
+        private CharacterPartSwap[] SwapsOf(List<CharacterPart> parts, SwapImport[] imports)
+        {
+            if (imports == null)
+                return new CharacterPartSwap[0];
+
+            CharacterPartSwap[] swaps = new CharacterPartSwap[imports.Length];
+
+            for (int index = 0; index < imports.Length; index++)
+                swaps[index] = new CharacterPartSwap(IdOf(parts, imports[index].from), IdOf(parts, imports[index].to));
+
+            return swaps;
         }
 
         private ColorRamp[] RampsOf(RampImport[] imports)
@@ -477,9 +472,11 @@ namespace _Project.Code.Editor.Characters
         {
             public int id;
             public string name;
+            public string displayName;
             public string asset;
             public string hairstyleTitle;
             public string faceTitle;
+            public bool hasClothing;
             public string[] hands;
             public string[] feet;
             public OptionImport[] hairstyles;
@@ -487,8 +484,6 @@ namespace _Project.Code.Editor.Characters
             public PartImport[] parts;
             public RemovedImport[] removedParts;
             public PaletteImport palettes;
-
-            public bool IsHandsOnly => genders.Length == 0;
         }
 
         [Serializable]
@@ -508,6 +503,14 @@ namespace _Project.Code.Editor.Characters
         {
             public string name;
             public string part;
+            public SwapImport[] swaps;
+        }
+
+        [Serializable]
+        private sealed class SwapImport
+        {
+            public string from;
+            public string to;
         }
 
         [Serializable]

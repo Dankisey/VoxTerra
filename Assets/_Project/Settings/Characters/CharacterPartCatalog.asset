@@ -49,159 +49,6 @@ MonoBehaviour:
     _mesh: {fileID: -8670151273213183110, guid: c5a56667274ff7e4ebd9135c982edeca, type: 3}
     _pieces: []
     _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 53
-    _name: WolfMaleClassicCalm
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: e3cfd4e1e710a3143ac0f6d1f1bb0006, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 54
-    _name: WolfMaleClassicStern
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 5d928c8b3e945bb4eb9e0df34f520944, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 55
-    _name: WolfMaleDarkCrownCalm
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 3bda81e46b2d04046a373379f5e8bc0f, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 56
-    _name: WolfMaleDarkCrownStern
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 4722cc3431c64c344812ce93fa3a7a32, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 57
-    _name: WolfMalePaleCheeksCalm
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 4413fdd9502a2974188813deb8b2a307, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 58
-    _name: WolfMalePaleCheeksStern
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: fa2c79da883684a4187330e819927a8f, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 59
-    _name: WolfFemaleClassicCalm
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: dc3c72c881847b54c9e7e4e71e80cbe9, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 60
-    _name: WolfFemaleClassicStern
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 5806504a44d10a5459705bc42e70c10a, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 61
-    _name: WolfFemaleDarkCrownCalm
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 16ec4b4608a6d2542ba0de5e02198730, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 62
-    _name: WolfFemaleDarkCrownStern
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: df1b18d865031b941a0db49c0caee3d4, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 63
-    _name: WolfFemalePaleCheeksCalm
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: b89f9f1f87e650f4eb403f59e11be420, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 64
-    _name: WolfFemalePaleCheeksStern
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 5a3e74082b204c449941da4af6fa4ea0, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 65
-    _name: WolfManeCrest
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 1f343c133ee6423469b9f9150d88bd3b, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 66
-    _name: WolfManeSideSweep
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: d48552ca20eb1a343a1db25c8cd2e8bd, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 67
-    _name: WolfManeTousled
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 98424e6e2dc79e4439364cf2f9b737dc, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 68
-    _name: WolfTailShort
-    _slot: 6
-    _bone: 28
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: d99af8d396d1b6a4288dae878030ad2d, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 69
-    _name: WolfTailBushy
-    _slot: 6
-    _bone: 28
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 54ec7958604de17489c46c6064736d04, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
   - _id: 80
     _name: LizardMaleHeadNeutral
     _slot: 0
@@ -912,6 +759,615 @@ MonoBehaviour:
       _mesh: {fileID: -8670151273213183110, guid: d46c42f0833009e48a54939d733d1dd4, type: 3}
       _kind: 1
     _thumbTurn: {x: 25, y: 0, z: -20}
+  - _id: 109
+    _name: WolfMaleHead
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 792c9a581566fac4992b74c00d87c959, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 110
+    _name: WolfFemaleHead
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 3f9075a81f7580543849a7d07a1dfbd2, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 111
+    _name: WolfMaleTorso
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 9e23cd2fb0c2cce4baeaa40270bd5077, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 112
+    _name: WolfFemaleTorso
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: ec7ab0c122a053b4b9d851c25842323c, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 113
+    _name: WolfFootLeft
+    _slot: 4
+    _bone: 17
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: ca1440d19cd110840ae5a531e9419014, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 114
+    _name: WolfFootRight
+    _slot: 5
+    _bone: 20
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 87a93ce0abe97da448f6eb14cf92ba57, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 115
+    _name: WolfTailFlame1
+    _slot: 6
+    _bone: 28
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 4421608c33d7b054894b27c6027d04e2, type: 3}
+    _pieces:
+    - _name: WolfTailFlame2
+      _bone: 37
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 5f88504fc359a49468c039af4d027e39, type: 3}
+      _kind: 0
+    - _name: WolfTailFlame3
+      _bone: 38
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 754d3940757fbb447b7a9fa011692da5, type: 3}
+      _kind: 0
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 116
+    _name: WolfTailShort
+    _slot: 6
+    _bone: 28
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 4518af59cd3b66449ac4401249ae061c, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 117
+    _name: WolfManeCrest
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: b1916b618a4d14c4f9378ae9feb14614, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 118
+    _name: WolfManeSideSweep
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 33f178e44f72cea409727f35cff373d8, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 119
+    _name: WolfManeTousled
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 64f724b261bab284cb920e0465b45e9b, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 120
+    _name: WolfMaleHeadDarkCrown
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 9884482776e66db468677c721e291649, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 121
+    _name: WolfFemaleHeadDarkCrown
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 7a6423c440c8b2b4bbe0d40fb3ad2b9f, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 122
+    _name: WolfMaleTorsoDarkCrown
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 4f2168534f473f74eb89146a41d98830, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 123
+    _name: WolfFemaleTorsoDarkCrown
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 5dda8dce35facfb4cb4e58861671d0ef, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 124
+    _name: WolfFootLeftDarkCrown
+    _slot: 4
+    _bone: 17
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 80c7b6f00b6decc4ab5d1b4c938cc1b0, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 125
+    _name: WolfFootRightDarkCrown
+    _slot: 5
+    _bone: 20
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: ccbeb1dd14419ae49a6ef3ddde22c0e5, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 126
+    _name: WolfHandLeftDarkCrown
+    _slot: 2
+    _bone: 10
+    _offset: {x: -0.0625, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 7a8fc3b31dc85c54c9b0c95dc35146ed, type: 3}
+    _pieces:
+    - _name: WolfHandLeftThumbProximal
+      _bone: 39
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: efb47a7322b6aef4c997c51ddbcb6363, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftThumbDistal
+      _bone: 40
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 02eecacd85d0aab4a8cd7b55a64d7ec1, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftThumbClaw
+      _bone: 40
+      _offset: {x: 0, y: -0.0625, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: b4b47d4d535cfd84aa1f0bd3d4d788f9, type: 3}
+      _kind: 1
+    - _name: WolfHandLeftIndexProximalDarkCrown
+      _bone: 41
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: ae11dc8c289d6514584c0dd35a88b90d, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftIndexIntermediate
+      _bone: 42
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 93099adf804a88641854420d60260390, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftIndexDistal
+      _bone: 43
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: d3542959c0c5ae440a82e884035b1bfe, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftIndexClaw
+      _bone: 43
+      _offset: {x: 0, y: -0.0625, z: 0.015625}
+      _mesh: {fileID: -8670151273213183110, guid: 0666aca1df7d0bb41b3a795db4581daf, type: 3}
+      _kind: 1
+    - _name: WolfHandLeftMiddleProximalDarkCrown
+      _bone: 44
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 34488fc0108a6ba4bab01c2b1547329a, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftMiddleIntermediate
+      _bone: 45
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 45635736ac03f3c41b96d9fa51678876, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftMiddleDistal
+      _bone: 46
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 58ee55a99ac0b3640965b63d412f2a4d, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftMiddleClaw
+      _bone: 46
+      _offset: {x: 0, y: -0.0625, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 41e81c173b722a54e983794964b2d5a2, type: 3}
+      _kind: 1
+    - _name: WolfHandLeftLittleProximalDarkCrown
+      _bone: 47
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 39b484c8165bf374781774698e3174cc, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftLittleIntermediate
+      _bone: 48
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 2de1d6798ce0f3c47a85783679acde91, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftLittleDistal
+      _bone: 49
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: e8a27c214b98d7f4482749d2007ce656, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftLittleClaw
+      _bone: 49
+      _offset: {x: 0, y: -0.0625, z: -0.015625}
+      _mesh: {fileID: -8670151273213183110, guid: 7aff4cd1ed824904bbc922bff4167f49, type: 3}
+      _kind: 1
+    _thumbTurn: {x: 25, y: 0, z: 20}
+  - _id: 127
+    _name: WolfHandRightDarkCrown
+    _slot: 3
+    _bone: 14
+    _offset: {x: 0.0625, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 3d97003d6cb9dcf4ca945a1bca336eda, type: 3}
+    _pieces:
+    - _name: WolfHandRightThumbProximal
+      _bone: 50
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 3192ab05a89de4a4a9df7b55cbc76008, type: 3}
+      _kind: 0
+    - _name: WolfHandRightThumbDistal
+      _bone: 51
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: b55688e996fec934caf2f40a26430400, type: 3}
+      _kind: 0
+    - _name: WolfHandRightThumbClaw
+      _bone: 51
+      _offset: {x: 0, y: -0.0625, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 9e35e2f2f5d64dc4f81416a9f20ecee2, type: 3}
+      _kind: 1
+    - _name: WolfHandRightIndexProximalDarkCrown
+      _bone: 52
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 627c7a199ef71024d8e41abd3741646c, type: 3}
+      _kind: 0
+    - _name: WolfHandRightIndexIntermediate
+      _bone: 53
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 22cd7e88a51d9ee4eafab7a31dba5c1a, type: 3}
+      _kind: 0
+    - _name: WolfHandRightIndexDistal
+      _bone: 54
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 2174b3df97299834cb54a4b50f93eab7, type: 3}
+      _kind: 0
+    - _name: WolfHandRightIndexClaw
+      _bone: 54
+      _offset: {x: 0, y: -0.0625, z: 0.015625}
+      _mesh: {fileID: -8670151273213183110, guid: 1e04a2b9ab96d1048944fd66b1ad6768, type: 3}
+      _kind: 1
+    - _name: WolfHandRightMiddleProximalDarkCrown
+      _bone: 55
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: fb949f885a14cd64ea1636347ae55582, type: 3}
+      _kind: 0
+    - _name: WolfHandRightMiddleIntermediate
+      _bone: 56
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 01248f6de6817e045944b3497c2b25a5, type: 3}
+      _kind: 0
+    - _name: WolfHandRightMiddleDistal
+      _bone: 57
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: ded7470910753ce41be3d1b26470226f, type: 3}
+      _kind: 0
+    - _name: WolfHandRightMiddleClaw
+      _bone: 57
+      _offset: {x: 0, y: -0.0625, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: c69f8152b8416ac4b9c417bcab26bd73, type: 3}
+      _kind: 1
+    - _name: WolfHandRightLittleProximalDarkCrown
+      _bone: 58
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 72bdb6a260ea6e84daef4fba77516076, type: 3}
+      _kind: 0
+    - _name: WolfHandRightLittleIntermediate
+      _bone: 59
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 94207121bfa52fc44b410a262a51d3b9, type: 3}
+      _kind: 0
+    - _name: WolfHandRightLittleDistal
+      _bone: 60
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: f486b16dccee5024a87b9b992c9ebcf6, type: 3}
+      _kind: 0
+    - _name: WolfHandRightLittleClaw
+      _bone: 60
+      _offset: {x: 0, y: -0.0625, z: -0.015625}
+      _mesh: {fileID: -8670151273213183110, guid: d46c42f0833009e48a54939d733d1dd4, type: 3}
+      _kind: 1
+    _thumbTurn: {x: 25, y: 0, z: -20}
+  - _id: 128
+    _name: WolfTailFlameDarkCrown1
+    _slot: 6
+    _bone: 28
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: fa141316cb3a38c41bbed14be11e17eb, type: 3}
+    _pieces:
+    - _name: WolfTailFlameDarkCrown2
+      _bone: 37
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: d6cf14cc818988245a4b3cce976b878a, type: 3}
+      _kind: 0
+    - _name: WolfTailFlameDarkCrown3
+      _bone: 38
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: cc306aff0dd553f489ca0812309643a4, type: 3}
+      _kind: 0
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 129
+    _name: WolfTailShortDarkCrown
+    _slot: 6
+    _bone: 28
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 56f8a1791714c5449b6892190b496863, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 130
+    _name: WolfMaleHeadPaleCheeks
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 682f1d0bbf0e62e43bf961924af9ce45, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 131
+    _name: WolfFemaleHeadPaleCheeks
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 0024c7579d4aead4abfb18f7e485603f, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 132
+    _name: WolfMaleTorsoPaleCheeks
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 9b1f56aec0bdac6479e0a99791f529d9, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 133
+    _name: WolfFemaleTorsoPaleCheeks
+    _slot: 1
+    _bone: 1
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: b652e90ff25b0b14b842e57f8f2cbf01, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 134
+    _name: WolfFootLeftPaleCheeks
+    _slot: 4
+    _bone: 17
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: e40117cc6c4c99947a38513db4b06dd5, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 135
+    _name: WolfFootRightPaleCheeks
+    _slot: 5
+    _bone: 20
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 1a8d0edd8254ec04ca05fa66a5db7107, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 136
+    _name: WolfHandLeftPaleCheeks
+    _slot: 2
+    _bone: 10
+    _offset: {x: -0.0625, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 40975b3378a76a74a8fe466343da73be, type: 3}
+    _pieces:
+    - _name: WolfHandLeftThumbProximal
+      _bone: 39
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: efb47a7322b6aef4c997c51ddbcb6363, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftThumbDistal
+      _bone: 40
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 02eecacd85d0aab4a8cd7b55a64d7ec1, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftThumbClaw
+      _bone: 40
+      _offset: {x: 0, y: -0.0625, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: b4b47d4d535cfd84aa1f0bd3d4d788f9, type: 3}
+      _kind: 1
+    - _name: WolfHandLeftIndexProximalPaleCheeks
+      _bone: 41
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 73c172ae169241b43abeb9bfd5519a9e, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftIndexIntermediate
+      _bone: 42
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 93099adf804a88641854420d60260390, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftIndexDistal
+      _bone: 43
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: d3542959c0c5ae440a82e884035b1bfe, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftIndexClaw
+      _bone: 43
+      _offset: {x: 0, y: -0.0625, z: 0.015625}
+      _mesh: {fileID: -8670151273213183110, guid: 0666aca1df7d0bb41b3a795db4581daf, type: 3}
+      _kind: 1
+    - _name: WolfHandLeftMiddleProximalPaleCheeks
+      _bone: 44
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 24fedaf65d1b0184da5d7bc53d95e667, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftMiddleIntermediate
+      _bone: 45
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 45635736ac03f3c41b96d9fa51678876, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftMiddleDistal
+      _bone: 46
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 58ee55a99ac0b3640965b63d412f2a4d, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftMiddleClaw
+      _bone: 46
+      _offset: {x: 0, y: -0.0625, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 41e81c173b722a54e983794964b2d5a2, type: 3}
+      _kind: 1
+    - _name: WolfHandLeftLittleProximalPaleCheeks
+      _bone: 47
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: d2341959c8fd4774795afa950dc7f288, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftLittleIntermediate
+      _bone: 48
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 2de1d6798ce0f3c47a85783679acde91, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftLittleDistal
+      _bone: 49
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: e8a27c214b98d7f4482749d2007ce656, type: 3}
+      _kind: 0
+    - _name: WolfHandLeftLittleClaw
+      _bone: 49
+      _offset: {x: 0, y: -0.0625, z: -0.015625}
+      _mesh: {fileID: -8670151273213183110, guid: 7aff4cd1ed824904bbc922bff4167f49, type: 3}
+      _kind: 1
+    _thumbTurn: {x: 25, y: 0, z: 20}
+  - _id: 137
+    _name: WolfHandRightPaleCheeks
+    _slot: 3
+    _bone: 14
+    _offset: {x: 0.0625, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 78b120663dd35214eb5dc97f2e67eeae, type: 3}
+    _pieces:
+    - _name: WolfHandRightThumbProximal
+      _bone: 50
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 3192ab05a89de4a4a9df7b55cbc76008, type: 3}
+      _kind: 0
+    - _name: WolfHandRightThumbDistal
+      _bone: 51
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: b55688e996fec934caf2f40a26430400, type: 3}
+      _kind: 0
+    - _name: WolfHandRightThumbClaw
+      _bone: 51
+      _offset: {x: 0, y: -0.0625, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 9e35e2f2f5d64dc4f81416a9f20ecee2, type: 3}
+      _kind: 1
+    - _name: WolfHandRightIndexProximalPaleCheeks
+      _bone: 52
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 449f9c4aad944f24c8c7cc0dc23b238f, type: 3}
+      _kind: 0
+    - _name: WolfHandRightIndexIntermediate
+      _bone: 53
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 22cd7e88a51d9ee4eafab7a31dba5c1a, type: 3}
+      _kind: 0
+    - _name: WolfHandRightIndexDistal
+      _bone: 54
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 2174b3df97299834cb54a4b50f93eab7, type: 3}
+      _kind: 0
+    - _name: WolfHandRightIndexClaw
+      _bone: 54
+      _offset: {x: 0, y: -0.0625, z: 0.015625}
+      _mesh: {fileID: -8670151273213183110, guid: 1e04a2b9ab96d1048944fd66b1ad6768, type: 3}
+      _kind: 1
+    - _name: WolfHandRightMiddleProximalPaleCheeks
+      _bone: 55
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 6322af8811fdc9f4d990be1cc8810582, type: 3}
+      _kind: 0
+    - _name: WolfHandRightMiddleIntermediate
+      _bone: 56
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 01248f6de6817e045944b3497c2b25a5, type: 3}
+      _kind: 0
+    - _name: WolfHandRightMiddleDistal
+      _bone: 57
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: ded7470910753ce41be3d1b26470226f, type: 3}
+      _kind: 0
+    - _name: WolfHandRightMiddleClaw
+      _bone: 57
+      _offset: {x: 0, y: -0.0625, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: c69f8152b8416ac4b9c417bcab26bd73, type: 3}
+      _kind: 1
+    - _name: WolfHandRightLittleProximalPaleCheeks
+      _bone: 58
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: bff79f9045cb05049be1838f30d67e6f, type: 3}
+      _kind: 0
+    - _name: WolfHandRightLittleIntermediate
+      _bone: 59
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 94207121bfa52fc44b410a262a51d3b9, type: 3}
+      _kind: 0
+    - _name: WolfHandRightLittleDistal
+      _bone: 60
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: f486b16dccee5024a87b9b992c9ebcf6, type: 3}
+      _kind: 0
+    - _name: WolfHandRightLittleClaw
+      _bone: 60
+      _offset: {x: 0, y: -0.0625, z: -0.015625}
+      _mesh: {fileID: -8670151273213183110, guid: d46c42f0833009e48a54939d733d1dd4, type: 3}
+      _kind: 1
+    _thumbTurn: {x: 25, y: 0, z: -20}
+  - _id: 138
+    _name: WolfTailFlamePaleCheeks1
+    _slot: 6
+    _bone: 28
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: aeceba233f2bf0541a5e2ad22e4b9336, type: 3}
+    _pieces:
+    - _name: WolfTailFlamePaleCheeks2
+      _bone: 37
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: f5aae216d95dd8744bc2d13dfd962664, type: 3}
+      _kind: 0
+    - _name: WolfTailFlamePaleCheeks3
+      _bone: 38
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 1209f1d19d34f134fbe51771251bf75c, type: 3}
+      _kind: 0
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 139
+    _name: WolfTailShortPaleCheeks
+    _slot: 6
+    _bone: 28
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: d98a6b0810da9464d8a40332a8bad98a, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
   _races:
   - {fileID: 11400000, guid: 13e218e461d22ca44b4af2c9fd90260e, type: 2}
   - {fileID: 11400000, guid: d1df21454415f4a45801c2ead662e8c0, type: 2}

@@ -238,7 +238,7 @@ Menu=true and an old exe date alone say nothing about new code.
 
 ## YAML edit to a loaded asset disappeared
 
-2026-10-04: Werewolf.asset values were edited as text, then eval called SetDirty/SaveAssets; Editor overwrote them with its in-memory copy. Edit loaded assets through SerializedObject (`FindProperty(...)`, `ApplyModifiedPropertiesWithoutUndo`) and verify git diff. Changing a code default does not change a saved asset.
+2026-10-04: Wolf.asset values were edited as text, then eval called SetDirty/SaveAssets; Editor overwrote them with its in-memory copy. Edit loaded assets through SerializedObject (`FindProperty(...)`, `ApplyModifiedPropertiesWithoutUndo`) and verify git diff. Changing a code default does not change a saved asset.
 
 <a id="тест-прочитал-старый-asset"></a>
 

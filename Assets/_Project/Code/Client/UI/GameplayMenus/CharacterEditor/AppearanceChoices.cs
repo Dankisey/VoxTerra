@@ -49,6 +49,16 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
             return CountOf(appearance, row) > 0;
         }
 
+        public bool IsShown(AppearanceSet appearance, AppearancePalette palette)
+        {
+            if (palette != AppearancePalette.Clothing)
+                return true;
+
+            CharacterRace race = RaceOf(appearance);
+
+            return race != null && race.HasClothing;
+        }
+
         public string TitleOf(AppearanceSet appearance, AppearanceRow row)
         {
             CharacterRace race = RaceOf(appearance);

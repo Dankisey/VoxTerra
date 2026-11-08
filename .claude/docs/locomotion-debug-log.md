@@ -6,9 +6,9 @@ Fix log, not current settings. Rules: [character-presentation.md](../rules/chara
 
 - M4 was visually accepted on 2026-08-27; this covers M4 entries, not all later changes.
 - Historical M4 run: 204 edit-mode tests passed. Another 26 regressions were added and compiled afterward. This does not claim those 26 ran then.
-- M6 was accepted on 2026-09-29; werewolf/gallop on 2026-10-02. Remaining work and review conditions are separate.
+- M6 was accepted on 2026-09-29; wolf/gallop on 2026-10-02. Remaining work and review conditions are separate.
 - All numbers/test results below describe those fixes. Editing this log did not include new runs.
-- Old `QuadrupedAssetTests` is now `WerewolfLegsAssetTests`; `QuadrupedLegAnimationSettings` is now `WerewolfLegAnimationSettings`. The debug quadruped was removed on 2026-10-02.
+- Old `QuadrupedAssetTests` is now `WolfLegsAssetTests`; `QuadrupedLegAnimationSettings` is now `WolfLegAnimationSettings`. The debug quadruped was removed on 2026-10-02.
 
 <a id="пропорции-и-ik"></a>
 
@@ -191,7 +191,7 @@ At normal 6 m/s, intermediate-speed blends were safeguards; current stats can ch
 | 2026-09-05: planted shift 0.077 m while strafing, limit 0.025 | `sqrt(horizontal²-lateral²)` forward budget dropped abruptly 0.237→0.16 near the side limit | Compress horizontal proportionally; `ShareOfSeparation` assigns separation to swinging foot | Both `FootPlacementTests.LateralRunning_DoesNotDragAPlantedFoot` cases, including former strafe failure; 424/424 tests |
 | 2026-09-26: rear supports jumped 37–47 cm when crossing | Swapped `SeparateFeet` shares moved both planted feet halfway | Correct swinging foot; two planted feet wait for angular step rather than slide to restore order | Maximum 0.47→0.07 m; biped bit-identical in 9 scenarios |
 | 2026-09-28: foot permanently partly inside support | Render reset smoothed progress each frame; τ=0.04 at 60 fps closed only one third of the gap | `FootState.SettleHeight` accumulates height until next planting; logical point stays fixed | `FootPlacementTests.PlantedFoot_SettlesOntoSteadySupport`: ≤ 0.01 m after 10 frames, previous error 0.496 m. Step penetration was 0.6 s, now 5–6 frames; flat running/jumping bit-identical |
-| 2026-09-29: follow stuttered near slow player | Full speed/stop from millimeter differences switched gaits | `CreatureDebugMotion`: 8 m/s² acceleration, braking over 2 m, restart gap 0.75 m | `WerewolfLegsAssetTests.FollowingASlowlyWalkingPlayer_DoesNotStutter`. Over 12 s at 1 m/s target: 146 starts/stops and gait changes→7 switches and 0 gait changes; speed jump 5→≤ 0.13 m/s/frame. At 2 m/s target, 358 switches before fix |
+| 2026-09-29: follow stuttered near slow player | Full speed/stop from millimeter differences switched gaits | `CreatureDebugMotion`: 8 m/s² acceleration, braking over 2 m, restart gap 0.75 m | `WolfLegsAssetTests.FollowingASlowlyWalkingPlayer_DoesNotStutter`. Over 12 s at 1 m/s target: 146 starts/stops and gait changes→7 switches and 0 gait changes; speed jump 5→≤ 0.13 m/s/frame. At 2 m/s target, 358 switches before fix |
 
 **2026-10-13: wolves rotate around Y while falling.** The server turned by Direction/MobLookGoal without support; bite startup separately changed heading. Under the agreed MobTurnRules, ground creatures hold heading until support returns; bite locks the same LockedYaw. Before fix, 6/10 new tests failed; afterward 10/10, full suite 2131/2131. Full-server-tick 5 m fall: 18 air ticks, 10 with path intent, heading delta 0. Turning unlocked on landing tick. **[visual]:** repeat the fall in-game.
 
@@ -212,7 +212,7 @@ Causes/fixes for offset girdles:
 
 After: 11 wide frames at 1.2 m/s, 0 at 2, 24–58 at 3.5. Worst span at 2 m/s: 0.37–0.44 m. Circular stance stayed 0.19 instead of shrinking to 0.13.
 
-`WerewolfLegsAssetTests.TurningOnTheSpot_KeepsPawsUnderTheirGirdle`: 1.2/2 m/s, ≤ 20 wide frames; previously 65/58. Biped unchanged. This entry then awaited visual checking; M6 was accepted 2026-09-29, werewolf follow-up 2026-10-02.
+`WolfLegsAssetTests.TurningOnTheSpot_KeepsPawsUnderTheirGirdle`: 1.2/2 m/s, ≤ 20 wide frames; previously 65/58. Biped unchanged. This entry then awaited visual checking; M6 was accepted 2026-09-29, wolf follow-up 2026-10-02.
 
 Rejected by measurement: tempo from side reserve, separate girdle half-step, or fastest-support speed added no benefit beyond emergency steps. Swing 6→4 ticks helped little and changed the accepted straight gait.
 
@@ -220,14 +220,14 @@ Rejected by measurement: tempo from side reserve, separate girdle half-step, or 
 
 ### Air share and frequency cap
 
-- Stairs, 2026-09-26: all paws airborne for 44–62% of travel at 5 m/s, 1–10% at 1.2; slow suspension was more visible. `WerewolfLegsAssetTests.Stairs_FeetKeepLanding` uses 5% at 1.2 and 60% at 5 m/s. Do not tighten without a visual complaint.
+- Stairs, 2026-09-26: all paws airborne for 44–62% of travel at 5 m/s, 1–10% at 1.2; slow suspension was more visible. `WolfLegsAssetTests.Stairs_FeetKeepLanding` uses 5% at 1.2 and 60% at 5 m/s. Do not tighten without a visual complaint.
 - 12 steps/s cap measurement, 2026-09-28: linear `StepPeriodOf` never capped the 6 m/s player or 1.2–5 m/s creature.
 - Player turn at 720°/s: angular `GaitPeriodOf` capped 599/600 frames; running with 360°/s: 409. Without the cap, 0.083 s period produced 24 steps/s.
 - One-leg limit of once per 2/12 s (`TryStartStep`) rejected 219–254 attempts for players and 20 for creatures turning at 3.5–5 m/s. Keep cap 12 for turns; `LegAnimationSettings` tooltip/comment clarified.
 
 <a id="волколак-малые-поправки-галопа-2026-10-02"></a>
 
-## Werewolf: small gallop corrections, 2026-10-02
+## Wolf: small gallop corrections, 2026-10-02
 
 **Cause.** A debug-driver heading jump was extrapolated across the next step. A 2° correction became 120°/s; extending over 0.3 s turned it into 36°. A 3° correction became 180°/s; its 0.33 s angular period temporarily beat linear 0.43, spreading paws and disrupting tempo.
 
@@ -247,7 +247,7 @@ Historical probe: real code/settings, “toward aim”, correction sign changes 
 
 At 3.5 m/s with 1.5–3° corrections: wide frames 93–238→0; width 0.59–0.70→≤ 0.46 m for stance 0.375. Before fix, 64–70 lifts over that segment versus 60 straight.
 
-`WerewolfLegsAssetTests.GallopWithSmallCourseCorrections_KeepsStanceAndRhythm` checks 1.5°/3° at `Wolf.asset` speed: ≤ 5 wide frames and spread≤ 4. Before 57/12 and 20/8; after 0/2. Player probe remained bit-identical: forward, both sides,6 diagonals,37° world angle, 12°/tick turn, arc, weaving, jump.
+`WolfLegsAssetTests.GallopWithSmallCourseCorrections_KeepsStanceAndRhythm` checks 1.5°/3° at `Wolf.asset` speed: ≤ 5 wide frames and spread≤ 4. Before 57/12 and 20/8; after 0/2. Player probe remained bit-identical: forward, both sides,6 diagonals,37° world angle, 12°/tick turn, arc, weaving, jump.
 
 τ tuning:0.05 s left spread at 3°;0.15/0.25 produced 16/22 wide frames at 1.2 m/s against limit 20. At 0.1: 13 versus previous 11. `Walking_DoesNotDragPlantedFeet` on a 1.2 circle: worst shift 0.0089→0.0095 m/frame, limit 0.01.
 
@@ -374,7 +374,7 @@ Symptom: the stepper kept looking unnatural, and every fix (turn path, heading c
 
 ## Creatures on the shared cycle, 2026-11-07
 
-Change: werewolf gaits moved from the queue to `GroundStepper` (rule: [character-presentation.md](../rules/character-presentation.md#шагатель)). Causes found with a frame probe at 1.2–5 m/s: the cycle started only its leader, so a bound partner ran out of reach and the stretched-leg restart drove the gait as a rotary LF→RF→LH→RH sequence; a stretched leg waited for the legs-in-air limit while two others swung and was dragged; restarts set the phase exactly to the leader's, so the cycle never crossed the first leg and the gait never switched. Creature strides use the full usable reach (no `RelativeStepLength`), so from a standstill the second diagonal at home reached the reach limit (r 0.88) one frame before its turn. Fixes: phase mates are queued with the leader; a stretched leg needs only another leg holding the body; a setting-off leg that would run out of reach before its turn steps at once; gait switches lift the old gait's due legs on its beat first. Rejected by measurement: a one-frame reach lookahead for every leg (changed the accepted biped walk start), letting every paw lift at set-off (both biped feet left the ground at a run start), lifting mates in the same frame (broke trot support), forecasting for every leg (re-anchoring broke the bound rhythm: takeoff intervals spread by 16 frames), switching at the nearest group lift (no change), werewolf `StepReachUseShare` 0.7 (slide halved, head entered a step block). Left: a hind paw slides for about three frames at the trot→bound switch near 4.5 m/s ([debts](debts.md)). Pose references re-recorded: only the walk start changed (`WalkOverStepAndStop`, `GoblinWalkAndStop`). Accepted by eye on 2026-11-07.
+Change: wolf gaits moved from the queue to `GroundStepper` (rule: [character-presentation.md](../rules/character-presentation.md#шагатель)). Causes found with a frame probe at 1.2–5 m/s: the cycle started only its leader, so a bound partner ran out of reach and the stretched-leg restart drove the gait as a rotary LF→RF→LH→RH sequence; a stretched leg waited for the legs-in-air limit while two others swung and was dragged; restarts set the phase exactly to the leader's, so the cycle never crossed the first leg and the gait never switched. Creature strides use the full usable reach (no `RelativeStepLength`), so from a standstill the second diagonal at home reached the reach limit (r 0.88) one frame before its turn. Fixes: phase mates are queued with the leader; a stretched leg needs only another leg holding the body; a setting-off leg that would run out of reach before its turn steps at once; gait switches lift the old gait's due legs on its beat first. Rejected by measurement: a one-frame reach lookahead for every leg (changed the accepted biped walk start), letting every paw lift at set-off (both biped feet left the ground at a run start), lifting mates in the same frame (broke trot support), forecasting for every leg (re-anchoring broke the bound rhythm: takeoff intervals spread by 16 frames), switching at the nearest group lift (no change), wolf `StepReachUseShare` 0.7 (slide halved, head entered a step block). Left: a hind paw slides for about three frames at the trot→bound switch near 4.5 m/s ([debts](debts.md)). Pose references re-recorded: only the walk start changed (`WalkOverStepAndStop`, `GoblinWalkAndStop`). Accepted by eye on 2026-11-07.
 
 <a id="диагностика"></a>
 

@@ -153,7 +153,9 @@ HUMAN = {
     "race": {
         "id": 1,
         "name": "Human",
+        "displayName": "Human",
         "asset": "Assets/_Project/Settings/Characters/Races/Human.asset",
+        "hasClothing": True,
         "hairstyleTitle": "Hairstyle",
         "faceTitle": "Face",
         "hands": ["HumanHandLeft", "HumanHandRight"],
@@ -261,7 +263,9 @@ ORC = {
     "race": {
         "id": 2,
         "name": "Orc",
+        "displayName": "Orc",
         "asset": "Assets/_Project/Settings/Characters/Races/Orc.asset",
+        "hasClothing": True,
         "hairstyleTitle": "Hairstyle",
         "faceTitle": "Face",
         "hands": ["HumanHandLeft", "HumanHandRight"],
@@ -299,13 +303,30 @@ ORC = {
 
 WOLF_FUR = {
     (142, 153, 164): (GROUP_SKIN, 0),
+    (120, 130, 143): (GROUP_SKIN, 1),
+    (92, 100, 114): (GROUP_SKIN, 2),
+    (52, 61, 80): (GROUP_SKIN, 3),
 }
-WOLF_HAND_BAKED = {
+WOLF_MANE = {
+    (72, 84, 104): (GROUP_HAIR, 0),
+    (52, 61, 80): (GROUP_HAIR, 1),
+}
+WOLF_EYES = {
+    (218, 157, 54): (GROUP_EYES, 0),
+}
+# Pale fur keeps its drawn color until the wolf palettes decide its role.
+WOLF_BAKED = {
     (222, 224, 220): (GROUP_NONE, 0),
     (196, 200, 200): (GROUP_NONE, 0),
     (70, 52, 60): (GROUP_NONE, 0),
     (36, 40, 49): (GROUP_NONE, 0),
+    (214, 170, 168): (GROUP_NONE, 0),
+    (48, 51, 60): (GROUP_NONE, 0),
+    (239, 236, 218): (GROUP_NONE, 0),
+    (245, 240, 222): (GROUP_NONE, 0),
+    (30, 26, 28): (GROUP_NONE, 0),
 }
+WOLF_BODY_ROLES = roles(WOLF_FUR, WOLF_EYES, WOLF_BAKED)
 # Fingers are 3 voxels wide on joints 2.5 voxels apart, so each finger's pieces take its own half-voxel depth shift.
 WOLF_FINGER_DEPTHS = {"Thumb": 1.5, "Index": 1.0, "Middle": 1.5, "Little": 2.0}
 WOLF_FINGER_PHALANGES = {
@@ -349,31 +370,170 @@ def wolf_hand_pieces(part_name, side):
     return pieces
 
 
-# Only the hands come from accepted study files for now; the rest of the wolf keeps the race asset as it is.
+WOLF_MARKINGS = ("DarkCrown", "PaleCheeks")
+WOLF_MARKING_NAMES = {"DarkCrown": "Dark Crown", "PaleCheeks": "Pale Cheeks"}
+WOLF_MARKED_HAND_FILES = ("", "IndexProximal", "MiddleProximal", "LittleProximal")
+WOLF_TAIL_FLAME_PIECES = (("2", "TailMiddle", [5.5, 6, 16]), ("3", "TailTip", [5.5, 6, 10]))
+WOLF_GENDER_PIVOTS = {"Male": {"head": [14, 1, 12], "torso": [11, 0, 7]}, "Female": {"head": [14, 0, 10], "torso": [9, 0, 7]}}
+WOLF_FOOT_PIVOT = [4.5, 4, 4]
+WOLF_HAND_PIVOT = [1, 2, 4.5]
+WOLF_TAIL_FLAME_PIVOT = [4.5, 5, 14]
+WOLF_TAIL_SHORT_PIVOT = [4.5, 5, 11]
+WOLF_HAND_OFFSET = 0.0625
+WOLF_FIRST_CLASSIC_ID = 109
+WOLF_FIRST_MARKED_ID = 120
+WOLF_MARKED_PART_COUNT = 10
+
+# Temporary until the wolf palettes: option 0 is the drawn look, the others scale it toward the earlier 16 wolf colors.
+WOLF_DRAWN_FUR = [(142, 153, 164), (120, 130, 143), (92, 100, 114), (52, 61, 80)]
+WOLF_DRAWN_MANE = [(72, 84, 104), (52, 61, 80)]
+WOLF_EARLIER_FUR = [(185, 199, 213), (217, 225, 232), (255, 253, 242), (91, 100, 113),
+                    (53, 63, 76), (184, 169, 151), (154, 125, 102), (183, 133, 94),
+                    (211, 179, 123), (232, 209, 171), (248, 231, 200), (197, 190, 180),
+                    (157, 178, 194), (122, 144, 163), (139, 145, 151), (68, 72, 80)]
+WOLF_EARLIER_MANE = [(120, 143, 170), (220, 227, 233), (249, 244, 227), (86, 95, 108),
+                     (48, 58, 73), (173, 157, 140), (131, 101, 80), (177, 115, 77),
+                     (204, 167, 105), (222, 196, 149), (241, 220, 182), (187, 179, 165),
+                     (145, 166, 184), (104, 125, 149), (130, 135, 141), (57, 62, 71)]
+WOLF_EYE_COLORS = [(218, 157, 54), (221, 132, 39), (228, 181, 85), (126, 84, 47),
+                   (146, 125, 67), (126, 137, 67), (100, 151, 83), (151, 180, 135),
+                   (69, 151, 148), (167, 211, 222), (83, 149, 205), (118, 152, 174),
+                   (183, 192, 195), (176, 104, 58), (92, 65, 46), (237, 211, 142)]
+
+
+def scaled_ramp(base, drawn):
+    """The drawn ramp with every step scaled by base / drawn base per channel."""
+    return [tuple(min(255, round(step[channel] * base[channel] / drawn[0][channel])) for channel in range(3)) for step in drawn]
+
+
+def temporary_ramps(drawn, earlier):
+    return [list(drawn)] + [scaled_ramp(base, drawn) for base in earlier[1:]]
+
+
+def wolf_hand(name, part_id, side, pieces):
+    offset = -WOLF_HAND_OFFSET if side == "Left" else WOLF_HAND_OFFSET
+    turn = WOLF_LEFT_THUMB_TURN if side == "Left" else mirrored_turn(WOLF_LEFT_THUMB_TURN)
+
+    return {"name": name, "id": part_id, "slot": "Hand" + side, "bone": side + "Hand", "offset": [offset, 0, 0], "pivot": WOLF_HAND_PIVOT,
+            "thumbTurn": turn, "roles": WOLF_BODY_ROLES, "pieces": pieces}
+
+
+def marked_hand_pieces(side, marking):
+    """A marked hand takes the palm and the furred proximal phalanges from its own files and every other piece from Classic."""
+    pieces = []
+
+    for piece in wolf_hand_pieces("WolfHand" + side, side):
+        is_marked = piece["name"][len("WolfHand" + side):] in WOLF_MARKED_HAND_FILES
+        pieces.append(dict(piece, name=piece["name"] + marking) if is_marked else piece)
+
+    return pieces
+
+
+def tail_flame(name, part_id):
+    pieces = [{"name": name + number, "bone": bone, "pivot": pivot} for number, bone, pivot in WOLF_TAIL_FLAME_PIECES]
+
+    return {"name": name + "1", "id": part_id, "slot": "Attachment", "bone": "Tail", "pivot": WOLF_TAIL_FLAME_PIVOT,
+            "roles": WOLF_BODY_ROLES, "pieces": pieces}
+
+
+def wolf_body_parts(marking, first_id):
+    """Heads, torsos, paws, hands, and tails of one marking; Classic is the empty marking."""
+    ids = iter(range(first_id, first_id + WOLF_MARKED_PART_COUNT))
+    parts = []
+
+    for gender, pivots in WOLF_GENDER_PIVOTS.items():
+        parts.append({"name": "Wolf" + gender + "Head" + marking, "id": next(ids), "slot": "Head", "bone": "Head",
+                      "pivot": pivots["head"], "roles": WOLF_BODY_ROLES})
+
+    for gender, pivots in WOLF_GENDER_PIVOTS.items():
+        parts.append({"name": "Wolf" + gender + "Torso" + marking, "id": next(ids), "slot": "Torso", "bone": "Hips",
+                      "pivot": pivots["torso"], "roles": WOLF_BODY_ROLES})
+
+    for side in ("Left", "Right"):
+        parts.append({"name": "WolfFoot" + side + marking, "id": next(ids), "slot": "Foot" + side, "bone": side + "Foot",
+                      "pivot": WOLF_FOOT_PIVOT, "roles": WOLF_BODY_ROLES})
+
+    if marking:
+        for side in ("Left", "Right"):
+            parts.append(wolf_hand("WolfHand" + side + marking, next(ids), side, marked_hand_pieces(side, marking)))
+
+    parts.append(tail_flame("WolfTailFlame" + marking, next(ids)))
+    parts.append({"name": "WolfTailShort" + marking, "id": next(ids), "slot": "Attachment", "bone": "Tail",
+                  "pivot": WOLF_TAIL_SHORT_PIVOT, "roles": WOLF_BODY_ROLES})
+
+    return parts
+
+
+def wolf_marking_swaps(gender, marking):
+    """Parts a marking puts in place of the Classic ones for this gender; the head comes from the option itself."""
+    names = ["Wolf" + gender + "Torso", "WolfFootLeft", "WolfFootRight", "WolfHandLeft", "WolfHandRight", "WolfTailShort"]
+    swaps = [[name, name + marking] for name in names]
+    swaps.append(["WolfTailFlame1", "WolfTailFlame" + marking + "1"])
+
+    return swaps
+
+
+def wolf_gender(name):
+    return {
+        "name": name, "head": "Wolf" + name + "Head", "torso": "Wolf" + name + "Torso",
+        "faces": [["Classic", "Wolf" + name + "Head"]] + [[WOLF_MARKING_NAMES[m], "Wolf" + name + "Head" + m] for m in WOLF_MARKINGS],
+        "faceSwaps": {WOLF_MARKING_NAMES[m]: wolf_marking_swaps(name, m) for m in WOLF_MARKINGS},
+        "featureTitle": "Tail",
+        "features": [["Long", "WolfTailFlame1"], ["Short", "WolfTailShort"]],
+        "bodyAttachments": [],
+    }
+
+
+def wolf_parts():
+    hands = [wolf_hand("WolfHandLeft", 107, "Left", wolf_hand_pieces("WolfHandLeft", "Left")),
+             wolf_hand("WolfHandRight", 108, "Right", wolf_hand_pieces("WolfHandRight", "Right"))]
+    classic = wolf_body_parts("", WOLF_FIRST_CLASSIC_ID)
+    manes = [
+        {"name": "WolfManeCrest", "id": 117, "slot": "Attachment", "bone": "Head", "pivot": [7, -4, 14], "roles": WOLF_MANE},
+        {"name": "WolfManeSideSweep", "id": 118, "slot": "Attachment", "bone": "Head", "pivot": [6, -13, 9], "roles": WOLF_MANE},
+        {"name": "WolfManeTousled", "id": 119, "slot": "Attachment", "bone": "Head", "pivot": [4, -17, 11], "roles": WOLF_MANE},
+    ]
+    marked = []
+
+    for index, marking in enumerate(WOLF_MARKINGS):
+        marked += wolf_body_parts(marking, WOLF_FIRST_MARKED_ID + index * WOLF_MARKED_PART_COUNT)
+
+    return hands + classic + manes + marked
+
+
+WOLF_OLD_PARTS = [
+    ["WolfMaleClassicCalm", 53], ["WolfMaleClassicStern", 54], ["WolfMaleDarkCrownCalm", 55], ["WolfMaleDarkCrownStern", 56],
+    ["WolfMalePaleCheeksCalm", 57], ["WolfMalePaleCheeksStern", 58], ["WolfFemaleClassicCalm", 59], ["WolfFemaleClassicStern", 60],
+    ["WolfFemaleDarkCrownCalm", 61], ["WolfFemaleDarkCrownStern", 62], ["WolfFemalePaleCheeksCalm", 63], ["WolfFemalePaleCheeksStern", 64],
+    ["WolfManeCrest", 65], ["WolfManeSideSweep", 66], ["WolfManeTousled", 67], ["WolfTailShort", 68], ["WolfTailBushy", 69],
+]
+
 WOLF = {
     "race": {
         "id": 3,
         "name": "WolfBeastfolk",
+        "displayName": "Beastfolk",
         "asset": "Assets/_Project/Settings/Characters/Races/WolfBeastfolk.asset",
-        "hairstyleTitle": "",
-        "faceTitle": "",
+        "hasClothing": False,
+        "hairstyleTitle": "Mane",
+        "faceTitle": "Markings",
         "hands": ["WolfHandLeft", "WolfHandRight"],
-        "feet": [],
-        "hairstyles": [],
-        "genders": [],
+        "feet": ["WolfFootLeft", "WolfFootRight"],
+        "hairstyles": [["Smooth", ""], ["Crest", "WolfManeCrest"], ["Side Sweep", "WolfManeSideSweep"], ["Tousled", "WolfManeTousled"]],
+        "genders": [wolf_gender("Male"), wolf_gender("Female")],
     },
-    "folder": "Wolf",
-    "removed": [["HandLeft", 70], ["HandRight", 71]],
-    "parts": [
-        {"name": "WolfHandLeft", "id": 107, "slot": "HandLeft", "bone": "LeftHand", "offset": [-0.0625, 0, 0], "pivot": [1, 2, 4.5],
-         "thumbTurn": WOLF_LEFT_THUMB_TURN, "roles": roles(WOLF_FUR, WOLF_HAND_BAKED), "pieces": wolf_hand_pieces("WolfHandLeft", "Left")},
-        {"name": "WolfHandRight", "id": 108, "slot": "HandRight", "bone": "RightHand", "offset": [0.0625, 0, 0], "pivot": [1, 2, 4.5],
-         "thumbTurn": mirrored_turn(WOLF_LEFT_THUMB_TURN), "roles": roles(WOLF_FUR, WOLF_HAND_BAKED), "pieces": wolf_hand_pieces("WolfHandRight", "Right")},
-    ],
-    "palettes": {"skin": [], "hair": [], "eyes": [], "clothing": []},
+    "folder": "Beastfolk",
+    "removed": WOLF_OLD_PARTS,
+    "parts": wolf_parts(),
+    "palettes": {
+        "skin": temporary_ramps(WOLF_DRAWN_FUR, WOLF_EARLIER_FUR),
+        "hair": temporary_ramps(WOLF_DRAWN_MANE, WOLF_EARLIER_MANE),
+        "eyes": [[color] for color in WOLF_EYE_COLORS],
+        "clothing": CLOTHING_RAMPS,
+    },
 }
 
-RACES = {"human": HUMAN, "orc": ORC, "wolf": WOLF}
+RACES = {"human": HUMAN, "orc": ORC, "beastfolk": WOLF}
 
 
 def read_vox(path):
@@ -462,6 +622,10 @@ def convert_file(race, folder, name, part_roles):
     print("  %s: %d voxels" % (name, len(records)))
 
 
+def swaps_of(gender, option):
+    return [{"from": source, "to": target} for source, target in gender.get("faceSwaps", {}).get(option, [])]
+
+
 def build(race):
     folder = os.path.join(PARTS_ROOT, race["folder"])
     parts = []
@@ -492,7 +656,12 @@ def build(race):
             "pieces": pieces,
         })
 
+    written = {part["name"] for part in race["parts"]} | {piece["name"] for part in race["parts"] for piece in part.get("pieces", [])}
+
     for name, part_id in race["removed"]:
+        if name in written:
+            continue
+
         for path in (os.path.join(folder, name + ".vox"), os.path.join(folder, name + ".vox.meta")):
             if os.path.isfile(path):
                 os.remove(path)
@@ -501,7 +670,7 @@ def build(race):
     manifest["genders"] = [
         {
             "name": gender["name"], "head": gender["head"], "torso": gender["torso"],
-            "faces": [{"name": n, "part": p} for n, p in gender["faces"]],
+            "faces": [{"name": n, "part": p, "swaps": swaps_of(gender, n)} for n, p in gender["faces"]],
             "featureTitle": gender["featureTitle"],
             "features": [{"name": n, "part": p} for n, p in gender["features"]],
             "bodyAttachments": gender["bodyAttachments"],

@@ -154,7 +154,7 @@ namespace _Project.Code.Tests.AI
 
             int ticksToBite = RunUntil(() => wolf.combatActionState.Value.ActionId == (ushort)CombatActionId.CreatureAttack);
 
-            Assert.That(ticksToBite, Is.LessThan(TICKS_TO_REACT), "The werewolf never bit");
+            Assert.That(ticksToBite, Is.LessThan(TICKS_TO_REACT), "The wolf never bit");
             Assert.That(wolf.hasMobAttackSelfRequest, Is.False, "The request must be removed in the same tick");
         }
 
@@ -236,7 +236,7 @@ namespace _Project.Code.Tests.AI
             GameEntity wolf = CreateWolf(0.5f, 0.5f);
             GameEntity player = CreatePlayer(0.5f, -6.5f);
             RunTicks(1);
-            Assert.That(wolf.hasMobSight, Is.False, "The werewolf cannot see behind itself");
+            Assert.That(wolf.hasMobSight, Is.False, "The wolf cannot see behind itself");
 
             GameEntity hit = Hit(wolf, player, isIndirect: false);
             RunTicks(1, START_TICK + 1u);

@@ -6,6 +6,18 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
     [Serializable]
     public sealed class TailAnimationSettings
     {
+        [Tooltip("Resting pitch of the tail root in body axes, in degrees. Negative points it down. Motion lifts and swings it from here.")]
+        [Range(-90f, 90f)]
+        [SerializeField] private float _restPitchDegrees;
+
+        [Tooltip("Resting pitch of the middle tail section relative to the root, in degrees. Negative bends it down.")]
+        [Range(-90f, 90f)]
+        [SerializeField] private float _middleRestPitchDegrees;
+
+        [Tooltip("Resting pitch of the tip section relative to the middle, in degrees. Positive bends it up.")]
+        [Range(-90f, 90f)]
+        [SerializeField] private float _tipRestPitchDegrees;
+
         [Tooltip("Extra upward tail rotation at full stagger seating, in degrees. Blends with the seated pose.")]
         [Range(0f, 150f)]
         [SerializeField] private float _seatedLiftDegrees = 110f;
@@ -66,6 +78,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Min(0.01f)]
         [SerializeField] private float _tipTimeConstant = 0.24f;
 
+        public float RestPitchDegrees => _restPitchDegrees;
+        public float MiddleRestPitchDegrees => _middleRestPitchDegrees;
+        public float TipRestPitchDegrees => _tipRestPitchDegrees;
         public float RunLiftDegrees => _runLiftDegrees;
         public float SeatedLiftDegrees => _seatedLiftDegrees;
         public float ChainSeatedPitchDegrees => _chainSeatedPitchDegrees;

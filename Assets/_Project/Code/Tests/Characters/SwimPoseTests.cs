@@ -294,7 +294,7 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void Werewolf_PaddlesWithItsPawsWhileSwimming()
+        public void Wolf_PaddlesWithItsPawsWhileSwimming()
         {
             CreatureSpecies species = _contentFinder.FindBody(MobSpeciesIds.WOLF);
             Assert.IsNotNull(species, "MobVisualCatalog has no wolf body");

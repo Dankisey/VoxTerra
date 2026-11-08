@@ -37,6 +37,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
         private readonly PalettePickerViewModel _palettePicker;
         private readonly Dictionary<AppearanceRow, EditorRow> _rows = new();
         private readonly Dictionary<AppearancePalette, VisualElement> _colors = new();
+        private readonly Dictionary<AppearancePalette, VisualElement> _paletteRows = new();
 
         private MenuScreen _screen;
         private Button _done;
@@ -103,6 +104,7 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
                 VisualElement row = screen.Q(PALETTE_PREFIX + NameOf(palette));
                 row.Q<Button>(PALETTE_BUTTON).clicked += () => _palettePicker.Open(palette);
                 _colors.Add(palette, row.Q(PALETTE_COLOR));
+                _paletteRows.Add(palette, row);
             }
         }
 
@@ -120,6 +122,9 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
 
             foreach (KeyValuePair<AppearancePalette, VisualElement> pair in _colors)
                 pair.Value.style.backgroundColor = SelectedColorOf(appearance, pair.Key);
+
+            foreach (KeyValuePair<AppearancePalette, VisualElement> pair in _paletteRows)
+                pair.Value.EnableInClassList(MenuScreen.HIDDEN_CLASS, choices.IsShown(appearance, pair.Key) == false);
         }
 
         private Color SelectedColorOf(AppearanceSet appearance, AppearancePalette palette)

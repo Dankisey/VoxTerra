@@ -12,6 +12,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         private const float FULL_SHARE = 1f;
         private const float MIN_SECONDS = 0.01f;
 
+        private float _restPitchDegrees;
+        private float _middleRestPitchDegrees;
+        private float _tipRestPitchDegrees;
         private float _liftDegrees;
         private float _seatedLiftDegrees;
         private float _swingDegrees;
@@ -37,21 +40,27 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         {
             get
             {
-                Quaternion lift = Quaternion.AngleAxis(_liftDegrees + _seatedLiftDegrees, Vector3.right);
+                Quaternion lift = Quaternion.AngleAxis(_restPitchDegrees + _liftDegrees + _seatedLiftDegrees, Vector3.right);
                 Quaternion swing = Quaternion.AngleAxis(_swingDegrees, Vector3.up);
 
                 return swing * lift;
             }
         }
 
-        public Quaternion MiddleTurnInBodyAxes => TurnOf(_middleLiftDegrees, _middleSwingDegrees);
-        public Quaternion TipTurnInBodyAxes => TurnOf(_tipLiftDegrees, _tipSwingDegrees);
+        public Quaternion MiddleTurnInBodyAxes => TurnOf(_middleRestPitchDegrees + _middleLiftDegrees, _middleSwingDegrees);
+        public Quaternion TipTurnInBodyAxes => TurnOf(_tipRestPitchDegrees + _tipLiftDegrees, _tipSwingDegrees);
         public float SeatedWeight => _seatedWeight;
         public float GlideWeight => _glideWeight;
 
         public void Advance(TailAnimationSettings settings, Quaternion bodyRotation, FootPlacement feet, float deltaTime, float seatedWeight = 0f, bool hasChainParts = false, float glideWeight = 0f)
         {
             _seatedWeight = math.saturate(seatedWeight);
+
+            // The seated pose was set from the straight tail, so the resting bend fades out while sitting down.
+            float restShare = FULL_SHARE - _seatedWeight;
+            _restPitchDegrees = settings.RestPitchDegrees * restShare;
+            _middleRestPitchDegrees = settings.MiddleRestPitchDegrees * restShare;
+            _tipRestPitchDegrees = settings.TipRestPitchDegrees * restShare;
             _glideWeight = math.saturate(glideWeight);
             _seatedLiftDegrees = hasChainParts ? NO_TURN : settings.SeatedLiftDegrees * _seatedWeight;
             float yaw = _movementStep.YawOf(bodyRotation);

@@ -1,0 +1,3882 @@
+{
+ "id": 3,
+ "name": "WolfBeastfolk",
+ "displayName": "Beastfolk",
+ "asset": "Assets/_Project/Settings/Characters/Races/WolfBeastfolk.asset",
+ "hasClothing": false,
+ "hairstyleTitle": "Mane",
+ "faceTitle": "Markings",
+ "hands": [
+  "WolfHandLeft",
+  "WolfHandRight"
+ ],
+ "feet": [
+  "WolfFootLeft",
+  "WolfFootRight"
+ ],
+ "hairstyles": [
+  {
+   "name": "Smooth",
+   "part": ""
+  },
+  {
+   "name": "Crest",
+   "part": "WolfManeCrest"
+  },
+  {
+   "name": "Side Sweep",
+   "part": "WolfManeSideSweep"
+  },
+  {
+   "name": "Tousled",
+   "part": "WolfManeTousled"
+  }
+ ],
+ "genders": [
+  {
+   "name": "Male",
+   "head": "WolfMaleHead",
+   "torso": "WolfMaleTorso",
+   "faces": [
+    {
+     "name": "Classic",
+     "part": "WolfMaleHead",
+     "swaps": []
+    },
+    {
+     "name": "Dark Crown",
+     "part": "WolfMaleHeadDarkCrown",
+     "swaps": [
+      {
+       "from": "WolfMaleTorso",
+       "to": "WolfMaleTorsoDarkCrown"
+      },
+      {
+       "from": "WolfFootLeft",
+       "to": "WolfFootLeftDarkCrown"
+      },
+      {
+       "from": "WolfFootRight",
+       "to": "WolfFootRightDarkCrown"
+      },
+      {
+       "from": "WolfHandLeft",
+       "to": "WolfHandLeftDarkCrown"
+      },
+      {
+       "from": "WolfHandRight",
+       "to": "WolfHandRightDarkCrown"
+      },
+      {
+       "from": "WolfTailShort",
+       "to": "WolfTailShortDarkCrown"
+      },
+      {
+       "from": "WolfTailFlame1",
+       "to": "WolfTailFlameDarkCrown1"
+      }
+     ]
+    },
+    {
+     "name": "Pale Cheeks",
+     "part": "WolfMaleHeadPaleCheeks",
+     "swaps": [
+      {
+       "from": "WolfMaleTorso",
+       "to": "WolfMaleTorsoPaleCheeks"
+      },
+      {
+       "from": "WolfFootLeft",
+       "to": "WolfFootLeftPaleCheeks"
+      },
+      {
+       "from": "WolfFootRight",
+       "to": "WolfFootRightPaleCheeks"
+      },
+      {
+       "from": "WolfHandLeft",
+       "to": "WolfHandLeftPaleCheeks"
+      },
+      {
+       "from": "WolfHandRight",
+       "to": "WolfHandRightPaleCheeks"
+      },
+      {
+       "from": "WolfTailShort",
+       "to": "WolfTailShortPaleCheeks"
+      },
+      {
+       "from": "WolfTailFlame1",
+       "to": "WolfTailFlamePaleCheeks1"
+      }
+     ]
+    }
+   ],
+   "featureTitle": "Tail",
+   "features": [
+    {
+     "name": "Long",
+     "part": "WolfTailFlame1"
+    },
+    {
+     "name": "Short",
+     "part": "WolfTailShort"
+    }
+   ],
+   "bodyAttachments": []
+  },
+  {
+   "name": "Female",
+   "head": "WolfFemaleHead",
+   "torso": "WolfFemaleTorso",
+   "faces": [
+    {
+     "name": "Classic",
+     "part": "WolfFemaleHead",
+     "swaps": []
+    },
+    {
+     "name": "Dark Crown",
+     "part": "WolfFemaleHeadDarkCrown",
+     "swaps": [
+      {
+       "from": "WolfFemaleTorso",
+       "to": "WolfFemaleTorsoDarkCrown"
+      },
+      {
+       "from": "WolfFootLeft",
+       "to": "WolfFootLeftDarkCrown"
+      },
+      {
+       "from": "WolfFootRight",
+       "to": "WolfFootRightDarkCrown"
+      },
+      {
+       "from": "WolfHandLeft",
+       "to": "WolfHandLeftDarkCrown"
+      },
+      {
+       "from": "WolfHandRight",
+       "to": "WolfHandRightDarkCrown"
+      },
+      {
+       "from": "WolfTailShort",
+       "to": "WolfTailShortDarkCrown"
+      },
+      {
+       "from": "WolfTailFlame1",
+       "to": "WolfTailFlameDarkCrown1"
+      }
+     ]
+    },
+    {
+     "name": "Pale Cheeks",
+     "part": "WolfFemaleHeadPaleCheeks",
+     "swaps": [
+      {
+       "from": "WolfFemaleTorso",
+       "to": "WolfFemaleTorsoPaleCheeks"
+      },
+      {
+       "from": "WolfFootLeft",
+       "to": "WolfFootLeftPaleCheeks"
+      },
+      {
+       "from": "WolfFootRight",
+       "to": "WolfFootRightPaleCheeks"
+      },
+      {
+       "from": "WolfHandLeft",
+       "to": "WolfHandLeftPaleCheeks"
+      },
+      {
+       "from": "WolfHandRight",
+       "to": "WolfHandRightPaleCheeks"
+      },
+      {
+       "from": "WolfTailShort",
+       "to": "WolfTailShortPaleCheeks"
+      },
+      {
+       "from": "WolfTailFlame1",
+       "to": "WolfTailFlamePaleCheeks1"
+      }
+     ]
+    }
+   ],
+   "featureTitle": "Tail",
+   "features": [
+    {
+     "name": "Long",
+     "part": "WolfTailFlame1"
+    },
+    {
+     "name": "Short",
+     "part": "WolfTailShort"
+    }
+   ],
+   "bodyAttachments": []
+  }
+ ],
+ "parts": [
+  {
+   "id": 107,
+   "name": "WolfHandLeft",
+   "slot": "HandLeft",
+   "bone": "LeftHand",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 1,
+   "pivotY": 2,
+   "pivotZ": 4.5,
+   "offsetX": -0.0625,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 25,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 20,
+   "pieces": [
+    {
+     "name": "WolfHandLeftThumbProximal",
+     "bone": "LeftThumbProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftThumbDistal",
+     "bone": "LeftThumbDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftThumbClaw",
+     "bone": "LeftThumbDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 3,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandLeftIndexProximal",
+     "bone": "LeftIndexProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftIndexIntermediate",
+     "bone": "LeftIndexIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftIndexDistal",
+     "bone": "LeftIndexDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftIndexClaw",
+     "bone": "LeftIndexDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.015625
+    },
+    {
+     "name": "WolfHandLeftMiddleProximal",
+     "bone": "LeftMiddleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftMiddleIntermediate",
+     "bone": "LeftMiddleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftMiddleDistal",
+     "bone": "LeftMiddleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftMiddleClaw",
+     "bone": "LeftMiddleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 5,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandLeftLittleProximal",
+     "bone": "LeftLittleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftLittleIntermediate",
+     "bone": "LeftLittleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftLittleDistal",
+     "bone": "LeftLittleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftLittleClaw",
+     "bone": "LeftLittleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": -0.015625
+    }
+   ]
+  },
+  {
+   "id": 108,
+   "name": "WolfHandRight",
+   "slot": "HandRight",
+   "bone": "RightHand",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 1,
+   "pivotY": 2,
+   "pivotZ": 4.5,
+   "offsetX": 0.0625,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 25,
+   "thumbTurnY": 0,
+   "thumbTurnZ": -20,
+   "pieces": [
+    {
+     "name": "WolfHandRightThumbProximal",
+     "bone": "RightThumbProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightThumbDistal",
+     "bone": "RightThumbDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightThumbClaw",
+     "bone": "RightThumbDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 3,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandRightIndexProximal",
+     "bone": "RightIndexProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightIndexIntermediate",
+     "bone": "RightIndexIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightIndexDistal",
+     "bone": "RightIndexDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightIndexClaw",
+     "bone": "RightIndexDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.015625
+    },
+    {
+     "name": "WolfHandRightMiddleProximal",
+     "bone": "RightMiddleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightMiddleIntermediate",
+     "bone": "RightMiddleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightMiddleDistal",
+     "bone": "RightMiddleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightMiddleClaw",
+     "bone": "RightMiddleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 5,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandRightLittleProximal",
+     "bone": "RightLittleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightLittleIntermediate",
+     "bone": "RightLittleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightLittleDistal",
+     "bone": "RightLittleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightLittleClaw",
+     "bone": "RightLittleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": -0.015625
+    }
+   ]
+  },
+  {
+   "id": 109,
+   "name": "WolfMaleHead",
+   "slot": "Head",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 14,
+   "pivotY": 1,
+   "pivotZ": 12,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 110,
+   "name": "WolfFemaleHead",
+   "slot": "Head",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 14,
+   "pivotY": 0,
+   "pivotZ": 10,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 111,
+   "name": "WolfMaleTorso",
+   "slot": "Torso",
+   "bone": "Hips",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 11,
+   "pivotY": 0,
+   "pivotZ": 7,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 112,
+   "name": "WolfFemaleTorso",
+   "slot": "Torso",
+   "bone": "Hips",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 9,
+   "pivotY": 0,
+   "pivotZ": 7,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 113,
+   "name": "WolfFootLeft",
+   "slot": "FootLeft",
+   "bone": "LeftFoot",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 4,
+   "pivotZ": 4,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 114,
+   "name": "WolfFootRight",
+   "slot": "FootRight",
+   "bone": "RightFoot",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 4,
+   "pivotZ": 4,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 115,
+   "name": "WolfTailFlame1",
+   "slot": "Attachment",
+   "bone": "Tail",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 5,
+   "pivotZ": 14,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": [
+    {
+     "name": "WolfTailFlame2",
+     "bone": "TailMiddle",
+     "kind": "Regular",
+     "pivotX": 5.5,
+     "pivotY": 6,
+     "pivotZ": 16,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfTailFlame3",
+     "bone": "TailTip",
+     "kind": "Regular",
+     "pivotX": 5.5,
+     "pivotY": 6,
+     "pivotZ": 10,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    }
+   ]
+  },
+  {
+   "id": 116,
+   "name": "WolfTailShort",
+   "slot": "Attachment",
+   "bone": "Tail",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 5,
+   "pivotZ": 11,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 117,
+   "name": "WolfManeCrest",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 7,
+   "pivotY": -4,
+   "pivotZ": 14,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 118,
+   "name": "WolfManeSideSweep",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 6,
+   "pivotY": -13,
+   "pivotZ": 9,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 119,
+   "name": "WolfManeTousled",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4,
+   "pivotY": -17,
+   "pivotZ": 11,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 120,
+   "name": "WolfMaleHeadDarkCrown",
+   "slot": "Head",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 14,
+   "pivotY": 1,
+   "pivotZ": 12,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 121,
+   "name": "WolfFemaleHeadDarkCrown",
+   "slot": "Head",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 14,
+   "pivotY": 0,
+   "pivotZ": 10,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 122,
+   "name": "WolfMaleTorsoDarkCrown",
+   "slot": "Torso",
+   "bone": "Hips",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 11,
+   "pivotY": 0,
+   "pivotZ": 7,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 123,
+   "name": "WolfFemaleTorsoDarkCrown",
+   "slot": "Torso",
+   "bone": "Hips",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 9,
+   "pivotY": 0,
+   "pivotZ": 7,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 124,
+   "name": "WolfFootLeftDarkCrown",
+   "slot": "FootLeft",
+   "bone": "LeftFoot",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 4,
+   "pivotZ": 4,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 125,
+   "name": "WolfFootRightDarkCrown",
+   "slot": "FootRight",
+   "bone": "RightFoot",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 4,
+   "pivotZ": 4,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 126,
+   "name": "WolfHandLeftDarkCrown",
+   "slot": "HandLeft",
+   "bone": "LeftHand",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 1,
+   "pivotY": 2,
+   "pivotZ": 4.5,
+   "offsetX": -0.0625,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 25,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 20,
+   "pieces": [
+    {
+     "name": "WolfHandLeftThumbProximal",
+     "bone": "LeftThumbProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftThumbDistal",
+     "bone": "LeftThumbDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftThumbClaw",
+     "bone": "LeftThumbDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 3,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandLeftIndexProximalDarkCrown",
+     "bone": "LeftIndexProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftIndexIntermediate",
+     "bone": "LeftIndexIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftIndexDistal",
+     "bone": "LeftIndexDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftIndexClaw",
+     "bone": "LeftIndexDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.015625
+    },
+    {
+     "name": "WolfHandLeftMiddleProximalDarkCrown",
+     "bone": "LeftMiddleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftMiddleIntermediate",
+     "bone": "LeftMiddleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftMiddleDistal",
+     "bone": "LeftMiddleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftMiddleClaw",
+     "bone": "LeftMiddleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 5,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandLeftLittleProximalDarkCrown",
+     "bone": "LeftLittleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftLittleIntermediate",
+     "bone": "LeftLittleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftLittleDistal",
+     "bone": "LeftLittleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftLittleClaw",
+     "bone": "LeftLittleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": -0.015625
+    }
+   ]
+  },
+  {
+   "id": 127,
+   "name": "WolfHandRightDarkCrown",
+   "slot": "HandRight",
+   "bone": "RightHand",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 1,
+   "pivotY": 2,
+   "pivotZ": 4.5,
+   "offsetX": 0.0625,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 25,
+   "thumbTurnY": 0,
+   "thumbTurnZ": -20,
+   "pieces": [
+    {
+     "name": "WolfHandRightThumbProximal",
+     "bone": "RightThumbProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightThumbDistal",
+     "bone": "RightThumbDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightThumbClaw",
+     "bone": "RightThumbDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 3,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandRightIndexProximalDarkCrown",
+     "bone": "RightIndexProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightIndexIntermediate",
+     "bone": "RightIndexIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightIndexDistal",
+     "bone": "RightIndexDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightIndexClaw",
+     "bone": "RightIndexDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.015625
+    },
+    {
+     "name": "WolfHandRightMiddleProximalDarkCrown",
+     "bone": "RightMiddleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightMiddleIntermediate",
+     "bone": "RightMiddleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightMiddleDistal",
+     "bone": "RightMiddleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightMiddleClaw",
+     "bone": "RightMiddleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 5,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandRightLittleProximalDarkCrown",
+     "bone": "RightLittleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightLittleIntermediate",
+     "bone": "RightLittleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightLittleDistal",
+     "bone": "RightLittleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightLittleClaw",
+     "bone": "RightLittleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": -0.015625
+    }
+   ]
+  },
+  {
+   "id": 128,
+   "name": "WolfTailFlameDarkCrown1",
+   "slot": "Attachment",
+   "bone": "Tail",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 5,
+   "pivotZ": 14,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": [
+    {
+     "name": "WolfTailFlameDarkCrown2",
+     "bone": "TailMiddle",
+     "kind": "Regular",
+     "pivotX": 5.5,
+     "pivotY": 6,
+     "pivotZ": 16,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfTailFlameDarkCrown3",
+     "bone": "TailTip",
+     "kind": "Regular",
+     "pivotX": 5.5,
+     "pivotY": 6,
+     "pivotZ": 10,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    }
+   ]
+  },
+  {
+   "id": 129,
+   "name": "WolfTailShortDarkCrown",
+   "slot": "Attachment",
+   "bone": "Tail",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 5,
+   "pivotZ": 11,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 130,
+   "name": "WolfMaleHeadPaleCheeks",
+   "slot": "Head",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 14,
+   "pivotY": 1,
+   "pivotZ": 12,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 131,
+   "name": "WolfFemaleHeadPaleCheeks",
+   "slot": "Head",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 14,
+   "pivotY": 0,
+   "pivotZ": 10,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 132,
+   "name": "WolfMaleTorsoPaleCheeks",
+   "slot": "Torso",
+   "bone": "Hips",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 11,
+   "pivotY": 0,
+   "pivotZ": 7,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 133,
+   "name": "WolfFemaleTorsoPaleCheeks",
+   "slot": "Torso",
+   "bone": "Hips",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 9,
+   "pivotY": 0,
+   "pivotZ": 7,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 134,
+   "name": "WolfFootLeftPaleCheeks",
+   "slot": "FootLeft",
+   "bone": "LeftFoot",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 4,
+   "pivotZ": 4,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 135,
+   "name": "WolfFootRightPaleCheeks",
+   "slot": "FootRight",
+   "bone": "RightFoot",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 4,
+   "pivotZ": 4,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 136,
+   "name": "WolfHandLeftPaleCheeks",
+   "slot": "HandLeft",
+   "bone": "LeftHand",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 1,
+   "pivotY": 2,
+   "pivotZ": 4.5,
+   "offsetX": -0.0625,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 25,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 20,
+   "pieces": [
+    {
+     "name": "WolfHandLeftThumbProximal",
+     "bone": "LeftThumbProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftThumbDistal",
+     "bone": "LeftThumbDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftThumbClaw",
+     "bone": "LeftThumbDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 3,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandLeftIndexProximalPaleCheeks",
+     "bone": "LeftIndexProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftIndexIntermediate",
+     "bone": "LeftIndexIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftIndexDistal",
+     "bone": "LeftIndexDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftIndexClaw",
+     "bone": "LeftIndexDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.015625
+    },
+    {
+     "name": "WolfHandLeftMiddleProximalPaleCheeks",
+     "bone": "LeftMiddleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftMiddleIntermediate",
+     "bone": "LeftMiddleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftMiddleDistal",
+     "bone": "LeftMiddleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftMiddleClaw",
+     "bone": "LeftMiddleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 5,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandLeftLittleProximalPaleCheeks",
+     "bone": "LeftLittleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftLittleIntermediate",
+     "bone": "LeftLittleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftLittleDistal",
+     "bone": "LeftLittleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandLeftLittleClaw",
+     "bone": "LeftLittleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": -0.015625
+    }
+   ]
+  },
+  {
+   "id": 137,
+   "name": "WolfHandRightPaleCheeks",
+   "slot": "HandRight",
+   "bone": "RightHand",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 1,
+   "pivotY": 2,
+   "pivotZ": 4.5,
+   "offsetX": 0.0625,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 25,
+   "thumbTurnY": 0,
+   "thumbTurnZ": -20,
+   "pieces": [
+    {
+     "name": "WolfHandRightThumbProximal",
+     "bone": "RightThumbProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightThumbDistal",
+     "bone": "RightThumbDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightThumbClaw",
+     "bone": "RightThumbDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 3,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandRightIndexProximalPaleCheeks",
+     "bone": "RightIndexProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightIndexIntermediate",
+     "bone": "RightIndexIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightIndexDistal",
+     "bone": "RightIndexDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightIndexClaw",
+     "bone": "RightIndexDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.015625
+    },
+    {
+     "name": "WolfHandRightMiddleProximalPaleCheeks",
+     "bone": "RightMiddleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightMiddleIntermediate",
+     "bone": "RightMiddleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightMiddleDistal",
+     "bone": "RightMiddleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1.5,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightMiddleClaw",
+     "bone": "RightMiddleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 5,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": 0.0
+    },
+    {
+     "name": "WolfHandRightLittleProximalPaleCheeks",
+     "bone": "RightLittleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightLittleIntermediate",
+     "bone": "RightLittleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightLittleDistal",
+     "bone": "RightLittleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 2.0,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfHandRightLittleClaw",
+     "bone": "RightLittleDistal",
+     "kind": "Claw",
+     "pivotX": 1,
+     "pivotY": 4,
+     "pivotZ": 0.5,
+     "offsetX": 0.0,
+     "offsetY": -0.0625,
+     "offsetZ": -0.015625
+    }
+   ]
+  },
+  {
+   "id": 138,
+   "name": "WolfTailFlamePaleCheeks1",
+   "slot": "Attachment",
+   "bone": "Tail",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 5,
+   "pivotZ": 14,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": [
+    {
+     "name": "WolfTailFlamePaleCheeks2",
+     "bone": "TailMiddle",
+     "kind": "Regular",
+     "pivotX": 5.5,
+     "pivotY": 6,
+     "pivotZ": 16,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "WolfTailFlamePaleCheeks3",
+     "bone": "TailTip",
+     "kind": "Regular",
+     "pivotX": 5.5,
+     "pivotY": 6,
+     "pivotZ": 10,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    }
+   ]
+  },
+  {
+   "id": 139,
+   "name": "WolfTailShortPaleCheeks",
+   "slot": "Attachment",
+   "bone": "Tail",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 5,
+   "pivotZ": 11,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  }
+ ],
+ "removedParts": [
+  {
+   "name": "WolfMaleClassicCalm",
+   "id": 53
+  },
+  {
+   "name": "WolfMaleClassicStern",
+   "id": 54
+  },
+  {
+   "name": "WolfMaleDarkCrownCalm",
+   "id": 55
+  },
+  {
+   "name": "WolfMaleDarkCrownStern",
+   "id": 56
+  },
+  {
+   "name": "WolfMalePaleCheeksCalm",
+   "id": 57
+  },
+  {
+   "name": "WolfMalePaleCheeksStern",
+   "id": 58
+  },
+  {
+   "name": "WolfFemaleClassicCalm",
+   "id": 59
+  },
+  {
+   "name": "WolfFemaleClassicStern",
+   "id": 60
+  },
+  {
+   "name": "WolfFemaleDarkCrownCalm",
+   "id": 61
+  },
+  {
+   "name": "WolfFemaleDarkCrownStern",
+   "id": 62
+  },
+  {
+   "name": "WolfFemalePaleCheeksCalm",
+   "id": 63
+  },
+  {
+   "name": "WolfFemalePaleCheeksStern",
+   "id": 64
+  },
+  {
+   "name": "WolfManeCrest",
+   "id": 65
+  },
+  {
+   "name": "WolfManeSideSweep",
+   "id": 66
+  },
+  {
+   "name": "WolfManeTousled",
+   "id": 67
+  },
+  {
+   "name": "WolfTailShort",
+   "id": 68
+  },
+  {
+   "name": "WolfTailBushy",
+   "id": 69
+  }
+ ],
+ "palettes": {
+  "skin": [
+   {
+    "steps": [
+     {
+      "r": 142,
+      "g": 153,
+      "b": 164
+     },
+     {
+      "r": 120,
+      "g": 130,
+      "b": 143
+     },
+     {
+      "r": 92,
+      "g": 100,
+      "b": 114
+     },
+     {
+      "r": 52,
+      "g": 61,
+      "b": 80
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 217,
+      "g": 225,
+      "b": 232
+     },
+     {
+      "r": 183,
+      "g": 191,
+      "b": 202
+     },
+     {
+      "r": 141,
+      "g": 147,
+      "b": 161
+     },
+     {
+      "r": 79,
+      "g": 90,
+      "b": 113
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 255,
+      "g": 253,
+      "b": 242
+     },
+     {
+      "r": 215,
+      "g": 215,
+      "b": 211
+     },
+     {
+      "r": 165,
+      "g": 165,
+      "b": 168
+     },
+     {
+      "r": 93,
+      "g": 101,
+      "b": 118
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 91,
+      "g": 100,
+      "b": 113
+     },
+     {
+      "r": 77,
+      "g": 85,
+      "b": 99
+     },
+     {
+      "r": 59,
+      "g": 65,
+      "b": 79
+     },
+     {
+      "r": 33,
+      "g": 40,
+      "b": 55
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 53,
+      "g": 63,
+      "b": 76
+     },
+     {
+      "r": 45,
+      "g": 54,
+      "b": 66
+     },
+     {
+      "r": 34,
+      "g": 41,
+      "b": 53
+     },
+     {
+      "r": 19,
+      "g": 25,
+      "b": 37
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 184,
+      "g": 169,
+      "b": 151
+     },
+     {
+      "r": 155,
+      "g": 144,
+      "b": 132
+     },
+     {
+      "r": 119,
+      "g": 110,
+      "b": 105
+     },
+     {
+      "r": 67,
+      "g": 67,
+      "b": 74
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 154,
+      "g": 125,
+      "b": 102
+     },
+     {
+      "r": 130,
+      "g": 106,
+      "b": 89
+     },
+     {
+      "r": 100,
+      "g": 82,
+      "b": 71
+     },
+     {
+      "r": 56,
+      "g": 50,
+      "b": 50
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 183,
+      "g": 133,
+      "b": 94
+     },
+     {
+      "r": 155,
+      "g": 113,
+      "b": 82
+     },
+     {
+      "r": 119,
+      "g": 87,
+      "b": 65
+     },
+     {
+      "r": 67,
+      "g": 53,
+      "b": 46
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 211,
+      "g": 179,
+      "b": 123
+     },
+     {
+      "r": 178,
+      "g": 152,
+      "b": 107
+     },
+     {
+      "r": 137,
+      "g": 117,
+      "b": 86
+     },
+     {
+      "r": 77,
+      "g": 71,
+      "b": 60
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 232,
+      "g": 209,
+      "b": 171
+     },
+     {
+      "r": 196,
+      "g": 178,
+      "b": 149
+     },
+     {
+      "r": 150,
+      "g": 137,
+      "b": 119
+     },
+     {
+      "r": 85,
+      "g": 83,
+      "b": 83
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 248,
+      "g": 231,
+      "b": 200
+     },
+     {
+      "r": 210,
+      "g": 196,
+      "b": 174
+     },
+     {
+      "r": 161,
+      "g": 151,
+      "b": 139
+     },
+     {
+      "r": 91,
+      "g": 92,
+      "b": 98
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 197,
+      "g": 190,
+      "b": 180
+     },
+     {
+      "r": 166,
+      "g": 161,
+      "b": 157
+     },
+     {
+      "r": 128,
+      "g": 124,
+      "b": 125
+     },
+     {
+      "r": 72,
+      "g": 76,
+      "b": 88
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 157,
+      "g": 178,
+      "b": 194
+     },
+     {
+      "r": 133,
+      "g": 151,
+      "b": 169
+     },
+     {
+      "r": 102,
+      "g": 116,
+      "b": 135
+     },
+     {
+      "r": 57,
+      "g": 71,
+      "b": 95
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 122,
+      "g": 144,
+      "b": 163
+     },
+     {
+      "r": 103,
+      "g": 122,
+      "b": 142
+     },
+     {
+      "r": 79,
+      "g": 94,
+      "b": 113
+     },
+     {
+      "r": 45,
+      "g": 57,
+      "b": 80
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 139,
+      "g": 145,
+      "b": 151
+     },
+     {
+      "r": 117,
+      "g": 123,
+      "b": 132
+     },
+     {
+      "r": 90,
+      "g": 95,
+      "b": 105
+     },
+     {
+      "r": 51,
+      "g": 58,
+      "b": 74
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 68,
+      "g": 72,
+      "b": 80
+     },
+     {
+      "r": 57,
+      "g": 61,
+      "b": 70
+     },
+     {
+      "r": 44,
+      "g": 47,
+      "b": 56
+     },
+     {
+      "r": 25,
+      "g": 29,
+      "b": 39
+     }
+    ]
+   }
+  ],
+  "hair": [
+   {
+    "steps": [
+     {
+      "r": 72,
+      "g": 84,
+      "b": 104
+     },
+     {
+      "r": 52,
+      "g": 61,
+      "b": 80
+     },
+     {
+      "r": 52,
+      "g": 61,
+      "b": 80
+     },
+     {
+      "r": 52,
+      "g": 61,
+      "b": 80
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 220,
+      "g": 227,
+      "b": 233
+     },
+     {
+      "r": 159,
+      "g": 165,
+      "b": 179
+     },
+     {
+      "r": 159,
+      "g": 165,
+      "b": 179
+     },
+     {
+      "r": 159,
+      "g": 165,
+      "b": 179
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 249,
+      "g": 244,
+      "b": 227
+     },
+     {
+      "r": 180,
+      "g": 177,
+      "b": 175
+     },
+     {
+      "r": 180,
+      "g": 177,
+      "b": 175
+     },
+     {
+      "r": 180,
+      "g": 177,
+      "b": 175
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 86,
+      "g": 95,
+      "b": 108
+     },
+     {
+      "r": 62,
+      "g": 69,
+      "b": 83
+     },
+     {
+      "r": 62,
+      "g": 69,
+      "b": 83
+     },
+     {
+      "r": 62,
+      "g": 69,
+      "b": 83
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 48,
+      "g": 58,
+      "b": 73
+     },
+     {
+      "r": 35,
+      "g": 42,
+      "b": 56
+     },
+     {
+      "r": 35,
+      "g": 42,
+      "b": 56
+     },
+     {
+      "r": 35,
+      "g": 42,
+      "b": 56
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 173,
+      "g": 157,
+      "b": 140
+     },
+     {
+      "r": 125,
+      "g": 114,
+      "b": 108
+     },
+     {
+      "r": 125,
+      "g": 114,
+      "b": 108
+     },
+     {
+      "r": 125,
+      "g": 114,
+      "b": 108
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 131,
+      "g": 101,
+      "b": 80
+     },
+     {
+      "r": 95,
+      "g": 73,
+      "b": 62
+     },
+     {
+      "r": 95,
+      "g": 73,
+      "b": 62
+     },
+     {
+      "r": 95,
+      "g": 73,
+      "b": 62
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 177,
+      "g": 115,
+      "b": 77
+     },
+     {
+      "r": 128,
+      "g": 84,
+      "b": 59
+     },
+     {
+      "r": 128,
+      "g": 84,
+      "b": 59
+     },
+     {
+      "r": 128,
+      "g": 84,
+      "b": 59
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 204,
+      "g": 167,
+      "b": 105
+     },
+     {
+      "r": 147,
+      "g": 121,
+      "b": 81
+     },
+     {
+      "r": 147,
+      "g": 121,
+      "b": 81
+     },
+     {
+      "r": 147,
+      "g": 121,
+      "b": 81
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 222,
+      "g": 196,
+      "b": 149
+     },
+     {
+      "r": 160,
+      "g": 142,
+      "b": 115
+     },
+     {
+      "r": 160,
+      "g": 142,
+      "b": 115
+     },
+     {
+      "r": 160,
+      "g": 142,
+      "b": 115
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 241,
+      "g": 220,
+      "b": 182
+     },
+     {
+      "r": 174,
+      "g": 160,
+      "b": 140
+     },
+     {
+      "r": 174,
+      "g": 160,
+      "b": 140
+     },
+     {
+      "r": 174,
+      "g": 160,
+      "b": 140
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 187,
+      "g": 179,
+      "b": 165
+     },
+     {
+      "r": 135,
+      "g": 130,
+      "b": 127
+     },
+     {
+      "r": 135,
+      "g": 130,
+      "b": 127
+     },
+     {
+      "r": 135,
+      "g": 130,
+      "b": 127
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 145,
+      "g": 166,
+      "b": 184
+     },
+     {
+      "r": 105,
+      "g": 121,
+      "b": 142
+     },
+     {
+      "r": 105,
+      "g": 121,
+      "b": 142
+     },
+     {
+      "r": 105,
+      "g": 121,
+      "b": 142
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 104,
+      "g": 125,
+      "b": 149
+     },
+     {
+      "r": 75,
+      "g": 91,
+      "b": 115
+     },
+     {
+      "r": 75,
+      "g": 91,
+      "b": 115
+     },
+     {
+      "r": 75,
+      "g": 91,
+      "b": 115
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 130,
+      "g": 135,
+      "b": 141
+     },
+     {
+      "r": 94,
+      "g": 98,
+      "b": 108
+     },
+     {
+      "r": 94,
+      "g": 98,
+      "b": 108
+     },
+     {
+      "r": 94,
+      "g": 98,
+      "b": 108
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 57,
+      "g": 62,
+      "b": 71
+     },
+     {
+      "r": 41,
+      "g": 45,
+      "b": 55
+     },
+     {
+      "r": 41,
+      "g": 45,
+      "b": 55
+     },
+     {
+      "r": 41,
+      "g": 45,
+      "b": 55
+     }
+    ]
+   }
+  ],
+  "eyes": [
+   {
+    "steps": [
+     {
+      "r": 218,
+      "g": 157,
+      "b": 54
+     },
+     {
+      "r": 218,
+      "g": 157,
+      "b": 54
+     },
+     {
+      "r": 218,
+      "g": 157,
+      "b": 54
+     },
+     {
+      "r": 218,
+      "g": 157,
+      "b": 54
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 221,
+      "g": 132,
+      "b": 39
+     },
+     {
+      "r": 221,
+      "g": 132,
+      "b": 39
+     },
+     {
+      "r": 221,
+      "g": 132,
+      "b": 39
+     },
+     {
+      "r": 221,
+      "g": 132,
+      "b": 39
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 228,
+      "g": 181,
+      "b": 85
+     },
+     {
+      "r": 228,
+      "g": 181,
+      "b": 85
+     },
+     {
+      "r": 228,
+      "g": 181,
+      "b": 85
+     },
+     {
+      "r": 228,
+      "g": 181,
+      "b": 85
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 126,
+      "g": 84,
+      "b": 47
+     },
+     {
+      "r": 126,
+      "g": 84,
+      "b": 47
+     },
+     {
+      "r": 126,
+      "g": 84,
+      "b": 47
+     },
+     {
+      "r": 126,
+      "g": 84,
+      "b": 47
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 146,
+      "g": 125,
+      "b": 67
+     },
+     {
+      "r": 146,
+      "g": 125,
+      "b": 67
+     },
+     {
+      "r": 146,
+      "g": 125,
+      "b": 67
+     },
+     {
+      "r": 146,
+      "g": 125,
+      "b": 67
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 126,
+      "g": 137,
+      "b": 67
+     },
+     {
+      "r": 126,
+      "g": 137,
+      "b": 67
+     },
+     {
+      "r": 126,
+      "g": 137,
+      "b": 67
+     },
+     {
+      "r": 126,
+      "g": 137,
+      "b": 67
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 100,
+      "g": 151,
+      "b": 83
+     },
+     {
+      "r": 100,
+      "g": 151,
+      "b": 83
+     },
+     {
+      "r": 100,
+      "g": 151,
+      "b": 83
+     },
+     {
+      "r": 100,
+      "g": 151,
+      "b": 83
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 151,
+      "g": 180,
+      "b": 135
+     },
+     {
+      "r": 151,
+      "g": 180,
+      "b": 135
+     },
+     {
+      "r": 151,
+      "g": 180,
+      "b": 135
+     },
+     {
+      "r": 151,
+      "g": 180,
+      "b": 135
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 69,
+      "g": 151,
+      "b": 148
+     },
+     {
+      "r": 69,
+      "g": 151,
+      "b": 148
+     },
+     {
+      "r": 69,
+      "g": 151,
+      "b": 148
+     },
+     {
+      "r": 69,
+      "g": 151,
+      "b": 148
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 167,
+      "g": 211,
+      "b": 222
+     },
+     {
+      "r": 167,
+      "g": 211,
+      "b": 222
+     },
+     {
+      "r": 167,
+      "g": 211,
+      "b": 222
+     },
+     {
+      "r": 167,
+      "g": 211,
+      "b": 222
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 83,
+      "g": 149,
+      "b": 205
+     },
+     {
+      "r": 83,
+      "g": 149,
+      "b": 205
+     },
+     {
+      "r": 83,
+      "g": 149,
+      "b": 205
+     },
+     {
+      "r": 83,
+      "g": 149,
+      "b": 205
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 118,
+      "g": 152,
+      "b": 174
+     },
+     {
+      "r": 118,
+      "g": 152,
+      "b": 174
+     },
+     {
+      "r": 118,
+      "g": 152,
+      "b": 174
+     },
+     {
+      "r": 118,
+      "g": 152,
+      "b": 174
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 183,
+      "g": 192,
+      "b": 195
+     },
+     {
+      "r": 183,
+      "g": 192,
+      "b": 195
+     },
+     {
+      "r": 183,
+      "g": 192,
+      "b": 195
+     },
+     {
+      "r": 183,
+      "g": 192,
+      "b": 195
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 176,
+      "g": 104,
+      "b": 58
+     },
+     {
+      "r": 176,
+      "g": 104,
+      "b": 58
+     },
+     {
+      "r": 176,
+      "g": 104,
+      "b": 58
+     },
+     {
+      "r": 176,
+      "g": 104,
+      "b": 58
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 92,
+      "g": 65,
+      "b": 46
+     },
+     {
+      "r": 92,
+      "g": 65,
+      "b": 46
+     },
+     {
+      "r": 92,
+      "g": 65,
+      "b": 46
+     },
+     {
+      "r": 92,
+      "g": 65,
+      "b": 46
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 237,
+      "g": 211,
+      "b": 142
+     },
+     {
+      "r": 237,
+      "g": 211,
+      "b": 142
+     },
+     {
+      "r": 237,
+      "g": 211,
+      "b": 142
+     },
+     {
+      "r": 237,
+      "g": 211,
+      "b": 142
+     }
+    ]
+   }
+  ],
+  "clothing": [
+   {
+    "steps": [
+     {
+      "r": 67,
+      "g": 69,
+      "b": 73
+     },
+     {
+      "r": 34,
+      "g": 35,
+      "b": 35
+     },
+     {
+      "r": 0,
+      "g": 0,
+      "b": 0
+     },
+     {
+      "r": 0,
+      "g": 0,
+      "b": 0
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 91,
+      "g": 92,
+      "b": 105
+     },
+     {
+      "r": 72,
+      "g": 71,
+      "b": 77
+     },
+     {
+      "r": 45,
+      "g": 49,
+      "b": 54
+     },
+     {
+      "r": 45,
+      "g": 49,
+      "b": 54
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 132,
+      "g": 135,
+      "b": 149
+     },
+     {
+      "r": 115,
+      "g": 115,
+      "b": 127
+     },
+     {
+      "r": 91,
+      "g": 92,
+      "b": 105
+     },
+     {
+      "r": 91,
+      "g": 92,
+      "b": 105
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 171,
+      "g": 174,
+      "b": 190
+     },
+     {
+      "r": 132,
+      "g": 135,
+      "b": 149
+     },
+     {
+      "r": 115,
+      "g": 115,
+      "b": 127
+     },
+     {
+      "r": 115,
+      "g": 115,
+      "b": 127
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 245,
+      "g": 247,
+      "b": 250
+     },
+     {
+      "r": 205,
+      "g": 210,
+      "b": 218
+     },
+     {
+      "r": 166,
+      "g": 174,
+      "b": 186
+     },
+     {
+      "r": 166,
+      "g": 174,
+      "b": 186
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 114,
+      "g": 90,
+      "b": 81
+     },
+     {
+      "r": 94,
+      "g": 70,
+      "b": 70
+     },
+     {
+      "r": 74,
+      "g": 53,
+      "b": 60
+     },
+     {
+      "r": 74,
+      "g": 53,
+      "b": 60
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 158,
+      "g": 140,
+      "b": 121
+     },
+     {
+      "r": 133,
+      "g": 117,
+      "b": 101
+     },
+     {
+      "r": 98,
+      "g": 93,
+      "b": 84
+     },
+     {
+      "r": 98,
+      "g": 93,
+      "b": 84
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 178,
+      "g": 144,
+      "b": 98
+     },
+     {
+      "r": 153,
+      "g": 121,
+      "b": 81
+     },
+     {
+      "r": 126,
+      "g": 97,
+      "b": 68
+     },
+     {
+      "r": 126,
+      "g": 97,
+      "b": 68
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 205,
+      "g": 94,
+      "b": 70
+     },
+     {
+      "r": 182,
+      "g": 77,
+      "b": 70
+     },
+     {
+      "r": 148,
+      "g": 54,
+      "b": 58
+     },
+     {
+      "r": 148,
+      "g": 54,
+      "b": 58
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 182,
+      "g": 60,
+      "b": 53
+     },
+     {
+      "r": 130,
+      "g": 33,
+      "b": 29
+     },
+     {
+      "r": 94,
+      "g": 7,
+      "b": 17
+     },
+     {
+      "r": 94,
+      "g": 7,
+      "b": 17
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 144,
+      "g": 70,
+      "b": 71
+     },
+     {
+      "r": 110,
+      "g": 36,
+      "b": 52
+     },
+     {
+      "r": 95,
+      "g": 9,
+      "b": 38
+     },
+     {
+      "r": 95,
+      "g": 9,
+      "b": 38
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 233,
+      "g": 134,
+      "b": 39
+     },
+     {
+      "r": 191,
+      "g": 90,
+      "b": 62
+     },
+     {
+      "r": 156,
+      "g": 51,
+      "b": 39
+     },
+     {
+      "r": 156,
+      "g": 51,
+      "b": 39
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 232,
+      "g": 210,
+      "b": 75
+     },
+     {
+      "r": 209,
+      "g": 170,
+      "b": 57
+     },
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     },
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 209,
+      "g": 170,
+      "b": 57
+     },
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     },
+     {
+      "r": 158,
+      "g": 101,
+      "b": 32
+     },
+     {
+      "r": 158,
+      "g": 101,
+      "b": 32
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 248,
+      "g": 93,
+      "b": 128
+     },
+     {
+      "r": 217,
+      "g": 74,
+      "b": 105
+     },
+     {
+      "r": 159,
+      "g": 59,
+      "b": 82
+     },
+     {
+      "r": 159,
+      "g": 59,
+      "b": 82
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 151,
+      "g": 84,
+      "b": 117
+     },
+     {
+      "r": 102,
+      "g": 54,
+      "b": 89
+     },
+     {
+      "r": 73,
+      "g": 40,
+      "b": 61
+     },
+     {
+      "r": 73,
+      "g": 40,
+      "b": 61
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 35,
+      "g": 50,
+      "b": 77
+     },
+     {
+      "r": 29,
+      "g": 44,
+      "b": 67
+     },
+     {
+      "r": 24,
+      "g": 31,
+      "b": 47
+     },
+     {
+      "r": 24,
+      "g": 31,
+      "b": 47
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 82,
+      "g": 116,
+      "b": 197
+     },
+     {
+      "r": 81,
+      "g": 101,
+      "b": 174
+     },
+     {
+      "r": 61,
+      "g": 80,
+      "b": 131
+     },
+     {
+      "r": 61,
+      "g": 80,
+      "b": 131
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 64,
+      "g": 151,
+      "b": 234
+     },
+     {
+      "r": 20,
+      "g": 118,
+      "b": 192
+     },
+     {
+      "r": 16,
+      "g": 93,
+      "b": 162
+     },
+     {
+      "r": 16,
+      "g": 93,
+      "b": 162
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 50,
+      "g": 140,
+      "b": 167
+     },
+     {
+      "r": 0,
+      "g": 111,
+      "b": 137
+     },
+     {
+      "r": 11,
+      "g": 102,
+      "b": 127
+     },
+     {
+      "r": 11,
+      "g": 102,
+      "b": 127
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 0,
+      "g": 130,
+      "b": 121
+     },
+     {
+      "r": 0,
+      "g": 107,
+      "b": 109
+     },
+     {
+      "r": 0,
+      "g": 81,
+      "b": 98
+     },
+     {
+      "r": 0,
+      "g": 81,
+      "b": 98
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 134,
+      "g": 144,
+      "b": 178
+     },
+     {
+      "r": 122,
+      "g": 119,
+      "b": 153
+     },
+     {
+      "r": 97,
+      "g": 95,
+      "b": 132
+     },
+     {
+      "r": 97,
+      "g": 95,
+      "b": 132
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 121,
+      "g": 100,
+      "b": 186
+     },
+     {
+      "r": 100,
+      "g": 101,
+      "b": 157
+     },
+     {
+      "r": 88,
+      "g": 74,
+      "b": 127
+     },
+     {
+      "r": 88,
+      "g": 74,
+      "b": 127
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 120,
+      "g": 119,
+      "b": 193
+     },
+     {
+      "r": 100,
+      "g": 101,
+      "b": 157
+     },
+     {
+      "r": 74,
+      "g": 82,
+      "b": 128
+     },
+     {
+      "r": 74,
+      "g": 82,
+      "b": 128
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 73,
+      "g": 137,
+      "b": 96
+     },
+     {
+      "r": 65,
+      "g": 116,
+      "b": 85
+     },
+     {
+      "r": 50,
+      "g": 92,
+      "b": 64
+     },
+     {
+      "r": 50,
+      "g": 92,
+      "b": 64
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 47,
+      "g": 105,
+      "b": 12
+     },
+     {
+      "r": 34,
+      "g": 89,
+      "b": 24
+     },
+     {
+      "r": 23,
+      "g": 74,
+      "b": 27
+     },
+     {
+      "r": 23,
+      "g": 74,
+      "b": 27
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 125,
+      "g": 164,
+      "b": 45
+     },
+     {
+      "r": 81,
+      "g": 136,
+      "b": 34
+     },
+     {
+      "r": 47,
+      "g": 105,
+      "b": 12
+     },
+     {
+      "r": 47,
+      "g": 105,
+      "b": 12
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 107,
+      "g": 132,
+      "b": 45
+     },
+     {
+      "r": 88,
+      "g": 113,
+      "b": 44
+     },
+     {
+      "r": 76,
+      "g": 95,
+      "b": 51
+     },
+     {
+      "r": 76,
+      "g": 95,
+      "b": 51
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 150,
+      "g": 154,
+      "b": 38
+     },
+     {
+      "r": 124,
+      "g": 131,
+      "b": 30
+     },
+     {
+      "r": 97,
+      "g": 115,
+      "b": 8
+     },
+     {
+      "r": 97,
+      "g": 115,
+      "b": 8
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 113,
+      "g": 149,
+      "b": 125
+     },
+     {
+      "r": 91,
+      "g": 123,
+      "b": 105
+     },
+     {
+      "r": 71,
+      "g": 101,
+      "b": 90
+     },
+     {
+      "r": 71,
+      "g": 101,
+      "b": 90
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 56,
+      "g": 81,
+      "b": 64
+     },
+     {
+      "r": 47,
+      "g": 63,
+      "b": 56
+     },
+     {
+      "r": 26,
+      "g": 51,
+      "b": 44
+     },
+     {
+      "r": 26,
+      "g": 51,
+      "b": 44
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 0,
+      "g": 191,
+      "b": 163
+     },
+     {
+      "r": 0,
+      "g": 160,
+      "b": 135
+     },
+     {
+      "r": 0,
+      "g": 130,
+      "b": 121
+     },
+     {
+      "r": 0,
+      "g": 130,
+      "b": 121
+     }
+    ]
+   }
+  ]
+ }
+}

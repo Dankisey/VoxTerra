@@ -36,7 +36,7 @@ namespace _Project.Code.Editor.Content
             _container.Bind<GuidReferenceFinder>().AsSingle();
             _container.Bind<PlayModeStartScene>().AsSingle();
             _container.Bind<CreatureArtAssets>().AsSingle();
-            _container.Bind<WerewolfContentMenu>().AsSingle();
+            _container.Bind<WolfContentMenu>().AsSingle();
             _container.Bind<EntitasInspectorStyleAliases>().AsSingle();
             _container.Bind<GoblinCarriedTrack>().AsSingle();
             _container.Bind<GoblinContentBuilder>().AsSingle();

@@ -94,8 +94,8 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
                     continue;
 
                 CreateOnBone(view, part, objects, renderers, renderParts, RenderPartKind.Attachment);
-                hasMiddle |= part.Bone == CreatureBone.TailMiddle;
-                hasTip |= part.Bone == CreatureBone.TailTip;
+                hasMiddle |= IsOnBone(part, CreatureBone.TailMiddle);
+                hasTip |= IsOnBone(part, CreatureBone.TailTip);
             }
 
             view.SetTailChainPresent(hasMiddle && hasTip);
@@ -123,6 +123,20 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
 
             foreach (CharacterPartPiece piece in part.Pieces)
                 CreatePieceIfBoneExists(view, piece, objects, renderers, renderParts, kind);
+        }
+
+        private bool IsOnBone(CharacterPart part, CreatureBone bone)
+        {
+            if (part.Bone == bone)
+                return true;
+
+            foreach (CharacterPartPiece piece in part.Pieces)
+            {
+                if (piece.Bone == bone)
+                    return true;
+            }
+
+            return false;
         }
 
         private void SetThumbTurnIfHand(CreatureRigView view, CharacterPart part)

@@ -814,7 +814,7 @@ MonoBehaviour:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ab03732f8a986844da47b924c7532505
-    m_Address: Assets/_Project/Settings/Creatures/Werewolf/WerewolfAnimationSettings.asset
+    m_Address: Assets/_Project/Settings/Creatures/Wolf/WolfAnimationSettings.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -844,7 +844,7 @@ MonoBehaviour:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b0112516d5af2f24580c4080bad06697
-    m_Address: Assets/_Project/Settings/Characters/Rigs/WerewolfRig.asset
+    m_Address: Assets/_Project/Settings/Characters/Rigs/WolfRig.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -1006,7 +1006,7 @@ MonoBehaviour:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cb87b5e2f2e1d484199eba3da3c88871
-    m_Address: Assets/_Project/Settings/Creatures/Werewolf/WerewolfLegAnimationSettings.asset
+    m_Address: Assets/_Project/Settings/Creatures/Wolf/WolfLegAnimationSettings.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -1090,7 +1090,7 @@ MonoBehaviour:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e72b15d6870df3a4388d5cb361a22a2a
-    m_Address: Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset
+    m_Address: Assets/_Project/Settings/Creatures/Wolf/Wolf.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

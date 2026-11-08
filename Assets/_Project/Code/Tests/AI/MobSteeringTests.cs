@@ -152,7 +152,7 @@ namespace _Project.Code.Tests.AI
 
             RunTicks(WALK_TICKS);
 
-            Assert.That(wolf.isMobArrived, Is.True, "The werewolf never arrived");
+            Assert.That(wolf.isMobArrived, Is.True, "The wolf never arrived");
             Assert.That(math.distance(wolf.position.Value.xz, goal.xz), Is.LessThan(STOP_DISTANCE + 0.3f));
             Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f));
         }
@@ -178,7 +178,7 @@ namespace _Project.Code.Tests.AI
             }
 
             Assert.That(highest, Is.GreaterThan(GROUND + 0.5f), "Crossed the gap without jumping");
-            Assert.That(wolf.isMobArrived, Is.True, "The werewolf did not reach the point beyond the gap");
+            Assert.That(wolf.isMobArrived, Is.True, "The wolf did not reach the point beyond the gap");
             Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f), "Fell into the trench instead of jumping");
         }
 
@@ -356,7 +356,7 @@ namespace _Project.Code.Tests.AI
                 wasMoving = isMoving;
             }
 
-            Assert.That(startsAndStops, Is.LessThanOrEqualTo(4), "The werewolf jerks while following a slow target");
+            Assert.That(startsAndStops, Is.LessThanOrEqualTo(4), "The wolf jerks while following a slow target");
             Assert.That(math.distance(wolf.position.Value.xz, target.xz), Is.LessThan(CHASE_STOP_DISTANCE + _wolf.RestartMargin + 0.5f));
         }
 

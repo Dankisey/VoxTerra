@@ -90,7 +90,7 @@ namespace _Project.Code.Tests.Movement
             Kick(wolf, new float3(1f, 0f, 0f));
             RunTicks(TICKS_AFTER_KICK);
 
-            Assert.That(wolf.position.Value.x - startX, Is.GreaterThan(0.5f), "Kick did not move the running werewolf");
+            Assert.That(wolf.position.Value.x - startX, Is.GreaterThan(0.5f), "Kick did not move the running wolf");
         }
 
         [Test]
