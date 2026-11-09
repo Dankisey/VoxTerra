@@ -47,7 +47,7 @@ namespace _Project.Code.Tests.Characters
             FirstRace.ApplyHairstylesForAuthoring(
                 new[] { new CharacterRaceOption("Bald", CharacterRaceOption.NO_PART), new CharacterRaceOption("Short", HAIR), new CharacterRaceOption("Long", LONG_HAIR) }
             );
-            FirstRace.ApplyPalettesForAuthoring(ColorsOf(3), ColorsOf(3), ColorsOf(2));
+            FirstRace.ApplyPalettesForAuthoring(ColorsOf(3), ColorsOf(3), ColorsOf(2), ColorsOf(4));
 
             SecondRace = CreateRace("Second");
             SecondRace.ApplyBodyForAuthoring(
@@ -60,11 +60,11 @@ namespace _Project.Code.Tests.Characters
                 FOOT_RIGHT
             );
             SecondRace.ApplyHairstylesForAuthoring(new[] { new CharacterRaceOption("Short", HAIR) });
-            SecondRace.ApplyPalettesForAuthoring(ColorsOf(1), ColorsOf(1), ColorsOf(1));
+            SecondRace.ApplyPalettesForAuthoring(ColorsOf(1), ColorsOf(1), ColorsOf(1), ColorsOf(2));
 
             Catalog = ScriptableObject.CreateInstance<CharacterPartCatalog>();
             _objects.Add(Catalog);
-            Catalog.ApplyForAuthoring(Parts(), new List<CharacterRace> { FirstRace, SecondRace }, ColorsOf(4));
+            Catalog.ApplyForAuthoring(Parts(), new List<CharacterRace> { FirstRace, SecondRace });
         }
 
         public CharacterPartCatalog Catalog { get; }

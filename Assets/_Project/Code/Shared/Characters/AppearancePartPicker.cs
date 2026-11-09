@@ -11,7 +11,7 @@ namespace _Project.Code.Shared.Characters
             bool hasColors = appearance.SkinColor < race.SkinColors.Length
                 && appearance.HairColor < race.HairColors.Length
                 && appearance.EyeColor < race.EyeColors.Length
-                && appearance.ClothingColor < catalog.ClothingColors.Length;
+                && appearance.ClothingColor < race.ClothingColors.Length;
 
             if (hasGender == false || hasColors == false)
                 return false;
@@ -40,7 +40,7 @@ namespace _Project.Code.Shared.Characters
             picked.SkinColor = race.SkinColors[appearance.SkinColor];
             picked.HairColor = race.HairColors[appearance.HairColor];
             picked.EyeColor = race.EyeColors[appearance.EyeColor];
-            picked.ClothingColor = catalog.ClothingColors[appearance.ClothingColor];
+            picked.ClothingColor = race.ClothingColors[appearance.ClothingColor];
 
             return true;
         }

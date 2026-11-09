@@ -56,14 +56,12 @@ namespace _Project.Code.Editor.Characters
             List<CharacterPart> parts = ImportParts(catalog, manifest, folder);
             CharacterRace candidate = CreateRace(manifest, parts);
             List<CharacterRace> races = ReplaceRace(catalog.Races, manifest.id, candidate);
-            ColorRamp[] clothing = RampsOf(manifest.palettes.clothing);
-
             try
             {
-                ValidateCatalog(parts, races, clothing);
+                ValidateCatalog(parts, races);
                 CharacterRace saved = SaveRace(candidate, manifest);
                 races = ReplaceRace(catalog.Races, manifest.id, saved);
-                catalog.ApplyForAuthoring(parts, races, clothing);
+                catalog.ApplyForAuthoring(parts, races);
                 EditorUtility.SetDirty(catalog);
                 AssetDatabase.SaveAssetIfDirty(catalog);
                 RegisterRace(settings, saved);
@@ -270,7 +268,8 @@ namespace _Project.Code.Editor.Characters
             race.ApplyPalettesForAuthoring(
                 RampsOf(manifest.palettes.skin),
                 RampsOf(manifest.palettes.hair),
-                RampsOf(manifest.palettes.eyes)
+                RampsOf(manifest.palettes.eyes),
+                RampsOf(manifest.palettes.clothing)
             );
 
             return race;
@@ -361,14 +360,14 @@ namespace _Project.Code.Editor.Characters
             return races;
         }
 
-        private void ValidateCatalog(List<CharacterPart> parts, List<CharacterRace> races, ColorRamp[] clothing)
+        private void ValidateCatalog(List<CharacterPart> parts, List<CharacterRace> races)
         {
             CharacterPartCatalog candidate = ScriptableObject.CreateInstance<CharacterPartCatalog>();
             List<string> errors = new List<string>();
 
             try
             {
-                candidate.ApplyForAuthoring(parts, races, clothing);
+                candidate.ApplyForAuthoring(parts, races);
                 _validator.TryValidateParts(parts, errors);
                 _validator.TryValidateRaces(candidate, errors);
 

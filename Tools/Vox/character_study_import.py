@@ -249,6 +249,24 @@ BOOT_BAKED = {
     (49, 34, 42): (GROUP_NONE, 0),
     (254, 223, 177): (GROUP_NONE, 0),
 }
+# Orc clothing is hide: the loincloth, the female chest band, boot wraps, and hair ties.
+ORC_HIDE = {
+    (126, 97, 68): (GROUP_CLOTHING, 0),
+    (97, 74, 60): (GROUP_CLOTHING, 1),
+    (69, 49, 37): (GROUP_CLOTHING, 2),
+}
+# The fur hem keeps its natural sand color; the leather belt and its bone toggle are baked too.
+LOINCLOTH_BAKED = {
+    (221, 191, 154): (GROUP_NONE, 0),
+    (192, 165, 136): (GROUP_NONE, 0),
+    (49, 34, 42): (GROUP_NONE, 0),
+    (29, 29, 33): (GROUP_NONE, 0),
+}
+# Option 0 keeps the drawn hide; the rest go from light rawhide to near black.
+ORC_HIDE_RAMPS = [
+    ramp("7e6144", "614a3c", "453125"), ramp("c0a588", "9e8a6e", "7e6c54"), ramp("b29062", "997951", "7e6144"), ramp("ad6e51", "9a624c", "885041"),
+    ramp("9a624c", "885041", "733d3b"), ramp("9e8c79", "857565", "625d54"), ramp("5e4646", "4a353c", "31222a"), ramp("48474d", "2d3136", "1d1d21"),
+]
 ORC_TUSKS = ("Small", "Large", "Broken")
 
 
@@ -283,24 +301,24 @@ ORC = {
     ],
     "parts": [
         {"name": "OrcMaleHead", "id": 37, "slot": "Head", "bone": "Head", "pivot": [17, 0, 11], "roles": roles(ORC_SKIN, ORC_EYES, ORC_FACE_BAKED)},
-        {"name": "OrcMaleTorso", "id": 38, "slot": "Torso", "bone": "Hips", "pivot": [13, 0, 7], "roles": roles(ORC_SKIN, CLOTHING)},
+        {"name": "OrcMaleTorso", "id": 38, "slot": "Torso", "bone": "Hips", "pivot": [13, 7, 7], "roles": roles(ORC_SKIN, ORC_HIDE, LOINCLOTH_BAKED, TUSK_BAKED)},
         {"name": "OrcFemaleHead", "id": 42, "slot": "Head", "bone": "Head", "pivot": [17, 0, 11], "roles": roles(ORC_SKIN, ORC_EYES, ORC_FACE_BAKED)},
-        {"name": "OrcFemaleTorso", "id": 43, "slot": "Torso", "bone": "Hips", "pivot": [9, 0, 7], "roles": roles(ORC_SKIN, CLOTHING)},
+        {"name": "OrcFemaleTorso", "id": 43, "slot": "Torso", "bone": "Hips", "pivot": [10, 6, 8], "roles": roles(ORC_SKIN, ORC_HIDE, LOINCLOTH_BAKED, TUSK_BAKED)},
         {"name": "OrcHairMohawk", "id": 47, "slot": "Attachment", "bone": "Head", "pivot": [2, -19, 10], "roles": ORC_HAIR},
-        {"name": "OrcHairTopknot", "id": 48, "slot": "Attachment", "bone": "Head", "pivot": [5, -19, 14], "roles": roles(ORC_HAIR, CLOTHING)},
+        {"name": "OrcHairTopknot", "id": 48, "slot": "Attachment", "bone": "Head", "pivot": [5, -19, 14], "roles": roles(ORC_HAIR, ORC_HIDE)},
         {"name": "OrcTusksSmall", "id": 50, "slot": "Attachment", "bone": "Head", "pivot": [7, -6, -11], "roles": TUSK_BAKED},
         {"name": "OrcTusksLarge", "id": 51, "slot": "Attachment", "bone": "Head", "pivot": [8, -6, -10], "roles": TUSK_BAKED},
         {"name": "OrcTusksBroken", "id": 52, "slot": "Attachment", "bone": "Head", "pivot": [8, -6, -11], "roles": TUSK_BAKED},
         {"name": "OrcMaleBrows", "id": 103, "slot": "Attachment", "bone": "Head", "pivot": [8, -13, -9], "roles": ORC_HAIR},
         {"name": "OrcFemaleBrows", "id": 104, "slot": "Attachment", "bone": "Head", "pivot": [8, -14, -9], "roles": ORC_HAIR},
-        {"name": "OrcFootLeft", "id": 105, "slot": "FootLeft", "bone": "LeftFoot", "pivot": [4, 4, 4], "roles": roles(ORC_SKIN, CLOTHING, BOOT_BAKED)},
-        {"name": "OrcFootRight", "id": 106, "slot": "FootRight", "bone": "RightFoot", "pivot": [4, 4, 4], "roles": roles(ORC_SKIN, CLOTHING, BOOT_BAKED)},
+        {"name": "OrcFootLeft", "id": 105, "slot": "FootLeft", "bone": "LeftFoot", "pivot": [4, 4, 4], "roles": roles(ORC_SKIN, ORC_HIDE, BOOT_BAKED)},
+        {"name": "OrcFootRight", "id": 106, "slot": "FootRight", "bone": "RightFoot", "pivot": [4, 4, 4], "roles": roles(ORC_SKIN, ORC_HIDE, BOOT_BAKED)},
     ],
     "palettes": {
         "skin": ORC_SKIN_RAMPS,
         "hair": ORC_HAIR_RAMPS,
         "eyes": EYE_RAMPS,
-        "clothing": CLOTHING_RAMPS,
+        "clothing": ORC_HIDE_RAMPS,
     },
 }
 

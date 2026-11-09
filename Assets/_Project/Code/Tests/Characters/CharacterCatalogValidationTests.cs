@@ -218,7 +218,7 @@ namespace _Project.Code.Tests.Characters
         {
             using TestCharacterCatalog content = new TestCharacterCatalog();
 
-            content.SecondRace.ApplyPalettesForAuthoring(content.ColorsOf(1), new ColorRamp[0], content.ColorsOf(1));
+            content.SecondRace.ApplyPalettesForAuthoring(content.ColorsOf(1), new ColorRamp[0], content.ColorsOf(1), content.ColorsOf(1));
 
             Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
         }
@@ -236,7 +236,7 @@ namespace _Project.Code.Tests.Characters
                 CreatureBone.LeftLittleIntermediate
             );
 
-            content.Catalog.ApplyForAuthoring(parts, new List<CharacterRace>(content.Catalog.Races), content.Catalog.ClothingColors);
+            content.Catalog.ApplyForAuthoring(parts, new List<CharacterRace>(content.Catalog.Races));
 
             Assert.IsFalse(_characterCatalogValidator.TryValidateRaces(content.Catalog, _errors));
             StringAssert.Contains(CreatureBone.LeftLittleDistal.ToString(), Join());

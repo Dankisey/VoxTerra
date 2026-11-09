@@ -10,5 +10,5 @@ ScriptedImporter:
   script: {fileID: 11500000, guid: 9fcd805e31217214f9f2fa1753869af2, type: 3}
   _detail: 2
   _pivot: 2
-  _customPivotVoxels: {x: 13, y: 0, z: 7}
+  _customPivotVoxels: {x: 13, y: 7, z: 7}
   _hasColorGroups: 1

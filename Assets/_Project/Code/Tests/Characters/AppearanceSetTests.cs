@@ -162,14 +162,14 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void Pick_PaletteIndexes_GiveRaceAndClothingColors()
+        public void Pick_PaletteIndexes_GiveTheRaceColors()
         {
             Assert.IsTrue(_picker.TryPick(_content.FullFirstRaceAppearance, _content.Catalog, _picked));
 
             Assert.AreEqual(_content.FirstRace.SkinColors[2], _picked.SkinColor);
             Assert.AreEqual(_content.FirstRace.HairColors[1], _picked.HairColor);
             Assert.AreEqual(_content.FirstRace.EyeColors[1], _picked.EyeColor);
-            Assert.AreEqual(_content.Catalog.ClothingColors[3], _picked.ClothingColor);
+            Assert.AreEqual(_content.FirstRace.ClothingColors[3], _picked.ClothingColor);
         }
 
         [Test]
@@ -293,7 +293,7 @@ namespace _Project.Code.Tests.Characters
                 _content.PartOf(REPLACEMENT_HEAD, CharacterSlot.Head)
             };
             List<CharacterRace> races = new List<CharacterRace>(_content.Catalog.Races);
-            _content.Catalog.ApplyForAuthoring(parts, races, _content.Catalog.ClothingColors);
+            _content.Catalog.ApplyForAuthoring(parts, races);
         }
     }
 }

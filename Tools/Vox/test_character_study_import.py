@@ -133,11 +133,22 @@ class HumanStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
 
 class OrcStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
     race = study.ORC
-    palette_counts = {"skin": 16, "hair": 32, "eyes": 32, "clothing": 32}
+    palette_counts = {"skin": 16, "hair": 32, "eyes": 32, "clothing": 8}
+    shared_palettes = ("eyes",)
 
-    def test_EyesAndClothing_AreTheSharedPalettes(self):
-        self.assertEqual(self.race["palettes"]["clothing"], study.HUMAN["palettes"]["clothing"])
+    def test_Eyes_UseTheSharedPalette(self):
         self.assertEqual(self.race["palettes"]["eyes"], study.HUMAN["palettes"]["eyes"])
+
+    def test_Clothing_IsTheOrcHidePalette_StartingWithTheDrawnHide(self):
+        self.assertEqual(self.race["palettes"]["clothing"], study.ORC_HIDE_RAMPS)
+        self.assertEqual(self.race["palettes"]["clothing"][0], sorted(study.ORC_HIDE, key=lambda color: study.ORC_HIDE[color][1]))
+
+    def test_BootLeather_StaysBaked_WhileTheWrapsFollowTheHide(self):
+        for name in ("OrcFootLeft", "OrcFootRight"):
+            part = next(part for part in self.race["parts"] if part["name"] == name)
+
+            self.assertEqual(part["roles"][(97, 74, 60)], (study.GROUP_NONE, 0), name)
+            self.assertEqual(part["roles"][(126, 97, 68)], (study.GROUP_CLOTHING, 0), name)
 
 
 class WolfStudyImportTests(RaceStudyImportChecks, unittest.TestCase):

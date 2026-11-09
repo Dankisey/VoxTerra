@@ -23,10 +23,13 @@ MonoBehaviour:
     _features:
     - _name: Small
       _part: 50
+      _partSwaps: []
     - _name: Large
       _part: 51
+      _partSwaps: []
     - _name: Broken
       _part: 52
+      _partSwaps: []
     _bodyAttachments: 67
   - _name: Female
     _headPart: 42
@@ -36,10 +39,13 @@ MonoBehaviour:
     _features:
     - _name: Small
       _part: 50
+      _partSwaps: []
     - _name: Large
       _part: 51
+      _partSwaps: []
     - _name: Broken
       _part: 52
+      _partSwaps: []
     _bodyAttachments: 68
   _handLeftPart: 99
   _handRightPart: 100
@@ -49,11 +55,15 @@ MonoBehaviour:
   _hairstyles:
   - _name: Mohawk
     _part: 47
+    _partSwaps: []
   - _name: Topknot
     _part: 48
+    _partSwaps: []
   - _name: Bald
     _part: 0
+    _partSwaps: []
   _faceTitle: Face
+  _hasClothing: 1
   _skinColors:
   - _base: {r: 0.7058824, g: 0.6666667, b: 0.2, a: 1}
     _firstShade: {r: 0.5882353, g: 0.6039216, b: 0.14901961, a: 1}
@@ -377,3 +387,36 @@ MonoBehaviour:
     _firstShade: {r: 1, g: 0.85882354, b: 1, a: 1}
     _secondShade: {r: 1, g: 0.85882354, b: 1, a: 1}
     _thirdShade: {r: 1, g: 0.85882354, b: 1, a: 1}
+  _clothingColors:
+  - _base: {r: 0.49411765, g: 0.38039216, b: 0.26666668, a: 1}
+    _firstShade: {r: 0.38039216, g: 0.2901961, b: 0.23529412, a: 1}
+    _secondShade: {r: 0.27058825, g: 0.19215687, b: 0.14509805, a: 1}
+    _thirdShade: {r: 0.27058825, g: 0.19215687, b: 0.14509805, a: 1}
+  - _base: {r: 0.7529412, g: 0.64705884, b: 0.53333336, a: 1}
+    _firstShade: {r: 0.61960787, g: 0.5411765, b: 0.43137255, a: 1}
+    _secondShade: {r: 0.49411765, g: 0.42352942, b: 0.32941177, a: 1}
+    _thirdShade: {r: 0.49411765, g: 0.42352942, b: 0.32941177, a: 1}
+  - _base: {r: 0.69803923, g: 0.5647059, b: 0.38431373, a: 1}
+    _firstShade: {r: 0.6, g: 0.4745098, b: 0.31764707, a: 1}
+    _secondShade: {r: 0.49411765, g: 0.38039216, b: 0.26666668, a: 1}
+    _thirdShade: {r: 0.49411765, g: 0.38039216, b: 0.26666668, a: 1}
+  - _base: {r: 0.6784314, g: 0.43137255, b: 0.31764707, a: 1}
+    _firstShade: {r: 0.6039216, g: 0.38431373, b: 0.29803923, a: 1}
+    _secondShade: {r: 0.53333336, g: 0.3137255, b: 0.25490198, a: 1}
+    _thirdShade: {r: 0.53333336, g: 0.3137255, b: 0.25490198, a: 1}
+  - _base: {r: 0.6039216, g: 0.38431373, b: 0.29803923, a: 1}
+    _firstShade: {r: 0.53333336, g: 0.3137255, b: 0.25490198, a: 1}
+    _secondShade: {r: 0.4509804, g: 0.23921569, b: 0.23137255, a: 1}
+    _thirdShade: {r: 0.4509804, g: 0.23921569, b: 0.23137255, a: 1}
+  - _base: {r: 0.61960787, g: 0.54901963, b: 0.4745098, a: 1}
+    _firstShade: {r: 0.52156866, g: 0.45882353, b: 0.39607844, a: 1}
+    _secondShade: {r: 0.38431373, g: 0.3647059, b: 0.32941177, a: 1}
+    _thirdShade: {r: 0.38431373, g: 0.3647059, b: 0.32941177, a: 1}
+  - _base: {r: 0.36862746, g: 0.27450982, b: 0.27450982, a: 1}
+    _firstShade: {r: 0.2901961, g: 0.20784314, b: 0.23529412, a: 1}
+    _secondShade: {r: 0.19215687, g: 0.13333334, b: 0.16470589, a: 1}
+    _thirdShade: {r: 0.19215687, g: 0.13333334, b: 0.16470589, a: 1}
+  - _base: {r: 0.28235295, g: 0.2784314, b: 0.3019608, a: 1}
+    _firstShade: {r: 0.1764706, g: 0.19215687, b: 0.21176471, a: 1}
+    _secondShade: {r: 0.11372549, g: 0.11372549, b: 0.12941177, a: 1}
+    _thirdShade: {r: 0.11372549, g: 0.11372549, b: 0.12941177, a: 1}

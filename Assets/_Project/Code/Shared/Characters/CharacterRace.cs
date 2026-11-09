@@ -41,6 +41,9 @@ namespace _Project.Code.Shared.Characters
         [Tooltip("Color ramps for eye voxels. Eye whites keep their drawn color.")]
         [SerializeField] private ColorRamp[] _eyeColors = new ColorRamp[0];
 
+        [Tooltip("Color ramps for clothing voxels: underwear, loincloths, sandal straps, and hair ties.")]
+        [SerializeField] private ColorRamp[] _clothingColors = new ColorRamp[0];
+
         public byte Id => _id;
         public string DisplayName => _displayName;
         public CharacterGender[] Genders => _genders;
@@ -55,6 +58,7 @@ namespace _Project.Code.Shared.Characters
         public ColorRamp[] SkinColors => _skinColors;
         public ColorRamp[] HairColors => _hairColors;
         public ColorRamp[] EyeColors => _eyeColors;
+        public ColorRamp[] ClothingColors => _clothingColors;
 
         public void ApplyBodyForAuthoring(byte id, string displayName, CharacterGender[] genders, byte handLeft, byte handRight, byte footLeft, byte footRight)
         {
@@ -83,11 +87,12 @@ namespace _Project.Code.Shared.Characters
             _hasClothing = hasClothing;
         }
 
-        public void ApplyPalettesForAuthoring(ColorRamp[] skinColors, ColorRamp[] hairColors, ColorRamp[] eyeColors)
+        public void ApplyPalettesForAuthoring(ColorRamp[] skinColors, ColorRamp[] hairColors, ColorRamp[] eyeColors, ColorRamp[] clothingColors)
         {
             _skinColors = skinColors;
             _hairColors = hairColors;
             _eyeColors = eyeColors;
+            _clothingColors = clothingColors;
         }
     }
 }

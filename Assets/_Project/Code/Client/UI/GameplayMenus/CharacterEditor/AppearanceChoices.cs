@@ -109,9 +109,6 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
         {
             CharacterRace race = RaceOf(appearance);
 
-            if (palette == AppearancePalette.Clothing)
-                return _catalog.ClothingColors;
-
             if (race == null)
                 return Array.Empty<ColorRamp>();
 
@@ -119,7 +116,8 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
             {
                 AppearancePalette.Skin => race.SkinColors,
                 AppearancePalette.Hair => race.HairColors,
-                _ => race.EyeColors
+                AppearancePalette.Eyes => race.EyeColors,
+                _ => race.ClothingColors
             };
         }
 

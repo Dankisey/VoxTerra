@@ -63,10 +63,10 @@ namespace _Project.Code.Editor.Characters
 
             try
             {
-                ValidateCatalog(parts, races, catalog.ClothingColors);
+                ValidateCatalog(parts, races);
                 CharacterRace saved = SaveRace(candidate);
                 races = ReplaceRace(catalog.Races, saved);
-                catalog.ApplyForAuthoring(parts, races, catalog.ClothingColors);
+                catalog.ApplyForAuthoring(parts, races);
                 EditorUtility.SetDirty(catalog);
                 AssetDatabase.SaveAssetIfDirty(catalog);
                 RegisterRace(settings, saved);
@@ -89,7 +89,7 @@ namespace _Project.Code.Editor.Characters
             CharacterPartCatalog catalog = root.CharacterCatalog;
 
             if (catalog.Races.Count == 0 || catalog.Races[0] == null)
-                throw new InvalidOperationException("The character catalog needs a reference race for the shared feet and hand offsets.");
+                throw new InvalidOperationException("The character catalog needs a reference race for the shared feet, hand offsets, and clothing colors.");
 
             if (root.CharacterRig == null)
                 throw new InvalidOperationException("GameplayAssets must reference the shared character rig.");
@@ -259,7 +259,7 @@ namespace _Project.Code.Editor.Characters
             );
             race.ApplyRowTitlesForAuthoring("Hairstyle", "Eyes");
             race.ApplyHairstylesForAuthoring(Array.Empty<CharacterRaceOption>());
-            race.ApplyPalettesForAuthoring(ColorsOf(manifest.skinColors), new[] { new ColorRamp(Color.white) }, ColorsOf(manifest.eyeColors));
+            race.ApplyPalettesForAuthoring(ColorsOf(manifest.skinColors), new[] { new ColorRamp(Color.white) }, ColorsOf(manifest.eyeColors), reference.ClothingColors);
 
             return race;
         }
@@ -311,14 +311,14 @@ namespace _Project.Code.Editor.Characters
             return races;
         }
 
-        private void ValidateCatalog(List<CharacterPart> parts, List<CharacterRace> races, ColorRamp[] clothes)
+        private void ValidateCatalog(List<CharacterPart> parts, List<CharacterRace> races)
         {
             CharacterPartCatalog candidate = ScriptableObject.CreateInstance<CharacterPartCatalog>();
             List<string> errors = new List<string>();
 
             try
             {
-                candidate.ApplyForAuthoring(parts, races, clothes);
+                candidate.ApplyForAuthoring(parts, races);
                 _validator.TryValidateParts(parts, errors);
                 _validator.TryValidateRaces(candidate, errors);
 

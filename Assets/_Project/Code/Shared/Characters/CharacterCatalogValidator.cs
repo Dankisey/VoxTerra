@@ -9,7 +9,6 @@ namespace _Project.Code.Shared.Characters
         private const byte NO_PART = 0;
         private const byte NO_RACE = 0;
         private const int MAX_CHOICES = byte.MaxValue + 1;
-        private const string CLOTHING_TITLE = "Catalog clothing";
 
         private readonly CreatureBone[] _leftFingerBones =
         {
@@ -50,8 +49,6 @@ namespace _Project.Code.Shared.Characters
 
             if (catalog.Races.Count == 0)
                 errors.Add("Catalog: at least one race is required");
-
-            ValidatePalette(CLOTHING_TITLE, catalog.ClothingColors, errors);
 
             for (int index = 0; index < catalog.Races.Count; index++)
                 ValidateRace(catalog.Races[index], catalog.Parts, seenIds, errors);
@@ -116,6 +113,7 @@ namespace _Project.Code.Shared.Characters
             ValidatePalette(title + " skin", race.SkinColors, errors);
             ValidatePalette(title + " hair", race.HairColors, errors);
             ValidatePalette(title + " eyes", race.EyeColors, errors);
+            ValidatePalette(title + " clothing", race.ClothingColors, errors);
         }
 
         private void ValidateBodyAttachments(string title, byte[] attachments, IReadOnlyList<CharacterPart> parts, List<string> errors)
