@@ -7,6 +7,12 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
     // Ramp colors are written as vectors, so the shader reads them raw, the same way it reads vertex and block colors.
     public sealed class ColorGroupPainter
     {
+        public const int PALE_FUR_STEP = 1;
+        public const int PALE_FUR_SHADE_STEP = 2;
+        public const float PALE_FUR_SHARE = 0.83f;
+        public const float PALE_FUR_SHADE_SHARE = 0.55f;
+
+        private readonly Color _paleFurWhite = new(238f / 255f, 238f / 255f, 231f / 255f);
         private readonly int[] _skinIds;
         private readonly int[] _hairIds;
         private readonly int[] _eyeIds;
@@ -50,6 +56,15 @@ namespace _Project.Code.Client.Presentation.Characters.Rig
             bool hasColor = ids != null && properties.HasVector(ids[rampStep]);
 
             Color color = hasColor ? (Color)properties.GetVector(ids[rampStep]) : Color.white;
+
+            bool isPaleFur = group == CharacterColorGroup.SkinLight && step == PALE_FUR_STEP;
+            bool isPaleFurShade = group == CharacterColorGroup.SkinLight && step == PALE_FUR_SHADE_STEP;
+
+            if (isPaleFur)
+                return Color.Lerp(color, _paleFurWhite, PALE_FUR_SHARE);
+
+            if (isPaleFurShade)
+                return Color.Lerp(color, _paleFurWhite, PALE_FUR_SHADE_SHARE);
 
             return group switch
             {

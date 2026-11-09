@@ -101,6 +101,11 @@ Shader "VoxTerra/Character Vertex Color"
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
+            // Pale fur values match ColorGroupPainter, which colors death cubes the same way.
+            static const half3 PALE_FUR_WHITE = half3(238.0h / 255.0h, 238.0h / 255.0h, 231.0h / 255.0h);
+            static const half PALE_FUR_SHARE = 0.83h;
+            static const half PALE_FUR_SHADE_SHARE = 0.55h;
+
             // Groups match CharacterColorGroup and steps match ColorRamp; the vox importer writes both into UV1.
             half3 RampColorOf(float4 base, float4 first, float4 second, float4 third, int step)
             {
@@ -158,6 +163,13 @@ Shader "VoxTerra/Character Vertex Color"
                     );
 
                 half3 skin = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _SkinColor).rgb;
+
+                // Steps 1 and 2 of the light skin row are pale fur and its shade: the fur mixed toward a warm white.
+                if (index == 5 && step == 1)
+                    return lerp(skin, PALE_FUR_WHITE, PALE_FUR_SHARE);
+
+                if (index == 5 && step == 2)
+                    return lerp(skin, PALE_FUR_WHITE, PALE_FUR_SHADE_SHARE);
 
                 if (index == 5)
                     return saturate(skin * 0.82h + 49.0h / 255.0h) * (255.0h / 254.0h);

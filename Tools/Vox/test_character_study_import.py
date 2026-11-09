@@ -95,6 +95,7 @@ class PartStudyImportChecks:
 
 class RaceStudyImportChecks(PartStudyImportChecks):
     palette_counts = {}
+    shared_palettes = ()
 
     def test_EachPalette_HoldsTheAcceptedStudyLook(self):
         palettes = self.race["palettes"]
@@ -106,7 +107,7 @@ class RaceStudyImportChecks(PartStudyImportChecks):
                     roles_by_group.setdefault(group, {})[step] = color
 
         groups = {"skin": study.GROUP_SKIN, "hair": study.GROUP_HAIR, "eyes": study.GROUP_EYES, "clothing": study.GROUP_CLOTHING}
-        expected = {key: roles_by_group[group] for key, group in groups.items() if group in roles_by_group}
+        expected = {key: roles_by_group[group] for key, group in groups.items() if group in roles_by_group and key not in self.shared_palettes}
 
         for key, steps in expected.items():
             accepted = [steps[step] for step in sorted(steps)]
@@ -141,7 +142,8 @@ class OrcStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
 
 class WolfStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
     race = study.WOLF
-    palette_counts = {"skin": 16, "hair": 16, "eyes": 16, "clothing": 32}
+    palette_counts = {"skin": 16, "hair": 32, "eyes": 32, "clothing": 32}
+    shared_palettes = ("eyes",)
 
     def part(self, name):
         return next(part for part in self.race["parts"] if part["name"] == name)
@@ -209,9 +211,18 @@ class WolfStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
                     self.assertEqual(self.part(source)["slot"], self.part(target)["slot"], target)
                     self.assertIn(marking, target)
 
-    def test_TemporaryPalettes_StartWithTheDrawnColors(self):
+    def test_Palettes_StartWithTheDrawnColors(self):
         self.assertEqual(self.race["palettes"]["skin"][0], study.WOLF_DRAWN_FUR)
         self.assertEqual(self.race["palettes"]["hair"][0], study.WOLF_DRAWN_MANE)
+
+    def test_Eyes_UseTheSharedPalette(self):
+        self.assertEqual(self.race["palettes"]["eyes"], study.EYE_RAMPS)
+
+    def test_PaleFur_FollowsTheChosenFurOnTheLightSkinRow(self):
+        torso = study.WOLF_BODY_ROLES
+
+        self.assertEqual(torso[(222, 224, 220)], (study.GROUP_SKIN_LIGHT, study.PALE_FUR_STEP))
+        self.assertEqual(torso[(196, 200, 200)], (study.GROUP_SKIN_LIGHT, study.PALE_FUR_SHADE_STEP))
 
 
 if __name__ == "__main__":

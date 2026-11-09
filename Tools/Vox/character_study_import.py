@@ -24,6 +24,9 @@ GROUP_SKIN = 1
 GROUP_HAIR = 2
 GROUP_EYES = 3
 GROUP_CLOTHING = 4
+GROUP_SKIN_LIGHT = 5
+PALE_FUR_STEP = 1
+PALE_FUR_SHADE_STEP = 2
 GROUP_ROW_SIZE = 32
 COLORS_PER_RAMP_STEP = 8
 RAMP_STEP_COUNT = 4
@@ -314,10 +317,12 @@ WOLF_MANE = {
 WOLF_EYES = {
     (218, 157, 54): (GROUP_EYES, 0),
 }
-# Pale fur keeps its drawn color until the wolf palettes decide its role.
+# The shader mixes the chosen fur toward white on these steps of the light skin row.
+WOLF_PALE_FUR = {
+    (222, 224, 220): (GROUP_SKIN_LIGHT, PALE_FUR_STEP),
+    (196, 200, 200): (GROUP_SKIN_LIGHT, PALE_FUR_SHADE_STEP),
+}
 WOLF_BAKED = {
-    (222, 224, 220): (GROUP_NONE, 0),
-    (196, 200, 200): (GROUP_NONE, 0),
     (70, 52, 60): (GROUP_NONE, 0),
     (36, 40, 49): (GROUP_NONE, 0),
     (214, 170, 168): (GROUP_NONE, 0),
@@ -326,7 +331,7 @@ WOLF_BAKED = {
     (245, 240, 222): (GROUP_NONE, 0),
     (30, 26, 28): (GROUP_NONE, 0),
 }
-WOLF_BODY_ROLES = roles(WOLF_FUR, WOLF_EYES, WOLF_BAKED)
+WOLF_BODY_ROLES = roles(WOLF_FUR, WOLF_PALE_FUR, WOLF_EYES, WOLF_BAKED)
 # Fingers are 3 voxels wide on joints 2.5 voxels apart, so each finger's pieces take its own half-voxel depth shift.
 WOLF_FINGER_DEPTHS = {"Thumb": 1.5, "Index": 1.0, "Middle": 1.5, "Little": 2.0}
 WOLF_FINGER_PHALANGES = {
@@ -384,30 +389,26 @@ WOLF_FIRST_CLASSIC_ID = 109
 WOLF_FIRST_MARKED_ID = 120
 WOLF_MARKED_PART_COUNT = 10
 
-# Temporary until the wolf palettes: option 0 is the drawn look, the others scale it toward the earlier 16 wolf colors.
+# Fur steps: base, shade, dark edge (brows, tail tip), deep core (Dark Crown). Option 0 keeps the drawn colors;
+# the gray row and the warm row take their steps from Duel256.
 WOLF_DRAWN_FUR = [(142, 153, 164), (120, 130, 143), (92, 100, 114), (52, 61, 80)]
 WOLF_DRAWN_MANE = [(72, 84, 104), (52, 61, 80)]
-WOLF_EARLIER_FUR = [(185, 199, 213), (217, 225, 232), (255, 253, 242), (91, 100, 113),
-                    (53, 63, 76), (184, 169, 151), (154, 125, 102), (183, 133, 94),
-                    (211, 179, 123), (232, 209, 171), (248, 231, 200), (197, 190, 180),
-                    (157, 178, 194), (122, 144, 163), (139, 145, 151), (68, 72, 80)]
-WOLF_EARLIER_MANE = [(120, 143, 170), (220, 227, 233), (249, 244, 227), (86, 95, 108),
-                     (48, 58, 73), (173, 157, 140), (131, 101, 80), (177, 115, 77),
-                     (204, 167, 105), (222, 196, 149), (241, 220, 182), (187, 179, 165),
-                     (145, 166, 184), (104, 125, 149), (130, 135, 141), (57, 62, 71)]
-WOLF_EYE_COLORS = [(218, 157, 54), (221, 132, 39), (228, 181, 85), (126, 84, 47),
-                   (146, 125, 67), (126, 137, 67), (100, 151, 83), (151, 180, 135),
-                   (69, 151, 148), (167, 211, 222), (83, 149, 205), (118, 152, 174),
-                   (183, 192, 195), (176, 104, 58), (92, 65, 46), (237, 211, 142)]
-
-
-def scaled_ramp(base, drawn):
-    """The drawn ramp with every step scaled by base / drawn base per channel."""
-    return [tuple(min(255, round(step[channel] * base[channel] / drawn[0][channel])) for channel in range(3)) for step in drawn]
-
-
-def temporary_ramps(drawn, earlier):
-    return [list(drawn)] + [scaled_ramp(base, drawn) for base in earlier[1:]]
+WOLF_FUR_RAMPS = [
+    WOLF_DRAWN_FUR, ramp("f5f7fa", "cdd2da", "a6aeba", "626871"), ramp("cdd2da", "a6aeba", "828b98", "48474d"), ramp("828b98", "626871", "434549", "222323"),
+    ramp("8690b2", "7a7799", "615f84", "3a4568"), ramp("5b5c69", "48474d", "2d3136", "1d1d21"), ramp("434549", "2d3136", "222323", "1d1d21"), ramp("2d3136", "222323", "1d1d21", "1d1d21"),
+    ramp("fff3d6", "eadbc9", "ccc3b1", "9e8c79"), ramp("aea189", "9e8c79", "857565", "625d54"), ramp("e8cb82", "cca96e", "b29062", "7e6144"), ramp("b29062", "997951", "7e6144", "453125"),
+    ramp("d58d6b", "ad6e51", "9a624c", "733d3b"), ramp("9a624c", "885041", "733d3b", "583126"), ramp("7e6144", "614a3c", "453125", "31222a"), ramp("5e4646", "4a353c", "31222a", "1d1d21"),
+]
+WOLF_MANE_RAMPS = [
+    WOLF_DRAWN_MANE, ramp("f5f7fa", "cdd2da"), ramp("cdd2da", "a6aeba"), ramp("a6aeba", "828b98"),
+    ramp("828b98", "626871"), ramp("5b5c69", "48474d"), ramp("434549", "222323"), ramp("2d3136", "1d1d21"),
+    ramp("96b2d9", "8690b2"), ramp("8690b2", "7a7799"), ramp("615f84", "3a4568"), ramp("4a5280", "323558"),
+    ramp("366b8a", "25466b"), ramp("2d3d72", "28335d"), ramp("3a4568", "282b4a"), ramp("23324d", "181f2f"),
+    ramp("fff3d6", "eadbc9"), ramp("ddbf9a", "c0a588"), ramp("e8cb82", "cca96e"), ramp("cca96e", "b29062"),
+    ramp("997951", "7e6144"), ramp("7e6144", "614a3c"), ramp("5e4646", "4a353c"), ramp("31222a", "1d1d21"),
+    ramp("d58d6b", "ad6e51"), ramp("ad6e51", "885041"), ramp("bf5a3e", "9c3327"), ramp("e98627", "bf5a3e"),
+    ramp("9c3327", "721c03"), ramp("733d3b", "583126"), ramp("975475", "663659"), ramp("7964ba", "584a7f"),
+]
 
 
 def wolf_hand(name, part_id, side, pieces):
@@ -526,9 +527,9 @@ WOLF = {
     "removed": WOLF_OLD_PARTS,
     "parts": wolf_parts(),
     "palettes": {
-        "skin": temporary_ramps(WOLF_DRAWN_FUR, WOLF_EARLIER_FUR),
-        "hair": temporary_ramps(WOLF_DRAWN_MANE, WOLF_EARLIER_MANE),
-        "eyes": [[color] for color in WOLF_EYE_COLORS],
+        "skin": WOLF_FUR_RAMPS,
+        "hair": WOLF_MANE_RAMPS,
+        "eyes": EYE_RAMPS,
         "clothing": CLOTHING_RAMPS,
     },
 }
