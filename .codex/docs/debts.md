@@ -126,6 +126,9 @@ If it returns, apply `.codex/tools/diagnostics/arrow-diag.patch` (`git apply`), 
 - Players in one fight and boss health scaling by group size.
 - Point/specialization respec: allowed, free, or resource-based?
 - Instance timing: [AGENTS.md](../../AGENTS.md) requires them before MVP; [concept.md](concept.md) and [roadmap-to-mvp.md](roadmap-to-mvp.md) place personal islands in M17 after MVP. No explicit deferral was found. Agree the MVP boundary rather than choose from conflicting entries.
+- Racial bonuses for every race (user 2026-11-09): which ones. They keep the shared body, capsule, `BodyHitbox`, and camera.
+- Sacrifice as a mechanic (user 2026-11-09: maybe). Orc and lizardfolk magic come from pantheon worship through sacrifice. A health or other resource cost would break the cooldown-and-charges-only rule for abilities.
+- Beastfolk transformation into a bigger animal form (ability path, user 2026-11-09). Costs: the capsule grows mid-game (forbid it in tight spaces or push the body out), hit history must keep the `BodyHitbox` size per tick for lag-compensated hits and client hit prediction (combat rules), eye height and camera, likely its own rig; a bigger body is easier to hit. Design with the classes work.
 - How to meet MVP's couple of POIs and checkpoint respawn before M11 when structures/obelisks are in M15. Respawn is temporarily at spawn; milestone order is unchanged.
 
 <a id="мир-и-сохранение"></a>

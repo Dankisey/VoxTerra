@@ -100,6 +100,8 @@ A class defines role and abilities; a weapon defines the base moveset: combo, ph
 
 **Race limits class choice** (direction, user 2026-11-08): each race has its own physical and magic class, sometimes also a ranged one; weapon choice inside a class stays. Example: wolf beastfolk hold no weapons, fight with claws that grow with progress, and have a shamanic magic class; orcs use heavy primitive and blunt weapons, simple ranged weapons (sling, slingshot, bow), or occult magic; humans likely plate, swords, crossbows, and ordinary magic. Race still does not change body shape, hitbox, or camera ([races](../decisions/presentation.md#расы)). Detailed class design comes with the classes work.
 
+**Race lore and classes** (direction, user 2026-11-09): lizardfolk are swamp hunters and jungle temple builders. Orc and lizardfolk magic share one source, worship of gods from two pantheons: dark for orcs, light for lizardfolk. Both are worshipped through sacrifice and other grim rites, so dark and light do not mean evil and good. Lizardfolk classes: physical with polearms and dart throwers (spear-throwers) as its weapon types, and a priest of the light pantheon. One beastfolk ability path turns the character into a bigger, stronger, more animal form; its cost is in [debts](debts.md#решить-1). Every race gets racial bonuses later; they do not change body shape, hitbox, or camera.
+
 The current class has **nine active abilities**, with **three selected combat slots** (decision 2026-09-01). Abilities unlock by level; points raise ranks. Empty slots are valid. Abilities may be swapped outside combat; a new ability arrives with no charges and keeps the running cooldown (decision 2026-09-30).
 
 An active ability has phases, charges, and cooldown, with no separate resource. Cooldown returns one charge. The nine current abilities are listed in `milestones-done.md`, M5.
@@ -187,7 +189,7 @@ Death takes nothing away. Players respawn at their last activated obelisk checkp
 
 ## Appearance and animation
 
-The player has a head, torso, two hands, and two feet; intermediate limb segments are not rendered. Parts follow bones rigidly without skinning. Attached face, hair, and hat parts specify a bone and offset. Appearance changes by swapping parts and tint. The current network set allows up to eight attachments. Five races (human, orc, beastfolk, lizardfolk, frogfolk) share one rig and body shape; besides appearance, race only limits class choice ([class](#класс-оружие-и-активные-способности)) ([decision](../decisions/presentation.md#расы)).
+The player has a head, torso, two hands, and two feet; intermediate limb segments are not rendered. Parts follow bones rigidly without skinning. Attached face, hair, and hat parts specify a bone and offset. Appearance changes by swapping parts and tint. The current network set allows up to eight attachments. Five races (human, orc, beastfolk, lizardfolk, frogfolk) share one rig and body shape; besides appearance, race limits class choice and later gives racial bonuses ([class](#класс-оружие-и-активные-способности)) ([decision](../decisions/presentation.md#расы)).
 
 The only seam is head/torso. The torso sits between `Hips` and `UpperChest`, rotates along the segment, and stretches on Y; strong compression flattens its voxels. Parts cost about 6–10 renderers rather than one.
 
