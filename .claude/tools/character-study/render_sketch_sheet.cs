@@ -31,6 +31,8 @@ try
     foreach (System.Collections.Generic.Dictionary<string, string> column in swaps)
         foreach (System.Collections.Generic.KeyValuePair<string, string> swap in column)
         {
+            if (swap.Value.Contains("/Studies/") == false)
+                throw new System.Exception("Swap only sketch copies under Studies; the template rewrites the importer settings of " + swap.Value);
             UnityEditor.AssetDatabase.ImportAsset(swap.Value, UnityEditor.ImportAssetOptions.ForceSynchronousImport);
             _Project.Code.Editor.Vox.VoxImporter importer = (_Project.Code.Editor.Vox.VoxImporter)UnityEditor.AssetImporter.GetAtPath(swap.Value);
             importer.ApplyForAuthoring(_Project.Code.Editor.Vox.VoxDetail.Double, _Project.Code.Editor.Vox.VoxPivot.Custom, pivots.ContainsKey(swap.Value) ? pivots[swap.Value] : pivots[swap.Key]);

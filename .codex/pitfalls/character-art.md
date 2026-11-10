@@ -171,3 +171,9 @@ Fix: divide the grip point by `CreatureRigView.ArmatureScale` (guard uses normal
 ## Extra empty voxel of width shifts the cells
 
 2026-10-31, human Bob shading: the file had one extra empty voxel of width, and the mirror tool in MagicaVoxel worked about the wrong center. The user removed it, which moved every cell by -1 in x (bounds 1..28 became 0..27, mirror sum 29 became 27). Any change of the workspace bounds changes the cell coordinates, so the import pivot must change with it (Bob: pivot x 15 to 14). After each user save, compare the bounds and the mirror-symmetry sum (x + x' of paired cells) with the earlier file.
+
+<a id="рендер-эскизов-переписывает-импорт"></a>
+
+## Sketch render rewrites the importer of swapped files
+
+2026-11-10, lizard female head: a column swapped in the production `Lizard/FemaleHorns.vox`, and its `.meta` lost `_hasColorGroups: 1`. Cause: `render_sketch_sheet.cs` applies a custom pivot and turns off color groups on every swapped file. Fix: swap only copies under `Studies/`; the template now throws on other paths. Restore a touched production `.meta` with git.
