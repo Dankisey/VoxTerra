@@ -97,40 +97,57 @@ def ramp(*hex_colors):
     return [tuple(int(value[index:index + 2], 16) for index in (0, 2, 4)) for value in hex_colors]
 
 
+def hair_ramp(base, drawn_ramp):
+    """Shades keep the brightness ratios of the drawn hair, with the same hue as the base."""
+    if base == drawn_ramp[0]:
+        return ramp(*drawn_ramp)
+
+    drawn = ramp(*drawn_ramp)
+    base_color = ramp(base)[0]
+    steps = [base_color]
+
+    for shade in drawn[1:]:
+        factor = brightness_of(shade) / brightness_of(drawn[0])
+        steps.append(tuple(min(255, int(channel * factor + 0.5)) for channel in base_color))
+
+    return steps
+
+
+def brightness_of(color):
+    return 0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2]
+
+
 # Palettes follow the 8-wide rows of the palette picker: each row is one family, ordered by value or hue.
-# Shades come from the same Duel256 row; hand-tuned human ramps keep their accepted shades.
+# Skin shades come from the same Duel256 row; hand-tuned human ramps keep their accepted shades.
+# Hair shades are the base color scaled by the brightness ratios of the drawn hair (HUMAN_DRAWN_HAIR, ORC_DRAWN_HAIR), so they are not palette colors.
 HUMAN_SKIN_RAMPS = [
     ramp("ffe2cf", "ebbd9d", "d4aeaa", "d5a39a"), ramp("f4a380", "e59a7c", "d79374", "d28d7a"), ramp("fbaa84", "e59a7c", "d58d6b", "d28d7a"), ramp("d79374", "d28d7a", "bf7e63", "c17e7a"),
     ramp("d58d6b", "c17e7a", "ad6e51", "ac6f6e"), ramp("bf7e63", "c17e7a", "a96d58", "ac6f6e"), ramp("ad6e51", "ac6f6e", "9a624c", "98595a"), ramp("a96d58", "ac6f6e", "945d4f", "98595a"),
     ramp("fbeaa3", "ddbf9a", "e8cb82", "c0a588"), ramp("e8cb82", "c0a588", "cca96e", "9e8a6e"), ramp("cca96e", "9e8a6e", "b29062", "7e6c54"), ramp("b29062", "7e6c54", "997951", "725a51"),
     ramp("997951", "725a51", "7e6144", "5e4646"), ramp("945d4f", "98595a", "784c49", "7c4b47"), ramp("885041", "7c4b47", "733d3b", "633432"), ramp("733d3b", "633432", "583126", "49251c"),
 ]
-HUMAN_HAIR_RAMPS = [
-    ramp("1d1d21", "000000", "000000"), ramp("2d3136", "222323", "1d1d21"), ramp("31222a", "1d1d21", "000000"), ramp("4a353c", "31222a", "1d1d21"),
-    ramp("5e4646", "4a353c", "31222a"), ramp("725a51", "5e4646", "4a353c"), ramp("885041", "614a3c", "583126"), ramp("9e8a6e", "7e6c54", "725a51"),
-    ramp("583126", "1d1d21", "000000"), ramp("9a624c", "885041", "733d3b"), ramp("bf5a3e", "945d4f", "9c3327"), ramp("e37840", "cd5e46", "b64d46"),
-    ramp("b29062", "997951", "7e6144"), ramp("cca96e", "b29062", "997951"), ramp("e8cb82", "cca96e", "b29062"), ramp("fbeaa3", "e8cb82", "cca96e"),
-    ramp("48474d", "2d3136", "1d1d21"), ramp("5b5c69", "48474d", "2d3136"), ramp("73737f", "5b5c69", "48474d"), ramp("abaebe", "848795", "73737f"),
-    ramp("bac7db", "abaebe", "848795"), ramp("cdd2da", "a6aeba", "828b98"), ramp("ebf0f6", "bac7db", "abaebe"), ramp("f5f7fa", "a6aeba", "cdd2da"),
-    ramp("b63c35", "82211d", "5e0711"), ramp("f85d80", "d94a69", "9f3b52"), ramp("975475", "663659", "49283d"), ramp("7964ba", "584a7f", "3c3151"),
-    ramp("3d5083", "2d3d72", "28335d"), ramp("008279", "006b6d", "005162"), ramp("498960", "417455", "325c40"), ramp("ba882e", "9e6520", "854f12"),
+HUMAN_DRAWN_HAIR = ["885041", "614a3c", "583126"]
+HUMAN_HAIR_BASES = [
+    "1d1d21", "2d3136", "31222a", "4a353c", "5e4646", "725a51", "885041", "9e8a6e",
+    "583126", "9a624c", "bf5a3e", "e37840", "b29062", "cca96e", "e8cb82", "fbeaa3",
+    "48474d", "5b5c69", "73737f", "abaebe", "bac7db", "cdd2da", "ebf0f6", "f5f7fa",
+    "b63c35", "f85d80", "975475", "7964ba", "3d5083", "008279", "498960", "ba882e",
 ]
+HUMAN_HAIR_RAMPS = [hair_ramp(base, HUMAN_DRAWN_HAIR) for base in HUMAN_HAIR_BASES]
 ORC_SKIN_RAMPS = [
     ramp("b4aa33", "969a26", "7c831e"), ramp("a6cc34", "7da42d", "518822"), ramp("7fbd39", "789e24", "6b842d"), ramp("969a26", "7c831e", "617308"),
     ramp("789e24", "6b842d", "58712c"), ramp("6b842d", "58712c", "4c5f33"), ramp("518822", "2f690c", "225918"), ramp("498960", "417455", "325c40"),
     ramp("55b67d", "498960", "417455"), ramp("87ae8e", "71957d", "5b7b69"), ramp("71957d", "5b7b69", "47655a"), ramp("00a087", "008279", "006b6d"),
     ramp("848795", "73737f", "5b5c69"), ramp("9e8c79", "857565", "625d54"), ramp("ae6b60", "8a5258", "5a3c45"), ramp("997951", "7e6144", "614a3c"),
 ]
-ORC_HAIR_RAMPS = [
-    ramp("1d1d21", "000000"), ramp("2d3136", "000000"), ramp("31222a", "000000"), ramp("4a353c", "1d1d21"),
-    ramp("5e4646", "31222a"), ramp("725a51", "4a353c"), ramp("885041", "583126"), ramp("9e8a6e", "725a51"),
-    ramp("583126", "000000"), ramp("9a624c", "733d3b"), ramp("bf5a3e", "721c03"), ramp("e37840", "b64d46"),
-    ramp("b29062", "7e6144"), ramp("cca96e", "997951"), ramp("e8cb82", "b29062"), ramp("fbeaa3", "cca96e"),
-    ramp("48474d", "1d1d21"), ramp("5b5c69", "2d3136"), ramp("73737f", "48474d"), ramp("abaebe", "73737f"),
-    ramp("bac7db", "848795"), ramp("cdd2da", "828b98"), ramp("ebf0f6", "abaebe"), ramp("f5f7fa", "a6aeba"),
-    ramp("b63c35", "5e0711"), ramp("f85d80", "9f3b52"), ramp("975475", "49283d"), ramp("7964ba", "3c3151"),
-    ramp("3d5083", "28335d"), ramp("008279", "005162"), ramp("498960", "325c40"), ramp("ba882e", "854f12"),
+ORC_DRAWN_HAIR = ["5e4646", "31222a"]
+ORC_HAIR_BASES = [
+    "1d1d21", "2d3136", "31222a", "4a353c", "5e4646", "725a51", "885041", "9e8a6e",
+    "583126", "9a624c", "bf5a3e", "e37840", "b29062", "cca96e", "e8cb82", "fbeaa3",
+    "48474d", "5b5c69", "73737f", "abaebe", "bac7db", "cdd2da", "ebf0f6", "f5f7fa",
+    "b63c35", "f85d80", "975475", "7964ba", "3d5083", "008279", "498960", "ba882e",
 ]
+ORC_HAIR_RAMPS = [hair_ramp(base, ORC_DRAWN_HAIR) for base in ORC_HAIR_BASES]
 EYE_RAMPS = [
     ramp("b63c35"), ramp("e45c5f"), ramp("e37840"), ramp("e98627"),
     ramp("ba882e"), ramp("ffb108"), ramp("ffcf05"), ramp("fff64f"),

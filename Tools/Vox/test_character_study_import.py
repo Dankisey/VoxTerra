@@ -126,12 +126,36 @@ class RaceStudyImportChecks(PartStudyImportChecks):
                     self.assertTrue(all(0 <= value <= 255 for value in color), key)
 
 
-class HumanStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
+class HairShadeChecks:
+    drawn_hair = []
+
+    def test_HairShades_KeepTheBrightnessRatiosOfTheDrawnHair(self):
+        drawn = study.ramp(*self.drawn_hair)
+
+        for hair_ramp in self.race["palettes"]["hair"]:
+            if hair_ramp == drawn:
+                continue
+
+            base = hair_ramp[0]
+
+            for shade, drawn_shade in zip(hair_ramp[1:], drawn[1:]):
+                ratio = study.brightness_of(drawn_shade) / study.brightness_of(drawn[0])
+
+                for channel, base_channel in zip(shade, base):
+                    self.assertLessEqual(abs(channel - min(255, base_channel * ratio)), 0.51, hair_ramp)
+
+    def test_DrawnHairRamp_IsInThePalette(self):
+        self.assertIn(study.ramp(*self.drawn_hair), self.race["palettes"]["hair"])
+
+
+class HumanStudyImportTests(HairShadeChecks, RaceStudyImportChecks, unittest.TestCase):
+    drawn_hair = study.HUMAN_DRAWN_HAIR
     race = study.HUMAN
     palette_counts = {"skin": 16, "hair": 32, "eyes": 32, "clothing": 32}
 
 
-class OrcStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
+class OrcStudyImportTests(HairShadeChecks, RaceStudyImportChecks, unittest.TestCase):
+    drawn_hair = study.ORC_DRAWN_HAIR
     race = study.ORC
     palette_counts = {"skin": 16, "hair": 32, "eyes": 32, "clothing": 8}
     shared_palettes = ("eyes",)

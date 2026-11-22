@@ -2,7 +2,7 @@
     <Style src="../../Common/SidePanel.uss" />
     <Style src="CharacterEditor.uss" />
     <ui:VisualElement name="editor-screen" class="game-screen game-side-panel">
-        <ui:VisualElement class="game-side-panel__panel">
+        <ui:VisualElement class="game-side-panel__panel game-character-editor__panel">
             <ui:Label text="Character" class="game-screen__title game-side-panel__title" />
             <ui:VisualElement name="editor-row-race" class="game-character-editor__row">
                 <ui:Label name="editor-row-title" class="game-character-editor__row-title" />
@@ -54,6 +54,7 @@
                 <ui:VisualElement name="editor-palette-color" class="game-character-editor__color" />
                 <ui:Button name="editor-palette-button" text="Select" class="game-button game-character-editor__select" />
             </ui:VisualElement>
+            <ui:VisualElement class="game-character-editor__space" />
             <ui:Label name="editor-error" class="game-screen__error game-character-editor__error" />
             <ui:VisualElement class="game-character-editor__buttons">
                 <ui:Button name="editor-random-button" text="Random" class="game-button game-character-editor__button" />
