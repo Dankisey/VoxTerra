@@ -11,7 +11,7 @@ paths: ["Documentation/**", "Tools/Documentation/**", "AGENTS.md", "CLAUDE.md", 
 - The HTML site explains the implementation to people: role → data → flow → classes. Agent instructions, hooks, and workflows belong in agent rules.
 - Update shared requirements, decisions, plans, and pitfalls in both mirrors. Adapt paths, rule loading, and tools to each agent.
 - Describe each fact in detail in one place. Elsewhere, give a short scope statement and a link. When moving content, remove the old text.
-- Changes to architecture, ECS order, network contracts, the world pipeline, presentation, or milestone status require an update to the relevant HTML pages in the same task.
+- Changes to architecture, ECS order, network contracts, the world pipeline, or presentation require an update to the relevant HTML pages in the same task. The site describes how the code works, not milestone status; status lives only in [plan.md](../docs/plan.md).
 - Check claims against code, prefabs, and settings. Plans, history, and old comments do not prove current behavior.
 - Keep server state, owner prediction, and presentation distinct. Network docs must name components sent through EntityReplicator, Transform, prediction/reconcile, the `NetworkId` SyncVar, and one-time events separately.
 - Add new HTML pages to assets/site.js and add cross-links. Preserve old incoming anchors or update every link to them.

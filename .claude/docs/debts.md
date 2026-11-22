@@ -2,7 +2,7 @@
 
 # Debts and open decisions
 
-Read before a new task. This file holds unfinished work, deferred decisions, and unconfirmed acceptance. Implementation order is in `roadmap-to-mvp.md` and the current milestone plan.
+Read before a new task. This file is the pool of unscheduled work, deferred decisions, and unconfirmed acceptance. Order and status: [plan.md](plan.md); work that gets a plan step leaves this file.
 
 - **To do**: remaining work, with a return condition and closure check.
 - **Decide**: ask the user when a task reaches this question.
@@ -23,8 +23,6 @@ Delete closed entries. Accepted results belong in `milestones-done.md`; decision
 - **Event visuals.** Clients do not receive hit/land events for other actors' actions. Add a one-time network fact with event and action instance when first needed, following `CombatParryMessage`.
 - **IL2CPP and fixed buffers.** Generated replication code copies buffers in a pointer block; verified in Editor and Mono builds. On the first IL2CPP build, run `ReplicationRecordedBytes` baselines and mirror smoke checks.
 - **Velocity traffic.** Moving combatant changes use reliable RPC every tick. If traffic grows, measure an unreliable channel and a change threshold.
-- **Debug team, PvP, and ability changes.** `CombatDebugAuthority` accepts requests from any client and registers on every server, including dedicated servers. In release, players could change their own team/loadout. Close this with the team/ability selection window, no later than release: remove it with the window or guard it with `UNITY_EDITOR || DEVELOPMENT_BUILD`, like `MobDebugSpawner`. Scheduled in [M9 step 10](plan-m9.md#отладка-и-читы): the operator cheat menu replaces it.
-- **Live appearance change gate.** The Esc menu Appearance button and the server live-change path work only in `UNITY_EDITOR || DEVELOPMENT_BUILD`; any dev-build client may change its own look. In [M9 step 10](plan-m9.md#отладка-и-читы) move the button into the cheat menu and accept changes only from operators.
 
 <a id="не-воспроизведено"></a>
 
@@ -43,6 +41,7 @@ If it returns, apply `.claude/tools/diagnostics/arrow-diag.patch` (`git apply`),
 - M9 uses IP only, with Radmin VPN for internet play (2026-10-24). Before release: is matchmaking/NAT traversal needed, and Steam Relay or Unity Relay?
 - **Solo host pause.** M9 has no pause ([reason](../decisions/architecture.md#сессия-и-подключение)). Decide after playtests; a real pause needs a game tick counter separate from FishNet `TimeManager.Tick`.
 - **Login with password.** Identity is a client GUID plus a changeable nickname. Add password confirmation with M12 disk storage; later link the GUID to Steam.
+- **Typed ids.** Ticks, `NetworkId`, and `ObjectId` are plain `uint`/`ushort`; narrow wrappers on external APIs prevent mixups at compile time but cost mapping, serializers, and hash. Decide on a proven mixup bug.
 - **Unique nicknames.** Duplicates online are allowed while play is among friends. Decide before public servers.
 
 <a id="глазами"></a>
@@ -70,6 +69,12 @@ If it returns, apply `.claude/tools/diagnostics/arrow-diag.patch` (`git apply`),
 - **Mob breath.** Only players have breath/drowning (`BreathComponent`, M7 step 6а). Nonswimmers walk deep-water bottoms without damage; swimmers do not dive. Add for the first species needing drowning, using the same `UpdateBreathSystem` and species-shape eye position.
 - **Camp memory before M12.** Stable location keys, fixed chunk bounds, and a shared timer live in ECS: 27000 ticks (15 minutes), reset on each kill, paused by a player in the area plus one chunk XYZ. Host restart resets clears. In M12, save keys, bounds, and remaining time on the server; memory is currently RAM-only.
 
+<a id="решить-5"></a>
+
+### Decide
+
+- **Path search modes.** One `PathSearchJob` serves several modes; specialized unmanaged modes over a shared core ease mode changes but risk copying A*. Decide at a new mode or real maintenance difficulty.
+
 <a id="персонаж-камера-и-отображение"></a>
 
 ## Character, camera, and presentation
@@ -79,24 +84,28 @@ If it returns, apply `.claude/tools/diagnostics/arrow-diag.patch` (`git apply`),
 ### To do
 
 - **Weapon grip query separation.** Deferred: revisit extracting grip queries from `WeaponAssembly` when the weapon system expands. Queries currently depend on the same live weapon parts as placement, so splitting now adds coupling. Close by reviewing the need with that expansion; if extracted, preserve one owner of placement/lifetime and avoid duplicate state.
-- **Zoom sensitivity.** `MouseLook` divides wheel input by `WHEEL_NOTCH = 120`; `FreeZoomStep`/`CombatZoomStep = 30`. A fine wheel (~3°) gives smooth zoom; a normal wheel (120 per notch) jumps across the 3–12 m range. Decision 2026-09-03: address with settings UI, user sensitivity, and at most one notch per frame (`math.clamp(scroll / WHEEL_NOTCH, -1f, 1f)`). Show raw `mouse.scroll.ReadValue().y` for measurement. Scheduled in [M9 step 9](plan-m9.md#настройки).
 - **Crawl breathing turn.** The crawl head looks forward-down and never turns to breathe (user agreed to defer 2026-11-03). Add a head turn toward the recovering arm every 2–3 strokes as a separate clock when swimming gets polish; check the head stays outside the hands (`HandGripTests`).
 - **Hair swing.** Ponytail and long hair are rigid on `Head` (user choice 2026-10-26). Give them a bone and motion like `TailMotion` when the rigid look bothers on the stand or in play, and check with the [animation principles](animation-principles.md).
 - **Wolf paw slide at the trot→bound switch.** The wolf passes 3 m/s, but the switch waits for the first leg's lift and happens near 4.5 m/s; there a planted hind paw can slide up to 0.08 m per frame for about three frames, because creature strides use the reach almost fully and a landing is aimed for the speed before the acceleration. The user accepted the look on 2026-11-07. If it shows: put acceleration into `BodyPathPredictor` so paws land further ahead while speeding up (also changes bipeds while they accelerate), or start the switch just below the threshold.
-- **Race loincloths.** User decision 2026-11-08: every race except the human wears its own loincloth instead of underwear. The orc has one since 2026-11-09 (hide in its own clothing palette, [plan-m9](plan-m9.md)); the other non-human races get theirs in their detail upgrade (sketches, user choice).
 - **Claws on a holding hand.** A feral holds no items today, so claws come out for any visible action on both hands. If a feral ever holds an item (for example a magic staff), keep the claws of that hand in (user 2026-11-08).
 - **Goblin head at the new detail level.** User idea 2026-11-05: orc sketch C (accepted human skull with an orc lower jaw, wide nose, stern eyes, heavy brows) may become the base for future goblin heads. Kept in `Logs/Codex/2026-11-05/GoblinHeadIdea/` (MaleHead.vox, Ears.vox, pivot (20, 0, 11) in x, up, depth; render column C of `OrcHeadSketches-labeled.png`). Its chin has a checker step under the jaw to fix. Revisit when goblins get their detail upgrade.
 - **Human part IDs.** After all races are upgraded, renumber human parts to the start of the ID range (user wish 2026-11-01): new hands/feet are 99–102 and brows 97–98. Saved appearances store row indexes, not part IDs, so renumbering is safe, but the catalog, race assets, manifest, and tests must change together.
 - **Color space.** The project is linear, yet vertex, block, and ramp colors reach shaders raw, so everything looks lighter than in MagicaVoxel. Kept on purpose to match the accepted renders (2026-11-01). Fixing it means converting world, character, and UI swatch colors together and re-approving the look.
 - **Human blush and eye variants.** Blush was removed with the detail upgrade; redraw it at 1/32 m if wanted. Each gender has one face; decide how eye options change before adding more faces.
 - **Troll fall pose.** The troll has the `Fall` layer with an empty track (user 2026-11-04: all humanoids reuse one fall pose, troll later). Give `TrollBodyAnimationSettings.FallPose` the shared track or a heavier copy, then check the club hand, belly, and loincloth in the pose ([Fall](../rules/character-presentation.md#падение)).
-- **Taller body proportions (user decision 2026-11-02):** in progress; agreed values, order, and checks: [plan-m9.md](plan-m9.md).
+
+<a id="решить-4"></a>
+
+### Decide
+
+- **Bone pose buffer.** Pose layers write `Transform`s directly; one base → ordered layers → one bone write would simplify overlaps but risks the accepted look. Decide when complex overlapping poses need it.
+- **Renderer membership.** Revisit explicit part caches after a CPU measurement or when dynamic equipment grows.
 
 <a id="глазами-1"></a>
 
 ### Visual
 
-
+- **Editor camera with the palette open.** CharacterEditor and PalettePicker share one stage input for drag rotation and wheel zoom; check zoom and turn with the palette open and the raised starting camera in game.
 - **Menu polish.** Main menu background is a flat color: replace it with a Minecraft-like panorama (a prepared picture, not a live world). Pause dims the world: add a URP blur pass when the menu is open, checked on Vulkan.
 - **Server status in the list.** The saved server list shows no ping, player count, or description: that needs a small status query answered before `JoinGate`.
 - **Normal ground wing folding:** 70° lowering, 150° forearm bend. Tested; bat Stagger has a separate wing-support pose. Check normal landing with the first creature that both walks and flies.
@@ -120,13 +129,13 @@ If it returns, apply `.claude/tools/diagnostics/arrow-diag.patch` (`git apply`),
 
 - Full class/weapon/ability set; MVP is one class and two weapons.
 - Level count, ability ranks, and branch level.
+- **Combat type dispatch.** Manual switches over combat types need several edits per new type; typed handlers with coverage tests are the alternative. Coverage tests first; a registry for a series of new mechanics.
+- **Multi-tick projectile emission.** All projectiles of an action emit on one tick; a channel or burst needs instruction and trigger ordinals in the prediction key (protocol, confirmation, reconcile cost). Only for an action the model cannot express.
 - Initial passive-effect conditions and their tick evaluation order.
-- Players in one fight and boss health scaling by group size.
+- Boss health scaling by group size for 1–4 players.
 - Point/specialization respec: allowed, free, or resource-based?
-- Instance timing: [CLAUDE.md](../../CLAUDE.md) requires them before MVP; [concept.md](concept.md) and [roadmap-to-mvp.md](roadmap-to-mvp.md) place personal islands in M17 after MVP. No explicit deferral was found. Agree the MVP boundary rather than choose from conflicting entries.
+- Next race (frogfolk or a replacement): do not start until the user brings it up.
 - Racial bonuses for every race (user 2026-11-09): which ones. They keep the shared body, capsule, `BodyHitbox`, and camera.
-- Sacrifice as a mechanic (user 2026-11-09: maybe). Orc and lizardfolk magic come from pantheon worship through sacrifice. A health or other resource cost would break the cooldown-and-charges-only rule for abilities.
-- Beastfolk transformation into a bigger animal form (ability path, user 2026-11-09). Costs: the capsule grows mid-game (forbid it in tight spaces or push the body out), hit history must keep the `BodyHitbox` size per tick for lag-compensated hits and client hit prediction (combat rules), eye height and camera, likely its own rig; a bigger body is easier to hit. Design with the classes work.
 - How to meet MVP's couple of POIs and checkpoint respawn before M11 when structures/obelisks are in M15. Respawn is temporarily at spawn; milestone order is unchanged.
 
 <a id="мир-и-сохранение"></a>
@@ -165,11 +174,11 @@ If it returns, apply `.claude/tools/diagnostics/arrow-diag.patch` (`git apply`),
 - **Debug path arrays.** Lower-priority allocation source from the post-static audit; measure with `AllocationCounter` before changing.
 - **Live code-documentation hooks.** Payload tests passed, but live Codex/Claude hook loading and firing remain unverified; Codex trust review is pending. Check both hosts in a live session and record the observed reminder before closing.
 - **Cloud config delivery.** Local Addressables need no cloud; CDN URL is unset. After choosing hosting, configure Remote.BuildPath/Remote.LoadPath and remote catalog; publish initial bundles and an update while retaining content state. Close with a build check: first load, cached restart, updated balance before a session, compatible host/client combat hash.
-- Finished weapon art and user-facing UI are missing; stages are in the roadmap.
 - **Combat content inspector.** User feedback on 2026-10-05: ability settings (`ReferencePicker` fields in SaintsField) have too much visual clutter. After the behavior-brick picker drawer (M7 step 7.1), show whether it fits combat assets and ask what specifically gets in the way.
 
 <a id="решить-3"></a>
 
 ### Decide
 
-- Build distribution method. Windows desktop is already the accepted target; base frame/memory budgets on it.
+- Build distribution method.
+- **Named numbers.** Allow literals 0, 1, 0.5, 2 and a side sign while tuning values keep names; decide at the next style-rule edit. Windows desktop is already the accepted target; base frame/memory budgets on it.

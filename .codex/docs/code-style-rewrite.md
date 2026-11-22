@@ -86,18 +86,18 @@ The old “smoke does not protect against katana” question is closed. Current 
 
 The user rejected “types instead of numbers”: precise names suffice; the reason is in architecture decisions. Named `With...` methods and parameter context objects became style rules.
 
-**Related change, approved 2026-09-27; implemented 2026-10-09:** combat definitions and owner settings pass through immutable `PlayerCombatContent`. Partial-overload chains were removed; calls and tests were updated together. Scope, checks, and manual acceptance: [rework plan R04](plan-code-rework.md#r04-завершить-контекст-боевого-контента-владельца).
+**Related change, approved 2026-09-27; implemented 2026-10-09:** combat definitions and owner settings pass through immutable `PlayerCombatContent`. Partial-overload chains were removed; calls and tests were updated together.
 
 <a id="вспомогательные-команды-прохода"></a>
 
 ## Supporting commands
 
-Previous pass scripts are in `.claude/tools/`; these are shared files, not two maintained copies:
+Previous pass scripts are in `.codex/tools/`; these are shared files, not two maintained copies:
 
 ```
-bash .claude/tools/verify.sh
-bash .claude/tools/smoke.sh
-python .claude/tools/closing-parens.py --dry "Assets/_Project/Code/**/*.cs"
+bash .codex/tools/verify.sh
+bash .codex/tools/smoke.sh
+python .codex/tools/closing-parens.py --dry "Assets/_Project/Code/**/*.cs"
 ```
 
 `verify.sh` recompiles and runs edit-mode tests in an open Editor. `smoke.sh` enters Play/host, waits for a world and player, reads the console, and exits. `closing-parens.py` edits files without `--dry`; do not touch Jenny output. These scripts still need checking against the current CLI. Each agent's root file defines Editor control.

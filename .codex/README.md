@@ -17,19 +17,19 @@ For technical decision discussions, follow [Workflow](../AGENTS.md#рабочи�
 | rules/ | Area requirements; frontmatter paths cover code, assets, and tools |
 | decisions.md / decisions/ | Decision index and topics: choice, reason, constraints, review conditions |
 | pitfalls/ | Symptom → cause → fix → check |
-| docs/debts.md | Open work, checks, and decisions by topic |
+| docs/plan.md | The only status source: order of milestones and steps |
+| docs/current-work.md | Details and agreed answers for the current item |
+| docs/debts.md | Unscheduled work, checks, and decisions by topic |
 | docs/concept.md | Game concept |
-| docs/roadmap-to-mvp.md / plan-*.md | Work sequence, status, and acceptance criteria |
 | docs/milestones-done.md | Accepted results; closed plans are available in git |
 | docs/locomotion-debug-log.md | Locomotion regressions and measurements |
 | docs/code-style-rewrite.md | Style rewrite results and remaining work |
-| [M8 accepted results](docs/milestones-done.md#m8-крупный-монстр) | Closed troll/gang milestone; checks and normal balance |
 | [docs/animation-principles.md](docs/animation-principles.md) | 12 animation principles for games and VoxTerra procedural poses |
 | [docs/character-art-principles.md](docs/character-art-principles.md) | Character and creature voxel art: silhouette, shape language, voxel craft, face and gender cues, hair, color, review checklist; read via [rules/character-presentation.md](rules/character-presentation.md) |
 | [docs/ui-principles.md](docs/ui-principles.md) | UI usability, motion, game UX, and actual-pixel PixelArt; read via [rules/ui.md](rules/ui.md) |
-| [docs/plan-m9.md](docs/plan-m9.md) | M9 session and menus: agreed behavior, steps, acceptance |
-| [docs/character-study-workflow.md](docs/character-study-workflow.md) | Human detail upgrade: how the study files, renders and Codex history are used |
-| [docs/plan-code-rework.md](docs/plan-code-rework.md) | Proposed rework plan: audit findings, options, and checks |
+| [docs/character-study-workflow.md](docs/character-study-workflow.md) | How race study files are sketched, rendered, and moved to production |
+| [docs/race-art-log.md](docs/race-art-log.md) | Accepted race art decisions; read only for race art work |
+| [docs/plan-code-rework.md](docs/plan-code-rework.md) | Undone rework items: files, reasons, work, acceptance |
 | [Comment translation and refactor](docs/milestones-done.md#post-translation-refactor) | Accepted cleanup, translation, refactor, and verification results |
 | [Pose and animation system](docs/milestones-done.md#система-поз-и-анимаций) | Accepted Э1–Э10; current contracts: [character-presentation.md](rules/character-presentation.md) |
 

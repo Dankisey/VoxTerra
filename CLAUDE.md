@@ -6,11 +6,9 @@ Claude Code instructions for VoxTerra. Before any task, read this file in full a
 
 ## Project
 
-VoxTerra is a co-op action RPG in an infinite, editable voxel world: “Terraria in 3D”. Unity 6000.3.22f1, URP, Entitas, FishNet. Development starts with a listen server; a headless server is planned. Up to ~100 players overall, a few to tens per session. Target: Windows desktop.
+VoxTerra is a co-op action RPG in an infinite voxel world: “Terraria in 3D”. Unity 6000.3.22f1, URP, Entitas, FishNet. Listen server first; a headless server is planned. Target: Windows desktop. The shared world allows block destruction only; building happens on a personal island.
 
-The shared world allows block destruction only. Building is on a personal island in a separate instance. Instances are required before MVP; placing them in M17 after MVP conflicts with this requirement. Agree on timing with the user; see [debts.md](.claude/docs/debts.md). Game concept: [concept.md](.claude/docs/concept.md). Stack and versions: [project-setup.md](.claude/rules/project-setup.md).
-
-M1–M8 are accepted. The user closed M8 on 2026-10-21; results, checks, and normal balance: [milestones-done.md](.claude/docs/milestones-done.md#m8-крупный-монстр). Current milestone: M9, session and menus; steps 1 (rework R07–R09), 2 (session lifecycle, handshake, scenes), 3 (UI foundation, menus, MVVM), and 4 (character editor mechanism) accepted on 2026-10-24 to 2026-10-26; step 5 (content of five races) is in progress: human accepted on 2026-10-26 and orc accepted on 2026-10-27; wolf beastfolk accepted on 2026-10-27; lizardfolk accepted on 2026-10-28; frogfolk is next in the original plan. On 2026-10-31 the user started a detail upgrade of all current races: human (2026-11-01), orc (2026-11-05), and beastfolk wolf (2026-11-09) are in the production catalog through `character_study_import.py` + `RaceContentBuilder` (visual checks pending; wolf palettes and the orc loincloth with its own hide palette accepted 2026-11-09); the lizardfolk detail upgrade was accepted by the user on 2026-11-22 (production catalog, palettes kept as they are); the next race (frogfolk or a replacement) is chosen with the user. Read the “Detail upgrade” notes in [plan-m9.md](.claude/docs/plan-m9.md) and [character-study-workflow.md](.claude/docs/character-study-workflow.md) first. Sequence: [roadmap-to-mvp.md](.claude/docs/roadmap-to-mvp.md). Open work: [debts.md](.claude/docs/debts.md).
+Status, order, and scope: [plan.md](.claude/docs/plan.md); current item details: [current-work.md](.claude/docs/current-work.md). Game concept: [concept.md](.claude/docs/concept.md). Stack and versions: [project-setup.md](.claude/rules/project-setup.md).
 
 <a id="обязательные-ограничения"></a>
 
@@ -43,14 +41,14 @@ All user code and assets live in Assets/_Project/. Namespaces follow the path fr
 
 | Code/ | Purpose / assembly references |
 |---|---|
-| Shared | EntitasCore, Gameplay/Features, Gameplay/PlayerSimulation, Characters, Combat, Randomness, World, Net; cannot reference Client/Server |
-| Client | Input, UI, Meta, Presentation, client Features/Net/World/ChunkCache; → Shared |
+| Shared | EntitasCore, Gameplay/Features, Gameplay/PlayerSimulation, AI, Characters, Combat, Diagnostics, Infrastructure, Inspector, Navigation, Randomness, World, Net; cannot reference Client/Server |
+| Client | Features/Input, UI, Meta, Presentation, Net, World, ChunkCache; → Shared |
 | Server | Features, Net, World, authority and storage; → Shared |
-| EntryPoint | Installers, GameplayBootstrap, network clocks and startup; → Shared + Client + Server |
+| EntryPoint | Installers, Content, Session, GameplayBootstrap, network clocks and startup; → Shared + Client + Server |
 | Editor | Tools, → project assemblies; Editor only |
 | Tests | Edit-mode, → Shared + Client + Server + EntryPoint + Editor |
 
-A feature uses Features/<Name> for data, systems, and composition. Its client half uses the matching Client/Features/<Name> folder; components stay in Shared. Register the feature in GameplayBootstrap. Other layout and assets: [project-setup.md](.claude/rules/project-setup.md).
+A feature uses Shared Gameplay/Features/<Name> for data, systems, and composition. Client-only code goes to the matching Client area (Presentation, UI, Features/Input); components stay in Shared. Register the feature in GameplayBootstrap. Other layout and assets: [project-setup.md](.claude/rules/project-setup.md).
 
 <a id="какие-правила-читать"></a>
 
@@ -90,7 +88,8 @@ Claude Code loads .claude/rules through frontmatter paths. Before editing, make 
 - If a choice needs a game reference, ask which game and mechanic to use. Before searching the web for references, ask permission unless the user already allowed it. Do not claim a game behaves a certain way without checking.
 - Before implementation, briefly state the agreed result and verification plan. Start only when the intended feature is fully clear, all required branches are resolved, and the user approved implementation. Reuse clear answers and accepted decisions without asking again. Handle routine details within the agreed approach yourself, without making new choices for the user.
 - Do not automatically accept the user's proposed implementation. Assess architecture, complexity, performance, network correctness, testing, and maintenance. If it has drawbacks, explain the consequences and propose alternatives. Separate verified facts from assumptions. Do not argue for its own sake.
-- If a new question, ambiguity, material risk, or change to the agreed approach appears, stop dependent implementation and return to the same discussion process. Do not choose the answer yourself. Record accepted technical decisions in decisions, and agreed scope, order, and checks in the relevant plan.
+- If a new question, ambiguity, material risk, or change to the agreed approach appears, stop dependent implementation and return to the same discussion process. Do not choose the answer yourself. Record accepted technical decisions in decisions, order in plan.md, and agreed details of the current item in current-work.md.
+- Work goes strictly in [plan.md](.claude/docs/plan.md) order. When the user says “next” (“дальше”) without saying that something stays in debts, that accepts the current item: mark it done in plan.md and move nothing to debts.
 
 <a id="работа-двух-агентов"></a>
 
@@ -119,9 +118,9 @@ All project text is written in English, except the HTML site in `Documentation/`
 
 ## Documentation maintenance
 
-- Before a new task, read [debts.md](.claude/docs/debts.md); before gameplay work, [concept.md](.claude/docs/concept.md); before milestone work, its full plan. Remove closed plans after acceptance; keep a summary in milestones-done.
+- Before a new task, read [debts.md](.claude/docs/debts.md); before gameplay work, [concept.md](.claude/docs/concept.md); before milestone work, [plan.md](.claude/docs/plan.md) and [current-work.md](.claude/docs/current-work.md). After acceptance, keep a result summary in milestones-done and remove the details from current-work.
 - Before an alternative architecture decision, read [decisions.md](.claude/decisions.md). Before locomotion edits, read the [log](.claude/docs/locomotion-debug-log.md). Every pose or animation edit requires a check against the [principles summary](.claude/docs/animation-principles.md) ([process](.claude/rules/character-presentation.md#сверка-с-принципами-анимации)). Every character or creature part edit requires a check against the [character art summary](.claude/docs/character-art-principles.md). For continued style rewrites, read [code-style-rewrite.md](.claude/docs/code-style-rewrite.md).
-- Root files hold shared constraints and navigation; rules hold area requirements; decisions hold choices and reasons; pitfalls hold symptoms/causes/fixes; debts hold open work by topic; plans hold sequence and criteria. Do not copy one fact into every file. Remove closed debts. Keep history only when it explains a current constraint.
+- Root files hold shared constraints and navigation; rules hold area requirements; decisions hold choices and reasons; pitfalls hold symptoms/causes/fixes; debts hold open work by topic; plan.md holds order and status, current-work.md the current item details. Do not copy one fact into every file. Remove closed debts. Keep history only when it explains a current constraint.
 - When adding or renaming a rule, update this table, its mirror, and paths. After shared doc changes, check both sets and their links through [README](.claude/README.md).
 - Agent hooks are separate. When changing Unity or animation reminders, update .claude/hooks/unity-cli-reminder.json / animation-reminder.json and the matching Codex reminder.
-- [Documentation/index.html](Documentation/index.html) explains the code to people. Update relevant pages when architecture, ECS composition/order, contracts/prediction, the world pipeline, presentation, or milestone status changes. A new page needs assets/site.js navigation, cross-links, and checks from [documentation.md](.claude/rules/documentation.md). The site does not replace required rules.
+- [Documentation/index.html](Documentation/index.html) explains the code to people. Update relevant pages when architecture, ECS composition/order, contracts/prediction, the world pipeline, or presentation changes; the site carries no milestone status. A new page needs assets/site.js navigation, cross-links, and checks from [documentation.md](.claude/rules/documentation.md). The site does not replace required rules.

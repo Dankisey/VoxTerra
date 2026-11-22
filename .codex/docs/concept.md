@@ -3,7 +3,7 @@
 
 # VoxTerra concept
 
-Concept approved on 2026-08-24; later decisions are dated below. Current implementation and acceptance: `milestones-done.md`. Order: `roadmap-to-mvp.md`. Technical rules: `AGENTS.md` and `.codex/rules/`.
+Concept approved on 2026-08-24; later decisions are dated below. Order and scope: [plan.md](plan.md). Technical rules: `AGENTS.md` and `.codex/rules/`.
 
 <a id="игра-и-основной-цикл"></a>
 
@@ -80,7 +80,7 @@ Each player has a separate pocket world:
 
 Islands decouple building from a fixed location. Cost: a world registry, entity world membership, collision routing, and a shared `WorldService` pipeline budget. A separate budget per island would cause freezes with several players. The server does not mesh islands; the client renders one world. A 128 × 128 × 64 block island is about 30 nonempty chunks and 0,5 MB.
 
-**Additive scenes are a separate user decision:** player, GUI, world. There is currently one `Gameplay.unity`; splitting is still pending. A scene organizes objects; it does not create a separate `ChunkStore` or replace the world registry.
+A scene organizes objects; it does not create a separate `ChunkStore` or replace the world registry.
 
 <a id="персонаж-и-развитие"></a>
 
@@ -100,7 +100,7 @@ A class defines role and abilities; a weapon defines the base moveset: combo, ph
 
 **Race limits class choice** (direction, user 2026-11-08): each race has its own physical and magic class, sometimes also a ranged one; weapon choice inside a class stays. Example: wolf beastfolk hold no weapons, fight with claws that grow with progress, and have a shamanic magic class; orcs use heavy primitive and blunt weapons, simple ranged weapons (sling, slingshot, bow), or occult magic; humans likely plate, swords, crossbows, and ordinary magic. Race still does not change body shape, hitbox, or camera ([races](../decisions/presentation.md#расы)). Detailed class design comes with the classes work.
 
-**Race lore and classes** (direction, user 2026-11-09): lizardfolk are swamp hunters and jungle temple builders. Orc and lizardfolk magic share one source, worship of gods from two pantheons: dark for orcs, light for lizardfolk. Both are worshipped through sacrifice and other grim rites, so dark and light do not mean evil and good. Lizardfolk classes: physical with polearms and dart throwers (spear-throwers) as its weapon types, and a priest of the light pantheon. One beastfolk ability path turns the character into a bigger, stronger, more animal form; its cost is in [debts](debts.md#решить-1). Every race gets racial bonuses later; they do not change body shape, hitbox, or camera.
+**Race lore and classes** (direction, user 2026-11-09): lizardfolk are swamp hunters and jungle temple builders. Orc and lizardfolk magic share one source, worship of gods from two pantheons: dark for orcs, light for lizardfolk. Both are worshipped through sacrifice and other grim rites, so dark and light do not mean evil and good. Lizardfolk classes: physical with polearms and dart throwers (spear-throwers) as its weapon types, and a priest of the light pantheon. One beastfolk ability path turns the character into a bigger, stronger, more animal form. Its costs: the capsule grows mid-game (forbid it in tight spaces or push the body out), hit history must keep the `BodyHitbox` size per tick for lag-compensated hits and client hit prediction, eye height and camera change, it likely needs its own rig, and a bigger body is easier to hit. Sacrifice may become a mechanic; a health or other resource cost would break the cooldown-and-charges-only rule for abilities. Both are designed in the classes milestone ([plan](plan.md#после-mvp)). Every race gets racial bonuses later; they do not change body shape, hitbox, or camera.
 
 The current class has **nine active abilities**, with **three selected combat slots** (decision 2026-09-01). Abilities unlock by level; points raise ranks. Empty slots are valid. Abilities may be swapped outside combat; a new ability arrives with no charges and keeps the running cooldown (decision 2026-09-30).
 
@@ -181,7 +181,7 @@ Shoulder aim creates parallax. Zoom and look are in the command; the server rebu
 
 ### PvP and death
 
-PvP is opt-in and off by default. Players damage each other only if **both** enable PvP and belong to different teams; allies are protected from friendly fire. A team is a party of up to 4 joined by invitation; a player outside a party is a team of one (decision 2026-10-24, [M9 plan](plan-m9.md#группа-и-pvp)).
+PvP is opt-in and off by default. Players damage each other only if **both** enable PvP and belong to different teams; allies are protected from friendly fire. A team is a party of up to 4 joined by invitation; a player outside a party is a team of one (decision 2026-10-24, [details](current-work.md#группа-и-pvp)).
 
 Death takes nothing away. Players respawn at their last activated obelisk checkpoint, another exploration goal. No penalty reduces tension. A small penalty may be discussed after playtests; none is approved now. Current respawn is temporarily at spawn.
 
@@ -189,7 +189,7 @@ Death takes nothing away. Players respawn at their last activated obelisk checkp
 
 ## Appearance and animation
 
-The player has a head, torso, two hands, and two feet; intermediate limb segments are not rendered. Parts follow bones rigidly without skinning. Attached face, hair, and hat parts specify a bone and offset. Appearance changes by swapping parts and tint. The current network set allows up to eight attachments. Five races (human, orc, beastfolk, lizardfolk, frogfolk) share one rig and body shape; besides appearance, race limits class choice and later gives racial bonuses ([class](#класс-оружие-и-активные-способности)) ([decision](../decisions/presentation.md#расы)).
+The player has a head, torso, two hands, and two feet; intermediate limb segments are not rendered. Parts follow bones rigidly without skinning. Attached face, hair, and hat parts specify a bone and offset. Appearance changes by swapping parts and tint. The current network set allows up to eight attachments. Races (human, orc, beastfolk, lizardfolk; a fifth is open) share one rig and body shape; besides appearance, race limits class choice and later gives racial bonuses ([class](#класс-оружие-и-активные-способности)) ([decision](../decisions/presentation.md#расы)).
 
 The only seam is head/torso. The torso sits between `Hips` and `UpperChest`, rotates along the segment, and stretches on Y; strong compression flattens its voxels. Parts cost about 6–10 renderers rather than one.
 
@@ -199,9 +199,7 @@ The only seam is head/torso. The torso sits between `Hips` and `UpperChest`, rot
 
 ## First playable version
 
-Combat slice and character editor: one class, two movesets, dodge, large monster, loot, death/checkpoint, a couple of POIs in one biome; race, parts, and color editor.
-
-Gates, tiered regions, a second class, world edits, and saves follow MVP. **Island/instance timing is not agreed:** root instructions require instances before MVP, while the roadmap places islands at M17 after MVP. No decision to defer them is recorded. The issue is in `debts.md`. **Open:** how to provide MVP POIs and checkpoints before M11 when structure generation is in M15. No implementation is chosen; milestone order is unchanged.
+MVP scope and order: [plan.md](plan.md#mvp). How MVP gets POIs and checkpoint respawn before M15 structures is open in [debts](debts.md#решить-1).
 
 Player and some mob swimming is in M7 (decision 2026-10-04): surface and diving; breath reserve is a stat, drowning damages in bursts; water speed is 0.8 of walk speed, also a stat. Strikes and bow work in water; dash does not; other actions use a flag. A projectile loses half its speed and damage and falls more steeply in water, except types marked to ignore water. Players may jump out of water as in Cube World. Nonswimming species only wade. Player flight uses a glider that gains height in updrafts, as in Trove; mechanics are in M7, access item in M16. Mounts get separate post-MVP planning (2026-09-25).
 
@@ -209,12 +207,4 @@ Player and some mob swimming is in M7 (decision 2026-10-04): surface and diving;
 
 ## Open decisions
 
-Full list: `debts.md`. Concept questions remain:
-
-- Classes and the full weapon/ability set.
-- Levels, ranks, branch level, respec.
-- Initial passive activation conditions and tick evaluation.
-- Structure generation across chunks.
-- Island building blocks and teleport restrictions.
-- Region size and map UI contents.
-- Players per fight and boss health scaling.
+Open concept questions live in [debts.md](debts.md) under each section's **Decide** list.

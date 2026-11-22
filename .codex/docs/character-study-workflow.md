@@ -1,12 +1,12 @@
 <a id="character-study-workflow"></a>
 
-# Character study workflow (human detail upgrade)
+# Character study workflow
 
-Written 2026-10-31 so a new session can continue. Status and accepted files: the “Detail upgrade” and “Human study part status” notes in [plan-m9.md](plan-m9.md). History of earlier choices: the Codex session logs (see below).
+Accepted parts and race art decisions: [race-art-log.md](race-art-log.md). History of earlier choices: the Codex session logs (see below).
 
 ## What is being done
 
-All current races are redone at the new detail level (1/32 m parts, Duel256 colors). Human is done (heads, brows, hairstyles, beards, torsos, hand B, foot C2) and moved into the production catalog on 2026-11-01 (see “Moving a race to production” below). Its accepted sources are in `ArtSource/Characters/Human/`; human sketches and comparison palettes were deleted. First-pass drafts of the other races stay in `Assets/_Project/Art/Parts/Studies/Reference20261028/Duel256/`.
+Races are drawn at the 1/32 m detail level with Duel256 colors. Accepted sources live in `ArtSource/Characters/<Race>/` and reach the catalog as described in “Moving a race to production” below.
 
 ## How the user works
 

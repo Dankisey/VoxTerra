@@ -13,7 +13,7 @@ Consent: using this skill allows web search and downloading reference images wit
 
 - [character-art-principles.md](../../docs/character-art-principles.md): style, silhouette, voxel craft, color, and the review checklist. Report principle → application in the handoff.
 - [character-study-workflow.md](../../docs/character-study-workflow.md): pipeline, render template, how the user edits, moving a race to production.
-- The race's "detail upgrade" notes in [plan-m9.md](../../docs/plan-m9.md): accepted parts, user decisions, rejected directions, pivots, colors. Do not reopen what is recorded there.
+- The race's section in [race-art-log.md](../../docs/race-art-log.md): accepted parts, user decisions, constraints. Do not reopen what is recorded there.
 - [character-presentation.md](../../rules/character-presentation.md) for slots and bones, and [pitfalls/character-art.md](../../pitfalls/character-art.md) (pivot axis order).
 - Recalled memories about the style (Cube World / Trove; floating limbs with no leg or arm meshes; 1 voxel = 1/32 m; hair shading; gender details).
 
@@ -54,7 +54,7 @@ For the part being drawn:
 ## 6. On acceptance
 
 - Copy the accepted file to `ArtSource/Characters/<Race>/<Race><Part>.vox` (paired parts: left and its mirror).
-- Record it in the race notes of plan-m9 in both `.claude/docs` and `.codex/docs`: the look in a few words, the source sketch path, file, voxel count, size, pivot, colors, and any rejected direction with the user's reason.
+- Record it in the race section of race-art-log.md in both `.claude/docs` and `.codex/docs`: the look in a few words, the source sketch path, file, voxel count, size, pivot, colors, and any rejected direction with the user's reason.
 - Lasting lessons about style go into [character-art-principles.md](../../docs/character-art-principles.md) and its Codex mirror, not into this skill.
 
 ## Style lessons

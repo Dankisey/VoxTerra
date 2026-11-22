@@ -86,7 +86,7 @@ The old “smoke does not protect against katana” question is closed. Current 
 
 The user rejected “types instead of numbers”: precise names suffice; the reason is in architecture decisions. Named `With...` methods and parameter context objects became style rules.
 
-**Related change, approved 2026-09-27; implemented 2026-10-09:** combat definitions and owner settings pass through immutable `PlayerCombatContent`. Partial-overload chains were removed; calls and tests were updated together. Scope, checks, and manual acceptance: [rework plan R04](plan-code-rework.md#r04-завершить-контекст-боевого-контента-владельца).
+**Related change, approved 2026-09-27; implemented 2026-10-09:** combat definitions and owner settings pass through immutable `PlayerCombatContent`. Partial-overload chains were removed; calls and tests were updated together.
 
 <a id="вспомогательные-команды-прохода"></a>
 

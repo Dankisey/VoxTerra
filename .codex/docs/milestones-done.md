@@ -2,7 +2,7 @@
 
 # Closed milestones and accepted results
 
-M0–M8 are closed; M9 is next. Current order: `roadmap-to-mvp.md`. Remaining work and unconfirmed checks: `debts.md`. Rules describe current code; historical results below do not restore removed mechanisms.
+Results of accepted work. Order and status: [plan.md](plan.md); open work: [debts.md](debts.md). Rules describe current code; historical results below do not restore removed mechanisms.
 
 <a id="m0-каркас"></a>
 
@@ -90,7 +90,7 @@ Current decisions: `.codex/rules/combat.md`, `combat-presentation.md`, `content-
 - “Now” is `ClaimedTick`; FishNet `Tick` remains local.
 - Effect timing comes from the definition, including a one-tick phase. One-tick requests join cleanup.
 - Combat is in snapshot/replay; no combat clips.
-- Configs reference assets; state and packets use IDs. Numbers live in `CombatCatalogDefaults`.
+- Configs reference assets; state and packets use IDs. Working values live in the combat ScriptableObject assets; `CombatCatalogDefaults` is test data only.
 - Abilities use charges and cooldown only; cooldown returns one charge. Weapons are split into `MeleeWeaponDefinition`/`BowWeaponDefinition`; spawn is in `SpawnSettings.asset`; animation settings use four assets.
 - The owner shows hits and parries immediately; event keys suppress confirmations.
 
@@ -157,7 +157,7 @@ Tail accepted visually on 2026-10-02. `TailAnimationSettings` defaults in `Wolf.
 - **Windows Development:** `build_da55e4b45006` — Succeeded, **49.188 s**, **190985561 bytes**, **0** errors, **5** existing warnings. Four real bundles and compiled Shared.dll contain fixes; **0** content errors; generator **8**. Normal Windup/ParryWindow/ParryRecovery **36 / 30 / 29** restored in Editor/build. Temporary long windows do not validate normal timing balance.
 - **Accepted budget:** **40 alive / 12 aggressive mobs at 30 Hz**. Live Editor host: mean tick **1.49–1.66 ms**, p99 **3.0–3.7 ms**, isolated spikes up to **10.8 ms**. Mass target loss: mean **1.36 ms**, worst **6.85 ms**. Windows build tick time was not measured. After the ledge fix, 8 independent NoRoute requests: median **0.1555 ms**, p95 **0.433 ms** over 30 warm samples.
 
-Current contracts: [navigation.md](../rules/navigation.md), [mob-behaviour.md](../rules/mob-behaviour.md), [movement.md](../rules/movement.md), [combat.md](../rules/combat.md). Deferred graph limits, mob breath, and disk camp memory remain in [debts.md](debts.md); M7 acceptance does not close them. Next: M8, large monster.
+Current contracts: [navigation.md](../rules/navigation.md), [mob-behaviour.md](../rules/mob-behaviour.md), [movement.md](../rules/movement.md), [combat.md](../rules/combat.md). Deferred graph limits, mob breath, and disk camp memory remain in [debts.md](debts.md); M7 acceptance does not close them.
 
 <a id="система-поз-и-анимаций"></a>
 
@@ -185,7 +185,19 @@ PoseTrack describes actions, exact cycles, blending, and climbing transitions; o
 
 **[auto], 2026-10-21:** full EditMode **2704/2704**, no failures/skips. Windows Player and Dedicated Server both **Succeeded, 0 errors**, with existing warning counts **151/159**. Both built content packages contain matching 600 HP, 45/3/72/0 phases, 900 buff ticks, and 0.125 normal-height head offset (0.25 world m). Final reports, pose frames, before/after jaw measurements, and build-content checks: `Logs/Codex/2026-10-21/RoarHead/`. These are recorded checks from implementation, not new runs performed by the documentation closure.
 
-Current contracts: [mob-behaviour.md](../rules/mob-behaviour.md), [combat.md](../rules/combat.md), [character-presentation.md](../rules/character-presentation.md), [combat-presentation.md](../rules/combat-presentation.md). The unreproduced turning jitter and deferred player-count scaling remain in [debts.md](debts.md); closing M8 does not resolve unrelated debts. Next: **M9, session and menus**; implementation has not started. The closed step plan is retained in git history.
+Current contracts: [mob-behaviour.md](../rules/mob-behaviour.md), [combat.md](../rules/combat.md), [character-presentation.md](../rules/character-presentation.md), [combat-presentation.md](../rules/combat-presentation.md). The unreproduced turning jitter and deferred player-count scaling remain in [debts.md](debts.md); closing M8 does not resolve unrelated debts. The closed step plan is retained in git history.
+
+<a id="m9-сессия-и-меню"></a>
+
+## M9. Session and menus: accepted steps
+
+Steps 1–5 were accepted by the user on 2026-10-24 to 2026-11-22. The remaining steps are in [plan.md](plan.md#m9-сессия-и-меню).
+
+- **Step 1, rework R07–R09 (2026-10-24):** predicted player state grouped by feature with a schema test; player presentation reads the entity through one reader, appearance and look became replicated components; the player bridge has no SyncVar, `PlayerPredictionRunner` runs the step, and `PlayerStartingStateWriter` writes the starting state for server and client. EditMode 2722/2722.
+- **Step 2, session lifecycle with R03 and R29 stage 3 (2026-10-25):** scenes Bootstrap → Menu → Gameplay, session coordinator with one clean exit, profile GUID + nickname, `Authenticator` handshake (build version, replication schema fingerprint, combat content hash), dedicated server arguments. [auto] EditMode 2772/2772; menu → host → leave → host with another seed without errors or native leaks; `AlreadyConnected`, `HostClosed`, version mismatch, `ServerFull`, and `NoAnswer` checked with an Editor host plus a Windows client and on a dedicated server. A killed client stays online for the FishNet remote client timeout (about 60 s), so a quick rejoin gets “Already connected”.
+- **Step 3, UI foundation and MVVM (2026-10-25):** UI Toolkit theme, pixel fonts, screen stack and cursor ownership, Minecraft-like main menu, saved server list, closed host world opened by Invite friends, Esc menu, end-of-session screens; every screen is a View + ViewModel. [auto] EditMode 2824/2824; [visual] fonts, button states, keyboard navigation, pause dim, layout accepted.
+- **Step 4, character editor mechanism (2026-10-26):** `AppearanceSet` as indexes into a `CharacterRace`, server validation per profile GUID, `CharacterStage` preview before spawn, palette submenu, color groups per vertex. [auto] EditMode 2831/2831; Editor host: editor before spawn, rejection of an invalid race, live change. Known limit: answers carry no request id, so the editor sends one request at a time.
+- **Step 5, race content (2026-10-26 to 2026-11-22):** human, orc, wolf beastfolk, and lizardfolk, first at 1/16 m and then upgraded to 1/32 m detail with taller body proportions, finger hands, clawed wolf hands, wolf markings, and race loincloths. Art decisions: [race-art-log.md](race-art-log.md). Last recorded run: EditMode 2951/2951 (2026-11-22).
 
 <a id="post-translation-refactor"></a>
 
