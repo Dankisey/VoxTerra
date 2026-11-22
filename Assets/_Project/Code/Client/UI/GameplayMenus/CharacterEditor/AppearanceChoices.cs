@@ -51,12 +51,17 @@ namespace _Project.Code.Client.UI.GameplayMenus.CharacterEditor
 
         public bool IsShown(AppearanceSet appearance, AppearancePalette palette)
         {
-            if (palette != AppearancePalette.Clothing)
+            bool isOptional = palette == AppearancePalette.Clothing || palette == AppearancePalette.Hair;
+
+            if (isOptional == false)
                 return true;
 
             CharacterRace race = RaceOf(appearance);
 
-            return race != null && race.HasClothing;
+            if (race == null)
+                return false;
+
+            return palette == AppearancePalette.Clothing ? race.HasClothing : race.HasHair;
         }
 
         public string TitleOf(AppearanceSet appearance, AppearanceRow row)

@@ -1,0 +1,2468 @@
+{
+ "id": 4,
+ "name": "Lizardfolk",
+ "displayName": "Lizardfolk",
+ "asset": "Assets/_Project/Settings/Characters/Races/Lizardfolk.asset",
+ "hasClothing": true,
+ "hasHair": false,
+ "hairstyleTitle": "Hairstyle",
+ "faceTitle": "Face",
+ "hands": [
+  "LizardHandLeft",
+  "LizardHandRight"
+ ],
+ "feet": [
+  "LizardFootLeft",
+  "LizardFootRight"
+ ],
+ "hairstyles": [],
+ "genders": [
+  {
+   "name": "Male",
+   "head": "LizardMaleHead",
+   "torso": "LizardMaleTorso",
+   "faces": [],
+   "featureTitle": "Extra",
+   "features": [
+    {
+     "name": "Horns",
+     "part": "LizardMaleHorns"
+    },
+    {
+     "name": "Frill",
+     "part": "LizardMaleFrill"
+    },
+    {
+     "name": "Two fins",
+     "part": "LizardMaleTwoFins"
+    },
+    {
+     "name": "Tall fins",
+     "part": "LizardMaleTallFins"
+    }
+   ],
+   "bodyAttachments": [
+    "LizardTail1"
+   ]
+  },
+  {
+   "name": "Female",
+   "head": "LizardFemaleHead",
+   "torso": "LizardFemaleTorso",
+   "faces": [],
+   "featureTitle": "Extra",
+   "features": [
+    {
+     "name": "Horns",
+     "part": "LizardFemaleHorns"
+    },
+    {
+     "name": "Frill",
+     "part": "LizardFemaleFrill"
+    },
+    {
+     "name": "Two fins",
+     "part": "LizardFemaleTwoFins"
+    },
+    {
+     "name": "Tall fins",
+     "part": "LizardFemaleTallFins"
+    }
+   ],
+   "bodyAttachments": [
+    "LizardTail1"
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "id": 140,
+   "name": "LizardMaleHead",
+   "slot": "Head",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 10,
+   "pivotY": 0,
+   "pivotZ": 10,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 90,
+   "name": "LizardMaleTorso",
+   "slot": "Torso",
+   "bone": "Hips",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 12,
+   "pivotY": 0,
+   "pivotZ": 9,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 84,
+   "name": "LizardMaleHorns",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 12,
+   "pivotY": -10,
+   "pivotZ": 16,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 86,
+   "name": "LizardMaleFrill",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 14,
+   "pivotY": -3,
+   "pivotZ": 19,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 142,
+   "name": "LizardMaleTwoFins",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 15,
+   "pivotY": -2,
+   "pivotZ": 15,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 144,
+   "name": "LizardMaleTallFins",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 15,
+   "pivotY": -1,
+   "pivotZ": 16,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 141,
+   "name": "LizardFemaleHead",
+   "slot": "Head",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 10,
+   "pivotY": 0,
+   "pivotZ": 10,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 91,
+   "name": "LizardFemaleTorso",
+   "slot": "Torso",
+   "bone": "Hips",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 9,
+   "pivotY": 0,
+   "pivotZ": 7,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 85,
+   "name": "LizardFemaleHorns",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 12,
+   "pivotY": -10,
+   "pivotZ": 16,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 87,
+   "name": "LizardFemaleFrill",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 13,
+   "pivotY": -3,
+   "pivotZ": 18,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 143,
+   "name": "LizardFemaleTwoFins",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 15,
+   "pivotY": -3,
+   "pivotZ": 15,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 145,
+   "name": "LizardFemaleTallFins",
+   "slot": "Attachment",
+   "bone": "Head",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 15,
+   "pivotY": -2,
+   "pivotZ": 16,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 95,
+   "name": "LizardHandLeft",
+   "slot": "HandLeft",
+   "bone": "LeftHand",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 1,
+   "pivotY": 2,
+   "pivotZ": 3.5,
+   "offsetX": -0.0625,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": [
+    {
+     "name": "LizardHandLeftThumbProximal",
+     "bone": "LeftThumbProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandLeftThumbDistal",
+     "bone": "LeftThumbDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandLeftIndexProximal",
+     "bone": "LeftIndexProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandLeftIndexIntermediate",
+     "bone": "LeftIndexIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandLeftIndexDistal",
+     "bone": "LeftIndexDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandLeftMiddleProximal",
+     "bone": "LeftMiddleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandLeftMiddleIntermediate",
+     "bone": "LeftMiddleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandLeftMiddleDistal",
+     "bone": "LeftMiddleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandLeftLittleProximal",
+     "bone": "LeftLittleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandLeftLittleIntermediate",
+     "bone": "LeftLittleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandLeftLittleDistal",
+     "bone": "LeftLittleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    }
+   ]
+  },
+  {
+   "id": 146,
+   "name": "LizardFootLeft",
+   "slot": "FootLeft",
+   "bone": "LeftFoot",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 5.5,
+   "pivotY": 4,
+   "pivotZ": 2.5,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 96,
+   "name": "LizardHandRight",
+   "slot": "HandRight",
+   "bone": "RightHand",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 1,
+   "pivotY": 2,
+   "pivotZ": 3.5,
+   "offsetX": 0.0625,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": [
+    {
+     "name": "LizardHandRightThumbProximal",
+     "bone": "RightThumbProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandRightThumbDistal",
+     "bone": "RightThumbDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandRightIndexProximal",
+     "bone": "RightIndexProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandRightIndexIntermediate",
+     "bone": "RightIndexIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandRightIndexDistal",
+     "bone": "RightIndexDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandRightMiddleProximal",
+     "bone": "RightMiddleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandRightMiddleIntermediate",
+     "bone": "RightMiddleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandRightMiddleDistal",
+     "bone": "RightMiddleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandRightLittleProximal",
+     "bone": "RightLittleProximal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandRightLittleIntermediate",
+     "bone": "RightLittleIntermediate",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardHandRightLittleDistal",
+     "bone": "RightLittleDistal",
+     "kind": "Regular",
+     "pivotX": 1,
+     "pivotY": 2,
+     "pivotZ": 1,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    }
+   ]
+  },
+  {
+   "id": 147,
+   "name": "LizardFootRight",
+   "slot": "FootRight",
+   "bone": "RightFoot",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 5.5,
+   "pivotY": 4,
+   "pivotZ": 2.5,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": []
+  },
+  {
+   "id": 148,
+   "name": "LizardTail1",
+   "slot": "Attachment",
+   "bone": "Tail",
+   "detail": 2,
+   "pivotMode": 2,
+   "pivotX": 4.5,
+   "pivotY": 5,
+   "pivotZ": 13,
+   "offsetX": 0,
+   "offsetY": 0,
+   "offsetZ": 0,
+   "thumbTurnX": 0,
+   "thumbTurnY": 0,
+   "thumbTurnZ": 0,
+   "pieces": [
+    {
+     "name": "LizardTail2",
+     "bone": "TailMiddle",
+     "kind": "Regular",
+     "pivotX": 3.5,
+     "pivotY": 4,
+     "pivotZ": 12,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    },
+    {
+     "name": "LizardTail3",
+     "bone": "TailTip",
+     "kind": "Regular",
+     "pivotX": 2.5,
+     "pivotY": 2,
+     "pivotZ": 11,
+     "offsetX": 0,
+     "offsetY": 0,
+     "offsetZ": 0
+    }
+   ]
+  }
+ ],
+ "removedParts": [
+  {
+   "name": "LizardMaleHeadNeutral",
+   "id": 80
+  },
+  {
+   "name": "LizardMaleHeadOpen",
+   "id": 81
+  },
+  {
+   "name": "LizardFemaleHeadNeutral",
+   "id": 82
+  },
+  {
+   "name": "LizardFemaleHeadOpen",
+   "id": 83
+  },
+  {
+   "name": "LizardMaleWebbedCrest",
+   "id": 88
+  },
+  {
+   "name": "LizardFemaleWebbedCrest",
+   "id": 89
+  },
+  {
+   "name": "LizardTailBase",
+   "id": 92
+  },
+  {
+   "name": "LizardTailMiddle",
+   "id": 93
+  },
+  {
+   "name": "LizardTailTip",
+   "id": 94
+  },
+  {
+   "name": "HandLeft",
+   "id": 3
+  },
+  {
+   "name": "HandRight",
+   "id": 4
+  },
+  {
+   "name": "FootLeft",
+   "id": 5
+  },
+  {
+   "name": "FootRight",
+   "id": 6
+  }
+ ],
+ "palettes": {
+  "skin": [
+   {
+    "steps": [
+     {
+      "r": 73,
+      "g": 137,
+      "b": 96
+     },
+     {
+      "r": 65,
+      "g": 116,
+      "b": 85
+     },
+     {
+      "r": 50,
+      "g": 92,
+      "b": 64
+     },
+     {
+      "r": 50,
+      "g": 92,
+      "b": 64
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 152,
+      "g": 179,
+      "b": 136
+     },
+     {
+      "r": 135,
+      "g": 152,
+      "b": 120
+     },
+     {
+      "r": 104,
+      "g": 120,
+      "b": 91
+     },
+     {
+      "r": 104,
+      "g": 120,
+      "b": 91
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 81,
+      "g": 105,
+      "b": 67
+     },
+     {
+      "r": 72,
+      "g": 89,
+      "b": 59
+     },
+     {
+      "r": 55,
+      "g": 71,
+      "b": 45
+     },
+     {
+      "r": 55,
+      "g": 71,
+      "b": 45
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 168,
+      "g": 171,
+      "b": 122
+     },
+     {
+      "r": 150,
+      "g": 145,
+      "b": 108
+     },
+     {
+      "r": 115,
+      "g": 115,
+      "b": 81
+     },
+     {
+      "r": 115,
+      "g": 115,
+      "b": 81
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 147,
+      "g": 151,
+      "b": 83
+     },
+     {
+      "r": 131,
+      "g": 128,
+      "b": 73
+     },
+     {
+      "r": 101,
+      "g": 101,
+      "b": 55
+     },
+     {
+      "r": 101,
+      "g": 101,
+      "b": 55
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 96,
+      "g": 98,
+      "b": 54
+     },
+     {
+      "r": 85,
+      "g": 83,
+      "b": 48
+     },
+     {
+      "r": 66,
+      "g": 66,
+      "b": 36
+     },
+     {
+      "r": 66,
+      "g": 66,
+      "b": 36
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 199,
+      "g": 179,
+      "b": 142
+     },
+     {
+      "r": 177,
+      "g": 152,
+      "b": 126
+     },
+     {
+      "r": 136,
+      "g": 120,
+      "b": 95
+     },
+     {
+      "r": 136,
+      "g": 120,
+      "b": 95
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 190,
+      "g": 162,
+      "b": 111
+     },
+     {
+      "r": 169,
+      "g": 137,
+      "b": 98
+     },
+     {
+      "r": 130,
+      "g": 109,
+      "b": 74
+     },
+     {
+      "r": 130,
+      "g": 109,
+      "b": 74
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 124,
+      "g": 105,
+      "b": 72
+     },
+     {
+      "r": 110,
+      "g": 89,
+      "b": 64
+     },
+     {
+      "r": 85,
+      "g": 71,
+      "b": 48
+     },
+     {
+      "r": 85,
+      "g": 71,
+      "b": 48
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 121,
+      "g": 173,
+      "b": 161
+     },
+     {
+      "r": 108,
+      "g": 146,
+      "b": 143
+     },
+     {
+      "r": 83,
+      "g": 116,
+      "b": 107
+     },
+     {
+      "r": 83,
+      "g": 116,
+      "b": 107
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 82,
+      "g": 154,
+      "b": 137
+     },
+     {
+      "r": 73,
+      "g": 130,
+      "b": 121
+     },
+     {
+      "r": 56,
+      "g": 103,
+      "b": 91
+     },
+     {
+      "r": 56,
+      "g": 103,
+      "b": 91
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 53,
+      "g": 100,
+      "b": 89
+     },
+     {
+      "r": 47,
+      "g": 85,
+      "b": 79
+     },
+     {
+      "r": 36,
+      "g": 67,
+      "b": 59
+     },
+     {
+      "r": 36,
+      "g": 67,
+      "b": 59
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 143,
+      "g": 162,
+      "b": 178
+     },
+     {
+      "r": 127,
+      "g": 137,
+      "b": 158
+     },
+     {
+      "r": 98,
+      "g": 109,
+      "b": 119
+     },
+     {
+      "r": 98,
+      "g": 109,
+      "b": 119
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 112,
+      "g": 139,
+      "b": 161
+     },
+     {
+      "r": 100,
+      "g": 118,
+      "b": 143
+     },
+     {
+      "r": 77,
+      "g": 93,
+      "b": 107
+     },
+     {
+      "r": 77,
+      "g": 93,
+      "b": 107
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 73,
+      "g": 90,
+      "b": 105
+     },
+     {
+      "r": 65,
+      "g": 76,
+      "b": 93
+     },
+     {
+      "r": 50,
+      "g": 60,
+      "b": 70
+     },
+     {
+      "r": 50,
+      "g": 60,
+      "b": 70
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 187,
+      "g": 142,
+      "b": 128
+     },
+     {
+      "r": 167,
+      "g": 120,
+      "b": 113
+     },
+     {
+      "r": 128,
+      "g": 95,
+      "b": 85
+     },
+     {
+      "r": 128,
+      "g": 95,
+      "b": 85
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 174,
+      "g": 111,
+      "b": 91
+     },
+     {
+      "r": 155,
+      "g": 94,
+      "b": 81
+     },
+     {
+      "r": 119,
+      "g": 75,
+      "b": 61
+     },
+     {
+      "r": 119,
+      "g": 75,
+      "b": 61
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 113,
+      "g": 72,
+      "b": 59
+     },
+     {
+      "r": 101,
+      "g": 61,
+      "b": 52
+     },
+     {
+      "r": 77,
+      "g": 48,
+      "b": 39
+     },
+     {
+      "r": 77,
+      "g": 48,
+      "b": 39
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 170,
+      "g": 138,
+      "b": 194
+     },
+     {
+      "r": 151,
+      "g": 117,
+      "b": 172
+     },
+     {
+      "r": 116,
+      "g": 93,
+      "b": 129
+     },
+     {
+      "r": 116,
+      "g": 93,
+      "b": 129
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 150,
+      "g": 105,
+      "b": 183
+     },
+     {
+      "r": 134,
+      "g": 89,
+      "b": 162
+     },
+     {
+      "r": 103,
+      "g": 71,
+      "b": 122
+     },
+     {
+      "r": 103,
+      "g": 71,
+      "b": 122
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 98,
+      "g": 68,
+      "b": 119
+     },
+     {
+      "r": 87,
+      "g": 58,
+      "b": 105
+     },
+     {
+      "r": 67,
+      "g": 46,
+      "b": 79
+     },
+     {
+      "r": 67,
+      "g": 46,
+      "b": 79
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 194,
+      "g": 117,
+      "b": 113
+     },
+     {
+      "r": 173,
+      "g": 99,
+      "b": 100
+     },
+     {
+      "r": 133,
+      "g": 79,
+      "b": 75
+     },
+     {
+      "r": 133,
+      "g": 79,
+      "b": 75
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 184,
+      "g": 76,
+      "b": 71
+     },
+     {
+      "r": 164,
+      "g": 64,
+      "b": 63
+     },
+     {
+      "r": 126,
+      "g": 51,
+      "b": 47
+     },
+     {
+      "r": 126,
+      "g": 51,
+      "b": 47
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 120,
+      "g": 49,
+      "b": 46
+     },
+     {
+      "r": 107,
+      "g": 41,
+      "b": 41
+     },
+     {
+      "r": 82,
+      "g": 33,
+      "b": 31
+     },
+     {
+      "r": 82,
+      "g": 33,
+      "b": 31
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 232,
+      "g": 234,
+      "b": 226
+     },
+     {
+      "r": 207,
+      "g": 198,
+      "b": 200
+     },
+     {
+      "r": 159,
+      "g": 157,
+      "b": 151
+     },
+     {
+      "r": 159,
+      "g": 157,
+      "b": 151
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 153,
+      "g": 163,
+      "b": 166
+     },
+     {
+      "r": 136,
+      "g": 138,
+      "b": 147
+     },
+     {
+      "r": 105,
+      "g": 109,
+      "b": 111
+     },
+     {
+      "r": 105,
+      "g": 109,
+      "b": 111
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 218,
+      "g": 200,
+      "b": 116
+     },
+     {
+      "r": 194,
+      "g": 169,
+      "b": 103
+     },
+     {
+      "r": 149,
+      "g": 134,
+      "b": 77
+     },
+     {
+      "r": 149,
+      "g": 134,
+      "b": 77
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 216,
+      "g": 191,
+      "b": 75
+     },
+     {
+      "r": 192,
+      "g": 162,
+      "b": 66
+     },
+     {
+      "r": 148,
+      "g": 128,
+      "b": 50
+     },
+     {
+      "r": 148,
+      "g": 128,
+      "b": 50
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 140,
+      "g": 124,
+      "b": 49
+     },
+     {
+      "r": 125,
+      "g": 105,
+      "b": 43
+     },
+     {
+      "r": 96,
+      "g": 83,
+      "b": 33
+     },
+     {
+      "r": 96,
+      "g": 83,
+      "b": 33
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 110,
+      "g": 136,
+      "b": 199
+     },
+     {
+      "r": 98,
+      "g": 115,
+      "b": 176
+     },
+     {
+      "r": 75,
+      "g": 91,
+      "b": 133
+     },
+     {
+      "r": 75,
+      "g": 91,
+      "b": 133
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 66,
+      "g": 103,
+      "b": 190
+     },
+     {
+      "r": 59,
+      "g": 87,
+      "b": 168
+     },
+     {
+      "r": 45,
+      "g": 69,
+      "b": 127
+     },
+     {
+      "r": 45,
+      "g": 69,
+      "b": 127
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 43,
+      "g": 67,
+      "b": 124
+     },
+     {
+      "r": 38,
+      "g": 57,
+      "b": 110
+     },
+     {
+      "r": 29,
+      "g": 45,
+      "b": 83
+     },
+     {
+      "r": 29,
+      "g": 45,
+      "b": 83
+     }
+    ]
+   }
+  ],
+  "hair": [
+   {
+    "steps": [
+     {
+      "r": 255,
+      "g": 255,
+      "b": 255
+     },
+     {
+      "r": 255,
+      "g": 255,
+      "b": 255
+     },
+     {
+      "r": 255,
+      "g": 255,
+      "b": 255
+     },
+     {
+      "r": 255,
+      "g": 255,
+      "b": 255
+     }
+    ]
+   }
+  ],
+  "eyes": [
+   {
+    "steps": [
+     {
+      "r": 182,
+      "g": 60,
+      "b": 53
+     },
+     {
+      "r": 182,
+      "g": 60,
+      "b": 53
+     },
+     {
+      "r": 182,
+      "g": 60,
+      "b": 53
+     },
+     {
+      "r": 182,
+      "g": 60,
+      "b": 53
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 228,
+      "g": 92,
+      "b": 95
+     },
+     {
+      "r": 228,
+      "g": 92,
+      "b": 95
+     },
+     {
+      "r": 228,
+      "g": 92,
+      "b": 95
+     },
+     {
+      "r": 228,
+      "g": 92,
+      "b": 95
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 227,
+      "g": 120,
+      "b": 64
+     },
+     {
+      "r": 227,
+      "g": 120,
+      "b": 64
+     },
+     {
+      "r": 227,
+      "g": 120,
+      "b": 64
+     },
+     {
+      "r": 227,
+      "g": 120,
+      "b": 64
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 233,
+      "g": 134,
+      "b": 39
+     },
+     {
+      "r": 233,
+      "g": 134,
+      "b": 39
+     },
+     {
+      "r": 233,
+      "g": 134,
+      "b": 39
+     },
+     {
+      "r": 233,
+      "g": 134,
+      "b": 39
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     },
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     },
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     },
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 255,
+      "g": 177,
+      "b": 8
+     },
+     {
+      "r": 255,
+      "g": 177,
+      "b": 8
+     },
+     {
+      "r": 255,
+      "g": 177,
+      "b": 8
+     },
+     {
+      "r": 255,
+      "g": 177,
+      "b": 8
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 255,
+      "g": 207,
+      "b": 5
+     },
+     {
+      "r": 255,
+      "g": 207,
+      "b": 5
+     },
+     {
+      "r": 255,
+      "g": 207,
+      "b": 5
+     },
+     {
+      "r": 255,
+      "g": 207,
+      "b": 5
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 255,
+      "g": 246,
+      "b": 79
+     },
+     {
+      "r": 255,
+      "g": 246,
+      "b": 79
+     },
+     {
+      "r": 255,
+      "g": 246,
+      "b": 79
+     },
+     {
+      "r": 255,
+      "g": 246,
+      "b": 79
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 47,
+      "g": 105,
+      "b": 12
+     },
+     {
+      "r": 47,
+      "g": 105,
+      "b": 12
+     },
+     {
+      "r": 47,
+      "g": 105,
+      "b": 12
+     },
+     {
+      "r": 47,
+      "g": 105,
+      "b": 12
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 81,
+      "g": 136,
+      "b": 34
+     },
+     {
+      "r": 81,
+      "g": 136,
+      "b": 34
+     },
+     {
+      "r": 81,
+      "g": 136,
+      "b": 34
+     },
+     {
+      "r": 81,
+      "g": 136,
+      "b": 34
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 125,
+      "g": 164,
+      "b": 45
+     },
+     {
+      "r": 125,
+      "g": 164,
+      "b": 45
+     },
+     {
+      "r": 125,
+      "g": 164,
+      "b": 45
+     },
+     {
+      "r": 125,
+      "g": 164,
+      "b": 45
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 166,
+      "g": 204,
+      "b": 52
+     },
+     {
+      "r": 166,
+      "g": 204,
+      "b": 52
+     },
+     {
+      "r": 166,
+      "g": 204,
+      "b": 52
+     },
+     {
+      "r": 166,
+      "g": 204,
+      "b": 52
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 73,
+      "g": 137,
+      "b": 96
+     },
+     {
+      "r": 73,
+      "g": 137,
+      "b": 96
+     },
+     {
+      "r": 73,
+      "g": 137,
+      "b": 96
+     },
+     {
+      "r": 73,
+      "g": 137,
+      "b": 96
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 85,
+      "g": 182,
+      "b": 125
+     },
+     {
+      "r": 85,
+      "g": 182,
+      "b": 125
+     },
+     {
+      "r": 85,
+      "g": 182,
+      "b": 125
+     },
+     {
+      "r": 85,
+      "g": 182,
+      "b": 125
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 145,
+      "g": 218,
+      "b": 161
+     },
+     {
+      "r": 145,
+      "g": 218,
+      "b": 161
+     },
+     {
+      "r": 145,
+      "g": 218,
+      "b": 161
+     },
+     {
+      "r": 145,
+      "g": 218,
+      "b": 161
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 0,
+      "g": 191,
+      "b": 163
+     },
+     {
+      "r": 0,
+      "g": 191,
+      "b": 163
+     },
+     {
+      "r": 0,
+      "g": 191,
+      "b": 163
+     },
+     {
+      "r": 0,
+      "g": 191,
+      "b": 163
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 16,
+      "g": 93,
+      "b": 162
+     },
+     {
+      "r": 16,
+      "g": 93,
+      "b": 162
+     },
+     {
+      "r": 16,
+      "g": 93,
+      "b": 162
+     },
+     {
+      "r": 16,
+      "g": 93,
+      "b": 162
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 64,
+      "g": 151,
+      "b": 234
+     },
+     {
+      "r": 64,
+      "g": 151,
+      "b": 234
+     },
+     {
+      "r": 64,
+      "g": 151,
+      "b": 234
+     },
+     {
+      "r": 64,
+      "g": 151,
+      "b": 234
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 109,
+      "g": 204,
+      "b": 255
+     },
+     {
+      "r": 109,
+      "g": 204,
+      "b": 255
+     },
+     {
+      "r": 109,
+      "g": 204,
+      "b": 255
+     },
+     {
+      "r": 109,
+      "g": 204,
+      "b": 255
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 36,
+      "g": 174,
+      "b": 214
+     },
+     {
+      "r": 36,
+      "g": 174,
+      "b": 214
+     },
+     {
+      "r": 36,
+      "g": 174,
+      "b": 214
+     },
+     {
+      "r": 36,
+      "g": 174,
+      "b": 214
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 81,
+      "g": 101,
+      "b": 174
+     },
+     {
+      "r": 81,
+      "g": 101,
+      "b": 174
+     },
+     {
+      "r": 81,
+      "g": 101,
+      "b": 174
+     },
+     {
+      "r": 81,
+      "g": 101,
+      "b": 174
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 121,
+      "g": 100,
+      "b": 186
+     },
+     {
+      "r": 121,
+      "g": 100,
+      "b": 186
+     },
+     {
+      "r": 121,
+      "g": 100,
+      "b": 186
+     },
+     {
+      "r": 121,
+      "g": 100,
+      "b": 186
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 149,
+      "g": 133,
+      "b": 241
+     },
+     {
+      "r": 149,
+      "g": 133,
+      "b": 241
+     },
+     {
+      "r": 149,
+      "g": 133,
+      "b": 241
+     },
+     {
+      "r": 149,
+      "g": 133,
+      "b": 241
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 193,
+      "g": 120,
+      "b": 170
+     },
+     {
+      "r": 193,
+      "g": 120,
+      "b": 170
+     },
+     {
+      "r": 193,
+      "g": 120,
+      "b": 170
+     },
+     {
+      "r": 193,
+      "g": 120,
+      "b": 170
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 29,
+      "g": 29,
+      "b": 33
+     },
+     {
+      "r": 29,
+      "g": 29,
+      "b": 33
+     },
+     {
+      "r": 29,
+      "g": 29,
+      "b": 33
+     },
+     {
+      "r": 29,
+      "g": 29,
+      "b": 33
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 97,
+      "g": 74,
+      "b": 60
+     },
+     {
+      "r": 97,
+      "g": 74,
+      "b": 60
+     },
+     {
+      "r": 97,
+      "g": 74,
+      "b": 60
+     },
+     {
+      "r": 97,
+      "g": 74,
+      "b": 60
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 126,
+      "g": 97,
+      "b": 68
+     },
+     {
+      "r": 126,
+      "g": 97,
+      "b": 68
+     },
+     {
+      "r": 126,
+      "g": 97,
+      "b": 68
+     },
+     {
+      "r": 126,
+      "g": 97,
+      "b": 68
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 153,
+      "g": 121,
+      "b": 81
+     },
+     {
+      "r": 153,
+      "g": 121,
+      "b": 81
+     },
+     {
+      "r": 153,
+      "g": 121,
+      "b": 81
+     },
+     {
+      "r": 153,
+      "g": 121,
+      "b": 81
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 91,
+      "g": 92,
+      "b": 105
+     },
+     {
+      "r": 91,
+      "g": 92,
+      "b": 105
+     },
+     {
+      "r": 91,
+      "g": 92,
+      "b": 105
+     },
+     {
+      "r": 91,
+      "g": 92,
+      "b": 105
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 130,
+      "g": 139,
+      "b": 152
+     },
+     {
+      "r": 130,
+      "g": 139,
+      "b": 152
+     },
+     {
+      "r": 130,
+      "g": 139,
+      "b": 152
+     },
+     {
+      "r": 130,
+      "g": 139,
+      "b": 152
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 186,
+      "g": 199,
+      "b": 219
+     },
+     {
+      "r": 186,
+      "g": 199,
+      "b": 219
+     },
+     {
+      "r": 186,
+      "g": 199,
+      "b": 219
+     },
+     {
+      "r": 186,
+      "g": 199,
+      "b": 219
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 255,
+      "g": 219,
+      "b": 255
+     },
+     {
+      "r": 255,
+      "g": 219,
+      "b": 255
+     },
+     {
+      "r": 255,
+      "g": 219,
+      "b": 255
+     },
+     {
+      "r": 255,
+      "g": 219,
+      "b": 255
+     }
+    ]
+   }
+  ],
+  "clothing": [
+   {
+    "steps": [
+     {
+      "r": 148,
+      "g": 54,
+      "b": 58
+     },
+     {
+      "r": 102,
+      "g": 43,
+      "b": 41
+     },
+     {
+      "r": 102,
+      "g": 43,
+      "b": 41
+     },
+     {
+      "r": 102,
+      "g": 43,
+      "b": 41
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 182,
+      "g": 60,
+      "b": 53
+     },
+     {
+      "r": 130,
+      "g": 33,
+      "b": 29
+     },
+     {
+      "r": 130,
+      "g": 33,
+      "b": 29
+     },
+     {
+      "r": 130,
+      "g": 33,
+      "b": 29
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 191,
+      "g": 90,
+      "b": 62
+     },
+     {
+      "r": 156,
+      "g": 51,
+      "b": 39
+     },
+     {
+      "r": 156,
+      "g": 51,
+      "b": 39
+     },
+     {
+      "r": 156,
+      "g": 51,
+      "b": 39
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 233,
+      "g": 134,
+      "b": 39
+     },
+     {
+      "r": 191,
+      "g": 90,
+      "b": 62
+     },
+     {
+      "r": 191,
+      "g": 90,
+      "b": 62
+     },
+     {
+      "r": 191,
+      "g": 90,
+      "b": 62
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 186,
+      "g": 136,
+      "b": 46
+     },
+     {
+      "r": 133,
+      "g": 79,
+      "b": 18
+     },
+     {
+      "r": 133,
+      "g": 79,
+      "b": 18
+     },
+     {
+      "r": 133,
+      "g": 79,
+      "b": 18
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 0,
+      "g": 130,
+      "b": 121
+     },
+     {
+      "r": 0,
+      "g": 81,
+      "b": 98
+     },
+     {
+      "r": 0,
+      "g": 81,
+      "b": 98
+     },
+     {
+      "r": 0,
+      "g": 81,
+      "b": 98
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 61,
+      "g": 80,
+      "b": 131
+     },
+     {
+      "r": 40,
+      "g": 51,
+      "b": 93
+     },
+     {
+      "r": 40,
+      "g": 51,
+      "b": 93
+     },
+     {
+      "r": 40,
+      "g": 51,
+      "b": 93
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "r": 151,
+      "g": 84,
+      "b": 117
+     },
+     {
+      "r": 102,
+      "g": 54,
+      "b": 89
+     },
+     {
+      "r": 102,
+      "g": 54,
+      "b": 89
+     },
+     {
+      "r": 102,
+      "g": 54,
+      "b": 89
+     }
+    ]
+   }
+  ]
+ }
+}

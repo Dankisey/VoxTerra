@@ -13,42 +13,6 @@ MonoBehaviour:
   m_Name: CharacterPartCatalog
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Characters.CharacterPartCatalog
   _parts:
-  - _id: 3
-    _name: HandLeft
-    _slot: 2
-    _bone: 10
-    _offset: {x: -0.0625, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: e001a85d4c0a45847aaf6d3800cd0033, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 4
-    _name: HandRight
-    _slot: 3
-    _bone: 14
-    _offset: {x: 0.0625, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 0f46e362226d1064cb41d3ad2284d48f, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 5
-    _name: FootLeft
-    _slot: 4
-    _bone: 17
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: d7bfd73a96345b34c851d49d4bfd136e, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 6
-    _name: FootRight
-    _slot: 5
-    _bone: 20
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: c5a56667274ff7e4ebd9135c982edeca, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
   - _id: 1
     _name: MaleHead
     _slot: 0
@@ -1215,94 +1179,13 @@ MonoBehaviour:
     _mesh: {fileID: -8670151273213183110, guid: d98a6b0810da9464d8a40332a8bad98a, type: 3}
     _pieces: []
     _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 80
-    _name: LizardMaleHeadNeutral
+  - _id: 140
+    _name: LizardMaleHead
     _slot: 0
     _bone: 6
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 6fde4d3d1c2b508428b779505384da3b, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 81
-    _name: LizardMaleHeadOpen
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 8a48294e1e55f4c49ad2debadf649fde, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 82
-    _name: LizardFemaleHeadNeutral
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 9615d0bc6823d464681d183831f90054, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 83
-    _name: LizardFemaleHeadOpen
-    _slot: 0
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 8bf92222c90a79f4ea42b8394bcce8b9, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 84
-    _name: LizardMaleHorns
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 2121090cf7db9e74d83b5b2a1bde00cd, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 85
-    _name: LizardFemaleHorns
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 00c2d887b7bb5b24bb044a4cf3c83fa2, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 86
-    _name: LizardMaleFrill
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: a394af151e958ff44bedbd041471f609, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 87
-    _name: LizardFemaleFrill
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 1b07799762f60e346bc4dc965b6530b4, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 88
-    _name: LizardMaleWebbedCrest
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: cddd75fb8b5a05142aa915c648b1f97c, type: 3}
-    _pieces: []
-    _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 89
-    _name: LizardFemaleWebbedCrest
-    _slot: 6
-    _bone: 6
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 8ea750efdc6df4e4487dc208c7e3f85e, type: 3}
+    _mesh: {fileID: -8670151273213183110, guid: ec87eaa48634ee7438c7248afda34902, type: 3}
     _pieces: []
     _thumbTurn: {x: 0, y: 0, z: 0}
   - _id: 90
@@ -1311,7 +1194,52 @@ MonoBehaviour:
     _bone: 1
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 3ca6568205a57444abbd0a063b7902cc, type: 3}
+    _mesh: {fileID: -8670151273213183110, guid: 0befd7a4286349447a5cff1593f213fa, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 84
+    _name: LizardMaleHorns
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 63d4d089ee5d5cb4d94d43f21aef9dc6, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 86
+    _name: LizardMaleFrill
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: f6e403731fd6539458b781beb2dff0c9, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 142
+    _name: LizardMaleTwoFins
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 8266d47425e7be54ba0d82c8b4eac033, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 144
+    _name: LizardMaleTallFins
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 93c848a75857fe641a49e3446ba5b9d9, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 141
+    _name: LizardFemaleHead
+    _slot: 0
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 07bbe8409d00203448524bd93e957ffb, type: 3}
     _pieces: []
     _thumbTurn: {x: 0, y: 0, z: 0}
   - _id: 91
@@ -1320,34 +1248,43 @@ MonoBehaviour:
     _bone: 1
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: d6fd6918a49d19048badd8077e149619, type: 3}
+    _mesh: {fileID: -8670151273213183110, guid: 40c08a8ebcb1b96419cad89ae18a90c3, type: 3}
     _pieces: []
     _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 92
-    _name: LizardTailBase
+  - _id: 85
+    _name: LizardFemaleHorns
     _slot: 6
-    _bone: 28
+    _bone: 6
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 7678cc174bc47f64baee5b067b61d772, type: 3}
+    _mesh: {fileID: -8670151273213183110, guid: 17657090851053349a8409d3ae572d23, type: 3}
     _pieces: []
     _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 93
-    _name: LizardTailMiddle
+  - _id: 87
+    _name: LizardFemaleFrill
     _slot: 6
-    _bone: 37
+    _bone: 6
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 9f5f5b9c77a2a3740a4162de91d8a7ab, type: 3}
+    _mesh: {fileID: -8670151273213183110, guid: 6d7ea83ce9ddeac4a908a526412ecd18, type: 3}
     _pieces: []
     _thumbTurn: {x: 0, y: 0, z: 0}
-  - _id: 94
-    _name: LizardTailTip
+  - _id: 143
+    _name: LizardFemaleTwoFins
     _slot: 6
-    _bone: 38
+    _bone: 6
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 682e6b90fa626db4388ab094c19e2533, type: 3}
+    _mesh: {fileID: -8670151273213183110, guid: 63e2b4bee7f7cf54997449db8accf450, type: 3}
+    _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 145
+    _name: LizardFemaleTallFins
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 825f00cae48d9e341ba3dbf7962e576a, type: 3}
     _pieces: []
     _thumbTurn: {x: 0, y: 0, z: 0}
   - _id: 95
@@ -1356,7 +1293,71 @@ MonoBehaviour:
     _bone: 10
     _offset: {x: -0.0625, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: 8d3ff84962977664586140e9e2b29ef4, type: 3}
+    _mesh: {fileID: -8670151273213183110, guid: 2124c5c2d30e2164f9c02a8edcb2b4ea, type: 3}
+    _pieces:
+    - _name: LizardHandLeftThumbProximal
+      _bone: 39
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: ae6acf1638cbecb4595acf35fa3ebdb9, type: 3}
+      _kind: 0
+    - _name: LizardHandLeftThumbDistal
+      _bone: 40
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 4748ed7fb02125c4a9fbc1d9a192d41f, type: 3}
+      _kind: 0
+    - _name: LizardHandLeftIndexProximal
+      _bone: 41
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: c06a6da88099a6444893ca523d054373, type: 3}
+      _kind: 0
+    - _name: LizardHandLeftIndexIntermediate
+      _bone: 42
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: b6214134e4eb9d04f90f9e4e358e8aa3, type: 3}
+      _kind: 0
+    - _name: LizardHandLeftIndexDistal
+      _bone: 43
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: c9a32eb8629ed8c4ca76cf674e049bbf, type: 3}
+      _kind: 0
+    - _name: LizardHandLeftMiddleProximal
+      _bone: 44
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 7fba8bbf98c97ce47bf6be993a6021ea, type: 3}
+      _kind: 0
+    - _name: LizardHandLeftMiddleIntermediate
+      _bone: 45
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: e1e3db0737401e84fa4e99d270a4d4da, type: 3}
+      _kind: 0
+    - _name: LizardHandLeftMiddleDistal
+      _bone: 46
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: bcaddc0398e79204db22babb8eac9569, type: 3}
+      _kind: 0
+    - _name: LizardHandLeftLittleProximal
+      _bone: 47
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 464c2cb261331ef48b1802d32d1e6ffb, type: 3}
+      _kind: 0
+    - _name: LizardHandLeftLittleIntermediate
+      _bone: 48
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: e78a58f9e4ef21d47a98f0cbce7a22e2, type: 3}
+      _kind: 0
+    - _name: LizardHandLeftLittleDistal
+      _bone: 49
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 6111849b2331ae047afafa522111d25f, type: 3}
+      _kind: 0
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 146
+    _name: LizardFootLeft
+    _slot: 4
+    _bone: 17
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 4158648916e2e804ca3cffff9b58532c, type: 3}
     _pieces: []
     _thumbTurn: {x: 0, y: 0, z: 0}
   - _id: 96
@@ -1365,8 +1366,91 @@ MonoBehaviour:
     _bone: 14
     _offset: {x: 0.0625, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _mesh: {fileID: -8670151273213183110, guid: bfa2edeb696eeba468d41bf1cfd8a739, type: 3}
+    _mesh: {fileID: -8670151273213183110, guid: 0cdc1fd86bbcbe44b8332f73e8cce360, type: 3}
+    _pieces:
+    - _name: LizardHandRightThumbProximal
+      _bone: 50
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 63e1511f8ed20894cb426708763d5941, type: 3}
+      _kind: 0
+    - _name: LizardHandRightThumbDistal
+      _bone: 51
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: f50ddacad9da895429bf6a5fba3bad76, type: 3}
+      _kind: 0
+    - _name: LizardHandRightIndexProximal
+      _bone: 52
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: bbdabbf0ce9dd5d4ca893b2311a473ae, type: 3}
+      _kind: 0
+    - _name: LizardHandRightIndexIntermediate
+      _bone: 53
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: f852c34641ad48c48b586af8b4df35bf, type: 3}
+      _kind: 0
+    - _name: LizardHandRightIndexDistal
+      _bone: 54
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: dcbfa3fedb127a2479bfb3eabedc7158, type: 3}
+      _kind: 0
+    - _name: LizardHandRightMiddleProximal
+      _bone: 55
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: b51d602fc6e0c5342b82d4606273821d, type: 3}
+      _kind: 0
+    - _name: LizardHandRightMiddleIntermediate
+      _bone: 56
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 1c90ab284c76b64409e432876390b605, type: 3}
+      _kind: 0
+    - _name: LizardHandRightMiddleDistal
+      _bone: 57
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 4928a396c0c542b41b287371d849de77, type: 3}
+      _kind: 0
+    - _name: LizardHandRightLittleProximal
+      _bone: 58
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 425f2a0ed983e554ea84c7daf9f251c6, type: 3}
+      _kind: 0
+    - _name: LizardHandRightLittleIntermediate
+      _bone: 59
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: deb60f86f638a794eab0972c2c41f093, type: 3}
+      _kind: 0
+    - _name: LizardHandRightLittleDistal
+      _bone: 60
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: d4eea0f9a34a2124982d4cbe3c997e6d, type: 3}
+      _kind: 0
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 147
+    _name: LizardFootRight
+    _slot: 5
+    _bone: 20
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: d25fdc81164410f4a9321319e1b8f56a, type: 3}
     _pieces: []
+    _thumbTurn: {x: 0, y: 0, z: 0}
+  - _id: 148
+    _name: LizardTail1
+    _slot: 6
+    _bone: 28
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: ba05785ff59b4aa44ab37493fe8ac3af, type: 3}
+    _pieces:
+    - _name: LizardTail2
+      _bone: 37
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: abb91975d50877343a9d74690ded059e, type: 3}
+      _kind: 0
+    - _name: LizardTail3
+      _bone: 38
+      _offset: {x: 0, y: 0, z: 0}
+      _mesh: {fileID: -8670151273213183110, guid: 69f70e1d83f17b34aa57530edd1aacf7, type: 3}
+      _kind: 0
     _thumbTurn: {x: 0, y: 0, z: 0}
   _races:
   - {fileID: 11400000, guid: 13e218e461d22ca44b4af2c9fd90260e, type: 2}

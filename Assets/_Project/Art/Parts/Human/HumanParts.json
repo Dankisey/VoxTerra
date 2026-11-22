@@ -4,6 +4,7 @@
  "displayName": "Human",
  "asset": "Assets/_Project/Settings/Characters/Races/Human.asset",
  "hasClothing": true,
+ "hasHair": true,
  "hairstyleTitle": "Hairstyle",
  "faceTitle": "Face",
  "hands": [

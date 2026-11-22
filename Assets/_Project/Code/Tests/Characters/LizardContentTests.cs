@@ -13,47 +13,80 @@ namespace _Project.Code.Tests.Characters
     public sealed class LizardContentTests
     {
         private const byte LIZARD_RACE_ID = 4;
-        private const int FIXED_PART_COUNT = 3;
+        private const int EXTRA_COUNT = 4;
+        private const int SCALE_COLOR_COUNT = 32;
+        private const int EYE_COLOR_COUNT = 32;
+        private const int HAIR_COLOR_COUNT = 1;
+        private const int CLOTHING_COLOR_COUNT = 8;
+        private const int TAIL_PART_COUNT = 1;
+        private const int TAIL_SECTION_COUNT = 3;
         private const int EXTRA_PART_COUNT = 1;
         private const int SETTLE_TICKS = 60;
         private const float SHAPE_RADIUS = 0.4f;
         private const float GROUND_TOLERANCE = 0.001f;
 
         [Test]
-        public void EveryAcceptedAppearance_PicksTheSameThreeTailParts()
+        public void Race_HasOneHeadPerGender_FourExtras_AndNoHairColor()
         {
-            CharacterPartCatalog catalog = new TestContentFinder().LoadGameplayAssets().CharacterCatalog;
-            Assert.That(catalog.TryGetRace(LIZARD_RACE_ID, out CharacterRace race), Is.True);
-            Assert.That(race.SkinColors.Length, Is.EqualTo(32));
-            Assert.That(race.EyeColors.Length, Is.EqualTo(6));
+            CharacterRace race = LizardRace(out CharacterPartCatalog catalog);
+
+            Assert.That(race.SkinColors.Length, Is.EqualTo(SCALE_COLOR_COUNT));
+            Assert.That(race.EyeColors.Length, Is.EqualTo(EYE_COLOR_COUNT));
+            Assert.That(race.HairColors.Length, Is.EqualTo(HAIR_COLOR_COUNT));
+            Assert.That(race.ClothingColors.Length, Is.EqualTo(CLOTHING_COLOR_COUNT));
+            Assert.That(race.Hairstyles, Is.Empty);
+            Assert.That(race.HasHair, Is.False);
+            Assert.That(race.HasClothing, Is.True);
+
+            foreach (CharacterGender gender in race.Genders)
+            {
+                Assert.That(gender.Faces, Is.Empty, gender.Name);
+                Assert.That(gender.Features.Length, Is.EqualTo(EXTRA_COUNT), gender.Name);
+                Assert.That(System.Array.TrueForAll(gender.Features, option => option.Part != CharacterRaceOption.NO_PART), Is.True, gender.Name);
+            }
+        }
+
+        [Test]
+        public void Tail_IsOnePermanentPart_WithSectionsOnTheChildTailBones()
+        {
+            CharacterRace race = LizardRace(out CharacterPartCatalog catalog);
+
+            foreach (CharacterGender gender in race.Genders)
+            {
+                Assert.That(gender.BodyAttachments.Length, Is.EqualTo(TAIL_PART_COUNT), gender.Name);
+                Assert.That(catalog.TryGetPart(gender.BodyAttachments[0], out CharacterPart tail), Is.True, gender.Name);
+                Assert.That(tail.Bone, Is.EqualTo(CreatureBone.Tail));
+                Assert.That(tail.Pieces.Length, Is.EqualTo(TAIL_SECTION_COUNT - 1));
+                Assert.That(tail.Pieces[0].Bone, Is.EqualTo(CreatureBone.TailMiddle));
+                Assert.That(tail.Pieces[1].Bone, Is.EqualTo(CreatureBone.TailTip));
+            }
+        }
+
+        [Test]
+        public void EveryAcceptedAppearance_PicksTheTailAndOneExtra()
+        {
+            CharacterRace race = LizardRace(out CharacterPartCatalog catalog);
             AppearancePartPicker picker = new AppearancePartPicker();
             PickedAppearance picked = new PickedAppearance();
 
             for (byte gender = 0; gender < race.Genders.Length; gender++)
+            for (byte feature = 0; feature < EXTRA_COUNT; feature++)
+            for (byte skin = 0; skin < SCALE_COLOR_COUNT; skin++)
+            for (byte eye = 0; eye < EYE_COLOR_COUNT; eye++)
             {
-                Assert.That(race.Genders[gender].Faces.Length, Is.EqualTo(2));
-                Assert.That(race.Genders[gender].Features.Length, Is.EqualTo(3));
-                Assert.That(race.Genders[gender].BodyAttachments.Length, Is.EqualTo(FIXED_PART_COUNT));
-
-                for (byte face = 0; face < 2; face++)
-                for (byte feature = 0; feature < 3; feature++)
-                for (byte skin = 0; skin < 32; skin++)
-                for (byte eye = 0; eye < 6; eye++)
-                {
-                    AppearanceSet appearance = new AppearanceSet(LIZARD_RACE_ID).WithGender(gender)
-                        .WithFace(face).WithFeature(feature).WithSkinColor(skin).WithEyeColor(eye);
-                    Assert.That(picker.TryPick(appearance, catalog, picked), Is.True);
-                    Assert.That(picked.Attachments.Count, Is.EqualTo(FIXED_PART_COUNT + EXTRA_PART_COUNT));
-
-                    for (int index = 0; index < FIXED_PART_COUNT; index++)
-                        Assert.That(picked.Attachments[index], Is.EqualTo(race.Genders[gender].BodyAttachments[index]));
-                }
+                AppearanceSet appearance = new AppearanceSet(LIZARD_RACE_ID).WithGender(gender)
+                    .WithFeature(feature).WithSkinColor(skin).WithEyeColor(eye);
+                Assert.That(picker.TryPick(appearance, catalog, picked), Is.True);
+                Assert.That(picked.Attachments.Count, Is.EqualTo(TAIL_PART_COUNT + EXTRA_PART_COUNT));
+                Assert.That(picked.Attachments[0], Is.EqualTo(race.Genders[gender].BodyAttachments[0]));
             }
 
-            Assert.That(picker.TryPick(new AppearanceSet(LIZARD_RACE_ID).WithFace(2), catalog, picked), Is.False);
-            Assert.That(picker.TryPick(new AppearanceSet(LIZARD_RACE_ID).WithFeature(3), catalog, picked), Is.False);
-            Assert.That(picker.TryPick(new AppearanceSet(LIZARD_RACE_ID).WithSkinColor(32), catalog, picked), Is.False);
-            Assert.That(picker.TryPick(new AppearanceSet(LIZARD_RACE_ID).WithEyeColor(6), catalog, picked), Is.False);
+            Assert.That(picker.TryPick(new AppearanceSet(LIZARD_RACE_ID).WithFace(1), catalog, picked), Is.False);
+            Assert.That(picker.TryPick(new AppearanceSet(LIZARD_RACE_ID).WithFeature(EXTRA_COUNT), catalog, picked), Is.False);
+            Assert.That(picker.TryPick(new AppearanceSet(LIZARD_RACE_ID).WithSkinColor(SCALE_COLOR_COUNT), catalog, picked), Is.False);
+            Assert.That(picker.TryPick(new AppearanceSet(LIZARD_RACE_ID).WithEyeColor(EYE_COLOR_COUNT), catalog, picked), Is.False);
+            Assert.That(picker.TryPick(new AppearanceSet(LIZARD_RACE_ID).WithHairColor(HAIR_COLOR_COUNT), catalog, picked), Is.False);
+            Assert.That(picker.TryPick(new AppearanceSet(LIZARD_RACE_ID).WithClothingColor(CLOTHING_COLOR_COUNT), catalog, picked), Is.False);
         }
 
         [TestCase((byte)0)]
@@ -69,7 +102,7 @@ namespace _Project.Code.Tests.Characters
                 Assert.That(middle.parent, Is.EqualTo(stand.Pose.Rig.BoneOf(CreatureBone.Tail)));
                 Assert.That(tip.parent, Is.EqualTo(middle));
                 MeshFilter[] parts = stand.Pose.Rig.BoneOf(CreatureBone.Tail).GetComponentsInChildren<MeshFilter>();
-                Assert.That(parts.Length, Is.EqualTo(FIXED_PART_COUNT));
+                Assert.That(parts.Length, Is.EqualTo(TAIL_SECTION_COUNT));
                 Vector3 middleRest = middle.localPosition;
                 Vector3 tipRest = tip.localPosition;
 
@@ -104,6 +137,14 @@ namespace _Project.Code.Tests.Characters
                 content.FirstRace.Genders[content.FullFirstRaceAppearance.Gender].WithBodyAttachments(new byte[] { 255 });
                 Assert.That(picker.TryPick(content.FullFirstRaceAppearance, content.Catalog, picked), Is.False);
             }
+        }
+
+        private CharacterRace LizardRace(out CharacterPartCatalog catalog)
+        {
+            catalog = new TestContentFinder().LoadGameplayAssets().CharacterCatalog;
+            Assert.That(catalog.TryGetRace(LIZARD_RACE_ID, out CharacterRace race), Is.True);
+
+            return race;
         }
 
         private void StandStill(uint tick, ref HumanoidPoseInput input)

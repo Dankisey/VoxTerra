@@ -159,6 +159,7 @@ HUMAN = {
         "displayName": "Human",
         "asset": "Assets/_Project/Settings/Characters/Races/Human.asset",
         "hasClothing": True,
+        "hasHair": True,
         "hairstyleTitle": "Hairstyle",
         "faceTitle": "Face",
         "hands": ["HumanHandLeft", "HumanHandRight"],
@@ -287,6 +288,7 @@ ORC = {
         "displayName": "Orc",
         "asset": "Assets/_Project/Settings/Characters/Races/Orc.asset",
         "hasClothing": True,
+        "hasHair": True,
         "hairstyleTitle": "Hairstyle",
         "faceTitle": "Face",
         "hands": ["HumanHandLeft", "HumanHandRight"],
@@ -534,6 +536,7 @@ WOLF = {
         "displayName": "Beastfolk",
         "asset": "Assets/_Project/Settings/Characters/Races/WolfBeastfolk.asset",
         "hasClothing": False,
+        "hasHair": True,
         "hairstyleTitle": "Mane",
         "faceTitle": "Markings",
         "hands": ["WolfHandLeft", "WolfHandRight"],
@@ -552,7 +555,192 @@ WOLF = {
     },
 }
 
-RACES = {"human": HUMAN, "orc": ORC, "beastfolk": WOLF}
+LIZARD_SCALES = {
+    (73, 137, 96): (GROUP_SKIN, 0),
+    (65, 116, 85): (GROUP_SKIN, 1),
+    (50, 92, 64): (GROUP_SKIN, 2),
+}
+# The light band along the belly and the frill and fin membranes are derived from the chosen scales.
+LIZARD_LIGHT_SCALES = {
+    (113, 149, 125): (GROUP_SKIN_LIGHT, 0),
+    (145, 218, 161): (GROUP_SKIN_LIGHT, 0),
+}
+LIZARD_EYES = {
+    (255, 188, 78): (GROUP_EYES, 0),
+}
+# The pale belly, throat, palms, and soles stay cream for every scale color.
+LIZARD_PALE = {
+    (254, 223, 177): (GROUP_NONE, 0),
+}
+LIZARD_FACE_BAKED = {
+    (49, 34, 42): (GROUP_NONE, 0),
+    (45, 49, 54): (GROUP_NONE, 0),
+    (255, 243, 214): (GROUP_NONE, 0),
+}
+LIZARD_DARK_TIPS = {
+    (45, 49, 54): (GROUP_NONE, 0),
+}
+LIZARD_GOLD = {
+    (232, 203, 130): (GROUP_NONE, 0),
+}
+# Red dyed fiber follows the clothing color; the beige fiber sash, gold, and jade keep their colors.
+LIZARD_DYED_FIBER = {
+    (148, 54, 58): (GROUP_CLOTHING, 0),
+    (102, 43, 41): (GROUP_CLOTHING, 1),
+}
+LIZARD_GEAR_BAKED = {
+    (153, 121, 81): (GROUP_NONE, 0),
+    (178, 144, 98): (GROUP_NONE, 0),
+    (207, 175, 142): (GROUP_NONE, 0),
+    (0, 81, 98): (GROUP_NONE, 0),
+    (0, 130, 121): (GROUP_NONE, 0),
+    (0, 160, 135): (GROUP_NONE, 0),
+}
+LIZARD_HEAD_ROLES = roles(LIZARD_SCALES, LIZARD_LIGHT_SCALES, LIZARD_EYES, LIZARD_PALE, LIZARD_FACE_BAKED)
+LIZARD_TORSO_ROLES = roles(LIZARD_SCALES, LIZARD_LIGHT_SCALES, LIZARD_PALE, LIZARD_DYED_FIBER, LIZARD_GOLD, LIZARD_GEAR_BAKED)
+LIZARD_LIMB_ROLES = roles(LIZARD_SCALES, LIZARD_LIGHT_SCALES, LIZARD_PALE, LIZARD_DARK_TIPS)
+LIZARD_EXTRA_ROLES = roles(LIZARD_SCALES, LIZARD_LIGHT_SCALES, LIZARD_DARK_TIPS, LIZARD_GOLD)
+LIZARD_GENDER_PIVOTS = {
+    "Male": {"head": [10, 0, 10], "torso": [12, 0, 9], "horns": [12, -10, 16], "frill": [14, -3, 19], "twoFins": [15, -2, 15], "tallFins": [15, -1, 16]},
+    "Female": {"head": [10, 0, 10], "torso": [9, 0, 7], "horns": [12, -10, 16], "frill": [13, -3, 18], "twoFins": [15, -3, 15], "tallFins": [15, -2, 16]},
+}
+LIZARD_EXTRAS = (("Horns", "Horns", "horns"), ("Frill", "Frill", "frill"), ("Two fins", "TwoFins", "twoFins"), ("Tall fins", "TallFins", "tallFins"))
+LIZARD_FOOT_PIVOT = [5.5, 4, 2.5]
+LIZARD_HAND_PIVOT = [1, 2, 3.5]
+LIZARD_HAND_OFFSET = 0.0625
+LIZARD_TAIL_PIVOT = [4.5, 5, 13]
+LIZARD_TAIL_PIECES = (("2", "TailMiddle", [3.5, 4, 12]), ("3", "TailTip", [2.5, 2, 11]))
+# Parts that keep their names keep their IDs; renamed and new parts take fresh IDs from here.
+LIZARD_KEPT_IDS = {
+    "LizardMaleHorns": 84, "LizardFemaleHorns": 85, "LizardMaleFrill": 86, "LizardFemaleFrill": 87,
+    "LizardMaleTorso": 90, "LizardFemaleTorso": 91, "LizardHandLeft": 95, "LizardHandRight": 96,
+}
+LIZARD_NEW_IDS = {
+    "LizardMaleHead": 140, "LizardFemaleHead": 141, "LizardMaleTwoFins": 142, "LizardFemaleTwoFins": 143,
+    "LizardMaleTallFins": 144, "LizardFemaleTallFins": 145, "LizardFootLeft": 146, "LizardFootRight": 147, "LizardTail1": 148,
+}
+# The earlier generated lizardfolk parts and the shared cube hands and boots no race uses any more.
+LIZARD_OLD_PARTS = [
+    ["LizardMaleHeadNeutral", 80], ["LizardMaleHeadOpen", 81], ["LizardFemaleHeadNeutral", 82], ["LizardFemaleHeadOpen", 83],
+    ["LizardMaleWebbedCrest", 88], ["LizardFemaleWebbedCrest", 89], ["LizardTailBase", 92], ["LizardTailMiddle", 93], ["LizardTailTip", 94],
+    ["HandLeft", 3], ["HandRight", 4], ["FootLeft", 5], ["FootRight", 6],
+]
+
+# Scale palette: the earlier 32 lizardfolk scale colors as ramp bases, the accepted base first in place of the old moss base.
+# Shades keep the accepted base-to-shade ratios per channel, so option 0 gives the drawn scales exactly.
+LIZARD_DRAWN_SCALES = [(73, 137, 96), (65, 116, 85), (50, 92, 64)]
+LIZARD_SCALE_BASES = [
+    (73, 137, 96), (152, 179, 136), (81, 105, 67),
+    (168, 171, 122), (147, 151, 83), (96, 98, 54),
+    (199, 179, 142), (190, 162, 111), (124, 105, 72),
+    (121, 173, 161), (82, 154, 137), (53, 100, 89),
+    (143, 162, 178), (112, 139, 161), (73, 90, 105),
+    (187, 142, 128), (174, 111, 91), (113, 72, 59),
+    (170, 138, 194), (150, 105, 183), (98, 68, 119),
+    (194, 117, 113), (184, 76, 71), (120, 49, 46),
+    (232, 234, 226), (153, 163, 166),
+    (218, 200, 116), (216, 191, 75), (140, 124, 49),
+    (110, 136, 199), (66, 103, 190), (43, 67, 124),
+]
+
+
+def scale_ramp(base):
+    drawn_base = LIZARD_DRAWN_SCALES[0]
+    shades = [
+        tuple((base[channel] * shade[channel] + drawn_base[channel] // 2) // drawn_base[channel] for channel in range(3))
+        for shade in LIZARD_DRAWN_SCALES[1:]
+    ]
+
+    return [base] + shades
+
+
+LIZARD_SCALE_RAMPS = [scale_ramp(base) for base in LIZARD_SCALE_BASES]
+# A temporary dyed fiber palette: option 0 keeps the drawn red band and its darker edge.
+LIZARD_FIBER_RAMPS = [
+    ramp("94363a", "662b29"), ramp("b63c35", "82211d"), ramp("bf5a3e", "9c3327"), ramp("e98627", "bf5a3e"),
+    ramp("ba882e", "854f12"), ramp("008279", "005162"), ramp("3d5083", "28335d"), ramp("975475", "663659"),
+]
+LIZARD_HAIR_RAMPS = [ramp("ffffff")]
+
+
+def lizard_part(name, slot, bone, pivot, part_roles):
+    part_id = LIZARD_KEPT_IDS.get(name) or LIZARD_NEW_IDS[name]
+
+    return {"name": name, "id": part_id, "slot": slot, "bone": bone, "pivot": pivot, "roles": part_roles}
+
+
+def lizard_hand(side):
+    name = "LizardHand" + side
+    offset = -LIZARD_HAND_OFFSET if side == "Left" else LIZARD_HAND_OFFSET
+    hand = lizard_part(name, "Hand" + side, side + "Hand", LIZARD_HAND_PIVOT, LIZARD_LIMB_ROLES)
+    hand.update({"offset": [offset, 0, 0], "pieces": hand_pieces(name, side)})
+
+    return hand
+
+
+def lizard_tail():
+    tail = lizard_part("LizardTail1", "Attachment", "Tail", LIZARD_TAIL_PIVOT, LIZARD_LIMB_ROLES)
+    tail["pieces"] = [{"name": "LizardTail" + number, "bone": bone, "pivot": pivot} for number, bone, pivot in LIZARD_TAIL_PIECES]
+
+    return tail
+
+
+def lizard_parts():
+    parts = []
+
+    for gender, pivots in LIZARD_GENDER_PIVOTS.items():
+        parts.append(lizard_part("Lizard" + gender + "Head", "Head", "Head", pivots["head"], LIZARD_HEAD_ROLES))
+        parts.append(lizard_part("Lizard" + gender + "Torso", "Torso", "Hips", pivots["torso"], LIZARD_TORSO_ROLES))
+
+        for option, file_name, pivot_key in LIZARD_EXTRAS:
+            parts.append(lizard_part("Lizard" + gender + file_name, "Attachment", "Head", pivots[pivot_key], LIZARD_EXTRA_ROLES))
+
+    for side in ("Left", "Right"):
+        parts.append(lizard_hand(side))
+        parts.append(lizard_part("LizardFoot" + side, "Foot" + side, side + "Foot", LIZARD_FOOT_PIVOT, LIZARD_LIMB_ROLES))
+
+    parts.append(lizard_tail())
+
+    return parts
+
+
+def lizard_gender(name):
+    return {
+        "name": name, "head": "Lizard" + name + "Head", "torso": "Lizard" + name + "Torso",
+        "faces": [],
+        "featureTitle": "Extra",
+        "features": [[option, "Lizard" + name + file_name] for option, file_name, pivot_key in LIZARD_EXTRAS],
+        "bodyAttachments": ["LizardTail1"],
+    }
+
+
+LIZARDFOLK = {
+    "race": {
+        "id": 4,
+        "name": "Lizardfolk",
+        "displayName": "Lizardfolk",
+        "asset": "Assets/_Project/Settings/Characters/Races/Lizardfolk.asset",
+        "hasClothing": True,
+        "hasHair": False,
+        "hairstyleTitle": "Hairstyle",
+        "faceTitle": "Face",
+        "hands": ["LizardHandLeft", "LizardHandRight"],
+        "feet": ["LizardFootLeft", "LizardFootRight"],
+        "hairstyles": [],
+        "genders": [lizard_gender("Male"), lizard_gender("Female")],
+    },
+    "folder": "Lizardfolk",
+    "removed": LIZARD_OLD_PARTS,
+    "parts": lizard_parts(),
+    "palettes": {
+        "skin": LIZARD_SCALE_RAMPS,
+        "hair": LIZARD_HAIR_RAMPS,
+        "eyes": EYE_RAMPS,
+        "clothing": LIZARD_FIBER_RAMPS,
+    },
+}
+
+RACES = {"human": HUMAN, "orc": ORC, "beastfolk": WOLF, "lizardfolk": LIZARDFOLK}
 
 
 def read_vox(path):
@@ -647,6 +835,7 @@ def swaps_of(gender, option):
 
 def build(race):
     folder = os.path.join(PARTS_ROOT, race["folder"])
+    os.makedirs(folder, exist_ok=True)
     parts = []
 
     for part in race["parts"]:

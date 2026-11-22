@@ -31,6 +31,9 @@ namespace _Project.Code.Shared.Characters
         [Tooltip("Whether the race wears anything the clothing color tints. Without it the editor hides the clothing color.")]
         [SerializeField] private bool _hasClothing = true;
 
+        [Tooltip("Whether the race has anything the hair color tints. Without it the editor hides the hair color.")]
+        [SerializeField] private bool _hasHair = true;
+
         [Header("Palettes")]
         [Tooltip("Color ramps for skin voxels: head, hands, and bare feet.")]
         [SerializeField] private ColorRamp[] _skinColors = new ColorRamp[0];
@@ -55,6 +58,7 @@ namespace _Project.Code.Shared.Characters
         public CharacterRaceOption[] Hairstyles => _hairstyles;
         public string FaceTitle => _faceTitle;
         public bool HasClothing => _hasClothing;
+        public bool HasHair => _hasHair;
         public ColorRamp[] SkinColors => _skinColors;
         public ColorRamp[] HairColors => _hairColors;
         public ColorRamp[] EyeColors => _eyeColors;
@@ -85,6 +89,11 @@ namespace _Project.Code.Shared.Characters
         public void ApplyClothingForAuthoring(bool hasClothing)
         {
             _hasClothing = hasClothing;
+        }
+
+        public void ApplyHairForAuthoring(bool hasHair)
+        {
+            _hasHair = hasHair;
         }
 
         public void ApplyPalettesForAuthoring(ColorRamp[] skinColors, ColorRamp[] hairColors, ColorRamp[] eyeColors, ColorRamp[] clothingColors)

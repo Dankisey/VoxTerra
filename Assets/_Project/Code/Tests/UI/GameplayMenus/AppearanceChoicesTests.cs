@@ -123,6 +123,23 @@ namespace _Project.Code.Tests.UI.GameplayMenus
         }
 
         [Test]
+        public void HairAndClothingColors_AreHidden_ForARaceWithoutThem()
+        {
+            AppearanceSet appearance = new AppearanceSet(TestCharacterCatalog.FIRST_RACE);
+
+            Assert.IsTrue(_choices.IsShown(appearance, AppearancePalette.Hair));
+            Assert.IsTrue(_choices.IsShown(appearance, AppearancePalette.Clothing));
+
+            _content.FirstRace.ApplyHairForAuthoring(false);
+            _content.FirstRace.ApplyClothingForAuthoring(false);
+
+            Assert.IsFalse(_choices.IsShown(appearance, AppearancePalette.Hair));
+            Assert.IsFalse(_choices.IsShown(appearance, AppearancePalette.Clothing));
+            Assert.IsTrue(_choices.IsShown(appearance, AppearancePalette.Skin));
+            Assert.IsTrue(_choices.IsShown(appearance, AppearancePalette.Eyes));
+        }
+
+        [Test]
         public void Random_AlwaysGivesABuildableAppearance()
         {
             System.Random random = new System.Random(RANDOM_SEED);

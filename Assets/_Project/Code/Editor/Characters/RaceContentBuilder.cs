@@ -19,6 +19,7 @@ namespace _Project.Code.Editor.Characters
         private const string HUMAN_MANIFEST_PATH = "Assets/_Project/Art/Parts/Human/HumanParts.json";
         private const string ORC_MANIFEST_PATH = "Assets/_Project/Art/Parts/Orc/OrcParts.json";
         private const string BEASTFOLK_MANIFEST_PATH = "Assets/_Project/Art/Parts/Beastfolk/WolfBeastfolkParts.json";
+        private const string LIZARDFOLK_MANIFEST_PATH = "Assets/_Project/Art/Parts/Lizardfolk/LizardfolkParts.json";
         private const string CONFIGS_LABEL = "configs";
         private const float COLOR_MAX = 255f;
 
@@ -41,6 +42,12 @@ namespace _Project.Code.Editor.Characters
         private static void BuildBeastfolkFromMenu()
         {
             new RaceContentBuilder().Build(BEASTFOLK_MANIFEST_PATH);
+        }
+
+        [MenuItem("VoxTerra/Characters/Build Lizardfolk Content")]
+        private static void BuildLizardfolkFromMenu()
+        {
+            new RaceContentBuilder().Build(LIZARDFOLK_MANIFEST_PATH);
         }
 
         public void Build(string manifestPath)
@@ -264,6 +271,7 @@ namespace _Project.Code.Editor.Characters
             );
             race.ApplyRowTitlesForAuthoring(manifest.hairstyleTitle, manifest.faceTitle);
             race.ApplyClothingForAuthoring(manifest.hasClothing);
+            race.ApplyHairForAuthoring(manifest.hasHair);
             race.ApplyHairstylesForAuthoring(OptionsOf(parts, manifest.hairstyles));
             race.ApplyPalettesForAuthoring(
                 RampsOf(manifest.palettes.skin),
@@ -476,6 +484,7 @@ namespace _Project.Code.Editor.Characters
             public string hairstyleTitle;
             public string faceTitle;
             public bool hasClothing;
+            public bool hasHair;
             public string[] hands;
             public string[] feet;
             public OptionImport[] hairstyles;

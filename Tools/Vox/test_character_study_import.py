@@ -236,5 +236,92 @@ class WolfStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
         self.assertEqual(torso[(196, 200, 200)], (study.GROUP_SKIN_LIGHT, study.PALE_FUR_SHADE_STEP))
 
 
+class LizardfolkStudyImportTests(RaceStudyImportChecks, unittest.TestCase):
+    race = study.LIZARDFOLK
+    palette_counts = {"skin": 32, "hair": 1, "eyes": 32, "clothing": 8}
+    shared_palettes = ("eyes",)
+
+    def part(self, name):
+        return next(part for part in self.race["parts"] if part["name"] == name)
+
+    def color_role(self, part_name, hex_color):
+        return self.part(part_name)["roles"][tuple(study.ramp(hex_color)[0])]
+
+    def test_DefaultPalettes_GiveTheAcceptedColors(self):
+        palettes = self.race["palettes"]
+
+        self.assertEqual(palettes["skin"][0], study.ramp("498960", "417455", "325c40"))
+        self.assertEqual(palettes["clothing"][0], study.ramp("94363a", "662b29"))
+
+    def test_EveryScaleRamp_KeepsItsOldBase_AndDarkensTowardTheShades(self):
+        for base, scale_ramp in zip(study.LIZARD_SCALE_BASES, self.race["palettes"]["skin"]):
+            self.assertEqual(scale_ramp[0], base)
+
+            for shade in scale_ramp[1:]:
+                self.assertTrue(all(shade[channel] <= base[channel] for channel in range(3)), scale_ramp)
+
+    def test_Eyes_UseTheSharedPalette(self):
+        self.assertEqual(self.race["palettes"]["eyes"], study.EYE_RAMPS)
+
+    def test_ScaleColors_LandOnTheirSkinSteps_AndLightScalesOnTheDerivedRow(self):
+        for name in ("LizardMaleHead", "LizardFemaleTorso", "LizardTail1", "LizardFootLeft", "LizardHandRight"):
+            self.assertEqual(self.color_role(name, "498960"), (study.GROUP_SKIN, 0), name)
+            self.assertEqual(self.color_role(name, "417455"), (study.GROUP_SKIN, 1), name)
+            self.assertEqual(self.color_role(name, "325c40"), (study.GROUP_SKIN, 2), name)
+            self.assertEqual(self.color_role(name, "71957d"), (study.GROUP_SKIN_LIGHT, 0), name)
+
+    def test_ExtrasFollowTheScales_ExceptDarkTipsAndGoldBumps(self):
+        for gender in ("Male", "Female"):
+            frill = "Lizard" + gender + "Frill"
+            fins = "Lizard" + gender + "TwoFins"
+            horns = "Lizard" + gender + "Horns"
+
+            self.assertEqual(self.color_role(horns, "325c40"), (study.GROUP_SKIN, 2))
+            self.assertEqual(self.color_role(frill, "417455"), (study.GROUP_SKIN, 1))
+            self.assertEqual(self.color_role(frill, "91daa1"), (study.GROUP_SKIN_LIGHT, 0))
+            self.assertEqual(self.color_role(fins, "91daa1"), (study.GROUP_SKIN_LIGHT, 0))
+            self.assertEqual(self.color_role(frill, "e8cb82"), (study.GROUP_NONE, 0))
+            self.assertEqual(self.color_role(fins, "2d3136"), (study.GROUP_NONE, 0))
+
+    def test_RedFiberFollowsTheClothing_WhileTheSashGoldAndJadeStayBaked(self):
+        for name in ("LizardMaleTorso", "LizardFemaleTorso"):
+            self.assertEqual(self.color_role(name, "94363a"), (study.GROUP_CLOTHING, 0), name)
+            self.assertEqual(self.color_role(name, "662b29"), (study.GROUP_CLOTHING, 1), name)
+
+            for baked in ("fedfb1", "997951", "b29062", "cfaf8e", "e8cb82", "005162", "008279", "00a087"):
+                self.assertEqual(self.color_role(name, baked), (study.GROUP_NONE, 0), name + " " + baked)
+
+    def test_HeadEyes_FollowTheEyeColor_AndTheFaceDetailsStayBaked(self):
+        for name in ("LizardMaleHead", "LizardFemaleHead"):
+            self.assertEqual(self.color_role(name, "ffbc4e"), (study.GROUP_EYES, 0), name)
+
+            for baked in ("fedfb1", "31222a", "2d3136", "fff3d6"):
+                self.assertEqual(self.color_role(name, baked), (study.GROUP_NONE, 0), name + " " + baked)
+
+    def test_Tail_HangsItsSectionsOnTheThreeTailBones(self):
+        tail = self.part("LizardTail1")
+
+        self.assertEqual([tail["bone"]] + [piece["bone"] for piece in tail["pieces"]], ["Tail", "TailMiddle", "TailTip"])
+        self.assertEqual(self.race["race"]["genders"][0]["bodyAttachments"], ["LizardTail1"])
+
+    def test_Extras_OfferTheFourOrnaments_WithoutNone(self):
+        for gender in self.race["race"]["genders"]:
+            self.assertEqual([name for name, part in gender["features"]], ["Horns", "Frill", "Two fins", "Tall fins"])
+            self.assertTrue(all(part for name, part in gender["features"]))
+            self.assertEqual(gender["faces"], [])
+
+    def test_HairColorRow_IsHidden_AndHasOneColor(self):
+        self.assertFalse(self.race["race"]["hasHair"])
+        self.assertEqual(self.race["race"]["hairstyles"], [])
+
+    def test_NewIds_DoNotReuseRemovedOrOtherRacesIds(self):
+        other_ids = {part["id"] for key, other in study.RACES.items() if other is not self.race for part in other["parts"]}
+        removed_ids = {part_id for name, part_id in self.race["removed"]}
+        own_ids = {part["id"] for part in self.race["parts"]}
+
+        self.assertEqual(own_ids & other_ids, set())
+        self.assertEqual(own_ids & removed_ids, set())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -4,6 +4,7 @@
  "displayName": "Orc",
  "asset": "Assets/_Project/Settings/Characters/Races/Orc.asset",
  "hasClothing": true,
+ "hasHair": true,
  "hairstyleTitle": "Hairstyle",
  "faceTitle": "Face",
  "hands": [

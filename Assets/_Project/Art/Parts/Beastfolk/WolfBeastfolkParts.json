@@ -4,6 +4,7 @@
  "displayName": "Beastfolk",
  "asset": "Assets/_Project/Settings/Characters/Races/WolfBeastfolk.asset",
  "hasClothing": false,
+ "hasHair": true,
  "hairstyleTitle": "Mane",
  "faceTitle": "Markings",
  "hands": [
