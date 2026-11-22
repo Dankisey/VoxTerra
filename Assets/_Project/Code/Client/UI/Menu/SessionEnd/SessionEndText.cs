@@ -25,6 +25,12 @@ namespace _Project.Code.Client.UI.Menu.SessionEnd
                 case SessionEndReason.LocalContentInvalid:
                     return "Your game content is broken. See the log.";
 
+                case SessionEndReason.LocalConnectionFailed:
+                    return "Could not open a network connection on this PC. See the log.";
+
+                case SessionEndReason.StartError:
+                    return "Could not start the session. See the log.";
+
                 case SessionEndReason.Rejected:
                     return DescribeRejection(end, localBuildVersion);
 

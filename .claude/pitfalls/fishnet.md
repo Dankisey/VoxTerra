@@ -137,3 +137,9 @@ The server consumed the window before host frame cosmetics ran. `ParryWindowRule
 ## Hit number appears without a health bar
 
 `KatanaHitPredictor` checked the movement capsule; the server checked `BodyHitbox`. A slash above a bat gave a false number/flash; a strike outside the movement capsule (wolf muzzle) was not predicted. Cosmetics also build `BodyHitbox` zones from the mirror with the body heading. `LastDamagedTick` and the health bar remain server-confirmed. Regressions: `KatanaHitPredictionTests`. A number does not prove health was reduced.
+
+<a id="хост-пишет-порт-занят-хотя-порт-свободен"></a>
+
+## Host says the port is busy though it is free
+
+**Symptom:** starting a host (or joining) ends with a start failure; before the fix the menu said "The server could not start. Is the port already in use?". Editor.log has `[B]Bind exception ... SocketException` (10055, WSAENOBUFS), then `InvalidOperationException: Client is not running`. **Cause:** another program used up all dynamic UDP ports (seen with an MSI Center leak). The Tugboat client binds port 0, `NetManager.Start()` returns false, Tugboat ignores it and `Connect` throws. The menu now shows `LocalConnectionFailed`. **Check:** PowerShell `(Get-NetUDPEndpoint).Count` against the dynamic range (`netsh int ipv4 show dynamicport udp`, 16384 by default); find the owner with `Get-NetUDPEndpoint | Group-Object OwningProcess | Sort-Object Count -Descending | Select-Object -First 5` and `Get-Process -Id <pid>`. **Fix:** restart or remove the leaking program (or reboot); the game code needs no change.

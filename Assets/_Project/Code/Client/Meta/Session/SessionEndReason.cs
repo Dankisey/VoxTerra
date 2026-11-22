@@ -9,6 +9,8 @@ namespace _Project.Code.Client.Meta.Session
         Rejected,
         NoAnswer,
         StartFailed,
-        LocalContentInvalid
+        LocalContentInvalid,
+        LocalConnectionFailed,
+        StartError
     }
 }

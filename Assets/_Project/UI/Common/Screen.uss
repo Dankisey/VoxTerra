@@ -30,6 +30,10 @@
   margin-top: var(--game-space-medium);
 }
 
+.game-screen__row--centered {
+  justify-content: center;
+}
+
 .game-screen__column-button {
   margin-top: var(--game-space-medium);
 }

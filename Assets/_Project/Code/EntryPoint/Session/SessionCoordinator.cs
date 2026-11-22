@@ -237,7 +237,16 @@ namespace _Project.Code.EntryPoint.Session
 
         private async UniTask ConnectAsync(string address, ushort port, CancellationToken cancellationToken)
         {
-            if (await _connections.TryConnectAsync(Network, address, port, cancellationToken) == false)
+            Transport transport = Network.TransportManager.Transport;
+
+            if (_connections.TryStartClient(transport, address, port) == false)
+            {
+                await EndAsync(new SessionEnd(SessionEndReason.LocalConnectionFailed), cancellationToken);
+
+                return;
+            }
+
+            if (await _connections.WaitForClientStartAsync(transport, cancellationToken) == false)
             {
                 await EndAsync(_endNotice.TakeOr(SessionEndReason.NoAnswer), cancellationToken);
 
@@ -316,7 +325,7 @@ namespace _Project.Code.EntryPoint.Session
         private async UniTask EndAfterStartErrorAsync(Exception exception, CancellationToken cancellationToken)
         {
             Debug.LogException(exception);
-            await EndAsync(new SessionEnd(SessionEndReason.StartFailed), cancellationToken);
+            await EndAsync(new SessionEnd(SessionEndReason.StartError), cancellationToken);
         }
 
         // Without a short wait the close message stays in the outgoing queue when the transport stops.

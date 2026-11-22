@@ -1,7 +1,9 @@
 {
     "name": "_Project.TestSupport",
     "rootNamespace": "_Project.Code.Tests.RuntimeSupport",
-    "references": [],
+    "references": [
+        "FishNet.Runtime"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

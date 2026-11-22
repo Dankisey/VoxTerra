@@ -30,13 +30,26 @@ namespace _Project.Code.EntryPoint.Session
             return transport.GetConnectionState(true) == LocalConnectionState.Started;
         }
 
-        public async UniTask<bool> TryConnectAsync(NetworkManager network, string address, ushort port, CancellationToken cancellationToken)
+        // Tugboat ignores a failed socket bind and then throws InvalidOperationException from Connect.
+        public bool TryStartClient(Transport transport, string address, ushort port)
         {
-            Transport transport = network.TransportManager.Transport;
+            transport.SetClientAddress(address);
+            transport.SetPort(port);
 
-            if (network.ClientManager.StartConnection(address, port) == false)
+            try
+            {
+                return transport.StartConnection(false);
+            }
+            catch (InvalidOperationException exception)
+            {
+                Debug.LogError($"[Session] The local client could not open a network socket: {exception}");
+
                 return false;
+            }
+        }
 
+        public async UniTask<bool> WaitForClientStartAsync(Transport transport, CancellationToken cancellationToken)
+        {
             await WaitUntilAsync(() => IsSettled(transport.GetConnectionState(false)), START_TIMEOUT_SECONDS, cancellationToken);
 
             return transport.GetConnectionState(false) == LocalConnectionState.Started;
