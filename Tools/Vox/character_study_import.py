@@ -655,7 +655,7 @@ def scale_ramp(base):
 
 
 LIZARD_SCALE_RAMPS = [scale_ramp(base) for base in LIZARD_SCALE_BASES]
-# A temporary dyed fiber palette: option 0 keeps the drawn red band and its darker edge.
+# Dyed fiber palette: option 0 keeps the drawn red band and its darker edge.
 LIZARD_FIBER_RAMPS = [
     ramp("94363a", "662b29"), ramp("b63c35", "82211d"), ramp("bf5a3e", "9c3327"), ramp("e98627", "bf5a3e"),
     ramp("ba882e", "854f12"), ramp("008279", "005162"), ramp("3d5083", "28335d"), ramp("975475", "663659"),
