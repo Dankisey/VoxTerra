@@ -1,7 +1,0 @@
-project_doc_max_bytes = 131072
-
-[features]
-hooks = true
-
-[mcp_servers.UnityMCP]
-url = "http://127.0.0.1:8080/mcp"

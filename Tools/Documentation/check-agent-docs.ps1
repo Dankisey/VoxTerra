@@ -1,113 +1,85 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 $projectRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+$rootPath = Join-Path $projectRoot 'AGENTS.md'
+$agentDir = Join-Path $projectRoot '.agents'
+$rulesDir = Join-Path $agentDir 'rules'
 $docProblems = [System.Collections.Generic.List[string]]::new()
-$docFiles = [System.Collections.Generic.List[string]]::new()
-$docPairCount = 0
+$rootLinks = [System.Collections.Generic.HashSet[string]]::new()
+$anchors = @{}
 
 function Read-Doc([string] $docPath) {
-    return [System.IO.File]::ReadAllText($docPath).Replace("`r`n", "`n").Trim()
+    $text = [System.IO.File]::ReadAllText($docPath).Replace("`r`n", "`n").Trim()
+    return [regex]::Replace($text, '(?ms)^```[^\n]*\n.*?^```[^\n]*$', '')
 }
 
-function Normalize-Doc([string] $docText) {
-    return $docText.Replace('.codex', '.agent').Replace('.claude', '.agent').Replace('AGENTS.md', 'ROOT.md').Replace('CLAUDE.md', 'ROOT.md')
-}
-
-function Compare-Docs([string] $codexPath, [string] $claudePath) {
-    $script:docPairCount++
-    if (-not (Test-Path -LiteralPath $claudePath -PathType Leaf)) {
-        $script:docProblems.Add("Missing mirror: $claudePath")
-        return
-    }
-    if ((Normalize-Doc (Read-Doc $codexPath)) -cne (Normalize-Doc (Read-Doc $claudePath))) {
-        $script:docProblems.Add("Mirror differs: $codexPath")
-    }
-}
-
-$codexDir = Join-Path $projectRoot '.codex'
-$claudeDir = Join-Path $projectRoot '.claude'
-$codexRelativeFiles = [System.Collections.Generic.HashSet[string]]::new()
-foreach ($docFolder in @('rules', 'pitfalls', 'docs', 'decisions')) {
-    $docFolderPath = Join-Path $codexDir $docFolder
-    foreach ($doc in (Get-ChildItem -LiteralPath $docFolderPath -Filter '*.md' -File -Recurse)) {
-        $relativeDoc = $doc.FullName.Substring($codexDir.Length + 1)
-        [void] $codexRelativeFiles.Add($relativeDoc)
-        Compare-Docs $doc.FullName (Join-Path $claudeDir $relativeDoc)
-        $docFiles.Add($doc.FullName)
-        $docFiles.Add((Join-Path $claudeDir $relativeDoc))
-    }
-    foreach ($doc in (Get-ChildItem -LiteralPath (Join-Path $claudeDir $docFolder) -Filter '*.md' -File -Recurse)) {
-        $relativeDoc = $doc.FullName.Substring($claudeDir.Length + 1)
-        if (-not $codexRelativeFiles.Contains($relativeDoc)) {
-            $docProblems.Add("Missing mirror: $($doc.FullName)")
+function Test-DocAnchor([string] $path, [string] $fragment) {
+    if (-not $anchors.ContainsKey($path)) {
+        $text = Read-Doc $path
+        $ids = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($match in [regex]::Matches($text, '(?i)<a\s+id="([^"]+)"')) {
+            [void] $ids.Add($match.Groups[1].Value)
         }
-    }
-}
-Compare-Docs (Join-Path $codexDir 'decisions.md') (Join-Path $claudeDir 'decisions.md')
-$docFiles.Add((Join-Path $codexDir 'decisions.md'))
-$docFiles.Add((Join-Path $claudeDir 'decisions.md'))
-
-$codexRootPath = Join-Path $projectRoot 'AGENTS.md'
-$claudeRootPath = Join-Path $projectRoot 'CLAUDE.md'
-$codexRootText = Normalize-Doc (Read-Doc $codexRootPath)
-$claudeRootText = Normalize-Doc (Read-Doc $claudeRootPath)
-# These paragraphs intentionally describe different clients. All shared paragraphs must match.
-$codexRootText = $codexRootText.Replace('Codex instructions for VoxTerra.', 'Agent instructions for VoxTerra.')
-$claudeRootText = $claudeRootText.Replace('Claude Code instructions for VoxTerra.', 'Agent instructions for VoxTerra.')
-$codexLoading = 'Codex does not load frontmatter paths automatically. Before editing, read all rules for the affected areas. Exact file patterns are at the start of each rule. This table is the reading route, including assets and tools.'
-$claudeLoading = 'Claude Code loads .agent/rules through frontmatter paths. Before editing, make sure all rules for the affected areas have been read. For discussions and tasks that do not open a matching file, read the rules explicitly through the table. Exact file patterns are at the start of each rule.'
-$codexRootText = $codexRootText.Replace($codexLoading, '<RULE_LOADING>').Replace('and the matching Claude reminder.', 'and the matching agent reminder.')
-$claudeRootText = $claudeRootText.Replace($claudeLoading, '<RULE_LOADING>').Replace('and the matching Codex reminder.', 'and the matching agent reminder.')
-if (-not $codexRootText.Contains('<RULE_LOADING>') -or -not $claudeRootText.Contains('<RULE_LOADING>')) {
-    $docProblems.Add('Root loading instructions changed: review both clients and update explicit normalization.')
-}
-if ($codexRootText -cne $claudeRootText) { $docProblems.Add('Root shared instructions differ.') }
-$docPairCount++
-$docFiles.Add($codexRootPath)
-$docFiles.Add($claudeRootPath)
-$docFiles.Add((Join-Path $codexDir 'README.md'))
-$docFiles.Add((Join-Path $claudeDir 'README.md'))
-$codexReadme = Normalize-Doc (Read-Doc (Join-Path $codexDir 'README.md'))
-$claudeReadme = Normalize-Doc (Read-Doc (Join-Path $claudeDir 'README.md'))
-$codexReadme = $codexReadme.Replace('for Codex', 'for the agent').Replace('Codex reads area rules explicitly through the table; frontmatter paths do not auto-load them.', '<RULE_LOADING>')
-$claudeReadme = $claudeReadme.Replace('for Claude Code', 'for the agent').Replace('Claude Code loads rules through frontmatter paths. For discussions and tasks that do not open a matching file, read the rules explicitly through the area table.', '<RULE_LOADING>')
-if ($codexReadme -cne $claudeReadme) { $docProblems.Add('README shared instructions differ.') }
-$docPairCount++
-
-$ruleCount = 0
-foreach ($doc in (Get-ChildItem -LiteralPath (Join-Path $codexDir 'rules') -Filter '*.md' -File)) {
-    $ruleText = Read-Doc $doc.FullName
-    if ($ruleText -notmatch '(?s)^---\npaths:.*?\n---\n') {
-        $docProblems.Add("Rule without paths: $($doc.Name)")
-    }
-    foreach ($rootPath in @($codexRootPath, $claudeRootPath)) {
-        if ((Read-Doc $rootPath) -notmatch [regex]::Escape("rules/$($doc.Name)")) {
-            $docProblems.Add("Rule absent from root index: $rootPath -> $($doc.Name)")
+        # The guides use explicit IDs and GitHub-style links to plain Markdown headings.
+        $headings = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($match in [regex]::Matches($text, '(?m)^#{1,6} +(.+)$')) {
+            $title = $match.Groups[1].Value.Trim().ToLowerInvariant()
+            $slug = ($title -replace '[^\p{L}\p{M}\p{N}_ -]', '').Replace(' ', '-')
+            $id = $slug
+            $suffix = 0
+            while (-not $headings.Add($id)) {
+                $suffix++
+                $id = "$slug-$suffix"
+            }
+            [void] $ids.Add($id)
         }
+        $anchors[$path] = $ids
     }
-    $ruleCount++
+    return $anchors[$path].Contains($fragment)
 }
 
+$docFiles = @($rootPath, (Join-Path $projectRoot 'README.md'))
+$docFiles += (Get-ChildItem -LiteralPath $agentDir -Filter '*.md' -File -Recurse -Force).FullName
 $linkCount = 0
 foreach ($docPath in $docFiles) {
-    if (-not (Test-Path -LiteralPath $docPath -PathType Leaf)) { continue }
     $docText = Read-Doc $docPath
-    $docText = [regex]::Replace($docText, '(?ms)^```[^\n]*\n.*?^```[^\n]*$', '')
-    foreach ($match in [regex]::Matches($docText, '(?<!!)\[[^\]\r\n]+\]\(([^)\r\n]+)\)')) {
+    foreach ($match in [regex]::Matches($docText, '\[[^\]\r\n]*\]\(([^)\r\n]+)\)')) {
         $target = $match.Groups[1].Value.Trim().Trim('<', '>')
-        if ($target -match '^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|#)') { continue }
-        $target = [uri]::UnescapeDataString(($target -split '#', 2)[0])
-        if (-not $target) { continue }
+        if ($target -match '^[a-zA-Z][a-zA-Z0-9+.-]*:') { continue }
         $linkCount++
-        $linkPath = Join-Path (Split-Path -Parent $docPath) $target
+        $parts = $target -split '#', 2
+        $linkPath = $docPath
+        if ($parts[0]) {
+            $relative = [uri]::UnescapeDataString($parts[0])
+            $linkPath = [System.IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $docPath) $relative))
+        }
         if (-not (Test-Path -LiteralPath $linkPath)) {
             $docProblems.Add("Broken link: $docPath -> $target")
+            continue
+        }
+        if ($docPath -eq $rootPath) {
+            [void] $rootLinks.Add($linkPath)
+        }
+        if ($parts[1] -and $linkPath -like '*.md') {
+            if (-not (Test-DocAnchor $linkPath ([uri]::UnescapeDataString($parts[1])))) {
+                $docProblems.Add("Missing anchor: $docPath -> $target")
+            }
         }
     }
+}
+
+$ruleCount = 0
+foreach ($doc in (Get-ChildItem -LiteralPath $rulesDir -Filter '*.md' -File -Recurse -Force)) {
+    if ((Read-Doc $doc.FullName) -notmatch '(?s)^---\npaths:\s*(?:\[\s*|-\s+)\S.+?\n---\n') {
+        $docProblems.Add("Rule without paths: $($doc.FullName)")
+    }
+    if (-not $rootLinks.Contains($doc.FullName)) {
+        $docProblems.Add("Rule absent from AGENTS.md: $($doc.FullName)")
+    }
+    $ruleCount++
 }
 
 if ($docProblems.Count -gt 0) {
     $docProblems | ForEach-Object { Write-Output $_ }
     exit 1
 }
-Write-Output "OK: $docPairCount mirror pairs, $ruleCount indexed rules, $linkCount local Markdown links."
-Write-Output 'Client hooks/settings and semantic correctness require separate review.'
+Write-Output "OK: $($docFiles.Count) Markdown files, $ruleCount indexed rules, $linkCount local links checked."

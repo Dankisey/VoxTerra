@@ -131,14 +131,9 @@ Jenny/Jenny/Plugins/Jenny/DesperateDevs.Roslyn.dll
 Jenny/Jenny/Plugins/Jenny/Jenny.Plugins.Roslyn.dll
 Jenny/Jenny/Plugins/Entitas/Entitas.Roslyn.CodeGeneration.Plugins.dll
 
-# Материалы, которые пользователь передаёт ассистенту: скриншоты багов, заметки, файлы на разбор.
-# Рабочая переписка, а не часть проекта — в историю не кладём.
-.claude/otherFiles/
-.codex/otherFiles/
-
-# Machine-local agent settings and Codex app environment metadata.
-.claude/settings.local.json
-.codex/environments/
+# Local assistant settings, caches and private working files
+/.claude/
+/.codex/
 
 # Кэш Python от скриптов Blender
 __pycache__/
