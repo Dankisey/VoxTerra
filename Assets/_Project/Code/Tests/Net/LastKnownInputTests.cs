@@ -15,6 +15,7 @@ namespace _Project.Code.Tests.Net
     {
         private const uint LOCAL_TICK = 12u;
         private const uint NETWORK_TICK = 4012u;
+        private const ushort REQUEST_ID = 7;
         private const float LOOK_YAW = 1.3f;
         private const float LOOK_PITCH = -0.4f;
         private const float SPEED = 6f;
@@ -55,35 +56,25 @@ namespace _Project.Code.Tests.Net
         }
 
         [Test]
-        public void Filled_PutsTheClaimedTickOnTheNetworkAxis()
-        {
-            LastKnownInput known = new LastKnownInput();
-            known.Remember(RealCommand());
-
-            InputCommand filled = known.Filled(MissingCommand(LOCAL_TICK + 3u));
-
-            Assert.That(filled.ClaimedTick, Is.EqualTo(NETWORK_TICK + 3u));
-        }
-
-        [Test]
-        public void Filled_LeavesMovementAndButtonsEmpty()
+        public void Filled_KeepsMovementAndHeldButtons_ButRepeatsNoPress()
         {
             LastKnownInput known = new LastKnownInput();
             known.Remember(RealCommand());
 
             InputCommand filled = known.Filled(MissingCommand(LOCAL_TICK + 1u));
 
-            Assert.That(filled.MoveAxis, Is.EqualTo(float2.zero));
-            Assert.That(filled.HeldButtons, Is.EqualTo(PlayerInputButtons.None));
+            Assert.That(filled.MoveAxis, Is.EqualTo(RealCommand().MoveAxis));
+            Assert.That(filled.HeldButtons, Is.EqualTo(PlayerInputButtons.Run));
+            Assert.That(filled.IsJumpHeld, Is.True);
+            Assert.That(filled.RequestId, Is.EqualTo(REQUEST_ID));
             Assert.That(filled.PressedButtons, Is.EqualTo(PlayerInputButtons.None));
-            Assert.That(filled.IsJumpHeld, Is.False);
         }
 
         [Test]
         public void Step_OnAMissingTickOutsideCombatMode_KeepsTheBodyYaw()
         {
             LastKnownInput known = new LastKnownInput();
-            known.Remember(RealCommand());
+            known.Remember(StandingCommand());
             PlayerSimulationState state = StandingStateLongAfterCombat();
             float bodyYawBefore = state.Movement.Yaw;
 
@@ -104,7 +95,7 @@ namespace _Project.Code.Tests.Net
         public void Step_OnAMissingTickInsideCombatMode_KeepsFollowingTheLook()
         {
             LastKnownInput known = new LastKnownInput();
-            known.Remember(RealCommand());
+            known.Remember(StandingCommand());
             PlayerSimulationState state = StandingStateLongAfterCombat();
             state.CombatModeUntilTick = NETWORK_TICK + CombatModeRules.ACTION_DURATION_TICKS;
 
@@ -127,19 +118,28 @@ namespace _Project.Code.Tests.Net
                 new float2(0f, 1f),
                 LOOK_YAW,
                 LOOK_PITCH,
-                false,
-                PlayerInputButtons.None,
-                PlayerInputButtons.None,
+                true,
+                PlayerInputButtons.Run,
+                PlayerInputButtons.Dodge,
                 byte.MinValue,
-                0,
+                REQUEST_ID,
                 NETWORK_TICK
             );
+        }
+
+        private InputCommand StandingCommand()
+        {
+            return new InputCommand(LOCAL_TICK, float2.zero, LOOK_YAW, LOOK_PITCH, false)
+            {
+                ClaimedTick = NETWORK_TICK
+            };
         }
 
         private InputCommand MissingCommand(uint tick)
         {
             InputCommand missing = default(InputCommand);
             missing.SetTick(tick);
+            missing.ClaimedTick = NETWORK_TICK + (tick - LOCAL_TICK);
 
             return missing;
         }

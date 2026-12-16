@@ -42,6 +42,9 @@ namespace _Project.Code.Shared.Net.Bridges
         private ProjectilePredictionKey _projectilePredictionKey;
         public event System.Action<ProjectileVisualMessage> PredictedProjectileSpawned;
 
+        private readonly ClaimedTickKeeper _claimedTickKeeper = new ClaimedTickKeeper();
+        private readonly LookAngleLimiter _lookAngleLimiter = new LookAngleLimiter();
+
         private PlayerPredictionRunner _runner;
         private IPlayerInputSource _inputSource;
         [Zenject.Inject]
@@ -94,6 +97,8 @@ namespace _Project.Code.Shared.Net.Bridges
 
         private bool IsOwnClientMirror => IsOwner && IsServerStarted == false;
 
+        private bool IsRemotePlayerOnServer => IsServerStarted && IsOwner == false;
+
         public void LinkEntity(
             GameEntity entity,
             GameContext game,
@@ -120,6 +125,7 @@ namespace _Project.Code.Shared.Net.Bridges
                 playerSimulationStepDependency: _playerSimulationStep,
                 teamRelationDependency: _teamRelation,
                 predictedProjectile: predictedProjectile,
+                remoteStepInputPicker: new RemoteStepInputPicker(new RemoteInputSanitizer(_lookAngleLimiter)),
                 movementStep: _movementStep
             );
 
@@ -172,13 +178,22 @@ namespace _Project.Code.Shared.Net.Bridges
             if (CanSimulateHere == false)
                 return;
 
-            input = _runner.WithKnownLook(input, state.ContainsCreated());
+            bool isNewCommand = state.ContainsCreated();
+
+            if (IsRemotePlayerOnServer)
+            {
+                _runner.ReceiveRemoteCommand(input, isNewCommand);
+
+                return;
+            }
+
+            input = _runner.WithKnownLook(input, isNewCommand);
 
             PlayerSimulationState result = _runner.Step(input);
 
             WriteTransform(result.Movement.Position, result.Movement.Rotation);
             bool isOwnerFirstRun = IsClientStarted && IsOwner && state.ContainsReplayed() == false;
-            bool isServerCommand = IsServerStarted && state.ContainsCreated();
+            bool isServerCommand = IsServerStarted && isNewCommand;
 
             if (isOwnerFirstRun)
                 PublishPredictedProjectiles(result, input);
@@ -200,15 +215,31 @@ namespace _Project.Code.Shared.Net.Bridges
             WriteTransform(state.Movement.Position, state.Movement.Rotation);
         }
 
+        // FishNet hands a remote player zero, one, or two commands inside this Move call; the player then steps once.
         private void OnTick()
         {
             CompleteOwnMirrorIfReady();
             Move(ReadInput());
+            StepRemotePlayer();
         }
 
         private void OnPostTick()
         {
             CreateReconcile();
+        }
+
+        private void StepRemotePlayer()
+        {
+            if (CanSimulateHere == false || IsRemotePlayerOnServer == false)
+                return;
+
+            InputCommand input = _runner.TakeRemoteStepInput(TimeManager.Tick);
+            PlayerSimulationState result = _runner.Step(input);
+
+            WriteTransform(result.Movement.Position, result.Movement.Rotation);
+
+            if (_runner.HasRemoteLook)
+                _runner.WriteLookForViewers(input);
         }
 
         private InputCommand ReadInput()
@@ -217,7 +248,9 @@ namespace _Project.Code.Shared.Net.Bridges
                 return default(InputCommand);
 
             InputCommand command = _inputSource.ReadCommand(TimeManager.LocalTick);
-            command.ClaimedTick = TimeManager.LocalTickToTick(command.Tick);
+            uint sourceTick = TimeManager.LocalTickToTick(command.Tick);
+            command.ClaimedTick = _claimedTickKeeper.ClaimNext(sourceTick);
+            command.Yaw = _lookAngleLimiter.WrapYaw(command.Yaw);
 
             return command;
         }

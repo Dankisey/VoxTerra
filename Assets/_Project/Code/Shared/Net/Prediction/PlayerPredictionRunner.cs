@@ -26,6 +26,7 @@ namespace _Project.Code.Shared.Net.Prediction
         private readonly EntityAimTargetFilter _aimTargets;
         private readonly PlayerStartingStateWriter _startingState;
 
+        private readonly RemoteStepInputPicker _remoteStepInputPicker;
         private LastKnownInput _lastKnownInput;
         private readonly AbilityRules _abilityRules;
         private readonly CombatActionStateMachine _combatActionStateMachine;
@@ -54,9 +55,11 @@ namespace _Project.Code.Shared.Net.Prediction
             PlayerSimulationStep playerSimulationStepDependency,
             TeamRelation teamRelationDependency,
             PredictedProjectileBuilder predictedProjectile,
+            RemoteStepInputPicker remoteStepInputPicker,
             MovementStep movementStep
         )
         {
+            _remoteStepInputPicker = remoteStepInputPicker;
             _movementStep = movementStep;
             _abilityRules = abilityRulesDependency;
             _combatActionStateMachine = combatActionStateMachineDependency;
@@ -89,6 +92,8 @@ namespace _Project.Code.Shared.Net.Prediction
 
         public PlayerSimulationState State => _playerEntityStateCopier.Read(_entity);
 
+        public bool HasRemoteLook => _remoteStepInputPicker.HasRealCommand;
+
         private bool IsEntityLive => _entity != null && _entity.isEnabled;
 
         private bool HasBody => _entity.hasCapsuleShape
@@ -112,6 +117,16 @@ namespace _Project.Code.Shared.Net.Prediction
             }
 
             return _lastKnownInput.Filled(input);
+        }
+
+        public void ReceiveRemoteCommand(InputCommand input, bool isRealCommand)
+        {
+            _remoteStepInputPicker.Receive(input, isRealCommand);
+        }
+
+        public InputCommand TakeRemoteStepInput(uint serverTick)
+        {
+            return _remoteStepInputPicker.TakeStepInput(serverTick);
         }
 
         public PlayerSimulationState Step(InputCommand input)

@@ -216,7 +216,7 @@ MonoBehaviour:
   _createLocalStates: 1
   _stateInterpolation: 2
   _stateOrder: 1
-  _dropExcessiveReplicates: 1
+  _dropExcessiveReplicates: 0
   _maximumServerReplicates: 15
 --- !u!114 &5946913054987075785
 MonoBehaviour:

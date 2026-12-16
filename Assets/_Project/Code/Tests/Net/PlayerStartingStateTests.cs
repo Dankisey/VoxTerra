@@ -7,6 +7,7 @@ using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net.Prediction;
+using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -156,6 +157,7 @@ namespace _Project.Code.Tests.Net
                     projectilePredictionKeyDependency: _projectilePredictionKey,
                     projectileFall: _projectileFall
                 ),
+                remoteStepInputPicker: new RemoteStepInputPicker(new RemoteInputSanitizer(new LookAngleLimiter())),
                 movementStep: _movementStep
             );
             AddServerData(mirror, except: lastArrived);

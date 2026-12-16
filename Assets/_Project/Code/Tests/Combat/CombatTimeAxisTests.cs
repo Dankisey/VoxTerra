@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Dodge;
 using _Project.Code.Shared.Gameplay.Features.SimulationTick.Systems;
@@ -99,6 +100,88 @@ namespace _Project.Code.Tests.Combat
                 state.Combat.BufferedInputUntilTick,
                 Is.EqualTo(NETWORK_TICK + PlayerCombatActions.INPUT_BUFFER_TICKS)
             );
+        }
+
+        [Test]
+        public void RemoteClaimFromTheFarFuture_IsClampedToTheServerTick()
+        {
+            const uint FUTURE_TICKS = 900u;
+            RemoteInputSanitizer sanitizer = new RemoteInputSanitizer(new LookAngleLimiter());
+
+            InputCommand sanitized = sanitizer.Sanitize(CommandClaiming(NETWORK_TICK + FUTURE_TICKS), CommandClaiming(NETWORK_TICK), NETWORK_TICK);
+
+            Assert.That(sanitized.ClaimedTick, Is.EqualTo(NETWORK_TICK));
+        }
+
+        [TestCase(0u)]
+        [TestCase(3u)]
+        public void RemoteClaimRepeatingOrGoingBack_BecomesOneMoreThanThePrevious(uint ticksBack)
+        {
+            const uint HONEST_DELAY_TICKS = 5u;
+            uint previousClaim = NETWORK_TICK - HONEST_DELAY_TICKS;
+            RemoteInputSanitizer sanitizer = new RemoteInputSanitizer(new LookAngleLimiter());
+            sanitizer.Sanitize(CommandClaiming(previousClaim), CommandClaiming(previousClaim), NETWORK_TICK);
+
+            InputCommand sanitized = sanitizer.Sanitize(CommandClaiming(previousClaim - ticksBack), CommandClaiming(previousClaim), NETWORK_TICK + 1u);
+
+            Assert.That(sanitized.ClaimedTick, Is.EqualTo(previousClaim + 1u));
+        }
+
+        [Test]
+        public void RemoteClaimOlderThanTheRewindWindow_IsRaisedToTheWindowStart()
+        {
+            const uint TOO_OLD_TICKS = 100u;
+            RemoteInputSanitizer sanitizer = new RemoteInputSanitizer(new LookAngleLimiter());
+
+            InputCommand sanitized = sanitizer.Sanitize(CommandClaiming(NETWORK_TICK - TOO_OLD_TICKS), CommandClaiming(NETWORK_TICK), NETWORK_TICK);
+
+            Assert.That(sanitized.ClaimedTick, Is.EqualTo(NETWORK_TICK - CombatHistory.MAX_REWIND_TICKS));
+        }
+
+        [Test]
+        public void RemoteClaimAtTheServerTick_NeverGrowsPastIt()
+        {
+            RemoteInputSanitizer sanitizer = new RemoteInputSanitizer(new LookAngleLimiter());
+            sanitizer.Sanitize(CommandClaiming(NETWORK_TICK), CommandClaiming(NETWORK_TICK), NETWORK_TICK);
+
+            InputCommand sanitized = sanitizer.Sanitize(CommandClaiming(NETWORK_TICK), CommandClaiming(NETWORK_TICK), NETWORK_TICK);
+
+            Assert.That(sanitized.ClaimedTick, Is.EqualTo(NETWORK_TICK));
+        }
+
+        [Test]
+        public void RemoteClaimJumpingLikeAnOwnerSnap_IsFollowed()
+        {
+            const uint HONEST_DELAY_TICKS = 10u;
+            uint previousClaim = NETWORK_TICK - HONEST_DELAY_TICKS;
+            uint snappedClaim = previousClaim + 1u + (uint)ClaimedTickKeeper.SNAP_DISTANCE_TICKS + 1u;
+            RemoteInputSanitizer sanitizer = new RemoteInputSanitizer(new LookAngleLimiter());
+            sanitizer.Sanitize(CommandClaiming(previousClaim), CommandClaiming(previousClaim), NETWORK_TICK);
+
+            InputCommand sanitized = sanitizer.Sanitize(CommandClaiming(snappedClaim), CommandClaiming(previousClaim), NETWORK_TICK + 1u);
+
+            Assert.That(sanitized.ClaimedTick, Is.EqualTo(snappedClaim));
+        }
+
+        [Test]
+        public void RemoteClaimSkippingOneTick_StillGrowsByOne()
+        {
+            const uint HONEST_DELAY_TICKS = 10u;
+            uint previousClaim = NETWORK_TICK - HONEST_DELAY_TICKS;
+            RemoteInputSanitizer sanitizer = new RemoteInputSanitizer(new LookAngleLimiter());
+            sanitizer.Sanitize(CommandClaiming(previousClaim), CommandClaiming(previousClaim), NETWORK_TICK);
+
+            InputCommand sanitized = sanitizer.Sanitize(CommandClaiming(previousClaim + 2u), CommandClaiming(previousClaim), NETWORK_TICK + 1u);
+
+            Assert.That(sanitized.ClaimedTick, Is.EqualTo(previousClaim + 1u));
+        }
+
+        private InputCommand CommandClaiming(uint claimedTick)
+        {
+            InputCommand command = CommandWithFarClaimedTick();
+            command.ClaimedTick = claimedTick;
+
+            return command;
         }
 
         private InputCommand CommandWithFarClaimedTick(PlayerInputButtons pressed = PlayerInputButtons.None)

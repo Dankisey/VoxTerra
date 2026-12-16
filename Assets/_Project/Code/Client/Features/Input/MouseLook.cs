@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Net.Input;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -8,8 +9,6 @@ namespace _Project.Code.Client.Features.Input
     public sealed class MouseLook : ICameraLook, ITickable
     {
         private const float LOOK_SENSITIVITY_DEGREES_PER_PIXEL = 0.12f;
-        private const float MIN_PITCH_DEGREES = -75f;
-        private const float MAX_PITCH_DEGREES = 80f;
 
         private const float WHEEL_UNITS_PER_NOTCH = 120f;
 
@@ -39,7 +38,7 @@ namespace _Project.Code.Client.Features.Input
             float unclampedPitch = Pitch - math.radians(lookDelta.y);
 
             Yaw += math.radians(lookDelta.x);
-            Pitch = math.clamp(unclampedPitch, math.radians(MIN_PITCH_DEGREES), math.radians(MAX_PITCH_DEGREES));
+            Pitch = math.clamp(unclampedPitch, math.radians(LookAngleLimiter.MIN_PITCH_DEGREES), math.radians(LookAngleLimiter.MAX_PITCH_DEGREES));
         }
 
         public float ConsumeZoomDelta()

@@ -56,7 +56,9 @@ User choices on 2026-10-24 for M9:
 
 Accepted on 2026-08-29: `AdvanceSimulationTickSystem` gets `TimeManager.Tick` through `ISimulationClock`. “Now” within a step is `InputCommand.ClaimedTick`.
 
-The owner converts LocalTick through LocalTickToTick **before sending**. The server does not know the remote offset; its conversion is an identity function. Lag compensation bounds the claimed tick.
+The claimed tick is the player's own smoothed axis: one `ClaimedTickKeeper` on the owner gives previous + 1 per command and snaps to `LocalTickToTick` only beyond a small distance. Reason: FishNet reassigns the client `Tick` on every timing update, so honest raw claims skipped or repeated ticks, and exact-tick triggers (`PhaseDelayTriggerModule`) lost or doubled strikes. One shared keeper fixes the cause for every consumer of the claimed tick.
+
+The server steps each remote player exactly once per server tick (the Overwatch / Rocket League scheme); the simulation only asks for a step. `RemoteStepInputPicker` supplies the input: the next fresh real command, else a fill from the last real command without presses; stale or extra commands are absorbed and their presses carried. Each step claims the previous claim + 1, so the server axis never repeats or skips; `RemoteInputSanitizer` validates the client claim (window, snap). `DropExcessiveReplicates` is off so FishNet's second dequeue lets the queue catch up after a starved tick. Cost: a starved tick mispredicts for the owner and reconcile corrects it; claims are one tick off until the queue catches up.
 
 InputCommand.Tick remains FishNet's local number for the queue and reconcile; never restamp it. The old three axes caused TooOld, lost arrows, and endless deadlines. Regression: CombatTimeAxisTests.
 
