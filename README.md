@@ -1,95 +1,135 @@
 # VoxTerra
 
-**A co-op action RPG in a procedurally generated voxel world.** Explore caves, climb cliffs, glide across valleys and fight in real time with a katana or a bow. I’m building VoxTerra for small groups of friends on Windows, with one player hosting the world.
+VoxTerra is a **co-op action RPG prototype** built in Unity for Windows. The current build runs multiplayer sessions hosted by one of the players. Each client generates the voxel terrain from a shared seed, and the host runs the simulation.
+
+Players can customize a character, move through the streamed world and fight AI-controlled enemies. Combat currently uses two starter weapons, a katana and a bow. There is no loot or inventory system yet, and world state is lost when the host ends the session.
 
 ![A troll and goblins above a lake in the streamed voxel world](Media/lakeside.png)
 
-*The game in Unity Play Mode, world seed `-2074251921`. The landscape and encounter shots use a repositioned game camera.*
+*Goblin camp beside a lake, captured in Unity Play Mode with seed `-2074251921`. The camp and wolf pack screenshots use a repositioned game camera.*
 
-[Play locally](#play-locally) · [Architecture](#architecture) · [Engineering decisions](#engineering-decisions) · [Tests](#tests)
+[Screenshots](#screenshots) · [Architecture](#architecture) · [Engineering decisions](#engineering-decisions)
 
-## From character creation to combat
+## Screenshots
 
-| Character editor | A wolf pack closes in |
+| Character editor | Wolf pack encounter |
 | --- | --- |
 | [![Lizardfolk character with horns and selectable colors](Media/character-editor.png)](Media/character-editor.png) | [![The same Lizardfolk character surrounded by wolves](Media/wolf-pack.png)](Media/wolf-pack.png) |
-| Choose a race, body details and colors. The server validates the selection before spawning the character. | Wolves can surround a player together. A shared attack budget controls how many can commit to an attack. |
-
-The playable prototype includes hosting and joining sessions, character customization, terrain streaming, traversal and combat. Persistent worlds, block editing and building on personal islands are planned.
-
-## Play locally
-
-1. Check out the repository with Git LFS and run `git lfs pull` to fetch the binary assets.
-2. Open the repository root in [Unity 6000.3.22f1](ProjectSettings/ProjectVersion.txt). Let Unity finish importing packages and assets.
-3. Open [Bootstrap](Assets/_Project/Scenes/Bootstrap.unity), enter Play Mode and choose **Play**. Enter a seed or leave it blank, then select **Start**. Confirm your character with **Done**. You can open the session to friends from the pause menu.
-
-For a two-window session, build a Windows player with `_Project → Build Windows Player`. Run each command in a separate terminal from the repository root. Wait for the host to start before launching the second instance. Separate [profile numbers](Assets/_Project/Code/Client/Meta/Profile/ProfileFileLocator.cs) give each player a distinct identity.
-
-```powershell
-.\Builds\VoxTerra.exe -host -profile 1 -port 7770 -seed 42
-.\Builds\VoxTerra.exe -connect 127.0.0.1 -profile 2 -port 7770
-```
+| The editor shows a Lizardfolk character. The server validates the selected parts and colors before spawning the player. | Several wolves approach the same player. A shared attack budget limits how many can attack at once. |
 
 ## Architecture
 
-I use **Entitas** for simulation, **FishNet** for networking and **URP** for rendering. The server advances gameplay at [30 ticks per second](Assets/_Project/Prefabs/NetworkManager.prefab). Rendering runs independently. The local player can move immediately while the server processes the input.
+VoxTerra uses a **listen server**. The host runs both the authoritative simulation and a local client in one process. The diagram shows how a remote client exchanges data with the host.
 
 ```mermaid
 flowchart LR
-    Input[Local input] --> Prediction[Owner prediction]
-    Input -->|Input commands| Server[Server simulation]
-    Server -->|Reconcile snapshot| Prediction
-    Server -->|Component changes and transforms| Observers[Remote entities]
-    Prediction --> View[Client presentation]
-    Observers --> View
-    Server -->|World seed| Terrain[Local terrain generation]
-    Terrain --> View
+    subgraph Client[Remote client]
+        Input[Local input] --> Prediction[Predicted player]
+        Prediction --> View[URP presentation]
+        Observers[Remote actors] --> View
+        Terrain[Local voxel data] --> Mesh[Chunk meshes]
+        Mesh --> View
+        Terrain --> Prediction
+    end
+    subgraph Host[Server]
+        Step[Player step] --> ECS[Entitas simulation]
+        World[Server voxel data] --> Step
+        World --> ECS
+    end
+    Input -->|Tick commands| Step
+    Step -->|Reconciliation| Prediction
+    ECS -->|Components and transforms| Observers
+    World -->|Seed and terrain settings| Terrain
 ```
 
-[EntryPoint](Assets/_Project/Code/EntryPoint) wires the session together through Extenject. [Client](Assets/_Project/Code/Client) and [Server](Assets/_Project/Code/Server) both depend on [Shared](Assets/_Project/Code/Shared). Assembly definitions keep those dependencies one-way. Inside Shared, gameplay systems operate on component data. Network bridges translate between that data and FishNet.
+### Code boundaries
 
-The [simulation order](Assets/_Project/Code/Shared/Gameplay/Features/SimulationFeatureOrder.cs) makes dependencies visible. For example, movement runs before combat actions, combat effects run before health updates, and mob perception runs after health changes.
+I split the runtime into four Unity assemblies. Both sides need the same rules for moving through the world, but only the server can decide whether an attack deals damage.
+
+| Assembly | Responsibility |
+| --- | --- |
+| [Shared](Assets/_Project/Code/Shared) | Entitas components and systems, the player simulation step, combat rules, navigation and voxel generation. A separate [network layer](Assets/_Project/Code/Shared/Net) adapts shared state to FishNet. |
+| [Server](Assets/_Project/Code/Server) | Connection approval, player and mob spawning, world streaming around connected players and synchronization with clients. |
+| [Client](Assets/_Project/Code/Client) | Device input, menus, local profiles, chunk rendering, procedural animation and combat feedback. |
+| [EntryPoint](Assets/_Project/Code/EntryPoint) | Extenject registrations, content loading, scene lifetimes and the connection between the network clock and simulation. |
+
+The assembly definitions let Client and Server reference Shared independently. Shared cannot reference either side. This puts the player step in a place where both prediction and server simulation can call it without pulling in a camera, an input device or a server session.
+
+### Session lifetime
+
+[Bootstrap](Assets/_Project/Code/EntryPoint/Content/ContentStartup.cs) loads configuration and the network manager through Addressables. They stay alive across sessions. Each host or join attempt gets a separate [Gameplay scene](Assets/_Project/Code/EntryPoint/Session/GameplaySceneLoader.cs) with its own dependency container. The scene initializes before networking starts, so its handlers are ready when the first messages arrive.
+
+The [server handshake](Assets/_Project/Code/Server/Net/Session/JoinJudge.cs) checks the build version, replication schema and combat content hash. The last two checks catch different problems. Two builds might agree on how to decode a bow action but disagree on how long it takes to charge.
+
+When a session ends, the [session coordinator](Assets/_Project/Code/EntryPoint/Session/SessionCoordinator.cs) stops networking and unloads Gameplay. The next world gets a fresh simulation and chunk cache. The local profile survives the transition.
+
+### One server tick
+
+FishNet drives the game at [30 ticks per second](Assets/_Project/Code/Shared/EntitasCore/SimulationTime.cs). After player movement, the [network clock](Assets/_Project/Code/EntryPoint/NetworkSimulationClock.cs) runs the server's Entitas systems. Rendering has its own frame rate.
+
+[System order](Assets/_Project/Code/Shared/Gameplay/Features/SimulationFeatureOrder.cs) determines which changes are visible within a tick. A melee strike illustrates why the order matters.
+
+1. Movement updates actor positions. The [combat systems](Assets/_Project/Code/Shared/Gameplay/Features/CombatAction/CombatActionFeature.cs) resolve hitboxes and record poses before processing active attacks.
+2. A successful strike can produce a damage request. The [health systems](Assets/_Project/Code/Shared/Gameplay/Features/Health/HealthFeature.cs) check PvP rules, parries and invulnerability before applying damage and marking deaths.
+3. Mob perception and behavior run after health updates. They can react to a target dying in the same tick.
+4. [GameplayBootstrap](Assets/_Project/Code/EntryPoint/GameplayBootstrap.cs) places network synchronization after the simulation features. The [ECS runner](Assets/_Project/Code/Shared/EntitasCore/ECSRunner.cs) then runs cleanup.
+
+This keeps damage handling in one place. A projectile, a melee strike and a periodic status effect can all request damage without each implementing its own defense checks.
 
 ## Engineering decisions
 
-### One player step for prediction and replay
+[Prediction](#prediction-under-uneven-packet-delivery) · [Replication](#replicating-component-changes) · [Combat](#combat-timing-and-hit-detection) · [Terrain](#voxel-storage-and-streaming) · [AI and animation](#navigation-and-procedural-animation)
 
-I use the same [player simulation step](Assets/_Project/Code/Shared/Gameplay/PlayerSimulation/PlayerSimulationStep.cs) on the server and the owning client. When a correction arrives, the client restores the server state and replays its pending inputs. A bow draw has to survive that replay just as reliably as a jump.
+### Prediction under uneven packet delivery
 
-[Movement](Assets/_Project/Code/Shared/Gameplay/Features/Movement/MovementStep.cs) tests an axis-aligned box against voxel data in short substeps. This lets replay query terrain directly, even when the client has yet to build a mesh for that chunk.
+The owner runs [PlayerSimulationStep](Assets/_Project/Code/Shared/Gameplay/PlayerSimulation/PlayerSimulationStep.cs) immediately. The server runs the same code with validated input. When the client receives a correction, it restores the authoritative state and replays pending commands. The state includes ongoing actions, so a correction in the middle of drawing a bow also restores the charge.
 
-### Different network paths for different data
+Packet delivery does not line up neatly with simulation ticks. FishNet can deliver zero, one or two commands for a remote player in a single tick. I separate receiving input from advancing the character in [RemoteStepInputPicker](Assets/_Project/Code/Shared/Net/Input/RemoteStepInputPicker.cs).
 
-| Data | How it travels |
+- With no new command, the server [carries over movement, aim and held buttons](Assets/_Project/Code/Shared/Net/Input/LastKnownInput.cs). It clears one-time presses so a missing packet cannot turn a single press into two.
+- With two fresh commands, the server advances the character once and carries the second command's button presses into the next step. A burst of packets cannot give a player extra movement steps.
+
+Replay also needs repeatable random choices. [DeterministicRandom](Assets/_Project/Code/Shared/Randomness/DeterministicRandom.cs) derives each roll from the world seed, stream, subject, tick and roll number. An unrelated roll elsewhere cannot shift the result by advancing a global random sequence.
+
+### Replicating component changes
+
+I use a Roslyn [source generator](Tools/ReplicationGenerator) to create read and write methods for components marked `[Replicated]`. This avoids reflection during a tick and keeps the wire format tied to the component definitions.
+
+| Data | Delivery and ownership |
 | --- | --- |
-| Local character | [PlayerNetworkBridge](Assets/_Project/Code/Shared/Net/Bridges/PlayerNetworkBridge.cs) sends input and receives corrections. |
-| Observed entities | [EntityReplicator](Assets/_Project/Code/Shared/Net/Replication/EntityReplicator.cs) sends an initial set of replicated components, then changes and removals. `NetworkTransform` carries position and rotation. |
-| Identity and events | A `NetworkId` SyncVar carries the stable server ID. One-time events such as a [parry](Assets/_Project/Code/Shared/Net/Messages/CombatParryMessage.cs) use separate messages. |
+| Predicted player state | [PlayerNetworkBridge](Assets/_Project/Code/Shared/Net/Bridges/PlayerNetworkBridge.cs) exchanges input and reconciliation snapshots. The owner skips ordinary component updates for fields restored by reconciliation. |
+| Observable state | [EntityReplicator](Assets/_Project/Code/Shared/Net/Replication/EntityReplicator.cs) sends a baseline to new observers, followed by changed components and explicit removals. |
+| Spatial state | `NetworkTransform` carries position and rotation for remote actors. |
+| Identity | A FishNet `SyncVar` carries the server-assigned `NetworkId` used to identify an actor across systems. |
+| One-time events | A [parry message](Assets/_Project/Code/Shared/Net/Messages/CombatParryMessage.cs) delivers an event that should only play once. |
 
-I generate the component codecs at compile time. The [join check](Assets/_Project/Code/Server/Net/Session/JoinJudge.cs) compares the build version, replication schema fingerprint and combat content hash before admitting a player. This catches mismatches even when both builds can decode the same packet but disagree on what an ability does.
+The [change tracker](Assets/_Project/Code/Shared/Net/Replication/ReplicatedEntityTracker.cs) compares serialized bytes with the last value sent. If a component changes and returns to its previous value within one tick, the tracker skips the update. Keeping those bytes takes memory per entity, but also gives a late observer a baseline consistent with the next batch of changes.
 
-### What the player saw when a hit landed
+On the host, the local client reads the server entity directly. FishNet excludes the server from the replication RPCs so it cannot apply an older copy of its own state. On a remote client, the [list of predicted components](Assets/_Project/Code/Shared/Net/Prediction/OwnerPredictedComponents.cs) comes from the same code that restores player state. This keeps replication and reconciliation from competing to write the same fields.
 
-A movement capsule is useful for keeping actors apart. It is a poor target for a headshot. I keep [combat hitboxes](Assets/_Project/Code/Shared/Combat/Hitboxes/BodyHitbox.cs) separate and record their poses by tick. The server can check an attack against [up to 15 ticks of history](Assets/_Project/Code/Shared/Combat/Hitboxes/CombatHistory.cs), including whether the target was invulnerable at that moment.
+### Combat timing and hit detection
 
-### Streaming a shared world from a seed
+A [combat action](Assets/_Project/Code/Shared/Combat/Definitions/CombatActionDefinition.cs) defines windup, active, recovery and finish durations in ticks. It also describes how pressing, holding and releasing input affect the action. This lets a charged bow shot and a melee combo use the same timing model.
 
-The server sends the seed. Each client generates the base terrain locally from world coordinates. [Burst jobs](Assets/_Project/Code/Shared/World/Generation/TerrainGenerationJob.cs) fill voxel buffers, the [streaming pipeline](Assets/_Project/Code/Shared/World/Streaming/ChunkGenerationPipeline.cs) manages pending work, and [ChunkStore](Assets/_Project/Code/Shared/World/Chunks/ChunkStore.cs) owns the native memory. This saves bandwidth at the cost of making reproducible generation part of the network contract.
+For a melee attack, the relevant moment is when the strike becomes active. The server looks up the target's pose and defenses for that tick in [combat history](Assets/_Project/Code/Shared/Combat/Hitboxes/CombatHistory.cs). Rewind is limited to 15 ticks, or half a second at 30 Hz. Separate [head and torso hitboxes](Assets/_Project/Code/Shared/Combat/Hitboxes/BodyHitbox.cs) let the server distinguish hit locations independently of the capsule used to separate actors.
 
-### Creatures on uneven ground
+For a bow shot, the owner can see an arrow before the server replies. The [client](Assets/_Project/Code/Client/Presentation/Combat/Projectiles/ProjectilePresentationService.cs) matches the visual to the server response using the shooter's ID and a [prediction key](Assets/_Project/Code/Shared/Gameplay/Features/Projectile/ProjectilePredictionKey.cs) derived from the action instance and projectile number. Replaying the input does not spawn a second visual. Hit detection and damage stay on the server.
 
-A route through a narrow gap may work for a goblin and fail for a troll. [Voxel pathfinding](Assets/_Project/Code/Shared/Navigation/PathSearchJob.cs) accounts for body size and movement capabilities. The [pack system](Assets/_Project/Code/Shared/Gameplay/Features/Pack/Systems/AssignPackAttackPermissionsSystem.cs) assigns attack turns in a stable order.
+### Voxel storage and streaming
 
-On the client, one [pose composer](Assets/_Project/Code/Client/Presentation/Characters/Poses/PoseComposer.cs) combines procedural movement and action layers. Feet can stay planted on different blocks while the upper body aims or attacks. Humanoids and creatures share this pipeline without a library of animation clips.
+The [server](Assets/_Project/Code/Server/Net/WorldSeedBroadcaster.cs) sends the seed, generator version and terrain parameters. Each machine generates base terrain from world coordinates using [Burst jobs](Assets/_Project/Code/Shared/World/Generation/TerrainGenerationJob.cs) with strict floating-point settings. This saves network traffic but makes agreement between generators essential. The current build has no per-chunk hash comparison or recovery path for mismatched terrain.
 
-## Tests
+A [32 × 32 × 32 chunk](Assets/_Project/Code/Shared/World/WorldConstants.cs) contains 32,768 voxels. I use two representations in [ChunkStore](Assets/_Project/Code/Shared/World/Chunks/ChunkStore.cs), a native-memory cache shared by the systems that query the world.
 
-Run the [Edit Mode suite](Assets/_Project/Code/Tests) in Unity Test Runner. These tests cover the boundaries where a small change can alter gameplay across machines.
-
-| Test | What it checks |
+| Chunk contents | Storage |
 | --- | --- |
-| [Terrain generation](Assets/_Project/Code/Tests/World/TerrainGenerationTests.cs) | Identical seeds reproduce the same bytes and match a reference hash. |
-| [Player replay](Assets/_Project/Code/Tests/Movement/PlayerSimulationStepTests.cs) | Replaying a bow action preserves charge, release and recharge. |
-| [Replication codecs](Assets/_Project/Code/Tests/Net/GeneratedReplicationCodecTests.cs) | Generated serializers match recorded bytes and read every field back. |
-| [Combat history](Assets/_Project/Code/Tests/Combat/CombatHistoryTests.cs) | Rewind preserves past poses and rejects stale or repeated claims. |
-| [Procedural poses](Assets/_Project/Code/Tests/Characters/HumanoidPoseReferenceTests.cs) | Sampled poses match recorded reference scenarios. |
+| One block type, such as empty sky | One block type keyed by chunk coordinate. It consumes no packed voxel slot. |
+| Mixed block types | A local palette of up to 16 types and two 4-bit indices per byte. The indices take 16 KiB per chunk, plus the palette and metadata. |
+
+[Generation](Assets/_Project/Code/Shared/World/Streaming/ChunkGenerationPipeline.cs) and [meshing](Assets/_Project/Code/Shared/World/Streaming/ChunkMeshingPipeline.cs) have separate queues. Mesh uploads have a per-frame budget so a batch of completed jobs can be spread across frames. [Movement](Assets/_Project/Code/Shared/Gameplay/Features/Movement/MovementStep.cs) checks an axis-aligned box directly against voxels in short substeps. Collision and rollback can use a loaded chunk before its render mesh is ready.
+
+### Navigation and procedural animation
+
+A gap wide enough for a goblin can block a troll. The server's [voxel path search](Assets/_Project/Code/Shared/Navigation/PathSearchJob.cs) checks routes against body dimensions and movement capabilities. Reaching a player and getting a turn to attack are separate decisions. The [pack system](Assets/_Project/Code/Shared/Gameplay/Features/Pack/Systems/AssignPackAttackPermissionsSystem.cs) sorts members by server ID and allocates attack permissions within a shared budget.
+
+On the client, [foot placement](Assets/_Project/Code/Client/Presentation/Characters/Locomotion/FootPlacement.cs) keeps a planted foot at its support point while the body moves. A shared [pose composer](Assets/_Project/Code/Client/Presentation/Characters/Poses/PoseComposer.cs) combines locomotion, aim and action layers for humanoids and creatures. A character can stand with its feet on different blocks while drawing a bow. Those bone transforms belong to the view, so changing a pose does not change how the server judges a hit.
